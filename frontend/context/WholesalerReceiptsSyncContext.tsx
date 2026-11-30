@@ -3,6 +3,7 @@
 import { SaleUnit, takeLocal } from '@/utils/parts';
 import wholesalersApi from '@/api/wholesalersApi';
 import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { dbInstance } from '@/databases/db';
 import { WholesalerReceipt } from '@/databases/types';
@@ -667,7 +668,7 @@ function buildReceiptDetails(
 export const WholesalerReceiptsSyncProvider: React.FC<{
     children: React.ReactNode;
 }> = ({ children }) => {
-    const { token, user } = useAuth();
+    const { token, user } = useSyncAuth('wholesale');
     const currentUserId = String(user?.id ?? '');
     const { isOnline } = useNetworkStatus();
 

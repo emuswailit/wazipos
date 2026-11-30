@@ -10,12 +10,16 @@
 // the new business menus appear straight away. Owners see their businesses
 // here and can add more (branches / new ventures) at any time.
 
+import { locationRequired } from '@/utils/entityLocation';
+import CollectionWalletField, { COLLECTION_WALLET_INITIAL } from '@/components/payouts/CollectionWalletField';
+import EntityPayoutFields, { PAYOUT_INITIAL_VALUES, PAYOUT_REQUIRED_TYPES, payoutSchema, toPayoutAccount } from '@/components/payouts/EntityPayoutFields';
 import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
 import { ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import LocationPinPicker from '@/components/common/LocationPinPicker';
 import type { LatLng } from '@/components/common/locationPinShared';
 import { pickImage, previewUri, type PickedImage } from '@/components/common/imagePicker';
+import IdentityVerify from '@/components/identity/IdentityVerify';
 import SetupWizard from '@/components/onboarding/SetupWizard';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,6 +38,7 @@ const profileSchema = Yup.object({
 });
 
 const businessSchema = Yup.object({
+    ...payoutSchema,
     title: Yup.string().trim().required('Give your business a name'),
     entity_type: Yup.string().required('Pick what kind of business it is'),
     town: Yup.string().trim().required('Enter the town'),
@@ -221,7 +226,32 @@ export default function StartSelling() {
 
 /* ------------------------------------------------------------ step 1 */
 
+/**
+ * Who owns the business: phone + national ID verified with IPRS (components/identity/IdentityVerify).
+ * People who signed up by email may use a passport instead (a copy, checked by WaziPOS at
+ * approval); Google / Facebook sign-ups need the national ID.
+ */
 export function ProfileStep({ readiness, onSaved }: { readiness: SellerReadiness; onSaved: (r: SellerReadiness) => void }) {
+    const social = !!readiness.identity?.social;
+    const [passport, setPassport] = useState(!social && readiness.identifier_type === 'Passport' && readiness.identity?.status !== 'VERIFIED');
+
+    const reload = async () => {
+        const res: any = await sellerApi.getReadiness().catch(() => null);
+        if (res?.ok && String(res.data?.response_code) === '0') onSaved(res.data.readiness);
+    };
+
+    if (passport) return <PassportStep readiness={readiness} onSaved={onSaved} onNationalId={() => setPassport(false)} />;
+    return (
+        <IdentityVerify
+            purpose="so we know who owns the business"
+            continueLabel="Continue to my business"
+            onVerified={() => void reload()}
+            onPassport={social ? undefined : () => setPassport(true)}
+        />
+    );
+}
+
+function PassportStep({ readiness, onSaved, onNationalId }: { readiness: SellerReadiness; onSaved: (r: SellerReadiness) => void; onNationalId: () => void }) {
     const { theme } = useListTokens();
     const [doc, setDoc] = useState<PickedImage | null>(null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -233,8 +263,8 @@ export function ProfileStep({ readiness, onSaved }: { readiness: SellerReadiness
         <Formik
             initialValues={{
                 phone: readiness.phone ?? '',
-                identifier_type: (readiness.identifier_type ?? '') as '' | 'NationalId' | 'Passport',
-                identifier_number: readiness.identifier_number ?? '',
+                identifier_type: 'Passport' as '' | 'NationalId' | 'Passport',
+                identifier_number: readiness.identifier_type === 'Passport' ? readiness.identifier_number ?? '' : '',
             }}
             validationSchema={profileSchema}
             onSubmit={async (v) => {
@@ -264,23 +294,12 @@ export function ProfileStep({ readiness, onSaved }: { readiness: SellerReadiness
             {(f) => (
                 <View style={{ gap: 14 }}>
                     <View style={{ gap: 4 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>Your details</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>Your passport</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                            Your phone, and a National ID or passport with a photo of it. We text a code to confirm buyers and suppliers may contact you.
+                            Your phone, passport number and a photo of the passport page with your details. WaziPOS checks it before approving your business.
                         </Text>
                     </View>
                     <CustomTextField name="phone" label="Phone" required placeholder="0712345678" keyboardType="phone-pad" />
-                    <ChoiceChips<'' | 'NationalId' | 'Passport'>
-                        label="Identity document"
-                        required
-                        options={[
-                            { value: 'NationalId', label: 'National ID', icon: 'id-card-outline' },
-                            { value: 'Passport', label: 'Passport', icon: 'airplane-outline' },
-                        ]}
-                        value={f.values.identifier_type}
-                        onChange={(t) => f.setFieldValue('identifier_type', t)}
-                        error={f.submitCount > 0 ? (f.errors.identifier_type as string | undefined) : undefined}
-                    />
                     <CustomTextField
                         name="identifier_number"
                         label={f.values.identifier_type === 'Passport' ? 'Passport number' : 'ID number'}
@@ -317,6 +336,9 @@ export function ProfileStep({ readiness, onSaved }: { readiness: SellerReadiness
                     ) : null}
                     {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{note}</Text> : null}
                     <SheetButton label="Save & continue" icon="arrow-forward" loading={f.isSubmitting} loadingLabel="Saving…" onPress={() => f.handleSubmit()} />
+                    <Pressable onPress={onNationalId} hitSlop={8} style={{ alignSelf: 'center' }}>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>Use my Kenyan national ID instead</Text>
+                    </Pressable>
                 </View>
             )}
         </Formik>
@@ -332,7 +354,7 @@ const RETAIL_TYPES = new Set(['GeneralRetailer', 'PharmaceuticalRetailer']);
  * Required business location. Best taken on the premises with the device's
  * GPS ("Use my current location"); otherwise a pin on the map.
  */
-function BusinessLocation({ pin, onChange, retail }: { pin: LatLng | null; onChange: (p: LatLng) => void; retail: boolean }) {
+function BusinessLocation({ pin, onChange, retail, required = true }: { pin: LatLng | null; onChange: (p: LatLng) => void; retail: boolean; required?: boolean }) {
     const { theme } = useListTokens();
     const [locating, setLocating] = useState(false);
     const [accuracy, setAccuracy] = useState<number | null>(null);
@@ -360,7 +382,7 @@ function BusinessLocation({ pin, onChange, retail }: { pin: LatLng | null; onCha
 
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>BUSINESS LOCATION *</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{required ? 'BUSINESS LOCATION *' : 'BUSINESS LOCATION (OPTIONAL)'}</Text>
             <View className="flex-row rounded-2xl p-3" style={{ gap: 10, backgroundColor: `${theme.primary}0d`, borderWidth: 1, borderColor: `${theme.primary}33` }}>
                 <Ionicons name="location" size={18} color={theme.primary} style={{ marginTop: 1 }} />
                 <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
@@ -383,19 +405,34 @@ function BusinessLocation({ pin, onChange, retail }: { pin: LatLng | null; onCha
     );
 }
 
+/** The business form, one short screen at a time. */
+const BUSINESS_STEPS = [
+    { key: 'what', label: 'Business', fields: ['title', 'entity_type', 'description'] },
+    { key: 'where', label: 'Location', fields: ['town', 'road', 'building'] },
+    { key: 'money', label: 'Payments', fields: Object.keys(PAYOUT_INITIAL_VALUES).concat(Object.keys(COLLECTION_WALLET_INITIAL)) },
+    { key: 'review', label: 'Review', fields: [] as string[] },
+];
+
+const LOCATION_MISSING = 'Set the business location: tap "Use my current location" at the premises, or drop a pin on the map.';
+
 export function BusinessStep({ readiness, onEditProfile, onCreated }: { readiness: SellerReadiness; onEditProfile: () => void; onCreated: (token: string) => Promise<void> }) {
-    const { theme } = useListTokens();
+    const { theme, border } = useListTokens();
     const [pin, setPin] = useState<LatLng | null>(null);
     const [errors, setErrors] = useState<string[]>([]);
+    const [step, setStep] = useState(0);
+    const typeLabel = (v: string) => readiness.business_types.find((t) => t.value === v)?.label ?? v;
+    const who = readiness.identity?.names || readiness.phone || '';
 
     return (
         <Formik
-            initialValues={{ title: '', entity_type: '', town: '', road: '', building: '', description: '' }}
+            initialValues={{ title: '', entity_type: '', town: '', road: '', building: '', description: '', ...PAYOUT_INITIAL_VALUES, ...COLLECTION_WALLET_INITIAL }}
             validationSchema={businessSchema}
             onSubmit={async (v) => {
                 setErrors([]);
-                if (!pin) {
-                    setErrors(['Set the business location — tap "Use my current location" at the premises, or drop a pin on the map.']);
+                // Required for shops, groceries, wholesalers, restaurants and hotels; optional for the rest.
+                if (!pin && locationRequired(v.entity_type)) {
+                    setStep(1);
+                    setErrors([LOCATION_MISSING]);
                     return;
                 }
                 try {
@@ -406,8 +443,10 @@ export function BusinessStep({ readiness, onEditProfile, onCreated }: { readines
                         road: v.road.trim(),
                         building: v.building.trim(),
                         description: v.description.trim(),
-                        latitude: pin.latitude,
-                        longitude: pin.longitude,
+                        latitude: pin?.latitude ?? null,
+                        longitude: pin?.longitude ?? null,
+                        payout_account: toPayoutAccount(v),
+                        collection_wallet: !!v.collection_wallet,
                     });
                     const token = res.data?.business?.tokens?.access;
                     if (res.ok && String(res.data?.response_code) === '0' && token) await onCreated(token);
@@ -417,45 +456,165 @@ export function BusinessStep({ readiness, onEditProfile, onCreated }: { readines
                 }
             }}
         >
-            {(f) => (
-                <View style={{ gap: 14 }}>
-                    <View className="flex-row items-start justify-between" style={{ gap: 8 }}>
-                        <View style={{ flex: 1, gap: 4 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>Your business</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                Your details: {readiness.identifier_type === 'Passport' ? 'passport' : 'ID'} {readiness.identifier_number} · {readiness.phone}
-                            </Text>
+            {(f) => {
+                const current = BUSINESS_STEPS[step];
+                const last = step === BUSINESS_STEPS.length - 1;
+                const next = async () => {
+                    setErrors([]);
+                    const found: Record<string, any> = await f.validateForm();
+                    const bad = current.fields.filter((k) => found[k]);
+                    if (bad.length) {
+                        void f.setTouched({ ...f.touched, ...Object.fromEntries(bad.map((k) => [k, true])) } as any, false);
+                        if (found.entity_type && current.key === 'what') setErrors([String(found.entity_type)]);
+                        return;
+                    }
+                    if (current.key === 'where' && !pin && locationRequired(f.values.entity_type)) {
+                        setErrors([LOCATION_MISSING]);
+                        return;
+                    }
+                    setStep((s) => Math.min(s + 1, BUSINESS_STEPS.length - 1));
+                };
+                const payoutLabel = toPayoutAccount(f.values) ? [f.values.payout_type, f.values.payout_number || f.values.payout_paybill].filter(Boolean).join(' ') : 'Add later';
+                const review: { k: string; v: string; go: number | 'me' }[] = [
+                    { k: 'Owner', v: who || '-', go: 'me' },
+                    { k: 'Business', v: f.values.title, go: 0 },
+                    { k: 'Kind', v: typeLabel(f.values.entity_type), go: 0 },
+                    { k: 'Address', v: [f.values.building, f.values.road, f.values.town].filter(Boolean).join(', '), go: 1 },
+                    { k: 'Map pin', v: pin ? `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}` : 'Not set', go: 1 },
+                    { k: 'Own wallet', v: f.values.collection_wallet ? 'Yes: open a collection wallet' : 'No: WaziPOS collects for you', go: 2 },
+                    { k: 'Paid to', v: payoutLabel, go: 2 },
+                ];
+                return (
+                    <View style={{ gap: 16 }}>
+                        {/* progress */}
+                        <View style={{ gap: 8 }}>
+                            <View className="flex-row" style={{ gap: 6 }}>
+                                {BUSINESS_STEPS.map((s, i) => (
+                                    <Pressable key={s.key} disabled={i >= step} onPress={() => setStep(i)} style={{ flex: 1, gap: 6 }}>
+                                        <View style={{ height: 5, borderRadius: 3, backgroundColor: i <= step ? theme.primary : border }} />
+                                        <Text numberOfLines={1} style={{ color: i === step ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
+                                            {s.label}
+                                        </Text>
+                                    </Pressable>
+                                ))}
+                            </View>
+                            <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
+                                <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                    Step {step + 1} of {BUSINESS_STEPS.length}
+                                    {who ? ` · Owner: ${who}` : ''}
+                                </Text>
+                                <Pressable onPress={onEditProfile} hitSlop={8}>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>My details</Text>
+                                </Pressable>
+                            </View>
                         </View>
-                        <Pressable onPress={onEditProfile} hitSlop={8}>
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>Edit details</Text>
-                        </Pressable>
+
+                        {current.key === 'what' ? (
+                            <>
+                                <StepTitle theme={theme} title="What is the business?" text="Its name and what kind of business it is." />
+                                <CustomTextField name="title" label="Business name" required placeholder="e.g. Mama Njeri Pharmacy" autoCapitalize="words" />
+                                <ChoiceChips<string>
+                                    label="Kind of business"
+                                    required
+                                    options={readiness.business_types.map((t) => ({ value: t.value, label: t.label }))}
+                                    value={f.values.entity_type}
+                                    onChange={(t) => f.setFieldValue('entity_type', t)}
+                                />
+                                <CustomTextField name="description" label="About the business" placeholder="Optional: what you sell or do" multiline />
+                            </>
+                        ) : null}
+
+                        {current.key === 'where' ? (
+                            <>
+                                <StepTitle
+                                    theme={theme}
+                                    title="Where is it?"
+                                    text={locationRequired(f.values.entity_type) ? 'The address, and the pin buyers and riders use to find you.' : 'The address. A map pin is optional for this kind of business.'}
+                                />
+                                <FormRow>
+                                    <CustomTextField name="town" label="Town" required placeholder="e.g. Nairobi" autoCapitalize="words" />
+                                    <CustomTextField name="road" label="Road / street" required placeholder="e.g. Moi Avenue" autoCapitalize="words" />
+                                </FormRow>
+                                <CustomTextField name="building" label="Building" required placeholder="e.g. Imenti House, 2nd floor" autoCapitalize="words" />
+                                <BusinessLocation pin={pin} onChange={setPin} retail={RETAIL_TYPES.has(f.values.entity_type)} required={locationRequired(f.values.entity_type)} />
+                            </>
+                        ) : null}
+
+                        {current.key === 'money' ? (
+                            <>
+                                <StepTitle theme={theme} title="How you get paid" text="Optional for most businesses. You can change both later." />
+                                <CollectionWalletField />
+                                <EntityPayoutFields
+                                    required={PAYOUT_REQUIRED_TYPES.has(f.values.entity_type)}
+                                    hint={PAYOUT_REQUIRED_TYPES.has(f.values.entity_type) ? undefined : 'Where your sales money is paid. You can add it later under Payout accounts.'}
+                                />
+                            </>
+                        ) : null}
+
+                        {current.key === 'review' ? (
+                            <>
+                                <StepTitle theme={theme} title="Check and submit" text="WaziPOS reviews every new business. We email and text you once it is approved." />
+                                <View className="rounded-2xl" style={{ borderWidth: 1, borderColor: border, overflow: 'hidden' }}>
+                                    {review.map((r, i) => (
+                                        <Pressable
+                                            key={r.k}
+                                            onPress={() => (r.go === 'me' ? onEditProfile() : setStep(r.go))}
+                                            className="flex-row items-center px-3.5 py-3"
+                                            style={{ gap: 10, borderTopWidth: i ? 1 : 0, borderColor: border }}
+                                        >
+                                            <Text style={{ width: 88, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{r.k}</Text>
+                                            <Text numberOfLines={2} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                                {r.v}
+                                            </Text>
+                                            <Ionicons name="create-outline" size={15} color={theme.textDark} />
+                                        </Pressable>
+                                    ))}
+                                </View>
+                            </>
+                        ) : null}
+
+                        {errors.length ? (
+                            <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)', gap: 3 }}>
+                                {errors.map((e) => (
+                                    <Text key={e} style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                        • {e}
+                                    </Text>
+                                ))}
+                            </View>
+                        ) : null}
+
+                        <View className="flex-row" style={{ gap: 10 }}>
+                            {step > 0 ? (
+                                <SheetButton
+                                    label="Back"
+                                    icon="arrow-back"
+                                    variant="secondary"
+                                    onPress={() => {
+                                        setErrors([]);
+                                        setStep((s) => s - 1);
+                                    }}
+                                />
+                            ) : null}
+                            <View style={{ flex: 1 }}>
+                                {last ? (
+                                    <SheetButton label="Submit for approval" icon="send-outline" loading={f.isSubmitting} loadingLabel="Submitting…" onPress={() => f.handleSubmit()} />
+                                ) : (
+                                    <SheetButton label="Next" icon="arrow-forward" onPress={() => void next()} />
+                                )}
+                            </View>
+                        </View>
                     </View>
-                    <CustomTextField name="title" label="Business name" required placeholder="e.g. Mama Njeri Pharmacy" autoCapitalize="words" />
-                    <ChoiceChips<string>
-                        label="Kind of business"
-                        required
-                        options={readiness.business_types.map((t) => ({ value: t.value, label: t.label }))}
-                        value={f.values.entity_type}
-                        onChange={(t) => f.setFieldValue('entity_type', t)}
-                        error={f.submitCount > 0 ? (f.errors.entity_type as string | undefined) : undefined}
-                    />
-                    <FormRow>
-                        <CustomTextField name="town" label="Town" required placeholder="e.g. Nairobi" autoCapitalize="words" />
-                        <CustomTextField name="road" label="Road / street" required placeholder="e.g. Moi Avenue" autoCapitalize="words" />
-                    </FormRow>
-                    <CustomTextField name="building" label="Building" required placeholder="e.g. Imenti House, 2nd floor" autoCapitalize="words" />
-                    <BusinessLocation pin={pin} onChange={setPin} retail={RETAIL_TYPES.has(f.values.entity_type)} />
-                    <CustomTextField name="description" label="About the business" placeholder="Optional" multiline />
-                    {errors.length ? (
-                        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)', gap: 3 }}>
-                            {errors.map((e) => (
-                                <Text key={e} style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>• {e}</Text>
-                            ))}
-                        </View>
-                    ) : null}
-                    <SheetButton label="Open my business" icon="storefront-outline" loading={f.isSubmitting} loadingLabel="Opening…" onPress={() => f.handleSubmit()} />
-                </View>
-            )}
+                );
+            }}
         </Formik>
+    );
+}
+
+function StepTitle({ theme, title, text }: { theme: any; title: string; text: string }) {
+    return (
+        <View style={{ gap: 4 }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19, letterSpacing: -0.2 }}>{title}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>
+        </View>
     );
 }

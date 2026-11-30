@@ -20,7 +20,7 @@ interface DesignationsSyncContextValue {
 const DesignationsSyncContext = createContext<DesignationsSyncContextValue | null>(null);
 
 export function DesignationsSyncProvider({ children }: { children: React.ReactNode }) {
-    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<DesignationItem>('DesignationsSync', () => designationsService.getDesignations());
+    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<DesignationItem>('DesignationsSync', () => designationsService.getDesignations(), undefined, 'business');
 
     const value = useMemo<DesignationsSyncContextValue>(
         () => ({

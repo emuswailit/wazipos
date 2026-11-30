@@ -13,10 +13,43 @@ import { appendToFormData, type PickedImage } from '@/components/common/imagePic
 import client from './client';
 import multipartClient from './multipartClient';
 
-export type SellerRequirement = 'phone' | 'identifier_type' | 'identifier_number' | 'document';
+/**
+ * phone · phone_confirmed (SMS code) · iprs (national ID checked with IPRS) ·
+ * document (passport holders only: a copy, checked by WaziPOS at approval).
+ */
+export type SellerRequirement = 'phone' | 'phone_confirmed' | 'iprs' | 'id_photos' | 'document';
+/** id_photos: photos of both sides of the ID, kept for WaziPOS records. */
+export type IdentityStep = 'phone' | 'phone_confirmed' | 'iprs' | 'id_photos';
+
+/** The identity gate: needed to open a business, and for Google / Facebook sign-ups to open a wallet. */
+export interface MyIdentity {
+    status: 'VERIFIED' | 'PASSPORT' | 'UNVERIFIED';
+    /** Signed up with Google / Facebook (email only). */
+    social: boolean;
+    registration_method: string | null;
+    /** What is still needed, in order ([] = through the gate). */
+    missing: IdentityStep[];
+    phone: string | null;
+    phone_verified: boolean;
+    identifier_type: 'NationalId' | 'Passport' | null;
+    identifier_number: string | null;
+    /** Official names from IPRS once verified. */
+    names: string;
+    first_name: string | null;
+    middle_name: string | null;
+    last_name: string | null;
+    gender: string | null;
+    date_of_birth: string | null;
+    verified_at: string | null;
+    /** Photos of the ID on file (URLs). */
+    id_photos?: { front: string | null; back: string | null };
+    /** e.g. "We sent a code to your phone". */
+    note?: string | null;
+}
 
 export interface SellerReadiness {
     ready: boolean;
+    identity?: MyIdentity;
     missing: SellerRequirement[];
     phone: string | null;
     identifier_type: 'NationalId' | 'Passport' | null;
@@ -36,15 +69,19 @@ export interface SellerProfileInput {
 }
 
 export interface MyBusinessInput {
+    /** Optional: where the business is paid (components/payouts/EntityPayoutFields). */
+    payout_account?: Record<string, string>;
+    /** Open the business's own collection wallet (optional for shops, restaurants, hotels…). */
+    collection_wallet?: boolean;
     title: string;
     entity_type: string;
     town: string;
     road: string;
     building: string;
     description?: string;
-    /** Required: where buyers and deliveries find the business. */
-    latitude: number;
-    longitude: number;
+    /** Required for shops, groceries, wholesalers, restaurants and hotels (utils/entityLocation); else optional. */
+    latitude: number | null;
+    longitude: number | null;
 }
 
 const ENDPOINT = '/authentication/users';
@@ -60,4 +97,18 @@ export default {
         return multipartClient.post(ENDPOINT, form);
     },
     createBusiness: (details: MyBusinessInput): Promise<ApiResponse<any>> => client.post(ENDPOINT, { action: 'CreateMyBusiness', entity_details: details }),
+    /** Where the identity gate stands (reply key: identity). */
+    getIdentity: (): Promise<ApiResponse<any>> => client.post(ENDPOINT, { action: 'GetMyIdentity' }),
+    /** Phone + national ID → IPRS; names and gender come from IPRS. A new phone gets an SMS code (reply key: identity). */
+    completeIdentity: (phone: string, id_number: string, photos: { front?: PickedImage | null; back?: PickedImage | null } = {}): Promise<ApiResponse<any>> => {
+        // Both sides of the ID are required unless already on file for this ID number.
+        if (!photos.front && !photos.back) return client.post(ENDPOINT, { action: 'CompleteMyIdentity', phone, id_number });
+        const form = new FormData();
+        form.append('action', 'CompleteMyIdentity');
+        form.append('phone', phone);
+        form.append('id_number', id_number);
+        if (photos.front) appendToFormData(form, 'id_front', photos.front);
+        if (photos.back) appendToFormData(form, 'id_back', photos.back);
+        return multipartClient.post(ENDPOINT, form);
+    },
 };

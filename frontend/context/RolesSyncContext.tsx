@@ -20,7 +20,7 @@ interface RolesSyncContextValue {
 const RolesSyncContext = createContext<RolesSyncContextValue | null>(null);
 
 export function RolesSyncProvider({ children }: { children: React.ReactNode }) {
-    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<RoleItem>('RolesSync', () => rolesService.getRoles());
+    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<RoleItem>('RolesSync', () => rolesService.getRoles(), undefined, 'business');
 
     const value = useMemo<RolesSyncContextValue>(
         () => ({

@@ -20,7 +20,7 @@ interface DepartmentsSyncContextValue {
 const DepartmentsSyncContext = createContext<DepartmentsSyncContextValue | null>(null);
 
 export function DepartmentsSyncProvider({ children }: { children: React.ReactNode }) {
-    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<DepartmentItem>('DepartmentsSync', () => departmentsService.getDepartments());
+    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<DepartmentItem>('DepartmentsSync', () => departmentsService.getDepartments(), undefined, 'business');
 
     const value = useMemo<DepartmentsSyncContextValue>(
         () => ({

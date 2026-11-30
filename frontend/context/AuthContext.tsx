@@ -1,6 +1,6 @@
 // context/AuthContext.tsx
 
-import { wipeLocalData } from '@/databases/db';
+import { wipeDeviceData } from '@/utils/deviceWipe';
 import { jwtDecode } from 'jwt-decode';
 import React, {
     createContext,
@@ -10,7 +10,7 @@ import React, {
     useMemo,
     useState,
 } from 'react';
-import { Platform } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 
 let SecureStore: any = null;
 if (Platform.OS !== 'web') {
@@ -246,6 +246,8 @@ export function AuthProvider({
     const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [sessionKey, setSessionKey] = useState(0);
+    /** While switching business: its title, for the overlay that covers the sign-out / sign-in. */
+    const [switchingTo, setSwitchingTo] = useState<string | null>(null);
 
     const theme = useMemo<ThemeShape>(() => {
         const colors: ThemeColors = {
@@ -357,13 +359,24 @@ export function AuthProvider({
 
             const decodedUser = jwtDecode<UserProfile>(rawToken);
 
-            // A session already exists (switching business, or a stale one): drop the
-            // previous business's cached data first, so nothing of it leaks into the new
-            // session. Must run before the new token is stored (it clears localStorage).
+            // A session already exists: switching business (My businesses, a new business
+            // from Start selling / the set-up wizard) or a stale session. Sign out of it
+            // completely before signing in with the new token:
+            //   1. drop the token: every sync provider goes idle and closes its socket,
+            //   2. delete the stored token and wipe everything on the device
+            //      (utils/deviceWipe: storage, database, SecureStore keys, caches),
+            //   3. then the new token is stored and the whole app remounts, so every
+            //      provider pulls fresh data for the new entity type (utils/syncPlan).
             let previous: string | null = null;
             if (Platform.OS === 'web') previous = localStorage.getItem(TOKEN_KEY);
             else if (SecureStore) previous = await SecureStore.getItemAsync(TOKEN_KEY);
-            if (previous) await wipeLocalData();
+            if (previous) {
+                setSwitchingTo(String(decodedUser.entity_title || 'your account'));
+                setToken('');
+                if (Platform.OS === 'web') localStorage.removeItem(TOKEN_KEY);
+                else if (SecureStore) await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => undefined);
+                await wipeDeviceData();
+            }
 
             if (Platform.OS === 'web') {
                 localStorage.setItem(TOKEN_KEY, rawToken);
@@ -385,7 +398,9 @@ export function AuthProvider({
             setUser(decodedUser);
             setToken(rawToken);
             setSessionKey((k) => k + 1);
+            setSwitchingTo(null);
         } catch (error) {
+            setSwitchingTo(null);
             console.error('Login Engine Decode Processing Failure:', error);
             throw error;
         }
@@ -412,7 +427,7 @@ export function AuthProvider({
                 await SecureStore.deleteItemAsync(TOKEN_KEY);
             }
 
-            await wipeLocalData();
+            await wipeDeviceData();
         } catch (e) {
             console.error('Storage clean up execution error details:', e);
         } finally {
@@ -447,6 +462,15 @@ export function AuthProvider({
     return (
         <AuthContext.Provider value={value}>
             {children}
+            {switchingTo ? (
+                <View style={[StyleSheet.absoluteFill, { zIndex: 9999, elevation: 9999, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, backgroundColor: theme.background }]}>
+                    <ActivityIndicator size="large" color={theme.primary} />
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17, textAlign: 'center' }}>Switching to {switchingTo}…</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', maxWidth: 320 }}>
+                        Signing out, clearing this device and loading fresh data.
+                    </Text>
+                </View>
+            ) : null}
         </AuthContext.Provider>
     );
 }

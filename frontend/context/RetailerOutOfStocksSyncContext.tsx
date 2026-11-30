@@ -2,6 +2,7 @@
 
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { describeFailure, isAuthFailure } from '@/utils/authGuard';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { db, dbInstance } from '@/databases/db';
@@ -553,7 +554,7 @@ async function readPendingCreatesFromStorage(): Promise<
 export const RetailerOutOfStocksSyncProvider: React.FC<{
     children: React.ReactNode;
 }> = ({ children }) => {
-    const { token, user } = useAuth();
+    const { token, user } = useSyncAuth('retail');
     const { isOnline } = useNetworkStatus();
 
     const [outOfStocks, setOutOfStocksState] = useState<

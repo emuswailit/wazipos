@@ -13,6 +13,7 @@ import React, {
 
 import analyticsApi from '@/api/analyticsApi';
 import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { describeFailure, isAuthFailure } from '@/utils/authGuard';
 import { db } from '@/databases/db';
@@ -376,7 +377,7 @@ export function ForecastProvider({
     children: React.ReactNode;
 }) {
     const { isOnline } = useNetworkStatus();
-    const { token } = useAuth();
+    const { token } = useSyncAuth('requisitions');
     // Fail safe: no forecast requests without a login (see fetchForecasts).
     const tokenRef = useRef(token);
     tokenRef.current = token;

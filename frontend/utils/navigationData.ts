@@ -29,10 +29,17 @@ interface SidebarRoute {
     hideKey?: string;
 }
 
+/**
+ * Church management (register, groups, notices, programme, SMS, denominations) is switched
+ * off inside WaziPOS (2026-11-29). Community now takes member payments to saccos (shares,
+ * savings, welfare, subscription…) from WaziPOS wallets. The screens and the backend churches app are kept; set true to bring the menus back.
+ */
+export const CHURCH_MODULE_ENABLED = false;
+
 /** Menu sections a person can hide (key -> what it is called in Preferences). */
-export const HIDEABLE_SECTIONS: { key: string; title: string; description: string }[] = [
-    { key: 'church', title: 'Church', description: 'Find a church, your church’s notices and programme, your family register.' },
-];
+export const HIDEABLE_SECTIONS: { key: string; title: string; description: string }[] = CHURCH_MODULE_ENABLED
+    ? [{ key: 'church', title: 'Church', description: 'Find a church, your church’s notices and programme, your family register.' }]
+    : [];
 
 /* Section tints — one hue per top-level entry, sub-routes inherit. */
 const TINTS = {
@@ -57,6 +64,12 @@ const JOB_SEEKERS: string[] = ['Client', 'Admin', 'Agent', 'Onboarder', ...JOB_E
 /* Churches: everyone signed in (Client / Admin are in every token); officials run their church. */
 const CHURCH_EVERYONE: string[] = ['Client', 'Admin', 'Agent', 'Onboarder', 'ChurchSuperAdmin', 'ChurchOfficial'];
 const CHURCH_ADMINS: string[] = ['ChurchSuperAdmin', 'ChurchOfficial'];
+/* Hospitals and clinics: their owners / super admins (hospital staff roles can be added here). */
+const HOSPITAL_STAFF: string[] = ['HospitalSuperAdmin', 'ClinicSuperAdmin', 'Admin'];
+/* Community: every signed-in user (member of any number of saccos); sacco owners and officers run theirs. */
+const COMMUNITY_EVERYONE: string[] = ['Client', 'Admin', 'Agent', 'Onboarder', 'SaccoSuperAdmin', 'SaccoOfficial', 'CharitySuperAdmin', 'CharityOfficial'];
+const CHARITY_RUNNERS: string[] = ['CharitySuperAdmin', 'CharityOfficial'];
+const SACCO_RUNNERS: string[] = ['SaccoSuperAdmin', 'SaccoOfficial'];
 /* Denomination head office (overseer, admins, communications); WaziPOS admins can open any. */
 const DENOMINATION_ADMINS: string[] = ['DenominationAdmin', 'RegionAdmin', 'Admin'];
 
@@ -131,9 +144,19 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.violet,
             },
             {
+                // Matatu / boda / tuktuk fares: wallet PIN or M-Pesa prompt, straight to the vehicle's wallet.
+                id: 8,
+                title: 'Pay Fare',
+                route: '/payFare',
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                showInSidebar: true,
+                icon: 'Bus',
+                tint: TINTS.violet,
+            },
+            {
                 id: 3,
                 title: 'My Wallet',
-                route: '/shopping/wallet',
+                route: '/myWallet',
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wallet',
@@ -168,12 +191,53 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         ],
     },
     {
+        // Hospitals and clinics (backend hospitals app): reception, departmental queues,
+        // lab / radiology / physiotherapy, pharmacy, wards and visitors.
+        id: 33,
+        title: 'Hospital',
+        route: '/hospital',
+        allowedRoles: HOSPITAL_STAFF,
+        showInSidebar: true,
+        icon: 'Activity',
+        tint: TINTS.red,
+        subRoutes: [
+            { id: 1, title: 'Reception', route: '/hospital?tab=reception', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Users', tint: TINTS.red },
+            { id: 2, title: 'Queues', route: '/hospital?tab=queue', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'ListOrdered', tint: TINTS.red },
+            { id: 3, title: 'Lab & imaging', route: '/hospital?tab=orders', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Activity', tint: TINTS.red },
+            { id: 4, title: 'Pharmacy', route: '/hospital?tab=pharmacy', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Pill', tint: TINTS.red },
+            { id: 5, title: 'Wards', route: '/hospital?tab=wards', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'BedDouble', tint: TINTS.red },
+            { id: 6, title: 'Visitors', route: '/hospital?tab=visitors', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'UserCircle', tint: TINTS.red },
+        ],
+    },
+    {
+        // Community: pay your saccos (shares, savings, welfare, subscription, loan repayment…)
+        // from your WaziPOS wallet straight to the sacco (backend saccos/community.py).
+        id: 32,
+        title: 'Community',
+        route: '/community',
+        allowedRoles: COMMUNITY_EVERYONE,
+        showInSidebar: true,
+        icon: 'HeartHandshake',
+        tint: TINTS.emerald,
+        subRoutes: [
+            { id: 1, title: 'My saccos', route: '/community', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'UsersRound', tint: TINTS.emerald },
+            { id: 2, title: 'Find a sacco', route: '/community?tab=find', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'Search', tint: TINTS.emerald },
+            // Charities: verified charities and their donation campaigns; give from your wallet or M-Pesa.
+            { id: 5, title: 'Charities', route: '/community?tab=charities', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'HeartHandshake', tint: TINTS.emerald },
+            { id: 6, title: 'My giving', route: '/community?tab=giving', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'Wallet', tint: TINTS.emerald },
+            { id: 7, title: 'Charity console', route: '/charityConsole', allowedRoles: CHARITY_RUNNERS, showInSidebar: true, icon: 'Landmark', tint: TINTS.emerald },
+            { id: 3, title: 'Sacco console', route: '/saccoConsole', allowedRoles: SACCO_RUNNERS, showInSidebar: true, icon: 'Landmark', tint: TINTS.emerald },
+            // The sacco's own payout account (members pay into it); owners, for the sacco they are signed in to.
+            { id: 4, title: 'Sacco payout account', route: '/payoutAccounts?tab=payoutAccounts', allowedRoles: ['SaccoSuperAdmin'], showInSidebar: true, icon: 'Wallet', tint: TINTS.emerald },
+        ],
+    },
+    {
         // Open to everyone, like Shopping; anyone can hide it (hideKey). Backend churches app.
         id: 28,
         title: 'Church',
         route: '/churches',
         allowedRoles: CHURCH_EVERYONE,
-        showInSidebar: true,
+        showInSidebar: CHURCH_MODULE_ENABLED,
         icon: 'Church',
         tint: TINTS.teal,
         hideKey: 'church',
@@ -191,7 +255,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         title: 'Church admin',
         route: '/churchDashboard',
         allowedRoles: CHURCH_ADMINS,
-        showInSidebar: true,
+        showInSidebar: CHURCH_MODULE_ENABLED,
         icon: 'HeartHandshake',
         tint: TINTS.teal,
         subRoutes: [
@@ -213,7 +277,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         title: 'Denomination',
         route: '/denomination',
         allowedRoles: DENOMINATION_ADMINS,
-        showInSidebar: true,
+        showInSidebar: CHURCH_MODULE_ENABLED,
         icon: 'Landmark',
         tint: TINTS.teal,
         subRoutes: [
@@ -291,12 +355,32 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.violet,
             },
             {
+                // Offline fare payments (paybill, cash) and the vehicle each maps to (transport).
+                id: 33,
+                title: 'Offline payments',
+                route: '/offlinePayments',
+                allowedRoles: ['Admin'],
+                showInSidebar: true,
+                icon: 'ReceiptText',
+                tint: TINTS.violet,
+            },
+            {
+                // Verify charities before donors can find them (charities app).
+                id: 32,
+                title: 'Charities desk',
+                route: '/charityDesk',
+                allowedRoles: ['Admin'],
+                showInSidebar: true,
+                icon: 'HeartHandshake',
+                tint: TINTS.violet,
+            },
+            {
                 // Church denominations / fellowships above parishes (churches app).
                 id: 31,
                 title: 'Denominations',
                 route: '/denominationsDesk',
                 allowedRoles: ['Admin'],
-                showInSidebar: true,
+                showInSidebar: CHURCH_MODULE_ENABLED,
                 icon: 'Landmark',
                 tint: TINTS.violet,
             },

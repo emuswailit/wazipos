@@ -75,11 +75,14 @@ const register = (input: SelfRegisterInput, document?: PickedImage | null): Prom
   return multipartOpenClient.post("/authentication/register", form);
 };
 
-/** Facebook access token -> WaziPOS session (server answers "not set up yet" until configured). */
+/**
+ * Facebook token -> WaziPOS sketch session (same reply shape as `login`).
+ * {access_token} from classic login, or {authentication_token} from iOS Limited Login.
+ */
 const facebookLogin = (
-  access_token: string
+  token: { access_token: string } | { authentication_token: string }
 ): Promise<ApiResponse<LoginResponsePayload>> => {
-  return client.post<LoginResponsePayload>("/authentication/facebook/", { access_token });
+  return client.post<LoginResponsePayload>("/authentication/facebook/", token);
 };
 
 const googleLogin = (

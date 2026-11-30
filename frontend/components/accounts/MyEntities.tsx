@@ -17,10 +17,13 @@ import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ArrowLeftRight, Building2, Check, Eye, EyeOff, KeyRound, MapPin, Plus, Search, Store } from 'lucide-react-native';
+import { ArrowLeftRight, Building2, Check, Eye, EyeOff, KeyRound, List, Map as MapIcon, MapPin, Plus, Search, Store } from 'lucide-react-native';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import ClearInputButton from '@/components/common/ClearInputButton';
+
+import BusinessesMap from './BusinessesMap';
+import { located, pinColor, PIN_LEGEND } from './businessesMapShared';
 
 const CACHE = 'wazipos_my_entities_v1';
 
@@ -40,6 +43,8 @@ export default function MyEntitiesScreen() {
     const [refreshing, setRefreshing] = useState(false);
     const [q, setQ] = useState('');
     const [target, setTarget] = useState<MyEntity | null>(null);
+    const [view, setView] = useState<'list' | 'map'>('list');
+    const [picked, setPicked] = useState<string | null>(null);
 
     // Cache per signed-in user: never show another person's businesses.
     const cacheKey = `${CACHE}:${user?.id ?? user?.user_id ?? 'anon'}`;
@@ -74,6 +79,10 @@ export default function MyEntitiesScreen() {
     }, [data, q]);
     const current = data?.entities.find((e) => e.current) ?? null;
     const cols = width >= 1100 ? 3 : width >= 700 ? 2 : 1;
+    const onMap = useMemo(() => located(list), [list]);
+    const offMap = useMemo(() => list.filter((e) => !onMap.includes(e as any)), [list, onMap]);
+    const pickedEntity = list.find((e) => e.id === picked) ?? null;
+    const mapHeight = Math.max(320, Math.min(560, Math.round(width * (width >= 700 ? 0.5 : 1.05))));
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -124,7 +133,56 @@ export default function MyEntitiesScreen() {
                     </PosCard>
                 ) : null}
 
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {data && data.entities.length > 0 ? (
+                    <View style={{ flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: theme.surfaceAlt, borderRadius: 12, padding: 4, gap: 4 }}>
+                        {([['list', 'List', List], ['map', 'Map of Kenya', MapIcon]] as const).map(([v, label, Icon]) => (
+                            <Pressable key={v} onPress={() => setView(v)} accessibilityRole="button" accessibilityState={{ selected: view === v }}
+                                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 38, borderRadius: 9, backgroundColor: view === v ? theme.panel : 'transparent' }}>
+                                <Icon size={15} color={view === v ? theme.primary : theme.textMuted} />
+                                <Text style={{ color: view === v ? theme.text : theme.textMuted, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                ) : null}
+
+                {view === 'map' && data && data.entities.length > 0 ? (
+                    <View style={{ gap: 12 }}>
+                        <BusinessesMap entities={list} selectedId={picked} onSelect={(e) => setPicked(e.id)} height={mapHeight} isDarkMode={!!theme.isDarkMode} />
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                            {PIN_LEGEND.map((l) => (
+                                <View key={l.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: l.color }} />
+                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{l.label}</Text>
+                                </View>
+                            ))}
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                {onMap.length} of {list.length} on the map
+                            </Text>
+                        </View>
+                        {pickedEntity ? (
+                            <EntityCard e={pickedEntity} onSwitch={() => setTarget(pickedEntity)} disabled={!isOnline} />
+                        ) : onMap.length ? (
+                            <InlineNotice tone="info" message="Tap a pin to see that business and switch to it." />
+                        ) : null}
+                        {offMap.length ? (
+                            <PosCard style={{ gap: 8 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Not on the map yet</Text>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                    These have no location. Switch to one and set its location in the business settings.
+                                </Text>
+                                {offMap.map((e) => (
+                                    <Pressable key={e.id} onPress={() => setPicked(e.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+                                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: pinColor(e) }} />
+                                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{e.title}</Text>
+                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{e.type_label}</Text>
+                                    </Pressable>
+                                ))}
+                            </PosCard>
+                        ) : null}
+                    </View>
+                ) : null}
+
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, display: view === 'map' ? 'none' : 'flex' }}>
                     {list.map((e) => (
                         <View key={e.id} style={{ width: cols === 1 ? '100%' : `${100 / cols - 2}%` as any, flexGrow: 1 }}>
                             <EntityCard e={e} onSwitch={() => setTarget(e)} disabled={!isOnline} />

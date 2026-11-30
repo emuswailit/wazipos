@@ -2,8 +2,8 @@
 //
 // Register / edit an entity (shop, hospital, bank, …).
 // Bank code only for banks, level only for hospitals; county + town are required in
-// Kenya; the GPS location is required for every new entity (the backend checks
-// it too); categories only for retailers / wholesalers.
+// Kenya; the GPS location is required for new shops, groceries, wholesalers,
+// restaurants and hotels (utils/entityLocation; the backend checks it too); categories only for retailers / wholesalers.
 // Agents pass ownerOptions (the users they registered): the owner is then
 // picked from that list and is required.
 
@@ -14,6 +14,9 @@ import CustomMultiselectAutocompletePicker from '@/components/common/CustomMulti
 import { CustomTextField } from '@/components/common/CustomTextField';
 import LiveSearchAutocompletePicker from '@/components/common/LiveSearchAutocompletePicker';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
+import { locationRequired } from '@/utils/entityLocation';
+import CollectionWalletField, { COLLECTION_WALLET_INITIAL } from '@/components/payouts/CollectionWalletField';
+import EntityPayoutFields, { PAYOUT_INITIAL_VALUES, PAYOUT_REQUIRED_TYPES, payoutSchema, toPayoutAccount } from '@/components/payouts/EntityPayoutFields';
 import { useListTokens, webPointer } from '@/components/common/listScreen/tokens';
 import { useAuth } from '@/context/AuthContext';
 import { useEntitiesSync } from '@/context/EntitiesSyncContext';
@@ -63,19 +66,20 @@ export function toEntityDetails(values: any, editingRemoteId?: string | null) {
         entity_level: values.entity_level || '0',
         expanded: false,
         plan: '',
-        bank: values.bank || null,
-        account_name: values.account_name || null,
-        account_number: values.account_number || null,
         code: values.code || null,
         latitude: values.latitude || null,
         longitude: values.longitude || null,
+        // New entities: optional payout account (mobile / till / paybill / bank).
+        ...(!editingRemoteId && toPayoutAccount(values) ? { payout_account: toPayoutAccount(values) } : {}),
+        // New entities: their own collection wallet (optional or required by type).
+        ...(!editingRemoteId ? { collection_wallet: !!values.collection_wallet } : {}),
         ...(values.owner ? { owner: values.owner } : {}),
         ...(editingRemoteId ? { id: editingRemoteId } : {}),
     };
 }
 
 const RAW_ENTITY_TYPES = [
-    'Bar', 'Bank', 'Church', 'Clinic', 'Courier', 'Default', 'Delivery', 'Dispensary', 'Facilitator',
+    'Bar', 'Bank', 'Charity', 'Church', 'Clinic', 'Courier', 'Default', 'Delivery', 'Dispensary', 'Facilitator',
     'GeneralDistributor', 'PharmaceuticalDistributor', 'Farm', 'Grocery',
     'Hospital', 'Hotel', 'InternetServiceProvider', 'Insurance',
     'GeneralManufacturer', 'PharmaceuticalManufacturer', 'Park', 'Parking',
@@ -117,7 +121,7 @@ const schema = Yup.object({
 export default function AdminEntityEditModal({ visible, onClose, isSubmittingRemote, onSubmitTrigger, initialData, ownerOptions, allowedTypes, extraInitialValues, extraSchema, renderExtra }: Props) {
     const { theme, isDarkMode } = useAuth();
     const isEdit = !!initialData;
-    const { countriesRaw, getCountiesByCountry, entitiesList } = useEntitiesSync();
+    const { countriesRaw, getCountiesByCountry } = useEntitiesSync();
     const { categories, loading: categoriesLoading } = useCategories();
     const searchUsersApi = useApi(usersApi.searchUsers);
     const [isFetchingLocation, setIsFetchingLocation] = useState(false);
@@ -140,13 +144,6 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
         return fetched;
     }, [categories, initialData]);
 
-    const bankOptions = useMemo(
-        () =>
-            (Array.isArray(entitiesList) ? entitiesList : [])
-                .filter((e) => e.entity_type === 'Bank')
-                .map((b) => ({ id: String(b.remote_id || b.id), title: b.title })),
-        [entitiesList]
-    );
 
     const userOptions = useMemo(() => {
         if (!Array.isArray(searchUsersApi.data)) return [];
@@ -169,7 +166,19 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
             schema.shape({
                 ...(ownerOptions ? { owner: Yup.string().required('Pick the owner') } : {}),
                 // Every new entity: capture the GPS location at the premises.
-                ...(isEdit ? {} : { latitude: Yup.number().nullable().required('Capture the business location at its premises') }),
+                // New shops, groceries, wholesalers, restaurants and hotels: GPS at the premises.
+                ...(isEdit
+                    ? {}
+                    : {
+                          latitude: Yup.number()
+                              .nullable()
+                              .when('entity_type', {
+                                  is: (t: string) => locationRequired(t),
+                                  then: (x) => x.required('Capture the business location at its premises'),
+                                  otherwise: (x) => x.notRequired(),
+                              }),
+                          ...payoutSchema,
+                      }),
                 ...(extraSchema ?? {}),
             }),
         [ownerOptions, extraSchema, isEdit],
@@ -236,11 +245,10 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                 building: initialData?.building || '',
                 latitude: initialData?.latitude || null,
                 longitude: initialData?.longitude || null,
-                bank: initialData?.bank || '',
-                account_name: initialData?.account_name || '',
-                account_number: initialData?.account_number || '',
                 code: initialData?.code || initialData?.bank_code || '',
                 categories: Array.isArray(initialData?.categories) ? initialData.categories : [],
+                ...PAYOUT_INITIAL_VALUES,
+                ...COLLECTION_WALLET_INITIAL,
                 owner: initialData?.owner || '',
                 expanded: false,
                 plan: '',
@@ -328,7 +336,11 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
 
                         {renderExtra ? renderExtra(f) : null}
 
-                        <FormSection title="Location" zIndex={50}>
+                        <FormSection
+                            title="Location"
+                            hint={isEdit || locationRequired(values.entity_type) ? undefined : 'GPS location is optional for this type of entity.'}
+                            zIndex={50}
+                        >
                             <FormRow zIndex={50}>
                                 <CustomAutocompletePicker
                                     name="country"
@@ -364,24 +376,9 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                             />
                         </FormSection>
 
-                        {isKenya ? (
-                            <FormSection title="Bank account" hint="Optional — where payouts go." zIndex={30}>
-                                <FormRow zIndex={30}>
-                                    <CustomAutocompletePicker
-                                        name="bank"
-                                        label="Bank"
-                                        options={bankOptions}
-                                        theme={theme}
-                                        isDarkMode={isDarkMode}
-                                        placeholder="Search bank…"
-                                        noMatchText="No banks match."
-                                        initialTitle={initialData?.bank_title}
-                                    />
-                                    <CustomTextField name="account_number" label="Account number" placeholder="e.g. 0123456789" keyboardType="number-pad" />
-                                </FormRow>
-                                <CustomTextField name="account_name" label="Account name (optional)" placeholder="e.g. Chaka Pharmacy Ltd" />
-                            </FormSection>
-                        ) : null}
+                        {/* New entities only: an existing entity's accounts are managed under Payout accounts. */}
+                        {!isEdit ? <CollectionWalletField zIndex={31} /> : null}
+                        {!isEdit && isKenya ? <EntityPayoutFields zIndex={30} required={PAYOUT_REQUIRED_TYPES.has(values.entity_type)} /> : null}
 
                         {isRetailWholesale ? (
                             <FormSection title="Categories" hint="What the shop sells — used in the shopper directory." zIndex={categoriesOpen ? 100 : 20}>

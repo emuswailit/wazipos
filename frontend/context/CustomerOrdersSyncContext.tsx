@@ -3,6 +3,7 @@
 import { isTrueFlag, toFlagString } from '@/utils/flags';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { uploadPendingCustomerOrders } from '@/services/customerOrderUploader';
 import { storageService } from '@/components/retailers/customerOrders/storageService';
@@ -137,7 +138,7 @@ const extractRowId = (raw: any): string => {
 export const CustomerOrdersSyncProvider: React.FC<{
     children: React.ReactNode;
 }> = ({ children }) => {
-    const { token } = useAuth();
+    const { token } = useSyncAuth('retail');
     const { isOnline } = useNetworkStatus();
 
     const [customerOrders, setCustomerOrders] = useState<

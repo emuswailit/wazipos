@@ -20,7 +20,7 @@ interface ClustersSyncContextValue {
 const ClustersSyncContext = createContext<ClustersSyncContextValue | null>(null);
 
 export function ClustersSyncProvider({ children }: { children: React.ReactNode }) {
-    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<ClusterItem>('ClustersSync', () => clustersService.getClusters());
+    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<ClusterItem>('ClustersSync', () => clustersService.getClusters(), undefined, 'business');
 
     const value = useMemo<ClustersSyncContextValue>(
         () => ({

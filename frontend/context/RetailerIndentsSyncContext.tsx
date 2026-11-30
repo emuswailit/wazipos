@@ -28,6 +28,7 @@
 
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { db } from '@/databases/db';
 import {
@@ -919,7 +920,7 @@ function mergeIndentsSnapshot(
 export const RetailerIndentsSyncProvider: React.FC<{
     children: React.ReactNode;
 }> = ({ children }) => {
-    const { token, user } = useAuth();
+    const { token, user } = useSyncAuth('requisitions');
     const { isOnline } = useNetworkStatus();
 
     const [retailerIndents, setRetailerIndents] = useState<

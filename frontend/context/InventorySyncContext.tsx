@@ -3,6 +3,7 @@
 import { SaleUnit, takeLocal } from '@/utils/parts';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { dbInstance } from '@/databases/db';
 import { RetailerReceipt } from '@/databases/types';
@@ -442,7 +443,7 @@ function areReceiptsEqual(
 export const InventorySyncProvider: React.FC<{
     children: React.ReactNode;
 }> = ({ children }) => {
-    const { token, user } = useAuth();
+    const { token, user } = useSyncAuth('retail');
     const currentUserId = String(user?.id ?? '');
 
     const { isOnline } = useNetworkStatus();

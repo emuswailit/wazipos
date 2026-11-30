@@ -7,7 +7,7 @@
 //     and keep the current list,
 //   - a response for an old token (logout / account switch mid-request) is dropped.
 
-import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth, type SyncDataset } from '@/utils/syncPlan';
 import { describeFailure, isAuthFailure } from '@/utils/authGuard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -18,8 +18,14 @@ interface AuthedList<T> {
     refresh: () => Promise<void>;
 }
 
-export function useAuthedList<T>(label: string, fetcher: () => Promise<any>, pick: (data: any) => T[] = (d) => d?.results ?? []): AuthedList<T> {
-    const { token } = useAuth();
+export function useAuthedList<T>(
+    label: string,
+    fetcher: () => Promise<any>,
+    pick: (data: any) => T[] = (d) => d?.results ?? [],
+    /** Which sessions load it (utils/syncPlan); default every signed-in session. */
+    dataset: SyncDataset = 'always'
+): AuthedList<T> {
+    const { token } = useSyncAuth(dataset);
     const [list, setList] = useState<T[]>([]);
     const [isFetching, setIsFetching] = useState(false);
     const [lastSyncedTime, setLastSyncedTime] = useState<string>();

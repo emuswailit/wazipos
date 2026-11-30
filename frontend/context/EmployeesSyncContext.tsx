@@ -20,7 +20,7 @@ interface EmployeesSyncContextValue {
 const EmployeesSyncContext = createContext<EmployeesSyncContextValue | null>(null);
 
 export function EmployeesSyncProvider({ children }: { children: React.ReactNode }) {
-    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<EmployeeItem>('EmployeesSync', () => employeesService.getAllEmployees(), (d) => d?.results || d?.data || (Array.isArray(d) ? d : []));
+    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<EmployeeItem>('EmployeesSync', () => employeesService.getAllEmployees(), (d) => d?.results || d?.data || (Array.isArray(d) ? d : []), 'business');
 
     const value = useMemo<EmployeesSyncContextValue>(
         () => ({

@@ -20,7 +20,7 @@ interface CadresSyncContextValue {
 const CadresSyncContext = createContext<CadresSyncContextValue | null>(null);
 
 export function CadresSyncProvider({ children }: { children: React.ReactNode }) {
-    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<CadreItem>('CadresSync', () => cadresService.getCadres());
+    const { list, isFetching, lastSyncedTime, refresh } = useAuthedList<CadreItem>('CadresSync', () => cadresService.getCadres(), undefined, 'business');
 
     const value = useMemo<CadresSyncContextValue>(
         () => ({

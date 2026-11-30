@@ -2,6 +2,7 @@
 
 import { toFlagString } from '@/utils/flags';
 import { useAuth, UserProfile } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { dbInstance } from '@/databases/db';
 import { RetailerOrder } from '@/databases/types';
@@ -543,7 +544,7 @@ function areOrdersEqual(
 export const RetailerOrdersSyncProvider: React.FC<{
     children: React.ReactNode;
 }> = ({ children }) => {
-    const { token, user } = useAuth();
+    const { token, user } = useSyncAuth('requisitions');
 
     const wsUrl = useMemo(
         () => resolveWsUrl(user),

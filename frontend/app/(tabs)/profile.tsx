@@ -7,8 +7,11 @@
 
 import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
 import MenuSectionsCard from '@/components/common/MenuSectionsCard';
+import ProfileWalletCard from '@/components/wallet/ProfileWalletCard';
+import ProfileBusinessWalletCard from '@/components/wallet/ProfileBusinessWalletCard';
 import { useAuth, type UserRole } from '@/context/AuthContext';
 import { isTrueFlag } from '@/utils/flags';
+import { HIDEABLE_SECTIONS } from '@/utils/navigationData';
 import {
     BadgeCheck,
     Building2,
@@ -434,6 +437,14 @@ export default function ProfileScreen() {
                     <RowList rows={entityRows} theme={theme} colors={colors} />
                 </Section>
             ) : null}
+            <ProfileBusinessWalletCard
+                theme={theme}
+                render={(body) => (
+                    <Section title="Business wallet" subtitle="Collection account" theme={theme} colors={colors}>
+                        {body}
+                    </Section>
+                )}
+            />
             {sessionRows.length > 0 ? (
                 <Section title="Session" theme={theme} colors={colors}>
                     <RowList rows={sessionRows} theme={theme} colors={colors} />
@@ -444,10 +455,15 @@ export default function ProfileScreen() {
 
     const right = (
         <>
-            {rolesSection}
-            <Section title="Menu sections" subtitle="Saved to your account" theme={theme} colors={colors}>
-                <MenuSectionsCard borderColor={colors.divider} />
+            <Section title="Wallet" subtitle="WaziPOS wallet · JamboPay" theme={theme} colors={colors}>
+                <ProfileWalletCard theme={theme} />
             </Section>
+            {rolesSection}
+            {HIDEABLE_SECTIONS.length > 0 && (
+                <Section title="Menu sections" subtitle="Saved to your account" theme={theme} colors={colors}>
+                    <MenuSectionsCard borderColor={colors.divider} />
+                </Section>
+            )}
             {otherRows.length > 0 ? (
                 <Section title="Other details" theme={theme} colors={colors}>
                     <RowList rows={otherRows} theme={theme} colors={colors} />

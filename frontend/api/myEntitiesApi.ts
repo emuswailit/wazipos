@@ -22,6 +22,9 @@ export interface MyEntity {
     is_active?: boolean;
     approval: 'SETUP' | 'PENDING' | 'APPROVED' | 'REJECTED' | null;
     has_location: boolean;
+    /** Where it is (My businesses → map); null without a location. */
+    latitude?: number | null;
+    longitude?: number | null;
     current: boolean;
     created: string | null;
 }

@@ -23,6 +23,13 @@ const set = (next: string[]) => {
     emit();
 };
 
+/** Sign-out / business switch (utils/deviceWipe): forget the in-memory copy; the next session reloads it. */
+export function resetMenuPrefsCache() {
+    current = null;
+    loadedFor = null;
+    emit();
+}
+
 const subscribe = (l: () => void) => {
     listeners.add(l);
     return () => listeners.delete(l);

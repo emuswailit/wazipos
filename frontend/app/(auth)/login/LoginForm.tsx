@@ -1,6 +1,7 @@
 import authService from '@/api/authApi';
 import FacebookSignInButton from "@/components/auth/FacebookSignInButton";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
+import type { FacebookToken } from "@/components/auth/facebookSignInTypes";
 import { useAuth } from "@/context/AuthContext";
 import useApi from "@/hooks/useApi";
 import { useRouter } from "expo-router";
@@ -25,6 +26,7 @@ export default function LoginForm() {
         return await authService.login(payload.phone_or_email, payload.password);
     });
     const googleLoginApi = useApi<any>(async (idToken: string) => authService.googleLogin(idToken));
+    const facebookLoginApi = useApi<any>(async (token: FacebookToken) => authService.facebookLogin(token));
 
     /** Shared by password and Google sign-in: both endpoints reply in the same shape. */
     const completeSignIn = async (response: any) => {
@@ -63,7 +65,18 @@ export default function LoginForm() {
         }
     };
 
-    const anySignInBusy = loginApi.loading || googleLoginApi.loading;
+    const handleFacebookToken = async (token: FacebookToken) => {
+        setAuthErrors([]);
+        try {
+            const response = await facebookLoginApi.request(token);
+            await completeSignIn(response);
+        } catch (error: any) {
+            console.error("Facebook sign-in exchange failed:", error);
+            setAuthErrors([error?.response?.data?.message || "Network error. Please try again later."]);
+        }
+    };
+
+    const anySignInBusy = loginApi.loading || googleLoginApi.loading || facebookLoginApi.loading;
 
     return (
         <Formik
@@ -199,8 +212,13 @@ export default function LoginForm() {
                         loading={googleLoginApi.loading}
                         disabled={isSubmitting || loginApi.loading}
                     />
-                    {/* Placeholder until EXPO_PUBLIC_FACEBOOK_APP_ID is set (shows "coming soon"). */}
-                    <FacebookSignInButton onError={(message) => setAuthErrors([message])} />
+                    {/* "Coming soon" until the Facebook keys are set (and, on phones, in the build). */}
+                    <FacebookSignInButton
+                        onToken={handleFacebookToken}
+                        onError={(message) => setAuthErrors([message])}
+                        loading={facebookLoginApi.loading}
+                        disabled={isSubmitting || loginApi.loading || googleLoginApi.loading}
+                    />
                     <View style={{ height: 4 }} />
 
                     <TouchableOpacity

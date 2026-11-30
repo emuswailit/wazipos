@@ -1,0 +1,493 @@
+// components/wallet/MyWallet.tsx
+//
+// Shopping -> My Wallet: the person's own WaziPOS wallet at JamboPay
+// (api/walletApi.ts, backend payments/utils/user_wallets.py). Open to everyone,
+// with or without a business, and separate from any entity's payout accounts.
+//   - not open yet: the ID, date of birth and gender JamboPay needs, then Open
+//   - open: balance, Load funds (STK push), Pay out (to a mobile number, till,
+//     paybill or one of their payout accounts; their wallet PIN releases it),
+//     "Use as my payout account", and the history.
+
+import payoutAccountsApi, { type PayoutAccount } from '@/api/payoutAccountsApi';
+import walletApi, { errorOf, isOk, type MyWallet as MyWalletData, type PayoutDestination, type WalletTransaction } from '@/api/walletApi';
+import { destinationOf } from '@/components/admin/payoutAccounts/payoutAccountsConfig';
+import { useAlert } from '@/components/common/AlertProvider';
+import IdentityVerify from '@/components/identity/IdentityVerify';
+import { CustomTextField } from '@/components/common/CustomTextField';
+import { DateField } from '@/components/common/DateField';
+import { ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { useAuth } from '@/context/AuthContext';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { Formik } from 'formik';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import * as Yup from 'yup';
+
+const money = (v: string | number | null | undefined) =>
+    v === null || v === undefined || v === '' ? '—' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
+
+const STATUS_META: Record<WalletTransaction['status'], { label: string; color: string }> = {
+    AWAITING_PIN: { label: 'Needs your PIN', color: '#f59e0b' },
+    PENDING: { label: 'Pending', color: '#0ea5e9' },
+    SUCCESS: { label: 'Done', color: '#10b981' },
+    FAILED: { label: 'Failed', color: '#f43f5e' },
+};
+
+export default function MyWallet() {
+    const t = useListTokens();
+    const { theme } = t;
+    const [data, setData] = useState<MyWalletData | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    const load = useCallback(async () => {
+        setLoading(true);
+        try {
+            const res: any = await walletApi.get();
+            if (isOk(res)) {
+                setData(res.data.wallet);
+                setError(null);
+            } else setError(errorOf(res, 'Could not load your wallet.'));
+        } catch (e: any) {
+            setError(e?.message || 'Could not reach the server.');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useFocusEffect(
+        useCallback(() => {
+            void load();
+        }, [load]),
+    );
+
+    const active = data?.wallet?.status === 'ACTIVE';
+
+    return (
+        <ScrollView
+            style={{ flex: 1, backgroundColor: theme.background }}
+            contentContainerStyle={{ padding: 16, gap: 16, maxWidth: 760, width: '100%', alignSelf: 'center', paddingBottom: 48 }}
+            refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={load} />}
+        >
+            <View style={{ gap: 4 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>My Wallet</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    Your own WaziPOS wallet, held at JamboPay. Load money by M-Pesa or Airtel Money, and pay it out whenever you like.
+                </Text>
+            </View>
+
+            {error ? <Banner text={error} tone="error" /> : null}
+            {!data && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
+
+            {data && !active && data.identity_required && data.wallet?.status !== 'SUSPENDED' ? (
+                // Signed up with Google / Facebook: phone + national ID (IPRS) first.
+                <Card title="Open your wallet" icon="wallet-outline">
+                    <IdentityVerify purpose="to open a wallet in your name" continueLabel="Continue to my wallet" onVerified={() => void load()} />
+                </Card>
+            ) : data && !active ? (
+                <OpenWallet data={data} onOpened={setData} />
+            ) : null}
+            {data && active ? (
+                <>
+                    <BalanceCard data={data} onRefresh={load} refreshing={loading} />
+                    <MoveMoney data={data} onChanged={load} />
+                    <History items={data.transactions} onChanged={load} />
+                </>
+            ) : null}
+        </ScrollView>
+    );
+}
+
+function Card({ children, title, icon }: { children: React.ReactNode; title?: string; icon?: any }) {
+    const t = useListTokens();
+    return (
+        <View className="rounded-2xl p-4" style={[{ backgroundColor: t.theme.panel, borderWidth: 1, borderColor: t.cardBorder, gap: 12 }, t.cardShadow]}>
+            {title ? (
+                <View className="flex-row items-center" style={{ gap: 8 }}>
+                    {icon ? <Ionicons name={icon} size={18} color={t.theme.primary} /> : null}
+                    <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 15 }}>{title}</Text>
+                </View>
+            ) : null}
+            {children}
+        </View>
+    );
+}
+
+function Banner({ text, tone }: { text: string; tone: 'error' | 'info' | 'success' }) {
+    const { theme } = useListTokens();
+    const color = tone === 'error' ? '#f43f5e' : tone === 'success' ? '#10b981' : '#0ea5e9';
+    return (
+        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: `${color}18` }}>
+            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>
+        </View>
+    );
+}
+
+/* ------------------------------------------------------------------ open */
+
+const openSchema = (missing: string[]) =>
+    Yup.object({
+        identifier_type: missing.includes('identifier_type') ? Yup.string().oneOf(['NationalId', 'Passport']).required('Pick the document') : Yup.string().optional(),
+        identifier_number: missing.includes('identifier_number') ? Yup.string().trim().required('Enter the document number') : Yup.string().optional(),
+        date_of_birth: missing.includes('date_of_birth') ? Yup.string().required('Enter your date of birth') : Yup.string().optional(),
+        gender: missing.includes('gender') ? Yup.string().required('Pick your gender') : Yup.string().optional(),
+    });
+
+function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWalletData) => void }) {
+    const { theme } = useListTokens();
+    const router = useRouter();
+    const alert = useAlert();
+    const [err, setErr] = useState<string | null>(null);
+    const missing = data.missing.filter((m) => ['identifier_type', 'identifier_number', 'date_of_birth', 'gender'].includes(m));
+    const otherMissing = data.missing.filter((m) => !missing.includes(m));
+
+    return (
+        <Card title={data.wallet?.status === 'FAILED' ? 'Finish opening your wallet' : 'Open your wallet'} icon="wallet-outline">
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                Free to open, and optional. JamboPay, a licensed payment provider, holds the money in your name. You don't need a business to have one.
+            </Text>
+            {data.wallet?.note ? <Banner text={`Last try: ${data.wallet.note}`} tone="error" /> : null}
+            {data.wallet?.status === 'SUSPENDED' ? <Banner text="Your wallet was suspended. Contact WaziPOS support." tone="error" /> : null}
+            {!data.phone_verified ? (
+                <View style={{ gap: 8 }}>
+                    <Banner text="Confirm your phone number first: the wallet is opened on it." tone="info" />
+                    <SheetButton label="Confirm my phone" icon="call-outline" variant="secondary" onPress={() => router.push('/(tabs)/profile' as any)} />
+                </View>
+            ) : otherMissing.length ? (
+                <Banner text={`Add your ${otherMissing.join(', ').replace(/_/g, ' ')} on your profile first.`} tone="info" />
+            ) : (
+                <Formik
+                    initialValues={{ identifier_type: '' as '' | 'NationalId' | 'Passport', identifier_number: '', date_of_birth: '', gender: '' }}
+                    validationSchema={openSchema(missing)}
+                    onSubmit={async (v) => {
+                        setErr(null);
+                        try {
+                            const res: any = await walletApi.open(v);
+                            if (isOk(res)) {
+                                onOpened(res.data.wallet);
+                                alert('Wallet open', 'Your WaziPOS wallet is ready. Load it any time.', undefined, 'success');
+                            } else setErr(errorOf(res, 'Your wallet could not be opened.'));
+                        } catch (e: any) {
+                            setErr(e?.message || 'Could not reach the server.');
+                        }
+                    }}
+                >
+                    {(f) => (
+                        <View style={{ gap: 12 }}>
+                            {missing.includes('identifier_type') ? (
+                                <ChoiceChips<'' | 'NationalId' | 'Passport'>
+                                    label="Identity document"
+                                    required
+                                    options={[
+                                        { value: 'NationalId', label: 'National ID', icon: 'id-card-outline' },
+                                        { value: 'Passport', label: 'Passport', icon: 'airplane-outline' },
+                                    ]}
+                                    value={f.values.identifier_type}
+                                    onChange={(x) => f.setFieldValue('identifier_type', x)}
+                                    error={f.submitCount ? (f.errors.identifier_type as string | undefined) : undefined}
+                                />
+                            ) : null}
+                            <FormRow>
+                                {missing.includes('identifier_number') ? (
+                                    <CustomTextField name="identifier_number" label={f.values.identifier_type === 'Passport' ? 'Passport number' : 'ID number'} required autoCapitalize="characters" />
+                                ) : null}
+                                {missing.includes('date_of_birth') ? <DateField name="date_of_birth" label="Date of birth" /> : null}
+                            </FormRow>
+                            {missing.includes('gender') ? (
+                                <ChoiceChips<string>
+                                    label="Gender"
+                                    required
+                                    options={[
+                                        { value: 'Female', label: 'Female' },
+                                        { value: 'Male', label: 'Male' },
+                                    ]}
+                                    value={f.values.gender}
+                                    onChange={(g) => f.setFieldValue('gender', g)}
+                                    error={f.submitCount ? (f.errors.gender as string | undefined) : undefined}
+                                />
+                            ) : null}
+                            {err ? <Banner text={err} tone="error" /> : null}
+                            <SheetButton label="Open my wallet" icon="wallet-outline" loading={f.isSubmitting} loadingLabel="Opening…" onPress={() => f.handleSubmit()} />
+                        </View>
+                    )}
+                </Formik>
+            )}
+        </Card>
+    );
+}
+
+/* ------------------------------------------------------------------ balance */
+
+function BalanceCard({ data, onRefresh, refreshing }: { data: MyWalletData; onRefresh: () => void; refreshing: boolean }) {
+    const { theme } = useListTokens();
+    const alert = useAlert();
+    const [busy, setBusy] = useState(false);
+
+    const useAsPayout = async () => {
+        setBusy(true);
+        try {
+            const res: any = await payoutAccountsApi.saveMyPayoutAccount({ account_type: 'WALLET', is_active: true } as any);
+            if (isOk(res)) {
+                alert('Payout account set', 'Money WaziPOS owes you (e.g. delivery earnings) will now be paid into this wallet.', undefined, 'success');
+                onRefresh();
+            } else alert('Not saved', errorOf(res, 'Could not set the wallet as your payout account.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <View className="rounded-2xl p-5" style={{ backgroundColor: theme.primary, gap: 10 }}>
+            <View className="flex-row items-center justify-between">
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5 }}>Available balance</Text>
+                <Pressable onPress={onRefresh} hitSlop={8} disabled={refreshing}>
+                    {refreshing ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="refresh" size={18} color="#fff" />}
+                </Pressable>
+            </View>
+            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30 }}>{data.balance === null ? 'Unavailable' : money(data.balance)}</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>Wallet {data.wallet?.account_number}</Text>
+            {data.uses_as_payout_account ? (
+                <View className="flex-row items-center" style={{ gap: 6 }}>
+                    <Ionicons name="checkmark-circle" size={15} color="#fff" />
+                    <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 12 }}>Your payout account: what WaziPOS owes you lands here</Text>
+                </View>
+            ) : (
+                <Pressable onPress={useAsPayout} disabled={busy} className="self-start rounded-lg px-3 py-2" style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{busy ? 'Saving…' : 'Use as my payout account'}</Text>
+                </Pressable>
+            )}
+        </View>
+    );
+}
+
+/* ------------------------------------------------------------------ load / pay out */
+
+type DestKind = 'MOBILE' | 'TILL' | 'PAYBILL' | 'WALLET' | 'SAVED';
+
+function MoveMoney({ data, onChanged }: { data: MyWalletData; onChanged: () => void }) {
+    const { theme } = useListTokens();
+    const { user } = useAuth() as any;
+    const alert = useAlert();
+    const [mode, setMode] = useState<'TOPUP' | 'PAYOUT'>('TOPUP');
+    const [amount, setAmount] = useState('');
+    const [phone, setPhone] = useState<string>(user?.phone || '');
+    const [dest, setDest] = useState<DestKind>('MOBILE');
+    const [number, setNumber] = useState('');
+    const [paybill, setPaybill] = useState('');
+    const [saved, setSaved] = useState<PayoutAccount[]>([]);
+    const [savedId, setSavedId] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState<string | null>(null);
+    const [awaiting, setAwaiting] = useState<WalletTransaction | null>(null);
+    const [pin, setPin] = useState('');
+    const poll = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    useEffect(() => {
+        if (mode !== 'PAYOUT') return;
+        payoutAccountsApi.getMyPayoutAccounts().then((res: any) => {
+            if (isOk(res)) setSaved((res.data.payout_accounts ?? []).filter((a: PayoutAccount) => a.account_type !== 'WALLET'));
+        });
+    }, [mode]);
+    useEffect(() => () => void (poll.current && clearInterval(poll.current)), []);
+
+    /** Follow a pending top-up / payout for up to two minutes. */
+    const follow = (tx: WalletTransaction) => {
+        if (poll.current) clearInterval(poll.current);
+        let tries = 0;
+        poll.current = setInterval(async () => {
+            tries += 1;
+            const res: any = await walletApi.refresh(tx.id).catch(() => null);
+            const now: WalletTransaction | undefined = res?.data?.transaction;
+            if ((now && now.status !== 'PENDING') || tries >= 24) {
+                if (poll.current) clearInterval(poll.current);
+                if (now?.status === 'SUCCESS') alert('Done', `${money(now.amount)} ${now.kind === 'TOPUP' ? 'loaded into' : 'paid out of'} your wallet.`, undefined, 'success');
+                else if (now?.status === 'FAILED') alert('Not completed', now.note || 'The payment did not go through.');
+                onChanged();
+            }
+        }, 5000);
+    };
+
+    const amountNum = Number(amount);
+    const submit = async () => {
+        setErr(null);
+        if (!amountNum || amountNum < 10) return setErr('Enter an amount of at least KES 10.');
+        setBusy(true);
+        try {
+            if (mode === 'TOPUP') {
+                const res: any = await walletApi.topUp(amountNum, phone.replace(/\s+/g, ''));
+                if (!isOk(res)) return setErr(errorOf(res, 'The top-up could not be started.'));
+                alert('Check your phone', res.data.transaction?.note || 'Enter your mobile money PIN to load the wallet.', undefined, 'success');
+                setAmount('');
+                follow(res.data.transaction);
+                onChanged();
+            } else {
+                let d: PayoutDestination;
+                if (dest === 'SAVED') {
+                    if (!savedId) return setErr('Pick one of your payout accounts.');
+                    d = { payout_account: savedId };
+                } else if (dest === 'MOBILE') d = { account_type: 'MOBILE', account_number: number.replace(/\s+/g, '') || undefined };
+                else if (dest === 'TILL') d = { account_type: 'TILL', account_number: number.trim() };
+                else if (dest === 'WALLET') d = { account_type: 'WALLET', account_number: number.trim() };
+                else d = { account_type: 'PAYBILL', business_number: paybill.trim(), account_number: number.trim() };
+                const res: any = await walletApi.requestPayout(amountNum, d);
+                if (!isOk(res)) return setErr(errorOf(res, 'The payout could not be started.'));
+                setAwaiting(res.data.transaction);
+                setPin('');
+            }
+        } catch (e: any) {
+            setErr(e?.message || 'Could not reach the server.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const authorize = async () => {
+        if (!awaiting) return;
+        setErr(null);
+        setBusy(true);
+        try {
+            const res: any = await walletApi.authorizePayout(awaiting.id, pin.trim());
+            if (!isOk(res)) return setErr(errorOf(res, 'The payout was not authorised.'));
+            setAwaiting(null);
+            setAmount('');
+            setNumber('');
+            follow(res.data.transaction);
+            onChanged();
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const cancel = async () => {
+        if (!awaiting) return;
+        await walletApi.cancelPayout(awaiting.id).catch(() => null);
+        setAwaiting(null);
+        onChanged();
+    };
+
+    if (awaiting) {
+        return (
+            <Card title="Authorise the payout" icon="lock-closed-outline">
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    {money(awaiting.amount)} to {awaiting.destination_name || awaiting.destination_number}
+                    {awaiting.destination_ref ? ` (${awaiting.destination_type === 'PAYBILL' ? 'paybill ' : ''}${awaiting.destination_ref})` : ''}. Enter your wallet PIN to send it.
+                </Text>
+                <CustomTextField label="Wallet PIN" value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={6} />
+                {err ? <Banner text={err} tone="error" /> : null}
+                <FormRow>
+                    <SheetButton label="Cancel" variant="secondary" onPress={cancel} grow />
+                    <SheetButton label="Send" icon="send-outline" loading={busy} loadingLabel="Sending…" onPress={authorize} disabled={!pin.trim()} grow />
+                </FormRow>
+            </Card>
+        );
+    }
+
+    return (
+        <Card>
+            <ChoiceChips<'TOPUP' | 'PAYOUT'>
+                options={[
+                    { value: 'TOPUP', label: 'Load funds', icon: 'arrow-down-circle-outline', color: '#10b981' },
+                    { value: 'PAYOUT', label: 'Pay out', icon: 'arrow-up-circle-outline', color: '#8b5cf6' },
+                ]}
+                value={mode}
+                onChange={(m) => {
+                    setMode(m);
+                    setErr(null);
+                }}
+            />
+            <CustomTextField label="Amount (KES)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" placeholder="e.g. 500" />
+            {mode === 'TOPUP' ? (
+                <CustomTextField label="Pay from (M-Pesa or Airtel Money)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
+            ) : (
+                <>
+                    <ChoiceChips<DestKind>
+                        label="Pay to"
+                        options={[
+                            { value: 'MOBILE', label: 'Mobile number', icon: 'phone-portrait-outline' },
+                            { value: 'TILL', label: 'Till', icon: 'storefront-outline' },
+                            { value: 'PAYBILL', label: 'Paybill', icon: 'receipt-outline' },
+                            { value: 'WALLET', label: 'JamboPay wallet', icon: 'wallet-outline' },
+                            ...(saved.length ? [{ value: 'SAVED' as DestKind, label: 'My payout accounts', icon: 'bookmark-outline' as any }] : []),
+                        ]}
+                        value={dest}
+                        onChange={setDest}
+                    />
+                    {dest === 'SAVED' ? (
+                        <ChoiceChips<string>
+                            options={saved.map((a) => ({ value: a.id, label: `${a.account_name} · ${destinationOf(a)}` }))}
+                            value={savedId}
+                            onChange={setSavedId}
+                        />
+                    ) : (
+                        <>
+                            {dest === 'PAYBILL' ? <CustomTextField label="Paybill number" value={paybill} onChangeText={setPaybill} keyboardType="number-pad" placeholder="e.g. 247247" /> : null}
+                            <CustomTextField
+                                label={dest === 'MOBILE' ? 'Mobile number' : dest === 'TILL' ? 'Till number' : dest === 'WALLET' ? 'JamboPay wallet account number' : 'Account number'}
+                                value={number}
+                                onChangeText={setNumber}
+                                keyboardType={dest === 'PAYBILL' ? 'default' : 'phone-pad'}
+                                placeholder={dest === 'MOBILE' ? `Leave blank for your own (${user?.phone || 'your phone'})` : undefined}
+                            />
+                        </>
+                    )}
+                </>
+            )}
+            {err ? <Banner text={err} tone="error" /> : null}
+            <SheetButton
+                label={mode === 'TOPUP' ? 'Load wallet' : 'Continue'}
+                icon={mode === 'TOPUP' ? 'arrow-down-circle-outline' : 'arrow-forward'}
+                loading={busy}
+                loadingLabel={mode === 'TOPUP' ? 'Sending request…' : 'Preparing…'}
+                onPress={submit}
+            />
+        </Card>
+    );
+}
+
+/* ------------------------------------------------------------------ history */
+
+function History({ items, onChanged }: { items: WalletTransaction[]; onChanged: () => void }) {
+    const t = useListTokens();
+    const { theme } = t;
+    return (
+        <Card title="History" icon="time-outline">
+            {items.length === 0 ? (
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Nothing yet. Load your wallet to get started.</Text>
+            ) : (
+                items.map((tx, i) => {
+                    const meta = STATUS_META[tx.status];
+                    const inbound = tx.kind === 'TOPUP';
+                    return (
+                        <Pressable
+                            key={tx.id}
+                            onPress={tx.status === 'PENDING' ? () => void walletApi.refresh(tx.id).then(onChanged) : undefined}
+                            className="flex-row items-center"
+                            style={{ gap: 12, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderColor: t.divider }}
+                        >
+                            <View className="w-9 h-9 rounded-full items-center justify-center" style={{ backgroundColor: `${inbound ? '#10b981' : '#8b5cf6'}18` }}>
+                                <Ionicons name={inbound ? 'arrow-down' : 'arrow-up'} size={16} color={inbound ? '#10b981' : '#8b5cf6'} />
+                            </View>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
+                                    {inbound ? `Loaded from ${tx.phone ?? 'mobile money'}` : `Paid to ${tx.destination_name || tx.destination_number}`}
+                                </Text>
+                                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                                    {new Date(tx.created).toLocaleString()} · {tx.reference_number}
+                                    {tx.status === 'FAILED' && tx.note ? ` · ${tx.note}` : ''}
+                                </Text>
+                            </View>
+                            <View style={{ alignItems: 'flex-end' }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                                    {inbound ? '+' : '−'}
+                                    {money(tx.amount)}
+                                </Text>
+                                <Text style={{ color: meta.color, fontFamily: theme.font.medium, fontSize: 11 }}>{meta.label}</Text>
+                            </View>
+                        </Pressable>
+                    );
+                })
+            )}
+        </Card>
+    );
+}

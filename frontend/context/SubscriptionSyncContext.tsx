@@ -3,6 +3,7 @@
 import subscriptionsApi from "@/api/subscriptionsApi";
 import { SubscriptionErrorModal } from "@/components/common/SubscriptionErrorModal";
 import { useAuth } from "@/context/AuthContext";
+import { useSyncAuth } from '@/utils/syncPlan';
 import { SubscriptionNormalized } from "@/databases/types";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
@@ -71,7 +72,7 @@ const POLL_INTERVAL = 15 * 60 * 1000; // 15 minutes fallback
 const WS_URL = "wss://api.wazipos.co.ke/ws/subscriptions/status/";
 
 export function SubscriptionSyncProvider({ children }: { children: React.ReactNode }) {
-    const { token, user } = useAuth();
+    const { token, user } = useSyncAuth('business');
     const [latestSubscription, setLatestSubscription] = useState<SubscriptionNormalized | null>(null);
     // null = server didn't send a summary (older backend); derived from latestSubscription instead
     const [serverSummary, setServerSummary] = useState<SubscriptionSummary | null>(null);

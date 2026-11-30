@@ -22,6 +22,12 @@
 // enabled so it works when the field lives inside a parent
 // ScrollView (e.g. a modal form).
 //
+// Touch screens (phones, tablets, narrow web): the inline dropdown is replaced by
+// a centred picker dialog. Options there toggle on a completed tap (onPress), which
+// is cancelled when the finger moves to scroll; taps right after a scroll are
+// ignored (momentum flicks); and a clear scroll strip on the right holds no options,
+// so scrolling never picks one by accident. Desktop web keeps the inline dropdown.
+//
 // Placement: the dropdown is absolutely positioned, so it doesn't make
 // the parent ScrollView taller — near the bottom of a sheet (above its
 // action footer) it would be clipped out of sight. On focus the field
@@ -37,6 +43,7 @@ import {
 } from "react";
 import {
     ActivityIndicator,
+    Modal,
     Platform,
     ScrollView,
     Text,
@@ -44,6 +51,7 @@ import {
     useWindowDimensions,
     View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from '@/components/common/StablePressable';
 import ClearInputButton from '@/components/common/ClearInputButton';
 
@@ -116,6 +124,17 @@ const FOCUS_DELIMITER_LIGHT = "rgba(15,23,42,0.14)";
 const DEFAULT_DROPDOWN_MAX_HEIGHT = 320;
 const MIN_DROPDOWN_HEIGHT = 160;
 const APPROX_ROW_HEIGHT = 44;
+/** Width of the option-free strip on the right of the touch picker, for scrolling. */
+const SCROLL_GUTTER = 44;
+/** Taps this soon after a scroll ends are ignored (momentum flicks land on rows). */
+const TAP_AFTER_SCROLL_MS = 180;
+
+/** Phones, tablets and narrow / touch web windows use the centred touch picker. */
+function useTouchPicker(width: number) {
+    if (Platform.OS !== "web") return true;
+    const coarse = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    return coarse || width < 768;
+}
 
 /* =========================================================
  * Component
@@ -145,7 +164,9 @@ export default function CustomMultiselectAutocompletePicker({
     const inputRef = useRef<TextInput>(null);
     const containerRef = useRef<View>(null);
     const [openUp, setOpenUp] = useState(false);
-    const { height: windowHeight } = useWindowDimensions();
+    const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+    const touchPicker = useTouchPicker(windowWidth);
+    const [pickerOpen, setPickerOpen] = useState(false);
     const blurTimeout = useRef<any>(null);
     const lastAddedId = useRef<string | null>(null);
 
@@ -153,8 +174,8 @@ export default function CustomMultiselectAutocompletePicker({
     const openChangeRef = useRef(onDropdownOpenChange);
     openChangeRef.current = onDropdownOpenChange;
     useEffect(() => {
-        openChangeRef.current?.(dropdownOpen);
-    }, [dropdownOpen]);
+        openChangeRef.current?.(dropdownOpen && !touchPicker);
+    }, [dropdownOpen, touchPicker]);
 
     const selectedIds: string[] = Array.isArray(field.value)
         ? field.value
@@ -264,6 +285,11 @@ export default function CustomMultiselectAutocompletePicker({
     };
 
     const focusInput = () => {
+        if (touchPicker) {
+            setSearch("");
+            setPickerOpen(true);
+            return;
+        }
         inputRef.current?.focus();
     };
 
@@ -370,6 +396,23 @@ export default function CustomMultiselectAutocompletePicker({
                     </View>
                 ))}
 
+                {touchPicker ? (
+                    <Text
+                        style={{
+                            flexGrow: 1,
+                            flexShrink: 1,
+                            flexBasis: 80,
+                            minWidth: 80,
+                            paddingHorizontal: 2,
+                            color: isDarkMode ? "#64748b" : "#94a3b8",
+                            fontFamily: theme.font.medium,
+                            fontSize: 13,
+                        }}
+                        numberOfLines={1}
+                    >
+                        {selectedChips.length > 0 ? "Add more…" : loading ? loadingPlaceholder : placeholder}
+                    </Text>
+                ) : (
                 <TextInput
                     ref={inputRef}
                     onFocus={handleFocus}
@@ -405,8 +448,36 @@ export default function CustomMultiselectAutocompletePicker({
                         ...({ outlineStyle: "none" } as any),
                     }}
                 />
-                <ClearInputButton value={search} onClear={() => { setSearch(""); setDropdownOpen(true); }} size={12} />
+                )}
+                {touchPicker ? (
+                    <Ionicons name="chevron-down" size={16} color={theme.textDark} />
+                ) : (
+                    <ClearInputButton value={search} onClear={() => { setSearch(""); setDropdownOpen(true); }} size={12} />
+                )}
             </Pressable>
+
+            {touchPicker ? (
+                <TouchPicker
+                    visible={pickerOpen}
+                    onClose={() => setPickerOpen(false)}
+                    label={label}
+                    options={options}
+                    selectedIds={selectedIds}
+                    loading={loading}
+                    emptyText={emptyText}
+                    noMatchText={noMatchText}
+                    theme={theme}
+                    isDarkMode={isDarkMode}
+                    onToggle={(opt) => {
+                        if (selectedIds.includes(opt.id)) handleRemove(opt);
+                        else {
+                            helpers.setValue([...selectedIds, opt.id]);
+                            helpers.setTouched(true);
+                            onAfterSelect?.(opt.id, opt.title, opt);
+                        }
+                    }}
+                />
+            ) : null}
 
             {hasError && errorText && (
                 <Text
@@ -421,7 +492,7 @@ export default function CustomMultiselectAutocompletePicker({
                 </Text>
             )}
 
-            {dropdownOpen && (
+            {dropdownOpen && !touchPicker && (
                 <View
                     style={{
                         position: "absolute",
@@ -542,5 +613,215 @@ export default function CustomMultiselectAutocompletePicker({
                 </View>
             )}
         </View>
+    );
+}
+
+/* =========================================================
+ * Touch picker: centred dialog for phones / tablets
+ * ======================================================= */
+
+function TouchPicker({
+    visible,
+    onClose,
+    label,
+    options,
+    selectedIds,
+    loading,
+    emptyText,
+    noMatchText,
+    theme,
+    isDarkMode,
+    onToggle,
+}: {
+    visible: boolean;
+    onClose: () => void;
+    label: string;
+    options: MultiselectOption[];
+    selectedIds: string[];
+    loading: boolean;
+    emptyText: string;
+    noMatchText: string;
+    theme: any;
+    isDarkMode: boolean;
+    onToggle: (opt: MultiselectOption) => void;
+}) {
+    const { height, width } = useWindowDimensions();
+    const [q, setQ] = useState("");
+    // When the list last scrolled: a tap that lands during / right after a scroll is ignored.
+    const lastScroll = useRef(0);
+    const scrolling = useRef(false);
+
+    useEffect(() => {
+        if (visible) setQ("");
+    }, [visible]);
+
+    const list = useMemo(() => {
+        const needle = q.trim().toLowerCase();
+        return needle ? options.filter((o) => o.title.toLowerCase().includes(needle)) : options;
+    }, [options, q]);
+
+    const divider = isDarkMode ? DELIMITER_DARK : DELIMITER_LIGHT;
+    const tap = (opt: MultiselectOption) => {
+        if (scrolling.current || Date.now() - lastScroll.current < TAP_AFTER_SCROLL_MS) return;
+        onToggle(opt);
+    };
+    const markScroll = () => {
+        lastScroll.current = Date.now();
+    };
+
+    return (
+        <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+            <View style={{ flex: 1, backgroundColor: "rgba(2,6,23,0.5)", alignItems: "center", justifyContent: "center", padding: 20 }}>
+                <Pressable onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+                <View
+                    style={{
+                        width: "100%",
+                        maxWidth: Math.min(480, width - 32),
+                        maxHeight: Math.min(height * 0.78, 620),
+                        backgroundColor: theme.panel,
+                        borderRadius: 20,
+                        overflow: "hidden",
+                        // @ts-ignore web-only
+                        boxShadow: "0 20px 50px rgba(2,6,23,0.35)",
+                        elevation: 12,
+                    }}
+                >
+                    {/* Header */}
+                    <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={1}>
+                            {label || "Choose"}
+                        </Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2 }}>
+                            {selectedIds.length} selected · tap to select · scroll on the strip at the right
+                        </Text>
+                    </View>
+                    {/* Search */}
+                    <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+                        <View
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                gap: 8,
+                                borderRadius: 12,
+                                paddingHorizontal: 12,
+                                height: 42,
+                                backgroundColor: isDarkMode ? "#0f172a" : "#f1f5f9",
+                            }}
+                        >
+                            <Ionicons name="search" size={16} color={theme.textDark} />
+                            <TextInput
+                                value={q}
+                                onChangeText={setQ}
+                                placeholder="Search"
+                                placeholderTextColor={isDarkMode ? "#64748b" : "#94a3b8"}
+                                style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 16, ...({ outlineStyle: "none" } as any) }}
+                            />
+                            <ClearInputButton value={q} onClear={() => setQ("")} size={12} />
+                        </View>
+                    </View>
+                    {/* List: options on the left, an option-free scroll strip on the right */}
+                    <View style={{ flexShrink: 1, borderTopWidth: 1, borderBottomWidth: 1, borderColor: divider }}>
+                        <ScrollView
+                            style={{ flexGrow: 0 }}
+                            contentContainerStyle={{ paddingVertical: 4 }}
+                            keyboardShouldPersistTaps="handled"
+                            nestedScrollEnabled
+                            showsVerticalScrollIndicator
+                            onScrollBeginDrag={() => {
+                                scrolling.current = true;
+                                markScroll();
+                            }}
+                            onScrollEndDrag={() => {
+                                scrolling.current = false;
+                                markScroll();
+                            }}
+                            onMomentumScrollBegin={() => {
+                                scrolling.current = true;
+                                markScroll();
+                            }}
+                            onMomentumScrollEnd={() => {
+                                scrolling.current = false;
+                                markScroll();
+                            }}
+                            onScroll={markScroll}
+                            scrollEventThrottle={32}
+                        >
+                            {loading ? (
+                                <View style={{ padding: 20, alignItems: "center" }}>
+                                    <ActivityIndicator size="small" color={theme.primary} />
+                                </View>
+                            ) : list.length === 0 ? (
+                                <Text style={{ padding: 20, textAlign: "center", color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                    {options.length === 0 ? emptyText : noMatchText}
+                                </Text>
+                            ) : (
+                                list.map((item) => {
+                                    const on = selectedIds.includes(item.id);
+                                    return (
+                                        <View key={item.id} style={{ flexDirection: "row", alignItems: "stretch" }}>
+                                            <Pressable
+                                                onPress={() => tap(item)}
+                                                style={({ pressed }: { pressed: boolean }) => ({
+                                                    flex: 1,
+                                                    flexDirection: "row",
+                                                    alignItems: "center",
+                                                    gap: 12,
+                                                    minHeight: 48,
+                                                    paddingHorizontal: 14,
+                                                    paddingVertical: 10,
+                                                    marginLeft: 6,
+                                                    marginVertical: 1,
+                                                    borderRadius: 12,
+                                                    backgroundColor: pressed
+                                                        ? isDarkMode
+                                                            ? "rgba(148,163,184,0.10)"
+                                                            : "rgba(15,23,42,0.05)"
+                                                        : on
+                                                          ? `${theme.primary}12`
+                                                          : "transparent",
+                                                })}
+                                            >
+                                                <View
+                                                    style={{
+                                                        width: 22,
+                                                        height: 22,
+                                                        borderRadius: 7,
+                                                        borderWidth: 1.5,
+                                                        borderColor: on ? theme.primary : isDarkMode ? "#475569" : "#cbd5e1",
+                                                        backgroundColor: on ? theme.primary : "transparent",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                    }}
+                                                >
+                                                    {on ? <Ionicons name="checkmark" size={15} color="#fff" /> : null}
+                                                </View>
+                                                <Text style={{ flex: 1, color: theme.text, fontFamily: on ? theme.font.bold : theme.font.medium, fontSize: 14 }}>
+                                                    {item.title}
+                                                </Text>
+                                            </Pressable>
+                                            {/* Scroll strip: nothing to tap here. */}
+                                            <View pointerEvents="none" style={{ width: SCROLL_GUTTER, alignItems: "center", justifyContent: "center" }}>
+                                                <View style={{ width: 3, height: 18, borderRadius: 2, backgroundColor: divider }} />
+                                            </View>
+                                        </View>
+                                    );
+                                })
+                            )}
+                        </ScrollView>
+                    </View>
+                    {/* Footer */}
+                    <View style={{ padding: 14 }}>
+                        <Pressable
+                            onPress={onClose}
+                            style={{ height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: theme.primary }}
+                        >
+                            <Text style={{ color: "#fff", fontFamily: theme.font.bold, fontSize: 14.5 }}>
+                                Done{selectedIds.length ? ` (${selectedIds.length})` : ""}
+                            </Text>
+                        </Pressable>
+                    </View>
+                </View>
+            </View>
+        </Modal>
     );
 }

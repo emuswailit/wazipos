@@ -39,6 +39,7 @@ import { WholesalerReceiptsSyncProvider } from '@/context/WholesalerReceiptsSync
 import { useTrackClientRoute } from '@/utils/clientContext';
 import { clearDoseReminders, MEDICATIONS_ROUTE, onDoseReminderTapped, syncMedicationReminders } from '@/utils/medicationReminders';
 import SidebarNavigationList from '@/utils/SidebarNavigationList';
+import { CHURCH_MODULE_ENABLED } from '@/utils/navigationData';
 import WebTopNavbar from '@/utils/WebTopNavbar';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -165,6 +166,12 @@ function GlobalAppShellLayout() {
     // (/verify-email) are open to everyone, signed in or not.
     // A shared job link (/job/<code>) too: a public teaser that invites sign-up.
     // And a shared church link (/church/<code>): public notices and programme.
+    // Church management is switched off (utils/navigationData CHURCH_MODULE_ENABLED): its
+    // screens and the shared church links send people home instead.
+    if (!CHURCH_MODULE_ENABLED && (segments as string[]).some((seg) => CHURCH_SEGMENTS.includes(seg))) {
+      router.replace(user ? '/(tabs)' : '/welcome');
+      return;
+    }
     if (segments[0] === 'menu' || segments[0] === 'verify-email' || segments[0] === 'job' || segments[0] === 'church') return;
 
     if (!user && !inAuthGroup && !inWelcome) {
@@ -180,7 +187,7 @@ function GlobalAppShellLayout() {
   const inWelcome = segments.includes('welcome');
   const inPublicMenu = segments[0] === 'menu';
   const inPublicJob = segments[0] === 'job';
-  const inPublicChurch = segments[0] === 'church';
+  const inPublicChurch = CHURCH_MODULE_ENABLED && segments[0] === 'church';
   const inVerifyEmail = segments[0] === 'verify-email';
 
   if (inAuthGroup || inWelcome || inPublicMenu || inVerifyEmail || inPublicJob || inPublicChurch) {
@@ -584,6 +591,9 @@ function SessionScope({ children }: { children: React.ReactNode }) {
   return <React.Fragment key={sessionKey}>{children}</React.Fragment>;
 }
 
+
+/** Route segments of the (switched-off) church module: groups, the public link, the admin desk. */
+const CHURCH_SEGMENTS = ['(church)', '(churchAdmin)', '(denomination)', 'church', 'churches', 'churchFind', 'churchFamily', 'denominationsDesk'];
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     'Inter-Light': require('@/assets/fonts/Inter-Light.ttf'),

@@ -1,0 +1,62 @@
+// api/faresApi.ts
+//
+// Shopping → Pay fare: matatu and boda / tuktuk fares from the app, the same as USSD
+// (*1 matatu, *3 boda). POST /transport/ticketing — backend transport/utils/app_fares.py:
+//   FareLookup {code}   the vehicle's pay number (shown inside it) or its registration
+//   PayFare    {code, method, pin | phone, destination + seats | amount}
+//   MyFares             the passenger's recent fares
+
+import { ApiResponse } from 'apisauce';
+
+import client from './client';
+
+export type FareMethod = 'WALLET' | 'MOBILE';
+export type FareStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | string;
+
+export interface FareVehicle {
+    code: string;
+    vehicle: { id: string; registration: string; type: string | null; sacco: string | null };
+    /** ROUTE: matatu on an active trip — pick a destination and seats. AMOUNT: enter the amount (boda / tuktuk). */
+    mode: 'ROUTE' | 'AMOUNT';
+    route: string | null;
+    destinations: { id: string; title: string; fare: string }[];
+    has_wallet: boolean;
+    phone: string | null;
+}
+
+export interface FarePayment {
+    id?: string;
+    reference?: string;
+    amount?: string;
+    status: FareStatus;
+    registration: string | null;
+    sacco?: string | null;
+    method: FareMethod;
+    seats?: number;
+    created?: string | null;
+    message?: string;
+}
+
+export interface PayFareInput {
+    code: string;
+    method: FareMethod;
+    pin?: string;
+    phone?: string;
+    destination?: string;
+    seats?: number;
+    amount?: number;
+}
+
+const call = (action: string, data: Record<string, any> = {}): Promise<ApiResponse<any>> => client.post('/transport/ticketing', { action, ...data });
+
+export const isOk = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
+export const errorOf = (res: any, fallback: string) => {
+    const e = res?.data?.errors;
+    return (Array.isArray(e) && e.length ? e.filter((x: any) => x !== 'NO_WALLET').join(' ') : null) || res?.data?.response_message || res?.problem || fallback;
+};
+
+export default {
+    lookup: (code: string) => call('FareLookup', { code: code.replace(/\s+/g, '').toUpperCase() }),
+    pay: (input: PayFareInput) => call('PayFare', input as any),
+    myFares: () => call('MyFares'),
+};

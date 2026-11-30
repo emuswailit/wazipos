@@ -14,15 +14,17 @@
 
 import authService, { type SelfRegisterInput } from '@/api/authApi';
 import verifyApi from '@/api/verifyApi';
+import walletApi, { errorOf as walletError, isOk as walletOk } from '@/api/walletApi';
 import FacebookSignInButton from '@/components/auth/FacebookSignInButton';
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
+import type { FacebookToken } from '@/components/auth/facebookSignInTypes';
 import { ChoiceChips, FormRow } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
 import { pickImage, previewUri, type PickedImage } from '@/components/common/imagePicker';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Formik } from 'formik';
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
@@ -60,6 +62,15 @@ const schema = Yup.object({
         otherwise: (s) => s.optional(),
     }),
     accepted_terms: Yup.boolean().oneOf([true], 'Accept the terms to continue'),
+    // Optional WaziPOS (JamboPay) wallet: JamboPay needs ID, date of birth and gender.
+    open_wallet: Yup.boolean(),
+}).test('wallet-kyc', '', function (v: any) {
+    if (!v?.open_wallet) return true;
+    const missing: Yup.ValidationError[] = [];
+    if (!v.identifier_type) missing.push(this.createError({ path: 'identifier_type', message: 'A wallet needs your ID or passport' }));
+    if (!v.date_of_birth) missing.push(this.createError({ path: 'date_of_birth', message: 'A wallet needs your date of birth' }));
+    if (!v.gender) missing.push(this.createError({ path: 'gender', message: 'A wallet needs your gender' }));
+    return missing.length ? new Yup.ValidationError(missing) : true;
 });
 
 type Pending = {
@@ -70,11 +81,32 @@ type Pending = {
     consentError: string | null;
     emailLinkSent: boolean;
     emailLinkError: string | null;
+    /** They asked for a WaziPOS wallet: opened once the phone is confirmed. */
+    wantWallet: boolean;
 };
+
+/**
+ * Adverts link straight here: /register?next=sell (open a business) or ?next=wallet.
+ * Only these destinations are allowed (no open redirects).
+ */
+const NEXT_ROUTES: Record<string, { route: string; pitch: string }> = {
+    sell: { route: '/(tabs)/business', pitch: 'Create your account, then open your business. It takes a few minutes.' },
+    wallet: { route: '/myWallet', pitch: 'Create your account, then open your free WaziPOS wallet.' },
+};
+
+/** The email form, one short screen at a time. */
+const FORM_STEPS = [
+    { label: 'You', fields: ['first_name', 'last_name', 'phone'] },
+    { label: 'Sign-in', fields: ['email', 'password', 'confirm_password'] },
+    { label: 'Finish', fields: ['middle_name', 'gender', 'date_of_birth', 'identifier_type', 'identifier_number', 'accepted_terms'] },
+];
 
 export default function RegisterScreen() {
     const { theme, login } = useAuth();
     const router = useRouter();
+    const params = useLocalSearchParams<{ next?: string }>();
+    const next = NEXT_ROUTES[String(params.next || '')] ?? null;
+    const [formStep, setFormStep] = useState(0);
     const [errors, setErrors] = useState<string[]>([]);
     const [socialBusy, setSocialBusy] = useState(false);
     const [moreOpen, setMoreOpen] = useState(false);
@@ -84,24 +116,26 @@ export default function RegisterScreen() {
 
     const signIn = async (token: string) => {
         await login(token);
-        router.replace('/(tabs)' as any);
+        router.replace((next?.route ?? '/(tabs)') as any);
     };
 
-    /** Google: the same exchange as the login screen (creates the account if new). */
-    const onGoogleIdToken = async (idToken: string) => {
+    /** Google / Facebook: the same exchange as the login screen (a sketch account if new). */
+    const socialSignIn = async (provider: 'Google' | 'Facebook', call: () => Promise<any>) => {
         setErrors([]);
         setSocialBusy(true);
         try {
-            const res: any = await authService.googleLogin(idToken);
+            const res: any = await call();
             const token = res.data?.tokens?.access;
             if (res.ok && String(res.data?.response_code) === '0' && token) await signIn(token);
-            else setErrors([res.data?.response_message || 'Google sign-up did not work. Please try again.']);
+            else setErrors([res.data?.response_message || `${provider} sign-up did not work. Please try again.`]);
         } catch (e: any) {
             setErrors([e?.message || 'Could not reach the server.']);
         } finally {
             setSocialBusy(false);
         }
     };
+    const onGoogleIdToken = (idToken: string) => socialSignIn('Google', () => authService.googleLogin(idToken));
+    const onFacebookToken = (token: FacebookToken) => socialSignIn('Facebook', () => authService.facebookLogin(token));
 
     const card = {
         maxWidth: 560,
@@ -124,14 +158,17 @@ export default function RegisterScreen() {
                                 </View>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26, marginTop: 6 }}>Create your account</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
-                                    Shop, pay and manage your business on WaziPOS.
+                                    {next?.pitch ?? 'Shop, pay and manage your business on WaziPOS.'}
                                 </Text>
                             </View>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                                Quickest: continue with Google or Facebook. You'll add your phone and national ID only when you open a business or a wallet.
+                            </Text>
 
                             {/* Social sign-up (placeholders until keys are set — never breaks dev builds) */}
                             <View style={{ gap: 10 }}>
                                 <GoogleSignInButton onIdToken={onGoogleIdToken} onError={(m) => setErrors([m])} loading={socialBusy} />
-                                <FacebookSignInButton onError={(m) => setErrors([m])} />
+                                <FacebookSignInButton onToken={onFacebookToken} onError={(m) => setErrors([m])} loading={socialBusy} />
                             </View>
 
                             <View className="flex-row items-center" style={{ gap: 10 }}>
@@ -154,6 +191,7 @@ export default function RegisterScreen() {
                                     identifier_type: '' as '' | 'NationalId' | 'Passport',
                                     identifier_number: '',
                                     accepted_terms: false,
+                                    open_wallet: false,
                                 }}
                                 validationSchema={schema}
                                 onSubmit={async (v) => {
@@ -183,6 +221,7 @@ export default function RegisterScreen() {
                                                 consentError: res.data?.consent_error ?? null,
                                                 emailLinkSent: !!res.data?.email_link_sent,
                                                 emailLinkError: res.data?.email_link_error ?? null,
+                                                wantWallet: v.open_wallet,
                                             });
                                         } else {
                                             const errs = res.data?.errors;
@@ -193,25 +232,59 @@ export default function RegisterScreen() {
                                     }
                                 }}
                             >
-                                {(f) => (
+                                {(f) => {
+                                    const lastStep = formStep === FORM_STEPS.length - 1;
+                                    const goNext = async () => {
+                                        setErrors([]);
+                                        const found: Record<string, any> = await f.validateForm();
+                                        const bad = FORM_STEPS[formStep].fields.filter((k) => found[k]);
+                                        if (bad.length) {
+                                            void f.setTouched({ ...f.touched, ...Object.fromEntries(bad.map((k) => [k, true])) } as any, false);
+                                            return;
+                                        }
+                                        setFormStep((s) => s + 1);
+                                    };
+                                    return (
                                     <View style={{ gap: 14 }}>
-                                        <FormRow>
-                                            <CustomTextField name="first_name" label="First name" required placeholder="Jane" autoCapitalize="words" textContentType="givenName" />
-                                            <CustomTextField name="last_name" label="Last name" required placeholder="Wanjiku" autoCapitalize="words" textContentType="familyName" />
-                                        </FormRow>
-                                        <FormRow>
-                                            <CustomTextField name="phone" label="Phone" required placeholder="0712345678" keyboardType="phone-pad" textContentType="telephoneNumber" />
-                                            <CustomTextField name="email" label="Email" required placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" />
-                                        </FormRow>
-                                        <FormRow>
-                                            <CustomTextField name="password" label="Password" required placeholder="At least 8 characters" secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
-                                            <CustomTextField name="confirm_password" label="Repeat password" required placeholder="Type it again" secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
-                                        </FormRow>
-                                        <Pressable onPress={() => setShowPassword((s) => !s)} className="flex-row items-center self-start" style={{ gap: 6 }}>
-                                            <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={15} color={theme.primary} />
-                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{showPassword ? 'Hide passwords' : 'Show passwords'}</Text>
-                                        </Pressable>
+                                        {/* progress */}
+                                        <View className="flex-row" style={{ gap: 6 }}>
+                                            {FORM_STEPS.map((s, i) => (
+                                                <Pressable key={s.label} disabled={i >= formStep} onPress={() => setFormStep(i)} style={{ flex: 1, gap: 5 }}>
+                                                    <View style={{ height: 5, borderRadius: 3, backgroundColor: i <= formStep ? theme.primary : theme.border }} />
+                                                    <Text style={{ color: i === formStep ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
+                                                        {i + 1}. {s.label}
+                                                    </Text>
+                                                </Pressable>
+                                            ))}
+                                        </View>
 
+                                        {formStep === 0 ? (
+                                            <>
+                                                <FormRow>
+                                                    <CustomTextField name="first_name" label="First name" required placeholder="Jane" autoCapitalize="words" textContentType="givenName" />
+                                                    <CustomTextField name="last_name" label="Last name" required placeholder="Wanjiku" autoCapitalize="words" textContentType="familyName" />
+                                                </FormRow>
+                                                <CustomTextField name="phone" label="Phone" required placeholder="0712345678" keyboardType="phone-pad" textContentType="telephoneNumber" />
+                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>We text a code to this number to confirm it.</Text>
+                                            </>
+                                        ) : null}
+
+                                        {formStep === 1 ? (
+                                            <>
+                                                <CustomTextField name="email" label="Email" required placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" />
+                                                <FormRow>
+                                                    <CustomTextField name="password" label="Password" required placeholder="At least 8 characters" secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
+                                                    <CustomTextField name="confirm_password" label="Repeat password" required placeholder="Type it again" secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
+                                                </FormRow>
+                                                <Pressable onPress={() => setShowPassword((s) => !s)} className="flex-row items-center self-start" style={{ gap: 6 }}>
+                                                    <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={15} color={theme.primary} />
+                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{showPassword ? 'Hide passwords' : 'Show passwords'}</Text>
+                                                </Pressable>
+                                            </>
+                                        ) : null}
+
+                                        {lastStep ? (
+                                        <>
                                         {/* Optional details */}
                                         <Pressable
                                             onPress={() => setMoreOpen((o) => !o)}
@@ -237,10 +310,12 @@ export default function RegisterScreen() {
                                                     ]}
                                                     value={f.values.gender}
                                                     onChange={(g) => f.setFieldValue('gender', g)}
+                                                    error={f.submitCount > 0 ? (f.errors.gender as string | undefined) : undefined}
                                                 />
                                                 <ChoiceChips<'' | 'NationalId' | 'Passport'>
                                                     label="Identity document"
-                                                    hint="Optional — helps sellers trust your orders."
+                                                    hint={f.values.open_wallet ? 'Needed for your wallet.' : 'Optional — helps sellers trust your orders.'}
+                                                    error={f.submitCount > 0 ? (f.errors.identifier_type as string | undefined) : undefined}
                                                     options={[
                                                         { value: '', label: 'None', icon: 'remove-circle-outline' },
                                                         { value: 'NationalId', label: 'National ID', icon: 'id-card-outline' },
@@ -280,6 +355,30 @@ export default function RegisterScreen() {
                                             </View>
                                         ) : null}
 
+                                        {/* Optional wallet */}
+                                        <Pressable
+                                            onPress={() => {
+                                                const on = !f.values.open_wallet;
+                                                f.setFieldValue('open_wallet', on);
+                                                if (on) setMoreOpen(true);
+                                            }}
+                                            className="flex-row items-start rounded-xl p-3"
+                                            style={{ gap: 10, borderWidth: 1, borderColor: f.values.open_wallet ? theme.primary : theme.border }}
+                                        >
+                                            <View
+                                                className="w-5 h-5 rounded-md items-center justify-center mt-0.5"
+                                                style={{ borderWidth: 1.5, borderColor: f.values.open_wallet ? theme.primary : theme.border, backgroundColor: f.values.open_wallet ? theme.primary : 'transparent' }}
+                                            >
+                                                {f.values.open_wallet ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
+                                            </View>
+                                            <View className="flex-1" style={{ gap: 2 }}>
+                                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Also open a WaziPOS wallet (optional)</Text>
+                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                                                    Held at JamboPay in your name. Load money by M-Pesa or Airtel Money and pay it out any time. Needs your ID, date of birth and gender, and opens once you confirm your phone.
+                                                </Text>
+                                            </View>
+                                        </Pressable>
+
                                         {/* Terms */}
                                         <Pressable onPress={() => f.setFieldValue('accepted_terms', !f.values.accepted_terms)} className="flex-row items-start" style={{ gap: 10 }}>
                                             <View
@@ -292,8 +391,10 @@ export default function RegisterScreen() {
                                                 I accept the WaziPOS terms and privacy policy.
                                             </Text>
                                         </Pressable>
-                                        {f.submitCount > 0 && f.errors.accepted_terms ? (
+                                        {(f.submitCount > 0 || f.touched.accepted_terms) && f.errors.accepted_terms ? (
                                             <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{String(f.errors.accepted_terms)}</Text>
+                                        ) : null}
+                                        </>
                                         ) : null}
 
                                         {errors.length ? (
@@ -306,16 +407,36 @@ export default function RegisterScreen() {
                                             </View>
                                         ) : null}
 
-                                        <Pressable
-                                            onPress={() => f.handleSubmit()}
-                                            disabled={f.isSubmitting}
-                                            className="h-12 rounded-xl items-center justify-center"
-                                            style={{ backgroundColor: theme.primary, opacity: f.isSubmitting ? 0.7 : 1 }}
-                                        >
-                                            {f.isSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>Create account</Text>}
-                                        </Pressable>
+                                        <View className="flex-row" style={{ gap: 10 }}>
+                                            {formStep > 0 ? (
+                                                <Pressable
+                                                    onPress={() => setFormStep((s) => s - 1)}
+                                                    className="h-12 px-4 rounded-xl flex-row items-center justify-center"
+                                                    style={{ borderWidth: 1, borderColor: theme.border, gap: 6 }}
+                                                >
+                                                    <Ionicons name="arrow-back" size={16} color={theme.text} />
+                                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Back</Text>
+                                                </Pressable>
+                                            ) : null}
+                                            <Pressable
+                                                onPress={() => (lastStep ? f.handleSubmit() : void goNext())}
+                                                disabled={f.isSubmitting}
+                                                className="flex-1 h-12 rounded-xl flex-row items-center justify-center"
+                                                style={{ backgroundColor: theme.primary, opacity: f.isSubmitting ? 0.7 : 1, gap: 6 }}
+                                            >
+                                                {f.isSubmitting ? (
+                                                    <ActivityIndicator color="#fff" />
+                                                ) : (
+                                                    <>
+                                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{lastStep ? 'Create account' : 'Next'}</Text>
+                                                        {!lastStep ? <Ionicons name="arrow-forward" size={16} color="#fff" /> : null}
+                                                    </>
+                                                )}
+                                            </Pressable>
+                                        </View>
                                     </View>
-                                )}
+                                    );
+                                }}
                             </Formik>
 
                             <Pressable onPress={() => router.push('/(auth)/login' as any)} hitSlop={8} className="items-center py-1">
@@ -339,8 +460,29 @@ const errText = (res: any, fallback: string) => {
 
 /** Account created → Confirm phone → Confirm email → signed in. */
 function VerifySteps({ pending, onDone }: { pending: Pending; onDone: () => void }) {
+    const { theme } = useAuth();
     const [step, setStep] = useState<'PHONE' | 'EMAIL'>('PHONE');
     const [phoneOk, setPhoneOk] = useState(false);
+    const [walletNote, setWalletNote] = useState<{ text: string; ok: boolean } | null>(null);
+
+    /** The wallet they asked for: JamboPay opens it on a confirmed phone. */
+    const openWallet = async (confirmed: boolean) => {
+        if (!pending.wantWallet) return;
+        if (!confirmed) {
+            setWalletNote({ text: 'Your wallet opens once your phone is confirmed. Create it later from your profile.', ok: false });
+            return;
+        }
+        try {
+            const res: any = await walletApi.open({}, pending.token);
+            setWalletNote(
+                walletOk(res)
+                    ? { text: 'Your WaziPOS wallet is open. Load it from your profile or Shopping → My Wallet.', ok: true }
+                    : { text: `Your wallet was not opened: ${walletError(res, 'JamboPay did not accept it')}. Try again from your profile.`, ok: false },
+            );
+        } catch {
+            setWalletNote({ text: 'Your wallet was not opened. Try again from your profile.', ok: false });
+        }
+    };
     return (
         <View style={{ gap: 18 }}>
             <Steps current={step === 'PHONE' ? 1 : 2} phoneOk={phoneOk} />
@@ -350,10 +492,20 @@ function VerifySteps({ pending, onDone }: { pending: Pending; onDone: () => void
                     onNext={(ok) => {
                         setPhoneOk(ok);
                         setStep('EMAIL');
+                        void openWallet(ok);
                     }}
                 />
             ) : (
-                <EmailStep pending={pending} onDone={onDone} />
+                <>
+                    {walletNote ? (
+                        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: walletNote.ok ? 'rgba(16,185,129,0.10)' : 'rgba(245,158,11,0.12)' }}>
+                            <Text style={{ color: walletNote.ok ? '#10b981' : '#d97706', fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{walletNote.text}</Text>
+                        </View>
+                    ) : pending.wantWallet && phoneOk ? (
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Opening your wallet…</Text>
+                    ) : null}
+                    <EmailStep pending={pending} onDone={onDone} />
+                </>
             )}
         </View>
     );

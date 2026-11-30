@@ -43,18 +43,44 @@ interface BankEntity {
 
 const NUMBER_LABEL: Record<PayoutAccountType, { label: string; placeholder: string }> = {
     BANK: { label: 'Bank account number', placeholder: 'e.g. 0123456789' },
-    MOBILE: { label: 'Phone number', placeholder: 'e.g. 0712345678' },
+    MOBILE: { label: 'Mobile number', placeholder: 'Safaricom or Airtel, e.g. 0712345678' },
     PAYBILL: { label: 'Account number', placeholder: 'Account at the paybill' },
     TILL: { label: 'Till number', placeholder: 'e.g. 123456' },
     SACCO: { label: 'Sacco account number', placeholder: 'Member / account number' },
     WALLET: { label: 'Wallet account number', placeholder: 'Wallet number' },
 };
 
+/** MOBILE accounts: the network, sent as account_code (the server checks it against the number). */
+export const MOBILE_NETWORKS = [
+    { value: 'MPESA', label: 'Safaricom (M-Pesa)', color: '#10b981' },
+    { value: 'AIRTELMONEY', label: 'Airtel Money', color: '#ef4444' },
+] as const;
+
+/** Guess the network from a Kenyan number (the server has the final say). */
+export function networkOfPhone(phone: string): 'MPESA' | 'AIRTELMONEY' | '' {
+    const digits = String(phone || '').replace(/\D/g, '');
+    const local = digits.startsWith('254') ? digits.slice(3) : digits.startsWith('0') ? digits.slice(1) : digits;
+    if (local.length !== 9) return '';
+    const p2 = local.slice(0, 2);
+    const p3 = local.slice(0, 3);
+    if (p2 === '10' || p2 === '73' || p2 === '78' || ['750', '751', '752', '753', '754', '755', '756', '762'].includes(p3)) return 'AIRTELMONEY';
+    if (p2 === '11' || (p2.startsWith('7') && p2 !== '77')) return 'MPESA';
+    return '';
+}
+
 const makeSchema = (forUser: boolean) => Yup.object({
     entity: forUser ? Yup.string().optional() : Yup.string().required('Pick the entity being paid'),
     account_type: Yup.string().oneOf(ACCOUNT_TYPES).required('Pick an account type'),
-    account_name: Yup.string().trim().required('Enter the account name'),
-    account_number: Yup.string().trim().required('Enter the account number'),
+    account_name: Yup.string().trim().when('account_type', {
+        is: 'WALLET',
+        then: (s) => (forUser ? s.optional() : s.required('Enter the account name')),
+        otherwise: (s) => s.required('Enter the account name'),
+    }),
+    account_number: Yup.string().trim().when('account_type', {
+        is: 'WALLET',
+        then: (s) => (forUser ? s.optional() : s.required('Enter the account number')),
+        otherwise: (s) => s.required('Enter the account number'),
+    }),
     business_number: Yup.string().trim().when('account_type', {
         is: 'PAYBILL',
         then: (s) => s.required('Enter the paybill number'),
@@ -165,7 +191,12 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                     account_name: v.account_name.trim(),
                     account_number: v.account_number.trim(),
                     business_number: v.account_type === 'PAYBILL' ? v.business_number.trim() : '',
-                    account_code: v.account_type === 'BANK' ? bankCodeOf(v.account_entity) : v.account_code.trim(),
+                    account_code:
+                        v.account_type === 'BANK'
+                            ? bankCodeOf(v.account_entity)
+                            : v.account_type === 'MOBILE'
+                              ? v.account_code.trim() || networkOfPhone(v.account_number)
+                              : v.account_code.trim(),
                     account_entity: v.account_type === 'BANK' ? v.account_entity : '',
                     bank_branch: v.account_type === 'BANK' ? v.bank_branch : '',
                     description: v.description.trim(),
@@ -178,6 +209,8 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                 const type = f.values.account_type;
                 const numberField = NUMBER_LABEL[type] ?? NUMBER_LABEL.BANK;
                 const typeError = f.touched.account_type ? (f.errors.account_type as string | undefined) : undefined;
+                // A person's WALLET account is their own WaziPOS wallet: the server fills in the number.
+                const ownWallet = forUser && type === 'WALLET';
                 return (
                     <AdminFormSheet
                         visible={visible}
@@ -214,11 +247,28 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                             <ChoiceChips<PayoutAccountType>
                                 label="Account type"
                                 required
-                                options={ACCOUNT_TYPES.map((t) => ({ value: t, label: ACCOUNT_TYPE_META[t].label, icon: ACCOUNT_TYPE_META[t].icon, color: ACCOUNT_TYPE_META[t].color }))}
+                                options={ACCOUNT_TYPES.filter((t) => (forUser ? t !== 'SACCO' : t !== 'WALLET' || type === 'WALLET')).map((t) => ({
+                                    value: t,
+                                    label: forUser && t === 'WALLET' ? 'My WaziPOS wallet' : ACCOUNT_TYPE_META[t].label,
+                                    icon: ACCOUNT_TYPE_META[t].icon,
+                                    color: ACCOUNT_TYPE_META[t].color,
+                                }))}
                                 value={type}
-                                onChange={(t) => f.setFieldValue('account_type', t)}
+                                onChange={(t) => {
+                                    f.setFieldValue('account_type', t);
+                                    if (t === 'MOBILE') f.setFieldValue('account_code', networkOfPhone(f.values.account_number));
+                                }}
                                 error={typeError}
                             />
+                            {ownWallet ? (
+                                <CustomTextField
+                                    label="Paid into"
+                                    value="Your own WaziPOS wallet"
+                                    editable={false}
+                                    hint="Open your wallet first under Shopping → My Wallet. Money paid here lands in it, and you can pay it out from there."
+                                />
+                            ) : (
+                            <>
                             <CustomTextField name="account_name" label="Account name" required placeholder="Name registered on the account" />
                             {type === 'PAYBILL' ? (
                                 <CustomTextField name="business_number" label="Paybill number" required placeholder="e.g. 247247" keyboardType="number-pad" />
@@ -230,6 +280,15 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                                 placeholder={numberField.placeholder}
                                 keyboardType={type === 'MOBILE' || type === 'TILL' ? 'phone-pad' : 'default'}
                             />
+                            {type === 'MOBILE' ? (
+                                <ChoiceChips<string>
+                                    label="Network"
+                                    options={MOBILE_NETWORKS.map((n) => ({ value: n.value, label: n.label, color: n.color }))}
+                                    value={f.values.account_code || networkOfPhone(f.values.account_number)}
+                                    onChange={(n) => f.setFieldValue('account_code', n)}
+                                    hint="Picked from the number."
+                                />
+                            ) : null}
                             {type === 'BANK' ? (
                                 <CustomAutocompletePicker
                                     name="account_entity"
@@ -278,6 +337,8 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                                 />
                             ) : null}
                             {type === 'SACCO' ? <CustomTextField name="account_code" label="Sacco code" placeholder="Optional" /> : null}
+                            </>
+                            )}
                             <CustomTextField name="description" label="Notes" placeholder="Optional" multiline />
                         </FormSection>
 
