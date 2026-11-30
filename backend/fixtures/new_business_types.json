@@ -1,0 +1,1978 @@
+[
+ {
+  "model": "authentication.Categories",
+  "pk": "4f8136be-0938-5037-97c0-1ff0fd5243b8",
+  "fields": {
+   "title": "Veterinary medicines",
+   "description": "Veterinary medicines (sample category)",
+   "category_class": "PHARMACEUTICALS",
+   "created": "2026-11-30",
+   "updated": "2026-11-30"
+  }
+ },
+ {
+  "model": "authentication.Categories",
+  "pk": "9db14205-1aec-5716-86b1-0bf739aded36",
+  "fields": {
+   "title": "Agrochemicals",
+   "description": "Agrochemicals (sample category)",
+   "category_class": "NONPHARMACEUTICALS",
+   "created": "2026-11-30",
+   "updated": "2026-11-30"
+  }
+ },
+ {
+  "model": "authentication.Categories",
+  "pk": "ffdb0c60-aac2-5a03-a85b-1c978f16677f",
+  "fields": {
+   "title": "Seeds and planting",
+   "description": "Seeds and planting (sample category)",
+   "category_class": "NONPHARMACEUTICALS",
+   "created": "2026-11-30",
+   "updated": "2026-11-30"
+  }
+ },
+ {
+  "model": "authentication.Categories",
+  "pk": "5d770f79-ab53-5303-a63d-7cfe926ba0d8",
+  "fields": {
+   "title": "Animal feeds and supplements",
+   "description": "Animal feeds and supplements (sample category)",
+   "category_class": "NONPHARMACEUTICALS",
+   "created": "2026-11-30",
+   "updated": "2026-11-30"
+  }
+ },
+ {
+  "model": "authentication.Categories",
+  "pk": "3b175972-0d2e-5cb4-8006-0c07e2a74d17",
+  "fields": {
+   "title": "Clothing",
+   "description": "Clothing (sample category)",
+   "category_class": "FMCG",
+   "created": "2026-11-30",
+   "updated": "2026-11-30"
+  }
+ },
+ {
+  "model": "authentication.Categories",
+  "pk": "431628f7-b99a-54ab-9a03-a7f82efd334e",
+  "fields": {
+   "title": "Footwear",
+   "description": "Footwear (sample category)",
+   "category_class": "FMCG",
+   "created": "2026-11-30",
+   "updated": "2026-11-30"
+  }
+ },
+ {
+  "model": "authentication.Categories",
+  "pk": "aec46290-a5ee-5f0d-a394-30a97a420bd9",
+  "fields": {
+   "title": "Bags and accessories",
+   "description": "Bags and accessories (sample category)",
+   "category_class": "FMCG",
+   "created": "2026-11-30",
+   "updated": "2026-11-30"
+  }
+ },
+ {
+  "model": "authentication.Categories",
+  "pk": "81eb9561-f62d-5632-a0d9-fe08a8e24297",
+  "fields": {
+   "title": "Hair and barber supplies",
+   "description": "Hair and barber supplies (sample category)",
+   "category_class": "HYGIENE",
+   "created": "2026-11-30",
+   "updated": "2026-11-30"
+  }
+ },
+ {
+  "model": "authentication.Categories",
+  "pk": "9bb90344-bebc-5934-96d6-269b84b8cf7d",
+  "fields": {
+   "title": "Auto parts and lubricants",
+   "description": "Auto parts and lubricants (sample category)",
+   "category_class": "NONPHARMACEUTICALS",
+   "created": "2026-11-30",
+   "updated": "2026-11-30"
+  }
+ },
+ {
+  "model": "authentication.Entities",
+  "pk": "8540bc63-c05f-5fe2-9764-2a4e9c8d5f4e",
+  "fields": {
+   "categories": [],
+   "road": "Test Road",
+   "building": "Test Plaza",
+   "town": "Nairobi",
+   "entity_ownership": "PRIVATE",
+   "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+   "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+   "is_verified": "true",
+   "is_active": true,
+   "title": "TEST BARBERSHOP",
+   "phone": "0254722002101",
+   "email": "test.barbershop@wazipos.test",
+   "entity_type": "Barbershop",
+   "description": "Test barbershop: cuts, shaves, beard trims. Not a real business.",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "authentication.Entities",
+  "pk": "27a558fc-5be1-58b7-96f7-a4f116792bfc",
+  "fields": {
+   "categories": [],
+   "road": "Test Road",
+   "building": "Test Plaza",
+   "town": "Nairobi",
+   "entity_ownership": "PRIVATE",
+   "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+   "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+   "is_verified": "true",
+   "is_active": true,
+   "title": "TEST SALON",
+   "phone": "0254722002102",
+   "email": "test.salon@wazipos.test",
+   "entity_type": "Salon",
+   "description": "Test salon: hair, braids, nails. Not a real business.",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "authentication.Entities",
+  "pk": "7edc90cc-2c1d-5d82-b3fb-e51f02c99a2c",
+  "fields": {
+   "categories": [],
+   "road": "Test Road",
+   "building": "Test Plaza",
+   "town": "Nairobi",
+   "entity_ownership": "PRIVATE",
+   "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+   "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+   "is_verified": "true",
+   "is_active": true,
+   "title": "TEST GARAGE",
+   "phone": "0254722002103",
+   "email": "test.garage@wazipos.test",
+   "entity_type": "Garage",
+   "description": "Test garage: service, repairs, diagnostics. Not a real business.",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "authentication.Entities",
+  "pk": "10b52cd4-5d1e-5ef2-b03e-00d2aec54c9d",
+  "fields": {
+   "categories": [],
+   "road": "Test Road",
+   "building": "Test Plaza",
+   "town": "Nairobi",
+   "entity_ownership": "PRIVATE",
+   "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+   "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+   "is_verified": "true",
+   "is_active": true,
+   "title": "TEST CAR WASH",
+   "phone": "0254722002104",
+   "email": "test.carwash@wazipos.test",
+   "entity_type": "CarWash",
+   "description": "Test car wash: exterior, interior, detailing. Not a real business.",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "authentication.Entities",
+  "pk": "f957d8b2-75d8-5b80-8e37-8215a5d3e33e",
+  "fields": {
+   "categories": [],
+   "road": "Test Road",
+   "building": "Test Plaza",
+   "town": "Nairobi",
+   "entity_ownership": "PRIVATE",
+   "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+   "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+   "is_verified": "true",
+   "is_active": true,
+   "title": "TEST AGROVET",
+   "phone": "0254722002105",
+   "email": "test.agrovet@wazipos.test",
+   "entity_type": "AgrovetRetailer",
+   "description": "Test agrovet: vet medicines, agrochemicals, seeds, feeds. Not a real business.",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "authentication.Entities",
+  "pk": "3e1702bf-3e29-5083-aff4-01d73200f39c",
+  "fields": {
+   "categories": [],
+   "road": "Test Road",
+   "building": "Test Plaza",
+   "town": "Nairobi",
+   "entity_ownership": "PRIVATE",
+   "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+   "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+   "is_verified": "true",
+   "is_active": true,
+   "title": "TEST BOUTIQUE",
+   "phone": "0254722002106",
+   "email": "test.boutique@wazipos.test",
+   "entity_type": "Boutique",
+   "description": "Test boutique: clothes, shoes, bags in sizes and colours. Not a real business.",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "authentication.Entities",
+  "pk": "794d2367-e5f9-58e4-ba2e-aab990ed2d58",
+  "fields": {
+   "categories": [],
+   "road": "Test Road",
+   "building": "Test Plaza",
+   "town": "Nairobi",
+   "entity_ownership": "PRIVATE",
+   "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+   "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+   "is_verified": "true",
+   "is_active": true,
+   "title": "TEST AGROVET WHOLESALER",
+   "phone": "0254722002107",
+   "email": "test.agrovetwholesaler@wazipos.test",
+   "entity_type": "AgrovetWholesaler",
+   "description": "Test agrovet wholesaler: supplies agrovet shops. Not a real business.",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "authentication.Entities",
+  "pk": "f1488da9-6fff-5983-9c24-a0e2edbb8a0a",
+  "fields": {
+   "categories": [],
+   "road": "Test Road",
+   "building": "Test Plaza",
+   "town": "Nairobi",
+   "entity_ownership": "PRIVATE",
+   "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+   "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+   "is_verified": "true",
+   "is_active": true,
+   "title": "TEST AGROVET DISTRIBUTOR",
+   "phone": "0254722002108",
+   "email": "test.agrovetdistributor@wazipos.test",
+   "entity_type": "AgrovetDistributor",
+   "description": "Test agrovet distributor: supplies agrovet wholesalers. Not a real business.",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "authentication.Entities",
+  "pk": "ecfd70ab-927f-52c3-b625-a3f469452412",
+  "fields": {
+   "categories": [],
+   "road": "Test Road",
+   "building": "Test Plaza",
+   "town": "Nairobi",
+   "entity_ownership": "PRIVATE",
+   "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+   "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+   "is_verified": "true",
+   "is_active": true,
+   "title": "TEST AGROVET MANUFACTURER",
+   "phone": "0254722002109",
+   "email": "test.agrovetmanufacturer@wazipos.test",
+   "entity_type": "AgrovetManufacturer",
+   "description": "Test agrovet manufacturer: vet medicines, feeds, agrochemicals. Not a real business.",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "entitylocations.locations",
+  "pk": "cfdf0ddd-7e82-5ec8-a493-9d2747c9f4be",
+  "fields": {
+   "point": "SRID=4326;POINT (36.8219 -1.2864)",
+   "entity": "8540bc63-c05f-5fe2-9764-2a4e9c8d5f4e",
+   "farness": "",
+   "country": null,
+   "city": null
+  }
+ },
+ {
+  "model": "entitylocations.locations",
+  "pk": "4e0ea6ec-d418-566a-a326-929de6d97a10",
+  "fields": {
+   "point": "SRID=4326;POINT (36.8172 -1.2833)",
+   "entity": "27a558fc-5be1-58b7-96f7-a4f116792bfc",
+   "farness": "",
+   "country": null,
+   "city": null
+  }
+ },
+ {
+  "model": "entitylocations.locations",
+  "pk": "9dde67cb-9b00-56cb-ac99-639eb76c6b10",
+  "fields": {
+   "point": "SRID=4326;POINT (36.8331 -1.3005)",
+   "entity": "7edc90cc-2c1d-5d82-b3fb-e51f02c99a2c",
+   "farness": "",
+   "country": null,
+   "city": null
+  }
+ },
+ {
+  "model": "entitylocations.locations",
+  "pk": "c642ae9a-c332-5e24-b626-444d901a367c",
+  "fields": {
+   "point": "SRID=4326;POINT (36.8102 -1.2921)",
+   "entity": "10b52cd4-5d1e-5ef2-b03e-00d2aec54c9d",
+   "farness": "",
+   "country": null,
+   "city": null
+  }
+ },
+ {
+  "model": "entitylocations.locations",
+  "pk": "a891bd77-87cd-544a-850d-6a122c4cf56a",
+  "fields": {
+   "point": "SRID=4326;POINT (36.8247 -1.2795)",
+   "entity": "f957d8b2-75d8-5b80-8e37-8215a5d3e33e",
+   "farness": "",
+   "country": null,
+   "city": null
+  }
+ },
+ {
+  "model": "entitylocations.locations",
+  "pk": "624c019c-34db-5bdf-8270-e0eda527655e",
+  "fields": {
+   "point": "SRID=4326;POINT (36.8155 -1.285)",
+   "entity": "3e1702bf-3e29-5083-aff4-01d73200f39c",
+   "farness": "",
+   "country": null,
+   "city": null
+  }
+ },
+ {
+  "model": "entitylocations.locations",
+  "pk": "9f5c65a1-c555-5927-b1dd-971661778585",
+  "fields": {
+   "point": "SRID=4326;POINT (36.8391 -1.2741)",
+   "entity": "794d2367-e5f9-58e4-ba2e-aab990ed2d58",
+   "farness": "",
+   "country": null,
+   "city": null
+  }
+ },
+ {
+  "model": "entitylocations.locations",
+  "pk": "5f3140da-869f-5897-aa33-47cf860c20ed",
+  "fields": {
+   "point": "SRID=4326;POINT (36.889 -1.311)",
+   "entity": "f1488da9-6fff-5983-9c24-a0e2edbb8a0a",
+   "farness": "",
+   "country": null,
+   "city": null
+  }
+ },
+ {
+  "model": "entitylocations.locations",
+  "pk": "539b2deb-bf4c-5b65-8cbf-37804401b4d8",
+  "fields": {
+   "point": "SRID=4326;POINT (36.952 -1.329)",
+   "entity": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "farness": "",
+   "country": null,
+   "city": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "2061d6c3-2ea5-5996-b951-fa6dabd126d5",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "ALBENDAZOLE 10% ORAL DRENCH 1L",
+   "packaging": "1L bottle",
+   "category": "4f8136be-0938-5037-97c0-1ff0fd5243b8",
+   "sub_category": null,
+   "description": "Dewormer (sample).",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "1.100",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "VETERINARY",
+   "target_species": "Cattle, sheep, goats",
+   "withdrawal_meat_days": 14,
+   "withdrawal_milk_days": 3,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "120bd369-d168-5325-a3ec-ffdb5702a9aa",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "MULTIVITAMIN INJECTABLE 100ML",
+   "packaging": "100ml vial",
+   "category": "4f8136be-0938-5037-97c0-1ff0fd5243b8",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "0.150",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "VETERINARY",
+   "target_species": "Cattle, sheep, goats, pigs",
+   "withdrawal_meat_days": 0,
+   "withdrawal_milk_days": 0,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "bfacd681-9a6c-5fe4-9f06-e41e1f9e76d3",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "OXYTETRACYCLINE 20% LA INJECTION 100ML",
+   "packaging": "100ml vial",
+   "category": "4f8136be-0938-5037-97c0-1ff0fd5243b8",
+   "sub_category": null,
+   "description": "Long-acting antibiotic (sample).",
+   "is_pom": true,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "0.150",
+   "weight_captured": true,
+   "supply_class": "POM",
+   "use_domain": "VETERINARY",
+   "target_species": "Cattle, sheep, goats, pigs",
+   "withdrawal_meat_days": 28,
+   "withdrawal_milk_days": 7,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "08de7e88-9cdd-509a-bed1-4587bbf61aec",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "PENICILLIN-STREPTOMYCIN INJECTION 100ML",
+   "packaging": "100ml vial",
+   "category": "4f8136be-0938-5037-97c0-1ff0fd5243b8",
+   "sub_category": null,
+   "description": "",
+   "is_pom": true,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "0.150",
+   "weight_captured": true,
+   "supply_class": "POM",
+   "use_domain": "VETERINARY",
+   "target_species": "Cattle, sheep, goats",
+   "withdrawal_meat_days": 21,
+   "withdrawal_milk_days": 4,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "f09d223a-e0d2-5eae-b998-fb1e6f67abdb",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "NEWCASTLE DISEASE VACCINE (LASOTA) 1000 DOSES",
+   "packaging": "1000-dose vial",
+   "category": "4f8136be-0938-5037-97c0-1ff0fd5243b8",
+   "sub_category": null,
+   "description": "",
+   "is_pom": true,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "0.050",
+   "weight_captured": true,
+   "supply_class": "POM",
+   "use_domain": "VETERINARY",
+   "target_species": "Poultry",
+   "withdrawal_meat_days": 0,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": 0,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "bad6c64b-8d76-5dc0-9664-5e51ff93a5ec",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "KETAMINE 10% INJECTION 10ML (VETERINARY)",
+   "packaging": "10ml vial",
+   "category": "4f8136be-0938-5037-97c0-1ff0fd5243b8",
+   "sub_category": null,
+   "description": "Controlled anaesthetic: veterinary prescription and register (sample).",
+   "is_pom": true,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "0.040",
+   "weight_captured": true,
+   "supply_class": "CONTROLLED",
+   "use_domain": "VETERINARY",
+   "target_species": "Dogs, cats, horses",
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "9deb3723-5f9e-58b4-823b-31909dd2d447",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "AMITRAZ 12.5% ACARICIDE 1L",
+   "packaging": "1L bottle",
+   "category": "9db14205-1aec-5716-86b1-0bf739aded36",
+   "sub_category": null,
+   "description": "Tick dip (sample).",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "1.050",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "AGROCHEMICAL",
+   "target_species": "Cattle, sheep, goats",
+   "withdrawal_meat_days": 7,
+   "withdrawal_milk_days": 2,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "30e30202-94fa-5aa2-968f-ee205733a81e",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "GLYPHOSATE 41% HERBICIDE 1L",
+   "packaging": "1L bottle",
+   "category": "9db14205-1aec-5716-86b1-0bf739aded36",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "1.100",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "AGROCHEMICAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "2f51205c-1438-5ad1-bfa3-d2547143ba5c",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "LAMBDA-CYHALOTHRIN 5% EC INSECTICIDE 250ML",
+   "packaging": "250ml bottle",
+   "category": "9db14205-1aec-5716-86b1-0bf739aded36",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "0.280",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "AGROCHEMICAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "75d9d5b2-3d65-5276-92ad-fbdc281025cb",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "HYBRID MAIZE SEED 2KG",
+   "packaging": "2kg pack",
+   "category": "ffdb0c60-aac2-5a03-a85b-1c978f16677f",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "2.000",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "51ab7577-e659-577f-b7a4-232f745c0677",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "DAIRY MEAL 70KG",
+   "packaging": "70kg bag",
+   "category": "5d770f79-ab53-5303-a63d-7cfe926ba0d8",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "70.000",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "cff2980a-0c60-544a-8aee-b2f99c971139",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "LAYERS MASH 70KG",
+   "packaging": "70kg bag",
+   "category": "5d770f79-ab53-5303-a63d-7cfe926ba0d8",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "70.000",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "ffd7669f-8f91-5dbe-a7f4-d4b5e369d14e",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "MINERAL LICK BLOCK 2KG",
+   "packaging": "2kg block",
+   "category": "5d770f79-ab53-5303-a63d-7cfe926ba0d8",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": "ecfd70ab-927f-52c3-b625-a3f469452412",
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
+    "AgrovetWholesaler",
+    "AgrovetRetailer",
+    "GeneralWholesaler",
+    "PharmaceuticalWholesaler"
+   ],
+   "weight_kg": "2.000",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "9a2c8346-dd5c-5f9c-b15c-e8c222a5d4d7",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "MEN'S SLIM-FIT CHINOS",
+   "packaging": "",
+   "category": "3b175972-0d2e-5cb4-8006-0c07e2a74d17",
+   "sub_category": null,
+   "description": "Cotton stretch chinos (sample).",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Boutique",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.450",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": true,
+   "size_scale": "WAIST"
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "ef8d5dae-0992-56a4-b541-bbc995543bf4",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "UNISEX COTTON T-SHIRT",
+   "packaging": "",
+   "category": "3b175972-0d2e-5cb4-8006-0c07e2a74d17",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Boutique",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.200",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": true,
+   "size_scale": "CLOTHING"
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "ebf3c270-6a97-5d02-9a10-74083ac095da",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "WOMEN'S LEATHER SANDALS",
+   "packaging": "",
+   "category": "431628f7-b99a-54ab-9a03-a7f82efd334e",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Boutique",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.600",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": true,
+   "size_scale": "SHOES_EU"
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "7a436a71-f2c7-5d76-be87-6e1420aff1b2",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "CANVAS TOTE BAG",
+   "packaging": "",
+   "category": "aec46290-a5ee-5f0d-a394-30a97a420bd9",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Boutique",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.300",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": true,
+   "size_scale": "ONE_SIZE"
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "fc490b7c-8606-5046-bf7c-8992ebae1d6c",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "BEARD OIL 50ML",
+   "packaging": "50ml bottle",
+   "category": "81eb9561-f62d-5632-a0d9-fe08a8e24297",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Barbershop",
+    "Salon",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.080",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "0d1f450f-b812-5730-9fa9-0018a6c09ec7",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "AFTERSHAVE BALM 100ML",
+   "packaging": "100ml",
+   "category": "81eb9561-f62d-5632-a0d9-fe08a8e24297",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Barbershop",
+    "Salon",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.130",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "2157f75f-6257-5e22-ad27-eaf2db9291f9",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "HAIR RELAXER KIT 500ML",
+   "packaging": "500ml tub",
+   "category": "81eb9561-f62d-5632-a0d9-fe08a8e24297",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Salon",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.600",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "0edaff7f-a665-5c86-9991-5c45e8d410f3",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "BRAIDING HAIR EXTENSIONS (PACK)",
+   "packaging": "pack",
+   "category": "81eb9561-f62d-5632-a0d9-fe08a8e24297",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Salon",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.150",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "6fd7c3fc-ab40-5683-af1b-f5b26e7704c3",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "NAIL POLISH 15ML",
+   "packaging": "15ml bottle",
+   "category": "0a2c4e6f-8b1d-4a3e-9c5f-7a9b1d3f5a7c",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Salon",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.050",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "0d13a85c-8b0a-5c4b-a53c-925ae270703c",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "ENGINE OIL 5W-30 4L",
+   "packaging": "4L can",
+   "category": "9bb90344-bebc-5934-96d6-269b84b8cf7d",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Garage",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "3.700",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "380e01b4-dc03-55c3-b1f4-10402f7aa15f",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "OIL FILTER (UNIVERSAL SMALL)",
+   "packaging": "",
+   "category": "9bb90344-bebc-5934-96d6-269b84b8cf7d",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Garage",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.300",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "6f5ee7c2-8c98-5c60-90c3-e3f0109745bf",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "BRAKE PADS (FRONT SET)",
+   "packaging": "set of 4",
+   "category": "9bb90344-bebc-5934-96d6-269b84b8cf7d",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Garage"
+   ],
+   "weight_kg": "1.200",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "830a3e39-28db-5750-ad32-cf3d17795a72",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "CAR SHAMPOO 1L",
+   "packaging": "1L bottle",
+   "category": "4c6e8a0b-2d4f-4a6c-8e1b-3d5f7a9c1e3b",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "CarWash",
+    "Garage",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "1.050",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "a1498a81-4275-5c77-8476-fa4576a9a9a4",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "TYRE SHINE 500ML",
+   "packaging": "500ml",
+   "category": "4c6e8a0b-2d4f-4a6c-8e1b-3d5f7a9c1e3b",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "CarWash",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.550",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "e0f4c9e7-493c-5b3d-9c49-23c41d29255e",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "MICROFIBRE CLOTH",
+   "packaging": "",
+   "category": "4c6e8a0b-2d4f-4a6c-8e1b-3d5f7a9c1e3b",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "CarWash",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.050",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "cec7b3ab-fc83-51c1-ad9a-6bce2b481fc5",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "CIGARETTES 20S",
+   "packaging": "pack of 20",
+   "category": "1c3e5a7b-9d0f-4a2c-8b4e-6a8c0e2b4d6f",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Bar",
+    "Restaurant",
+    "Hotel",
+    "GeneralRetailer"
+   ],
+   "weight_kg": "0.030",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.products",
+  "pk": "aa77c033-31fa-5916-adcf-dbcd127011e1",
+  "fields": {
+   "entity": "2f00d537-ba50-49da-b669-3c2052e9f0e9",
+   "preparation": null,
+   "title": "CONDOMS 3S",
+   "packaging": "pack of 3",
+   "category": "aa755d80-157e-4967-bcd6-7da17c33d354",
+   "sub_category": null,
+   "description": "",
+   "is_pom": false,
+   "is_vatable": "false",
+   "manufacturer": null,
+   "units_per_pack": 1,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "active": true,
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00",
+   "images": [],
+   "allowed_entities": [
+    "Bar",
+    "Restaurant",
+    "Hotel",
+    "GeneralRetailer",
+    "PharmaceuticalRetailer"
+   ],
+   "weight_kg": "0.020",
+   "weight_captured": true,
+   "supply_class": "OTC",
+   "use_domain": "GENERAL",
+   "target_species": null,
+   "withdrawal_meat_days": null,
+   "withdrawal_milk_days": null,
+   "withdrawal_eggs_days": null,
+   "has_variants": false,
+   "size_scale": null
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "82f816da-bff4-5c0c-97b2-1c0271d95124",
+  "fields": {
+   "product": "9a2c8346-dd5c-5f9c-b15c-e8c222a5d4d7",
+   "size": "30",
+   "color": "Navy",
+   "color_hex": "#1f2a44",
+   "sku": "MSC-30-NAV",
+   "bar_code": "",
+   "sort_order": 0,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "10481532-a54e-59da-8207-3c8795aa376d",
+  "fields": {
+   "product": "9a2c8346-dd5c-5f9c-b15c-e8c222a5d4d7",
+   "size": "30",
+   "color": "Khaki",
+   "color_hex": "#c3b091",
+   "sku": "MSC-30-KHA",
+   "bar_code": "",
+   "sort_order": 0,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "c6dabaf1-be1e-5cbc-bfca-74dc83cf946e",
+  "fields": {
+   "product": "9a2c8346-dd5c-5f9c-b15c-e8c222a5d4d7",
+   "size": "32",
+   "color": "Navy",
+   "color_hex": "#1f2a44",
+   "sku": "MSC-32-NAV",
+   "bar_code": "",
+   "sort_order": 1,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "10c5b6d6-3faa-5e65-a46d-96c0c2fad246",
+  "fields": {
+   "product": "9a2c8346-dd5c-5f9c-b15c-e8c222a5d4d7",
+   "size": "32",
+   "color": "Khaki",
+   "color_hex": "#c3b091",
+   "sku": "MSC-32-KHA",
+   "bar_code": "",
+   "sort_order": 1,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "707cb1ac-7263-54c4-85bc-40a032f63af6",
+  "fields": {
+   "product": "9a2c8346-dd5c-5f9c-b15c-e8c222a5d4d7",
+   "size": "34",
+   "color": "Navy",
+   "color_hex": "#1f2a44",
+   "sku": "MSC-34-NAV",
+   "bar_code": "",
+   "sort_order": 2,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "cdf7746e-9ee2-5435-9ab5-28da7c81b305",
+  "fields": {
+   "product": "9a2c8346-dd5c-5f9c-b15c-e8c222a5d4d7",
+   "size": "34",
+   "color": "Khaki",
+   "color_hex": "#c3b091",
+   "sku": "MSC-34-KHA",
+   "bar_code": "",
+   "sort_order": 2,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "822e225b-1e0e-51bf-8021-ca452c7bafcc",
+  "fields": {
+   "product": "9a2c8346-dd5c-5f9c-b15c-e8c222a5d4d7",
+   "size": "36",
+   "color": "Navy",
+   "color_hex": "#1f2a44",
+   "sku": "MSC-36-NAV",
+   "bar_code": "",
+   "sort_order": 3,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "9a5ddfdd-3e6e-54c2-b2f5-42985fc8268b",
+  "fields": {
+   "product": "9a2c8346-dd5c-5f9c-b15c-e8c222a5d4d7",
+   "size": "36",
+   "color": "Khaki",
+   "color_hex": "#c3b091",
+   "sku": "MSC-36-KHA",
+   "bar_code": "",
+   "sort_order": 3,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "b2c8516d-f7d1-5b38-87af-8b2f3729802e",
+  "fields": {
+   "product": "ef8d5dae-0992-56a4-b541-bbc995543bf4",
+   "size": "S",
+   "color": "White",
+   "color_hex": "#ffffff",
+   "sku": "UCT-S-WHI",
+   "bar_code": "",
+   "sort_order": 0,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "a161c938-e6b2-5f27-a72a-73590de54e26",
+  "fields": {
+   "product": "ef8d5dae-0992-56a4-b541-bbc995543bf4",
+   "size": "S",
+   "color": "Black",
+   "color_hex": "#111111",
+   "sku": "UCT-S-BLA",
+   "bar_code": "",
+   "sort_order": 0,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "cd9bc060-93c2-5eeb-bf3e-f40877fa65ad",
+  "fields": {
+   "product": "ef8d5dae-0992-56a4-b541-bbc995543bf4",
+   "size": "M",
+   "color": "White",
+   "color_hex": "#ffffff",
+   "sku": "UCT-M-WHI",
+   "bar_code": "",
+   "sort_order": 1,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "94ec45ef-3db8-561f-9dd2-0c768341472f",
+  "fields": {
+   "product": "ef8d5dae-0992-56a4-b541-bbc995543bf4",
+   "size": "M",
+   "color": "Black",
+   "color_hex": "#111111",
+   "sku": "UCT-M-BLA",
+   "bar_code": "",
+   "sort_order": 1,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "e09395b3-9ae5-5fc6-a4b7-6569adf7b73b",
+  "fields": {
+   "product": "ef8d5dae-0992-56a4-b541-bbc995543bf4",
+   "size": "L",
+   "color": "White",
+   "color_hex": "#ffffff",
+   "sku": "UCT-L-WHI",
+   "bar_code": "",
+   "sort_order": 2,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "0e5a0371-4d66-51bc-a565-dd19f5fee338",
+  "fields": {
+   "product": "ef8d5dae-0992-56a4-b541-bbc995543bf4",
+   "size": "L",
+   "color": "Black",
+   "color_hex": "#111111",
+   "sku": "UCT-L-BLA",
+   "bar_code": "",
+   "sort_order": 2,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "29a867e3-e831-5fff-98c9-c7328006b700",
+  "fields": {
+   "product": "ef8d5dae-0992-56a4-b541-bbc995543bf4",
+   "size": "XL",
+   "color": "White",
+   "color_hex": "#ffffff",
+   "sku": "UCT-XL-WHI",
+   "bar_code": "",
+   "sort_order": 3,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "36ddb08f-8043-5702-81db-14feadb044b9",
+  "fields": {
+   "product": "ef8d5dae-0992-56a4-b541-bbc995543bf4",
+   "size": "XL",
+   "color": "Black",
+   "color_hex": "#111111",
+   "sku": "UCT-XL-BLA",
+   "bar_code": "",
+   "sort_order": 3,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "82507468-dd99-5150-9893-ced4e71acba8",
+  "fields": {
+   "product": "ebf3c270-6a97-5d02-9a10-74083ac095da",
+   "size": "37",
+   "color": "Black",
+   "color_hex": "#111111",
+   "sku": "WLS-37-BLA",
+   "bar_code": "",
+   "sort_order": 0,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "5d706431-baa9-52a8-a204-c0a5d1c721ab",
+  "fields": {
+   "product": "ebf3c270-6a97-5d02-9a10-74083ac095da",
+   "size": "37",
+   "color": "Tan",
+   "color_hex": "#c68e5b",
+   "sku": "WLS-37-TAN",
+   "bar_code": "",
+   "sort_order": 0,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "fd10a990-309c-5309-aa80-51b558a3fb62",
+  "fields": {
+   "product": "ebf3c270-6a97-5d02-9a10-74083ac095da",
+   "size": "38",
+   "color": "Black",
+   "color_hex": "#111111",
+   "sku": "WLS-38-BLA",
+   "bar_code": "",
+   "sort_order": 1,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "84b3b7f9-dbb2-52eb-a6b3-e42a80ff8b9f",
+  "fields": {
+   "product": "ebf3c270-6a97-5d02-9a10-74083ac095da",
+   "size": "38",
+   "color": "Tan",
+   "color_hex": "#c68e5b",
+   "sku": "WLS-38-TAN",
+   "bar_code": "",
+   "sort_order": 1,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "64d54cd9-6f24-5c52-a95d-5b63e3d5ed30",
+  "fields": {
+   "product": "ebf3c270-6a97-5d02-9a10-74083ac095da",
+   "size": "39",
+   "color": "Black",
+   "color_hex": "#111111",
+   "sku": "WLS-39-BLA",
+   "bar_code": "",
+   "sort_order": 2,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "446c880a-896e-59d3-89ff-c93501e77ba0",
+  "fields": {
+   "product": "ebf3c270-6a97-5d02-9a10-74083ac095da",
+   "size": "39",
+   "color": "Tan",
+   "color_hex": "#c68e5b",
+   "sku": "WLS-39-TAN",
+   "bar_code": "",
+   "sort_order": 2,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "665f21d7-c5b4-5018-9c39-76369e3e3571",
+  "fields": {
+   "product": "ebf3c270-6a97-5d02-9a10-74083ac095da",
+   "size": "40",
+   "color": "Black",
+   "color_hex": "#111111",
+   "sku": "WLS-40-BLA",
+   "bar_code": "",
+   "sort_order": 3,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "ea76068e-92bb-575f-9d0b-722f7490c674",
+  "fields": {
+   "product": "ebf3c270-6a97-5d02-9a10-74083ac095da",
+   "size": "40",
+   "color": "Tan",
+   "color_hex": "#c68e5b",
+   "sku": "WLS-40-TAN",
+   "bar_code": "",
+   "sort_order": 3,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "7677d91b-af1c-5779-8bff-ad3a48c1cc0a",
+  "fields": {
+   "product": "7a436a71-f2c7-5d76-be87-6e1420aff1b2",
+   "size": "ONE SIZE",
+   "color": "Natural",
+   "color_hex": "#e8dcc4",
+   "sku": "CTB-ONESIZE-NAT",
+   "bar_code": "",
+   "sort_order": 0,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ },
+ {
+  "model": "products.productvariant",
+  "pk": "b6657762-cfbe-53f4-8821-22b147a34ed8",
+  "fields": {
+   "product": "7a436a71-f2c7-5d76-be87-6e1420aff1b2",
+   "size": "ONE SIZE",
+   "color": "Olive",
+   "color_hex": "#6b7b3a",
+   "sku": "CTB-ONESIZE-OLI",
+   "bar_code": "",
+   "sort_order": 0,
+   "is_active": true,
+   "owner": "43214f99-475a-46fa-bc87-f3f562addb53",
+   "created": "2026-11-30 00:00:00",
+   "updated": "2026-11-30 00:00:00"
+  }
+ }
+]
