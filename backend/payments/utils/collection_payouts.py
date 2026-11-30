@@ -9,7 +9,10 @@
 #   shop sale, no delivery            the shop (entity)                      paid; online pickup: collected
 #   restaurant order, no delivery     the restaurant (entity)                paid
 #   bar tab payment                   the bar / restaurant (entity)          paid
-#   hotel stay payment                the hotel (entity)                     paid
+#   hotel stay payment (whole bill)   the hotel (entity)                     paid
+#   booked-services bill payment      the barbershop / salon / garage / car wash  the visit is done
+#     (barbershop, salon, garage,     (entity), less the attending staff member's    (counter sales:
+#      car wash)                      commission -> their USER payout account        paid)
 #   WiFi package                      the hotspot owner (entity), in full    confirmed (wifi/payments.py)
 #   rent                              the landlord / property (entity)       paid
 #   matatu / boda fare                the vehicle's administrator (user)     paid
@@ -129,6 +132,51 @@ def _per_payment(model, kind, since, seller_of, *, method_field="payment_method"
     return n
 
 
+def _salon_payments(since):
+    """
+    Bills at barbershops, salons, garages and car washes, payment by payment, once the
+    visit is over (counter sales at once): who did the work is known only then.
+    The attending staff member's commission (commission_pct of the SERVICES share of the
+    payment) goes to their user payout account (kind "salon_staff"); the rest to the
+    business's payout account (kind "salon_payment").
+    """
+    from salons.models import SalonPayment
+    from payments.utils.entity_wallets import wallet_collected_refs
+
+    qs = (
+        SalonPayment.objects.filter(status="SUCCESS", created__gte=since, is_settled=False)
+        .exclude(payment_method__title__in=OFFLINE_METHODS)
+        .exclude(reference_number__in=wallet_collected_refs())
+        .filter(Q(invoice__appointment__isnull=True) | ~Q(invoice__appointment__status__in=("BOOKED", "CONFIRMED", "IN_SERVICE")))
+        .select_related("entity", "invoice__appointment__stylist__user")
+    )
+    n = 0
+    for p in qs.order_by("created")[:BATCH]:
+        gross = _q(Decimal(str(p.amount or 0)))
+        inv = p.invoice
+        a = inv.appointment if inv and inv.appointment_id else None
+        st = a.stylist if a and a.stylist_id else None
+        staff_share = Decimal("0")
+        if st is not None and st.user_id and Decimal(str(st.commission_pct or 0)) > 0 and a.status == "COMPLETED":
+            lines = [l for l in inv.lines.all() if not l.is_void]
+            total = sum((Decimal(str(l.amount or 0)) for l in lines), Decimal("0"))
+            services = sum((Decimal(str(l.amount or 0)) for l in lines if l.kind == "SERVICE"), Decimal("0"))
+            if total > 0 and services > 0:
+                staff_share = _q(gross * services / total * min(Decimal(str(st.commission_pct)), Decimal("100")) / Decimal("100"))
+        if staff_share > 0:
+            _pay("salon_staff", p.pk, p.reference_number, p.entity, gross=staff_share, payee_user=st.user,
+                 payee_kind=OrderPayouts.PayeeKind.EMPLOYEE_COMMISSION,
+                 note=f"{st.commission_pct:g}% of services · {a.reference}")
+        note = "Booked services bill paid" + (f" (less {staff_share} to {st.name})" if staff_share > 0 else "")
+        if gross - staff_share <= 0:
+            # All of it was the staff member's: nothing for the business, the payment is done.
+            SalonPayment.objects.filter(pk=p.pk).update(is_settled=True)
+            n += 1
+        elif _pay("salon_payment", p.pk, p.reference_number, p.entity, gross=gross - staff_share, payee_entity=p.entity, note=note):
+            n += 1
+    return n
+
+
 def _agent_commissions(since):
     from authentication.models import AgentCommissions
 
@@ -194,6 +242,12 @@ def sweep_collections():
                                          lambda p: (p.booking.entity, p.booking.entity) if p.booking_id else (None, None), note="Stay paid"))
     except ImportError:
         pass
+    try:
+        from salons.models import SalonPayment
+
+        add("salon", lambda: _salon_payments(since))
+    except ImportError:
+        pass
     # WiFi packages are paid out by wifi/payments.py (monitor_wifi_payments): the full
     # amount JamboPay confirms it received, no commission. Not swept here.
     try:
@@ -246,6 +300,10 @@ def on_paid(row):
             from restaurants.models import RoomBookingPayment as M
 
             M.objects.filter(pk=oid).update(is_settled=True)
+        elif kind == "salon_payment":
+            from salons.models import SalonPayment as M
+
+            M.objects.filter(pk=oid).update(is_settled=True)
         elif kind == "wifi_payment":
             from wifi.models import WifiSubscriptionPayments as M
 
@@ -272,7 +330,7 @@ def on_paid(row):
         create_log("error", f"Marking {kind} {oid} settled failed: {e}")
 
 
-COLLECTION_KINDS = {"bar_payment", "stay_payment", "wifi_payment", "rent_payment", "fare_payment", "sacco_payment", "agent_commission", "stocktaker_pay"}
+COLLECTION_KINDS = {"bar_payment", "stay_payment", "salon_payment", "salon_staff", "wifi_payment", "rent_payment", "fare_payment", "sacco_payment", "agent_commission", "stocktaker_pay"}
 
 
 def paid_manually(kind, ids, reference):

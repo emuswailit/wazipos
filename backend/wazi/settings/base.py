@@ -104,6 +104,8 @@ INSTALLED_APPS = [
     "churches",
     # Charities: own JamboPay wallets, donation campaigns, donations, payouts (charities/models.py)
     "charities",
+    # Barbershops & salons: services with durations, bookable slots, consumables, one bill (salons/models.py)
+    "salons",
     "onboarding",
     # Email / SMS / push on orders, pay-ins and payouts (notifications/signals.py)
     "notifications",

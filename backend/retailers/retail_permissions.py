@@ -40,7 +40,7 @@ class RetailAdminPermission(permissions.BasePermission):
     def has_permission(self, request, view):
         roles = []
         allowed_roles = [
-            "GeneralRetailerSuperAdmin","RestaurantSuperAdmin","PharmaceuticalRetailerSuperAdmin"
+            "GeneralRetailerSuperAdmin","RestaurantSuperAdmin","PharmaceuticalRetailerSuperAdmin", "AgrovetRetailerSuperAdmin", "BoutiqueSuperAdmin"
         ]
         if request.user.is_authenticated:
             for x in request.user.roles.all():
@@ -59,11 +59,11 @@ class RetaillointPermission(permissions.BasePermission):
     def has_permission(self, request, view):
         roles = []
         allowed_roles = [
-            "GeneralRetailerSuperAdmin", "RETAIL_ACCOUNTS","RETAIL_PHARMACY","PharmaceuticalRetailerSuperAdmin"
+            "GeneralRetailerSuperAdmin", "RETAIL_ACCOUNTS","RETAIL_PHARMACY","PharmaceuticalRetailerSuperAdmin", "AgrovetRetailerSuperAdmin", "BoutiqueSuperAdmin"
         ]
 
         if request.user.is_authenticated:
-            if request.user.entity.entity_type == "GeneralRetailer":
+            if request.user.entity.entity_type in ("GeneralRetailer", "AgrovetRetailer", "Boutique"):
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists() or request.user.entity.owner == request.user:
                     for x in request.user.roles.filter(entity=request.user.entity):
                         roles.append(x.value)
@@ -87,11 +87,11 @@ class RetailEmployeePermission(permissions.BasePermission):
     def has_permission(self, request, view):
         roles = []
         allowed_roles = [
-            "RETAIL_ACCOUNTS","PharmaceuticalRetailerSuperAdmin", "GeneralRetailerSuperAdmin","PharmaceuticalRetailerSuperAdmin","RestaurantSuperAdmin","RestaurantSales","RETAIL_PHARMACY","RETAIL_SALES"
+            "RETAIL_ACCOUNTS","PharmaceuticalRetailerSuperAdmin", "AgrovetRetailerSuperAdmin", "BoutiqueSuperAdmin", "GeneralRetailerSuperAdmin","PharmaceuticalRetailerSuperAdmin", "AgrovetRetailerSuperAdmin", "BoutiqueSuperAdmin","RestaurantSuperAdmin","RestaurantSales","RETAIL_PHARMACY","RETAIL_SALES"
         ]
 
         if request.user.is_authenticated:
-            if request.user.entity.entity_type == "GeneralRetailer" or  request.user.entity.entity_type == "Restaurant" or  request.user.entity.entity_type == "PharmaceuticalRetailer":
+            if request.user.entity.entity_type in ("GeneralRetailer", "Restaurant", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique"):
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists():
                     for x in request.user.roles.filter(entity=request.user.entity):
                         roles.append(x.value)
@@ -117,11 +117,11 @@ class RetailStaffPermission(permissions.BasePermission):
     def has_permission(self, request, view):
         roles = []
         allowed_roles = [
-            "GeneralRetailerSuperAdmin", "RETAIL_ACCOUNTS", "RETAIL_PHARMACY","PharmaceuticalRetailerSuperAdmin"
+            "GeneralRetailerSuperAdmin", "RETAIL_ACCOUNTS", "RETAIL_PHARMACY","PharmaceuticalRetailerSuperAdmin", "AgrovetRetailerSuperAdmin", "BoutiqueSuperAdmin"
         ]
 
         if request.user.is_authenticated:
-            if request.user.entity.entity_type == "GeneralRetailer":
+            if request.user.entity.entity_type in ("GeneralRetailer", "AgrovetRetailer", "Boutique"):
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists():
                     for x in request.user.roles.filter(entity=request.user.entity):
                         roles.append(x.value)
@@ -144,7 +144,7 @@ class RetailStaffPermission(permissions.BasePermission):
 
 #     def has_permission(self, request, view):
 #         if request.user.is_authenticated:
-#             if request.user.entity.entity_type == "GeneralRetailer":
+#             if request.user.entity.entity_type in ("GeneralRetailer", "AgrovetRetailer", "Boutique"):
 #                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists():
 #                     return True
 #                 else:

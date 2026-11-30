@@ -70,7 +70,13 @@ def part_size(product) -> Decimal:
 
 
 def parts_per_unit(product) -> Decimal:
-    return (content_per_unit(product) / part_size(product)) if sells_in_parts(product) else Decimal("1")
+    """Parts in one unit: the product's own count (e.g. 30 tots per bottle), else content / part size."""
+    if not sells_in_parts(product):
+        return Decimal("1")
+    count = getattr(product, "parts_in_unit", None)
+    if count:
+        return Decimal(int(count))
+    return content_per_unit(product) / part_size(product)
 
 
 def unit_label(product) -> str:
@@ -172,6 +178,7 @@ def product_parts_out(product) -> dict:
         "part_size": fmt(getattr(product, "part_size", 0)) if product else None,
         "part_label": getattr(product, "part_label", None),
         "parts_per_unit": fmt(parts_per_unit(product)) if sells_in_parts(product) else None,
+        "parts_in_unit": getattr(product, "parts_in_unit", None) if product else None,
     }
 
 

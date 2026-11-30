@@ -508,6 +508,36 @@ def withdraw(user, data):
     return application_out(app)
 
 
+# Typical roles per kind of business: offered as one-tap titles when posting an advert.
+SUGGESTED_ROLES = {
+    "Barbershop": ["Barber", "Junior barber", "Receptionist", "Cleaner"],
+    "Salon": ["Hairstylist", "Braider", "Nail technician", "Beautician", "Make-up artist", "Receptionist"],
+    "Garage": ["Mechanic", "Auto electrician", "Panel beater", "Spray painter", "Service advisor", "Apprentice mechanic"],
+    "CarWash": ["Car washer", "Detailer", "Cashier", "Supervisor"],
+    "Bar": ["Bartender", "Waiter / waitress", "Cashier", "Security guard"],
+    "Restaurant": ["Chef", "Cook", "Waiter / waitress", "Cashier", "Kitchen assistant", "Delivery rider"],
+    "Hotel": ["Receptionist", "Housekeeper", "Chef", "Waiter / waitress", "Laundry attendant", "Security guard"],
+    "GeneralRetailer": ["Shop attendant", "Cashier", "Stock clerk", "Delivery rider"],
+    "PharmaceuticalRetailer": ["Pharmacist", "Pharmaceutical technologist", "Cashier", "Delivery rider"],
+    "Grocery": ["Shop attendant", "Cashier", "Delivery rider"],
+    "AgrovetRetailer": ["Animal health technician", "Veterinary surgeon", "Agronomist", "Shop attendant", "Cashier"],
+    "Boutique": ["Sales attendant", "Tailor", "Cashier", "Stylist", "Store keeper"],
+    "GeneralWholesaler": ["Sales representative", "Storekeeper", "Loader", "Driver", "Accounts clerk"],
+    "PharmaceuticalWholesaler": ["Pharmacist", "Pharmaceutical technologist", "Sales representative", "Storekeeper", "Driver"],
+    "GeneralDistributor": ["Sales representative", "Storekeeper", "Driver", "Loader"],
+    "PharmaceuticalDistributor": ["Pharmacist", "Medical representative", "Storekeeper", "Driver"],
+    "AgrovetWholesaler": ["Animal health technician", "Sales representative", "Storekeeper", "Loader", "Driver"],
+    "AgrovetDistributor": ["Veterinary surgeon", "Sales representative", "Agronomist", "Storekeeper", "Driver"],
+    "TransportCompany": ["Driver", "Conductor", "Mechanic", "Booking assistant", "Ticket inspector", "Loader"],
+    "Sacco": ["Driver", "Conductor", "Mechanic", "Booking assistant", "Ticket inspector", "Office administrator"],
+    "Courier": ["Rider", "Driver", "Dispatch clerk", "Customer service"],
+    "Delivery": ["Rider", "Driver", "Dispatcher"],
+    "Hospital": ["Nurse", "Clinical officer", "Lab technologist", "Pharmacist", "Receptionist"],
+    "Clinic": ["Nurse", "Clinical officer", "Receptionist"],
+    "InternetServiceProvider": ["Network technician", "Sales agent", "Customer support"],
+}
+
+
 def lookups(user):
     out = {
         "cadres": [{"id": str(c.id), "title": c.title} for c in Cadres.objects.order_by("title")[:500]],
@@ -515,10 +545,12 @@ def lookups(user):
         "pay_periods": [k for k, _ in Adverts.PAY_PERIODS],
         "can_post": False,
         "designations": [],
+        "suggested_roles": [],
     }
     try:
         entity = _employer_entity(user)
         out["can_post"] = True
+        out["suggested_roles"] = SUGGESTED_ROLES.get(str(entity.entity_type or ""), [])
         out["designations"] = [
             {"id": str(d.id), "title": d.title, "tenure": d.tenure, "cadre_id": str(d.cadre_id) if d.cadre_id else None}
             for d in Designations.objects.filter(entity=entity).order_by("title")

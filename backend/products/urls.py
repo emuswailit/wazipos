@@ -1,8 +1,12 @@
 from django.urls import path
-from . import views
+from . import sku_views, variants_views, views
 
 
 urlpatterns = [
+    # Sizes & colours at every tier (products/variants.py).
+    path("variants", variants_views.variantsAPIView, name="products-variants-apiview"),
+    # A business's SKUs: price, code, reorder level, listing; buyers' SKU listings (products/skus.py).
+    path("skus", sku_views.skusAPIView, name="products-skus-apiview"),
     # Products urls HERE
     # path(
     #     "products",

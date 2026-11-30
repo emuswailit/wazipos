@@ -299,7 +299,8 @@ class CustomerOrderItemsSerializer(serializers.ModelSerializer):
 
     def get_title(self, obj):
         if obj.retailer_receipt and obj.retailer_receipt.product:
-            return obj.retailer_receipt.product.title
+            r = obj.retailer_receipt
+            return f"{r.product.title} — {r.variant.label}" if getattr(r, "variant_id", None) else r.product.title
         return ""
 
     def get_images(self, obj):
@@ -355,7 +356,8 @@ class DuplicateCustomerOrderItemsSerializer(serializers.ModelSerializer):
         return obj.discount_quantity or "0"
 
     def get_title(self, obj):
-        return obj.retailer_receipt.product.title
+        r = obj.retailer_receipt
+        return f"{r.product.title} — {r.variant.label}" if getattr(r, "variant_id", None) else r.product.title
 
     def get_images(self, obj):
         if not obj.retailer_receipt or not obj.retailer_receipt.product:
@@ -1288,6 +1290,14 @@ class RetailerReceiptsSerializer(serializers.ModelSerializer):
     manufacturer = serializers.SerializerMethodField(read_only=True)
     manufacturer_title = serializers.SerializerMethodField(read_only=True)
     is_pom = serializers.SerializerMethodField(read_only=True)
+    variant_label = serializers.SerializerMethodField(read_only=True)
+    sku_code = serializers.SerializerMethodField(read_only=True)
+    units = serializers.SerializerMethodField(read_only=True)
+    size = serializers.SerializerMethodField(read_only=True)
+    color = serializers.SerializerMethodField(read_only=True)
+    supply_class = serializers.SerializerMethodField(read_only=True)
+    use_domain = serializers.SerializerMethodField(read_only=True)
+    withdrawal = serializers.SerializerMethodField(read_only=True)
     category = serializers.SerializerMethodField(read_only=True)
     category_title = serializers.SerializerMethodField(read_only=True)
 
@@ -1311,6 +1321,8 @@ class RetailerReceiptsSerializer(serializers.ModelSerializer):
             "reserved_unit_quantity", "available_unit_quantity",
             "in_placement", "is_consignment_open",
             "is_active", "is_pom",
+            "variant", "variant_label", "size", "color", "supply_class", "use_domain", "withdrawal",
+            "sku", "sku_code", "units",
             "supplier_invoice",
             "origin_country", "origin_country_title",
             "placement_sold_quantity",
@@ -1354,7 +1366,49 @@ class RetailerReceiptsSerializer(serializers.ModelSerializer):
                 f"{obj.product.preparation.formulation.title} "
                 f"{obj.product.units_per_pack}s"
             )
+        if getattr(obj, "variant_id", None):
+            return f"{obj.product.title} — {obj.variant.label}"
         return f"{obj.product.title} {obj.product.units_per_pack}s"
+
+    def get_variant_label(self, obj):
+        return obj.variant.label if getattr(obj, "variant_id", None) else None
+
+    def get_sku_code(self, obj):
+        return obj.sku.code if getattr(obj, "sku_id", None) else None
+
+    def get_units(self, obj):
+        """The product's units, each with this shop's price (products/ladder.py)."""
+        from products.ladder import ladder, priced_ladder
+
+        # One ladder lookup per product for the whole list, not per stock line.
+        cache = self.context.setdefault("_ladders", {}) if isinstance(self.context, dict) else {}
+        if obj.product_id not in cache:
+            cache[obj.product_id] = ladder(obj.product)
+        obj.product._ladder_cache = cache[obj.product_id]
+        sku = obj.sku if getattr(obj, "sku_id", None) else None
+        return priced_ladder(
+            obj.product,
+            selling_price=(sku.selling_price if sku and sku.selling_price is not None else obj.final_unit_selling_price or obj.unit_selling_price),
+            part_price=(sku.part_price if sku and sku.part_price is not None else getattr(obj, "part_selling_price", None)),
+            unit_prices=(sku.unit_prices if sku else None),
+        )
+
+    def get_size(self, obj):
+        return obj.variant.size if getattr(obj, "variant_id", None) else None
+
+    def get_color(self, obj):
+        return obj.variant.color if getattr(obj, "variant_id", None) else None
+
+    def get_supply_class(self, obj):
+        return obj.product.effective_supply_class
+
+    def get_use_domain(self, obj):
+        return obj.product.effective_use_domain
+
+    def get_withdrawal(self, obj):
+        from retailers.dispensing import withdrawal_note
+
+        return withdrawal_note(obj.product) or None
 
     def get_is_pom(self, obj):
         return bool(obj.product.preparation)

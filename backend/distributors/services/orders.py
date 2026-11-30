@@ -55,7 +55,8 @@ def item_out(i):
         "id": str(i.id),
         "lot": str(lot.id) if lot else None,
         "product": str(lot.product_id) if lot else None,
-        "title": lot.product.title if lot else "",
+        "title": (f"{lot.product.title} — {lot.variant.label}" if lot.variant_id else lot.product.title) if lot else "",
+        "variant_label": lot.variant.label if lot and lot.variant_id else None,
         "batch": lot.batch if lot else None,
         "expiry_date": lot.expiry_date.isoformat() if lot and lot.expiry_date else None,
         "unit_of_issue": i.unit_of_issue,
@@ -187,6 +188,13 @@ def place_order(user, data, *, wholesaler=None, distributor=None):
         if not distributor:
             return ["Pick the distributor"], None
 
+    # SKU lines: split across the distributor's lots, expiring first (products/skus.py).
+    from products.skus import expand_order_data
+
+    sku_errors, data = expand_order_data(data, distributor, "DISTRIBUTOR", "lot")
+    if sku_errors:
+        return sku_errors, None
+
     draft = str(data.get("draft_id") or "").strip() or None
     if draft:
         done = WholesalerOrders.objects.filter(draft_id=draft, distributor=distributor, wholesaler=wholesaler).first()
@@ -304,6 +312,11 @@ def delivery_options(wholesaler, data):
     distributor = Entities.objects.filter(id=data.get("distributor") or None, entity_type__in=distributor_types_for(wholesaler)).first() if data.get("distributor") else None
     if not distributor:
         return ["Pick the distributor"], [], 0
+    from products.skus import expand_order_data
+
+    sku_errors, data = expand_order_data(data, distributor, "DISTRIBUTOR", "lot")
+    if sku_errors:
+        return sku_errors, [], 0
     qty = {}
     for row in data.get("items") or []:
         try:
@@ -360,11 +373,15 @@ def mark_paid(order):
         order.is_paid = "true"
         order.paid_at = order.paid_at or timezone.now()
         if not order.stock_deducted_at:
-            for i in order.item_wholesaler_order.select_related("distributor_receipt"):
-                if i.distributor_receipt_id:
-                    DistributorReceipts.objects.filter(id=i.distributor_receipt_id).update(
-                        current_unit_quantity=F("current_unit_quantity") - i.total_quantity,
-                    )
+            # Saved line by line (locked) so the movement log records each issue (products/movements.py).
+            from products.movements import stock_reason
+
+            with stock_reason("ISSUE", reference=order.reference_number, ref=order):
+                for i in order.item_wholesaler_order.all():
+                    if i.distributor_receipt_id:
+                        lot = DistributorReceipts.objects.select_for_update().get(id=i.distributor_receipt_id)
+                        lot.current_unit_quantity = (lot.current_unit_quantity or 0) - i.total_quantity
+                        lot.save()
             order.stock_deducted_at = timezone.now()
         order.save()
         Fulfilment.objects.get_or_create(

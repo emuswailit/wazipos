@@ -1,0 +1,88 @@
+{% extends "wifi/hotspot/_base.html" %}
+{% comment %}
+  wifi/hotspot/device_waiting.html — the prompt for a TV's package was sent; wait for the PIN.
+  Polls /hotspots/check-payment/?ref=…&mac=<the TV's MAC> (same check as a phone package).
+  On SUCCESS the TV's MAC is in RADIUS: no router login here (this is the guest's phone) —
+  just tell them to connect the TV. The server also confirms on its own (wifi/payments.monitor).
+  ES5 only (old captive-portal web views).
+{% endcomment %}
+{% block title %}WaziPOS WiFi · Connecting your TV{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="badge" id="badge"><div class="ring"></div></div>
+    <h1 id="title">Check your phone</h1>
+    <p id="desc">Enter your M-Pesa / Airtel PIN to pay for <b>{{ tariff.title }}</b> on <b>{{ label }}</b> ({{ device_mac }}).</p>
+    {% if warning %}<div class="alert alert-info" role="status">{{ warning }}</div>{% endif %}
+    <div class="how hidden" id="done" style="text-align:left;margin-top:0.9rem;padding:0.7rem 0.9rem;border-radius:14px;border:1px solid var(--line);font-size:0.9rem;line-height:1.5">
+        <b>Now on the TV:</b><br>
+        1. Open WiFi settings and pick this network.<br>
+        2. Already on it? Turn the TV's WiFi off and on again.<br>
+        3. It connects by itself — no password page. It stays online until the package ends.
+    </div>
+    <button type="button" class="btn btn-ghost hidden" id="checkBtn">I've paid &mdash; check again</button>
+    <div class="hint" id="hint"></div>
+    <a class="btn btn-ghost" style="margin-top:0.8rem;display:block;text-align:center;text-decoration:none"
+       href="{% url 'hotspots:login' %}?mac={{ mac|urlencode }}&nas_id={{ nas_id|urlencode }}&router_ip={{ router_ip|urlencode }}&login_url={{ login_url|urlencode }}">Back to the WiFi page</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var CHECK_URL = "{% url 'hotspots:check_payment_api' %}?ref={{ psp_ref|urlencode }}&mac={{ device_mac|lower|urlencode }}";
+    var started = new Date().getTime(), done = false, timer = null;
+    function $(id) { return document.getElementById(id); }
+    function text(id, html) { $(id).innerHTML = html; }
+    function show(id, on) { var e = $(id); e.className = e.className.replace(/\s*hidden/g, "") + (on ? "" : " hidden"); }
+
+    function success() {
+        done = true;
+        $("badge").innerHTML = "&#10003;";
+        text("title", "Paid — your TV is allowed in");
+        text("desc", "{{ label|escapejs }} can now join the WiFi.");
+        text("hint", "");
+        show("done", true);
+        show("checkBtn", false);
+    }
+    function failed() {
+        done = true;
+        $("badge").innerHTML = "&#10007;";
+        text("title", "Payment didn't go through");
+        text("desc", "Nothing was charged. Go back and try again.");
+        show("checkBtn", false);
+    }
+    function check(manual) {
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", CHECK_URL + "&_=" + new Date().getTime(), true);
+        xhr.timeout = 15000;
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4 || done || xhr.status === 0) return;
+            var data = null;
+            try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+            if (data && data.status === "SUCCESS") { success(); return; }
+            if (data && data.status === "FAILED") { failed(); return; }
+            if (data && data.error) text("hint", data.error);
+            else if (manual) text("hint", "Not confirmed yet. If you entered your PIN, it can take a moment.");
+            schedule();
+        };
+        xhr.ontimeout = xhr.onerror = function () { text("hint", "Weak connection &mdash; still checking&hellip;"); schedule(); };
+        xhr.send();
+    }
+    function schedule() {
+        if (done) return;
+        var waited = new Date().getTime() - started;
+        if (waited > 180000) {
+            text("title", "Still waiting for the payment");
+            text("desc", "If you paid, the TV is let in automatically within a minute. Tap below to check.");
+            show("checkBtn", true);
+            return;
+        }
+        timer = setTimeout(function () { check(false); }, waited < 60000 ? 2500 : 5000);
+    }
+    $("checkBtn").onclick = function () { started = new Date().getTime(); if (timer) clearTimeout(timer); check(true); };
+    setTimeout(function () { if (!done) show("checkBtn", true); }, 20000);
+    timer = setTimeout(function () { check(false); }, 3000);
+})();
+</script>
+{% endblock %}

@@ -294,3 +294,14 @@ class PrescriptionItemsAdmin(admin.ModelAdmin):
             "created",
             "updated",
         )
+
+
+from .models import DispensingRecord
+
+
+@admin.register(DispensingRecord)
+class DispensingRecordAdmin(admin.ModelAdmin):
+    list_display = ("created", "entity", "product_title", "supply_class", "quantity", "buyer_name", "prescriber_name", "prescription_ref")
+    list_filter = ("supply_class", "use_domain")
+    search_fields = ("product_title", "buyer_name", "buyer_id_number", "prescription_ref", "prescriber_name")
+    readonly_fields = [f.name for f in DispensingRecord._meta.fields]

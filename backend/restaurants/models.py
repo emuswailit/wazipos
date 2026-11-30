@@ -293,12 +293,17 @@ class BarInventory(EntityRelatedModel):
     # tot (tot_ml from a volume_ml bottle) at tot_price.
     title = models.CharField(max_length=256, null=True, blank=True)
     volume_ml = models.PositiveIntegerField(default=750)
+    # DRINK (bottles / tots) or ITEM — other bar merchandise sold by the piece
+    # (cigarettes, condoms, snacks, airtime…): stock_bottles then counts pieces.
+    kind = models.CharField(max_length=10, default="DRINK", db_index=True)
     sells_tots = models.BooleanField(default=False)
     tot_ml = models.PositiveIntegerField(null=True, blank=True)
     bottle_price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     tot_price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     bottle_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     stock_bottles = models.DecimalField(max_digits=12, decimal_places=4, default=0)
+    # Its stock in the unified inventory (products/unify.py): a stock line under the business's SKU.
+    stock_line = models.ForeignKey("retailers.RetailerReceipts", related_name="bar_items", on_delete=models.SET_NULL, null=True, blank=True)
     reorder_level = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     is_available = models.BooleanField(default=True)
     draft_id = models.CharField(max_length=120, null=True, blank=True, db_index=True)
@@ -331,8 +336,26 @@ class BarInventory(EntityRelatedModel):
             self.title = self.title.upper()
         super(BarInventory, self).save(*args, **kwargs)
 
+    def product_tots(self):
+        """Tots per bottle from the product (products.Products.parts_in_unit), when linked."""
+        p = self.product if self.product_id else None
+        if p is None or not getattr(p, "sold_in_parts", False) or getattr(p, "measure", None) != "VOLUME":
+            return None
+        return int(p.parts_in_unit) if getattr(p, "parts_in_unit", None) else None
+
     def tots_per_bottle(self):
-        return (self.volume_ml // self.tot_ml) if self.sells_tots and self.tot_ml else 0
+        if not self.sells_tots:
+            return 0
+        return self.product_tots() or ((self.volume_ml // self.tot_ml) if self.tot_ml else 0)
+
+    def tot_fraction(self):
+        """How much of a bottle one tot takes: 1 / tots per bottle (exact), else tot_ml / volume_ml."""
+        from decimal import Decimal
+
+        n = self.product_tots()
+        if n:
+            return Decimal(1) / Decimal(n)
+        return (Decimal(self.tot_ml) / Decimal(self.volume_ml)) if self.tot_ml and self.volume_ml else Decimal(0)
 
     def __str__(self) -> str:
         return self.title or (self.product.title if self.product_id else "Drink")
@@ -399,6 +422,8 @@ class BarInventoryOrder(EntityRelatedModel):
     draft_id = models.CharField(max_length=120, db_index=True)
     # Bar service: an OPEN tab collects rounds until it is closed and paid.
     status = models.CharField(max_length=20, default="OPEN")  # OPEN / CLOSED / CANCELLED
+    # Hotels: the tab was put on a guest's room bill (paid at check-out).
+    stay = models.ForeignKey("RoomBooking", related_name="folio_bar_tabs", on_delete=models.SET_NULL, null=True, blank=True)
     customer = models.ForeignKey(Users, related_name="bar_tabs", on_delete=models.SET_NULL, null=True, blank=True)
     order_total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     notes = models.CharField(max_length=300, null=True, blank=True)
@@ -562,6 +587,9 @@ class FoodOrder(EntityRelatedModel):
         max_length=50, choices=TRUE_FALSE_OPTIONS, default="false"
     )
     description = models.CharField(max_length=48, null=True, blank=True)
+    # Hotels: charged to a guest's room — paid once on the stay's bill
+    # (services/accommodation.py), never paid (or paid out) on its own.
+    stay = models.ForeignKey("RoomBooking", related_name="folio_food_orders", on_delete=models.SET_NULL, null=True, blank=True)
 
     owner = models.ForeignKey(
         Users,
@@ -1373,6 +1401,8 @@ class RestaurantStock(EntityRelatedModel):
     category = models.CharField(max_length=20, choices=SupplyCategory.choices, default=SupplyCategory.FOOD)
     unit = models.CharField(max_length=32, default="unit")  # kg, litre, piece, packet…
     quantity = models.DecimalField(max_digits=12, decimal_places=3, default=0)  # on hand
+    # Its stock in the unified inventory (products/unify.py): a stock line under the business's SKU.
+    stock_line = models.ForeignKey("retailers.RetailerReceipts", related_name="kitchen_items", on_delete=models.SET_NULL, null=True, blank=True)
     unit_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     reorder_level = models.DecimalField(max_digits=12, decimal_places=3, default=0)
     supplier = models.ForeignKey(Entities, related_name="restaurant_supplies", on_delete=models.SET_NULL, null=True, blank=True)
@@ -1425,3 +1455,53 @@ class RestaurantStockMovement(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Restaurant stock movements"
         ordering = ["-created"]
+
+
+# ---------------------------------------------------------------- hotel services & the guest's bill
+# A hotel sells everything a restaurant does plus rooms and services (laundry,
+# ironing, airport transfer, spa…). Everything a guest takes during a stay goes
+# on one bill (the stay's folio: services/accommodation.py) and is paid once.
+
+
+class HotelService(EntityRelatedModel):
+    """A service the hotel charges guests for, e.g. Laundry (per item), Airport transfer."""
+
+    title = models.CharField(max_length=120)
+    category = models.CharField(max_length=40, null=True, blank=True)  # Laundry, Transport, Spa…
+    unit_label = models.CharField(max_length=30, default="each")  # each, per kg, per load, per trip
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    description = models.CharField(max_length=300, null=True, blank=True)
+    is_available = models.BooleanField(default=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Hotel services"
+        ordering = ["title"]
+
+    def __str__(self):
+        return f"{self.title} ({self.unit_label})"
+
+
+class StayCharge(EntityRelatedModel):
+    """One service line on a stay's bill (laundry, minibar, transfer…)."""
+
+    booking = models.ForeignKey(RoomBooking, related_name="charges", on_delete=models.CASCADE)
+    service = models.ForeignKey(HotelService, related_name="charges", on_delete=models.SET_NULL, null=True, blank=True)
+    title = models.CharField(max_length=160)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=1)
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    notes = models.CharField(max_length=200, null=True, blank=True)
+    is_void = models.BooleanField(default=False)
+    void_reason = models.CharField(max_length=200, null=True, blank=True)
+    draft_id = models.CharField(max_length=120, null=True, blank=True, db_index=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Stay charges"
+        ordering = ["created"]
+
+    def __str__(self):
+        return f"{self.title} x{self.quantity} = {self.amount}"

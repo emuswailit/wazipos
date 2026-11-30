@@ -30,6 +30,10 @@ from restaurants import models as rm
 # A hotel is a restaurant with rooms: it gets everything here, plus
 # accommodation (services/accommodation.py), which restaurants never get.
 RESTAURANT_TYPES = ("Restaurant", "Hotel")
+# Bar ⊂ Restaurant ⊂ Hotel: a Bar sells drinks and other bar merchandise only
+# (cigarettes, condoms…: services/bar.py); a Restaurant adds food; a Hotel adds
+# rooms and services (services/accommodation.py).
+BAR_TYPES = ("Bar", "Restaurant", "Hotel")
 FOOD_KG_PER_PORTION = Decimal("0.5")
 OPEN_STATUSES = ("RECEIVED", "PROCESSING", "READY", "DISPATCHED", "ASSIGNED")
 SERVICE_LABELS = {"DELIVERY": "Delivery", "PICKUP": "Pickup", "DINE_IN": "Dine in"}
@@ -60,6 +64,23 @@ def _image_url(item, request):
 
 def is_restaurant_staff(user):
     return bool(getattr(user, "entity_id", None)) and user.entity.entity_type in RESTAURANT_TYPES
+
+
+def is_bar_staff(user):
+    """Works in a business that sells drinks: a bar, restaurant or hotel."""
+    return bool(getattr(user, "entity_id", None)) and user.entity.entity_type in BAR_TYPES
+
+
+def settled(order):
+    """Paid, or put on a hotel guest's room bill (paid at check-out)."""
+    return order.is_paid == "true" or bool(order.stay_id)
+
+
+def _on_room(order):
+    if order.stay_id:
+        room = order.stay.room.title if order.stay.room_id else "a room"
+        return [f"This order is on {room}'s bill ({order.stay.document_number}) — it is paid at check-out"]
+    return []
 
 
 # ================================================================ customers
@@ -325,6 +346,8 @@ def cancel_my_order(data, user):
 # ================================================================ payments (system till)
 
 def amount_due(order):
+    if getattr(order, "stay_id", None):
+        return Decimal("0")  # on a hotel guest's room bill: paid at check-out
     paid = sum(
         (p.amount for p in rm.FoodOrderPayment.objects.filter(food_order=order, status="SUCCESS")),
         Decimal("0"),
@@ -333,6 +356,10 @@ def amount_due(order):
 
 
 def _mark_paid(order):
+    # A room-charged order is never marked paid: the stay payment carries it, and the
+    # payout ledger must not pay the hotel for it twice.
+    if getattr(order, "stay_id", None):
+        return
     if order.is_paid != "true" and amount_due(order) <= 0:
         order.is_paid = "true"
         order.paid_at = timezone.now()
@@ -351,6 +378,8 @@ def pay_mobile_money(data, user):
         return ["Order not found"], None
     if order.status == "CANCELLED":
         return ["This order was cancelled"], None
+    if _on_room(order):
+        return _on_room(order), None
     due = amount_due(order)
     if due <= 0:
         _mark_paid(order)
@@ -419,6 +448,8 @@ def record_cash(data, user):
     order = rm.FoodOrder.objects.filter(id=data.get("food_order"), entity=user.entity).first()
     if not order:
         return ["Order not found"], None
+    if _on_room(order):
+        return _on_room(order), None
     due = amount_due(order)
     if due <= 0:
         return ["This order is already paid"], None
@@ -520,13 +551,13 @@ def update_status(data, user):
     new = str(data.get("status") or "").upper()
     if new not in NEXT.get(order.status, set()):
         return [f"An order that is {order.status.lower()} can't move to {new.lower() or 'that'}"], None
-    if order.service_type == "DELIVERY" and new in ("PROCESSING",) and order.is_paid != "true":
+    if order.service_type == "DELIVERY" and new in ("PROCESSING",) and not settled(order):
         return ["Start delivery orders once they are paid"], None
     if new == "SERVED" and order.service_type != "DINE_IN":
         return ["Only dine-in orders are served at a table"], None
     if new == "COMPLETED" and order.service_type == "DELIVERY":
         return ["Delivery orders complete when the delivery is confirmed"], None
-    if new == "COMPLETED" and order.service_type == "PICKUP" and order.is_paid != "true":
+    if new == "COMPLETED" and order.service_type == "PICKUP" and not settled(order):
         return ["Take payment before handing the order over"], None
     if data.get("table") and order.service_type == "DINE_IN":
         order.table = rm.Table.objects.filter(id=data["table"], entity=user.entity).first()
@@ -562,6 +593,11 @@ def order_out(order, request=None, for_customer=False):
         "service_type": order.service_type,
         "status": order.status,
         "is_paid": order.is_paid == "true",
+        # Hotels: on a guest's room bill (paid at check-out).
+        "charged_to_room": {
+            "booking": str(order.stay_id), "reference": order.stay.document_number,
+            "room": order.stay.room.title if order.stay.room_id else None, "guest": order.stay.guest_name,
+        } if order.stay_id else None,
         "items": [
             {"title": (i.title or (i.menu_item.title if i.menu_item_id else "Item")), "quantity": i.quantity, "unit_price": str(i.unit_price), "line_total": str(i.line_total)}
             for i in items
@@ -569,7 +605,7 @@ def order_out(order, request=None, for_customer=False):
         "items_cost": str(order.order_items_cost or 0),
         "shipping_cost": str(order.shipping_cost or 0),
         "total": str(order.order_total or 0),
-        "amount_due": str(amount_due(order)),
+        "amount_due": "0" if order.stay_id else str(amount_due(order)),
         "party_size": order.party_size,
         "reservation_at": order.reservation_at.isoformat() if order.reservation_at else None,
         "table": order.table.title if order.table_id else None,

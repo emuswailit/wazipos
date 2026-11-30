@@ -80,11 +80,13 @@ logger = logging.getLogger(__name__)
 RETAILER_ROLES = (
     "GeneralRetailerSuperAdmin",
     "PharmaceuticalRetailerSuperAdmin",
+    "AgrovetRetailerSuperAdmin",
 )
 
 WHOLESALER_ROLES = (
     "GeneralWholesalerSuperAdmin",
     "PharmaceuticalWholesalerSuperAdmin",
+    "AgrovetWholesalerSuperAdmin",
 )
 
 

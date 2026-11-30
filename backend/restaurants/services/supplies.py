@@ -45,7 +45,8 @@ def search_catalogue(q):
     q = str(q or "").strip()
     if len(q) < 2:
         return []
-    qs = Products.objects.filter(Q(title__icontains=q) | Q(bar_code__iexact=q)).order_by("title")[:30]
+    # Products private to another business (products/unify.py) are not offered.
+    qs = Products.objects.filter(Q(title__icontains=q) | Q(bar_code__iexact=q)).filter(private_to__isnull=True).order_by("title")[:30]
     return [
         {"id": str(p.id), "title": p.title, "bar_code": p.bar_code, "packaging": getattr(p, "packaging", ""), "units_per_pack": getattr(p, "units_per_pack", None), "parts": product_parts_out(p)}
         for p in qs
@@ -129,6 +130,10 @@ def _apply(stock, kind, change, user, reason=None, draft_id=None, unit_cost=0, o
         unit_cost=_money(unit_cost or 0), reason=(reason or "")[:200] or None, draft_id=draft_id,
         onboarder=onboarder,
     )
+    # The unified inventory follows (products/unify.py): logged in base units with the reason.
+    from products.unify import mirror
+
+    mirror("KITCHEN", s, kind, user, note=reason or "")
     return s
 
 

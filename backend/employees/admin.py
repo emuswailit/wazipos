@@ -31,3 +31,14 @@ class JobApplicationsAdmin(admin.ModelAdmin):
     list_display = ("applicant", "advert", "status", "years_experience", "created")
     list_filter = ("status",)
     search_fields = ("applicant__email", "advert__title", "phone")
+
+
+from .models import StaffOnboarding
+
+
+@admin.register(StaffOnboarding)
+class StaffOnboardingAdmin(admin.ModelAdmin):
+    list_display = ("first_name", "last_name", "identifier_number", "entity", "category", "status", "iprs_checked", "created")
+    list_filter = ("status", "category", "iprs_checked")
+    search_fields = ("first_name", "last_name", "identifier_number", "phone", "email")
+    readonly_fields = ("code_hash", "iprs")

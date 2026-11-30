@@ -1,0 +1,87 @@
+{% extends "wifi/hotspot/_base.html" %}
+{% comment %}
+  wifi/hotspot/device.html — "Connect a TV or other device", opened from the guest's PHONE.
+  A Smart TV (TV box, console…) can't show the login page, so the guest types its MAC,
+  picks a package and pays by mobile money here; the router then lets the TV in by its
+  MAC address. View: wifi/hotspot_views.hotspot_device_view. Context: title, tariffs,
+  message, warning, nas_id, router_ip, login_url, mac (this phone), device_mac, label, phone.
+{% endcomment %}
+{% block title %}{{ title|default:"WaziPOS WiFi" }} · Connect a TV{% endblock %}
+{% block brand %}{{ title|default:"WaziPOS WiFi" }}{% endblock %}
+
+{% block style %}
+    .how { text-align: left; margin: 0.9rem 0 0.2rem; padding: 0.7rem 0.9rem; border-radius: 14px; background: rgba(255, 255, 255, 0.05);
+           border: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); line-height: 1.45; }
+    .how b { color: var(--text); }
+    select.input { appearance: none; -webkit-appearance: none; }
+    .alert-warn { background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4); color: #fde68a; }
+    .overlay { position: fixed; inset: 0; top: 0; left: 0; right: 0; bottom: 0; background: rgba(11, 23, 51, 0.88); display: none;
+               flex-direction: column; align-items: center; justify-content: center; gap: 1rem; z-index: 10; padding: 1rem; text-align: center; }
+    .overlay.on { display: flex; }
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Connect a TV</h1>
+    <p>For a Smart TV, TV box or games console — anything that can't open this page. Pay here on your phone; the TV connects by itself.</p>
+
+    <div class="how">
+        <b>1.</b> On the TV: <b>Settings → Network → About / Network status</b>. Note the <b>MAC address</b> (WiFi), e.g. A4:5E:60:12:34:56.<br>
+        <b>2.</b> If the TV has <b>Private / random MAC</b>, turn it off for this WiFi first.<br>
+        <b>3.</b> Pay below. Then on the TV, choose this WiFi network (or turn WiFi off and on).
+    </div>
+
+    {% if message %}<div class="alert alert-info" role="status">{{ message }}</div>{% endif %}
+    {% if warning %}<div class="alert alert-warn" role="status">{{ warning }}</div>{% endif %}
+
+    {% if tariffs %}
+    <form method="POST" action="{% url 'hotspots:device' %}" id="tvForm">
+        {% csrf_token %}
+        <label class="field" for="device_mac">TV's MAC address</label>
+        <input type="text" id="device_mac" name="device_mac" class="input" value="{{ device_mac }}" autocapitalize="characters" autocomplete="off"
+               placeholder="A4:5E:60:12:34:56" required>
+
+        <label class="field" for="label">Name it (optional)</label>
+        <input type="text" id="label" name="label" class="input" value="{{ label }}" placeholder="e.g. Room 12 TV" maxlength="60">
+
+        <label class="field" for="tariff">Package</label>
+        <select id="tariff" name="tariff" class="input" required>
+            {% for t in tariffs %}<option value="{{ t.id }}">{{ t.title }} — KES {{ t.price|floatformat:0 }}</option>{% endfor %}
+        </select>
+
+        <label class="field" for="phone">M-Pesa / Airtel number to pay from</label>
+        <input type="tel" id="phone" name="phone_number" class="input" inputmode="tel" value="{{ phone }}" placeholder="07XX XXX XXX" pattern="[0-9+ ]{9,15}" required>
+
+        <input type="hidden" name="nas_id" value="{{ nas_id }}">
+        <input type="hidden" name="router_ip" value="{{ router_ip }}">
+        <input type="hidden" name="login_url" value="{{ login_url }}">
+        <input type="hidden" name="mac" value="{{ mac }}">
+        <button type="submit" class="btn btn-primary">Pay &amp; connect the TV</button>
+    </form>
+    {% else %}
+        <div class="alert alert-info">No packages are on sale on this hotspot right now. Ask the attendant.</div>
+    {% endif %}
+
+    <a class="btn btn-ghost" style="margin-top:0.8rem;display:block;text-align:center;text-decoration:none"
+       href="{% url 'hotspots:login' %}?mac={{ mac|urlencode }}&nas_id={{ nas_id|urlencode }}&router_ip={{ router_ip|urlencode }}&login_url={{ login_url|urlencode }}">Back &mdash; get this phone online</a>
+</div>
+
+<div class="overlay" id="overlay" aria-live="polite">
+    <div class="ring"></div>
+    <div>Sending the payment prompt to your phone&hellip;</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var f = document.getElementById("tvForm");
+    if (!f) return;
+    f.onsubmit = function () {
+        document.getElementById("overlay").className = "overlay on";
+        return true;
+    };
+    window.onpageshow = function () { document.getElementById("overlay").className = "overlay"; };
+})();
+</script>
+{% endblock %}

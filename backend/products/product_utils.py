@@ -85,7 +85,7 @@ def validate_product_data(data):
             # 🌟 Check if the entity is EITHER a General or Pharmaceutical Manufacturer
             if Entities.objects.filter(
                 id=manufacturer, 
-                entity_type__in=["GeneralManufacturer", "PharmaceuticalManufacturer", "Publisher"]
+                entity_type__in=["GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer", "Publisher"]
             ).exists():
                 pass
             else:
@@ -121,7 +121,12 @@ def validate_product_data(data):
                     "PharmaceuticalManufacturer",
                     "Clinic",
                     "Hospital",
-                    "Dispensary"
+                    "Dispensary",
+                    # The agrovet chain stocks veterinary preparations.
+                    "AgrovetRetailer",
+                    "AgrovetWholesaler",
+                    "AgrovetDistributor",
+                    "AgrovetManufacturer",
                 }
                 
                 # Get the allowed entities sent from the frontend
@@ -185,9 +190,26 @@ def create_product(data, user):
             from products.units_admin import apply_parts_settings
 
             errors = apply_parts_settings(created, data["product_details"])
+            errors += apply_regulatory_fields(created, data["product_details"])
+            if data["product_details"].get("sizes") or data["product_details"].get("colors"):
+                created.has_variants = True
+            if "is_pom" in data["product_details"] and not created.supply_class:
+                created.is_pom = bool(data["product_details"]["is_pom"])
             if errors:
                 raise exceptions.ValidationError(errors)
             created.save()
+            # Sizes / colours (products/variants.py) chosen on the product form.
+            from products.variants import apply_grid_from_details
+
+            apply_grid_from_details(created, data["product_details"], user)
+            # Units: base unit and the units that hold it (products/ladder.py).
+            if data["product_details"].get("units"):
+                from products.ladder import LadderError, save_ladder
+
+                try:
+                    save_ladder(created, data["product_details"]["units"], data["product_details"].get("base_content"), data["product_details"].get("base_measure"))
+                except LadderError as e:
+                    raise exceptions.ValidationError([str(e)])
             return created
         else:
             return None
@@ -203,6 +225,8 @@ def get_all_products(user):
     else:
         # return Products.objects.filter(active=True)
         queryset = Products.objects.filter(active=True)
+        # Products private to a business (products/unify.py) show only to that business.
+        queryset = queryset.filter(Q(private_to__isnull=True) | Q(private_to_id=getattr(user, "entity_id", None)))
 
         # Safely check if the user has an entity
         if not user.entity:
@@ -280,6 +304,14 @@ def update_product(data, user=None):
             product.description = product_details["description"]
         if "is_pom" in product_details:
             product.is_pom = product_details["is_pom"]
+        reg_errors = apply_regulatory_fields(product, product_details)
+        if reg_errors:
+            raise exceptions.ValidationError(reg_errors)
+        if product_details.get("sizes") or product_details.get("colors"):
+            from products.variants import apply_grid_from_details
+
+            apply_grid_from_details(product, product_details, user)
+            product.has_variants = True
 
         # 🌟 RESET & ADD ALLOWED ENTITIES FRESH
         # Check inside product_details now!
@@ -309,6 +341,13 @@ def update_product(data, user=None):
 
         # Save the product once at the end
         product.save()
+        if product_details.get("units"):
+            from products.ladder import LadderError, save_ladder
+
+            try:
+                save_ladder(product, product_details["units"], product_details.get("base_content"), product_details.get("base_measure"))
+            except LadderError as e:
+                raise exceptions.ValidationError([str(e)])
 
         return product
 
@@ -365,3 +404,44 @@ def search_drug_products(data,user):
         ).all()
     
     return filtered
+
+
+# ---- supply class, use, veterinary details, sizes (Products fields) ----
+REGULATORY_FIELDS = ("supply_class", "use_domain", "target_species", "withdrawal_meat_days",
+                     "withdrawal_milk_days", "withdrawal_eggs_days", "size_scale")
+
+
+def apply_regulatory_fields(product, details):
+    """Set the optional dispensing / veterinary / size fields from the form. Returns errors."""
+    errors = []
+    if "supply_class" in details:
+        v = str(details.get("supply_class") or "").upper() or None
+        if v and v not in ("OTC", "POM", "CONTROLLED"):
+            errors.append("Supply class must be OTC, POM or CONTROLLED")
+        product.supply_class = v
+    if "use_domain" in details:
+        v = str(details.get("use_domain") or "").upper() or None
+        if v and v not in ("HUMAN", "VETERINARY", "AGROCHEMICAL", "GENERAL"):
+            errors.append("Use must be HUMAN, VETERINARY, AGROCHEMICAL or GENERAL")
+        product.use_domain = v
+    if "target_species" in details:
+        product.target_species = str(details.get("target_species") or "").strip()[:120] or None
+    for key in ("withdrawal_meat_days", "withdrawal_milk_days", "withdrawal_eggs_days"):
+        if key in details:
+            raw = details.get(key)
+            if raw in (None, ""):
+                setattr(product, key, None)
+            else:
+                try:
+                    days = int(raw)
+                    if not 0 <= days <= 365:
+                        raise ValueError
+                    setattr(product, key, days)
+                except (TypeError, ValueError):
+                    errors.append("Withdrawal periods are whole days, 0–365")
+    if "size_scale" in details:
+        v = str(details.get("size_scale") or "").upper() or None
+        if v and v not in ("CLOTHING", "SHOES_EU", "WAIST", "KIDS", "ONE_SIZE", "CUSTOM"):
+            errors.append("Unknown size scale")
+        product.size_scale = v
+    return errors

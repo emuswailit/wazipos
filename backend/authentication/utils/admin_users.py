@@ -225,6 +225,13 @@ def confirm_email(user_id, token):
     user.email_token_hash = None
     user.email_token_expires_at = None
     user.save(update_fields=["is_email_verified", "email_verified_at", "email_token_hash", "email_token_expires_at"])
+    # People added by express onboarding get their final password now (SMS + email).
+    try:
+        from employees.express import on_email_confirmed
+
+        user.staff_password_sent = on_email_confirmed(user)
+    except Exception as e:  # never fail the confirmation over it
+        create_log("error", f"Express onboarding completion for {user.id} failed: {e}")
     return [], user
 
 

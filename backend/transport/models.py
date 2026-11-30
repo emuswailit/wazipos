@@ -107,12 +107,19 @@ class Destinations(EntityRelatedModel):
         return self.title
 
 class SaccoPersonnelTypeOptions(models.TextChoices):
+    # Employees of the sacco / company (also an Employees row when added via
+    # employees/express.py): administrator, driver, conductor, mechanic, booking
+    # assistant, ticket inspector, loader. Not employees: bodaboda riders, members, investors.
     ADMINISTRATOR = "ADMINISTRATOR", _("ADMINISTRATOR")
     BODABODA = "BODABODA", _("BODABODA")
+    BOOKING_ASSISTANT = "BOOKING_ASSISTANT", _("BOOKING ASSISTANT")
     CONDUCTOR = "CONDUCTOR", _("CONDUCTOR")
     DRIVER = "DRIVER", _("DRIVER")
     INVESTOR = "INVESTOR", _("INVESTOR")
+    LOADER = "LOADER", _("LOADER")
+    MECHANIC = "MECHANIC", _("MECHANIC")
     MEMBER = "MEMBER", _("MEMBER")
+    TICKET_INSPECTOR = "TICKET_INSPECTOR", _("TICKET INSPECTOR")
 
 
 class SaccoPersonnelTenureOptions(models.TextChoices):

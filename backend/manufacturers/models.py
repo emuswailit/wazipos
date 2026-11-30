@@ -275,6 +275,13 @@ UNIT_CHOICES = tuple((u, u) for u in ("Pack", "Carton", "Box", "Piece", "Bottle"
 
 class ManufacturerBatches(EntityRelatedModel):
     product = models.ForeignKey("products.Products", related_name="manufacturer_batches", on_delete=models.CASCADE)
+    # Sizes / colours (products.ProductVariant): this stock line is one size / colour of a
+    # generic product, with its own quantity and price. Required when the product has
+    # sizes / colours; each batch is made in one size / colour when the product has variants.
+    variant = models.ForeignKey("products.ProductVariant", related_name="manufacturer_batches", on_delete=models.PROTECT, null=True, blank=True)
+    # The business's SKU this line belongs to (products.StockKeepingUnit): every delivery of
+    # the same product + size / colour is one SKU. Set on save (products/skus.py).
+    sku = models.ForeignKey("products.StockKeepingUnit", related_name="manufacturer_lines", on_delete=models.PROTECT, null=True, blank=True)
     batch = models.CharField(max_length=100)
     manufacture_date = models.DateField(null=True, blank=True)
     expiry_date = models.DateField(null=True, blank=True)
@@ -298,13 +305,21 @@ class ManufacturerBatches(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Manufacturer batches"
         ordering = ["product__title", "expiry_date"]
-        constraints = [models.UniqueConstraint(fields=["entity", "product", "batch"], name="uniq_manufacturer_batch")]
+        # A batch number is unique per product, and per size / colour for products with variants.
+        constraints = [
+            models.UniqueConstraint(fields=["entity", "product", "batch"], condition=models.Q(variant__isnull=True), name="uniq_manufacturer_batch"),
+            models.UniqueConstraint(fields=["entity", "product", "variant", "batch"], condition=models.Q(variant__isnull=False), name="uniq_manufacturer_batch_variant"),
+        ]
 
     def __str__(self):
         return f"{self.product} batch {self.batch}"
 
     def save(self, *args, **kwargs):
         self.batch = (self.batch or "").strip().upper()
+        # The business's SKU for this line (after the size / colour is known).
+        from products.skus import link as link_sku
+
+        link_sku(self, "MANUFACTURER")
         super().save(*args, **kwargs)
 
     def sync_price_from_discounts(self):

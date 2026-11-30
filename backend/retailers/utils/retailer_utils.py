@@ -5,6 +5,7 @@ from payments.utils.collection import jambopay_callback_url  # JamboPay callback
 # payments, sales returns, and stock adjustments.
 
 # ---------- Standard library ----------
+from products.movements import moves as _moves
 import datetime
 import json
 import math
@@ -667,6 +668,14 @@ def create_retailer_receipt_directly(data, user, entity=None, onboarder=None):
     try:
         draft_id = None
         details = data.get("retailer_receipt_details", {})
+        # Received in any unit of the product's ladder (a carton, a bag): in stock units (products/ladder.py).
+        if details.get("unit_code"):
+            from products.ladder import LadderError, normalize_receipt
+
+            try:
+                details = normalize_receipt(details)
+            except LadderError as e:
+                return [str(e)], None
 
         if not details.get("draft_id"):
             errors.append("Draft ID is required")
@@ -740,9 +749,20 @@ def create_retailer_receipt_directly(data, user, entity=None, onboarder=None):
         batch = details.get("batch") or None
         bar_code = details.get("bar_code") or ""
 
+        # Boutiques: the size / colour (products.ProductVariant) — its own stock line.
+        from products.variants import resolve as resolve_variant
+
+        variant_error, variant = resolve_variant(product, details.get("variant"))
+        if variant_error:
+            errors.append(variant_error)
+            return errors, None
+        if variant is not None:
+            bar_code = bar_code or variant.bar_code or variant.sku or ""
+
         a_minute_ago = datetime.datetime.now() - datetime.timedelta(minutes=1)
         if RetailerReceipts.objects.filter(
             product_id=product_id,
+            variant=variant,
             received_unit_quantity=received_unit_quantity,
             created__gte=a_minute_ago,
         ).exists():
@@ -752,6 +772,7 @@ def create_retailer_receipt_directly(data, user, entity=None, onboarder=None):
         created = RetailerReceipts.objects.create(
             unit_of_receipt=unit_of_receipt,
             product=product,
+            variant=variant,
             received_from=received_from,
             entity=target_entity,
             owner=user,
@@ -808,6 +829,7 @@ def validate_retailer_receipt_update_data(data):
 
 
 @transaction.atomic
+@_moves("EDIT", "Stock line edited")
 def update_retailer_receipt_directly(data, user):
     details = data.get("retailer_receipt_details", {})
     receipt = RetailerReceipts.objects.filter(
@@ -923,6 +945,16 @@ def get_current_balance(product):
 
 
 def get_product_movement(data, user):
+    """
+    The product's movements at this shop in the period, from the stock movement log
+    (products/movements.py): every receipt, sale (whole or parts), return, count, adjustment
+    and cancellation, in base units (tots, kg, tablets, pieces). Balance runs from the stock
+    held before the period.
+    """
+    from django.db.models import Sum
+
+    from products.models import StockMovement
+
     if not data.get("product"):
         raise exceptions.ValidationError("Product ID is required")
 
@@ -930,57 +962,25 @@ def get_product_movement(data, user):
     from_date = get_formatted_from_date(data)
     to_date = get_formatted_to_date(data)
 
-    receipts_in_range = RetailerReceipts.objects.filter(
-        product=product, entity=user.entity,
-        created__gte=from_date, created__lte=to_date,
-    )
-    items_in_range = CustomerOrderItems.objects.filter(
-        retailer_receipt__product=product, entity=user.entity,
-        created__gte=from_date, created__lte=to_date,
-    )
+    log = StockMovement.objects.filter(product=product, entity=user.entity, tier="RETAILER")
+    opening = log.filter(created__lt=from_date).aggregate(q=Sum("quantity"))["q"] or Decimal("0")
 
-    ProductMovement.objects.filter(
-        product=product, entity=user.entity, owner=user,
-    ).delete()
-
-    for receipt in receipts_in_range:
+    ProductMovement.objects.filter(product=product, entity=user.entity, owner=user).delete()
+    balance = Decimal(opening)
+    for m in log.filter(created__gte=from_date, created__lte=to_date).order_by("created"):
+        balance += m.quantity
         ProductMovement.objects.create(
             product=product,
-            transaction_date=receipt.created,
-            quantity=receipt.current_unit_quantity,
-            direction="RECEIPT",
-            retailer_receipt=receipt,
+            transaction_date=m.created,
+            quantity=int(abs(m.quantity).to_integral_value()),
+            direction="RECEIPT" if m.quantity > 0 else "ISSUE",
+            balance=int(balance.to_integral_value()),
+            retailer_receipt_id=m.line_id if m.line_model == "retailers.RetailerReceipts" else None,
             customer_order_item=None,
-            owner=receipt.owner,
+            owner=user,
             entity=user.entity,
         )
-
-    for item in items_in_range:
-        ProductMovement.objects.create(
-            product=product,
-            transaction_date=item.created,
-            quantity=item.total_quantity,
-            direction="ISSUE",
-            retailer_receipt=None,
-            customer_order_item=item,
-            owner=item.owner,
-            entity=user.entity,
-        )
-
-    movements = ProductMovement.objects.filter(
-        product=product, entity=user.entity, owner=user,
-    ).order_by("transaction_date")
-
-    total_receipts = Decimal("0.00")
-    total_issues = Decimal("0.00")
-    for pm in movements:
-        if pm.direction == "RECEIPT":
-            total_receipts += Decimal(str(pm.quantity))
-        else:
-            total_issues += Decimal(str(pm.quantity))
-        pm.balance = total_receipts - total_issues
-        pm.save(update_fields=["balance"])
-
+    movements = ProductMovement.objects.filter(product=product, entity=user.entity, owner=user)
     return movements.order_by("-transaction_date")
 
 
@@ -3490,6 +3490,28 @@ def create_customer_order(data, user):
         errors.append("Order has no items")
         return errors, None
 
+    # Lines sold in any unit of the product's ladder (a tot, a strip, a carton): products/ladder.py.
+    if any((it or {}).get("unit_code") for it in order_items):
+        from products.ladder import LadderError, normalize_issue_items
+
+        try:
+            order_items = normalize_issue_items(order_items, "retailer_receipt", "retailers.RetailerReceipts")
+        except LadderError as e:
+            errors.append(str(e))
+            return errors, None
+        details["order_items"] = order_items
+
+    # Lines that name a SKU: split across the SKU's stock lines, expiring first (products/skus.py).
+    if any((it or {}).get("sku") for it in order_items):
+        from products.skus import expand_items
+
+        try:
+            order_items = expand_items(entity or user.entity, order_items, "retailer_receipt", "purchased_quantity", "RETAILER")
+        except ValueError as e:
+            errors.append(str(e))
+            return errors, None
+        details["order_items"] = order_items
+
     create_log("info", f"Data items: {order_items}")
 
     for item in order_items:
@@ -3578,6 +3600,15 @@ def create_customer_order(data, user):
 
     if errors:
         return errors, None
+
+    # Prescription-only / controlled items (pharmacies, agrovets): retailers/dispensing.py
+    from retailers import dispensing
+
+    dispensing_errors = dispensing.check(
+        entity, order_origin, [it.get("retailer_receipt") for it in order_items], details.get("dispensing"),
+    )
+    if dispensing_errors:
+        return dispensing_errors, None
 
     # Delivery: a shopper picks one of the options priced for their location
     # (logistics GetCustomerDeliveryOptions); it is re-priced here and its total
@@ -3793,6 +3824,7 @@ def create_customer_order(data, user):
             )
 
         order_created.recalculate()
+        dispensing.record(order_created, entity, user, details.get("dispensing"))
 
         errors, order_created = process_customer_order_payment(
             entity,
@@ -3829,6 +3861,14 @@ def create_express_customer_order_data(data, user):
         return errors, None
 
     customer_order_items = data["customer_order_items"]
+    if any((e or {}).get("sku") for e in customer_order_items):
+        from products.skus import expand_items
+
+        try:
+            customer_order_items = expand_items(user.entity, customer_order_items, "product", "quantity", "RETAILER")
+        except ValueError as e:
+            return [str(e)], None
+        data["customer_order_items"] = customer_order_items
 
     for entry in customer_order_items:
         receipt_id = entry.get("product")
@@ -3875,6 +3915,13 @@ def create_express_customer_order_data(data, user):
         order_origin = data["order_origin"]
     if data.get("order_channel"):
         order_channel = data["order_channel"]
+
+    if not errors:
+        from retailers import dispensing
+
+        errors = dispensing.check(
+            user.entity, "STAFF", [e.get("product") for e in customer_order_items], data.get("dispensing"),
+        )
 
     if errors:
         return errors, None
@@ -3948,6 +3995,7 @@ def create_express_customer_order_data(data, user):
             )
 
         customer_order.recalculate()
+        dispensing.record(customer_order, user.entity, user, data.get("dispensing"))
 
         order_items = CustomerOrderItems.objects.filter(
             customer_order=customer_order
@@ -4120,6 +4168,7 @@ def update_customer_order(data, user):
 # Stock adjustments
 # ===========================================================================
 
+@_moves("ADJUST", "Stock adjustment")
 def create_stock_adjustment(data, user):
     """
     Create a StockAdjustments row and apply the delta to the
@@ -4213,6 +4262,7 @@ def create_stock_adjustment(data, user):
         return errors, None
 
 
+@_moves("ADJUST", "Stock adjustment changed")
 def update_stock_adjustment(data, user):
     """
     Update an existing stock adjustment and reconcile the receipt's
@@ -4392,6 +4442,7 @@ def update_stock_adjustment(data, user):
         return errors, None
 
 
+@_moves("ADJUST", "Stock adjustment removed")
 def delete_stock_adjustment(data, user):
     """
     Delete a stock adjustment and reverse its effect on the receipt's
@@ -4484,6 +4535,7 @@ def delete_stock_adjustment(data, user):
 # Sales returns
 # ===========================================================================
 
+@_moves("RETURN", "Customer return")
 def create_sales_return(data, user):
     """
     Create a sales return.
@@ -4605,6 +4657,7 @@ def create_sales_return(data, user):
         return errors, None
 
 
+@_moves("RETURN", "Customer return changed")
 def update_sales_return(data, user):
     """
     Update an existing sales return.
@@ -4744,6 +4797,7 @@ def update_sales_return(data, user):
         return errors, None
 
 
+@_moves("RETURN", "Customer return removed")
 def delete_sales_return(data, user):
     """
     Delete a sales return and reverse its stock effect.
@@ -4852,7 +4906,7 @@ def get_retailers_by_county_and_categories(data, user):
         return ["County ID is required"], None
 
     # Define the allowed entity types
-    allowed_types = ["GeneralRetailer", "PharmaceuticalRetailer", "Grocery"]
+    allowed_types = ["GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "AgrovetRetailer", "Boutique"]
 
     # Base queryset: active entities in the county with allowed types
     entities = Entities.objects.filter(
@@ -4903,7 +4957,7 @@ from django.db.models import Q
 from authentication.models import Entities
 
 # Businesses a shopper buys from: shops, supermarkets / groceries and pharmacies.
-SHOP_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "Grocery")
+SHOP_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "AgrovetRetailer", "Boutique")
 
 
 def get_adjacent_retailer_by_location(data, user):

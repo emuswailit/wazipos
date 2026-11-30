@@ -9,6 +9,7 @@
 #   discovery: distributors a wholesaler may buy from — near them or anywhere,
 #     by name or by a product they stock — and one distributor's catalogue.
 
+from products.movements import moves as _moves
 from datetime import date
 from decimal import Decimal
 
@@ -66,14 +67,27 @@ def active_quantity_discount(lot, today=None):
     return lot.quantity_discounts.filter(is_active=True, start__lte=today, end__gte=today).order_by("-start", "-created").first()
 
 
+def _vtitle(line):
+    from products.variants import title
+
+    return title(line.product, line.variant if line.variant_id else None)
+
+
+def _vfields(line):
+    from products.variants import variant_fields
+
+    return variant_fields(line)
+
+
 def lot_out(lot, for_buyer=False):
     qd = active_quantity_discount(lot)
     out = {
         "id": str(lot.id),
         "distributor": str(lot.entity_id),
         "product": str(lot.product_id),
-        "title": lot.product.title,
-        "bar_code": lot.bar_code or lot.product.bar_code,
+        "title": _vtitle(lot),
+        **_vfields(lot),
+        "bar_code": lot.bar_code or (lot.variant.bar_code if lot.variant_id else "") or lot.product.bar_code,
         "unit_of_receipt": lot.unit_of_receipt,
         "units_per_pack": getattr(lot.product, "units_per_pack", None),
         "current_unit_quantity": lot.current_unit_quantity,
@@ -116,6 +130,7 @@ def list_stock(distributor, data):
     return qs[:2000]
 
 
+@_moves("COUNT", "Stock lot saved / counted")
 def save_lot(distributor, user, data):
     """
     SaveStockLot {lot?, product, received_unit_quantity (new lots), current_unit_quantity?
@@ -124,6 +139,14 @@ def save_lot(distributor, user, data):
     """
     from products.models import Products
 
+    # Received in any unit of the product's ladder: in stock units (products/ladder.py).
+    if data.get("unit_code") and not data.get("lot"):
+        from products.ladder import LadderError, normalize_receipt
+
+        try:
+            data = normalize_receipt(data)
+        except LadderError as e:
+            return [str(e)], None
     errors = []
     lot = None
     if data.get("lot"):
@@ -154,13 +177,20 @@ def save_lot(distributor, user, data):
     made = _day(data.get("manufacture_date"), "manufacture date", errors, required=False)
     if product and getattr(product, "preparation_id", None) and lot is None and not expiry:
         errors.append("Medicines need an expiry date")
+    variant = None
+    if product and lot is None:
+        from products.variants import resolve as resolve_variant
+
+        variant_error, variant = resolve_variant(product, data.get("variant"))
+        if variant_error:
+            errors.append(variant_error)
     if errors:
         return errors, None
 
     with transaction.atomic():
         if lot is None:
             lot = DistributorReceipts(
-                entity=distributor, owner=user, product=product, employee=employee_of(user, distributor),
+                entity=distributor, owner=user, product=product, variant=variant, employee=employee_of(user, distributor),
                 received_unit_quantity=received, current_unit_quantity=received, draft_id=data.get("draft_id") or None,
                 pack_quantity=received, is_drug=bool(getattr(product, "preparation_id", None)),
             )
@@ -342,8 +372,11 @@ def catalogue(wholesaler, distributor_id, data):
     d = Entities.objects.filter(id=distributor_id or None, entity_type__in=distributor_types_for(wholesaler)).first() if distributor_id else None
     if not d:
         return ["Distributor not found"], None, []
-    qs = _in_stock(DistributorReceipts.objects.filter(entity=d)).select_related("product").order_by("product__title", "expiry_date")
+    qs = _in_stock(DistributorReceipts.objects.filter(entity=d)).select_related("product", "sku", "variant").order_by("product__title", "expiry_date")
     q = str(data.get("q") or "").strip()
     if q:
-        qs = qs.filter(Q(product__title__icontains=q) | Q(bar_code__iexact=q))
-    return [], d, [lot_out(l, for_buyer=True) for l in qs[:1000]]
+        qs = qs.filter(Q(product__title__icontains=q) | Q(bar_code__iexact=q) | Q(sku__code__iexact=q))
+    # One row per SKU (products/skus.py); order with {sku, quantity} to use its lots expiring first.
+    from products.skus import collapse_for_buyers
+
+    return [], d, collapse_for_buyers(list(qs[:2000]), lambda l: lot_out(l, for_buyer=True), "DISTRIBUTOR", "current_unit_quantity")

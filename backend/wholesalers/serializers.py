@@ -531,10 +531,16 @@ class WholesalerReceiptsSerializer(serializers.ModelSerializer):
     images = serializers.SerializerMethodField(read_only=True)
     retailer_order_item_details = serializers.SerializerMethodField(read_only=True)
 
+    variant_label = serializers.SerializerMethodField(read_only=True)
+    sku_code = serializers.SerializerMethodField(read_only=True)
+    size = serializers.SerializerMethodField(read_only=True)
+    color = serializers.SerializerMethodField(read_only=True)
+
     class Meta:
         model = models.WholesalerReceipts
         fields = (
             "id", "title", "unit_of_receipt", "product_title", "preparation_title",
+            "variant", "variant_label", "size", "color", "sku", "sku_code",
             "product", "bar_code",  "received_from",
             "wholesaler_order_item", "retailer_order_item",
             "retailer_order_item_details",
@@ -613,7 +619,21 @@ class WholesalerReceiptsSerializer(serializers.ModelSerializer):
     def get_title(self, obj):
         if obj.product.preparation:
             return f"{obj.product.preparation.title} - {obj.product.title}"
+        if getattr(obj, "variant_id", None):
+            return f"{obj.product.title} — {obj.variant.label}"
         return obj.product.title
+
+    def get_sku_code(self, obj):
+        return obj.sku.code if getattr(obj, "sku_id", None) else None
+
+    def get_variant_label(self, obj):
+        return obj.variant.label if getattr(obj, "variant_id", None) else None
+
+    def get_size(self, obj):
+        return obj.variant.size if getattr(obj, "variant_id", None) else None
+
+    def get_color(self, obj):
+        return obj.variant.color if getattr(obj, "variant_id", None) else None
 
     def get_manufacturer(self, obj):
         if obj.product.manufacturer:

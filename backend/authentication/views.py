@@ -5321,13 +5321,15 @@ def verifyEmailLinkView(request):
 
     if request.method != "GET":
         return HttpResponseNotAllowed(["GET"])
-    errors, _ = au.confirm_email(request.GET.get("u"), request.GET.get("t"))
+    errors, confirmed = au.confirm_email(request.GET.get("u"), request.GET.get("t"))
     if errors:
         title, message, color, code = "Email not confirmed", escape(errors[0]), "#b91c1c", 400
         hint = "Open WaziPOS and tap “Send a new link” on your profile to get a new one."
     else:
         title, message, color, code = "Email confirmed", "Thank you — your email is confirmed.", "#15803d", 200
         hint = "You can close this page and continue in WaziPOS."
+        if getattr(confirmed, "staff_password_sent", False):
+            hint = "Your new WaziPOS password has been sent to your phone by SMS and to this email. The earlier one no longer works."
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · WaziPOS</title>
 <style>body{{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;

@@ -24,11 +24,14 @@ from core.constants import EntityType
 WHOLESALER_TYPES = {
     EntityType.GENERAL_WHOLESALER.value,
     EntityType.PHARMACEUTICAL_WHOLESALER.value,
+    EntityType.AGROVET_WHOLESALER.value,
 }
 
 RETAILER_TYPES = {
     EntityType.GENERAL_RETAILER.value,
     EntityType.PHARMACEUTICAL_RETAILER.value,
+    EntityType.AGROVET_RETAILER.value,
+    EntityType.BOUTIQUE.value,
 }
 
 

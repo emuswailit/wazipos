@@ -63,3 +63,14 @@ def _products_changed(sender, **kwargs):
     if kwargs.get("raw"):  # loaddata / fixtures
         return
     schedule_products_broadcast()
+
+
+@receiver(post_save, sender=Products, dispatch_uid="product-unit-ladder")
+def _keep_unit_ladder(sender, instance, **kwargs):
+    """The unit ladder (products/ladder.py) follows products saved through older forms."""
+    try:
+        from .ladder import ensure_rows
+
+        ensure_rows(instance)
+    except Exception as e:  # noqa: BLE001 - never block a product save
+        logger.warning("Unit ladder for %s not updated: %s", instance.pk, e)

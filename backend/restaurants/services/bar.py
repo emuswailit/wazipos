@@ -2,6 +2,12 @@
 #
 # Drinks, billed separately from food (a bar tab).
 #
+# A Bar entity sells only what is here: drinks and other bar merchandise
+# (kind ITEM: cigarettes, condoms, snacks… sold by the piece — stock_bottles then
+# counts pieces). Restaurants and hotels have it too (Bar ⊂ Restaurant ⊂ Hotel).
+# Hotels can put an open tab on an in-house guest's room bill
+# (accommodation.charge_tab_to_room): it is then paid once at check-out.
+#
 # Stock is counted in BOTTLES (decimals = an open bottle). A drink sells by the
 # BOTTLE at bottle_price and — for spirits like whisky — by the TOT (tot_ml out
 # of a volume_ml bottle) at tot_price: a tot takes tot_ml/volume_ml of a bottle.
@@ -27,6 +33,11 @@ from products.models import Products
 from restaurants import models as rm
 
 UNITS = ("BOTTLE", "TOT")
+KINDS = ("DRINK", "ITEM")
+
+
+def _is_item(d):
+    return (getattr(d, "kind", None) or "DRINK") == "ITEM"
 
 
 def _d(v, default="0"):
@@ -50,10 +61,11 @@ def drink_out(d):
     stock = Decimal(d.stock_bottles or 0)
     full = int(stock) if stock > 0 else 0
     open_part = stock - full if stock > 0 else Decimal("0")
-    tots_left = int((open_part * d.volume_ml) // d.tot_ml) if d.sells_tots and d.tot_ml else None
+    tots_left = int(open_part / d.tot_fraction()) if d.sells_tots and d.tot_fraction() > 0 else None
     return {
         "id": str(d.id),
         "title": d.title or (d.product.title if d.product_id else "Drink"),
+        "kind": d.kind or "DRINK",
         "product": str(d.product_id) if d.product_id else None,
         "category": d.category.title if d.category_id else None,
         "bar_code": d.bar_code,
@@ -98,17 +110,42 @@ def save_drink(data, user, entity=None, create_only=False):
             return [], done
     product = Products.objects.filter(id=get("product")).first() if get("product") else None
     title = get("title") or (product.title if product else "")
+    kind = (get("kind") or (drink.kind if drink else "") or "DRINK").upper()
+    if kind not in KINDS:
+        return ["Pick Drink or Other item"], None
     if not title:
-        return ["Name the drink, or pick it from the product list"], None
+        return ["Name the drink, or pick it from the product list" if kind == "DRINK" else "Name the item, e.g. Sportsman cigarettes (single)"], None
+    if kind == "ITEM":
+        price, cost = _d(get("bottle_price")), _d(get("bottle_cost"))
+        if price is None or price <= 0:
+            return ["Enter the selling price per piece"], None
+        with transaction.atomic():
+            drink = drink or rm.BarInventory(entity=entity, owner=user, draft_id=get("draft_id") or None)
+            drink.product = product or drink.product
+            drink.title, drink.kind = title, "ITEM"
+            drink.volume_ml, drink.sells_tots, drink.tot_ml, drink.tot_price = 1, False, None, Decimal("0")
+            drink.bottle_price, drink.bottle_cost = _money(price), _money(cost or 0)
+            drink.reorder_level = _d(get("reorder_level"), "0") or Decimal("0")
+            if get("bar_code"):
+                drink.bar_code = get("bar_code")
+            if "is_available" in data:
+                drink.is_available = str(data.get("is_available")).lower() in ("true", "1", "yes")
+            drink.pack_selling_price, drink.pack_buying_price = drink.bottle_price, drink.bottle_cost
+            drink.save()
+        from products.unify import mirror
+
+        mirror("BAR", drink, "ADJUST", user)
+        return [], drink
     # A product sold by volume in parts (products/units.py) gives the bottle and tot size.
     from products.units import sells_in_parts
 
     from_product = product is not None and sells_in_parts(product) and product.measure == "VOLUME"
-    volume = int(_d(get("volume_ml") or (product.content_per_unit if from_product else ""), "750") or 0)
+    # Linked to a product sold by the tot: its bottle size and tots per bottle are the rule.
+    volume = int(product.content_per_unit) if from_product else int(_d(get("volume_ml"), "750") or 0)
     if not 50 <= volume <= 5000:
         return ["Bottle size must be 50–5000 ml"], None
     sells_tots = str(data.get("sells_tots") if "sells_tots" in data else from_product).lower() in ("true", "1", "yes")
-    tot_ml = int(_d(get("tot_ml") or (product.part_size if from_product else ""), "0") or 0)
+    tot_ml = int(round(product.part_size)) if from_product else int(_d(get("tot_ml"), "0") or 0)
     if sells_tots and not 10 <= tot_ml <= volume:
         return ["Enter the tot size in ml (e.g. 25, 30, 35 or 50)"], None
     bottle_price, tot_price, cost = _d(get("bottle_price")), _d(get("tot_price")), _d(get("bottle_cost"))
@@ -120,6 +157,7 @@ def save_drink(data, user, entity=None, create_only=False):
         drink = drink or rm.BarInventory(entity=entity, owner=user, draft_id=get("draft_id") or None)
         drink.product = product or drink.product
         drink.title = title
+        drink.kind = "DRINK"
         drink.volume_ml = volume
         drink.sells_tots = sells_tots
         drink.tot_ml = tot_ml if sells_tots else None
@@ -135,6 +173,9 @@ def save_drink(data, user, entity=None, create_only=False):
         drink.pack_selling_price = drink.bottle_price
         drink.pack_buying_price = drink.bottle_cost
         drink.save()
+    from products.unify import mirror
+
+    mirror("BAR", drink, "ADJUST", user)
     return [], drink
 
 
@@ -149,6 +190,10 @@ def _move(drink, kind, bottles, user, reason=None, order=None, draft_id=None, un
         unit_cost=_money(unit_cost or 0), reason=(reason or "")[:200] or None, order=order, draft_id=draft_id,
         onboarder=onboarder,
     )
+    # The unified inventory follows (products/unify.py): logged in base units with the reason.
+    from products.unify import mirror
+
+    mirror("BAR", d, kind, user, reference=getattr(order, "document_number", "") or "", note=reason or "")
     return d
 
 
@@ -206,8 +251,8 @@ def waste_drink(data, user):
         drink.refresh_from_db()
         return [], drink
     bottles = _d(data.get("bottles"))
-    if not bottles and data.get("tots") and drink.sells_tots and drink.tot_ml:
-        bottles = Decimal(int(data["tots"]) * drink.tot_ml) / Decimal(drink.volume_ml)
+    if not bottles and data.get("tots") and drink.sells_tots and drink.tot_fraction() > 0:
+        bottles = Decimal(int(data["tots"])) * drink.tot_fraction()
     if not bottles or bottles <= 0:
         return ["How much was lost?"], None
     with transaction.atomic():
@@ -235,6 +280,8 @@ def tab_paid_amount(order):
 
 
 def tab_due(order):
+    if getattr(order, "stay_id", None):
+        return Decimal("0")  # on a hotel guest's room bill: paid at check-out
     return max(Decimal("0"), Decimal(order.order_total or 0) - tab_paid_amount(order))
 
 
@@ -257,11 +304,11 @@ def _add_items(order, items, user, draft_id=None):
             return [f"{d.title} is switched off"]
         if unit not in UNITS:
             return ["Sell by the bottle or by the tot"]
-        if unit == "TOT" and not (d.sells_tots and d.tot_ml):
+        if unit == "TOT" and not (d.sells_tots and d.tot_fraction() > 0):
             return [f"{d.title} isn't sold by the tot"]
         if not 1 <= qty <= 200:
             return [f"Quantity for {d.title} must be 1–200"]
-        per = (Decimal(d.tot_ml) / Decimal(d.volume_ml)) if unit == "TOT" else Decimal("1")
+        per = d.tot_fraction() if unit == "TOT" else Decimal("1")
         price = d.tot_price if unit == "TOT" else d.bottle_price
         lines.append((d, unit, qty, _bottles(per * qty), price))
     # Stock check per drink (a round can have bottles and tots of the same drink).
@@ -271,11 +318,13 @@ def _add_items(order, items, user, draft_id=None):
     for d, *_ in lines:
         if Decimal(d.stock_bottles or 0) < need[d.id]:
             left = drink_out(d)
+            if _is_item(d):
+                return [f"Not enough {d.title}: {left['full_bottles']} left"]
             return [f"Not enough {d.title}: {left['full_bottles']} bottle(s)" + (f" + {left['open_bottle_tots']} tots" if left["open_bottle_tots"] else "") + " left"]
     for d, unit, qty, used, price in lines:
         rm.BarInventoryOrderItem.objects.create(
             entity=order.entity, owner=user, bar_inventory_order=order, bar_inventory=d, quantity=qty,
-            sale_unit=unit, title=f"{d.title} ({'tot' if unit == 'TOT' else 'bottle'})", unit_price=price,
+            sale_unit=unit, title=d.title if _is_item(d) else f"{d.title} ({'tot' if unit == 'TOT' else 'bottle'})", unit_price=price,
             line_total=_money(price * qty), bottles_used=used,
         )
         _move(d, "SALE", -used, user, reason=f"{qty} {unit.lower()}(s)", order=order, draft_id=f"{draft_id}:{d.id}:{unit}" if draft_id else None)
@@ -372,6 +421,12 @@ def _record(order, user, method_id=None):
     return []
 
 
+def _on_room(order):
+    if order.stay_id:
+        return [f"This tab is on {order.stay.room.title if order.stay.room_id else 'a room'}'s bill — it is paid at check-out"]
+    return []
+
+
 def pay_tab(data, user):
     """Staff record cash/card; or mobile money STK to the customer's phone (system till)."""
     order = rm.BarInventoryOrder.objects.filter(id=data.get("order"), entity=user.entity).first()
@@ -379,6 +434,8 @@ def pay_tab(data, user):
         return ["Tab not found"], None, None
     if order.status == "CANCELLED":
         return ["This tab was cancelled"], None, None
+    if _on_room(order):
+        return _on_room(order), None, None
     phone = str(data.get("mobile_money_phone") or "").strip()
     if not phone:
         with transaction.atomic():
@@ -490,6 +547,10 @@ def tab_out(order):
         "paid": str(tab_paid_amount(order)),
         "due": str(tab_due(order)),
         "is_paid": order.is_paid == "true",
+        "charged_to_room": {
+            "booking": str(order.stay_id), "reference": order.stay.document_number,
+            "room": order.stay.room.title if order.stay.room_id else None, "guest": order.stay.guest_name,
+        } if order.stay_id else None,
         "items": [
             {"id": str(i.id), "drink": str(i.bar_inventory_id) if i.bar_inventory_id else None, "title": i.title, "unit": i.sale_unit,
              "quantity": i.quantity, "unit_price": str(i.unit_price), "line_total": str(i.line_total), "is_void": i.is_void,

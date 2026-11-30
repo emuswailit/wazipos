@@ -1267,6 +1267,19 @@ class RoomUpdateAPIView(generics.RetrieveUpdateAPIView):
 
 
 
+# What a Bar entity's staff may do (drinks, bar merchandise, tabs, supplies).
+BAR_STAFF_ACTIONS = {
+    "GetDrinks", "SaveDrink", "ReceiveDrinks", "CountDrink", "WasteDrink",
+    "GetBarTabs", "OpenBarTab", "AddToBarTab", "VoidBarItem", "CloseBarTab", "CancelBarTab", "PayBarTab", "RefreshBarPayment",
+    "SearchCatalogue", "GetSupplies", "GetSupplyMovements", "ReceiveSupplies", "UseSupplies", "CountSupplies", "UpdateSupply",
+}
+# Hotels: one bill per stay (restaurants/services/accommodation.py).
+HOTEL_BILL_ACTIONS = {
+    "GetHotelServices", "SaveHotelService", "GetInHouseStays", "AddStayCharge", "VoidStayCharge",
+    "ChargeFoodToRoom", "ChargeTabToRoom", "RemoveFromRoom",
+}
+
+
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
 def diningAPIView(request):
@@ -1370,9 +1383,31 @@ def diningAPIView(request):
             "booking": acc.booking_out(payment.booking, request),
         }, "payment")
 
-    # ---- restaurant staff
-    if not d.is_restaurant_staff(request.user):
-        return fail("Not a restaurant", ["Switch to your restaurant to manage it"])
+    # ---- staff. Bar ⊂ Restaurant ⊂ Hotel: a Bar gets drinks, bar merchandise, tabs
+    # and supplies only; a Restaurant adds food; a Hotel adds rooms, services and the
+    # guest's one bill.
+    if not d.is_bar_staff(request.user):
+        return fail("Not a restaurant", ["Switch to your restaurant, bar or hotel to manage it"])
+    if not d.is_restaurant_staff(request.user) and action not in BAR_STAFF_ACTIONS:
+        return fail("Not for bars", ["Bars sell drinks and other bar items. Food, tables and rooms are for restaurants and hotels."])
+
+    # ---- the guest's one bill (folio), hotels only: services, food and drinks on the room
+    if action in HOTEL_BILL_ACTIONS:
+        if not acc.is_hotel_staff(request.user):
+            return fail("Not a hotel", ["Room bills are for hotels. Switch to your hotel to manage them."])
+        if action == "GetHotelServices":
+            return ok("Services", [acc.service_out(x) for x in acc.list_services(request.user)], "services")
+        if action == "SaveHotelService":
+            errors, svc = acc.save_service(request.data, request.user)
+            return fail("Service not saved", errors) if errors else ok("Service saved", acc.service_out(svc), "service")
+        if action == "GetInHouseStays":
+            return ok("In house", [acc.booking_out(x, request) for x in acc.in_house_stays(request.user)], "room_bookings")
+        writes = {
+            "AddStayCharge": acc.add_charge, "VoidStayCharge": acc.void_charge, "ChargeFoodToRoom": acc.charge_food_to_room,
+            "ChargeTabToRoom": acc.charge_tab_to_room, "RemoveFromRoom": acc.remove_from_room,
+        }
+        errors, booking = writes[action](request.data, request.user)
+        return fail("Bill not updated", errors) if errors else ok("Bill updated", acc.booking_out(booking, request), "room_booking")
 
     # ---- accommodation, hotels only: staff (a restaurant has no rooms)
     if action in ("GetRooms", "SaveRoom", "GetRoomBookings", "UpdateRoomBooking", "RecordRoomPayment"):

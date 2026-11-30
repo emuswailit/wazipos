@@ -238,6 +238,52 @@ def _wifi_dispatch(request):
         if errors:
             return custom_errors_response(1, "Not deleted", errors)
         return custom_success_message(0, "Deleted", {"id": request.data.get("id")}, "deleted")
+    elif request.data["action"] in DEVICE_ACTIONS:
+        return _devices(request)
     else:
         raise exceptions.ValidationError(f'Action { request.data["action"]} is unknown')
+
+
+# Smart TVs and other devices with no browser (wifi/devices.py).
+DEVICE_ACTIONS = {
+    "GetWifiDevices", "SaveWifiDevice", "RemoveWifiDevice", "ChargeWifiDevice", "RefreshWifiDevicePayment",
+    "GrantWifiDevice", "DisconnectWifiDevice",
+}
+
+
+def _devices(request):
+    from wifi import devices as dv
+
+    action, data, user = request.data.get("action"), request.data, request.user
+    if not getattr(user, "entity_id", None):
+        return custom_errors_response(1, "No hotspot", ["Switch to your WiFi business to manage devices"])
+    if action == "GetWifiDevices":
+        return custom_success_message(0, "Devices", [dv.device_out(d) for d in dv.list_devices(user)], "devices")
+    if action == "SaveWifiDevice":
+        errors, d, warning = dv.save_device(data, user)
+        if errors:
+            return custom_errors_response(1, "Not saved", errors)
+        return custom_success_message(0, warning or "Device saved", {**dv.device_out(d), "warning": warning}, "device")
+    if action == "RemoveWifiDevice":
+        errors = dv.remove_device(data, user)
+        return custom_errors_response(1, "Not removed", errors) if errors else custom_success_message(0, "Removed", {"id": data.get("id")}, "deleted")
+    if action == "ChargeWifiDevice":
+        errors, p = dv.charge_device(data, user)
+        if errors:
+            return custom_errors_response(1, "Prompt not sent", errors)
+        return custom_success_message(0, "Prompt sent — the customer enters their PIN", {"reference": p.reference_number, "status": p.status}, "payment")
+    if action == "RefreshWifiDevicePayment":
+        errors, p = dv.refresh_payment(data, user)
+        if errors:
+            return custom_errors_response(1, "Not found", errors)
+        device = models.WifiDevice.objects.filter(entity=user.entity, mac_address=(p.mac_address or "").lower()).first()
+        return custom_success_message(0, f"Payment {p.status.lower()}", {
+            "reference": p.reference_number, "status": p.status, "activation_error": p.activation_error,
+            "device": dv.device_out(device) if device else None,
+        }, "payment")
+    writes = {"GrantWifiDevice": dv.grant_device, "DisconnectWifiDevice": dv.disconnect_device}
+    errors, d = writes[action](data, user)
+    if errors:
+        return custom_errors_response(1, "Not done", errors)
+    return custom_success_message(0, "Done", dv.device_out(d), "device")
 

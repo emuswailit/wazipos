@@ -322,6 +322,17 @@ class RetailerReceipts(EntityRelatedModel):
 
     draft_id = models.CharField(max_length=256, null=True, blank=True)
     product = models.ForeignKey("products.Products", on_delete=models.CASCADE)
+    # Boutiques: the size / colour this line is (products.ProductVariant). Each variant is
+    # its own stock line with its own price; blank for products without variants.
+    variant = models.ForeignKey("products.ProductVariant", related_name="retailer_receipts",
+                                on_delete=models.PROTECT, null=True, blank=True)
+    # The business's SKU this line belongs to (products.StockKeepingUnit): every delivery of
+    # the same product + size / colour is one SKU. Set on save (products/skus.py).
+    sku = models.ForeignKey("products.StockKeepingUnit", related_name="retailer_lines", on_delete=models.PROTECT, null=True, blank=True)
+    # Unified inventory (products/unify.py): the line holding a bar drink / kitchen supply /
+    # salon product's stock — source BAR / KITCHEN / SALON + that item's id; blank for shop stock.
+    source = models.CharField(max_length=10, null=True, blank=True, db_index=True)
+    source_id = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     received_from = models.ForeignKey(
         Entities,
         related_name="retailerVariationReceiptSupplier",
@@ -502,7 +513,17 @@ class RetailerReceipts(EntityRelatedModel):
             )
 
     def save(self, *args, **kwargs):
-        if self.product and self.product.bar_code:
+        # Sizes / colours: inherit the supplier line's variant (received from an order).
+        if not self.variant_id:
+            src = self.wholesaler_receipt if self.wholesaler_receipt_id else None
+            if src is None and self.retailer_order_item_id:
+                src = getattr(self.retailer_order_item, "wholesaler_receipt", None)
+            if src is not None and getattr(src, "variant_id", None):
+                self.variant_id = src.variant_id
+        if self.variant_id and (self.variant.bar_code or self.variant.sku):
+            # Each size / colour scans to its own line.
+            self.bar_code = self.variant.bar_code or self.variant.sku
+        elif self.product and self.product.bar_code:
             self.bar_code = self.product.bar_code
 
         if self.unit_selling_price is not None:
@@ -511,6 +532,10 @@ class RetailerReceipts(EntityRelatedModel):
                 - (self.unit_price_discount or 0)
             )
 
+        # The business's SKU for this line (after the size / colour is known).
+        from products.skus import link as link_sku
+
+        link_sku(self, "RETAILER")
         super().save(*args, **kwargs)
 
     @property
@@ -3187,3 +3212,43 @@ class PrescriptionQuotations(models.Model):
     def __str__(self):
         return f"{self.prescription_id} @ {self.entity_id} ({self.status})"
 
+
+
+
+class DispensingRecord(EntityRelatedModel):
+    """
+    The dispensing register (retailers/dispensing.py): one row per prescription-only or
+    controlled item sold by a pharmacy or agrovet — who bought it, on whose prescription,
+    what, how much, who sold it. Kept for inspections (PPB / Veterinary Medicines
+    Directorate) and never edited; a returned item adds a row with a negative quantity.
+    """
+
+    order = models.ForeignKey("retailers.CustomerOrders", related_name="dispensing_records", on_delete=models.PROTECT)
+    retailer_receipt = models.ForeignKey(RetailerReceipts, related_name="dispensing_records", on_delete=models.SET_NULL, null=True, blank=True)
+    product = models.ForeignKey("products.Products", related_name="dispensing_records", on_delete=models.PROTECT)
+    product_title = models.CharField(max_length=240)
+    supply_class = models.CharField(max_length=12)              # POM / CONTROLLED
+    use_domain = models.CharField(max_length=14, blank=True, default="")
+    batch = models.CharField(max_length=50, null=True, blank=True)
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    # The buyer.
+    buyer_name = models.CharField(max_length=120)
+    buyer_phone = models.CharField(max_length=30, blank=True, default="")
+    buyer_id_number = models.CharField(max_length=30, blank=True, default="")
+    # The prescription (vet / doctor), or permit for controlled agrochemicals.
+    prescriber_name = models.CharField(max_length=120, blank=True, default="")
+    prescriber_reg_no = models.CharField(max_length=60, blank=True, default="")
+    prescription_ref = models.CharField(max_length=80, blank=True, default="")
+    # Veterinary: the animals treated and the withdrawal periods told to the buyer.
+    species = models.CharField(max_length=120, blank=True, default="")
+    withdrawal_note = models.CharField(max_length=200, blank=True, default="")
+    purpose = models.CharField(max_length=200, blank=True, default="")
+    dispensed_by = models.ForeignKey(Users, related_name="dispensing_records", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created"]
+        indexes = [models.Index(fields=["entity", "supply_class", "created"])]
+
+    def __str__(self):
+        return f"{self.product_title} x{self.quantity} -> {self.buyer_name}"

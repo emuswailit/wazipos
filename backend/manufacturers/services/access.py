@@ -5,13 +5,15 @@ from rest_framework import exceptions, permissions
 from distributors.services.access import DISTRIBUTOR_TYPES, employee_of, works_at  # noqa: F401
 
 # Publishers (book publishers) sell their titles like a general manufacturer.
-MANUFACTURER_TYPES = {"GeneralManufacturer", "PharmaceuticalManufacturer", "Publisher"}
+MANUFACTURER_TYPES = {"GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer", "Publisher"}
 
 
 def manufacturer_types_for(distributor):
     """Which manufacturers a distributor may buy from: pharmaceutical distributors buy medicines and general goods."""
     if distributor.entity_type == "PharmaceuticalDistributor":
         return {"PharmaceuticalManufacturer", "GeneralManufacturer", "Publisher"}
+    if distributor.entity_type == "AgrovetDistributor":
+        return {"AgrovetManufacturer", "PharmaceuticalManufacturer", "GeneralManufacturer", "Publisher"}
     return {"GeneralManufacturer", "Publisher"}
 
 
@@ -19,6 +21,9 @@ def distributor_types_for(manufacturer):
     """Which distributors a manufacturer may sell to (staff orders)."""
     if manufacturer.entity_type == "PharmaceuticalManufacturer":
         return {"PharmaceuticalDistributor"}
+    if manufacturer.entity_type == "AgrovetManufacturer":
+        # Regulated vet medicines: agrovet distributors, like pharmaceutical manufacturers.
+        return {"AgrovetDistributor"}
     return {"GeneralDistributor", "PharmaceuticalDistributor"}
 
 

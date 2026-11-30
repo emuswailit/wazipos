@@ -2,14 +2,17 @@
 
 from rest_framework import exceptions, permissions
 
-DISTRIBUTOR_TYPES = {"GeneralDistributor", "PharmaceuticalDistributor"}
-WHOLESALER_TYPES = {"GeneralWholesaler", "PharmaceuticalWholesaler"}
+DISTRIBUTOR_TYPES = {"GeneralDistributor", "PharmaceuticalDistributor", "AgrovetDistributor"}
+WHOLESALER_TYPES = {"GeneralWholesaler", "PharmaceuticalWholesaler", "AgrovetWholesaler"}
 
 
 def distributor_types_for(wholesaler):
     """Which distributors a wholesaler may buy from (as wholesalers/discovery.py does for retailers)."""
     if wholesaler.entity_type == "PharmaceuticalWholesaler":
         return {"PharmaceuticalDistributor", "GeneralDistributor"}
+    if wholesaler.entity_type == "AgrovetWholesaler":
+        # Vet medicines from agrovet and pharmaceutical distributors; feeds, seeds, tools from general ones.
+        return {"AgrovetDistributor", "PharmaceuticalDistributor", "GeneralDistributor"}
     return {"GeneralDistributor"}
 
 

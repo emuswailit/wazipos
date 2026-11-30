@@ -53,3 +53,37 @@ class ProductsAdmin(admin.ModelAdmin):
     # This will help you to disable delete functionality (set to False to disable)
     def has_delete_permission(self, request, obj=None):
         return True
+
+from .models import ProductVariant
+
+
+@admin.register(ProductVariant)
+class ProductVariantAdmin(admin.ModelAdmin):
+    list_display = ("product", "size", "color", "sku", "bar_code", "is_active")
+    search_fields = ("product__title", "sku", "bar_code", "color", "size")
+    list_filter = ("is_active",)
+
+
+from .models import StockKeepingUnit
+
+
+@admin.register(StockKeepingUnit)
+class StockKeepingUnitAdmin(admin.ModelAdmin):
+    list_display = ("code", "entity", "product", "variant", "pack", "tier", "created")
+    list_filter = ("tier",)
+    search_fields = ("code", "product__title", "entity__title")
+    raw_id_fields = ("product", "variant", "entity")
+
+
+from .models import StockMovement
+
+
+@admin.register(StockMovement)
+class StockMovementAdmin(admin.ModelAdmin):
+    list_display = ("created", "entity", "product", "kind", "quantity", "balance", "description", "reference")
+    list_filter = ("tier", "kind")
+    search_fields = ("product__title", "reference", "line_id", "batch")
+    raw_id_fields = ("product", "variant", "sku", "entity")
+
+    def has_change_permission(self, request, obj=None):
+        return False

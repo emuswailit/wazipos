@@ -42,8 +42,17 @@ class EntityType(Enum):
     on `Entities.entity_type` and inside `Products.allowed_entities`.
     """
 
+    # Bars sell drinks and other bar merchandise only (cigarettes, condoms…).
+    # Bar ⊂ Restaurant (adds food) ⊂ Hotel (adds rooms and services).
     BAR = "Bar"
     BANK = "Bank"
+    # Barbershops and salons: bookable services, consumables, one bill (salons app).
+    BARBERSHOP = "Barbershop"
+    SALON = "Salon"
+    # Garages and car washes: the same bookings app (salons/) with bays instead of chairs,
+    # mechanics / washers instead of stylists, and the vehicle on every booking.
+    GARAGE = "Garage"
+    CAR_WASH = "CarWash"
     CLINIC = "Clinic"
     COURIER = "Courier"
     DEFAULT = "Default"
@@ -70,6 +79,17 @@ class EntityType(Enum):
     CHURCH = "Church"
     # Charities: collect donations in their own JamboPay wallet and pay out from it (charities app). Not billed.
     CHARITY = "Charity"
+    # Agrovets: vet medicines (OTC / prescription-only / controlled), agrochemicals, seeds,
+    # feeds, tools. A retail shop (retailers app) with the dispensing checks (retailers/dispensing.py).
+    AGROVET_RETAILER = "AgrovetRetailer"
+    # The agrovet supply chain mirrors the pharmaceutical one:
+    # AgrovetManufacturer -> AgrovetDistributor -> AgrovetWholesaler -> AgrovetRetailer.
+    AGROVET_WHOLESALER = "AgrovetWholesaler"
+    AGROVET_DISTRIBUTOR = "AgrovetDistributor"
+    AGROVET_MANUFACTURER = "AgrovetManufacturer"
+    # Boutiques: clothes, shoes, bags in sizes and colours (products.ProductVariant; each
+    # size / colour is its own stock line with its own price).
+    BOUTIQUE = "Boutique"
     GENERAL_RETAILER = "GeneralRetailer"
     PHARMACEUTICAL_RETAILER = "PharmaceuticalRetailer"
     REALTY = "Realty"
@@ -110,6 +130,7 @@ class EntityType(Enum):
         return {
             cls.GENERAL_WHOLESALER.value,
             cls.PHARMACEUTICAL_WHOLESALER.value,
+            cls.AGROVET_WHOLESALER.value,
         }
 
     @classmethod
@@ -117,6 +138,17 @@ class EntityType(Enum):
         return {
             cls.GENERAL_RETAILER.value,
             cls.PHARMACEUTICAL_RETAILER.value,
+            cls.AGROVET_RETAILER.value,
+            cls.BOUTIQUE.value,
+        }
+
+    @classmethod
+    def agrovet_types(cls):
+        return {
+            cls.AGROVET_WHOLESALER.value,
+            cls.AGROVET_RETAILER.value,
+            cls.AGROVET_DISTRIBUTOR.value,
+            cls.AGROVET_MANUFACTURER.value,
         }
 
     @classmethod
@@ -144,6 +176,7 @@ class EntityType(Enum):
 WHOLESALER_ENTITY_TYPES = [
     "GeneralWholesaler",
     "PharmaceuticalWholesaler",
+    "AgrovetWholesaler",
 ]
 
 REQUEST_EXPIRY_DAYS = 14

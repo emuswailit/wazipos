@@ -83,7 +83,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 REQUEST_EXPIRY_DAYS = 14
-WHOLESALER_ENTITY_TYPES = ["GeneralWholesaler", "PharmaceuticalWholesaler"]
+WHOLESALER_ENTITY_TYPES = ["GeneralWholesaler", "PharmaceuticalWholesaler", "AgrovetWholesaler"]
 
 
 # Helper function for distance calculation

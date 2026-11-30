@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 
 WALLET_OPTIONAL_TYPES = {
     "GeneralRetailer", "PharmaceuticalRetailer", "GeneralWholesaler", "PharmaceuticalWholesaler",
-    "Grocery", "Restaurant", "Hotel",
+    "Grocery", "Restaurant", "Hotel", "AgrovetRetailer", "AgrovetWholesaler", "Boutique",
 }
 WALLET_REQUIRED_TYPES = {"TransportCompany"}
 

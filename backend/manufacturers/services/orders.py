@@ -57,7 +57,8 @@ def item_out(i):
         "id": str(i.id),
         "batch_id": str(b.id),
         "product": str(b.product_id),
-        "title": b.product.title,
+        "title": f"{b.product.title} — {b.variant.label}" if b.variant_id else b.product.title,
+        "variant_label": b.variant.label if b.variant_id else None,
         "batch": b.batch,
         "expiry_date": b.expiry_date.isoformat() if b.expiry_date else None,
         "unit_of_issue": i.unit_of_issue,
@@ -211,6 +212,13 @@ def place_order(user, data, *, distributor=None, manufacturer=None):
         if not manufacturer:
             return ["Pick the manufacturer"], None
 
+    # SKU lines: split across the manufacturer's batches, expiring first (products/skus.py).
+    from products.skus import expand_order_data
+
+    sku_errors, data = expand_order_data(data, manufacturer, "MANUFACTURER", "batch_id")
+    if sku_errors:
+        return sku_errors, None
+
     draft = str(data.get("draft_id") or "").strip() or None
     if draft:
         done = DistributorPurchaseOrders.objects.filter(draft_id=draft, manufacturer=manufacturer, distributor=distributor).first()
@@ -297,6 +305,11 @@ def delivery_options(distributor, data):
     m = Entities.objects.filter(id=data.get("manufacturer") or None, entity_type__in=manufacturer_types_for(distributor)).first() if data.get("manufacturer") else None
     if not m:
         return ["Pick the manufacturer"], [], 0
+    from products.skus import expand_order_data
+
+    sku_errors, data = expand_order_data(data, m, "MANUFACTURER", "batch_id")
+    if sku_errors:
+        return sku_errors, [], 0
     qty = {}
     for row in data.get("items") or []:
         bid = str(row.get("batch_id") or row.get("batch") or "")
@@ -370,8 +383,14 @@ def mark_paid(order):
         order.is_paid = True
         order.paid_at = order.paid_at or timezone.now()
         if not order.stock_deducted_at:
-            for i in order.items.all():
-                ManufacturerBatches.objects.filter(id=i.batch_id).update(current_quantity=F("current_quantity") - i.total_quantity)
+            # Saved batch by batch (locked) so the movement log records each issue (products/movements.py).
+            from products.movements import stock_reason
+
+            with stock_reason("ISSUE", reference=order.reference_number, ref=order):
+                for i in order.items.all():
+                    b = ManufacturerBatches.objects.select_for_update().get(id=i.batch_id)
+                    b.current_quantity = (b.current_quantity or 0) - i.total_quantity
+                    b.save()
             order.stock_deducted_at = timezone.now()
         order.save()
         Fulfilment.objects.get_or_create(
@@ -483,7 +502,7 @@ def receive_order(distributor, user, data):
             except Exception:
                 sell = Decimal("0")
             DistributorReceipts.objects.create(
-                entity=distributor, owner=user, employee=employee, product=b.product, received_from=order.manufacturer,
+                entity=distributor, owner=user, employee=employee, product=b.product, variant_id=b.variant_id, received_from=order.manufacturer,
                 batch=b.batch, manufacture_date=b.manufacture_date, expiry_date=b.expiry_date,
                 received_unit_quantity=qty, current_unit_quantity=qty, pack_quantity=qty, unit_of_receipt=unit,
                 unit_buying_price=cost, unit_selling_price=sell, final_unit_selling_price=sell,

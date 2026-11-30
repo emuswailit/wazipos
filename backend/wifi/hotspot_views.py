@@ -394,3 +394,48 @@ def hotspot_trial_view(request):
         'login_url': login_url, 'username': mac, 'password': mac, 'psp_ref': '', 'nas_id': nas_id,
         'message': 'Free trial access granted! Establishing your session...'
     })
+
+
+@xframe_options_exempt
+def hotspot_device_view(request):
+    """
+    "Connect a TV or other device" — from the guest's PHONE on the hotspot page.
+    A Smart TV can't open this page itself: the guest types the TV's MAC, picks a
+    package and pays by mobile money; the router then logs the TV in by its MAC
+    (wifi/devices.py). GET: the form. POST: register the device and send the prompt.
+    """
+    from wifi import devices as dv
+
+    src = request.POST if request.method == "POST" else request.GET
+    nas_id = src.get('nas_id', '').strip()
+    ctx = {
+        'nas_id': nas_id, 'router_ip': src.get('router_ip', '').strip(), 'login_url': src.get('login_url', '').strip(),
+        'mac': src.get('mac', '').strip(), 'device_mac': src.get('device_mac', '').strip(), 'label': src.get('label', '').strip(),
+        'phone': src.get('phone_number', '').strip(), 'message': '', 'warning': '',
+    }
+    router_obj = WifiRouters.objects.filter(nas_id=nas_id).select_related('entity').first() if nas_id else None
+    tariffs = WifiTarrifs.objects.filter(entity=router_obj.entity).exclude(price=0).order_by('price') if router_obj and router_obj.entity_id else []
+    ctx.update({'title': router_obj.title if router_obj else 'Wazi WiFi', 'tariffs': tariffs})
+    if not router_obj:
+        ctx['message'] = 'Open this page from the WiFi login page of the hotspot.'
+        return render(request, 'wifi/hotspot/device.html', ctx)
+    if request.method != "POST":
+        return render(request, 'wifi/hotspot/device.html', ctx)
+
+    tariff_obj = WifiTarrifs.objects.filter(id=request.POST.get('tariff'), entity=router_obj.entity).first()
+    errors, device, warning = dv.portal_register(router_obj.entity, router_obj, ctx['device_mac'], ctx['label'])
+    if not errors:
+        # The guest's own phone can't be "the TV" (that would just pay for the phone).
+        phone_mac = ctx['mac'].lower().replace('-', ':')
+        if phone_mac and phone_mac == device.mac_address:
+            errors = ["That's this phone's address. Read the MAC on the TV: Settings → Network → About / Status."]
+    if not errors:
+        errors, payment = dv.start_stk(router_obj.entity, router_obj, tariff_obj, ctx['phone'], device.mac_address)
+    if errors:
+        ctx['message'] = errors[0]
+        ctx['warning'] = warning or ''
+        return render(request, 'wifi/hotspot/device.html', ctx)
+    return render(request, 'wifi/hotspot/device_waiting.html', {
+        **ctx, 'psp_ref': payment.psp_reference_number, 'device_mac': device.mac_address.upper(), 'label': device.label,
+        'tariff': tariff_obj, 'warning': warning or '',
+    })

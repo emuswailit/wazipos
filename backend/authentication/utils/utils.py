@@ -453,7 +453,7 @@ def get_facilitator_entities(user):
     return entities
 
 
-RETAIL_ENTITY_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer")
+RETAIL_ENTITY_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique")
 
 
 def get_retail_entities(user, data):
@@ -505,6 +505,7 @@ def get_manufacturer_entities(user):
         entity_type__in=[
             "GeneralManufacturer",
             "PharmaceuticalManufacturer",
+            "AgrovetManufacturer",
             "Publisher",
         ]
     )
@@ -781,7 +782,7 @@ def create_sub_category(data, user):
 # Every other type may leave it out; a location that is given must still be valid.
 LOCATION_REQUIRED_TYPES = {
     "Hotel", "Restaurant", "GeneralRetailer", "PharmaceuticalRetailer", "Grocery",
-    "GeneralWholesaler", "PharmaceuticalWholesaler",
+    "GeneralWholesaler", "PharmaceuticalWholesaler", "AgrovetRetailer", "AgrovetWholesaler", "Boutique",
 }
 
 

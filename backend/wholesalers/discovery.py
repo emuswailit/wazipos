@@ -7,6 +7,7 @@
 # Which wholesalers a retailer may see depends on the retailer's type:
 #   PharmaceuticalRetailer -> PharmaceuticalWholesaler + GeneralWholesaler
 #   GeneralRetailer        -> GeneralWholesaler
+#   AgrovetRetailer        -> AgrovetWholesaler + PharmaceuticalWholesaler + GeneralWholesaler
 #
 # Modes
 #   "adjacent" - wholesalers within `radius_km` of the device's coordinates,
@@ -47,6 +48,13 @@ WHOLESALERS_FOR_RETAILER = {
         EntityType.GENERAL_WHOLESALER.value,
     ],
     EntityType.GENERAL_RETAILER.value: [EntityType.GENERAL_WHOLESALER.value],
+    # Agrovets buy vet medicines from pharmaceutical wholesalers and the rest from general ones.
+    EntityType.AGROVET_RETAILER.value: [
+        EntityType.AGROVET_WHOLESALER.value,
+        EntityType.PHARMACEUTICAL_WHOLESALER.value,
+        EntityType.GENERAL_WHOLESALER.value,
+    ],
+    EntityType.BOUTIQUE.value: [EntityType.GENERAL_WHOLESALER.value],
 }
 
 DEFAULT_RADIUS_KM = 30

@@ -54,6 +54,13 @@ class DistributorReceipts(EntityRelatedModel):
     product = models.ForeignKey(
         Products, related_name="distributor_receipt_product", on_delete=models.CASCADE
     )
+    # Sizes / colours (products.ProductVariant): this stock line is one size / colour of a
+    # generic product, with its own quantity and price. Inherited from the supplier's line
+    # when received from an order; required on direct entry when the product has variants.
+    variant = models.ForeignKey("products.ProductVariant", related_name="distributor_receipts", on_delete=models.PROTECT, null=True, blank=True)
+    # The business's SKU this line belongs to (products.StockKeepingUnit): every delivery of
+    # the same product + size / colour is one SKU. Set on save (products/skus.py).
+    sku = models.ForeignKey("products.StockKeepingUnit", related_name="distributor_lines", on_delete=models.PROTECT, null=True, blank=True)
     received_from = models.ForeignKey(
         Entities,
         related_name="distributor_receipt_entity",
@@ -164,6 +171,10 @@ class DistributorReceipts(EntityRelatedModel):
             self.batch = self.batch.upper()
         if self.product and self.product.bar_code and not self.bar_code:
             self.bar_code = self.product.bar_code
+        # The business's SKU for this line (after the size / colour is known).
+        from products.skus import link as link_sku
+
+        link_sku(self, "DISTRIBUTOR")
         super(DistributorReceipts, self).save(*args, **kwargs)
 
 

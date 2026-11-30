@@ -1,7 +1,10 @@
 from django.urls import path
-from . import views
+from . import boutique_views, views
 
 urlpatterns = [
+    # Boutiques: sizes & colours (retailers/boutique.py); pharmacies / agrovets: dispensing register.
+    path("boutique", boutique_views.boutiqueAPIView, name="retailers-boutique-apiview"),
+    path("dispensing", boutique_views.dispensingAPIView, name="retailers-dispensing-apiview"),
     # Variation retailer-receipts urls
     path(
         "receipts/super-admin",

@@ -165,6 +165,38 @@ def portal_status(p):
 
 # ---------------------------------------------------------------- connect the device
 
+def radius_allow(mac, expiration, session_timeout, rate_limit=None):
+    """
+    Let a MAC in until `expiration` (FreeRADIUS "Jun  9 2026 14:15:00"). Written for
+    the lowercase MAC (the portal's HTTP login) AND the uppercase one: MikroTik's MAC
+    login (Smart TVs and other devices with no browser — wifi/devices.py) sends
+    AA:BB:CC:DD:EE:FF as both username and password, and the radius database
+    (PostgreSQL) compares them case-sensitively.
+    """
+    with connections["radius"].cursor() as cursor:
+        for user in {mac.lower(), mac.upper()}:
+            cursor.execute("DELETE FROM radcheck WHERE username = %s", [user])
+            cursor.execute("DELETE FROM radreply WHERE username = %s", [user])
+            cursor.execute("INSERT INTO radcheck (username, attribute, op, value) VALUES (%s, 'Cleartext-Password', ':=', %s)", [user, user])
+            cursor.execute("INSERT INTO radcheck (username, attribute, op, value) VALUES (%s, 'Expiration', ':=', %s)", [user, expiration])
+            cursor.execute("INSERT INTO radreply (username, attribute, op, value) VALUES (%s, 'Session-Timeout', '=', %s)", [user, str(session_timeout)])
+            if rate_limit:
+                cursor.execute("INSERT INTO radreply (username, attribute, op, value) VALUES (%s, 'Mikrotik-Rate-Limit', '=', %s)", [user, rate_limit])
+
+
+def radius_block(mac):
+    """Remove a MAC from RADIUS (both cases): it can't log in again."""
+    with connections["radius"].cursor() as cursor:
+        for user in {mac.lower(), mac.upper()}:
+            cursor.execute("DELETE FROM radcheck WHERE username = %s", [user])
+            cursor.execute("DELETE FROM radreply WHERE username = %s", [user])
+
+
+def radius_expiration(expiry_local):
+    day = expiry_local.day
+    return expiry_local.strftime(f"%b {f' {day}' if day < 10 else day} %Y %H:%M:%S")
+
+
 def _expiry(tariff, now_local):
     length = tariff.length if tariff else 1
     unit = (tariff.duration or "HOUR").lower() if tariff else "hour"
@@ -216,12 +248,7 @@ def activate(payment, mac=None, tariff=None):
             # FreeRADIUS wants "Jun  9 2026 14:15:00" (day space-padded).
             day = expiry_local.day
             expiration = expiry_local.strftime(f"%b {f' {day}' if day < 10 else day} %Y %H:%M:%S")
-            with connections["radius"].cursor() as cursor:
-                cursor.execute("DELETE FROM radcheck WHERE username = %s", [mac])
-                cursor.execute("DELETE FROM radreply WHERE username = %s", [mac])
-                cursor.execute("INSERT INTO radcheck (username, attribute, op, value) VALUES (%s, 'Cleartext-Password', ':=', %s)", [mac, mac])
-                cursor.execute("INSERT INTO radcheck (username, attribute, op, value) VALUES (%s, 'Expiration', ':=', %s)", [mac, expiration])
-                cursor.execute("INSERT INTO radreply (username, attribute, op, value) VALUES (%s, 'Session-Timeout', '=', %s)", [mac, str(session_timeout)])
+            radius_allow(mac, expiration, session_timeout)
         if payment.activation_error:
             WifiSubscriptionPayments.objects.filter(pk=payment.pk).update(activation_error=None)
         create_log("info", f"WiFi payment {payment.reference_number}: device {mac} connected until {expiry_local}")

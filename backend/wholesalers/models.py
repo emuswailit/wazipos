@@ -132,6 +132,13 @@ class WholesalerReceipts(EntityRelatedModel):
         "products.Products",
         on_delete=models.CASCADE,
     )
+    # Sizes / colours (products.ProductVariant): this stock line is one size / colour of a
+    # generic product, with its own quantity and price. Inherited from the supplier's line
+    # when received from an order; required on direct entry when the product has variants.
+    variant = models.ForeignKey("products.ProductVariant", related_name="wholesaler_receipts", on_delete=models.PROTECT, null=True, blank=True)
+    # The business's SKU this line belongs to (products.StockKeepingUnit): every delivery of
+    # the same product + size / colour is one SKU. Set on save (products/skus.py).
+    sku = models.ForeignKey("products.StockKeepingUnit", related_name="wholesaler_lines", on_delete=models.PROTECT, null=True, blank=True)
     received_from = models.ForeignKey(
         "authentication.Entities",
         related_name="variationReceiptDistributor",
@@ -236,14 +243,24 @@ class WholesalerReceipts(EntityRelatedModel):
         return self.product.title
 
     def save(self, *args, **kwargs):
+        if not self.variant_id and self.wholesaler_order_item_id:
+            src = getattr(self.wholesaler_order_item, "distributor_receipt", None)
+            if src is not None and getattr(src, "variant_id", None):
+                self.variant_id = src.variant_id
         product = self.product
 
-        if product and product.bar_code:
+        if self.variant_id and (self.variant.bar_code or self.variant.sku):
+            self.bar_code = self.variant.bar_code or self.variant.sku
+        elif product and product.bar_code:
             self.bar_code = product.bar_code
         elif self.bar_code and product and not product.bar_code:
             product.bar_code = self.bar_code
             product.save(update_fields=["bar_code"])
 
+        # The business's SKU for this line (after the size / colour is known).
+        from products.skus import link as link_sku
+
+        link_sku(self, "WHOLESALER")
         super().save(*args, **kwargs)
 
     # ------------------------------------------------------------------

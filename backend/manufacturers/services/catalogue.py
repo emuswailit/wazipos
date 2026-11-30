@@ -10,6 +10,7 @@
 #   discovery: manufacturers a distributor may buy from — near or anywhere, by name
 #     or by a product they make — and one manufacturer's catalogue.
 
+from products.movements import moves as _moves
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -72,6 +73,12 @@ def free_quantity(batch, quantity):
     return (int(quantity) // qd.limit_quantity) * qd.awarded_quantity
 
 
+def _vfields(line):
+    from products.variants import variant_fields
+
+    return variant_fields(line)
+
+
 def batch_out(b, for_buyer=False):
     qd = active_quantity_discount(b)
     p = b.product
@@ -79,7 +86,8 @@ def batch_out(b, for_buyer=False):
         "id": str(b.id),
         "manufacturer": str(b.entity_id),
         "product": str(b.product_id),
-        "title": p.title,
+        "title": f"{p.title} — {b.variant.label}" if b.variant_id else p.title,
+        **_vfields(b),
         "packaging": p.packaging,
         "bar_code": p.bar_code,
         "units_per_pack": p.units_per_pack,
@@ -131,6 +139,7 @@ def list_batches(manufacturer, data):
     return qs[:2000]
 
 
+@_moves("COUNT", "Batch saved / counted")
 def save_batch(manufacturer, user, data):
     """
     SaveBatch {batch_id?, product, batch, produced_quantity (new), current_quantity? (a count),
@@ -139,6 +148,14 @@ def save_batch(manufacturer, user, data):
     """
     from products.models import Products
 
+    # Made in a unit of the product's ladder (cartons of 12 bottles): products/ladder.py.
+    if data.get("unit_code") and not data.get("batch_id"):
+        from products.ladder import LadderError, normalize_batch
+
+        try:
+            data = normalize_batch(data, UNITS)
+        except LadderError as e:
+            return [str(e)], None
     errors = []
     b = None
     if data.get("batch_id"):
@@ -177,13 +194,20 @@ def save_batch(manufacturer, user, data):
     if made and expiry and expiry <= made:
         errors.append("The expiry date must be after the manufacture date")
     moq = _int(data.get("minimum_order_quantity", b.minimum_order_quantity if b else 1), "minimum order", errors, 1)
+    variant = None
+    if product and b is None:
+        from products.variants import resolve as resolve_variant
+
+        variant_error, variant = resolve_variant(product, data.get("variant"))
+        if variant_error:
+            errors.append(variant_error)
     if errors:
         return errors, None
     try:
         with transaction.atomic():
             if b is None:
                 b = ManufacturerBatches(
-                    entity=manufacturer, owner=user, product=product, produced_quantity=produced,
+                    entity=manufacturer, owner=user, product=product, variant=variant, produced_quantity=produced,
                     current_quantity=produced, draft_id=data.get("draft_id") or None,
                 )
             elif current is not None:
@@ -201,7 +225,7 @@ def save_batch(manufacturer, user, data):
             b.save()
             b.sync_price_from_discounts()
     except IntegrityError:
-        return [f"Batch {number.upper()} of this product already exists"], None
+        return [f"Batch {number.upper()} of this product{' in ' + variant.label if variant else ''} already exists"], None
     return [], b
 
 
@@ -334,8 +358,11 @@ def catalogue(distributor, manufacturer_id, data):
     m = Entities.objects.filter(id=manufacturer_id or None, entity_type__in=manufacturer_types_for(distributor)).first() if manufacturer_id else None
     if not m:
         return ["Manufacturer not found"], None, []
-    qs = _on_sale(ManufacturerBatches.objects.filter(entity=m)).select_related("product").order_by("product__title", "expiry_date")
+    qs = _on_sale(ManufacturerBatches.objects.filter(entity=m)).select_related("product", "sku", "variant").order_by("product__title", "expiry_date")
     q = str(data.get("q") or "").strip()
     if q:
-        qs = qs.filter(Q(product__title__icontains=q) | Q(product__bar_code__iexact=q))
-    return [], m, [batch_out(b, for_buyer=True) for b in qs[:1000]]
+        qs = qs.filter(Q(product__title__icontains=q) | Q(product__bar_code__iexact=q) | Q(sku__code__iexact=q))
+    # One row per SKU (products/skus.py); order with {sku, quantity} to use its batches expiring first.
+    from products.skus import collapse_for_buyers
+
+    return [], m, collapse_for_buyers(list(qs[:2000]), lambda b: batch_out(b, for_buyer=True), "MANUFACTURER", "current_quantity")

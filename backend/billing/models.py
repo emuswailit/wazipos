@@ -43,6 +43,8 @@ class TokenLedger(models.Model):
         TRIAL = "TRIAL", "Free trial usage"
         COVERED = "COVERED", "Covered usage"
         ADJUST = "ADJUST", "Adjustment"
+        # Flat pass-through costs (e.g. an IPRS ID check): billing.services.charge_service.
+        SERVICE = "SERVICE", "Paid service"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     wallet = models.ForeignKey(TokenWallet, related_name="entries", on_delete=models.CASCADE)

@@ -178,6 +178,52 @@ def meter(entity, meter_code, value, reference, order_ref="", note=""):
     return row
 
 
+def service_cost(entity, code):
+    """Tokens a paid service costs this business (0 when it isn't charged)."""
+    if entity is None or code not in pricing.SERVICES or entity.entity_type in pricing.SERVICE_EXEMPT:
+        return Decimal("0")
+    return pricing.SERVICES[code][1]
+
+
+def service_problem(entity, code):
+    """Why this business can't pay for the service now, or None."""
+    cost = service_cost(entity, code)
+    if cost <= 0:
+        return None
+    wallet = wallet_for(entity)
+    floor = -pricing.OVERDRAFT_TOKENS if wallet.has_topped_up else Decimal("0")
+    if wallet.balance - cost < floor:
+        label = pricing.SERVICES[code][0]
+        return (f"An {label} costs {pricing.q(cost)} WaziPOS tokens (KES {pricing.q(cost * pricing.TOKEN_KES)}); "
+                f"{entity.title} has {pricing.q(wallet.balance)}. Top up from Billing.")
+    return None
+
+
+def charge_service(entity, code, reference, note=""):
+    """Take a paid service's flat tokens from the business. Idempotent per reference.
+    Returns the ledger row, or None when nothing is charged."""
+    cost = service_cost(entity, code)
+    if cost <= 0:
+        return None
+    key = f"SVC:{code}:{reference}"
+    if TokenLedger.objects.filter(idem_key=key).exists():
+        return None
+    try:
+        with transaction.atomic():
+            wallet = wallet_for(entity, lock=True)
+            wallet.balance = pricing.q(wallet.balance - cost)
+            wallet.save(update_fields=["balance", "updated"])
+            row = TokenLedger.objects.create(
+                wallet=wallet, entity=entity, kind=TokenLedger.Kind.SERVICE, meter=code, tokens=-cost, list_tokens=cost,
+                balance_after=wallet.balance, order_value=pricing.q(cost * pricing.TOKEN_KES), order_ref="",
+                reference=str(reference)[:120], idem_key=key, note=(note or pricing.SERVICES[code][0])[:255],
+            )
+    except IntegrityError:
+        return None
+    transaction.on_commit(lambda: _maybe_alert(wallet.pk))
+    return row
+
+
 def _maybe_alert(wallet_pk):
     """Low balance: email the admins (once a day). Empty: email + SMS — they must act."""
     from core.notify import deliver_to_entity, later
@@ -474,7 +520,7 @@ def send_trial_tokens(user, data):
 
 def _entry(e):
     return {
-        "id": str(e.id), "kind": e.kind, "meter": e.meter, "meter_label": pricing.METERS.get(e.meter, ("",))[0],
+        "id": str(e.id), "kind": e.kind, "meter": e.meter, "meter_label": (pricing.METERS.get(e.meter) or pricing.SERVICES.get(e.meter) or ("",))[0],
         "tokens": _s(e.tokens), "list_tokens": _s(e.list_tokens), "balance_after": _s(e.balance_after),
         "order_value": _s(e.order_value), "reference": e.reference, "note": e.note, "created": e.created.isoformat(),
     }

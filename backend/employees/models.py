@@ -318,3 +318,90 @@ def create_employee_salary(sender, instance, created, **kwargs):
         Salaries.objects.create(
             employee=instance, entity=instance.entity, owner=instance.owner
         )
+
+class StaffOnboarding(EntityRelatedModel):
+    """
+    Express "add a person" for any business's super admin (employees/express.py).
+
+    The admin, ideally on a phone (camera + crop), captures the person's details:
+      1. Kenya: national ID checked against IPRS; the admin compares the result with
+         the card in hand. Elsewhere: names typed from the ID / passport.
+      2. Photos: both sides of the ID and a face photo (cropped on the phone).
+      3. A code is sent by SMS to the person's phone; they read it to the admin, who
+         enters it. Only then is the WaziPOS user created (names from IPRS), added as
+         an employee / transport personnel / bodaboda rider, and a password is SMSed.
+      4. A verification link is emailed; once the person opens it, a NEW password is
+         sent by SMS and email and the onboarding is complete.
+    Nothing is created for an abandoned onboarding: everything waits on this row.
+    """
+
+    class Status(models.TextChoices):
+        ID_CHECKED = "ID_CHECKED", "ID checked"
+        PHONE_PENDING = "PHONE_PENDING", "Waiting for the phone code"
+        EMAIL_PENDING = "EMAIL_PENDING", "Waiting for the email link"
+        COMPLETE = "COMPLETE", "Complete"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    class Category(models.TextChoices):
+        EMPLOYEE = "EMPLOYEE", "Employee"
+        TRANSPORT_STAFF = "TRANSPORT_STAFF", "Transport staff (employee + personnel)"
+        BODABODA = "BODABODA", "Bodaboda rider (not an employee)"
+        MEMBER = "MEMBER", "Sacco member / investor (not an employee)"
+
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ID_CHECKED, db_index=True)
+    category = models.CharField(max_length=20, choices=Category.choices, default=Category.EMPLOYEE)
+
+    # Identity. iprs = the IPRS record as checked (names are taken from here, never from the app).
+    country_code = models.CharField(max_length=6, default="KE")
+    identifier_type = models.CharField(max_length=20, default="NationalId")
+    identifier_number = models.CharField(max_length=50)
+    iprs = models.JSONField(default=dict, blank=True)
+    iprs_checked = models.BooleanField(default=False)
+    first_name = models.CharField(max_length=120, blank=True, default="")
+    middle_name = models.CharField(max_length=120, blank=True, default="")
+    last_name = models.CharField(max_length=120, blank=True, default="")
+    gender = models.CharField(max_length=10, null=True, blank=True)
+    date_of_birth = models.DateField(null=True, blank=True)
+
+    # Contact.
+    dial_code = models.CharField(max_length=6, default="254")
+    phone = models.CharField(max_length=20, blank=True, default="")
+    email = models.EmailField(blank=True, default="")
+
+    # Photos (cropped on the device), moved to the user's records on confirmation.
+    id_front = models.FileField(upload_to="staff_onboarding/id/", null=True, blank=True)
+    id_back = models.FileField(upload_to="staff_onboarding/id/", null=True, blank=True)
+    photo = models.FileField(upload_to="staff_onboarding/photo/", null=True, blank=True)
+
+    # Placement: {"roles": [...], "designation", "department", "hire_date", "can_deliver",
+    #             "personnel_type", "tenure", "retire_date", "branch"}.
+    placement = models.JSONField(default=dict, blank=True)
+
+    # The phone code (hashed; a few attempts).
+    code_hash = models.CharField(max_length=128, null=True, blank=True)
+    code_sent_at = models.DateTimeField(null=True, blank=True)
+    code_expires_at = models.DateTimeField(null=True, blank=True)
+    code_attempts = models.PositiveSmallIntegerField(default=0)
+    codes_sent = models.PositiveSmallIntegerField(default=0)
+    sms_error = models.CharField(max_length=255, null=True, blank=True)
+
+    # Results.
+    user = models.ForeignKey(Users, on_delete=models.SET_NULL, null=True, blank=True, related_name="staff_onboardings")
+    existing_user = models.BooleanField(default=False)
+    employee = models.ForeignKey(Employees, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    personnel_id = models.UUIDField(null=True, blank=True)
+    phone_confirmed_at = models.DateTimeField(null=True, blank=True)
+    password_sms_at = models.DateTimeField(null=True, blank=True)
+    email_sent_at = models.DateTimeField(null=True, blank=True)
+    email_confirmed_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created"]
+        indexes = [models.Index(fields=["entity", "status"])]
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name} → {self.entity_id} ({self.status})"

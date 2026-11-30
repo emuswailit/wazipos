@@ -18,12 +18,18 @@ from core.constants import EntityType
 PHARMA_ENTITY_TYPES = [
     "PharmaceuticalManufacturer", "PharmaceuticalDistributor", "PharmaceuticalWholesaler",
     "PharmaceuticalRetailer", "Clinic", "Hospital", "Dispensary",
+    "AgrovetManufacturer", "AgrovetDistributor", "AgrovetWholesaler", "AgrovetRetailer",
+]
+# An agrovet manufacturer's products (vet medicines, feeds, agrochemicals) go down the
+# agrovet chain unless the manufacturer widens it.
+AGROVET_ENTITY_TYPES = [
+    "AgrovetManufacturer", "AgrovetDistributor", "AgrovetWholesaler", "AgrovetRetailer",
 ]
 # Who may stock a general product unless the manufacturer narrows it.
 GENERAL_ENTITY_TYPES = [
     "GeneralManufacturer", "Publisher", "GeneralDistributor", "PharmaceuticalDistributor", "GeneralWholesaler",
     "PharmaceuticalWholesaler", "GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "Restaurant",
-    "Hotel", "Bar",
+    "Hotel", "Bar", "AgrovetRetailer", "AgrovetWholesaler", "AgrovetDistributor", "Boutique",
 ]
 
 
@@ -70,6 +76,11 @@ def product_out(p, stock=None, market=None):
         "units_per_pack": p.units_per_pack,
         "is_vatable": str(p.is_vatable).lower() == "true",
         "is_pom": p.is_pom,
+        "supply_class": p.effective_supply_class,
+        "use_domain": p.effective_use_domain,
+        "size_scale": p.size_scale,
+        "has_variants": p.has_variants,
+        "variants": [{"id": str(v.id), "label": v.label, "size": v.size, "color": v.color} for v in p.variants.all()] if p.has_variants else [],
         "preparation": str(p.preparation_id) if p.preparation_id else None,
         "preparation_title": str(p.preparation) if p.preparation_id else None,
         "weight_kg": str(p.weight_kg),
@@ -158,10 +169,11 @@ def save_product(manufacturer, user, data):
         except (TypeError, ValueError):
             errors.append("Enter how many units are in one pack (1 or more)")
     preparation = None
-    pharma = manufacturer.entity_type == "PharmaceuticalManufacturer"
+    agro = manufacturer.entity_type == "AgrovetManufacturer"
+    pharma = manufacturer.entity_type in ("PharmaceuticalManufacturer", "AgrovetManufacturer")
     if data.get("preparation"):
         if not pharma:
-            errors.append("Only pharmaceutical manufacturers make medicines")
+            errors.append("Only pharmaceutical and agrovet manufacturers make medicines")
         else:
             preparation = Preparation.objects.filter(id=data["preparation"]).first()
             if not preparation:
@@ -212,11 +224,34 @@ def save_product(manufacturer, user, data):
             if allowed is not None:
                 product.allowed_entities = allowed
             elif creating:
-                product.allowed_entities = PHARMA_ENTITY_TYPES if preparation else GENERAL_ENTITY_TYPES
+                product.allowed_entities = AGROVET_ENTITY_TYPES if agro else (PHARMA_ENTITY_TYPES if preparation else GENERAL_ENTITY_TYPES)
             parts_errors = apply_parts_settings(product, data)
             if parts_errors:
                 raise ValueError("; ".join(parts_errors))
+            # How it's sold / veterinary details / sizing (products/product_utils.apply_regulatory_fields).
+            from products.product_utils import apply_regulatory_fields
+
+            reg_errors = apply_regulatory_fields(product, data)
+            if reg_errors:
+                raise ValueError("; ".join(reg_errors))
+            if data.get("sizes") or data.get("colors"):
+                product.has_variants = True
             product.save()
+            # Sizes / colours chosen on the form (products/variants.py).
+            from products.variants import VariantError, apply_grid_from_details
+
+            try:
+                apply_grid_from_details(product, data, user)
+            except VariantError as e:
+                raise ValueError(e.message)
+            # Units: base unit and the units that hold it (products/ladder.py).
+            if data.get("units"):
+                from products.ladder import LadderError, save_ladder
+
+                try:
+                    save_ladder(product, data["units"], data.get("base_content"), data.get("base_measure"))
+                except LadderError as e:
+                    raise ValueError(str(e))
     except IntegrityError:
         return [f"You already have a product called {title} with {units or product.units_per_pack} per pack"], None
     except ValueError as e:
@@ -230,7 +265,8 @@ def lookups(manufacturer):
 
     cats = [{"id": str(c.id), "title": c.title, "class": c.category_class} for c in Categories.objects.order_by("title")]
     subs = [{"id": str(s.id), "title": s.title, "category": str(s.category_id) if s.category_id else None} for s in SubCategories.objects.order_by("title")[:2000]]
-    return {"categories": cats, "sub_categories": subs, "pharmaceutical": manufacturer.entity_type == "PharmaceuticalManufacturer"}
+    return {"categories": cats, "sub_categories": subs, "pharmaceutical": manufacturer.entity_type in ("PharmaceuticalManufacturer", "AgrovetManufacturer"),
+            "agrovet": manufacturer.entity_type == "AgrovetManufacturer"}
 
 
 def search_preparations(q):

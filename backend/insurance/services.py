@@ -29,8 +29,9 @@ from insurance.models import Claims, Policies
 log = logging.getLogger(__name__)
 
 SELLER_TYPES = {
-    "GeneralRetailer", "PharmaceuticalRetailer", "GeneralWholesaler", "PharmaceuticalWholesaler",
+    "GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique", "GeneralWholesaler", "PharmaceuticalWholesaler",
     "GeneralDistributor", "PharmaceuticalDistributor", "GeneralManufacturer", "PharmaceuticalManufacturer",
+    "AgrovetWholesaler", "AgrovetDistributor", "AgrovetManufacturer",
     "Publisher",
 }
 PREMISES_TYPES = SELLER_TYPES | {"Restaurant", "Hotel", "Bar", "Grocery", "Dispensary", "Clinic"}

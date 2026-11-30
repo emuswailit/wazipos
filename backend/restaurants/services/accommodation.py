@@ -17,6 +17,20 @@
 #   RecordRoomPayment {booking, payment_method}   cash / card at the desk
 #   PayRoomBooking {booking, mobile_money_phone}  mobile money prompt to the guest
 #
+# One bill per stay (the folio): the room, plus hotel services (laundry…:
+# StayCharge), food orders and bar tabs put on the room while the guest is in
+# house. The guest pays the folio once (mobile money, or cash / card at the
+# desk); check-out needs it fully paid. Room-charged food orders and tabs are
+# never paid or paid out on their own: the stay payment carries them, so the
+# payout ledger pays the hotel once (payments/utils/collection_payouts.py).
+# Hotel staff:
+#   GetHotelServices · SaveHotelService {id?, title, category?, unit_label?, price, is_available?}
+#   GetInHouseStays                                        guests to charge to
+#   AddStayCharge {booking, service? | title, quantity, unit_price?, notes?, draft_id?}
+#   VoidStayCharge {charge, reason}
+#   ChargeFoodToRoom {food_order, booking} · ChargeTabToRoom {order, booking}
+#   RemoveFromRoom {food_order | order}                    before the bill is paid
+#
 # A room is one bookable room (or one of several identical ones: add each).
 # It is free for [check-in, check-out) when no live stay overlaps those nights;
 # the check-out day itself is free for the next guest.
@@ -220,14 +234,59 @@ def paid_amount(booking):
     return sum((p.amount for p in rm.RoomBookingPayment.objects.filter(booking=booking, status="SUCCESS")), Decimal("0"))
 
 
+def folio(booking):
+    """The stay's bill: {room, services, food, drinks, total, lines}."""
+    charges = list(rm.StayCharge.objects.filter(booking=booking).order_by("created"))
+    food = list(rm.FoodOrder.objects.filter(stay=booking).exclude(status="CANCELLED").order_by("created"))
+    tabs = list(rm.BarInventoryOrder.objects.filter(stay=booking).exclude(status="CANCELLED").order_by("created"))
+    room = Decimal(booking.total or 0)
+    services = sum((Decimal(c.amount) for c in charges if not c.is_void), Decimal("0"))
+    food_total = sum((Decimal(o.order_total or 0) for o in food), Decimal("0"))
+    drinks = sum((Decimal(t.order_total or 0) for t in tabs), Decimal("0"))
+    nights = booking.nights or 0
+    lines = [{
+        "kind": "ROOM", "id": str(booking.id),
+        "title": f"{booking.room.title if booking.room_id else 'Room'} · {nights} night{'' if nights == 1 else 's'}",
+        "quantity": str(nights), "unit_price": str(booking.nightly_rate), "amount": str(room), "is_void": False, "notes": None,
+        "created": booking.created.isoformat() if booking.created else None,
+    }]
+    lines += [{
+        "kind": "SERVICE", "id": str(c.id), "title": c.title, "quantity": str(c.quantity), "unit_price": str(c.unit_price),
+        "amount": str(c.amount), "is_void": c.is_void, "notes": c.void_reason if c.is_void else c.notes,
+        "created": c.created.isoformat() if c.created else None,
+    } for c in charges]
+    lines += [{
+        "kind": "FOOD", "id": str(o.id), "title": f"Food order {o.document_number}", "quantity": "1", "unit_price": str(o.order_total or 0),
+        "amount": str(o.order_total or 0), "is_void": False, "notes": None, "created": o.created.isoformat() if o.created else None,
+    } for o in food]
+    lines += [{
+        "kind": "DRINKS", "id": str(t.id), "title": f"Bar tab {t.document_number}", "quantity": "1", "unit_price": str(t.order_total or 0),
+        "amount": str(t.order_total or 0), "is_void": False, "notes": None, "created": t.created.isoformat() if t.created else None,
+    } for t in tabs]
+    total = room + services + food_total + drinks
+    return {
+        "room": str(d._q(room)), "services": str(d._q(services)), "food": str(d._q(food_total)),
+        "drinks": str(d._q(drinks)), "total": str(d._q(total)), "lines": lines,
+    }
+
+
+def bill_total(booking):
+    return Decimal(folio(booking)["total"])
+
+
 def amount_due(booking):
-    return max(Decimal("0"), Decimal(booking.total or 0) - paid_amount(booking))
+    return max(Decimal("0"), bill_total(booking) - paid_amount(booking))
 
 
 def _mark_paid(booking):
-    if booking.is_paid != "true" and amount_due(booking) <= 0:
+    """Keep is_paid in step with the bill (a new charge re-opens a paid bill)."""
+    paid = amount_due(booking) <= 0
+    if paid and booking.is_paid != "true":
         booking.is_paid, booking.paid_at = "true", timezone.now()
         booking.save(update_fields=["is_paid", "paid_at", "updated"])
+    elif not paid and booking.is_paid == "true":
+        booking.is_paid = "false"
+        booking.save(update_fields=["is_paid", "updated"])
 
 
 def _can_touch(booking, user):
@@ -415,6 +474,7 @@ def update_booking(data, user):
 
 
 def booking_out(booking, request=None):
+    bill = folio(booking)
     last = rm.RoomBookingPayment.objects.filter(booking=booking).order_by("-created").first()
     room = booking.room if booking.room_id else None
     return {
@@ -437,6 +497,8 @@ def booking_out(booking, request=None):
         "guest_phone": booking.guest_phone,
         "nightly_rate": str(booking.nightly_rate),
         "total": str(booking.total),
+        "bill": bill,
+        "bill_total": bill["total"],
         "paid": str(paid_amount(booking)),
         "amount_due": str(amount_due(booking)),
         "is_paid": booking.is_paid == "true",
@@ -447,3 +509,179 @@ def booking_out(booking, request=None):
         "checked_in_at": booking.checked_in_at.isoformat() if booking.checked_in_at else None,
         "checked_out_at": booking.checked_out_at.isoformat() if booking.checked_out_at else None,
     }
+
+
+# ================================================================ the guest's bill (folio): hotel staff
+
+def _in_house(user, booking_id):
+    b = rm.RoomBooking.objects.filter(id=booking_id, entity=user.entity).select_related("room").first() if booking_id else None
+    if not b:
+        return ["Pick the guest's stay"], None
+    if b.status != "CHECKED_IN":
+        return [f"{b.guest_name or 'The guest'} isn't checked in — only in-house guests can charge to their room"], None
+    return [], b
+
+
+def in_house_stays(user):
+    return rm.RoomBooking.objects.filter(entity=user.entity, status="CHECKED_IN").select_related("room", "entity").order_by("room__title")
+
+
+def service_out(s):
+    return {
+        "id": str(s.id), "title": s.title, "category": s.category, "unit_label": s.unit_label, "price": str(s.price),
+        "description": s.description, "is_available": s.is_available,
+    }
+
+
+def list_services(user):
+    return rm.HotelService.objects.filter(entity=user.entity).order_by("category", "title")
+
+
+def save_service(data, user):
+    get = lambda k: str(data.get(k) or "").strip()
+    svc = None
+    if get("id"):
+        svc = rm.HotelService.objects.filter(id=get("id"), entity=user.entity).first()
+        if not svc:
+            return ["Service not found"], None
+    title = get("title")
+    if len(title) < 2:
+        return ["Name the service, e.g. Laundry — shirt"], None
+    try:
+        price = d._q(get("price") or "0")
+    except Exception:
+        return ["Enter a valid price"], None
+    if price <= 0:
+        return ["Enter the price"], None
+    clash = rm.HotelService.objects.filter(entity=user.entity, title__iexact=title)
+    if svc:
+        clash = clash.exclude(id=svc.id)
+    if clash.exists():
+        return ["You already have a service with this name"], None
+    svc = svc or rm.HotelService(entity=user.entity, owner=user)
+    svc.title, svc.price = title[:120], price
+    svc.category = get("category")[:40] or None
+    svc.unit_label = get("unit_label")[:30] or "each"
+    svc.description = get("description")[:300] or None
+    if "is_available" in data:
+        svc.is_available = _yes(data.get("is_available"))
+    svc.save()
+    return [], svc
+
+
+def add_charge(data, user):
+    """A service line on an in-house guest's bill. Returns (errors, booking)."""
+    errors, booking = _in_house(user, data.get("booking"))
+    if errors:
+        return errors, None
+    draft = str(data.get("draft_id") or "").strip()[:120]
+    if draft and rm.StayCharge.objects.filter(entity=user.entity, draft_id=draft).exists():
+        return [], booking
+    svc = rm.HotelService.objects.filter(id=data.get("service"), entity=user.entity).first() if data.get("service") else None
+    if data.get("service") and not svc:
+        return ["Service not found"], None
+    title = svc.title if svc else str(data.get("title") or "").strip()
+    if len(title) < 2:
+        return ["What is the charge for?"], None
+    try:
+        qty = Decimal(str(data.get("quantity") or "1"))
+        raw_price = data.get("unit_price")
+        price = d._q(raw_price if raw_price not in (None, "") else (svc.price if svc else "0"))
+    except Exception:
+        return ["Enter a valid quantity and price"], None
+    if not Decimal("0") < qty <= Decimal("1000"):
+        return ["Quantity must be more than 0"], None
+    if price <= 0:
+        return ["Enter the price"], None
+    label = f"{title} ({svc.unit_label})" if svc and svc.unit_label and svc.unit_label != "each" else title
+    rm.StayCharge.objects.create(
+        entity=user.entity, owner=user, booking=booking, service=svc, title=label[:160],
+        quantity=qty, unit_price=price, amount=d._q(qty * price),
+        notes=str(data.get("notes") or "")[:200] or None, draft_id=draft or None,
+    )
+    _mark_paid(booking)
+    return [], booking
+
+
+def void_charge(data, user):
+    c = rm.StayCharge.objects.filter(id=data.get("charge"), entity=user.entity).select_related("booking").first() if data.get("charge") else None
+    if not c:
+        return ["Charge not found"], None
+    if c.is_void:
+        return [], c.booking
+    if c.booking.status != "CHECKED_IN":
+        return ["The guest has left; this bill is closed"], None
+    reason = str(data.get("reason") or "").strip()
+    if len(reason) < 3:
+        return ["Say why this charge is removed"], None
+    c.is_void, c.void_reason = True, reason[:200]
+    c.save(update_fields=["is_void", "void_reason", "updated"])
+    _mark_paid(c.booking)
+    return [], c.booking
+
+
+def charge_food_to_room(data, user):
+    """Put a food order on an in-house guest's bill instead of paying for it now."""
+    errors, booking = _in_house(user, data.get("booking"))
+    if errors:
+        return errors, None
+    order = rm.FoodOrder.objects.filter(id=data.get("food_order"), entity=user.entity).first() if data.get("food_order") else None
+    if not order:
+        return ["Order not found"], None
+    if order.status == "CANCELLED":
+        return ["This order was cancelled"], None
+    if order.stay_id:
+        return ["This order is already on a room bill"], None
+    if order.service_type == "DELIVERY":
+        return ["Delivery orders are paid when ordered, not on a room"], None
+    if order.is_paid == "true" or rm.FoodOrderPayment.objects.filter(food_order=order, status__in=("SUCCESS", "PENDING")).exists():
+        return ["This order has a payment already; take the rest at the counter"], None
+    order.stay = booking
+    order.save(update_fields=["stay", "updated"])
+    _mark_paid(booking)
+    return [], booking
+
+
+def charge_tab_to_room(data, user):
+    """Put a bar tab on an in-house guest's bill and close it."""
+    errors, booking = _in_house(user, data.get("booking"))
+    if errors:
+        return errors, None
+    tab = rm.BarInventoryOrder.objects.filter(id=data.get("order"), entity=user.entity).first() if data.get("order") else None
+    if not tab:
+        return ["Tab not found"], None
+    if tab.status != "OPEN":
+        return ["Only open tabs can go on a room"], None
+    if tab.stay_id:
+        return ["This tab is already on a room bill"], None
+    if rm.BarInventoryOrderPayment.objects.filter(bar_inventory_order=tab, status__in=("SUCCESS", "PENDING")).exists():
+        return ["This tab has a payment already; take the rest at the bar"], None
+    if Decimal(tab.order_total or 0) <= 0:
+        return ["The tab is empty"], None
+    tab.stay, tab.status, tab.closed_at, tab.is_served = booking, "CLOSED", timezone.now(), "true"
+    tab.save()
+    _mark_paid(booking)
+    return [], booking
+
+
+def remove_from_room(data, user):
+    """Take a food order or tab back off the bill (before the bill is paid)."""
+    if data.get("food_order"):
+        item = rm.FoodOrder.objects.filter(id=data.get("food_order"), entity=user.entity, stay__isnull=False).select_related("stay").first()
+    else:
+        item = rm.BarInventoryOrder.objects.filter(id=data.get("order"), entity=user.entity, stay__isnull=False).select_related("stay").first()
+    if not item:
+        return ["Not on a room bill"], None
+    booking = item.stay
+    if booking.status != "CHECKED_IN":
+        return ["The guest has left; this bill is closed"], None
+    if amount_due(booking) <= 0:
+        return ["The bill is already paid"], None
+    item.stay = None
+    if isinstance(item, rm.BarInventoryOrder):
+        item.status, item.closed_at, item.is_served = "OPEN", None, "false"
+        item.save()
+    else:
+        item.save(update_fields=["stay", "updated"])
+    _mark_paid(booking)
+    return [], booking

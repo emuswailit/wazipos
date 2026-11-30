@@ -35,7 +35,8 @@ TWO = Decimal("0.01")
 METERS = {
     "RETAIL_SALE": ("Shop / pharmacy sale", Decimal("0.004"), Decimal("1"), Decimal("40")),
     "FOOD_ORDER": ("Restaurant order", Decimal("0.005"), Decimal("1"), Decimal("30")),
-    "ROOM_STAY": ("Hotel stay", Decimal("0.01"), Decimal("10"), Decimal("250")),
+    "ROOM_STAY": ("Hotel stay (the guest's whole bill)", Decimal("0.01"), Decimal("10"), Decimal("250")),
+    "SALON_SALE": ("Booked services bill (barber, salon, garage, car wash)", Decimal("0.005"), Decimal("1"), Decimal("30")),
     "WHOLESALE_SALE": ("Wholesale order (to a retailer)", Decimal("0.003"), Decimal("2"), Decimal("150")),
     "DISTRIBUTOR_SALE": ("Distributor order (to a wholesaler)", Decimal("0.0025"), Decimal("5"), Decimal("300")),
     "MANUFACTURER_SALE": ("Manufacturer order (to a distributor)", Decimal("0.002"), Decimal("5"), Decimal("500")),
@@ -66,19 +67,39 @@ MONTHLY_CAP = {
     "Dispensary": Decimal("3000"),
     "GeneralRetailer": Decimal("3000"),
     "PharmaceuticalRetailer": Decimal("3500"),
+    "AgrovetRetailer": Decimal("3000"),
+    "Boutique": Decimal("2500"),
     "Restaurant": Decimal("3000"),
+    "Bar": Decimal("2500"),
+    "Barbershop": Decimal("1500"),
+    "Salon": Decimal("2000"),
+    "Garage": Decimal("3000"),
+    "CarWash": Decimal("1500"),
     "Hotel": Decimal("6000"),
     "GeneralWholesaler": Decimal("8000"),
     "PharmaceuticalWholesaler": Decimal("9000"),
+    "AgrovetWholesaler": Decimal("8000"),
     "GeneralDistributor": Decimal("15000"),
     "PharmaceuticalDistributor": Decimal("15000"),
+    "AgrovetDistributor": Decimal("15000"),
     "GeneralManufacturer": Decimal("25000"),
     "PharmaceuticalManufacturer": Decimal("25000"),
+    "AgrovetManufacturer": Decimal("25000"),
 }
 DEFAULT_CAP = Decimal("3000")
 
 # Kinds of business WaziPOS does not bill: never charged tokens, never blocked by the gate.
 BILLING_EXEMPT = {"Publisher", "Church", "Charity"}
+
+# Paid services: a flat number of tokens per use, passed on at cost (WaziPOS pays the
+# provider). Charged in every billing mode (trial included), never discounted, and not
+# part of the monthly ceiling. code -> (label, tokens).
+SERVICES = {
+    "IPRS_CHECK": ("ID check (IPRS)", Decimal("50")),
+}
+# Manufacturers don't add people themselves (WaziPOS super admins do), so they are never
+# charged for these.
+SERVICE_EXEMPT = {"GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer"}
 
 # Packs: (code, label, KES paid, bonus tokens)
 PACKS = (
@@ -171,6 +192,10 @@ def catalogue(entity_type: str) -> dict:
         "meters": [
             {"meter": k, "label": v[0], "rate_pct": str((v[1] * 100).normalize()), "min": str(v[2]), "max": str(v[3])}
             for k, v in METERS.items()
+        ],
+        "services": [
+            {"code": k, "label": v[0], "tokens": str(v[1])}
+            for k, v in SERVICES.items() if entity_type not in SERVICE_EXEMPT
         ],
         "tiers": [{"from_orders": f, "pays_pct": int(p * 100), "label": label} for f, p, label in VOLUME_TIERS],
         "packs": [

@@ -41,10 +41,24 @@ def apply_parts_settings(product, details):
         return [str(e)]
     if content <= 0:
         return ["Enter what one whole unit holds (e.g. 750 ml, 50 kg, 30 pieces)"]
+    # Parts per unit (e.g. 30 tots per bottle): set on the product, the part size follows from it.
+    count = None
+    raw_count = details.get("parts_in_unit")
+    if raw_count not in (None, ""):
+        try:
+            count = int(str(raw_count).strip())
+        except ValueError:
+            return ["Parts per unit is a whole number, e.g. 30 tots per bottle"]
+        if not 2 <= count <= 10000:
+            return ["Parts per unit must be between 2 and 10000"]
+        part = (content / Decimal(count)).quantize(Decimal("0.001"))
     if part <= 0:
-        return ["Enter the size of one part (e.g. 25 ml, 1 kg, 1 piece)"]
+        return ["Enter how many parts one unit gives (e.g. 30 tots), or the size of one part (e.g. 25 ml)"]
     if part > content:
         return ["A part can't be bigger than the whole unit"]
+    if count is None and (content % part) == 0:
+        count = int(content / part)
+    product.parts_in_unit = count
     product.sold_in_parts = True
     product.measure = measure
     product.content_per_unit = content

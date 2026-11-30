@@ -175,6 +175,14 @@ class ProductsWolesalerReceiptsSerializer(serializers.ModelSerializer):
     current_stock_balance = serializers.SerializerMethodField(read_only=True)
     wholesaler_receipts = serializers.SerializerMethodField(read_only=True)
 
+    units = serializers.SerializerMethodField(read_only=True)
+
+    def get_units(self, obj):
+        """The product's unit ladder (products/ladder.py): base unit first."""
+        from products.ladder import ladder
+
+        return [r.out() for r in ladder(obj)]
+
     class Meta:
         model = models.Products
         fields = (
@@ -185,7 +193,7 @@ class ProductsWolesalerReceiptsSerializer(serializers.ModelSerializer):
             "expiry_date",
             "manufacture_date",
             "units_per_pack",
-            "sold_in_parts", "measure", "content_per_unit", "part_size", "part_label",
+            "sold_in_parts", "measure", "content_per_unit", "part_size", "part_label", "parts_in_unit", "units",
             "preparation",
             "preparation_title",
             "pack_selling_price",
@@ -305,6 +313,9 @@ class ProductsSerializer(serializers.ModelSerializer):
             "sub_category",
             "is_vatable",
             "is_pom",
+            "supply_class", "use_domain", "target_species",
+            "withdrawal_meat_days", "withdrawal_milk_days", "withdrawal_eggs_days",
+            "has_variants", "size_scale",
             "images",
             "description",
             "owner",

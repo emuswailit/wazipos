@@ -401,6 +401,7 @@ def get_campaign_candidates(data, user):
         if not user.is_staff and wholesaler.entity_type not in (
             "GeneralWholesaler",
             "PharmaceuticalWholesaler",
+            "AgrovetWholesaler",
         ):
             return {
                 "detail": (

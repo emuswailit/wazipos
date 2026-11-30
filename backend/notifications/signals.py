@@ -13,6 +13,9 @@
 #     B2B order payments            seller admins: email + push   buyer admins: email receipt
 #     online shop / restaurant      seller admins: email + push   customer: email receipt
 #     hotel stays                   hotel admins: email + push    guest: email receipt
+#     barbershop / salon / garage / car wash bills
+#                                   business admins: email + push customer: email receipt
+#     (bookings themselves: salons/notify.py)
 #     subscription / stock-take fee payer admins: email receipt
 #     rent                          landlord admins: email
 #     (bar tabs, counter sales, WiFi vouchers and fares are high-volume micro
@@ -265,6 +268,32 @@ def _stay_payment_success(sender, instance, created, **kwargs):
     later(build)
 
 
+def _salon_payment_success(sender, instance, created, **kwargs):
+    if not _became(instance, created, "SUCCESS"):
+        return
+    pk = instance.pk
+
+    def build():
+        p = _fresh(sender, pk)
+        inv = p.invoice if p else None
+        if not inv:
+            return
+        a = inv.appointment if inv.appointment_id else None
+        what = ", ".join(l.title for l in inv.lines.filter(is_void=False)[:6]) or "bill"
+        vehicle = f" ({a.vehicle_reg})" if a is not None and getattr(a, "vehicle_reg", None) else ""
+        method = p.payment_method.title if p.payment_method_id else "payment"
+        deliver_to_entity(inv.entity, f"Payment received · {inv.reference}",
+                          [f"{inv.customer_name or 'A customer'}{vehicle} paid {money(p.amount)} by {method} for {what}.",
+                           f"Bill total {money(inv.total)}."], push=True,
+                          data={"type": "SALON_INVOICE", "invoice": str(inv.pk)})
+        if inv.customer_id:
+            deliver_to_users(_user_email_only(inv.customer), f"Payment receipt · {inv.entity.title}",
+                             [f"You paid {money(p.amount)} to {inv.entity.title} for {what} (bill {inv.reference}).",
+                              f"Reference: {p.psp_reference_number or p.reference_number or '-'}"])
+
+    later(build)
+
+
 def _subscription_payment_success(sender, instance, created, **kwargs):
     if not _became(instance, created, "SUCCESS"):
         return
@@ -370,6 +399,7 @@ def connect():
         ("retailers.CustomerOrderPayment", _customer_payment_success),
         ("restaurants.FoodOrderPayment", _food_payment_success),
         ("restaurants.RoomBookingPayment", _stay_payment_success),
+        ("salons.SalonPayment", _salon_payment_success),
         ("subscriptions.SubscriptionPayment", _subscription_payment_success),
         ("properties.PropertyUnitPayments", _rent_payment_success),
         ("payments.OrderPayouts", _payout_saved),

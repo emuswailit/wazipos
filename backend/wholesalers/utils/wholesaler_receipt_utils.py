@@ -9,6 +9,7 @@ from ..models import WholesalerReceipts,  WholesalerPriceDiscounts, WholesalerQu
 from core import validators
 from ..validators import wholesalers_models_validators
 from django.db.models import Q
+from products.movements import moves as _moves
 import datetime
 import pytz
 
@@ -24,6 +25,15 @@ def create_wholesaler_receipt(data, user, entity=None, onboarder=None):
     """
     target_entity = entity or user.entity
     errors = []
+    # Received in any unit of the product's ladder (a carton, a bag): in stock units (products/ladder.py).
+    if (data.get("wholesaler_receipt_details") or {}).get("unit_code"):
+        from products.ladder import LadderError, normalize_receipt
+
+        try:
+            data = dict(data)
+            data["wholesaler_receipt_details"] = normalize_receipt(data["wholesaler_receipt_details"])
+        except LadderError as e:
+            raise exceptions.ValidationError([str(e)])
     product_obj = None
     received_unit_quantity = 0
     unit_of_receipt=None
@@ -116,6 +126,15 @@ def create_wholesaler_receipt(data, user, entity=None, onboarder=None):
     if "batch" in data["wholesaler_receipt_details"]:
         batch = data["wholesaler_receipt_details"]["batch"]
 
+    # Sizes / colours (products/variants.py): required when the product has them.
+    variant_obj = None
+    if product_obj is not None:
+        from products.variants import resolve as resolve_variant
+
+        variant_error, variant_obj = resolve_variant(product_obj, data["wholesaler_receipt_details"].get("variant"))
+        if variant_error:
+            errors.append(variant_error)
+
 
 
     if len(errors) > 0:
@@ -126,9 +145,9 @@ def create_wholesaler_receipt(data, user, entity=None, onboarder=None):
         print('a_minute_ago', a_minute_ago)
         # print('created ago', item.created)
 
-        if WholesalerReceipts.objects.filter(product=product_obj, batch=batch, received_unit_quantity=received_unit_quantity, created__gte=a_minute_ago).exists():
+        if WholesalerReceipts.objects.filter(product=product_obj, variant=variant_obj, batch=batch, received_unit_quantity=received_unit_quantity, created__gte=a_minute_ago).exists():
             item = WholesalerReceipts.objects.filter(
-                product=product_obj, batch=batch, received_unit_quantity=received_unit_quantity, created__gte=a_minute_ago).first()
+                product=product_obj, variant=variant_obj, batch=batch, received_unit_quantity=received_unit_quantity, created__gte=a_minute_ago).first()
 
             # print('a_minute_ago', a_minute_ago)
             print('created ago', item.created)
@@ -136,6 +155,7 @@ def create_wholesaler_receipt(data, user, entity=None, onboarder=None):
                 f'You added similar item 1 minutes ago i.e at {item.created}')
         created = WholesalerReceipts.objects.create(
             product=product_obj,
+            variant=variant_obj,
             received_from=received_from_obj,
             entity=target_entity,
             wholesaler_order_item=wholesaler_order_item_obj,
@@ -161,6 +181,7 @@ def create_wholesaler_receipt(data, user, entity=None, onboarder=None):
             return
 
 
+@_moves("COUNT", "Stock edited / counted")
 def update_wholesaler_receipt(data, user):
     """
     Edit one of the caller's own receipts (offline edits are pushed here).

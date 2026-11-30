@@ -95,6 +95,10 @@
         <button type="submit" class="btn btn-soft">Try it free for 20 minutes</button>
     </form>
     {% endif %}
+
+    <div class="or">or</div>
+    <a class="btn btn-ghost" style="display:block;text-align:center;text-decoration:none"
+       href="{% url 'hotspots:device' %}?mac={{ mac|urlencode }}&nas_id={{ nas_id|urlencode }}&router_ip={{ router_ip|urlencode }}&login_url={{ login_url|urlencode }}">&#128250; Connect a Smart TV or other device</a>
 </div>
 
 <div class="overlay" id="overlay" aria-live="polite">

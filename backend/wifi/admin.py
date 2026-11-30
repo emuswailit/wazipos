@@ -97,3 +97,10 @@ class WifiSubscriptionPaymentsAdmin(EntityTitleMixin, admin.ModelAdmin):
         except Exception:
             pass
         self.message_user(request, " · ".join(done)[:2000] or "Nothing selected")
+
+
+@admin.register(models.WifiDevice)
+class WifiDeviceAdmin(admin.ModelAdmin):
+    list_display = ("label", "mac_address", "kind", "entity", "origin", "created")
+    list_filter = ("kind", "origin")
+    search_fields = ("label", "mac_address", "customer_phone", "entity__title")

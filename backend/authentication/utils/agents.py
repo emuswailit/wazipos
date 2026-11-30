@@ -46,8 +46,8 @@ ONBOARDER_ROLE_VALUE = "Onboarder"
 # What onboarders create for each kind of business: retailers -> RetailerReceipts,
 # wholesalers -> WholesalerReceipts, restaurants & hotels -> supplies
 # (RestaurantStock: food, cleaning, utilities, packaging) and bar drinks.
-RETAILER_TYPES = {"GeneralRetailer", "PharmaceuticalRetailer"}
-WHOLESALER_TYPES = {"GeneralWholesaler", "PharmaceuticalWholesaler"}
+RETAILER_TYPES = {"GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique"}
+WHOLESALER_TYPES = {"GeneralWholesaler", "PharmaceuticalWholesaler", "AgrovetWholesaler"}
 RESTAURANT_TYPES = {"Restaurant", "Hotel"}
 
 
@@ -62,8 +62,8 @@ def receipt_kind(entity_type):
     return None
 # Agents onboard retailers, wholesalers, restaurants and hotels.
 AGENT_ENTITY_TYPES = {
-    "GeneralRetailer", "PharmaceuticalRetailer", "GeneralWholesaler", "PharmaceuticalWholesaler",
-    "Restaurant", "Hotel",
+    "GeneralRetailer", "PharmaceuticalRetailer", "GeneralWholesaler", "PharmaceuticalWholesaler", "AgrovetWholesaler",
+    "Restaurant", "Hotel", "Bar", "Barbershop", "Salon", "Garage", "CarWash", "AgrovetRetailer", "Boutique",
     # Delivery companies and couriers are onboarded centrally by WaziPOS admin, not agents.
 }
 MAX_COMMISSION = Decimal("100")

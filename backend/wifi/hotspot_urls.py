@@ -13,4 +13,6 @@ urlpatterns = [
      path('trial/', views.hotspot_trial_view, name='trial'),
      path('check-payment/', views.check_payment_status_api, name='check_payment_api'),
      path('payment-failed/', views.payment_failed_view, name='payment_failed'),
+     # A Smart TV / console / other device with no browser: paid for from the guest's phone.
+     path('device/', views.hotspot_device_view, name='device'),
 ]

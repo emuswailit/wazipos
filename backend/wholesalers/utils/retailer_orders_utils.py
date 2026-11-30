@@ -841,6 +841,24 @@ def create_retailer_order(data, user):
 
         try:
             order_items = order_details["order_items"]
+            # Lines in any unit of the ladder (a carton, a kg): products/ladder.py.
+            if any((it or {}).get("unit_code") for it in order_items):
+                from products.ladder import LadderError, normalize_issue_items
+
+                try:
+                    order_items = normalize_issue_items(order_items, "wholesaler_receipt", "wholesalers.WholesalerReceipts", price_key="item_price")
+                except LadderError as e:
+                    return [str(e)], None
+                order_details["order_items"] = order_items
+            # SKU lines: split across the wholesaler's stock lines, expiring first (products/skus.py).
+            if any((it or {}).get("sku") for it in order_items):
+                from products.skus import expand_items
+
+                try:
+                    order_items = expand_items(None, order_items, "wholesaler_receipt", "purchased_quantity", "WHOLESALER")
+                except ValueError as e:
+                    return [str(e)], None
+                order_details["order_items"] = order_items
             if len(order_items) < 1:
                 errors.append("Order items cannot be empty")
             else:

@@ -32,6 +32,7 @@ WATCHED = {
     "retailers.CustomerOrderPayment": ("RETAIL_SALE", "customer_order", "entity"),
     "restaurants.FoodOrderPayment": ("FOOD_ORDER", "food_order", "entity"),
     "restaurants.RoomBookingPayment": ("ROOM_STAY", "booking", "entity"),
+    "salons.SalonPayment": ("SALON_SALE", "invoice", "entity"),
     "wholesalers.RetailerOrderPayments": ("WHOLESALE_SALE", "retailer_order", "wholesaler"),
     "distributors.DistributorPayments": ("DISTRIBUTOR_SALE", "wholesaler_order", "distributor"),
     "manufacturers.ManufacturerOrderPayments": ("MANUFACTURER_SALE", "order", "manufacturer"),

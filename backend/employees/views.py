@@ -2,8 +2,8 @@ from django.db import transaction
 from django.db.utils import IntegrityError
 from django.http import request
 from django.shortcuts import get_object_or_404, render
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from authentication.models import Departments, Profiles, Users
 from core.views import EntitySafeViewMixin
 from rest_framework import generics, permissions, status, exceptions
@@ -400,3 +400,38 @@ def agentsOnlyAPIView(request):
     else:
         raise exceptions.ValidationError(
             f'Action { request.data["action"]} is unknown')
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@parser_classes([JSONParser, MultiPartParser, FormParser])
+def expressStaffAPIView(request):
+    """Express "add a person" (employees/express.py). JSON, or multipart for SubmitExpressDetails."""
+    from . import express as ex
+
+    data = request.data
+    if hasattr(data, "dict"):
+        data = data.dict()
+    action = str(data.get("action") or "")
+    try:
+        if action == "GetExpressOptions":
+            return custom_success_message(0, "Options", ex.options(request.user, data, request), "options")
+        if action == "SearchExpressEntities":
+            return custom_success_message(0, "Businesses", ex.search_entities(request.user, data), "entities")
+        if action == "GetExpressOnboardings":
+            return custom_success_message(0, "Onboardings", ex.list_onboardings(request.user, data, request), "onboardings")
+        if action == "CheckExpressId":
+            return custom_success_message(0, "ID checked", ex.check_id(request.user, data, request), "onboarding")
+        if action == "SubmitExpressDetails":
+            return custom_success_message(0, "Code sent to the phone", ex.submit_details(request.user, data, request.FILES, request), "onboarding")
+        if action == "ResendExpressCode":
+            return custom_success_message(0, "A new code was sent", ex.resend_code(request.user, data, request), "onboarding")
+        if action == "ConfirmExpressCode":
+            return custom_success_message(0, "Phone confirmed — person added", ex.confirm_code(request.user, data, request), "onboarding")
+        if action == "ResendExpressEmail":
+            return custom_success_message(0, "Email link sent again", ex.resend_email(request.user, data, request), "onboarding")
+        if action == "CancelExpressOnboarding":
+            return custom_success_message(0, "Onboarding cancelled", ex.cancel(request.user, data, request), "onboarding")
+    except ex.ExpressError as e:
+        return custom_errors_response(1, e.message, e.errors)
+    raise exceptions.ValidationError(f"Action {action} is unknown")
+

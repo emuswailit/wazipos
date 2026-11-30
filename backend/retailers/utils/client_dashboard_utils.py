@@ -385,7 +385,7 @@ def _build_inventory_section(current_entity):
 
     entity_type = getattr(current_entity, _ENTITY_TYPE_FIELD, None)
     is_retail = entity_type == _RETAIL
-    is_wholesaler = entity_type in (_GENERAL_WS, _PHARMA_WS)
+    is_wholesaler = entity_type in (_GENERAL_WS, _PHARMA_WS, "AgrovetWholesaler")
 
     return {
         "entity": {

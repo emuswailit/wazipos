@@ -30,6 +30,8 @@ HIDDEN_TYPES = (
     "Publisher",
     "GeneralDistributor",
     "PharmaceuticalDistributor",
+    "AgrovetManufacturer",
+    "AgrovetDistributor",
 )
 
 

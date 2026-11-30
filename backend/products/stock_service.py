@@ -38,6 +38,14 @@ def _locked(model, pk):
 
 
 def deduct_customer_order(order):
+    from products.movements import stock_reason
+
+    ref = getattr(order, "order_number", None) or getattr(order, "document_number", None) or getattr(order, "reference_number", None) or str(order.pk)[:8]
+    with stock_reason("ISSUE", reference=ref, ref=order):
+        return _deduct_customer_order(order)
+
+
+def _deduct_customer_order(order):
     """Take a shop sale's lines off the shop's receipts (once). Returns True if it ran now."""
     from retailers.models import CustomerOrderItems, CustomerOrders, RetailerReceipts
 
@@ -57,6 +65,14 @@ def deduct_customer_order(order):
 
 
 def restore_customer_order(order):
+    from products.movements import stock_reason
+
+    ref = getattr(order, "order_number", None) or getattr(order, "document_number", None) or getattr(order, "reference_number", None) or str(order.pk)[:8]
+    with stock_reason("RESTORE", reference=ref, ref=order):
+        return _restore_customer_order(order)
+
+
+def _restore_customer_order(order):
     """Put a cancelled shop sale back on the shelves (only if it had been taken)."""
     from retailers.models import CustomerOrderItems, CustomerOrders, RetailerReceipts
 
@@ -75,6 +91,14 @@ def restore_customer_order(order):
 
 
 def deduct_retailer_order(order):
+    from products.movements import stock_reason
+
+    ref = getattr(order, "order_number", None) or getattr(order, "document_number", None) or getattr(order, "reference_number", None) or str(order.pk)[:8]
+    with stock_reason("ISSUE", reference=ref, ref=order):
+        return _deduct_retailer_order(order)
+
+
+def _deduct_retailer_order(order):
     """Take a wholesale order's lines off the wholesaler's receipts (once)."""
     from wholesalers.models import RetailerOrderItems, RetailerOrders, WholesalerReceipts
 
@@ -94,6 +118,14 @@ def deduct_retailer_order(order):
 
 
 def restore_retailer_order(order):
+    from products.movements import stock_reason
+
+    ref = getattr(order, "order_number", None) or getattr(order, "document_number", None) or getattr(order, "reference_number", None) or str(order.pk)[:8]
+    with stock_reason("RESTORE", reference=ref, ref=order):
+        return _restore_retailer_order(order)
+
+
+def _restore_retailer_order(order):
     from wholesalers.models import RetailerOrderItems, RetailerOrders, WholesalerReceipts
 
     with transaction.atomic():

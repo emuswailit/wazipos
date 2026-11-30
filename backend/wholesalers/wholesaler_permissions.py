@@ -8,7 +8,7 @@ class WholesalerAdminPermission(permissions.BasePermission):
 
     def has_permission(self, request, view):
         roles = []
-        allowed_roles = ['GeneralWholesalerSuperAdmin', ]
+        allowed_roles = ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin']
 
         print("Allowed roles", allowed_roles)
         if request.user.is_authenticated:
@@ -35,7 +35,7 @@ class WholesalerEmployeePermission(permissions.BasePermission):
 
     def has_permission(self, request, view):
         if request.user.is_authenticated:
-            if request.user.entity.entity_type == 'GeneralWholesaler':
+            if request.user.entity.entity_type in ('GeneralWholesaler', 'PharmaceuticalWholesaler', 'AgrovetWholesaler'):
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists():
                     return True
                 else:
@@ -51,7 +51,7 @@ class WholesalerAndRetailerEmployeePermission(permissions.BasePermission):
 
     def has_permission(self, request, view):
         if request.user.is_authenticated:
-            if request.user.entity.entity_type == 'GeneralWholesaler' or  request.user.entity.entity_type == 'GeneralRetailer':
+            if request.user.entity.entity_type in ('GeneralWholesaler', 'PharmaceuticalWholesaler', 'AgrovetWholesaler', 'GeneralRetailer', 'AgrovetRetailer'):
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists():
                     return True
                 else:

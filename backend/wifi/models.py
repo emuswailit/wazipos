@@ -196,3 +196,40 @@ class WifiSubscriptions(EntityRelatedModel):
     def __str__(self) -> str:
         return self.mac_address
     
+
+
+class WifiDevice(EntityRelatedModel):
+    """
+    A device that can't open the login page — a Smart TV, TV box, games console,
+    printer, CCTV… — registered by its MAC address. The router logs it in by MAC
+    (RADIUS MAC authentication, username = password = the MAC), so once a package
+    is paid for it (or WaziPOS access is given), it connects on its own.
+    See wifi/devices.py and the admin manual in the app (WiFi → Smart TVs & devices).
+    """
+
+    class Kind(models.TextChoices):
+        SMART_TV = "SMART_TV", "Smart TV"
+        TV_BOX = "TV_BOX", "TV box / streaming stick"
+        CONSOLE = "CONSOLE", "Games console"
+        OTHER = "OTHER", "Other device"
+
+    router = models.ForeignKey(WifiRouters, related_name="devices", on_delete=models.SET_NULL, null=True, blank=True)
+    label = models.CharField(max_length=120)  # e.g. "Room 12 TV", "Kamau's TV"
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.SMART_TV)
+    mac_address = models.CharField(max_length=17, db_index=True)  # aa:bb:cc:dd:ee:ff
+    customer_name = models.CharField(max_length=120, null=True, blank=True)
+    customer_phone = models.CharField(max_length=30, null=True, blank=True)
+    registered_by = models.ForeignKey(Users, related_name="wifi_devices_registered", on_delete=models.SET_NULL, null=True, blank=True)
+    # SELF: added by the customer on the captive portal; STAFF: added in the app.
+    origin = models.CharField(max_length=10, default="STAFF")
+    notes = models.CharField(max_length=300, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Wifi devices (Smart TVs…)"
+        unique_together = ("entity", "mac_address")
+        ordering = ["label"]
+
+    def __str__(self):
+        return f"{self.label} ({self.mac_address})"
