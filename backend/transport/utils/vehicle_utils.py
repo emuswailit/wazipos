@@ -21,6 +21,23 @@ from transport.transport_validators import validate_sacco_settlement_account
 from payments.validators.payments_models_validators import validate_payout_account
 from authentication.models import Agents
 
+# Bodabodas and tuktuks always work within a town: they must have a vehicle wallet.
+ALWAYS_INTRACITY = {"Bodaboda", "Tuktuk"}
+# Buses and shuttles default to intercity (their operator's collection wallet).
+DEFAULT_INTERCITY = {"Bus", "Shuttle"}
+
+
+def default_service_scope(vehicle_type, entity, requested=None):
+    """Service scope from the vehicle type, the operator and what was asked for."""
+    if vehicle_type in ALWAYS_INTRACITY:
+        return models.ServiceScope.INTRACITY
+    if requested:
+        return str(requested).upper()
+    if vehicle_type in DEFAULT_INTERCITY or getattr(entity, "entity_type", "") == "TransportCompany":
+        return models.ServiceScope.INTERCITY
+    return models.ServiceScope.INTRACITY
+
+
 @transaction.atomic
 def create_vehicle(data, user):
     errors =[]
@@ -141,12 +158,15 @@ def create_vehicle(data, user):
                 # optional for intercity: vehicle_details.collection_account = true).
                 from transport.utils.collection_accounts import needs_collection_account, schedule_collection_account, wants
 
-                scope = str(data["vehicle_details"].get("service_scope") or models.ServiceScope.INTRACITY).upper()
+                vtype = str(data["vehicle_details"].get("vehicle_type") or "").strip()
+                if vtype and vtype not in models.VehicleType.values:
+                    raise exceptions.ValidationError(f"Vehicle type must be one of {', '.join(models.VehicleType.values)}")
+                scope = default_service_scope(vtype, vehicle.entity, data["vehicle_details"].get("service_scope"))
                 if scope not in models.ServiceScope.values:
                     raise exceptions.ValidationError("Service scope must be INTRACITY or INTERCITY")
-                if scope != vehicle.service_scope:
-                    vehicle.service_scope = scope
-                    vehicle.save(update_fields=["service_scope"])
+                vehicle.vehicle_type = vtype or vehicle.vehicle_type
+                vehicle.service_scope = scope
+                vehicle.save(update_fields=["vehicle_type", "service_scope"])
                 if needs_collection_account(vehicle, wants(data["vehicle_details"])):
                     schedule_collection_account(vehicle)
                 else:
@@ -283,12 +303,15 @@ def create_vehicle_by_agent(data, user):
                 # optional for intercity: vehicle_details.collection_account = true).
                 from transport.utils.collection_accounts import needs_collection_account, schedule_collection_account, wants
 
-                scope = str(data["vehicle_details"].get("service_scope") or models.ServiceScope.INTRACITY).upper()
+                vtype = str(data["vehicle_details"].get("vehicle_type") or "").strip()
+                if vtype and vtype not in models.VehicleType.values:
+                    raise exceptions.ValidationError(f"Vehicle type must be one of {', '.join(models.VehicleType.values)}")
+                scope = default_service_scope(vtype, vehicle.entity, data["vehicle_details"].get("service_scope"))
                 if scope not in models.ServiceScope.values:
                     raise exceptions.ValidationError("Service scope must be INTRACITY or INTERCITY")
-                if scope != vehicle.service_scope:
-                    vehicle.service_scope = scope
-                    vehicle.save(update_fields=["service_scope"])
+                vehicle.vehicle_type = vtype or vehicle.vehicle_type
+                vehicle.service_scope = scope
+                vehicle.save(update_fields=["vehicle_type", "service_scope"])
                 if needs_collection_account(vehicle, wants(data["vehicle_details"])):
                     schedule_collection_account(vehicle)
                 else:

@@ -388,13 +388,14 @@ def pay_tab(data, user):
     from authentication.utils.utils import generate_reference_number, use_reference_number
     from payments.models import PaymentMethods
     from payments.utils.system_till import push_to_system_till
+    from payments.utils.system_till import push_to_seller
 
     due = tab_due(order)
     if due <= 0:
         return ["This tab is already paid"], None, None
     method = PaymentMethods.objects.filter(title="MOBILE MONEY").first()
     reference = generate_reference_number(order.entity, user)
-    errors, result, telco = push_to_system_till(reference, math.ceil(due), phone, description=f"Bar {order.entity.title}"[:60])
+    errors, result, telco = push_to_seller(order.entity, reference, math.ceil(due), phone, description=f"Bar {order.entity.title}"[:60])
     if errors:
         return errors, None, None
     payment = rm.BarInventoryOrderPayment.objects.create(

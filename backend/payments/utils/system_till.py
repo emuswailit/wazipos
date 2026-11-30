@@ -160,6 +160,21 @@ def push_to_system_till(order_id, amount, phone, description="TOPUP"):
     return push_to_account(system_till, order_id, amount, phone, description)
 
 
+def push_to_seller(entity, order_id, amount, phone, description="TOPUP", order=None):
+    """
+    STK push for a payment TO a business: into its own collection wallet when it has one
+    (payments/utils/entity_wallets.py), else into the WaziPOS collection account.
+    Same return shape as push_to_system_till.
+    """
+    from payments.utils.entity_wallets import collection_target
+
+    try:
+        account_to = collection_target(entity, order_id, order=order)
+    except Exception as e:  # noqa: BLE001 - e.g. the collection account is not configured
+        return [str(e)], None, None
+    return push_to_account(account_to, order_id, amount, phone, description)
+
+
 def push_to_account(account_to, order_id, amount, phone, description="TOPUP"):
     """
     STK push of `amount` from `phone` straight into `account_to` (a JamboPay wallet).

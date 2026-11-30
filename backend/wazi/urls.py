@@ -16,13 +16,12 @@ Including another URLconf
 # from django.urls import re_path as url
 from django.contrib import admin
 from django.urls import path, include,re_path
-from allauth.account.views import ConfirmEmailView
 from django.conf.urls.static import static
 from django.conf import settings
 from rest_framework import permissions
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
-from authentication.views import GoogleLogin, GoogleLoginCallback, LoginPage
+from authentication.views import GoogleLogin, GoogleLoginCallback, LoginPage, RetiredAuthRoute
 
 
 schema_view = get_schema_view(
@@ -49,13 +48,9 @@ urlpatterns = [
     path("api/v1/ussd/", include("ussd.urls")),
     path("admin/", admin.site.urls),
     path("login/", LoginPage.as_view(), name="login"),
-    path("api/v1/auth/", include("dj_rest_auth.urls")),
-    re_path(
-        "^api/v1/auth/registration/account-confirm-email/(?P<key>[-:\w]+)/$",
-        ConfirmEmailView.as_view(),
-        name="account_confirm_email",
-    ),
-     path('api/v1/auth/registration/', include('dj_rest_auth.registration.urls')),
+    # Retired: dj-rest-auth login / registration (other token format, users without an
+    # entity). Sign-in is /api/v1/authentication/ (Users.tokens()); the old Google routes below are retired too.
+    re_path(r"^api/v1/auth/(?!google/)", RetiredAuthRoute.as_view(), name="retired_auth"),
       path("api/v1/authentication/", include("authentication.urls")),
 
          path("api/v1/auth/google/", GoogleLogin.as_view(), name="google_login"),

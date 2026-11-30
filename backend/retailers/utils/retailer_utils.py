@@ -3085,6 +3085,10 @@ def process_customer_order_payment(
         if not jambopay_collection_account:
             errors.append("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT is missing in .env")
             return errors, None
+        # The shop's own collection wallet when it has one (payments/utils/entity_wallets.py).
+        from payments.utils.entity_wallets import collection_target
+
+        jambopay_collection_account = collection_target(customer_order.entity, reference_number, order=customer_order)
 
         telco, formatted_phone_number = get_telco_by_phone_number(
             mobile_money_phone

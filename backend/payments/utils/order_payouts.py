@@ -72,7 +72,20 @@ def _reference(order):
 
 
 def _till_payments(kind, order):
-    """The order's successful payments that WaziPOS collected (mobile money / cards), not ones the seller took directly."""
+    """
+    The order's successful payments that WaziPOS collected (mobile money / cards), not ones
+    the seller took directly, nor ones paid into the seller's own collection wallet.
+    """
+    qs = _till_payments_raw(kind, order)
+    if qs is None:
+        return None
+    from payments.utils.entity_wallets import wallet_collected_refs
+
+    field = "reference_number" if kind in ("customer", "food") else "pay_in_reference_number"
+    return qs.exclude(**{f"{field}__in": wallet_collected_refs()})
+
+
+def _till_payments_raw(kind, order):
     if kind == "customer":
         from retailers.models import CustomerOrderPayment
 

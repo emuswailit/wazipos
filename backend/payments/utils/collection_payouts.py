@@ -108,6 +108,11 @@ def _per_payment(model, kind, since, seller_of, *, method_field="payment_method"
         qs = qs.exclude(**{f"{method_field}__title__in": OFFLINE_METHODS})
     for rule in ([exclude] if isinstance(exclude, dict) else (exclude or [])):
         qs = qs.exclude(**rule)
+    # Paid into the business's own collection wallet: already with the business.
+    if hasattr(model, "reference_number"):
+        from payments.utils.entity_wallets import wallet_collected_refs
+
+        qs = qs.exclude(reference_number__in=wallet_collected_refs())
     n = 0
     for p in qs.order_by("created")[:BATCH]:
         seller, payee = seller_of(p)

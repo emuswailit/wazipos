@@ -356,6 +356,9 @@ class UserDocuments(models.Model):
         blank=True,
     )
     document_number = models.CharField(max_length=256, null=True, blank=True)
+    # FRONT / BACK of the ID (passports: the details page = FRONT). Kept for WaziPOS records.
+    SIDE_CHOICES = (("FRONT", "FRONT"), ("BACK", "BACK"))
+    side = models.CharField(max_length=10, choices=SIDE_CHOICES, default="FRONT")
     is_verified = models.CharField(
         max_length=50, choices=IS_VERIFIED_OPTIONS, default="false"
     )
@@ -1823,6 +1826,8 @@ class Users(AbstractBaseUser, PermissionsMixin):
     iprs_verified = models.CharField(
         max_length=50, choices=TRUE_FALSE_OPTIONS, default="false"
     )
+    # When IPRS positively identified them (authentication/utils/iprs.py).
+    iprs_verified_at = models.DateTimeField(null=True, blank=True)
     is_entity_administrator = models.CharField(
         max_length=50, choices=TRUE_FALSE_OPTIONS, default="false"
     )

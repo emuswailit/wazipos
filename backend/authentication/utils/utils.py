@@ -344,41 +344,15 @@ def update_user_password(data,user):
 
 
 def verify_iprs(data,user):
- 
-    errors =[]
+    """VerifyIPRS {id_number}: authentication/utils/iprs.py (names and gender from IPRS)."""
+    from authentication.utils.iprs import IdentityError, verify_identity
 
-    if user.iprs_verified=="true":
-        errors.append("You are already verified")
-        return errors,None
-    
-    idNumber=None
-    if not "id_number" in data or data['id_number']=="":
-        errors.append("ID number is required")
-        return errors, None
-    else:
-        idNumber=data['id_number']
-    process_iprs_payment()
-
-    errors, result = iprs_verify(idNumber)
-
-    if result:
-
-        if str(result['firstName']).strip()==str(user.first_name).strip() and  str(result['lastName']).strip()==str(user.last_name).strip:
-            user.middle_name=str(result['middleName']).strip()
-            user.first_name=str(result['firstName']).strip()
-            user.last_name=str(result['lastName']).strip()
-            user.iprs_verified="true"
-            user.identifier_type="NationalId"
-            user.identifier_number=idNumber
-            user.save()
-        else:
-            errors.append("User names and ID names are not matching")
-            return errors,None
-        
-        return[],user
-    else:
-        
-        return errors,None
+    try:
+        verify_identity(user, data.get("id_number"))
+    except IdentityError as e:
+        return e.errors, None
+    user.refresh_from_db()
+    return [], user
 
 
 def get_entity_followers(user):
@@ -982,6 +956,17 @@ def create_local_entity(data, user):
 
     # Agent logic (Requesting user is the agent)
     agent_obj = Agents.objects.filter(user=user).first()
+
+    # The owner must be identified: national ID checked against IPRS (names and gender
+    # are then taken from IPRS), or a passport left for a manual check at approval.
+    # WaziPOS staff may override when IPRS is down (entity_details.iprs_override).
+    if owner_obj is not None:
+        from authentication.utils.iprs import IdentityError, require_verified_owner
+
+        try:
+            require_verified_owner(owner_obj, acting_user=user, override=bool(entity_details.get("iprs_override")))
+        except IdentityError as e:
+            errors.extend(e.errors)
     
     # ---------------------------------------------------------
     # 4. VERIFY BANK (If provided)
@@ -1099,6 +1084,13 @@ def create_local_entity(data, user):
             owner=user,
             is_active="true"
         )
+
+    # Collection wallet by type (payments/utils/entity_wallets.py): required for transport
+    # companies, optional (entity_details.collection_wallet) for shops, wholesalers,
+    # groceries, restaurants and hotels.
+    from payments.utils.entity_wallets import on_entity_created
+
+    on_entity_created(entity, entity_details)
 
     # Charities: profile (pending verification) + their own JamboPay wallet (charities/services.py).
     if entity_type == "Charity":
@@ -1347,7 +1339,7 @@ def create_local_entity_by_agent(data, user):
         town=str(data["entity_details"]["town"]).upper()
 
 
-    if  "county" in data["entisty_details"]:
+    if  "county" in data["entity_details"]:
         county=data["entity_details"]["county"]
 
     if not "country" in data["entity_details"] or data["entity_details"]["country"]=="":
@@ -1367,6 +1359,15 @@ def create_local_entity_by_agent(data, user):
         return errors, None
     else:
         owner=data["entity_details"]["owner"]
+
+    # The owner must be identified (IPRS for a national ID; passport checked at approval).
+    from authentication.utils.iprs import IdentityError, require_verified_owner
+
+    owner_obj = Users.objects.filter(id=owner).first()
+    try:
+        require_verified_owner(owner_obj, acting_user=user, override=bool(data["entity_details"].get("iprs_override")))
+    except IdentityError as e:
+        return e.errors, None
 
     try:
         created = Entities.objects.create(

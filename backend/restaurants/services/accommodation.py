@@ -239,6 +239,7 @@ def pay_mobile_money(data, user):
     from authentication.utils.utils import generate_reference_number, use_reference_number
     from payments.models import PaymentMethods
     from payments.utils.system_till import push_to_system_till
+    from payments.utils.system_till import push_to_seller
 
     booking = rm.RoomBooking.objects.filter(id=data.get("booking")).select_related("entity").first() if data.get("booking") else None
     if not booking or not _can_touch(booking, user):
@@ -256,7 +257,7 @@ def pay_mobile_money(data, user):
     if not method:
         return ["Mobile money isn't set up"], None
     reference = generate_reference_number(booking.entity, user)
-    errors, result, telco = push_to_system_till(reference, math.ceil(due), phone, description=f"Stay {booking.entity.title}"[:60])
+    errors, result, telco = push_to_seller(booking.entity, reference, math.ceil(due), phone, description=f"Stay {booking.entity.title}"[:60])
     if errors:
         return errors, None
     payment = rm.RoomBookingPayment.objects.create(

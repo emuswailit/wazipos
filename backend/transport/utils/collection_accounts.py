@@ -147,44 +147,20 @@ def open_for_user(data, user):
 # ---------------------------------------------------------------- the sacco's collection wallet
 
 def entity_collection_account(entity):
-    """The sacco's active collection wallet (payments.EntityPSPCollectionAccount, WALLET), or None."""
-    if not entity:
-        return None
-    from payments.models import EntityPSPCollectionAccount
+    """The sacco / transport company's collection wallet (payments/utils/entity_wallets.py), or None."""
+    from payments.utils.entity_wallets import collection_wallet
 
-    return (
-        EntityPSPCollectionAccount.objects.filter(entity=entity, account_type="WALLET", is_active="true")
-        .exclude(entity_account_number="").order_by("-created").first()
-    )
+    return collection_wallet(entity)
 
 
 def open_entity_collection_account(entity):
-    """Open the sacco's own JamboPay wallet on its owner's profile (idempotent)."""
-    from payments.models import EntityPSPCollectionAccount, UserWallets
-    from payments.utils import user_wallets
+    """Open the sacco / company collection wallet (payments/utils/entity_wallets.py)."""
+    from payments.utils.entity_wallets import EntityWalletError, open_collection_wallet
 
-    existing = entity_collection_account(entity)
-    if existing:
-        return existing
-    holder = entity.owner
-    if not holder:
-        raise CollectionAccountError(f"{entity.title} has no owner to hold its collection wallet")
-    psp = _psp()
-    if not psp:
-        raise CollectionAccountError("JamboPay is not set up as a payment provider")
-    name = f"{entity.title} - collection account"
     try:
-        msisdn, _profile, accounts = user_wallets.ensure_profile(holder)
-        number = user_wallets.open_account(msisdn, name, "WaziPOS sacco collection account", accounts)
-    except user_wallets.WalletError as e:
-        raise CollectionAccountError(f"{entity.title}'s collection wallet could not be opened", e.errors)
-    clash = UserWallets.objects.filter(account_number=number).exists() or models.VehicleCollectionAccount.objects.filter(account_number=number).exists()
-    if clash:
-        raise CollectionAccountError("JamboPay returned a wallet already in use; check the sacco name and retry")
-    return EntityPSPCollectionAccount.objects.create(
-        entity=entity, psp=psp, currency="KES", entity_account_number=number, entity_account_name=name,
-        entity_account_phone=msisdn, account_type="WALLET", owner=holder, is_active="true",
-    )
+        return open_collection_wallet(entity)
+    except EntityWalletError as e:
+        raise CollectionAccountError(e.message, e.errors)
 
 
 def schedule_entity_collection_account(entity):

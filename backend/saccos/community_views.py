@@ -8,7 +8,8 @@
 #     SaccoPage {sacco}                     plans with what is due, arrears, rotation ahead, my payments
 #     JoinPlan / LeavePlan {sacco, plan}    optional plans (mandatory ones include everyone)
 #     SetPlanAutoRequest {sacco, plan, on}  scheduled payments: prepared on each due date, approved by PIN
-#     PaySacco {sacco, kind: SCHEDULED, plan, cycle?, amount?} | {sacco, kind: IMPROMPTU, plan?, amount, purpose?}
+#     PaySacco {sacco, kind: SCHEDULED, plan, cycle?, amount?} | {sacco, kind: IMPROMPTU, plan? | narrative, amount, purpose?}
+#               narrative (every payment has one): REGISTRATION | SHARES | WELFARE | LOAN_REPAYMENT | OTHER
 #     AuthorizeSaccoPayment {contribution, pin} · CancelSaccoPayment {contribution}
 #     RefreshSaccoPayment {contribution}
 #   Officials (owner, SaccoSuperAdmin, sacco officers), every action takes {sacco}:

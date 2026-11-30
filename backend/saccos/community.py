@@ -45,6 +45,7 @@ from saccos.models import (
     SaccoJoinRequests,
     SaccoOfficers,
     SaccoProfiles,
+    narrative_of,
 )
 
 SACCO_TYPE = "Sacco"
@@ -297,7 +298,7 @@ def _sacco_json(sacco, profile=None):
 
 def _plan_json(plan):
     return {
-        "id": str(plan.id), "title": plan.title, "kind": plan.kind, "frequency": plan.frequency,
+        "id": str(plan.id), "title": plan.title, "kind": narrative_of(plan.kind), "frequency": plan.frequency,
         "amount": str(plan.amount) if plan.amount is not None else None,
         "cycle_start": plan.cycle_start.isoformat() if plan.cycle_start else None,
         "is_mandatory": plan.is_mandatory, "rotation_enabled": plan.rotation_enabled,
@@ -333,7 +334,8 @@ def _contribution_json(c):
     return {
         "id": str(c.id), "sacco": str(c.sacco_id), "sacco_title": c.sacco.title,
         "plan": str(c.plan_id) if c.plan_id else None, "plan_title": c.plan.title if c.plan_id else None,
-        "plan_kind": c.plan.kind if c.plan_id else None,
+        "plan_kind": narrative_of(c.plan.kind) if c.plan_id else None,
+        "narrative": c.narrative, "narrative_label": ContributionKind(c.narrative).label if c.narrative in ContributionKind.values else c.narrative,
         "member_name": _name(c.member.user), "cycle": c.cycle.number if c.cycle_id else None,
         "kind": c.kind, "amount": str(c.amount), "purpose": c.purpose, "status": c.status,
         "auto_requested": c.auto_requested, "reference": tx.reference_number if tx else None,
@@ -512,7 +514,7 @@ def set_auto_request(user, data):
 
 # ---------------------------------------------------------------- paying (member wallet -> sacco payout account)
 
-def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, auto=False):
+def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, auto=False, narrative=None):
     from payments.utils import user_wallets
 
     acct = payout_account(sacco)
@@ -522,16 +524,19 @@ def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, 
     if kind_ not in PAYABLE_TYPES:
         raise SaccoError(f"{sacco.title}'s payout account can't receive wallet payments yet.")
     ref = acct.business_number if kind_ == "PAYBILL" else acct.account_code if kind_ == "BANK" else None
-    what = f"{plan.title} cycle {cycle.number}" if (plan and cycle) else (plan.title if plan else (purpose or "payment"))
+    narrative = narrative_of(narrative or (plan.kind if plan else ContributionKind.OTHER))
+    what = f"{plan.title} cycle {cycle.number}" if (plan and cycle) else (plan.title if plan else (purpose or ""))
+    # The narration JamboPay and the sacco see: "SHARES <sacco> <what>".
+    narration = " ".join(x for x in (narrative.replace("_", " "), sacco.title, what) if x)[:60]
     try:
         tx = user_wallets.start_payout(
             member.user, amount, kind_, acct.account_number, ref, sacco.title,
-            narration=f"{sacco.title} {what}", note=f"Enter your wallet PIN to pay {sacco.title}",
+            narration=narration, note=f"Enter your wallet PIN to pay {sacco.title} ({ContributionKind(narrative).label})",
         )
     except user_wallets.WalletError as e:
         raise SaccoError(str(e), e.errors)
     return SaccoContributions.objects.create(
-        sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, amount=tx.amount,
+        sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, narrative=narrative, amount=tx.amount,
         purpose=purpose, status=SaccoContributions.Status.AWAITING_PIN, wallet_transaction=tx, auto_requested=auto,
     )
 
@@ -547,9 +552,16 @@ def pay(user, data):
     purpose = (str(data.get("purpose") or "").strip()[:140] or None)
     if kind == SaccoContributions.Kind.IMPROMPTU:
         plan = _plan(sacco, data.get("plan"), active_only=True) if data.get("plan") else None
-        if not plan and not purpose:
-            raise SaccoError("Say what the payment is for, or pick a plan")
-        c = _start(sacco, member, _money(data.get("amount")), kind, plan=plan, purpose=purpose)
+        raw = str(data.get("narrative") or "").upper().replace(" ", "_")
+        if plan:
+            narrative = narrative_of(plan.kind)
+        elif raw in ContributionKind.values:
+            narrative = raw
+        else:
+            raise SaccoError("Pick what the payment is for: Registration, Shares, Welfare, Loan repayment or Other")
+        if narrative == ContributionKind.OTHER and not plan and not purpose:
+            raise SaccoError("Say what the 'Other' payment is for")
+        c = _start(sacco, member, _money(data.get("amount")), kind, plan=plan, purpose=purpose, narrative=narrative)
     elif kind == SaccoContributions.Kind.SCHEDULED:
         plan = _plan(sacco, data.get("plan"), active_only=True)
         if not (plan.is_scheduled and plan.cycle_start):
@@ -655,7 +667,8 @@ def _notify_paid(c):
         from core.notify import deliver_to_users, later, money
 
         sacco, user = c.sacco, c.member.user
-        what = f"{c.plan.title} (cycle {c.cycle.number})" if (c.plan_id and c.cycle_id) else (c.plan.title if c.plan_id else (c.purpose or "a payment"))
+        label = ContributionKind(c.narrative).label if c.narrative in ContributionKind.values else "Payment"
+        what = f"{label}: " + (f"{c.plan.title} (cycle {c.cycle.number})" if (c.plan_id and c.cycle_id) else (c.plan.title if c.plan_id else (c.purpose or label.lower())))
         ref = c.wallet_transaction.reference_number if c.wallet_transaction_id else str(c.pk)
         officials = _officials(sacco)
 
@@ -684,8 +697,8 @@ def console(user, data):
     month_start = timezone.localdate().replace(day=1)
     paid = SaccoContributions.objects.filter(sacco=sacco, status=SaccoContributions.Status.SUCCESS)
     by_kind = {
-        (row["plan__kind"] or "GENERAL"): str(row["s"] or 0)
-        for row in paid.filter(created__date__gte=month_start).values("plan__kind").annotate(s=Sum("amount"))
+        row["narrative"]: str(row["s"] or 0)
+        for row in paid.filter(created__date__gte=month_start).values("narrative").annotate(s=Sum("amount"))
     }
     plans = []
     for p in ContributionPlans.objects.filter(sacco=sacco).order_by("-is_active", "title"):
@@ -850,7 +863,7 @@ def save_plan(user, data):
             raise SaccoError("Give the plan a name, e.g. Monthly shares")
         plan.title = title[:120]
     if "kind" in data or creating:
-        kind = str(data.get("kind") or ContributionKind.SAVINGS).upper()
+        kind = narrative_of(data.get("kind") or ContributionKind.SHARES) if str(data.get("kind") or "").upper() not in ContributionKind.values else str(data.get("kind")).upper()
         if kind not in ContributionKind.values:
             raise SaccoError("Pick what the plan is for")
         plan.kind = kind
@@ -966,6 +979,8 @@ def collections(user, data):
         qs = qs.filter(status=str(data["status"]).upper())
     if data.get("kind"):
         qs = qs.filter(kind=str(data["kind"]).upper())
+    if data.get("narrative"):
+        qs = qs.filter(narrative=str(data["narrative"]).upper())
     _sync(qs.filter(status=SaccoContributions.Status.PENDING)[:20])
     return [_contribution_json(c) for c in qs[:300]]
 

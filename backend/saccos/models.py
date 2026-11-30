@@ -2194,12 +2194,27 @@ class ContributionFrequency(models.TextChoices):
 
 
 class ContributionKind(models.TextChoices):
+    """
+    The narrative of every member payment to a sacco (and the type of a plan). Fixed:
+    REGISTRATION, SHARES, WELFARE, LOAN REPAYMENT, OTHER.
+    """
+
+    REGISTRATION = "REGISTRATION", _("Registration")
     SHARES = "SHARES", _("Shares")
-    SAVINGS = "SAVINGS", _("Savings / deposits")
     WELFARE = "WELFARE", _("Welfare")
-    SUBSCRIPTION = "SUBSCRIPTION", _("Subscription / membership fee")
     LOAN_REPAYMENT = "LOAN_REPAYMENT", _("Loan repayment")
     OTHER = "OTHER", _("Other")
+
+
+# Plan types from before the narratives were fixed (2026-11-30).
+LEGACY_KIND = {"SUBSCRIPTION": "REGISTRATION", "SAVINGS": "OTHER"}
+
+
+def narrative_of(kind):
+    """A plan kind as one of the five narratives."""
+    k = str(kind or "").upper()
+    k = LEGACY_KIND.get(k, k)
+    return k if k in ContributionKind.values else ContributionKind.OTHER
 
 
 class SaccoProfiles(models.Model):
@@ -2266,7 +2281,7 @@ class ContributionPlans(models.Model):
     id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
     sacco = models.ForeignKey(Entities, related_name="contribution_plans", on_delete=models.CASCADE)
     title = models.CharField(max_length=120)
-    kind = models.CharField(max_length=20, choices=ContributionKind.choices, default=ContributionKind.SAVINGS)
+    kind = models.CharField(max_length=20, choices=ContributionKind.choices, default=ContributionKind.SHARES)
     frequency = models.CharField(max_length=12, choices=ContributionFrequency.choices, default=ContributionFrequency.MONTHLY)
     # Per member per cycle; None for FLEXIBLE plans.
     amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
@@ -2355,6 +2370,8 @@ class SaccoContributions(models.Model):
     member = models.ForeignKey(Members, related_name="contributions", on_delete=models.CASCADE)
     cycle = models.ForeignKey(PlanCycles, related_name="contributions", on_delete=models.SET_NULL, null=True, blank=True)
     kind = models.CharField(max_length=12, choices=Kind.choices)
+    # What the payment is for, always one of: REGISTRATION, SHARES, WELFARE, LOAN_REPAYMENT, OTHER.
+    narrative = models.CharField(max_length=20, choices=ContributionKind.choices, default=ContributionKind.OTHER)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     purpose = models.CharField(max_length=140, null=True, blank=True)
     status = models.CharField(max_length=14, choices=Status.choices, default=Status.AWAITING_PIN)

@@ -127,6 +127,12 @@ def wallet_missing(user):
     for field in ("first_name", "last_name", "phone", "identifier_type", "identifier_number", "date_of_birth", "gender"):
         if not getattr(user, field, None):
             missing.append(field)
+    # Google / Facebook sign-ups: a national ID verified with IPRS (which also fills
+    # names, gender and date of birth) — authentication/utils/iprs.py.
+    from authentication.utils.iprs import is_social, is_verified
+
+    if is_social(user) and not is_verified(user):
+        missing.append("iprs")
     return missing
 
 
@@ -165,8 +171,11 @@ def open_wallet(data, user):
         user.save(update_fields=changed)
 
     labels = {"first_name": "first name", "last_name": "last name", "phone": "phone number", "identifier_type": "ID type",
-              "identifier_number": "ID number", "date_of_birth": "date of birth", "gender": "gender"}
+              "identifier_number": "ID number", "date_of_birth": "date of birth", "gender": "gender",
+              "iprs": "national ID verified with IPRS"}
     missing = wallet_missing(user)
+    if "iprs" in missing:
+        raise WalletError("Verify your phone and national ID (IPRS) before opening a wallet", ["IDENTITY_REQUIRED"])
     if missing:
         raise WalletError("Add your " + ", ".join(labels[m] for m in missing) + " to open a wallet")
     if not getattr(user, "phone_verified_at", None):
@@ -510,12 +519,20 @@ def refresh_transaction(data, user):
     return refresh(_own_transaction(data, user))
 
 
+def _identity_required(user):
+    from authentication.utils.iprs import identity_gate, is_social
+
+    return bool(is_social(user) and identity_gate(user, allow_passport=False))
+
+
 def my_wallet(user, with_balance=True):
     """Everything the My Wallet screen shows."""
     wallet = wallet_of(user)
     out = {
         "wallet": None,
         "missing": wallet_missing(user),
+        # Google / Facebook sign-ups complete the identity gate first (CompleteMyIdentity).
+        "identity_required": _identity_required(user),
         "phone_verified": bool(getattr(user, "phone_verified_at", None)),
         "balance": None,
         "transactions": [],

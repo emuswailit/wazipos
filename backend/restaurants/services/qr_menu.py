@@ -212,6 +212,8 @@ def guest_pay(data):
     from authentication.utils.utils import generate_reference_number, use_reference_number
     from payments.models import PaymentMethods
     from payments.utils.system_till import push_to_system_till
+    from payments.utils.system_till import push_to_seller
+    from payments.utils.system_till import push_to_seller
 
     food, tab = _orders(str(data.get("token") or "").strip())
     bill = str(data.get("bill") or "").upper() or ("FOOD" if food else "DRINKS")
@@ -234,7 +236,7 @@ def guest_pay(data):
     if not actor:
         return ["This restaurant can't take mobile money here yet; please pay the waiter"], None
     reference = generate_reference_number(entity, actor)
-    errors, result, telco = push_to_system_till(reference, math.ceil(due), phone, description=f"{'Food' if bill == 'FOOD' else 'Bar'} {entity.title}"[:60])
+    errors, result, telco = push_to_seller(entity, reference, math.ceil(due), phone, description=f"{'Food' if bill == 'FOOD' else 'Bar'} {entity.title}"[:60])
     if errors:
         return errors, None
     common = dict(
@@ -322,7 +324,7 @@ def staff_pay(data, user):
         return ["Mobile money isn't set up"], None
     amount = math.ceil(food_due + tab_due)
     reference = generate_reference_number(entity, user)
-    errors, result, telco = push_to_system_till(reference, amount, phone, description=f"{entity.title}"[:60])
+    errors, result, telco = push_to_seller(entity, reference, amount, phone, description=f"{entity.title}"[:60])
     if errors:
         return errors, None
     common = dict(

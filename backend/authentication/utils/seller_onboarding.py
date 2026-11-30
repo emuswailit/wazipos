@@ -21,6 +21,8 @@ SELF_SERVICE_TYPES = {
     "GeneralWholesaler": "Wholesaler",
     "PharmaceuticalWholesaler": "Pharmaceutical wholesaler",
     "Restaurant": "Restaurant / eatery",
+    "Grocery": "Grocery / mini-mart",
+    "TransportCompany": "Transport company (buses, shuttles: tickets and bookings)",
     "Hotel": "Hotel / lodge (rooms + restaurant)",
     "InternetServiceProvider": "Wi-Fi hotspot (business or shared home internet)",
     "GeneralDistributor": "Distributor",
@@ -54,15 +56,15 @@ def seller_readiness(user, request=None):
     """What the user still needs before opening a shop."""
     from authentication.utils.admin_users import consent_status
 
-    missing = []
-    if not normalize_phone(user.phone or ""):
-        missing.append("phone")
-    if user.identifier_type not in ID_TYPES:
-        missing.append("identifier_type")
-    if not (user.identifier_number or "").strip():
-        missing.append("identifier_number")
+    # The identity gate (authentication/utils/iprs.py): a confirmed phone and a national ID
+    # checked against IPRS. Non-social users may use a passport plus a copy of it instead
+    # (checked by WaziPOS at approval); Google / Facebook sign-ups need the national ID.
+    from authentication.utils.iprs import identity_gate, owner_identity_status
+
+    missing = identity_gate(user)
+    identity = owner_identity_status(user)
     doc = _document_on_file(user)
-    if not doc:
+    if identity == "PASSPORT" and "iprs" not in missing and not doc:
         missing.append("document")
     doc_url = None
     if doc and doc.document:
@@ -94,8 +96,12 @@ def seller_readiness(user, request=None):
         }
         for e in owned
     ]
+    from authentication.utils.iprs import identity_out as _identity_out
+
+    identity_out = _identity_out(user)
     return {
         "ready": not missing,
+        "identity": identity_out,
         "missing": missing,
         "phone": user.phone,
         "identifier_type": user.identifier_type if user.identifier_type in ID_TYPES else None,
@@ -160,7 +166,7 @@ def create_my_business(data, user):
 
     readiness = seller_readiness(user)
     if not readiness["ready"]:
-        labels = {"phone": "phone number", "identifier_type": "ID type", "identifier_number": "ID number", "document": "copy of your ID / passport"}
+        labels = {"phone": "phone number", "phone_confirmed": "the SMS code sent to your phone", "document": "copy of your passport", "iprs": "national ID verified with IPRS", "id_photos": "photos of both sides of your ID"}
         return ["Complete your seller profile first: " + ", ".join(labels[m] for m in readiness["missing"])], None
 
     details = dict(data.get("entity_details") or {})

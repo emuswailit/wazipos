@@ -958,6 +958,8 @@ WALLET_ACTIONS = {
     "GetMyWallet", "OpenMyWallet", "TopUpMyWallet", "RequestWalletPayout",
     "AuthorizeWalletPayout", "CancelWalletPayout", "RefreshWalletTransaction",
 }
+# The signed-in business's own collection wallet (payments/utils/entity_wallets.py).
+ENTITY_WALLET_ACTIONS = {"GetMyCollectionWallet", "OpenMyCollectionWallet"}
 
 
 @api_view(["POST"])
@@ -981,6 +983,17 @@ def accountPaymentsAPIView(request):
             return custom_json_response(0, "Account balance sucessfully retrieved","balance",balance)
         else:
             return custom_errors_response(1, "Accont balance not retrieved", errors)
+    elif request.data["action"] in ENTITY_WALLET_ACTIONS:
+        from payments.utils import entity_wallets
+
+        try:
+            if request.data["action"] == "GetMyCollectionWallet":
+                if not request.user.entity:
+                    return custom_errors_response(1, "No business", ["Sign in to a business first"])
+                return custom_success_message(0, "Collection wallet", entity_wallets.status_for(request.user.entity), "collection_wallet")
+            return custom_success_message(0, "Collection wallet open", entity_wallets.open_for_user(request.data, request.user), "collection_wallet")
+        except entity_wallets.EntityWalletError as e:
+            return custom_errors_response(1, e.message, e.errors)
     elif request.data["action"] in WALLET_ACTIONS:
         # The caller's own JamboPay wallet (payments/utils/user_wallets.py). Open to every user.
         from payments.utils import user_wallets

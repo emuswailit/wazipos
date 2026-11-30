@@ -70,6 +70,7 @@ def initiate_mobile_money(order, user, phone):
     """STK push for what's still due into the system till. Returns (errors, payment)."""
     from authentication.utils.utils import generate_reference_number, use_reference_number
     from payments.utils.system_till import push_to_system_till
+    from payments.utils.system_till import push_to_seller
 
     if order.status in ("REJECTED", "CANCELLED"):
         return ["This order is closed"], None
@@ -81,7 +82,7 @@ def initiate_mobile_money(order, user, phone):
         return ["This order is already paid"], None
     amount = math.ceil(due)  # whole shillings; never under-collect
     reference = generate_reference_number(order.wholesaler, user)
-    errors, result, telco = push_to_system_till(reference, amount, phone, description=f"Order {order.distributor.title}"[:60])
+    errors, result, telco = push_to_seller(order.distributor, reference, amount, phone, description=f"Order {order.distributor.title}"[:60], order=order)
     if errors:
         create_log("error", f"Wholesaler order STK push failed: {errors}")
         return errors, None

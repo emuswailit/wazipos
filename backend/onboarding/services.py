@@ -103,9 +103,9 @@ def checklist(entity, owner):
     steps = [
         {"key": "email", "label": "Confirm your email", "done": email_ok, "required": True,
          "detail": owner.email if has_real_email(owner) else "Add an email address in your profile"},
-        {"key": "phone", "label": "Confirm your phone", "done": phone_ok, "required": True, "detail": owner.phone or "Add a phone number"},
-        {"key": "identity", "label": "Your ID / passport", "done": bool(ready["ready"]), "required": True,
-         "detail": "On file" if ready["ready"] else "Number and a photo of the document"},
+        # One step: phone (SMS code) + national ID checked against IPRS (authentication/utils/iprs.py).
+        {"key": "identity", "label": "Your phone & national ID", "done": bool(ready["ready"]) and phone_ok, "required": True,
+         "detail": {"VERIFIED": "Verified with IPRS", "PASSPORT": "Passport: checked by WaziPOS at approval"}.get(ready.get("identity", {}).get("status"), "National ID checked with IPRS")},
     ]
     if entity is None:
         steps.append({"key": "business", "label": "Your business & location", "done": False, "required": True, "detail": "Name, kind and GPS location"})
@@ -278,6 +278,11 @@ def _owner_out(u, request=None):
         out["email_verified"] = has_real_email(u) and str(u.is_email_verified).lower() == "true"
         out["phone_verified"] = str(u.phone_otp_verified).lower() == "true"
         out["joined"] = u.created_at.isoformat() if getattr(u, "created_at", None) else None
+        # VERIFIED (IPRS) | PASSPORT (check the document manually) | UNVERIFIED
+        from authentication.utils.iprs import owner_identity_status
+
+        out["identity_status"] = owner_identity_status(u)
+        out["iprs_verified_at"] = u.iprs_verified_at.isoformat() if getattr(u, "iprs_verified_at", None) else None
     return out
 
 

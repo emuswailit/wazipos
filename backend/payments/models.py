@@ -138,6 +138,9 @@ class EntityPSPCollectionAccount(EntityRelatedModel):
         null=True,
         blank=True,
     )
+    # Opened by the onboarding flow (payments/utils/entity_wallets.py): customer pay-ins are
+    # routed here. Older wallet rows are never used for routing.
+    is_collection_wallet = models.BooleanField(default=False)
     is_verified = models.BooleanField(default=False)
     verified_by = models.ForeignKey(
         Users,
@@ -1301,3 +1304,21 @@ class UserWalletTransactions(models.Model):
 
     def __str__(self):
         return f"{self.kind} {self.amount} ({self.status}) {self.reference_number}"
+
+
+
+class WalletCollections(models.Model):
+    """
+    A pay-in that went straight into a business's own collection wallet (not the WaziPOS
+    collection account). The payout ledger leaves these out: the money is already with
+    the business. Written by payments/utils/entity_wallets.collection_target.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    reference = models.CharField(max_length=64, unique=True)
+    entity = models.ForeignKey(Entities, related_name="wallet_collections", on_delete=models.CASCADE)
+    account_number = models.CharField(max_length=64)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Wallet Collections"

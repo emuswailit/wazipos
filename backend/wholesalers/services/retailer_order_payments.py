@@ -33,6 +33,7 @@ from django.utils import timezone
 
 from authentication.utils.utils import generate_reference_number, use_reference_number
 from payments.utils.system_till import PENDING_TIMEOUT_MINUTES, fetch_transaction, get_jambopay_token, push_to_system_till
+from payments.utils.system_till import push_to_seller
 from utils.logging import create_log
 from wholesalers.models import RetailerOrderPayments
 
@@ -168,9 +169,9 @@ def initiate_mobile_money(order, payment_method, user, phone):
     amount = math.ceil(due)  # JamboPay takes whole shillings; never under-collect
 
     reference_number = generate_reference_number(order.retailer, user)
-    errors, result_json, telco = push_to_system_till(
-        reference_number, amount, phone,
-        description=f"Order {order.wholesaler.title if order.wholesaler else ''}"[:60],
+    errors, result_json, telco = push_to_seller(
+        order.wholesaler, reference_number, amount, phone,
+        description=f"Order {order.wholesaler.title if order.wholesaler else ''}"[:60], order=order,
     )
     if errors:
         create_log("error", f"Retailer order STK push failed: {errors}")
