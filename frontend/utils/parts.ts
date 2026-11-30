@@ -76,6 +76,7 @@ export function partsInitialValues(src: any) {
         part_size: on ? part.value : '',
         part_unit: part.unit,
         part_label: (p.part_label ?? src?.part_label) || '',
+        parts_in_unit: on && (p.parts_in_unit ?? src?.parts_in_unit) ? String(p.parts_in_unit ?? src?.parts_in_unit) : '',
     };
 }
 
@@ -90,6 +91,8 @@ export function partsPayload(values: any) {
         part_size: String(values.part_size ?? ''),
         part_unit: values.part_unit,
         part_label: String(values.part_label ?? '').trim(),
+        // Parts per unit (e.g. 30 tots per bottle): the part size follows from it.
+        ...(String(values.parts_in_unit ?? '').trim() ? { parts_in_unit: String(values.parts_in_unit).trim() } : {}),
     };
 }
 

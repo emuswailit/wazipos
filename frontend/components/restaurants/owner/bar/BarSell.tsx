@@ -105,12 +105,12 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                                 <View style={{ gap: 2 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={2}>{d.title}</Text>
                                     <Text style={{ color: d.is_low ? '#d97706' : theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
-                                        {stockLabel(d)} · {d.volume_ml} ml
+                                        {stockLabel(d)}{d.kind === 'ITEM' ? '' : ` · ${d.volume_ml} ml`}
                                     </Text>
                                 </View>
                                 <View style={{ gap: 6 }}>
                                     <Pressable disabled={out} onPress={() => add(d, 'BOTTLE')} className="flex-row items-center justify-between rounded-xl px-2.5 h-9" style={{ backgroundColor: theme.primary }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>Bottle</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{d.kind === 'ITEM' ? 'Each' : 'Bottle'}</Text>
                                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{kes(d.bottle_price)}</Text>
                                     </Pressable>
                                     {d.sells_tots ? (
@@ -132,7 +132,7 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                         {lines.map((l) => (
                             <View key={`${l.drink}:${l.unit}`} className="flex-row items-center py-1" style={{ gap: 8 }}>
                                 <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
-                                    {l.d.title} <Text style={{ color: theme.textDark, fontSize: 11 }}>{l.unit === 'TOT' ? `tot ${l.d.tot_ml} ml` : 'bottle'}</Text>
+                                    {l.d.title} <Text style={{ color: theme.textDark, fontSize: 11 }}>{l.unit === 'TOT' ? `tot ${l.d.tot_ml} ml` : l.d.kind === 'ITEM' ? 'each' : 'bottle'}</Text>
                                 </Text>
                                 <Stepper small value={l.quantity} onChange={(n) => setQty(`${l.drink}:${l.unit}`, n)} />
                                 <Text style={{ width: 82, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(l.price * l.quantity)}</Text>

@@ -16,7 +16,7 @@ import {
 
 import drugsApi from "@/api/drugs/productsApi";
 import { ProductDetails } from "@/api/productsApi";
-import { partsPayload } from "@/utils/parts";
+import { ladderPayload } from "@/components/common/units/UnitLadderFields";
 import { useAlert } from "@/components/common/AlertProvider";
 import ApiErrorModal, {
     FlatFieldError,
@@ -257,9 +257,21 @@ export default function AdminProductsList() {
                     ? values.allowed_entities.filter(Boolean)
                     : [],
                 bar_code: String(values.bar_code ?? "").trim(),
+                // How it's sold / for whom / veterinary withdrawal / sizes (products/product_utils.apply_regulatory_fields)
+                supply_class: values.supply_class || "",
+                use_domain: values.use_domain || "",
+                target_species: String(values.target_species ?? "").trim(),
+                withdrawal_meat_days: values.withdrawal_meat_days === "" ? null : values.withdrawal_meat_days,
+                withdrawal_milk_days: values.withdrawal_milk_days === "" ? null : values.withdrawal_milk_days,
+                withdrawal_eggs_days: values.withdrawal_eggs_days === "" ? null : values.withdrawal_eggs_days,
+                size_scale: values.size_scale || "",
+                // Sizes / colours added on save (backend products/variants.py).
+                ...(Array.isArray(values.sizes) && values.sizes.length ? { sizes: values.sizes } : {}),
+                ...(Array.isArray(values.colors) && values.colors.length ? { colors: values.colors } : {}),
                 images: Array.isArray(values.images) ? values.images : [],
                 // Sold in parts (backend/products/units_admin.py)
-                ...partsPayload(values),
+                // Units ladder (backend products/ladder.py): base unit, stock unit, buy / sell units.
+                ...ladderPayload(values),
             };
 
             const response: any = editingItem

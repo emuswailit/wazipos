@@ -138,7 +138,11 @@ function aggregateByProduct(rows: RetailerReceipt[]): RetailerReceipt[] {
     const map = new Map<string, RetailerReceipt>();
 
     for (const r of rows) {
-        const key = getReceiptProductId(r);
+        // One row per SKU (products/skus.py: product + size / colour); lines without a SKU yet
+        // group by product + size / colour. Checkout sends the SKU and the shop's lines are
+        // used expiring first.
+        const sku = (r as any).sku ? String((r as any).sku) : '';
+        const key = sku ? `sku:${sku}` : `${getReceiptProductId(r)}:${(r as any).variant ?? ''}`;
         const existing = map.get(key);
 
         if (!existing) {

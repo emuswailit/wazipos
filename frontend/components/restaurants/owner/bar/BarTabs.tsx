@@ -11,6 +11,9 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
+import ChargeToRoom from '@/components/hotels/ChargeToRoom';
+
+import { useDiningKind } from '../../diningKind';
 import { kes, when } from '../../shared';
 import type { BarData } from './useBarData';
 
@@ -64,6 +67,7 @@ export function BarTabs({ bar, onAddRound }: { bar: BarData; onAddRound: (t: Bar
 
 function TabSheet({ tab, bar, onClose, onAddRound }: { tab: BarTab; bar: BarData; onClose: () => void; onAddRound: () => void }) {
     const { theme, border } = useListTokens();
+    const { kind } = useDiningKind();
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [phone, setPhone] = useState(tab.customer_phone ?? '');
@@ -147,7 +151,25 @@ function TabSheet({ tab, bar, onClose, onAddRound }: { tab: BarTab; bar: BarData
                     {Number(tab.paid) > 0 ? <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>Paid {kes(tab.paid)}{due > 0 ? ` · due ${kes(due)}` : ''}</Text> : null}
                 </View>
 
+                {tab.charged_to_room ? (
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
+                        On {tab.charged_to_room.room || 'a room'}'s bill ({tab.charged_to_room.guest || tab.charged_to_room.reference}) — paid at check-out
+                    </Text>
+                ) : null}
+
                 {tab.status === 'OPEN' ? <SheetButton label="Add a round" icon="add-circle-outline" variant="secondary" onPress={onAddRound} /> : null}
+
+                {/* Hotels: put the tab on an in-house guest's room — one bill at check-out. */}
+                {kind === 'hotel' && tab.status === 'OPEN' && Number(tab.paid) <= 0 && live.length && bar.isOnline ? (
+                    <ChargeToRoom
+                        kind="tab"
+                        id={tab.id}
+                        onDone={() => {
+                            void bar.refresh();
+                            onClose();
+                        }}
+                    />
+                ) : null}
 
                 {due > 0 && live.length ? (
                     <View style={{ gap: 8 }}>

@@ -49,7 +49,7 @@ interface Props {
 }
 
 /** What agents may register (backend authentication/utils/agents.py AGENT_ENTITY_TYPES). */
-export const AGENT_ENTITY_TYPES = ['GeneralRetailer', 'PharmaceuticalRetailer', 'GeneralWholesaler', 'PharmaceuticalWholesaler', 'Restaurant', 'Hotel', 'Delivery', 'Courier'];
+export const AGENT_ENTITY_TYPES = ['GeneralRetailer', 'PharmaceuticalRetailer', 'AgrovetRetailer', 'Boutique', 'GeneralWholesaler', 'PharmaceuticalWholesaler', 'AgrovetWholesaler', 'Restaurant', 'Hotel', 'Bar', 'Barbershop', 'Salon', 'Garage', 'CarWash', 'Delivery', 'Courier'];
 
 /** The `entity_details` the backend expects (CreateLocalEntity / UpdateEntity and the agent versions). */
 export function toEntityDetails(values: any, editingRemoteId?: string | null) {
@@ -79,12 +79,12 @@ export function toEntityDetails(values: any, editingRemoteId?: string | null) {
 }
 
 const RAW_ENTITY_TYPES = [
-    'Bar', 'Bank', 'Charity', 'Church', 'Clinic', 'Courier', 'Default', 'Delivery', 'Dispensary', 'Facilitator',
+    'AgrovetRetailer', 'AgrovetWholesaler', 'AgrovetDistributor', 'AgrovetManufacturer', 'Bar', 'Bank', 'Barbershop', 'Boutique', 'Charity', 'Church', 'Clinic', 'Courier', 'Default', 'Delivery', 'Dispensary', 'Facilitator',
     'GeneralDistributor', 'PharmaceuticalDistributor', 'Farm', 'Grocery',
     'Hospital', 'Hotel', 'InternetServiceProvider', 'Insurance',
     'GeneralManufacturer', 'PharmaceuticalManufacturer', 'Park', 'Parking',
     'GeneralRetailer', 'PharmaceuticalRetailer', 'Publisher', 'Realty', 'Restaurant',
-    'Sacco', 'TransportCompany', 'Telco', 'GeneralWholesaler', 'PharmaceuticalWholesaler',
+    'Sacco', 'Salon', 'Garage', 'CarWash', 'TransportCompany', 'Telco', 'GeneralWholesaler', 'PharmaceuticalWholesaler',
 ];
 
 const RETAIL_WHOLESALE_TYPES = ['GeneralRetailer', 'PharmaceuticalRetailer', 'GeneralWholesaler', 'PharmaceuticalWholesaler'];

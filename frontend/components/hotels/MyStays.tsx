@@ -14,6 +14,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { RoomPayment } from './RoomPayment';
+import StayBill from './StayBill';
 
 export function StayCard({ booking, expanded, onToggle, onChanged }: { booking: RoomBooking; expanded: boolean; onToggle?: () => void; onChanged: (b: RoomBooking) => void }) {
     const { theme, border } = useListTokens();
@@ -38,13 +39,15 @@ export function StayCard({ booking, expanded, onToggle, onChanged }: { booking: 
                         {live ? <AdminBadgePill badge={booking.is_paid ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Not paid', tone: 'warning' }} /> : null}
                     </View>
                 </View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{kes(booking.total)}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{kes(booking.bill_total ?? booking.total)}</Text>
             </Pressable>
             {expanded ? (
                 <View style={{ gap: 10 }}>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                         {booking.reference} · {booking.guests} guest{booking.guests === 1 ? '' : 's'} · {kes(booking.nightly_rate)} a night{booking.notes ? ` · ${booking.notes}` : ''}
                     </Text>
+                    {/* One bill: the room plus anything charged to it (laundry, food, drinks). */}
+                    {booking.bill && booking.bill.lines.length > 1 ? <StayBill booking={booking} /> : null}
                     {live && due > 0 ? (
                         <>
                             <RoomPayment booking={booking} defaultPhone={user?.phone && user.phone !== 'None' ? String(user.phone) : booking.guest_phone ?? ''} onPaid={onChanged} />

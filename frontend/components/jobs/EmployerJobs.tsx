@@ -331,6 +331,29 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
         >
             <FormSection title="The role">
                 <CustomTextField label="Job title" required value={f.title} onChangeText={(v) => set('title', v)} placeholder="e.g. Pharmaceutical Technologist" error={errs.title} />
+                {!advert && lookups?.suggested_roles?.length ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                        {lookups.suggested_roles.map((r) => (
+                            <Pressable
+                                key={r}
+                                onPress={() => {
+                                    set('title', r);
+                                    const known = (lookups.designations ?? []).find((d) => d.title.toLowerCase() === r.toLowerCase());
+                                    if (known) {
+                                        setNewRole(false);
+                                        set('designation_id', known.id);
+                                    } else {
+                                        setNewRole(true);
+                                        set('designation_title', r);
+                                    }
+                                }}
+                                style={[{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: f.title === r ? '#2a6ff3' : 'rgba(127,127,127,0.35)' }, pointer]}
+                            >
+                                <Text style={{ color: f.title === r ? '#2a6ff3' : undefined, fontWeight: '600', fontSize: 12.5 }}>{r}</Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                ) : null}
                 <ChoiceChips<EmploymentType> label="Type" required options={TYPE_OPTIONS} value={f.employment_type} onChange={(v) => { set('employment_type', v); set('pay_period', v === 'LOCUM' ? 'DAY' : 'MONTH'); }} />
                 {newRole ? (
                     <CustomTextField label="Role / designation" required value={f.designation_title ?? ''} onChangeText={(v) => set('designation_title', v)} placeholder="e.g. Pharmacist" error={errs.designation} hint={roleOptions.length ? undefined : 'Added to your designations'} />

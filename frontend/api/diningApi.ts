@@ -75,6 +75,8 @@ export interface FoodOrder {
     service_type: ServiceType;
     status: FoodOrderStatus;
     is_paid: boolean;
+    /** Hotels: on an in-house guest's room bill (paid once at check-out). */
+    charged_to_room?: { booking: string; reference: string; room: string | null; guest: string | null } | null;
     items: { title: string; quantity: number; unit_price: string; line_total: string }[];
     items_cost: string;
     shipping_cost: string;
@@ -177,6 +179,8 @@ export type SaleUnit = 'BOTTLE' | 'TOT';
 export interface Drink {
     id: string;
     title: string;
+    /** DRINK (bottles / tots) or ITEM — other bar merchandise sold by the piece. */
+    kind?: 'DRINK' | 'ITEM';
     product: string | null;
     category: string | null;
     bar_code: string | null;
@@ -221,6 +225,8 @@ export interface BarTab {
     paid: string;
     due: string;
     is_paid: boolean;
+    /** Hotels: on an in-house guest's room bill (paid once at check-out). */
+    charged_to_room?: { booking: string; reference: string; room: string | null; guest: string | null } | null;
     items: BarTabItem[];
     last_payment: { reference: string; status: string; description: string } | null;
     created: string | null;
@@ -277,6 +283,8 @@ export interface CatalogueProduct {
     bar_code: string | null;
     packaging: string | null;
     units_per_pack: number | null;
+    /** Sold in parts (products/units.py): bottle size and tots per bottle are set on the product. */
+    parts?: { sold_in_parts: boolean; measure: string | null; content_per_unit: string | null; part_size: string | null; parts_in_unit?: number | null; parts_per_unit?: string | null } | null;
 }
 
 const ENDPOINT = '/restaurants/dining';

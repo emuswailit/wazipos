@@ -12,6 +12,7 @@ import { toast } from '@/components/common/Toast';
 import { OrderMainSection } from '@/components/retailers/newCustomerOrder/OrderMainSection';
 import { useAuth } from '@/context/AuthContext';
 import { useCreateOrder } from '@/hooks/useCreateOrder';
+import DispensingPanel from '@/components/retailers/dispensing/DispensingPanel';
 import React, { useCallback, useEffect, useRef } from 'react';
 import {
     ActivityIndicator,
@@ -26,7 +27,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function CreateOrderScreen() {
-    const { theme } = useAuth();
+    const { theme, user } = useAuth() as any;
     const { isOnline } = useNetworkStatus();
     const scrollRef = useRef<ScrollView>(null);
     const rowCoordinatesRef = useRef<Record<string, number>>({});
@@ -36,6 +37,7 @@ export default function CreateOrderScreen() {
         isPaymentSyncing, selectedPaymentMethodId,
         setSelectedPaymentMethodId, isBottomSheetVisible, setIsBottomSheetVisible,
         isScannerOpen, setIsScannerOpen, paymentDetails, setPaymentDetails,
+        dispensing, setDispensing, regulatedItems,
         lineItems, isBlankRowPresent, handleUpdateRow, handleSelectProduct, handleSetSaleUnit,
         handleAddRow, handleDeleteRow, handleSaveOrder, handleBarcodeScannedContinuously,
         handleSearchFocused, totals, errorMessage, successMessage, setErrorMessage,
@@ -125,6 +127,10 @@ export default function CreateOrderScreen() {
                                     handleAddRow={handleAddRow} setIsScannerOpen={setIsScannerOpen}
                                     onSearchFocused={handleSearchFocused}
                                     totals={totals} onRowLayout={handleRowLayout}
+                                />
+                                <DispensingPanel
+                                    items={regulatedItems} value={dispensing} onChange={setDispensing}
+                                    entityType={(user as any)?.entity_type ?? (user as any)?.entity?.entity_type}
                                 />
                             </View>
 

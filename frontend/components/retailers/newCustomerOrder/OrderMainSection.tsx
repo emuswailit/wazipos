@@ -1,5 +1,6 @@
 // components/retailers/newCustomerOrder/OrderMainSection.tsx
 
+import { sellRungs, stockRung } from '@/utils/units';
 import { RetailerReceipt } from '@/databases/types';
 import { SaleUnit, partLabel, plural, sellsInParts, stockLabel, totalParts } from '@/utils/parts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +16,7 @@ interface OrderMainSectionProps {
     handleUpdateRow: (id: string, updates: any) => void; handleDeleteRow: (id: string) => void;
     handleSelectProduct: (rowId: string, prod: any) => void; handleAddRow: () => void;
     /** Whole units or parts (tots, kg, pieces) for a line — products sold in parts only. */
-    handleSetSaleUnit?: (rowId: string, unit: SaleUnit) => void;
+    handleSetSaleUnit?: (rowId: string, unit: SaleUnit | string) => void;
     setIsScannerOpen: (open: boolean) => void; totals: any;
     onRowLayout?: (id: string, y: number) => void; onSearchFocused?: (rowId: string) => void;
 }
@@ -95,6 +96,9 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
         [item.selectedProduct, retailerReceipts]
     );
     const canPart = !!receipt && sellsInParts(receipt);
+    // The product's units (utils/units.ts): chips for every unit it is sold in.
+    const rungChoices = receipt ? sellRungs(receipt) : [];
+    const stockCode = receipt ? stockRung(receipt)?.code : null;
     const inParts = item.saleUnit === 'PART';
     const part = canPart ? partLabel(receipt) : 'part';
     const inStock = receipt ? (inParts ? totalParts(receipt) : Number(receipt.current_unit_quantity) || 0) : null;
@@ -252,8 +256,32 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                 )}
             </View>
 
-            {/* 2b. Whole units or parts (products sold in parts) */}
-            {canPart && handleSetSaleUnit ? (
+            {/* 2b. The unit it's sold in: every sellable unit of the product (tot / bottle / carton) */}
+            {rungChoices.length > 1 && handleSetSaleUnit ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: fieldBg, borderRadius: 12, padding: 3 }} className="w-full lg:w-auto">
+                    {rungChoices.map((r) => {
+                        const current = (item as any).unitCode || (item.saleUnit === 'PART' ? null : stockCode);
+                        const active = current === r.code;
+                        return (
+                            <TouchableOpacity
+                                key={r.code}
+                                onPress={() => handleSetSaleUnit(item.id, r.code === stockCode ? 'FULL' : r.code)}
+                                accessibilityRole="radio"
+                                accessibilityState={{ selected: active }}
+                                style={{
+                                    height: 38, paddingHorizontal: 12, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
+                                    backgroundColor: active ? theme.panel : 'transparent',
+                                    ...(active ? softShadow : null),
+                                }}
+                                className="flex-1 lg:flex-none"
+                            >
+                                <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: active ? theme.primary : theme.textMuted }}>{r.name}</Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </View>
+            ) : null}
+            {rungChoices.length <= 1 && canPart && handleSetSaleUnit ? (
                 <View style={{ flexDirection: 'row', backgroundColor: fieldBg, borderRadius: 12, padding: 3 }} className="w-full lg:w-auto">
                     {([['FULL', 'Whole'], ['PART', `By ${part}`]] as [SaleUnit, string][]).map(([unit, label]) => {
                         const active = (item.saleUnit || 'FULL') === unit;

@@ -15,7 +15,7 @@ import {
     AlertCircle, Banknote, BedDouble, Building2, CalendarCheck, CalendarDays, CircleDollarSign, ClipboardPlus,
     FileEdit, FileSearch, Gauge, HandCoins, LineChart, ListOrdered, Package2, PackageOpen, PackagePlus,
     Factory, Radio, ReceiptText, Repeat2, RotateCcw, RotateCw, ShoppingBasket, Briefcase, Bookmark, Search, X,
-    Church, MapPin, HouseHeart, EyeOff, HeartHandshake, UsersRound, MessageSquare, UserCog, Landmark, Map, Bus, type LucideIcon,
+    Church, MapPin, HouseHeart, EyeOff, HeartHandshake, UsersRound, MessageSquare, UserCog, Landmark, Map, Bus, Scissors, Wine, Shirt, Tv, UserPlus, Car, type LucideIcon,
 } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
 import { Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -44,6 +44,7 @@ const LUCIDE_ICONS: Record<string, LucideIcon> = {
     Factory, Radio, ReceiptText, Repeat2, RotateCcw, RotateCw, ShoppingBasket,
     Briefcase, Bookmark, Search,
     Church, MapPin, HouseHeart, EyeOff, HeartHandshake, UsersRound, MessageSquare, UserCog, Landmark, Map, Bus,
+    UserPlus, Car, Scissors, Wine, Shirt, Tv,
 };
 
 /** Every search word must appear in the title, the parent's title or the route (so "billing" finds "Tokens & usage"). */
@@ -121,7 +122,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
     );
 
     const hasAccessPermission = (routeAllowedRoles: string[]) =>
-        routeAllowedRoles.some((role) => userRolesArray.includes(role));
+        routeAllowedRoles.includes('Anyone') || routeAllowedRoles.some((role) => userRolesArray.includes(role));
 
     // Sections the person hid (e.g. Church) stay out of the menu; see utils/menuPrefs.
     const { hidden } = useHiddenMenus();

@@ -51,6 +51,8 @@ function receiptToReceiptDetails(
 ): CustomerOrderItemReceiptDetails {
     return {
         id: receipt.remote_id,
+        // The SKU (one row per product + size / colour): the server splits the quantity across its lines.
+        sku: (receipt as any).sku ?? null,
         title: receipt.title,
         entity: receipt.entity,
         entity_title: receipt.entity_title,

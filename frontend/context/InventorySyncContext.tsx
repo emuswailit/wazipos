@@ -323,6 +323,18 @@ function normalizeItem(
         retailer_order: item.retailer_order ?? null,
         retailer_order_item: item.retailer_order_item ?? null,
         batch: item.batch ?? null,
+        // SKU (products/skus.py), size / colour, and how it may be sold (dispensing).
+        sku: item.sku ?? null,
+        sku_code: item.sku_code ?? null,
+        variant: item.variant ?? null,
+        variant_label: item.variant_label ?? null,
+        size: item.size ?? null,
+        color: item.color ?? null,
+        supply_class: item.supply_class ?? undefined,
+        use_domain: item.use_domain ?? undefined,
+        withdrawal: item.withdrawal ?? null,
+        // Unit ladder with this shop's price per unit (products/ladder.py).
+        units: Array.isArray(item.units) ? item.units : null,
 
         bar_code: String(
             firstDefined(item.bar_code, item.barcode, '')

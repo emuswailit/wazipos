@@ -105,6 +105,8 @@ export interface JobLookups {
     pay_periods: PayPeriod[];
     can_post: boolean;
     designations: { id: string; title: string; tenure: string; cadre_id: string | null }[];
+    /** Typical roles for this kind of business (one-tap job titles). */
+    suggested_roles?: string[];
 }
 
 export interface PublicJob {

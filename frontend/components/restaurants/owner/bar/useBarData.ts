@@ -127,5 +127,6 @@ export const stockLabel = (d: Drink) => {
     const full = d.full_bottles;
     const tots = d.open_bottle_tots;
     if (Number(d.stock_bottles) <= 0) return 'Out of stock';
+    if (d.kind === 'ITEM') return `${full} left`;
     return `${full} bottle${full === 1 ? '' : 's'}${tots ? ` + ${tots} tot${tots === 1 ? '' : 's'}` : ''}`;
 };

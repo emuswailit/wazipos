@@ -104,6 +104,47 @@ export interface WifiPayout {
     psp_reference: string | null;
 }
 
+/** A Smart TV / TV box / console / other device with no browser, let in by its MAC (backend wifi/devices.py). */
+export type WifiDeviceKind = 'SMART_TV' | 'TV_BOX' | 'CONSOLE' | 'OTHER';
+export interface WifiDevice {
+    id: string;
+    label: string;
+    kind: WifiDeviceKind;
+    kind_label: string;
+    /** AA:BB:CC:DD:EE:FF */
+    mac_address: string;
+    router: string | null;
+    router_title: string | null;
+    customer_name: string | null;
+    customer_phone: string | null;
+    /** SELF: added by the guest on the hotspot page; STAFF: added in the app. */
+    origin: 'SELF' | 'STAFF';
+    notes: string | null;
+    online_until: string | null;
+    is_connected: boolean;
+    last_payment: { reference: string; status: string; amount: string; tariff: string | null; created: string | null } | null;
+    created: string | null;
+    warning?: string | null;
+}
+
+export const DEVICE_KINDS: { value: WifiDeviceKind; label: string; icon: string }[] = [
+    { value: 'SMART_TV', label: 'Smart TV', icon: 'tv-outline' },
+    { value: 'TV_BOX', label: 'TV box / stick', icon: 'hardware-chip-outline' },
+    { value: 'CONSOLE', label: 'Games console', icon: 'game-controller-outline' },
+    { value: 'OTHER', label: 'Other', icon: 'cube-outline' },
+];
+
+/** 12 hex digits in any format -> AA:BB:CC:DD:EE:FF, or null. */
+export const formatMac = (raw: string) => {
+    const h = raw.replace(/[^0-9a-f]/gi, '').toUpperCase();
+    return h.length === 12 ? h.match(/.{2}/g)!.join(':') : null;
+};
+/** Private / random MAC (2nd hex digit 2, 6, A or E): it can change, so the TV would drop off. */
+export const isPrivateMac = (mac: string) => {
+    const h = mac.replace(/[^0-9a-f]/gi, '');
+    return h.length >= 2 && (parseInt(h[1], 16) & 2) === 2;
+};
+
 export const DURATION_LABELS: Record<Duration, [string, string]> = {
     MINUTE: ['minute', 'minutes'],
     HOUR: ['hour', 'hours'],
@@ -171,6 +212,17 @@ const wifiApi = {
     payments: () => call('GetWifiPayments'),
     /** Check one payment with the gateway now (connects the device and queues the payout if paid). */
     recheckPayment: (id: string) => call('RecheckWifiPayment', { id }),
+
+    // Smart TVs and other devices with no browser: let in by MAC (backend wifi/devices.py)
+    devices: () => call('GetWifiDevices'),
+    saveDevice: (d: Record<string, any>) => call('SaveWifiDevice', d),
+    removeDevice: (id: string) => call('RemoveWifiDevice', { id }),
+    /** M-Pesa / Airtel prompt to the customer's phone for a package for this device. */
+    chargeDevice: (id: string, tariff: string, phone: string) => call('ChargeWifiDevice', { id, tariff, phone }),
+    refreshDevicePayment: (reference: string) => call('RefreshWifiDevicePayment', { reference }),
+    /** Free access (no money): a package's length, or hours. */
+    grantDevice: (id: string, reason: string, tariff?: string, hours?: number) => call('GrantWifiDevice', { id, reason, tariff, hours }),
+    disconnectDevice: (id: string) => call('DisconnectWifiDevice', { id }),
 };
 
 export default wifiApi;

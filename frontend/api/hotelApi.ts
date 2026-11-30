@@ -7,7 +7,9 @@
 //
 // Guests: rooms for dates, book, pay by mobile money, follow / cancel stays.
 // Hotel staff: rooms (with a photo), the stays board, walk-in bookings,
-//   confirm / check in / check out, payment at the desk.
+//   confirm / check in / check out, payment at the desk, and the guest's ONE
+//   bill: hotel services (laundry…), food orders and bar tabs charged to the
+//   room — paid once (mobile money or at the desk) before check-out.
 
 import type { ApiResponse } from 'apisauce';
 
@@ -78,7 +80,11 @@ export interface RoomBooking {
     guest_name: string | null;
     guest_phone: string | null;
     nightly_rate: string;
+    /** The room only (nights × rate). */
     total: string;
+    /** The whole bill: room + services + food + drinks put on the room. Paid once. */
+    bill: StayBill;
+    bill_total: string;
     paid: string;
     amount_due: string;
     is_paid: boolean;
@@ -88,6 +94,37 @@ export interface RoomBooking {
     created: string | null;
     checked_in_at: string | null;
     checked_out_at: string | null;
+}
+
+export interface StayBillLine {
+    kind: 'ROOM' | 'SERVICE' | 'FOOD' | 'DRINKS';
+    id: string;
+    title: string;
+    quantity: string;
+    unit_price: string;
+    amount: string;
+    is_void: boolean;
+    notes: string | null;
+    created: string | null;
+}
+
+export interface StayBill {
+    room: string;
+    services: string;
+    food: string;
+    drinks: string;
+    total: string;
+    lines: StayBillLine[];
+}
+
+export interface HotelService {
+    id: string;
+    title: string;
+    category: string | null;
+    unit_label: string;
+    price: string;
+    description: string | null;
+    is_available: boolean;
 }
 
 export interface BookRoomInput {
@@ -140,6 +177,18 @@ const hotelApi = {
     bookings: (scope: 'open' | 'done' = 'open') => call('GetRoomBookings', { scope }),
     updateBooking: (booking: string, status: StayStatus) => call('UpdateRoomBooking', { booking, status }),
     recordPayment: (booking: string, payment_method?: string | null) => call('RecordRoomPayment', { booking, payment_method }),
+
+    // the guest's one bill (folio): services, food and drinks on the room
+    services: () => call('GetHotelServices'),
+    saveService: (s: Record<string, any>) => call('SaveHotelService', s),
+    inHouse: () => call('GetInHouseStays'),
+    addCharge: (booking: string, input: { service?: string; title?: string; quantity: number | string; unit_price?: string; notes?: string; draft_id: string }) =>
+        call('AddStayCharge', { booking, ...input }),
+    voidCharge: (charge: string, reason: string) => call('VoidStayCharge', { charge, reason }),
+    chargeFoodToRoom: (food_order: string, booking: string) => call('ChargeFoodToRoom', { food_order, booking }),
+    chargeTabToRoom: (order: string, booking: string) => call('ChargeTabToRoom', { order, booking }),
+    removeFoodFromRoom: (food_order: string) => call('RemoveFromRoom', { food_order }),
+    removeTabFromRoom: (order: string) => call('RemoveFromRoom', { order }),
 };
 
 export default hotelApi;

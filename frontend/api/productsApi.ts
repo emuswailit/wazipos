@@ -4,6 +4,15 @@
 // api/drugs/productsApi.ts.
 
 export interface ProductDetails {
+    supply_class?: string;
+    use_domain?: string;
+    target_species?: string;
+    withdrawal_meat_days?: string | number | null;
+    withdrawal_milk_days?: string | number | null;
+    withdrawal_eggs_days?: string | number | null;
+    size_scale?: string;
+    sizes?: string[];
+    colors?: { name: string; hex?: string }[];
     title: string;
     description: string;
     preparation: string;

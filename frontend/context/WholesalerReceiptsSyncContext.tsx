@@ -480,6 +480,11 @@ function normalizeReceipt(
         wholesaler_order_item:
             item.wholesaler_order_item ?? null,
 
+        // SKU (products/skus.py) and size / colour: the order form shows one row per SKU.
+        sku: item.sku ?? null,
+        sku_code: item.sku_code ?? null,
+        variant: item.variant ?? null,
+        variant_label: item.variant_label ?? null,
         batch: item.batch ?? null,
         bar_code: String(item.bar_code ?? ''),
 

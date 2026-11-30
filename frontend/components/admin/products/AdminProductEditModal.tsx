@@ -8,14 +8,14 @@ import { BarcodeScannerInput } from '@/components/common/BarcodeScannerInput';
 import CustomAutocompletePicker from '@/components/common/CustomAutocompletePicker';
 import CustomMultiselectAutocompletePicker from '@/components/common/CustomMultiselectAutocompletePicker';
 import { CustomTextField } from '@/components/common/CustomTextField';
-import PartsSettingsFields from '@/components/common/soldInParts/PartsSettingsFields';
+import UnitLadderFields, { ladderInitialValues } from '@/components/common/units/UnitLadderFields';
 import ProductImagesPicker from '@/components/common/ProductImagesPicker';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { SwitchField } from '@/components/common/SwitchField';
+import VariantGridFields from '@/components/common/variants/VariantGridFields';
 import { useAuth } from '@/context/AuthContext';
 import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import { useCategories } from '@/hooks/useCategories';
-import { partsInitialValues } from '@/utils/parts';
 import { Formik } from 'formik';
 import { useMemo } from 'react';
 import * as Yup from 'yup';
@@ -39,6 +39,30 @@ const ENTITY_TYPES: readonly string[] = [
     'Park', 'Parking', 'GeneralRetailer', 'PharmaceuticalRetailer', 'Publisher',
     'Realty', 'Restaurant', 'Sacco', 'TransportCompany', 'Telco',
     'GeneralWholesaler', 'PharmaceuticalWholesaler',
+    'AgrovetRetailer', 'AgrovetWholesaler', 'AgrovetDistributor', 'AgrovetManufacturer', 'Boutique', 'Barbershop', 'Salon', 'Garage', 'CarWash',
+];
+
+const SUPPLY_OPTIONS = [
+    { value: '', label: 'Worked out (drugs follow prescription flag, else over the counter)' },
+    { value: 'OTC', label: 'Over the counter' },
+    { value: 'POM', label: 'Prescription only' },
+    { value: 'CONTROLLED', label: 'Controlled (register + prescription / permit)' },
+];
+const USE_OPTIONS = [
+    { value: '', label: 'Worked out (drugs = human, else general)' },
+    { value: 'HUMAN', label: 'Human medicine' },
+    { value: 'VETERINARY', label: 'Veterinary medicine' },
+    { value: 'AGROCHEMICAL', label: 'Agrochemical' },
+    { value: 'GENERAL', label: 'General goods' },
+];
+const SIZE_SCALE_OPTIONS = [
+    { value: '', label: 'No sizes / colours' },
+    { value: 'CLOTHING', label: 'Clothing XS–XXXL' },
+    { value: 'SHOES_EU', label: 'Shoes EU 35–47' },
+    { value: 'WAIST', label: 'Waist 28–42' },
+    { value: 'KIDS', label: 'Kids' },
+    { value: 'ONE_SIZE', label: 'One size (colours only)' },
+    { value: 'CUSTOM', label: 'Custom sizes' },
 ];
 
 const ENTITY_TYPE_OPTIONS = ENTITY_TYPES.map((v) => ({ id: v, title: v.replace(/([a-z])([A-Z])/g, '$1 $2') }));
@@ -47,7 +71,7 @@ const DEFAULT_CATEGORY_ID = '4cadab9a-a116-44b4-b25a-3aea006119f9';
 
 const normalizeType = (v: any) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // Who can own a product in the master: manufacturers and book publishers.
-const MANUFACTURER_TYPES = new Set(['GeneralManufacturer', 'PharmaceuticalManufacturer', 'Publisher'].map(normalizeType));
+const MANUFACTURER_TYPES = new Set(['GeneralManufacturer', 'PharmaceuticalManufacturer', 'AgrovetManufacturer', 'Publisher'].map(normalizeType));
 
 const schema = Yup.object({
     title: Yup.string().trim().min(2, 'At least 2 characters').required('Enter the brand name'),
@@ -116,8 +140,17 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                 is_vatable: initialData?.is_vatable !== undefined ? String(initialData.is_vatable) : 'false',
                 allowed_entities: Array.isArray(initialData?.allowed_entities) ? initialData.allowed_entities : [],
                 bar_code: initialData?.bar_code || '',
+                supply_class: initialData?.supply_class || '',
+                use_domain: initialData?.use_domain || '',
+                target_species: initialData?.target_species || '',
+                withdrawal_meat_days: initialData?.withdrawal_meat_days != null ? String(initialData.withdrawal_meat_days) : '',
+                withdrawal_milk_days: initialData?.withdrawal_milk_days != null ? String(initialData.withdrawal_milk_days) : '',
+                withdrawal_eggs_days: initialData?.withdrawal_eggs_days != null ? String(initialData.withdrawal_eggs_days) : '',
+                size_scale: initialData?.size_scale || '',
+                sizes: [] as string[],
+                colors: [] as { name: string; hex: string }[],
                 images: Array.isArray(initialData?.images) ? initialData.images : [],
-                ...partsInitialValues(initialData),
+                ...ladderInitialValues(initialData),
             }}
             validationSchema={schema}
             onSubmit={(values, helpers) => onSubmitTrigger(values, helpers)}
@@ -183,8 +216,8 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                         </FormRow>
                     </FormSection>
 
-                    <FormSection title="Sold in parts" hint="Stock is counted as whole units plus what's left in the opened one." zIndex={15}>
-                        <PartsSettingsFields />
+                    <FormSection title="Units" hint="How it is counted, bought and sold everywhere: e.g. tot → bottle → carton, kg → bag, tablet → strip → box." zIndex={15}>
+                        <UnitLadderFields />
                     </FormSection>
 
                     <FormSection title="Who can stock it" hint="Entity types allowed to list this product." zIndex={10}>
@@ -206,6 +239,26 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                                 onChange={(v) => f.setFieldValue('is_vatable', v ? 'true' : 'false')}
                             />
                         </FormPanel>
+                    </FormSection>
+
+                    <FormSection title="How it's sold" hint="Pharmacies and agrovets: prescription-only and controlled items need the buyer and prescription at the till, go in the dispensing register and are never sold online." zIndex={8}>
+                        <SelectDropdown name="supply_class" label="Supply class" options={SUPPLY_OPTIONS} placeholder="Worked out" />
+                        <SelectDropdown name="use_domain" label="For" options={USE_OPTIONS} placeholder="Worked out" />
+                        {f.values.use_domain === 'VETERINARY' || f.values.use_domain === 'AGROCHEMICAL' ? (
+                            <>
+                                <CustomTextField name="target_species" label="Animals" placeholder="e.g. Cattle, sheep, goats" />
+                                <FormRow>
+                                    <CustomTextField name="withdrawal_meat_days" label="Meat withdrawal (days)" keyboardType="number-pad" />
+                                    <CustomTextField name="withdrawal_milk_days" label="Milk withdrawal (days)" keyboardType="number-pad" />
+                                    <CustomTextField name="withdrawal_eggs_days" label="Eggs withdrawal (days)" keyboardType="number-pad" />
+                                </FormRow>
+                            </>
+                        ) : null}
+                    </FormSection>
+
+                    <FormSection title="Sizes & colours" hint="Clothes, shoes, bags: the product stays generic; shops add sizes / colours and price each one (Sizes & colours)." zIndex={6}>
+                        <SelectDropdown name="size_scale" label="Sized as" options={SIZE_SCALE_OPTIONS} placeholder="No sizes / colours" />
+                        <VariantGridFields />
                     </FormSection>
 
                     <FormSection title="Images">

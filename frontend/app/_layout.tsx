@@ -42,7 +42,8 @@ import SidebarNavigationList from '@/utils/SidebarNavigationList';
 import { CHURCH_MODULE_ENABLED } from '@/utils/navigationData';
 import WebTopNavbar from '@/utils/WebTopNavbar';
 import { useFonts } from 'expo-font';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
+import { canOpen } from '@/utils/routeAccess';
 import * as SplashScreen from 'expo-splash-screen';
 import { BedDouble, ShoppingBag, Store, User, UtensilsCrossed } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -52,6 +53,7 @@ import {
   Platform,
   Modal,
   Pressable,
+  StyleSheet,
   Text,
   TouchableOpacity,
   useWindowDimensions,
@@ -71,7 +73,7 @@ import '../global.css';
 
 // 🌟 IMPORT SUBSCRIPTION COMPONENTS
 import { SubscriptionSyncProvider } from '@/context/SubscriptionSyncContext';
-import { attachApiToasts, ToastHost } from '@/components/common/Toast';
+import { attachApiToasts, toast, ToastHost } from '@/components/common/Toast';
 import OfflinePill from '@/components/common/OfflinePill';
 import ScreenErrorBoundary from '@/components/common/ScreenErrorBoundary';
 import { usePendingJobRedirect } from '@/components/jobs/jobsShared';
@@ -182,6 +184,16 @@ function GlobalAppShellLayout() {
       router.replace('/(tabs)');
     }
   }, [user, segments, router]);
+
+  // Screens open strictly by role (the menu's allowedRoles, utils/routeAccess): a link,
+  // tile, notification or typed URL to a screen the session's roles don't include goes home.
+  const pathname = usePathname();
+  const routeBlocked = !!user && !canOpen(pathname, user);
+  useEffect(() => {
+    if (!routeBlocked) return;
+    toast.warning('Not available', `That screen isn't part of your role in ${(user as any)?.entity_title || 'this business'}.`);
+    router.replace('/(tabs)' as any);
+  }, [routeBlocked, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const inAuthGroup = segments.includes('(auth)');
   const inWelcome = segments.includes('welcome');
@@ -513,6 +525,8 @@ function GlobalAppShellLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="client/orders" />
             </Stack>
+            {/* A screen this session's roles don't allow: covered while we go home (utils/routeAccess). */}
+            {routeBlocked ? <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]} /> : null}
           </View>
         </View>
 

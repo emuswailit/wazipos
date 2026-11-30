@@ -1,14 +1,14 @@
 // app/welcome/index.tsx
 //
-// The WaziPOS landing page. It tells every visitor what the platform does for them:
-// one connected chain from the manufacturer to the client (manufacturers,
-// distributors, wholesalers, retailers & pharmacies, restaurants & hotels, shoppers),
-// offline shops turned into online shops, secure mobile-money payments with payouts
-// on release, deliveries across the country (own riders, WaziPOS riders, courier
-// partners), inventory that stays honest (batches, expiry, independent stock takes,
-// owner-away protection), and the agent network that onboards and serves businesses.
-// It ends with WaziPOS's other services (WiFi billing, rent collection, cashless
-// matatu fares).
+// The WaziPOS landing page. Leads with what matters most to a new owner: any
+// business online in a day (easy onboarding, offline shop -> e-commerce), running
+// it remotely alongside a full-time job, retailers shopping for better suppliers
+// and deals, and inventory intelligence (expiries, profitable lines, non-moving
+// stock). An "Everything on WaziPOS" directory lists every offering at a glance.
+// Then: industries, the manufacturer -> client chain, each stakeholder, client
+// benefits (shopping, own wallet, prescriptions), secure payments, delivery with
+// courier integration, agents, credit, insurance, jobs and other services
+// (WiFi, rent, fares, wallets, sacco payments, charities).
 //
 // Returning users who are signed out go straight to login; signed-in users get a
 // "Go to dashboard" shortcut. Colours come from the theme (context/AuthContext.tsx
@@ -215,11 +215,101 @@ const DELIVERY_MODES: { icon: IconName; title: string; text: string }[] = [
     { icon: 'airplane', title: 'Courier partners', text: 'Long haul to an office near the buyer' },
 ];
 
+/* The three questions every owner asks of their stock. */
+const INVENTORY_HIGHLIGHTS: { icon: IconName; title: string; text: string; points: string[]; color: string }[] = [
+    {
+        icon: 'hourglass', title: 'Stop losing money to expiries', color: '#ef4444',
+        text: 'Every batch carries its expiry date, so nothing quietly goes off at the back of the shelf.',
+        points: ['Lines expiring in the next 30 days flagged early', 'Sell first, discount or return to the supplier in time', 'Expired stock kept off the till and the online shop'],
+    },
+    {
+        icon: 'trending-up', title: 'Know what actually makes money', color: '#10b981',
+        text: 'Margin per product and per category, from real buying costs — not guesswork.',
+        points: ['Most profitable lines and categories ranked', 'Profit & loss, daily sales and stock value at cost and retail', 'Put your cash and shelf space behind the winners'],
+    },
+    {
+        icon: 'pause-circle', title: 'Free cash stuck in non-moving goods', color: '#f59e0b',
+        text: 'See which products haven’t sold in 30, 60 or 90 days and how much money is sitting in them.',
+        points: ['Dead and slow stock listed with its value', 'Fast vs slow movers from real product movement', 'Promote, discount or stop re-ordering — before it costs you'],
+    },
+];
+
 const INVENTORY: { icon: IconName; title: string; text: string }[] = [
+    { icon: 'alert-circle', title: 'Low-stock alerts', text: 'Know what’s running out before a customer asks for it — and reorder in a tap.' },
     { icon: 'barcode', title: 'Batches & expiry', text: 'Every lot traced to where it came from; expiring stock flagged.' },
     { icon: 'cloud-offline', title: 'Sells offline', text: 'Cash sales saved on the device and synced when you’re back online.' },
     { icon: 'clipboard', title: 'Independent stock takes', text: 'Blind counts by WaziPOS stocktakers, with a variance report you approve.' },
     { icon: 'eye', title: 'Owner-away protection', text: 'Shifts, blind cash counts, staff vs owner sales and alerts when something’s off.' },
+    { icon: 'sparkles', title: 'AI restock forecasts', text: 'Demand forecast per product, with suggested orders you approve before anything is bought.' },
+];
+
+/* Onboarding: any business, online in a day. */
+const ONBOARD_STEPS: { icon: IconName; t: string; s: string }[] = [
+    { icon: 'person-add', t: 'Sign up free', s: 'Your phone number and ID — or let a WaziPOS agent in your town do it all for you.' },
+    { icon: 'storefront', t: 'Add your business', s: 'Shop, pharmacy, wholesaler, restaurant, hotel or clinic — pin your location and payout account.' },
+    { icon: 'scan', t: 'Load your stock', s: 'Scan barcodes, pick from the shared product list or have a stocktaker count your opening stock.' },
+    { icon: 'globe', t: 'You’re online', s: 'Your shelf is now a shop buyers nearby can order from and pay by M-Pesa — pickup or delivery.' },
+];
+
+/* Side hustle: owners with day jobs running the business from their phone. */
+const SIDE_HUSTLE = [
+    'Every sale, payment and payout on your phone as it happens — from the office, in a meeting, anywhere',
+    'Staff open and close shifts with blind cash counts; you see what was expected vs what was counted',
+    'Shop guard compares staff sales with yours and alerts you when stock or cash doesn’t add up',
+    'Restock suggestions to approve in one tap; suppliers deliver and are paid only after release',
+    'Email for every order and payout, SMS only when you need to act — no need to be at the counter',
+    'Book an independent stock take and approve the variance report from wherever you are',
+];
+
+/* Retailers shopping for better suppliers. */
+const SUPPLIER_POINTS = [
+    'Compare wholesalers and distributors near you — or anywhere in the country — by price, deals and distance',
+    'Live quantity discounts and price offers: buy more, pay less per pack, shown before you order',
+    'Campaigns and featured products from suppliers competing for your orders',
+    'Order from your phone, pay by M-Pesa — your money is only released when goods leave',
+    'Short of cash? Restock now with Lipa Baadaye and repay in 7, 14 or 28 days',
+    'Goods received straight into your stock, costed per pack — no re-typing',
+];
+const SUPPLIER_QUOTES: { name: string; place: string; price: string; deal: string; best?: boolean }[] = [
+    { name: 'Baraka Wholesalers', place: '2.4 km · delivers today', price: 'KES 2,180', deal: '5% off 10+ bales', best: true },
+    { name: 'Upendo Distributors', place: '6.1 km · next day', price: 'KES 2,260', deal: 'Free delivery over KES 10k' },
+    { name: 'Mji Cash & Carry', place: '1.1 km · pickup', price: 'KES 2,350', deal: '—' },
+];
+
+/* What clients (shoppers, diners, patients) get. */
+const CLIENT_BENEFITS: { icon: IconName; title: string; color: string; points: string[] }[] = [
+    {
+        icon: 'bag-handle', title: 'Shop everything near you', color: '#2a6ff3',
+        points: ['Shops, supermarkets, pharmacies, restaurants and hotels in one app', 'Live prices and discounts — compare before you buy', 'Pickup or delivery, tracked live to your door', 'Hand over only with your delivery code'],
+    },
+    {
+        icon: 'wallet', title: 'Your own wallet & payout account', color: '#f97316',
+        points: ['A dedicated mobile-money wallet for every member — no business needed', 'Pay for orders, fares, groups and donations from it', 'Refunds and earnings land straight in it', 'Use it as your payout account as a rider, agent or stocktaker'],
+    },
+    {
+        icon: 'medkit', title: 'Prescriptions, managed', color: '#10b981',
+        points: ['Upload a prescription and get quotes from pharmacies near you', 'Pick the best price, pay by M-Pesa, collect or have it delivered', 'Your dosing schedule with reminders for every medicine', 'All your prescriptions and refills in one place'],
+    },
+];
+
+/* Courier partners plug into the same order flow. */
+const COURIER_POINTS: { icon: IconName; t: string; s: string }[] = [
+    { icon: 'git-merge', t: 'Built into checkout', s: 'Long-distance orders are routed to a courier automatically — the buyer sees one delivery price.' },
+    { icon: 'pricetags', t: 'Rate charts, not phone calls', s: 'Couriers publish route and weight rates; every quote is priced instantly.' },
+    { icon: 'business', t: 'Office to office', s: 'Rider to the courier’s office, courier to an office near the buyer, rider to the door — one tracked shipment.' },
+    { icon: 'cash', t: 'Paid on receipt', s: 'Couriers are paid when the parcel reaches their destination office. No invoices to chase.' },
+];
+
+/* Everything on WaziPOS, at a glance. */
+const EVERYTHING: { icon: IconName; title: string; color: string; items: string[] }[] = [
+    { icon: 'storefront', title: 'Sell', color: '#2a6ff3', items: ['Point of sale (works offline)', 'Online shop & marketplace', 'Live discounts & campaigns', 'Receipts, returns & quotes', 'Pickup or delivery', 'Boutiques: sizes & colours', 'Agrovets: vet medicines & register'] },
+    { icon: 'cube', title: 'Buy & stock', color: '#8b5cf6', items: ['Compare suppliers & deals', 'Order from wholesalers & distributors', 'Batches, expiry & barcodes', 'Independent stock takes', 'AI restock forecasts'] },
+    { icon: 'eye', title: 'Run it remotely', color: '#10b981', items: ['Live sales on your phone', 'Shifts & blind cash counts', 'Shop guard alerts', 'Reports, expenses & analytics', 'Staff roles & access'] },
+    { icon: 'wallet', title: 'Money', color: '#f97316', items: ['M-Pesa & Airtel Money', 'Paid out on release', 'Personal wallet', 'Lipa Baadaye credit', 'WaziPOS Cover insurance'] },
+    { icon: 'bicycle', title: 'Deliver', color: '#22b8f0', items: ['Own riders & fleet', 'On-duty WaziPOS riders', 'Courier partners countrywide', 'Live tracking & codes'] },
+    { icon: 'restaurant', title: 'Hospitality & health', color: '#ec4899', items: ['Bars: drinks, tabs & bar items', 'Restaurants: menu, tables, kitchen', 'Hotels: rooms, laundry & one bill', 'Barbers, salons, garages & car washes: book a slot', 'Pharmacies, hospitals & clinics'] },
+    { icon: 'people', title: 'Community', color: '#6366f1', items: ['Sacco & group payments', 'Charities & donations', 'Jobs: permanent & locum', 'WiFi billing & matatu fares'] },
+    { icon: 'git-network', title: 'Supply chain', color: '#14b8a6', items: ['Manufacturers', 'Distributors', 'Wholesalers', 'Retailers', 'Agents & stocktakers'] },
 ];
 
 /* Sectors WaziPOS is built for — the same chain tools, tuned to how each one trades. */
@@ -284,6 +374,9 @@ const MORE_SERVICES: { icon: IconName; title: string; text: string; colors: [str
     { icon: 'wifi', title: 'WiFi billing', text: 'Sell hotspot packages by mobile money — vouchers, speed plans and sessions managed for you.', colors: ['#2a6ff3', '#22b8f0'] },
     { icon: 'home', title: 'Rent collection', text: 'Tenants pay by mobile money, landlords see every unit’s balance and get paid out automatically.', colors: ['#8b5cf6', '#ec4899'] },
     { icon: 'bus', title: 'Cashless matatu fares', text: 'Passengers pay fares by phone, saccos and owners see every trip’s takings in real time.', colors: ['#10b981', '#22b8f0'] },
+    { icon: 'wallet', title: 'Your own wallet', text: 'Every member gets a mobile-money wallet — no business needed. Pay, get paid and use it as your payout account.', colors: ['#f97316', '#ec4899'] },
+    { icon: 'people-circle', title: 'Sacco & group payments', text: 'Members pay contributions from their wallets on a schedule; saccos see who has paid in real time.', colors: ['#6366f1', '#2a6ff3'] },
+    { icon: 'heart', title: 'Charities', text: 'Verified charities run campaigns and receive donations by wallet or M-Pesa prompt, straight to their own wallet.', colors: ['#ec4899', '#8b5cf6'] },
 ];
 
 /* ------------------------------------------------------------------ screen */
@@ -397,15 +490,22 @@ export default function WelcomeScreen() {
     );
 
     const current = STAKEHOLDERS.find((s) => s.key === active) ?? STAKEHOLDERS[0];
-    const NAV: { key: string; label: string }[] = [
+    // `top` items appear in the sticky bar; the footer lists them all.
+    const NAV: { key: string; label: string; top?: boolean }[] = [
+        { key: 'everything', label: 'Everything', top: true },
+        { key: 'online', label: 'Get online', top: true },
+        { key: 'remote', label: 'Side hustle', top: true },
+        { key: 'suppliers', label: 'Suppliers', top: true },
+        { key: 'inventory', label: 'Inventory', top: true },
+        { key: 'clients', label: 'Shoppers', top: true },
+        { key: 'delivery', label: 'Delivery', top: true },
         { key: 'chain', label: 'Supply chain' },
         { key: 'industries', label: 'Industries' },
         { key: 'stakeholders', label: 'For businesses' },
+        { key: 'payments', label: 'Payments' },
         { key: 'credit', label: 'Credit' },
         { key: 'cover', label: 'Insurance' },
         { key: 'jobs', label: 'Jobs' },
-        { key: 'payments', label: 'Payments' },
-        { key: 'delivery', label: 'Delivery' },
         { key: 'services', label: 'More services' },
     ];
 
@@ -420,8 +520,8 @@ export default function WelcomeScreen() {
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20, letterSpacing: -0.6 }}>WaziPOS</Text>
                         </Pressable>
                         {wide ? (
-                            <View style={{ flexDirection: 'row', gap: 26 }}>
-                                {NAV.map((n) => (
+                            <View style={{ flexDirection: 'row', gap: 22 }}>
+                                {NAV.filter((n) => n.top).map((n) => (
                                     <Pressable key={n.key} onPress={() => goTo(n.key)} hitSlop={8}>
                                         <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 14 }}>{n.label}</Text>
                                     </Pressable>
@@ -454,15 +554,15 @@ export default function WelcomeScreen() {
                         <View style={{ flex: wide ? 1.05 : undefined, gap: 22, alignItems: wide ? 'flex-start' : 'center' }}>
                             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: `${G1}33` }, glass(isDarkMode)]}>
                                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.success }} />
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>From the factory to the client — one platform</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Any business online in a day — run it from anywhere</Text>
                             </View>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 60 : 38, lineHeight: wide ? 64 : 43, letterSpacing: wide ? -2 : -1.2, textAlign: wide ? 'left' : 'center' }}>
-                                Commerce that connects{' '}
-                                <Text style={gradientText(theme.primary)}>manufacturers, distributors, wholesalers, retailers</Text>
-                                {' '}and their clients.
+                                Your business,{' '}
+                                <Text style={gradientText(theme.primary)}>online and in your pocket</Text>
+                                {' '}— even with a full-time job.
                             </Text>
                             <Text style={[muted, { fontSize: 17.5, lineHeight: 28, maxWidth: 590, textAlign: wide ? 'left' : 'center' }]}>
-                                Turn your shop into an online store, sell with live discounts across the chain, get paid securely by mobile money, deliver anywhere in the country, buy stock now and pay later, insure what you move — and hire the people you need. Built for FMCG, pharmaceuticals, food & catering, and electricals & electronics.
+                                Sign up free and your shop, pharmacy, wholesale, restaurant or hotel becomes an online store the same day. Watch every sale, shift and shilling from your phone, catch expiries and dead stock early, shop for better suppliers and deals, get paid securely by mobile money and deliver anywhere — from the manufacturer to your client.
                             </Text>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: wide ? 'flex-start' : 'center' }}>
                                 {isAuthed ? (
@@ -476,10 +576,10 @@ export default function WelcomeScreen() {
                             </View>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: wide ? 34 : 20, justifyContent: wide ? 'flex-start' : 'center', marginTop: 6 }}>
                                 {[
-                                    { t: 'Stock', s: 'Connected supply chain' },
-                                    { t: 'Sell', s: 'Online & offline, live deals' },
+                                    { t: 'Onboard', s: 'Online the same day' },
+                                    { t: 'Monitor', s: 'Live, from anywhere' },
+                                    { t: 'Restock', s: 'Better suppliers & deals' },
                                     { t: 'Get paid', s: 'Secure mobile money' },
-                                    { t: 'Deliver', s: 'Countrywide partners' },
                                 ].map((x) => (
                                     <View key={x.t} style={{ gap: 2 }}>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{x.t}</Text>
@@ -495,7 +595,7 @@ export default function WelcomeScreen() {
                             <Photo id={PHOTOS.hero} height={wide ? 500 : 380} radius={32} style={shadow(0.25)} />
                             <FloatCard icon="checkmark-circle" color={PALETTE.success} sub="M-Pesa · paid" title="KES 4,850 received" style={{ top: 2, left: wide ? -34 : 8 }} />
                             <FloatCard icon="bicycle" color={G1} sub="Rider on the way" title="Arriving in 6 min" progress={0.68} style={{ bottom: 6, right: wide ? -28 : 8 }} />
-                            {wide ? <FloatCard icon="cube" color="#8b5cf6" sub="Restock from wholesaler" title="Packed · dispatching" style={{ top: '42%', right: -46 }} /> : null}
+                            {wide ? <FloatCard icon="eye" color="#8b5cf6" sub="Shift closed · you're at work" title="Cash counted · matches" style={{ top: '42%', right: -46 }} /> : null}
                         </View>
                     </View>
                 </View>
@@ -504,6 +604,10 @@ export default function WelcomeScreen() {
                 <View style={[section, { marginTop: -8, marginBottom: 40 }]}>
                     <View style={[{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', gap: 18, paddingVertical: 18, paddingHorizontal: 22, borderRadius: 22, borderWidth: 1, borderColor: border }, glass(isDarkMode), shadow(0.06)]}>
                         {[
+                            { icon: 'rocket-outline' as IconName, t: 'Online in a day' },
+                            { icon: 'eye-outline' as IconName, t: 'Monitor remotely' },
+                            { icon: 'hourglass-outline' as IconName, t: 'Expiry & dead-stock alerts' },
+                            { icon: 'pricetags-outline' as IconName, t: 'Supplier deals' },
                             { icon: 'phone-portrait-outline' as IconName, t: 'M-Pesa & Airtel Money' },
                             { icon: 'cloud-offline-outline' as IconName, t: 'Sells offline' },
                             { icon: 'navigate-outline' as IconName, t: 'Live delivery tracking' },
@@ -518,6 +622,193 @@ export default function WelcomeScreen() {
                                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{c.t}</Text>
                             </View>
                         ))}
+                    </View>
+                </View>
+
+                {/* ================= everything, at a glance */}
+                <View {...anchor('everything')} style={[section, { paddingTop: wide ? 40 : 20, paddingBottom: wide ? 70 : 44 }]}>
+                    <Title eyebrow="Everything on WaziPOS" title="One app for the whole business —" accent="and everyone it serves." sub="Selling, buying, stock, money, delivery and more. Use what you need today, switch on the rest as you grow." />
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                        {EVERYTHING.map((g) => (
+                            <View key={g.title} style={[{ flexGrow: 1, flexBasis: wide ? 250 : mid ? 260 : 300, padding: 18, gap: 12, borderRadius: 22, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.04)]}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                    <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${g.color}22` }}>
+                                        <Ionicons name={g.icon} size={19} color={g.color} />
+                                    </View>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{g.title}</Text>
+                                </View>
+                                <View style={{ gap: 6 }}>
+                                    {g.items.map((it) => (
+                                        <View key={it} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                            <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: g.color }} />
+                                            <Text style={[muted, { flex: 1, fontSize: 13.5, lineHeight: 19 }]}>{it}</Text>
+                                        </View>
+                                    ))}
+                                </View>
+                            </View>
+                        ))}
+                    </View>
+                </View>
+
+                {/* ================= onboarding: offline shop -> e-commerce */}
+                <View {...anchor('online')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
+                    <View style={[section, { flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 56 : 28, alignItems: 'center' }]}>
+                        <View style={{ flex: 1, gap: 20 }}>
+                            <Title center={false} eyebrow="Easy onboarding" title="Any business," accent="online in a day." sub="No website to build, no developer, no second stock list. What you sell at the counter is what buyers nearby can order from their phones — a kiosk, a pharmacy, a depot or a hotel." />
+                            {ONBOARD_STEPS.map((x, i) => (
+                                <View key={x.t} style={{ flexDirection: 'row', gap: 14, marginTop: -10, marginBottom: 14 }}>
+                                    <View style={[{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, gradient(G1, G2)]}>
+                                        <Ionicons name={x.icon} size={18} color="#fff" />
+                                    </View>
+                                    <View style={{ flex: 1, gap: 3 }}>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{i + 1}. {x.t}</Text>
+                                        <Text style={[muted, { fontSize: 14, lineHeight: 21 }]}>{x.s}</Text>
+                                    </View>
+                                </View>
+                            ))}
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                                {['Free first month', 'Pay per order — no monthly fee', 'An agent can set it up for you'].map((t) => (
+                                    <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: theme.colors.primarySoft }}>
+                                        <Ionicons name="checkmark-circle" size={15} color={theme.primary} />
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{t}</Text>
+                                    </View>
+                                ))}
+                            </View>
+                            {!isAuthed ? (
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 }}>
+                                    <PrimaryButton label="Put my business online" onPress={() => register('retailer')} />
+                                    <GhostButton label="Get an agent’s help" icon="people-outline" onPress={() => register('agent')} />
+                                </View>
+                            ) : null}
+                        </View>
+                        <View style={{ flex: 1, width: '100%', maxWidth: 560 }}>
+                            <Photo id={PHOTOS.duka} height={wide ? 460 : 320} style={shadow(0.18)} />
+                            <FloatCard icon="globe-outline" color={G1} sub="Now online" title="Mama Njeri's Shop · 1.2 km" style={{ top: 18, left: wide ? -30 : 10 }} />
+                            <FloatCard icon="bag-check" color={PALETTE.success} sub="New order · paid" title="3 items · pickup at 5 pm" style={{ bottom: 18, right: wide ? -24 : 10 }} />
+                        </View>
+                    </View>
+                </View>
+
+                {/* ================= side hustle: monitor remotely */}
+                <View {...anchor('remote')} style={[{ paddingVertical: wide ? 90 : 56, overflow: 'hidden' }, gradient('#0b1733', '#102a63', 150)]}>
+                    <View style={[{ position: 'absolute', width: 500, height: 500, borderRadius: 250, top: -200, left: -160, opacity: 0.22 }, gradient(G1, G2)]} />
+                    <View style={[section, { flexDirection: wide ? 'row' : 'column', gap: wide ? 52 : 28, alignItems: wide ? 'center' : 'stretch' }]}>
+                        <View style={{ flex: wide ? 1.1 : undefined }}>
+                            <Title dark center={!wide} eyebrow="For side hustlers" title="Full-time job? Your business" accent="still runs like you’re there." sub="Most owners can’t stand at the counter all day. WaziPOS keeps you in charge from the office, the road or home — and makes sure staff know you can see everything." />
+                            <View style={{ gap: 11, marginTop: -8 }}>
+                                {SIDE_HUSTLE.map((pt) => (
+                                    <Check key={pt} text={pt} color="#7cc4ff" dark />
+                                ))}
+                            </View>
+                            {!isAuthed ? (
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 26, justifyContent: wide ? 'flex-start' : 'center' }}>
+                                    <PrimaryButton light label="Start my side hustle" onPress={() => register('retailer')} />
+                                </View>
+                            ) : null}
+                        </View>
+                        {/* what the owner sees at lunchtime */}
+                        <View style={[{ flex: wide ? 0.9 : undefined, maxWidth: 440, width: '100%', alignSelf: 'center', borderRadius: 28, padding: 20, gap: 12, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }, isWeb ? ({ backdropFilter: 'blur(14px)' } as any) : null]}>
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15.5 }}>Today · Mama Njeri's Shop</Text>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: PALETTE.success }} />
+                                    <Text style={{ color: '#b7c4e4', fontFamily: theme.font.semibold, fontSize: 12 }}>Live</Text>
+                                </View>
+                            </View>
+                            <View style={{ flexDirection: 'row', gap: 10 }}>
+                                {[['Sales', 'KES 18,400'], ['Orders', '27'], ['Profit', 'KES 4,120']].map(([k, v]) => (
+                                    <View key={k} style={{ flex: 1, padding: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                                        <Text style={{ color: '#b7c4e4', fontFamily: theme.font.medium, fontSize: 11.5 }}>{k}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{v}</Text>
+                                    </View>
+                                ))}
+                            </View>
+                            {[
+                                { icon: 'checkmark-circle' as IconName, c: PALETTE.success, t: 'Morning shift closed — cash counted matches' },
+                                { icon: 'warning' as IconName, c: PALETTE.warning, t: 'Cooking oil 3L: 4 sold, stock down 6 — review' },
+                                { icon: 'hourglass' as IconName, c: '#ef4444', t: '2 lines expire within 30 days' },
+                                { icon: 'cube' as IconName, c: '#7cc4ff', t: 'Restock suggestion ready — approve' },
+                            ].map((a) => (
+                                <View key={a.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.18)' }}>
+                                    <Ionicons name={a.icon} size={17} color={a.c} />
+                                    <Text style={{ flex: 1, color: '#dbe4f8', fontFamily: theme.font.medium, fontSize: 13 }}>{a.t}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+                </View>
+
+                {/* ================= retailers: better suppliers, better deals */}
+                <View {...anchor('suppliers')} style={[section, { paddingVertical: wide ? 90 : 56 }]}>
+                    <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 52 : 28, alignItems: wide ? 'center' : 'stretch' }}>
+                        <View style={{ flex: wide ? 1.1 : undefined }}>
+                            <Title center={!wide} eyebrow="Shop for suppliers" title="Retailers: buy better," accent="keep more of every sale." sub="Stop calling around for prices. Wholesalers and distributors compete for your orders on WaziPOS — you pick the best price, deal and delivery." />
+                            <View style={{ gap: 11, marginTop: -8 }}>
+                                {SUPPLIER_POINTS.map((pt) => <Check key={pt} text={pt} />)}
+                            </View>
+                            {!isAuthed ? (
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 26, justifyContent: wide ? 'flex-start' : 'center' }}>
+                                    <PrimaryButton label="Find better suppliers" onPress={() => register('retailer')} />
+                                    <GhostButton label="I’m a supplier" icon="cube-outline" onPress={() => register('wholesalers')} />
+                                </View>
+                            ) : null}
+                        </View>
+                        {/* a restock comparison */}
+                        <View style={[{ flex: wide ? 0.9 : undefined, maxWidth: 460, width: '100%', alignSelf: 'center', borderRadius: 28, padding: 18, gap: 10, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.08)]}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>Sugar 2 kg × 10 · bale</Text>
+                            <Text style={[muted, { fontSize: 12.5, marginTop: -6 }]}>3 suppliers near you</Text>
+                            {SUPPLIER_QUOTES.map((q) => (
+                                <View key={q.name} style={{ padding: 13, gap: 4, borderRadius: 16, borderWidth: q.best ? 1.5 : 1, borderColor: q.best ? PALETTE.success : border, backgroundColor: q.best ? `${PALETTE.success}12` : 'transparent' }}>
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{q.name}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{q.price}</Text>
+                                    </View>
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                                        <Text style={[muted, { fontSize: 12 }]}>{q.place}</Text>
+                                        <Text style={{ color: q.best ? PALETTE.success : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{q.deal}</Text>
+                                    </View>
+                                </View>
+                            ))}
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 }}>
+                                <Ionicons name="trending-down" size={16} color={PALETTE.success} />
+                                <Text style={{ color: PALETTE.success, fontFamily: theme.font.bold, fontSize: 13 }}>You save KES 1,700 on 10 bales</Text>
+                            </View>
+                        </View>
+                    </View>
+                </View>
+
+                {/* ================= inventory intelligence */}
+                <View {...anchor('inventory')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
+                    <View style={section}>
+                        <Title eyebrow="Inventory you can trust" title="Every item counted," accent="every shilling accounted for." sub="Know what’s about to expire, what makes you money and what’s just sitting there — then act before it costs you." />
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+                            {INVENTORY_HIGHLIGHTS.map((h) => (
+                                <View key={h.title} style={[{ flexGrow: 1, flexBasis: wide ? 300 : 280, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.06)]}>
+                                    <View style={{ height: 5, backgroundColor: h.color }} />
+                                    <View style={{ padding: 22, gap: 12 }}>
+                                        <View style={{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: `${h.color}1f` }}>
+                                            <Ionicons name={h.icon} size={23} color={h.color} />
+                                        </View>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18.5, letterSpacing: -0.3 }}>{h.title}</Text>
+                                        <Text style={[muted, { fontSize: 14, lineHeight: 21 }]}>{h.text}</Text>
+                                        <View style={{ gap: 9, marginTop: 2 }}>
+                                            {h.points.map((pt) => <Check key={pt} text={pt} color={h.color} />)}
+                                        </View>
+                                    </View>
+                                </View>
+                            ))}
+                        </View>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 18 }}>
+                            {INVENTORY.map((x) => (
+                                <View key={x.title} style={[{ flexGrow: 1, flexBasis: wide ? 200 : 260, padding: 18, gap: 8, borderRadius: 22, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }]}>
+                                    <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primarySoft }}>
+                                        <Ionicons name={x.icon} size={19} color={theme.primary} />
+                                    </View>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{x.title}</Text>
+                                    <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{x.text}</Text>
+                                </View>
+                            ))}
+                        </View>
                     </View>
                 </View>
 
@@ -637,32 +928,28 @@ export default function WelcomeScreen() {
                     </View>
                 </View>
 
-                {/* ================= offline shop -> e-commerce */}
-                <View style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
-                    <View style={[section, { flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 56 : 28, alignItems: 'center' }]}>
-                        <View style={{ flex: 1, gap: 20 }}>
-                            <Title center={false} eyebrow="Offline to online" title="Your duka is now" accent="an online shop." sub="No website to build, no second stock list. What you sell at the counter is what buyers nearby can order from their phones." />
-                            {[
-                                { n: '1', t: 'Sell at the counter as usual', s: 'Barcode scanning, receipts, cash or mobile money — even with no internet.' },
-                                { n: '2', t: 'Buyers nearby see your stock', s: 'Your shop appears in the marketplace with live prices and discounts.' },
-                                { n: '3', t: 'Orders arrive, already paid', s: 'Prepare, pack and hand over with a code — or let a rider deliver it.' },
-                            ].map((x) => (
-                                <View key={x.n} style={{ flexDirection: 'row', gap: 14, marginTop: -10, marginBottom: 14 }}>
-                                    <View style={[{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, gradient(G1, G2)]}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{x.n}</Text>
+                {/* ================= clients */}
+                <View {...anchor('clients')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
+                    <View style={section}>
+                        <Title eyebrow="For shoppers, diners & patients" title="Shop, pay and stay healthy —" accent="from one app." sub="Everything near you with live discounts, your own mobile-money wallet, and prescriptions handled from quote to reminder." />
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+                            {CLIENT_BENEFITS.map((c) => (
+                                <View key={c.title} style={[{ flexGrow: 1, flexBasis: wide ? 300 : 280, padding: 22, gap: 14, borderRadius: 26, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.05)]}>
+                                    <View style={[{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }, gradient(c.color, `${c.color}bb`)]}>
+                                        <Ionicons name={c.icon} size={23} color="#fff" />
                                     </View>
-                                    <View style={{ flex: 1, gap: 3 }}>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{x.t}</Text>
-                                        <Text style={[muted, { fontSize: 14, lineHeight: 21 }]}>{x.s}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18.5, letterSpacing: -0.3 }}>{c.title}</Text>
+                                    <View style={{ gap: 9 }}>
+                                        {c.points.map((pt) => <Check key={pt} text={pt} color={c.color} />)}
                                     </View>
                                 </View>
                             ))}
                         </View>
-                        <View style={{ flex: 1, width: '100%', maxWidth: 560 }}>
-                            <Photo id={PHOTOS.duka} height={wide ? 460 : 320} style={shadow(0.18)} />
-                            <FloatCard icon="globe-outline" color={G1} sub="Now online" title="Mama Njeri's Shop · 1.2 km" style={{ top: 18, left: wide ? -30 : 10 }} />
-                            <FloatCard icon="bag-check" color={PALETTE.success} sub="New order · paid" title="3 items · pickup at 5 pm" style={{ bottom: 18, right: wide ? -24 : 10 }} />
-                        </View>
+                        {!isAuthed ? (
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 26 }}>
+                                <PrimaryButton label="Start shopping" onPress={() => register('customer')} />
+                            </View>
+                        ) : null}
                     </View>
                 </View>
 
@@ -717,25 +1004,36 @@ export default function WelcomeScreen() {
                                 <Photo id={PHOTOS.handover} height={wide ? 120 : 150} radius={20} />
                             </View>
                         </View>
+
+                        {/* courier partners, built in */}
+                        <View style={[{ marginTop: 24, padding: wide ? 28 : 20, gap: 18, borderRadius: 28, borderWidth: 1, borderColor: border }, glass(isDarkMode)]}>
+                            <View style={{ flexDirection: wide ? 'row' : 'column', justifyContent: 'space-between', alignItems: wide ? 'flex-end' : 'flex-start', gap: 10 }}>
+                                <View style={{ gap: 6, maxWidth: 560 }}>
+                                    <Eyebrow text="Seamless courier integration" />
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 24 : 20, letterSpacing: -0.4 }}>Couriers plug straight into every order.</Text>
+                                </View>
+                                {!isAuthed ? <GhostButton label="Join as a courier" icon="airplane-outline" onPress={() => register('riders')} /> : null}
+                            </View>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                                {COURIER_POINTS.map((c) => (
+                                    <View key={c.t} style={{ flexGrow: 1, flexBasis: wide ? 220 : 260, flexDirection: 'row', gap: 12 }}>
+                                        <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primarySoft }}>
+                                            <Ionicons name={c.icon} size={19} color={theme.primary} />
+                                        </View>
+                                        <View style={{ flex: 1, gap: 3 }}>
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.t}</Text>
+                                            <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{c.s}</Text>
+                                        </View>
+                                    </View>
+                                ))}
+                            </View>
+                        </View>
                     </View>
                 </View>
 
-                {/* ================= inventory + agents */}
+                {/* ================= agents */}
                 <View style={[section, { paddingVertical: wide ? 90 : 56 }]}>
-                    <Title eyebrow="Inventory you can trust" title="Every item counted," accent="every shilling accounted for." sub="From the manufacturer's batch to the retailer's shelf, stock stays traceable — even when the owner isn't in." />
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-                        {INVENTORY.map((x) => (
-                            <View key={x.title} style={[{ flexGrow: 1, flexBasis: wide ? 240 : 260, padding: 20, gap: 10, borderRadius: 22, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.04)]}>
-                                <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primarySoft }}>
-                                    <Ionicons name={x.icon} size={21} color={theme.primary} />
-                                </View>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16.5 }}>{x.title}</Text>
-                                <Text style={[muted, { fontSize: 13.5, lineHeight: 20 }]}>{x.text}</Text>
-                            </View>
-                        ))}
-                    </View>
-
-                    <View style={[{ marginTop: 28, flexDirection: wide ? 'row' : 'column', borderRadius: 32, overflow: 'hidden' }, gradient('#0b1733', '#14306e', 120), shadow(0.18)]}>
+                    <View style={[{ flexDirection: wide ? 'row' : 'column', borderRadius: 32, overflow: 'hidden' }, gradient('#0b1733', '#14306e', 120), shadow(0.18)]}>
                         <View style={{ flex: 1.1, padding: wide ? 40 : 24, gap: 14 }}>
                             <Eyebrow text="A robust agency network" dark />
                             <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: wide ? 32 : 24, lineHeight: wide ? 38 : 30, letterSpacing: -0.6 }}>
@@ -1008,7 +1306,7 @@ export default function WelcomeScreen() {
                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 18 }}>WaziPOS</Text>
                             </View>
                             <Text style={{ color: '#9fb0d6', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 20 }}>
-                                Commerce from the manufacturer to the client — stock, sell, get paid, deliver, finance, insure and hire, all in one place. For FMCG, pharmaceuticals, food & catering, and electricals & electronics.
+                                Any business online in a day and in your pocket wherever you are — sell, restock from better suppliers, track expiries and profit, get paid, deliver, finance, insure and hire. From the manufacturer to the client.
                             </Text>
                         </View>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 22 }}>

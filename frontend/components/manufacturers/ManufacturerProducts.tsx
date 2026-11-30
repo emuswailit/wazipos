@@ -22,6 +22,9 @@ import { useWindowDimensions } from 'react-native';
 import * as Yup from 'yup';
 
 import { errorText, ok } from './OrderDetailsSheet';
+import UnitLadderFields, { ladderInitialValues, ladderPayload } from '@/components/common/units/UnitLadderFields';
+import VariantGridFields from '@/components/common/variants/VariantGridFields';
+import { SelectDropdown } from '@/components/common/SelectDropdown';
 
 const kg = (v: string | null | undefined) => (v ? `${Number(v).toLocaleString()} kg` : '—');
 
@@ -54,6 +57,17 @@ export const productsConfig: AdminListConfig<ManufacturerProduct> = {
         { key: 'retail', label: 'Retailers', flex: 0.8, align: 'right', render: (p) => String(p.reach.retailers) },
     ],
 };
+
+
+const SIZE_SCALE_OPTIONS_M = [
+    { value: '', label: 'No sizes / colours' },
+    { value: 'CLOTHING', label: 'Clothing XS–XXXL' },
+    { value: 'SHOES_EU', label: 'Shoes EU 35–47' },
+    { value: 'WAIST', label: 'Waist 28–42' },
+    { value: 'KIDS', label: 'Kids' },
+    { value: 'ONE_SIZE', label: 'One size (colours only)' },
+    { value: 'CUSTOM', label: 'Custom sizes' },
+];
 
 export default function ManufacturerProducts() {
     const { width } = useWindowDimensions();
@@ -180,6 +194,11 @@ function ProductSheet({ product, onClose, onSaved }: { product: ManufacturerProd
                 is_vatable: p ? p.is_vatable : true,
                 is_pom: p ? p.is_pom : false,
                 active: p ? p.active : true,
+                // Sizes / colours (products/variants.py): added on save; existing ones are kept.
+                size_scale: (p as any)?.size_scale ?? '',
+                ...ladderInitialValues(p),
+                sizes: [] as string[],
+                colors: [] as { name: string; hex: string }[],
             }}
             validationSchema={Yup.object({
                 title: Yup.string().trim().required('Name the product'),
@@ -209,7 +228,11 @@ function ProductSheet({ product, onClose, onSaved }: { product: ManufacturerProd
                         ...(lookups?.pharmaceutical ? { preparation: v.preparation || '', is_pom: v.is_pom } : {}),
                         is_vatable: v.is_vatable,
                         active: v.active,
-                    });
+                        size_scale: v.size_scale || '',
+                        ...ladderPayload(v),
+                        ...(v.sizes.length ? { sizes: v.sizes } : {}),
+                        ...(v.colors.length ? { colors: v.colors } : {}),
+                    } as any);
                     if (ok(res)) onSaved();
                     else setError(errorText(res, 'Could not save the product.'));
                 } finally {
@@ -250,6 +273,13 @@ function ProductSheet({ product, onClose, onSaved }: { product: ManufacturerProd
                                 <CustomTextField name="width_cm" label="Width (cm)" keyboardType="decimal-pad" />
                                 <CustomTextField name="height_cm" label="Height (cm)" keyboardType="decimal-pad" />
                             </FormRow>
+                        </FormSection>
+                        <FormSection title="Units" hint="How it is counted, bought and sold everywhere: e.g. tot → bottle → carton, kg → bag, tablet → strip → box." zIndex={12}>
+                            <UnitLadderFields />
+                        </FormSection>
+                        <FormSection title="Sizes & colours" hint="Clothes, shoes, bags: pick how it is sized, then its sizes and colours. Each size / colour gets its own batches and price (Sizes & colours)." zIndex={10}>
+                            <SelectDropdown name="size_scale" label="Sized as" options={SIZE_SCALE_OPTIONS_M} placeholder="No sizes / colours" />
+                            <VariantGridFields />
                         </FormSection>
                         <FormSection title="Selling">
                             <SwitchField name="is_vatable" label="Charges VAT" />

@@ -17,6 +17,8 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { FoodStatusPill, kes, PaidPill, when } from '../shared';
 import StaffWalkIn from '../walkin/StaffWalkIn';
 import { useDiningKind } from '../diningKind';
+import ChargeToRoom from '@/components/hotels/ChargeToRoom';
+import hotelApi from '@/api/hotelApi';
 
 type Filter = 'ALL' | 'RECEIVED' | 'PROCESSING' | 'READY' | 'OUT' | 'BOOKINGS' | 'DONE';
 
@@ -35,7 +37,11 @@ const config: AdminListConfig<FoodOrder> = {
     avatarOf: (o) => ({ icon: (SERVICE_META[o.service_type]?.icon as any) ?? 'restaurant-outline' }),
     badgesOf: (o) => [
         { label: STATUS_META[o.status]?.label ?? o.status, tone: STATUS_META[o.status]?.tone ?? 'neutral' },
-        o.is_paid ? { label: 'Paid', tone: 'success' } : { label: 'Not paid', tone: 'warning' },
+        o.charged_to_room
+            ? { label: `On ${o.charged_to_room.room || 'room'} bill`, tone: 'violet' }
+            : o.is_paid
+              ? { label: 'Paid', tone: 'success' }
+              : { label: 'Not paid', tone: 'warning' },
     ],
     metaOf: (o) => (o.created ? when(o.created) : null),
     metaIcon: 'time-outline',
@@ -189,6 +195,7 @@ export default function RestaurantOrders() {
 /** One order: what's on it, what to do next. */
 function OrderSheet({ order, onClose, onChanged, onReload }: { order: FoodOrder | null; onClose: () => void; onChanged: (o: FoodOrder) => void; onReload: () => void }) {
     const { theme, border } = useListTokens();
+    const { kind } = useDiningKind();
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     useEffect(() => setError(null), [order?.id]);
@@ -220,8 +227,32 @@ function OrderSheet({ order, onClose, onChanged, onReload }: { order: FoodOrder 
             <View style={{ gap: 14 }}>
                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                     <FoodStatusPill order={order} />
-                    <PaidPill order={order} />
+                    {order.charged_to_room ? null : <PaidPill order={order} />}
                 </View>
+                {order.charged_to_room ? (
+                    <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 8, backgroundColor: 'rgba(124,58,237,0.10)' }}>
+                        <Text className="flex-1" style={{ color: '#7c3aed', fontFamily: theme.font.bold, fontSize: 13 }}>
+                            On {order.charged_to_room.room || 'a room'}'s bill · {order.charged_to_room.guest || order.charged_to_room.reference} — paid at check-out
+                        </Text>
+                        {s !== 'CANCELLED' ? (
+                            <SheetButton
+                                label="Take off"
+                                variant="ghost"
+                                loading={busy === 'unroom'}
+                                onPress={() =>
+                                    void (async () => {
+                                        setBusy('unroom');
+                                        setError(null);
+                                        const res: any = await hotelApi.removeFoodFromRoom(order.id).catch(() => null);
+                                        setBusy(null);
+                                        if (isOk(res)) onReload();
+                                        else setError(errorText(res, 'Could not take it off the room.'));
+                                    })()
+                                }
+                            />
+                        ) : null}
+                    </View>
+                ) : null}
                 {svc === 'DINE_IN' ? (
                     <View className="rounded-2xl p-3" style={{ backgroundColor: `${theme.primary}0d`, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Table for {order.party_size} · {when(order.reservation_at)}</Text>
@@ -266,6 +297,10 @@ function OrderSheet({ order, onClose, onChanged, onReload }: { order: FoodOrder 
                         <SheetButton label={`Took cash ${kes(order.amount_due)}`} icon="cash-outline" variant="secondary" loading={busy === 'cash'} loadingLabel="Saving…" onPress={() => void act('cash', () => diningApi.recordPayment(order.id))} />
                     ) : null}
                 </View>
+                {/* Hotels: an unpaid dine-in / pickup order can go on an in-house guest's room bill. */}
+                {kind === 'hotel' && unpaid && !order.charged_to_room && svc !== 'DELIVERY' && Number(order.amount_due) > 0 && Number(order.amount_due) >= Number(order.total) && order.last_payment?.status !== 'PENDING' ? (
+                    <ChargeToRoom kind="food" id={order.id} onDone={() => onReload()} />
+                ) : null}
                 {svc === 'DELIVERY' && s === 'RECEIVED' && !order.is_paid ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Delivery orders start once the customer has paid.</Text>
                 ) : null}

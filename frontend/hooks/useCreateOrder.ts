@@ -1,5 +1,7 @@
 // hooks/useCreateOrder.ts
 
+import { rungTerms } from '@/utils/units';
+import { groupBySku, splitAcrossLines } from '@/utils/skuGroups';
 import shopGuardApi from '@/api/shopGuardApi';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
@@ -21,6 +23,10 @@ interface OrderLineItem {
     quantity: number; price: number; discount: number; searchQuery: string; isDropdownOpen: boolean; calculatedLineAmount: number;
     /** Whole units (default) or parts — tots, kg, pieces (utils/parts.ts). quantity is then in parts. */
     saleUnit?: SaleUnit;
+    /** Sold in a unit of the product's ladder (utils/units.ts): its code, and how many stock
+     *  units (FULL) or base units (PART) one of it is. quantity/price are per that unit. */
+    unitCode?: string | null;
+    unitRatio?: number;
 }
 
 const formatPhoneForJamboPay = (phone: string) => {
@@ -37,19 +43,32 @@ const formatPhoneForJamboPay = (phone: string) => {
 
 /** What to take off the device's stock for a line (whole units or parts). */
 function toDeduction(item: any) {
-    const qty = Number(item.quantity || 1);
+    const qty = Number(item.quantity || 1) * (Number(item.unitRatio) || 1);
     return item.saleUnit === 'PART'
         ? { retailer_receipt: String(item.selectedProduct), purchased_quantity: 0, sale_unit: 'PART' as SaleUnit, part_quantity: qty }
         : { retailer_receipt: String(item.selectedProduct), purchased_quantity: qty };
 }
 
+/** Local stock to take for a line: a SKU row's whole units are split across its lines (expiring first). */
+function toDeductions(item: any, rows: any[]): ReturnType<typeof toDeduction>[] {
+    if (item.saleUnit !== 'PART' && item.sku) {
+        const row = rows.find((r) => String(r?.sku ?? '') === String(item.sku));
+        if (row) return splitAcrossLines(row, Number(item.quantity || 1) * (Number(item.unitRatio) || 1));
+    }
+    return [toDeduction(item)];
+}
+
 /** One line for CreateCustomerOrder: the line discount is sent per unit (the server multiplies by quantity). */
 function toOrderItem(item: any) {
-    const qty = Number(item.quantity || 1);
+    // A unit of the ladder (carton, strip…): quantities in stock terms, price per stock unit.
+    const ratio = Number(item.unitRatio) || 1;
+    const qty = Number(item.quantity || 1) * ratio;
     if (item.saleUnit === 'PART') {
         // Parts: the server prices the line from the receipt's part price.
         return {
             retailer_receipt: String(item.selectedProduct),
+            // The server pours parts from the SKU's open unit (products/skus.open_line).
+            ...(item.sku ? { sku: String(item.sku) } : {}),
             sale_unit: 'PART',
             part_quantity: qty,
             purchased_quantity: 0,
@@ -60,17 +79,36 @@ function toOrderItem(item: any) {
     }
     return {
         retailer_receipt: String(item.selectedProduct),
+        // A SKU row: the server splits the quantity across the SKU's lines (expiring first).
+        ...(item.sku ? { sku: String(item.sku), split_by_sku: true } : {}),
         purchased_quantity: qty,
-        unit_selling_price: Number(item.price || 0),
-        final_unit_selling_price: Number(item.price || 0),
+        unit_selling_price: Number(item.price || 0) / ratio,
+        final_unit_selling_price: Number(item.price || 0) / ratio,
         item_discount: qty > 0 ? Number(item.discount || 0) / qty : 0,
+        ...(item.unitCode ? { issued_unit: item.unitCode } : {}),
     };
 }
+
+export interface DispensingDetails {
+    buyer_name: string;
+    buyer_phone: string;
+    buyer_id_number: string;
+    prescriber_name: string;
+    prescriber_reg_no: string;
+    prescription_ref: string;
+    species: string;
+    purpose: string;
+}
+export const EMPTY_DISPENSING: DispensingDetails = {
+    buyer_name: '', buyer_phone: '', buyer_id_number: '', prescriber_name: '', prescriber_reg_no: '', prescription_ref: '', species: '', purpose: '',
+};
 
 export function useCreateOrder() {
     const { user, token } = useAuth();
     const { isOnline } = useNetworkStatus();
-    const { retailerReceipts, triggerManualFetch, deductLocalInventory } = useInventorySync();
+    const { retailerReceipts: stockLines, triggerManualFetch, deductLocalInventory } = useInventorySync();
+    // One row per SKU (utils/skuGroups.ts); lines without a SKU yet stay as they are.
+    const retailerReceipts = useMemo(() => groupBySku(stockLines), [stockLines]);
     const { paymentMethodsList, isPaymentSyncing } = usePaymentMethodsSync();
 
     const submitApi = useApi(retailersApi.retailStaffAction);
@@ -110,6 +148,8 @@ export function useCreateOrder() {
     const [isBottomSheetVisible, setIsBottomSheetVisible] = useState(false);
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [paymentDetails, setPaymentDetails] = useState({ mobileMoneyNumber: '', customerName: '', customerPhone: '', dueDate: getTodayString() });
+    // Prescription-only / controlled items (pharmacies, agrovets): who buys, on whose prescription.
+    const [dispensing, setDispensing] = useState<DispensingDetails>(EMPTY_DISPENSING);
 
     /**
      * Store an order in the Customer Orders store (same place on web and native):
@@ -138,6 +178,20 @@ export function useCreateOrder() {
             return { ...item, calculatedLineAmount: Math.max(0, (price * quantity) - discount) };
         });
     }, [lineItems]);
+
+    /** Lines that need prescription details (supply_class POM / CONTROLLED). */
+    const regulatedItems = useMemo(
+        () =>
+            processedLineItems
+                .map((l: any) => ({ l, row: retailerReceipts.find((r: any) => String(r.remote_id ?? r.remote_key ?? '') === String(l.selectedProduct)) as any }))
+                .filter(({ row }) => ['POM', 'CONTROLLED'].includes(String(row?.supply_class || '')))
+                .map(({ l, row }) => ({
+                    title: String(row?.title || l.selectedProductTitle || 'Item'),
+                    supply_class: String(row?.supply_class) as 'POM' | 'CONTROLLED',
+                    withdrawal: (row?.withdrawal as string | null) || null,
+                })),
+        [processedLineItems, retailerReceipts],
+    );
 
     const subtotal = useMemo(() => {
         let total = 0;
@@ -239,7 +293,7 @@ export function useCreateOrder() {
     };
 
     const handlePaymentSuccess = useCallback(() => {
-        setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]);
+        setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]); setDispensing(EMPTY_DISPENSING);
         setPaymentDetails({ mobileMoneyNumber: '', customerName: '', customerPhone: '', dueDate: getTodayString() });
         setSelectedPaymentMethodId(null);
         setOrderToRetry(null);
@@ -257,15 +311,26 @@ export function useCreateOrder() {
     const handleSelectProduct = useCallback((id: string, prod: RetailerReceipt) => {
         const receiptId = prod?.remote_id ?? prod?.remote_key ?? '';
         const productSellingPrice = Number(prod?.unit_selling_price ?? (prod as any)?.price ?? 0);
-        setLineItems((prev) => prev.map((item) => item.id === id ? { ...item, selectedProduct: receiptId ? String(receiptId) : null, selectedProductTitle: prod?.title || '', searchQuery: prod?.title || '', price: productSellingPrice, quantity: 1, discount: 0, isDropdownOpen: false, saleUnit: 'FULL' as SaleUnit } : item));
+        setLineItems((prev) => prev.map((item) => item.id === id ? { ...item, selectedProduct: receiptId ? String(receiptId) : null, sku: (prod as any)?.sku ?? null, selectedProductTitle: prod?.title || '', searchQuery: prod?.title || '', price: productSellingPrice, quantity: 1, discount: 0, isDropdownOpen: false, saleUnit: 'FULL' as SaleUnit } : item));
     }, []);
 
     /** Switch a line between whole units and parts; the price follows the receipt. */
-    const handleSetSaleUnit = useCallback((id: string, unit: SaleUnit) => {
+    const handleSetSaleUnit = useCallback((id: string, unit: SaleUnit | string) => {
         setLineItems((prev) => prev.map((item) => {
             if (item.id !== id) return item;
             const receipt: any = retailerReceipts.find((r) => String(r.remote_id ?? (r as any).remote_key ?? '') === String(item.selectedProduct));
             if (!receipt) return item;
+            // A unit of the product's ladder (tot, bottle, carton; kg, bag; tablet, strip, box).
+            if (unit !== 'FULL' && unit !== 'PART') {
+                const { mode, ratio, rung } = rungTerms(receipt, unit);
+                if (!rung) return item;
+                const price = Number(rung.price ?? 0);
+                if (mode === 'PART' && !(price > 0)) {
+                    setErrorMessage(`Set a price per ${rung.name} for ${receipt.title} (Items & prices) before selling it by the ${rung.name}.`);
+                    return item;
+                }
+                return { ...item, saleUnit: mode, unitCode: rung.code, unitRatio: ratio, price: price > 0 ? price : Number(receipt.unit_selling_price ?? 0) * ratio, quantity: 1, discount: 0 };
+            }
             if (unit === 'PART') {
                 if (!sellsInParts(receipt)) return item;
                 const partPrice = Number(receipt.part_selling_price) || 0;
@@ -273,9 +338,9 @@ export function useCreateOrder() {
                     setErrorMessage(`Set a price per ${partLabel(receipt)} for ${receipt.title} in Inventory before selling it in parts.`);
                     return item;
                 }
-                return { ...item, saleUnit: 'PART', price: partPrice, quantity: 1, discount: 0 };
+                return { ...item, saleUnit: 'PART', unitCode: null, unitRatio: 1, price: partPrice, quantity: 1, discount: 0 };
             }
-            return { ...item, saleUnit: 'FULL', price: Number(receipt.unit_selling_price ?? 0), quantity: 1, discount: 0 };
+            return { ...item, saleUnit: 'FULL', unitCode: null, unitRatio: 1, price: Number(receipt.unit_selling_price ?? 0), quantity: 1, discount: 0 };
         }));
     }, [retailerReceipts]);
 
@@ -303,7 +368,7 @@ export function useCreateOrder() {
             if (idx !== -1) {
                 return prev.map((item, i) => i === idx ? { ...item, quantity: item.quantity + 1 } : item);
             }
-            const row: OrderLineItem = { id: Date.now().toString(), selectedProduct: receiptId, selectedProductTitle: prod.title || '', quantity: 1, price, discount: 0, searchQuery: prod.title || '', isDropdownOpen: false, calculatedLineAmount: price };
+            const row: OrderLineItem = { id: Date.now().toString(), selectedProduct: receiptId, sku: (prod as any)?.sku ?? null, selectedProductTitle: prod.title || '', quantity: 1, price, discount: 0, searchQuery: prod.title || '', isDropdownOpen: false, calculatedLineAmount: price } as any;
             const onlyBlankRow = prev.length === 1 && prev[0].selectedProduct === null;
             return onlyBlankRow ? [row] : [...prev, row];
         });
@@ -330,6 +395,11 @@ export function useCreateOrder() {
         const isMobileMoney = methodTitle === 'MOBILE MONEY';
         // Offline, only CASH sales are taken (saved on this device, synced when back online).
         const isOfflineAllowed = methodTitle === 'CASH';
+
+        if (regulatedItems.length && !isOnline) {
+            setErrorMessage("Prescription-only and controlled items can't be sold offline — they go in the dispensing register. Connect and try again.");
+            return;
+        }
 
         if (!isOnline && !isOfflineAllowed) {
             setErrorMessage("You're offline: only CASH sales can be saved now. They sync automatically when the connection is back.");
@@ -380,7 +450,7 @@ export function useCreateOrder() {
             if (!isOnline && isOfflineAllowed) {
                 const itemsToDeduct = processedLineItems
                     .filter(item => item.selectedProduct)
-                    .map((item: any) => toDeduction(item));
+                    .flatMap((item: any) => toDeductions(item, retailerReceipts));
 
                 const draftId = `draft-${Date.now()}`;
                 const nowIso = new Date().toISOString();
@@ -431,7 +501,7 @@ export function useCreateOrder() {
                 await deductLocalInventory(itemsToDeduct);
 
                 setSuccessMessage("Saved offline as a cash sale — it will sync when you're back online.");
-                setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]);
+                setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]); setDispensing(EMPTY_DISPENSING);
                 setSelectedPaymentMethodId(null);
                 setIsBottomSheetVisible(false);
                 setIsSaving(false);
@@ -477,7 +547,7 @@ export function useCreateOrder() {
                             setIsBottomSheetVisible(false);
                             resetWsState();
                             setSuccessMessage("Order created successfully!");
-                            setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]);
+                            setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]); setDispensing(EMPTY_DISPENSING);
                         }
                     }
                     setIsBottomSheetVisible(false);
@@ -509,6 +579,7 @@ export function useCreateOrder() {
                         order_channel: Platform.OS === 'web' ? 'WEB' : 'ANDROID',
                         order_origin: 'STAFF',
                         order_items: orderItemsPayload,
+                        ...(regulatedItems.length ? { dispensing } : {}),
                         // Fulfilment: the option is re-priced server-side (its total is the fee).
                         delivery_method: wantsDelivery ? 'DELIVERY' : 'PICKUP',
                         ...(wantsDelivery && destination && delivery.option
@@ -537,7 +608,7 @@ export function useCreateOrder() {
 
                         const itemsToDeduct = processedLineItems
                             .filter(item => item.selectedProduct)
-                            .map((item: any) => toDeduction(item));
+                            .flatMap((item: any) => toDeductions(item, retailerReceipts));
 
                         if (isMobileMoney && newOrder.reference_number) {
                             pendingOrderItemsRef.current = itemsToDeduct;
@@ -550,7 +621,7 @@ export function useCreateOrder() {
                             triggerManualFetch();
 
                             setSuccessMessage("Order created successfully!");
-                            setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]);
+                            setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]); setDispensing(EMPTY_DISPENSING);
                             setSelectedPaymentMethodId(null);
                             delivery.reset();
                             setDestination(null);
@@ -570,7 +641,8 @@ export function useCreateOrder() {
     }, [
         isOnline, processedLineItems, paymentDetails, selectedPaymentMethodId,
         submitApi, isRetryingPayment, orderToRetry, delivery, destination,
-        paymentMethodsList, totals, deductLocalInventory, triggerManualFetch
+        paymentMethodsList, totals, deductLocalInventory, triggerManualFetch,
+        dispensing, regulatedItems, retailerReceipts,
     ]);
 
     return {
@@ -580,6 +652,7 @@ export function useCreateOrder() {
         isBottomSheetVisible, setIsBottomSheetVisible,
         isScannerOpen, setIsScannerOpen,
         paymentDetails, setPaymentDetails,
+        dispensing, setDispensing, regulatedItems,
         lineItems: processedLineItems, isBlankRowPresent, totals,
         errorMessage, setErrorMessage, successMessage, setSuccessMessage, isSaving,
         handleUpdateRow, handleSelectProduct, handleSetSaleUnit, handleAddRow, handleDeleteRow, handleSearchFocused,

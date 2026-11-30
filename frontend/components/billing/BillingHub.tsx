@@ -266,7 +266,7 @@ function PriceList({ s }: { s: BillingStatus }) {
     );
 }
 
-const KIND_LABEL: Record<string, string> = { TOPUP: 'Top-up', BONUS: 'Bonus', USAGE: 'Order', TRIAL: 'Free', COVERED: 'Covered', ADJUST: 'Adjustment' };
+const KIND_LABEL: Record<string, string> = { TOPUP: 'Top-up', BONUS: 'Bonus', USAGE: 'Order', TRIAL: 'Free', COVERED: 'Covered', ADJUST: 'Adjustment', SERVICE: 'Paid service' };
 
 function EntryRow({ e }: { e: LedgerEntry }) {
     const { theme } = useAuth();
@@ -280,7 +280,7 @@ function EntryRow({ e }: { e: LedgerEntry }) {
             </View>
             <View style={{ flex: 1, gap: 1 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                    {usage ? e.meter_label || 'Order' : KIND_LABEL[e.kind] || e.kind}
+                    {usage ? e.meter_label || 'Order' : e.kind === 'SERVICE' ? e.meter_label || KIND_LABEL.SERVICE : KIND_LABEL[e.kind] || e.kind}
                     {usage && n(e.order_value) ? ` · KES ${fmt(e.order_value)}` : ''}
                 </Text>
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
@@ -372,6 +372,10 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
     const customKes = n(amount);
     const minK = n(status.pricing.custom.min);
     const maxK = n(status.pricing.custom.max);
+    // Testing discount (backend .env TOKEN_TEST_DISCOUNT_PCT): same tokens, smaller charge.
+    const off = n(status.pricing.test_discount_pct ?? '0');
+    const payOf = (kes: number) => (off ? Math.max(1, Math.round((kes * (100 - off)) / 100)) : kes);
+    const packPay = (p: TokenPack) => (p.pay_kes ? n(p.pay_kes) : payOf(n(p.kes)));
 
     const poll = (id: string) => {
         timer.current = setTimeout(async () => {
@@ -419,13 +423,17 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
     return (
         <AdminSheet visible={visible} onClose={onClose} title="Buy WaziPOS tokens" subtitle="Pay by M-Pesa or Airtel Money — bigger packs carry bonus tokens" icon="flash-outline" dismissible={!busy} width={620}>
             <View style={{ gap: 14 }}>
+                {off ? <InlineNotice tone="warning" message={`Testing: ${fmt(off)}% off every pack. You still get the full tokens.`} /> : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     {packs.map((p) => {
                         const on = code === p.code;
                         return (
                             <Pressable key={p.code} disabled={busy} onPress={() => setCode(p.code)} style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, gap: 2 }}>
                                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{p.label.toUpperCase()}</Text>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>KES {fmt(p.kes)}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>
+                                    KES {fmt(packPay(p))}
+                                    {packPay(p) !== n(p.kes) ? <Text style={{ color: theme.textMuted, fontSize: 12, textDecorationLine: 'line-through' }}>{`  KES ${fmt(p.kes)}`}</Text> : null}
+                                </Text>
                                 <Text style={{ color: n(p.bonus) ? theme.success : theme.textMuted, fontFamily: theme.font.bold, fontSize: 12 }}>
                                     {fmt(p.tokens)} tokens{n(p.bonus) ? ` · +${fmt(p.bonus)} free` : ''}
                                 </Text>
@@ -466,7 +474,7 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
                 {err ? <InlineNotice message={err} /> : null}
 
                 <PrimaryCTA
-                    label={busy ? 'Waiting for payment…' : `Pay KES ${fmt(chosen ? chosen.kes : customKes)}`}
+                    label={busy ? 'Waiting for payment…' : `Pay KES ${fmt(chosen ? packPay(chosen) : payOf(customKes))}`}
                     icon={Zap}
                     loading={busy}
                     disabled={busy || (code === 'CUSTOM' && !customKes)}

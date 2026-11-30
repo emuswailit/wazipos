@@ -205,3 +205,110 @@ function guessExt(mime?: string | null): string {
     if (mime.includes("gif")) return "gif";
     return "jpg";
 }
+/* =========================================================
+ * Camera — take a photo now (ID cards, face photos)
+ * ======================================================= */
+
+interface TakePhotoOptions {
+    /** Crop shape, e.g. [1, 1] for a face, [8, 5] for an ID card. */
+    aspect?: [number, number];
+    /** Which camera to prefer. Default 'back'. */
+    facing?: "front" | "back";
+    /** 0–1. Default 0.8. */
+    quality?: number;
+}
+
+/**
+ * Take a photo with the camera, cropped to `aspect`.
+ *
+ * - Android: the camera, then the crop tool at the exact aspect.
+ * - iOS: the system crop tool is square only, so a square is used for faces;
+ *   other shapes (ID cards) are kept whole and the person frames the card.
+ * - Web: phones open the camera (capture attribute), desktops a file chooser;
+ *   the picture is then centre-cropped to the aspect on a canvas.
+ */
+export async function takePhoto(options: TakePhotoOptions = {}): Promise<PickedImage | null> {
+    if (Platform.OS === "web") return takePhotoWeb(options);
+    const ImagePicker = await import("expo-image-picker");
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) return null;
+    const aspect = options.aspect ?? [1, 1];
+    const square = aspect[0] === aspect[1];
+    const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        allowsEditing: Platform.OS === "android" || square,
+        aspect,
+        quality: options.quality ?? 0.8,
+        cameraType: options.facing === "front" ? ImagePicker.CameraType.front : ImagePicker.CameraType.back,
+    });
+    if (result.canceled || !result.assets?.length) return null;
+    const asset = result.assets[0];
+    const type = asset.mimeType ?? "image/jpeg";
+    const name = asset.fileName ?? `photo-${Date.now()}.${guessExt(type)}`;
+    return { kind: "native", uri: asset.uri, file: { uri: asset.uri, name, type }, name, type };
+}
+
+function takePhotoWeb(options: TakePhotoOptions): Promise<PickedImage | null> {
+    return new Promise((resolve) => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "image/*";
+        input.setAttribute("capture", options.facing === "front" ? "user" : "environment");
+        input.style.display = "none";
+        document.body.appendChild(input);
+        const cleanup = () => input.parentNode && input.parentNode.removeChild(input);
+        input.onchange = async () => {
+            const file = input.files?.[0] ?? null;
+            cleanup();
+            if (!file) return resolve(null);
+            const cropped = await centreCropWeb(file, options.aspect ?? [1, 1], options.quality ?? 0.85).catch(() => null);
+            const out = cropped ?? file;
+            resolve({ kind: "web", uri: URL.createObjectURL(out), file: out, name: out.name, type: out.type || "image/jpeg" });
+        };
+        input.oncancel = () => {
+            cleanup();
+            resolve(null);
+        };
+        input.click();
+    });
+}
+
+/** Web: crop the middle of the picture to the aspect, at most 1600 px wide, as JPEG. */
+function centreCropWeb(file: File, aspect: [number, number], quality: number): Promise<File | null> {
+    return new Promise((resolve) => {
+        const url = URL.createObjectURL(file);
+        const img = new (window as any).Image() as HTMLImageElement;
+        img.onload = () => {
+            const want = aspect[0] / aspect[1];
+            let sw = img.naturalWidth;
+            let sh = img.naturalHeight;
+            if (sw / sh > want) sw = Math.round(sh * want);
+            else sh = Math.round(sw / want);
+            const sx = Math.round((img.naturalWidth - sw) / 2);
+            const sy = Math.round((img.naturalHeight - sh) / 2);
+            const scale = Math.min(1, 1600 / sw);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(sw * scale);
+            canvas.height = Math.round(sh * scale);
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+                URL.revokeObjectURL(url);
+                return resolve(null);
+            }
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(
+                (blob) => {
+                    URL.revokeObjectURL(url);
+                    resolve(blob ? new File([blob], `photo-${Date.now()}.jpg`, { type: "image/jpeg" }) : null);
+                },
+                "image/jpeg",
+                quality,
+            );
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(null);
+        };
+        img.src = url;
+    });
+}

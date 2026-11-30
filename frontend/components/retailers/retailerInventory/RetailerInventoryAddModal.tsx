@@ -1,5 +1,6 @@
 // end/components/retailers/retailerInventory/RetailerInventoryAddModal.tsx
 
+import ReceiveAsPicker, { receiveInStock } from '@/components/common/units/ReceiveAsPicker';
 import retailersApi from '@/api/retailersApi';
 import { DateField } from '@/components/common/DateField';
 import { EntityAutocomplete } from '@/components/common/EntityAutocomplete';
@@ -581,6 +582,11 @@ function ModalBody({
                         values.product || ''
                     );
 
+                // The unit it arrived in (utils/units.ts): quantity / prices per that unit -> stock units.
+                const pickedProduct: any = (products || []).find((x: any) => String(x?.remote_id ?? x?.id) === String(values.product));
+                const receivedAs = isEdit
+                    ? { quantity: Number(values.unit_quantity || 0), prices: {} as Record<string, string> }
+                    : receiveInStock(pickedProduct, (values as any).receive_unit, Number(values.unit_quantity || 0), { buy: values.unit_buying_price, sell: values.unit_selling_price });
                 const lockedFields = isEdit
                     ? {
                         product:
@@ -607,21 +613,18 @@ function ModalBody({
                         unit_of_receipt: String(
                             values.unit_of_receipt || ''
                         ),
-                        received_unit_quantity: Number(
-                            values.unit_quantity || 0
-                        ),
-                        current_unit_quantity: Number(
-                            values.unit_quantity || 0
-                        ),
+                        // Received as a bigger unit (carton, bag…): counted in stock units.
+                        received_unit_quantity: receivedAs.quantity,
+                        current_unit_quantity: receivedAs.quantity,
                     };
 
                 const pricingFields = canEditPricing
                     ? {
                         unit_buying_price: String(
-                            values.unit_buying_price || ''
+                            (receivedAs.prices.buy ?? values.unit_buying_price) || ''
                         ),
                         unit_selling_price: String(
-                            values.unit_selling_price || ''
+                            (receivedAs.prices.sell ?? values.unit_selling_price) || ''
                         ),
                         // Sold in parts: price of one part (tot, kg …)
                         part_selling_price: String(
@@ -1046,6 +1049,14 @@ function ModalBody({
                                     disabled={isEdit}
                                 />
                             </Locked>
+                            {!isEdit ? (
+                                <ReceiveAsPicker
+                                    product={(products || []).find((x: any) => String(x?.remote_id ?? x?.id) === String(formik.values.product))}
+                                    value={(formik.values as any).receive_unit}
+                                    onChange={(code) => formik.setFieldValue('receive_unit', code)}
+                                    quantity={(formik.values as any).unit_quantity}
+                                />
+                            ) : null}
                         </View>
 
                         <View className="w-full md:flex-1">

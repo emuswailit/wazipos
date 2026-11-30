@@ -1,9 +1,10 @@
 // components/hotels/HotelBookings.tsx
 //
 // The front desk: stays to come, guests in house and past stays. Confirm a
-// booking, check the guest in and out, take payment (cash / card at the desk,
-// or a mobile money prompt to the guest's phone), and book a room for a walk-in or
-// phone guest. Hotels only. Refreshes every 30 s.
+// booking, check the guest in and out, keep the guest's ONE bill (room, services
+// like laundry, food and drinks charged to the room), take payment once (cash /
+// card at the desk, or a mobile money prompt to the guest's phone), and book a
+// room for a walk-in or phone guest. Hotels only. Refreshes every 30 s.
 
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { isoDate, prettyDate, STAY_META, type RoomBooking, type StayStatus } from '@/api/hotelApi';
@@ -17,6 +18,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
 import RoomBooker from './RoomBooker';
+import StayBill from './StayBill';
 import { RoomPayment } from './RoomPayment';
 
 type Filter = 'ALL' | 'ARRIVING' | 'NEW' | 'IN_HOUSE' | 'LEAVING' | 'DONE';
@@ -42,7 +44,7 @@ const config: AdminListConfig<RoomBooking> = {
     ],
     metaOf: (b) => (b.created ? `Booked ${when(b.created)}` : null),
     metaIcon: 'time-outline',
-    metricOf: (b) => ({ value: kes(b.total), label: `${b.guests} guest${b.guests === 1 ? '' : 's'}` }),
+    metricOf: (b) => ({ value: kes(b.bill_total ?? b.total), label: `${b.guests} guest${b.guests === 1 ? '' : 's'}` }),
     primaryColumn: { label: 'Guest', flex: 1.8 },
     columns: [
         { key: 'room', label: 'Room', flex: 1.1, render: (b) => b.room_title || '—' },
@@ -51,7 +53,7 @@ const config: AdminListConfig<RoomBooking> = {
         { key: 'nights', label: 'Nights', flex: 0.6, render: (b) => String(b.nights) },
         { key: 'status', label: 'Status', flex: 1, render: pill },
         { key: 'due', label: 'Due', flex: 0.9, align: 'right', render: (b) => (Number(b.amount_due) > 0 ? kes(b.amount_due) : 'Paid') },
-        { key: 'total', label: 'Total', flex: 0.9, align: 'right', render: (b) => kes(b.total) },
+        { key: 'total', label: 'Bill', flex: 0.9, align: 'right', render: (b) => kes(b.bill_total ?? b.total) },
     ],
 };
 
@@ -256,11 +258,12 @@ function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBookin
                     {row('Guests', String(booking.guests))}
                     {row('Phone', booking.guest_phone || '—')}
                     {row('Rate', `${kes(booking.nightly_rate)} × ${booking.nights}`)}
-                    {row('Total', kes(booking.total))}
-                    {Number(booking.paid) > 0 ? row('Paid', kes(booking.paid)) : null}
                     {due > 0 && live ? row('Due', kes(due)) : null}
                     {booking.notes ? row('Requests', booking.notes) : null}
                 </View>
+
+                {/* One bill: room + services + food + drinks on the room. */}
+                <StayBill booking={booking} staff onChanged={onChanged} />
 
                 {live && due > 0 ? (
                     <View className="rounded-2xl p-3" style={{ gap: 12, borderWidth: 1, borderColor: border }}>

@@ -52,7 +52,14 @@ export default function PartsSettingsFields({ unitWord = 'unit', hint }: { unitW
                         <ChoiceChips label="Unit" options={units} value={f.values.content_unit} onChange={(v) => f.setFieldValue('content_unit', v)} />
                     </FormRow>
                     <FormRow>
-                        <CustomTextField name="part_size" label="One part is" required placeholder={measure === 'VOLUME' ? '25' : '1'} keyboardType="decimal-pad" transform={decimal} />
+                        <CustomTextField
+                            name="parts_in_unit"
+                            label={measure === 'VOLUME' ? 'Tots (parts) per bottle' : `Parts per ${unitWord}`}
+                            placeholder={measure === 'VOLUME' ? '30' : measure === 'MASS' ? '50' : '30'}
+                            keyboardType="number-pad"
+                            hint="Set here once for every shop, bar and hotel; the part size follows"
+                        />
+                        <CustomTextField name="part_size" label="…or one part is" required={!String(f.values.parts_in_unit || '').trim()} placeholder={measure === 'VOLUME' ? '25' : '1'} keyboardType="decimal-pad" transform={decimal} />
                         <ChoiceChips label="Unit" options={units} value={f.values.part_unit} onChange={(v) => f.setFieldValue('part_unit', v)} />
                     </FormRow>
                     <CustomTextField name="part_label" label="Call a part" placeholder={measure === 'VOLUME' ? 'tot' : measure === 'MASS' ? 'kg' : 'piece'} />

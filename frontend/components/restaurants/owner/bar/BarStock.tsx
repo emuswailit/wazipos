@@ -3,7 +3,8 @@
 // Drinks stock in bottles (+ tots in the open bottle). Receive bottles, count
 // the stock (full bottles + tots left), record spills/breakage, and add / edit
 // drinks — from the product catalogue or by name — with bottle size, tot size
-// and prices for a bottle and a tot. All of it works offline.
+// and prices for a bottle and a tot. Other bar items (cigarettes, condoms,
+// snacks… kind ITEM) are sold by the piece. All of it works offline.
 
 import diningApi, { isOk, type CatalogueProduct, type Drink } from '@/api/diningApi';
 import { AdminSheet, ChoiceChips, FormRow, SearchField, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -18,6 +19,13 @@ import * as Yup from 'yup';
 
 import { kes } from '../../shared';
 import { stockLabel, type BarData } from './useBarData';
+
+/** How much of a bottle one tot takes: 1 / tots per bottle (set on the product), as the server does. */
+function totFraction(d: any): number {
+    const n = Number(d?.tots_per_bottle || 0);
+    if (n > 0) return 1 / n;
+    return d?.tot_ml && d?.volume_ml ? Number(d.tot_ml) / Number(d.volume_ml) : 0;
+}
 
 export function BarStock({ bar }: { bar: BarData }) {
     const { theme, border } = useListTokens();
@@ -43,24 +51,24 @@ export function BarStock({ bar }: { bar: BarData }) {
                     <View style={{ flex: 1 }}>
                         <SearchField value={q} onChangeText={setQ} placeholder="Search drinks…" variant="mobile" />
                     </View>
-                    <SheetButton label="Add drink" icon="add" onPress={() => setForm('new')} />
+                    <SheetButton label="Add item" icon="add" onPress={() => setForm('new')} />
                 </View>
                 <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
                     <Pressable onPress={() => setLowOnly((v) => !v)} className="flex-row items-center rounded-full px-3 h-8" style={{ gap: 5, borderWidth: 1, borderColor: lowOnly ? '#d97706' : border, backgroundColor: lowOnly ? 'rgba(217,119,6,0.10)' : 'transparent' }}>
                         <Ionicons name="alert-circle-outline" size={14} color={lowOnly ? '#d97706' : theme.textDark} />
                         <Text style={{ color: lowOnly ? '#d97706' : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>Low stock · {bar.drinks.filter((d) => d.is_low).length}</Text>
                     </Pressable>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{bar.drinks.length} drinks · stock at cost {kes(worth)}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{bar.drinks.length} items · stock at cost {kes(worth)}</Text>
                 </View>
                 {shown.map((d) => (
                     <Pressable key={d.id} onPress={() => setOpenId(d.id)} className="flex-row items-center rounded-2xl p-3" style={{ gap: 12, backgroundColor: theme.panel, borderWidth: 1, borderColor: d.is_low ? 'rgba(217,119,6,0.5)' : border }}>
                         <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: d.sells_tots ? 'rgba(124,58,237,0.12)' : `${theme.primary}14` }}>
-                            <Ionicons name={d.sells_tots ? 'wine' : 'beer-outline'} size={20} color={d.sells_tots ? '#7c3aed' : theme.primary} />
+                            <Ionicons name={d.kind === 'ITEM' ? 'pricetag-outline' : d.sells_tots ? 'wine' : 'beer-outline'} size={20} color={d.sells_tots ? '#7c3aed' : theme.primary} />
                         </View>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{d.title}</Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                                {d.volume_ml} ml · bottle {kes(d.bottle_price)}{d.sells_tots ? ` · tot ${d.tot_ml} ml ${kes(d.tot_price)}` : ''}
+                                {d.kind === 'ITEM' ? `Bar item · ${kes(d.bottle_price)} each` : `${d.volume_ml} ml · bottle ${kes(d.bottle_price)}${d.sells_tots ? ` · tot ${d.tot_ml} ml ${kes(d.tot_price)}` : ''}`}
                             </Text>
                         </View>
                         <View className="items-end">
@@ -89,7 +97,7 @@ function DrinkSheet({ drink, bar, onClose, onEdit }: { drink: Drink; bar: BarDat
     const [busy, setBusy] = useState(false);
     const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
-    const counted = Number(full || 0) + (drink.sells_tots && drink.tot_ml ? (Number(tots || 0) * drink.tot_ml) / drink.volume_ml : 0);
+    const counted = Number(full || 0) + (drink.sells_tots && totFraction(drink) > 0 ? Number(tots || 0) * totFraction(drink) : 0);
 
     const save = async () => {
         setBusy(true);
@@ -109,7 +117,7 @@ function DrinkSheet({ drink, bar, onClose, onEdit }: { drink: Drink; bar: BarDat
             } else {
                 action = 'WasteDrink';
                 payload = { ...payload, ...(drink.sells_tots && Number(tots) && !Number(bottles) ? { tots } : { bottles }), reason: reason || 'Spilled / broken' };
-                local -= Number(bottles || 0) || (drink.tot_ml ? (Number(tots || 0) * drink.tot_ml) / drink.volume_ml : 0);
+                local -= Number(bottles || 0) || Number(tots || 0) * totFraction(drink);
             }
             const r = await bar.write(action, payload, `${mode.toLowerCase()} ${drink.title}`);
             if (!r.ok) return setMsg({ text: r.error || 'Not saved.', ok: false });
@@ -117,7 +125,7 @@ function DrinkSheet({ drink, bar, onClose, onEdit }: { drink: Drink; bar: BarDat
             else {
                 const stock = Math.max(0, local);
                 const f = Math.floor(stock);
-                bar.upsertDrink({ ...drink, stock_bottles: stock.toFixed(4), full_bottles: f, open_bottle_tots: drink.sells_tots && drink.tot_ml ? Math.floor(((stock - f) * drink.volume_ml) / drink.tot_ml) : null });
+                bar.upsertDrink({ ...drink, stock_bottles: stock.toFixed(4), full_bottles: f, open_bottle_tots: drink.sells_tots && totFraction(drink) > 0 ? Math.floor((stock - f) / totFraction(drink) + 1e-9) : null });
             }
             setMsg({ text: r.queued ? 'Saved offline — syncs when you’re back online.' : 'Saved.', ok: true });
             setBottles('');
@@ -182,8 +190,9 @@ const SIZES = [250, 330, 350, 500, 750, 1000];
 const TOTS = [25, 30, 35, 50];
 
 const schema = Yup.object({
-    title: Yup.string().trim().required('Name the drink'),
-    volume_ml: Yup.number().typeError('ml').min(50).max(5000).required(),
+    kind: Yup.string().oneOf(['DRINK', 'ITEM']),
+    title: Yup.string().trim().required('Name it'),
+    volume_ml: Yup.number().when('kind', { is: 'ITEM', then: (s) => s.notRequired(), otherwise: (s) => s.typeError('ml').min(50).max(5000).required() }),
     bottle_price: Yup.number().typeError('Enter a price').positive('Enter a price').required('Enter a price'),
     sells_tots: Yup.boolean(),
     tot_ml: Yup.number().when('sells_tots', { is: true, then: (s) => s.typeError('ml').min(10).required('Tot size'), otherwise: (s) => s.notRequired() }),
@@ -212,6 +221,7 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
     return (
         <Formik
             initialValues={{
+                kind: drink?.kind ?? 'DRINK',
                 title: drink?.title ?? '',
                 volume_ml: String(drink?.volume_ml ?? 750),
                 bottle_price: drink ? String(Number(drink.bottle_price)) : '',
@@ -225,7 +235,8 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
             validationSchema={schema}
             onSubmit={async (v) => {
                 setError(null);
-                const r = await bar.write('SaveDrink', { ...(drink ? { id: drink.id } : {}), ...(product ? { product: product.id, bar_code: product.bar_code } : {}), ...v }, `${drink ? 'Edit' : 'Add'} ${v.title}`);
+                const body = v.kind === 'ITEM' ? { ...v, sells_tots: false, volume_ml: '1' } : v;
+                const r = await bar.write('SaveDrink', { ...(drink ? { id: drink.id } : {}), ...(product ? { product: product.id, bar_code: product.bar_code } : {}), ...body }, `${drink ? 'Edit' : 'Add'} ${v.title}`);
                 if (!r.ok) return setError(r.error || 'Not saved.');
                 if (r.res?.data?.drink) bar.upsertDrink(r.res.data.drink);
                 if (r.queued) setError('Saved offline — the drink appears once it syncs.');
@@ -233,15 +244,18 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
             }}
         >
             {(f) => {
-                const tpb = f.values.sells_tots && Number(f.values.tot_ml) ? Math.floor(Number(f.values.volume_ml) / Number(f.values.tot_ml)) : 0;
+                const item = f.values.kind === 'ITEM';
+                const fixed = !!(product?.parts?.sold_in_parts && product.parts.measure === 'VOLUME');
+                const productTots = fixed ? Number(product?.parts?.parts_in_unit || product?.parts?.parts_per_unit || 0) : 0;
+                const tpb = !item && f.values.sells_tots ? productTots || (Number(f.values.tot_ml) ? Math.floor(Number(f.values.volume_ml) / Number(f.values.tot_ml)) : 0) : 0;
                 return (
                     <AdminSheet
                         visible
                         onClose={onClose}
-                        title={drink ? 'Edit drink' : 'Add a drink'}
-                        icon="wine-outline"
+                        title={drink ? (item ? 'Edit bar item' : 'Edit drink') : item ? 'Add a bar item' : 'Add a drink'}
+                        icon={item ? 'pricetag-outline' : 'wine-outline'}
                         width={600}
-                        footer={<SheetButton label={drink ? 'Save drink' : 'Add drink'} icon="checkmark" loading={f.isSubmitting} loadingLabel="Saving…" onPress={() => f.handleSubmit()} grow />}
+                        footer={<SheetButton label={drink ? 'Save' : 'Add'} icon="checkmark" loading={f.isSubmitting} loadingLabel="Saving…" onPress={() => f.handleSubmit()} grow />}
                     >
                         <View style={{ gap: 14 }}>
                             {!drink ? (
@@ -253,6 +267,12 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
                                             key={p.id}
                                             onPress={() => {
                                                 setProduct(p);
+                                                // The product sets the bottle size and tots per bottle (bars set only prices).
+                                                if (p.parts?.sold_in_parts && p.parts.measure === 'VOLUME') {
+                                                    f.setFieldValue('volume_ml', String(Math.round(Number(p.parts.content_per_unit))));
+                                                    f.setFieldValue('sells_tots', true);
+                                                    f.setFieldValue('tot_ml', String(Math.round(Number(p.parts.part_size))));
+                                                }
                                                 f.setFieldValue('title', p.title);
                                                 setResults(null);
                                                 setSearch('');
@@ -267,27 +287,44 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
                                     {product ? <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12 }}>From the catalogue: {product.title}</Text> : null}
                                 </View>
                             ) : null}
-                            <CustomTextField name="title" label="Drink" required placeholder="e.g. Jameson 750 ml" />
                             <ChoiceChips<string>
-                                label="Bottle size (ml)"
-                                options={SIZES.map((s) => ({ value: String(s), label: s >= 1000 ? `${s / 1000} L` : `${s} ml` }))}
-                                value={f.values.volume_ml}
-                                onChange={(s) => f.setFieldValue('volume_ml', s)}
+                                label="What is it?"
+                                options={[
+                                    { value: 'DRINK', label: 'Drink' },
+                                    { value: 'ITEM', label: 'Other bar item' },
+                                ]}
+                                value={f.values.kind}
+                                onChange={(k) => f.setFieldValue('kind', k)}
+                                hint={item ? 'Sold by the piece: cigarettes, condoms, snacks, airtime…' : undefined}
                             />
+                            <CustomTextField name="title" label={item ? 'Item' : 'Drink'} required placeholder={item ? 'e.g. Sportsman cigarettes (single)' : 'e.g. Jameson 750 ml'} />
+                            {fixed && !item ? (
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                    {f.values.volume_ml} ml bottle · {tpb} tots per bottle — set on the product for every bar; you set the prices.
+                                </Text>
+                            ) : null}
+                            {!item && !fixed ? (
+                                <ChoiceChips<string>
+                                    label="Bottle size (ml)"
+                                    options={SIZES.map((s) => ({ value: String(s), label: s >= 1000 ? `${s / 1000} L` : `${s} ml` }))}
+                                    value={f.values.volume_ml}
+                                    onChange={(s) => f.setFieldValue('volume_ml', s)}
+                                />
+                            ) : null}
                             <FormRow>
-                                <CustomTextField name="bottle_price" label="Bottle price (KES)" required keyboardType="decimal-pad" />
-                                <CustomTextField name="bottle_cost" label="Cost per bottle" keyboardType="decimal-pad" placeholder="Optional" />
+                                <CustomTextField name="bottle_price" label={item ? 'Price each (KES)' : 'Bottle price (KES)'} required keyboardType="decimal-pad" />
+                                <CustomTextField name="bottle_cost" label={item ? 'Cost each' : 'Cost per bottle'} keyboardType="decimal-pad" placeholder="Optional" />
                             </FormRow>
-                            <SwitchField name="sells_tots" label="Also sold by the tot" hint="Spirits like whisky, gin or vodka." />
-                            {f.values.sells_tots ? (
+                            {!item ? <SwitchField name="sells_tots" label="Also sold by the tot" hint="Spirits like whisky, gin or vodka." /> : null}
+                            {!item && f.values.sells_tots ? (
                                 <View style={{ gap: 10 }}>
-                                    <ChoiceChips<string>
+                                    {fixed ? null : <ChoiceChips<string>
                                         label="Tot size"
                                         options={TOTS.map((t) => ({ value: String(t), label: `${t} ml` }))}
                                         value={f.values.tot_ml}
                                         onChange={(t) => f.setFieldValue('tot_ml', t)}
                                         hint={tpb ? `${tpb} tots per bottle` : undefined}
-                                    />
+                                    />}
                                     <CustomTextField name="tot_price" label="Tot price (KES)" required keyboardType="decimal-pad" />
                                     {tpb && Number(f.values.tot_price) ? (
                                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
@@ -297,7 +334,7 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
                                 </View>
                             ) : null}
                             <FormRow>
-                                <CustomTextField name="reorder_level" label="Warn below (bottles)" keyboardType="decimal-pad" />
+                                <CustomTextField name="reorder_level" label={item ? 'Warn below (pieces)' : 'Warn below (bottles)'} keyboardType="decimal-pad" />
                                 <View style={{ flex: 1, justifyContent: 'center' }}>
                                     <SwitchField name="is_available" label="On sale" />
                                 </View>

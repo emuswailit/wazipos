@@ -51,6 +51,8 @@ export interface ProductCategoryDetails {
 }
 
 export interface ProductItem {
+    /** Unit ladder (utils/units.ts). */
+    units?: { code: string; name: string; plural?: string; base_qty: number; is_stock_unit: boolean; can_sell: boolean; can_buy: boolean }[] | null;
     /** Sold in parts (utils/parts.ts) */
     sold_in_parts?: boolean;
     measure?: string | null;
@@ -139,6 +141,23 @@ export interface RetailerReceiptImage {
 }
 
 export interface RetailerReceipt {
+    /** The business's SKU (products/skus.py) and its code; the till shows one row per SKU. */
+    sku?: string | null;
+    sku_code?: string | null;
+    /** Grouped rows (utils/skuGroups.ts): the SKU's lines, the next sale's first. */
+    sku_lines?: { id: string; qty: number; expiry: string | null }[];
+    /** Unit ladder (utils/units.ts): tot / bottle / carton, kg / bag… with prices. */
+    units?: { code: string; name: string; plural?: string; base_qty: number; is_stock_unit: boolean; can_sell: boolean; can_buy: boolean; price?: string | null }[] | null;
+    /** How it may be sold: OTC, POM (prescription only), CONTROLLED (retailers/dispensing.py). */
+    supply_class?: 'OTC' | 'POM' | 'CONTROLLED';
+    use_domain?: 'HUMAN' | 'VETERINARY' | 'AGROCHEMICAL' | 'GENERAL';
+    /** Veterinary withdrawal periods, e.g. "Withdrawal: meat 28 d, milk 7 d". */
+    withdrawal?: string | null;
+    /** Boutiques: the size / colour of this stock line. */
+    variant?: string | null;
+    variant_label?: string | null;
+    size?: string | null;
+    color?: string | null;
     /** Sold in parts (utils/parts.ts) */
     part_selling_price?: string;
     open_content?: string;
@@ -352,6 +371,8 @@ export interface CustomerOrderItemImage {
 
 export interface CustomerOrderItemReceiptDetails {
     id: string;
+    /** The SKU this row is (one per product + size / colour). */
+    sku?: string | null;
     title: string;
     entity: string;
     entity_title: string;
@@ -1311,6 +1332,12 @@ export interface WholesalerReceiptPriceDiscount {
 }
 
 export interface WholesalerReceipt {
+    /** The business's SKU (products/skus.py) and size / colour. */
+    sku?: string | null;
+    sku_code?: string | null;
+    variant?: string | null;
+    variant_label?: string | null;
+    sku_lines?: { id: string; qty: number; expiry: string | null }[];
     /** Sold in parts (utils/parts.ts) */
     part_selling_price?: string;
     open_content?: string;

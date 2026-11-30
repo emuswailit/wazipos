@@ -791,6 +791,8 @@ export default function RetailerShopFrontWeb({
                         retailer_receipt: String(
                             it.retailer_receipt || receipt.id || "",
                         ),
+                        // One row per SKU: the shop's lines are used expiring first (backend products/skus.py).
+                        ...(receipt.sku ? { sku: String(receipt.sku), split_by_sku: true } : {}),
                         unit_of_issue: String(
                             it.unit_of_issue ?? receipt.unit_of_receipt ?? "PIECE",
                         ).toUpperCase(),

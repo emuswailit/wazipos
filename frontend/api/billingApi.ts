@@ -10,7 +10,7 @@ import client from './client';
 
 /** EXEMPT = a kind of business WaziPOS does not bill (Publisher). */
 export type BillingMode = 'SETUP' | 'TRIAL' | 'LEGACY' | 'TOKENS' | 'EXEMPT';
-export type LedgerKind = 'TOPUP' | 'BONUS' | 'USAGE' | 'TRIAL' | 'COVERED' | 'ADJUST';
+export type LedgerKind = 'TOPUP' | 'BONUS' | 'USAGE' | 'TRIAL' | 'COVERED' | 'ADJUST' | 'SERVICE';
 
 export interface LedgerEntry {
     id: string;
@@ -30,6 +30,8 @@ export interface TokenPack {
     code: string;
     label: string;
     kes: string;
+    /** What is charged: kes less the testing discount (= kes when none). */
+    pay_kes?: string;
     bonus: string;
     tokens: string;
 }
@@ -43,6 +45,8 @@ export interface BillingPricing {
     tiers: { from_orders: number; pays_pct: number; label: string }[];
     packs: TokenPack[];
     custom: { min: string; max: string };
+    /** Testing only: % off every pack ('0' = normal prices). */
+    test_discount_pct?: string;
 }
 
 export interface BillingStatus {

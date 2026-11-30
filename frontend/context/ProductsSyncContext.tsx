@@ -209,6 +209,8 @@ function normalizeProduct(i: any): ProductItem {
         owner: String(i.owner ?? ''),
 
         units_per_pack: Number(i.units_per_pack) || 1,
+        // Unit ladder (backend products/ladder.py): receive / sell in any of its units.
+        units: Array.isArray(i.units) ? i.units : null,
         // Weights (deliveries are planned from them)
         weight_kg: i.weight_kg != null ? String(i.weight_kg) : undefined,
         pack_weight_kg: i.pack_weight_kg != null ? String(i.pack_weight_kg) : null,

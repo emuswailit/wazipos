@@ -134,7 +134,7 @@ function Catalogue({ distributor, onBack, onPlaced }: { distributor: Distributor
     const free = (l: CartLine) => (l.lot.quantity_discount ? Math.floor(l.quantity / l.lot.quantity_discount.limit_quantity) * l.lot.quantity_discount.awarded_quantity : 0);
 
     // Delivery: priced options for this cart and distance (walking / rider / courier).
-    const cartItems = () => lines.map((l) => ({ lot: l.lot.id, quantity: l.quantity }));
+    const cartItems = () => lines.map((l) => ({ lot: l.lot.id, quantity: l.quantity, ...((l.lot as any).sku ? { sku: (l.lot as any).sku, split_by_sku: true } : {}) }));
     const loadOptions = async (office?: string, keepCourier?: string) => {
         setOptionsBusy(true);
         setError(null);
@@ -165,7 +165,7 @@ function Catalogue({ distributor, onBack, onPlaced }: { distributor: Distributor
         try {
             const res: any = await wholesalerBuyApi.placeOrder({
                 distributor: distributor.id,
-                items: lines.map((l) => ({ lot: l.lot.id, quantity: l.quantity })),
+                items: lines.map((l) => ({ lot: l.lot.id, quantity: l.quantity, ...((l.lot as any).sku ? { sku: (l.lot as any).sku, split_by_sku: true } : {}) })),
                 delivery_method: method,
                 ...(method === 'COURIER' && option ? { delivery_option: option.key } : {}),
                 notes: notes.trim() || undefined,

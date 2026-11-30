@@ -1,5 +1,6 @@
 // components/wholesalers/newWholesaleOrder/useWholesaleOrderForm.ts
 
+import { groupBySku, splitAcrossLines } from '@/utils/skuGroups';
 import type { SaleUnit } from '@/utils/parts';
 import wholesalersApi, {
     type CreateStaffRetailerOrderPayload,
@@ -76,7 +77,9 @@ export function useWholesaleOrderForm(
     const { forceManualRefresh } = useRetailerOrdersSync();
 
     /* -------- Wholesaler inventory (scanner lookups) -------- */
-    const { wholesalerReceipts, deductLocalStock } = useWholesalerReceiptsSync();
+    const { wholesalerReceipts: stockLines, deductLocalStock } = useWholesalerReceiptsSync();
+    // One row per SKU (utils/skuGroups.ts): the server splits each line across the SKU's stock.
+    const wholesalerReceipts = useMemo(() => groupBySku((stockLines ?? []) as any) as any[], [stockLines]);
 
     /* -------- Idempotency key, stable until a successful submit or reset -------- */
     const draftIdRef = useRef<string | null>(null);
@@ -374,8 +377,11 @@ export function useWholesaleOrderForm(
                 const price = Number(r.item_price) || 0;
                 const discount = Number(r.item_price_discount) || 0;
                 const inParts = r.sale_unit === 'PART';
+                const sku = (r.selectedReceipt as any)?.sku;
                 return {
                     wholesaler_receipt: String(r.wholesaler_receipt_id || resolveReceiptId(r.selectedReceipt)),
+                    // Whole units: split across the SKU's stock; parts: poured from its open unit.
+                    ...(sku ? { sku: String(sku), ...(inParts ? {} : { split_by_sku: true }) } : {}),
                     // Parts (tots, kg …): the server prices the line from the receipt's part price.
                     sale_unit: (inParts ? 'PART' : 'FULL') as SaleUnit,
                     part_quantity: inParts ? qty : 0,
@@ -424,7 +430,14 @@ export function useWholesaleOrderForm(
                     items: order_items.length,
                     created: new Date().toISOString(),
                 });
-                await deductLocalStock(order_items.map((i) => ({ wholesaler_receipt: i.wholesaler_receipt, purchased_quantity: i.purchased_quantity, sale_unit: i.sale_unit, part_quantity: i.part_quantity })));
+                // Local stock: a SKU row's units are taken from its lines, expiring first.
+                await deductLocalStock(order_items.flatMap((i: any) => {
+                    const row = i.sku ? wholesalerReceipts.find((w: any) => String(w?.sku ?? '') === String(i.sku)) : null;
+                    if (row && i.sale_unit !== 'PART') {
+                        return splitAcrossLines(row, i.purchased_quantity).map((p) => ({ wholesaler_receipt: p.retailer_receipt, purchased_quantity: p.purchased_quantity, sale_unit: 'FULL' as SaleUnit, part_quantity: 0 }));
+                    }
+                    return [{ wholesaler_receipt: i.wholesaler_receipt, purchased_quantity: i.purchased_quantity, sale_unit: i.sale_unit, part_quantity: i.part_quantity }];
+                }));
                 draftIdRef.current = null;
                 return { ok: true, orderId: '', offline: true };
             }
