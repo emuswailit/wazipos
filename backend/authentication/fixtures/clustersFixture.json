@@ -116,5 +116,14 @@
         "title":"SUPPORT",
         "value":"SUPPORT"  
     }
+  },
+  {
+    "model": "authentication.Clusters",
+    "pk": "5a3c1f8e-2b7d-4e9a-9c61-0d4f7b2e8a13",
+    "fields": {
+      "entity_id":"2f00d537-ba50-49da-b669-3c2052e9f0e9",
+      "title":"SuperAdmin",
+      "value":"SuperAdmin"
+    }
   }
 ]

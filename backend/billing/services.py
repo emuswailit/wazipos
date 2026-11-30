@@ -290,7 +290,8 @@ def buy(user, data):
         if kes < pricing.MIN_CUSTOM_KES or kes > pricing.MAX_CUSTOM_KES:
             raise BillingError("Check the details", [f"Top up between KES {pricing.MIN_CUSTOM_KES:,.0f} and KES {pricing.MAX_CUSTOM_KES:,.0f}"])
         p = pricing.custom_pack(kes.quantize(Decimal("1")))
-    resp = start_subscription_payment(entity, user, phone, amount=p["kes"], purpose="TOKENS", tokens=p["tokens"])
+    # pay_kes = kes less the testing discount (pricing.TEST_DISCOUNT_PCT); the tokens stay the pack's.
+    resp = start_subscription_payment(entity, user, phone, amount=p["pay_kes"], purpose="TOKENS", tokens=p["tokens"])
     body = getattr(resp, "data", None) or {}
     if str(body.get("response_code")) != "0":
         msg = body.get("response_message") or "The payment prompt could not be sent"
@@ -299,7 +300,8 @@ def buy(user, data):
     return {
         "payment_id": str(pay.get("payment_id")),
         "reference_number": pay.get("reference_number"),
-        "kes": _s(p["kes"]),
+        "kes": _s(p["pay_kes"]),
+        "list_kes": _s(p["kes"]),
         "tokens": _s(p["tokens"]),
         "bonus": _s(p["bonus"]),
         "pack": p["code"],

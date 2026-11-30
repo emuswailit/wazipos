@@ -511,7 +511,60 @@ class Vehicles(EntityRelatedModel):
 
     def __str__(self) -> str:
         return self.registration
-    
+
+
+class VehicleRegistrationFlagStatus(models.TextChoices):
+    # Another entity tried to add a registration that is still active elsewhere: refused.
+    BLOCKED = "BLOCKED", _("Blocked (still active in another entity)")
+    # Added after the holding entity had deactivated it: the vehicle moved entities.
+    MOVED = "MOVED", _("Moved (deactivated in the previous entity)")
+    # The previous entity tried to reactivate it while it is active in another entity: refused.
+    REACTIVATION_BLOCKED = "REACTIVATION_BLOCKED", _("Reactivation blocked (active in another entity)")
+
+
+class VehicleRegistrationFlags(EntityRelatedModel):
+    """A registration number seen in more than one entity.
+
+    `entity` is the entity that added (or tried to add/reactivate) the registration;
+    `holding_entity`/`holding_vehicle` is where it already existed."""
+
+    class Meta:
+        verbose_name_plural = "Vehicle Registration Flags"
+        ordering = ["-created"]
+
+    registration = models.CharField(max_length=20, db_index=True)
+    status = models.CharField(max_length=30, choices=VehicleRegistrationFlagStatus.choices)
+    holding_entity = models.ForeignKey(
+        Entities,
+        related_name="vehicle_registration_flags_held",
+        on_delete=models.CASCADE,
+    )
+    holding_vehicle = models.ForeignKey(
+        Vehicles,
+        related_name="registration_flags_held",
+        on_delete=models.CASCADE,
+    )
+    # The new entity's vehicle, set when the registration moved (status MOVED).
+    vehicle = models.ForeignKey(
+        Vehicles,
+        related_name="registration_flags",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    owner = models.ForeignKey(
+        Users,
+        related_name="vehicle_registration_flags",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"{self.registration} {self.status}"
+
+
 class Trip(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Trips"

@@ -396,3 +396,11 @@ class BodabodaTripsAdmin(admin.ModelAdmin):
         "created",
         "updated"
     ) 
+
+class VehicleRegistrationFlagsAdmin(admin.ModelAdmin):
+    list_display = ("registration", "status", "entity", "holding_entity", "holding_vehicle", "vehicle", "owner", "created")
+    list_filter = ("status",)
+    search_fields = ("registration",)
+
+
+admin.site.register(models.VehicleRegistrationFlags, VehicleRegistrationFlagsAdmin)

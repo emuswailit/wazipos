@@ -160,11 +160,32 @@ def admin_can_create_entity(user, entity_type):
         return False
 
 
+SUPER_ADMIN_CLUSTER_ID = "5a3c1f8e-2b7d-4e9a-9c61-0d4f7b2e8a13"
+
+
+def _ensure_super_admin_cluster():
+    """
+    The "SuperAdmin" cluster every <EntityType>SuperAdmin role hangs off. Without it no
+    owner gets a super admin role. Inserted with bulk_create: Clusters.save() would turn
+    the value into "SUPERADMIN", which nothing matches. (Also in clustersFixture.json.)
+    """
+    if Clusters.objects.filter(value="SuperAdmin").exists():
+        return
+    home = Entities.objects.filter(title="WAZIPOS").first()
+    if not home:
+        return
+    try:
+        Clusters.objects.bulk_create([Clusters(id=SUPER_ADMIN_CLUSTER_ID, title="SuperAdmin", value="SuperAdmin", entity=home)], ignore_conflicts=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"SuperAdmin cluster not created: {e}")
+
+
 def create_super_admin_role(instance):
     super_admin_role = None
     cluster = None
     # Dynamically retrieve the super admin role depending on entity type and add to the entity owner
 
+    _ensure_super_admin_cluster()
     if Clusters.objects.filter(value="SuperAdmin").exists():
         cluster= Clusters.objects.filter(value="SuperAdmin").first()
         role_value= f"{instance.entity_type}{cluster.value}"
@@ -1387,19 +1408,14 @@ def create_local_entity_by_agent(data, user):
         )
         if created:
 # Set default roless
-            if Clusters.objects.filter(value="ADMIN").count() > 0:
-                cluster = Clusters.objects.filter(value="ADMIN").first()
-                role_to_add = Roles.objects.create(
-                level=created.entity_type,
-                title=f"{created.entity_type} SUPER ADMIN",
-                value=f"{created.entity_type}_SUPER_ADMIN",
-                entity=created,
-                cluster=cluster,
-                owner=created.owner,
-
-                )
-                created.owner.roles.add(role_to_add)
-                created.owner.allowed_roles.add(role_to_add)
+            # The owner's <EntityType>SuperAdmin role (e.g. GeneralRetailerSuperAdmin): the
+            # value the menus and permissions check. (This used to create
+            # "<type>_SUPER_ADMIN", which matched nothing.)
+            if created.owner_id:
+                create_super_admin_role(created)
+                admin_role = Roles.objects.filter(entity=created, value=f"{created.entity_type}SuperAdmin").first()
+                if admin_role:
+                    created.owner.allowed_roles.add(admin_role)
                 # Set default categories
             if (
                 "categories" in data["entity_details"]

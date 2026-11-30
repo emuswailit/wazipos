@@ -1085,6 +1085,31 @@ from core.utils import send_sms
 from core.phone_number_utils import get_telco_by_phone_number
 
 @receiver(post_save, sender=Entities)
+def ensure_owner_super_admin_role(sender, instance, created, **kwargs):
+    """
+    Every business, however it is created (sign-up, agents, admin, API, churches…), gives
+    its owner the <EntityType>SuperAdmin role (e.g. GeneralRetailerSuperAdmin): the role
+    the app's menus and the permissions check. Also runs when the owner changes.
+    Fixtures (raw) are covered at sign-in instead (Users.tokens). Idempotent.
+    """
+    if kwargs.get("raw", False) or not instance.owner_id:
+        return
+    if str(instance.title or "").upper() == "WAZIPOS" or str(instance.entity_type or "").lower() == "default":
+        return
+    from django.db import transaction
+
+    def ensure():
+        try:
+            from authentication.utils.utils import create_super_admin_role
+
+            create_super_admin_role(Entities.objects.select_related("owner").get(pk=instance.pk))
+        except Exception as e:  # never break the save
+            create_log("warning", f"Super admin role not ensured for entity {instance.pk}: {e}")
+
+    transaction.on_commit(ensure)
+
+
+@receiver(post_save, sender=Entities)
 def create_entity_system_user(sender, instance, created, **kwargs):
     # 🛑 ADD THIS 2-LINE CHECK
     if kwargs.get('raw', False):
@@ -1927,6 +1952,20 @@ class Users(AbstractBaseUser, PermissionsMixin):
         from transport.models import SaccoPersonnel
         from employees.models import Employees
         from entitylocations.models import Locations  # 🟢 Import Locations model
+
+        # The owner of the business they are signing in to always holds its super admin
+        # role (e.g. GeneralRetailerSuperAdmin), which the menus and permissions check.
+        # Businesses created in the app get it at creation; ones loaded from fixtures
+        # (loaddata skips signals) or older ones without it get it here. Idempotent.
+        entity = getattr(self, "entity", None)
+        if entity is not None and entity.owner_id == self.id and str(entity.title or "").upper() != "WAZIPOS" \
+                and str(entity.entity_type or "").lower() != "default":
+            try:
+                from authentication.utils.utils import create_super_admin_role
+
+                create_super_admin_role(entity)
+            except Exception as e:  # never block sign-in
+                create_log("warning", f"Super admin role not ensured for {self.id} on {entity.id}: {e}")
 
         if SaccoPersonnel.objects.filter(user=self, personnel_type="BODABODA", is_active="true").exists():
             is_bodaboda = "true"

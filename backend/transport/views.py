@@ -295,6 +295,26 @@ def transportAPIView(request):
             return custom_success_message(0, "Vehicle sucessfully updated",serializer,"vehicle")
         else:
             return custom_errors_response(1, "Vehicle could not be updated", errors)
+    elif request.data["action"] == "AttachVehiclePersonnel":
+        errors, vehicle = vehicle_utils.attach_vehicle_personnel(request.data, request.user)
+        if vehicle:
+            serializer =serializers.VehiclesSerializer(vehicle,many=False).data
+            return custom_success_message(0, "Personnel attached to vehicle",serializer,"vehicle")
+        else:
+            return custom_errors_response(1, "Personnel could not be attached", errors)
+    elif request.data["action"] == "DetachVehiclePersonnel":
+        errors, vehicle = vehicle_utils.detach_vehicle_personnel(request.data, request.user)
+        if vehicle:
+            serializer =serializers.VehiclesSerializer(vehicle,many=False).data
+            return custom_success_message(0, "Personnel detached from vehicle",serializer,"vehicle")
+        else:
+            return custom_errors_response(1, "Personnel could not be detached", errors)
+    elif request.data["action"] == "GetVehicleRegistrationFlags":
+        flags = vehicle_utils.get_vehicle_registration_flags(request.user)
+        paginator = PageNumberPagination()
+        page = paginator.paginate_queryset(flags, request)
+        serializer = serializers.VehicleRegistrationFlagsSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
     elif request.data["action"] == "CreateSaccoPersonnel":
         errors, sacco_personnel = sacco_personnel_utils.create_sacco_personnel(request.data, request.user)
         if sacco_personnel:
@@ -1199,4 +1219,4 @@ def bodabodaAPIView(request):
             return custom_errors_response(1, "Boda boda trip not updated", errors)
     
     else:
-        return custom_errors_response(1, "Supplied action is unknown", [])
+        return custom_errors_response(1, "Supplied action is unknown", [])

@@ -39,6 +39,16 @@ METERS = {
     "WHOLESALE_SALE": ("Wholesale order (to a retailer)", Decimal("0.003"), Decimal("2"), Decimal("150")),
     "DISTRIBUTOR_SALE": ("Distributor order (to a wholesaler)", Decimal("0.0025"), Decimal("5"), Decimal("300")),
     "MANUFACTURER_SALE": ("Manufacturer order (to a distributor)", Decimal("0.002"), Decimal("5"), Decimal("500")),
+    # Transport: every paid fare / ticket, and every paid journey or transfer booking.
+    "TRANSPORT_TICKET": ("Transport ticket / fare", Decimal("0.005"), Decimal("1"), Decimal("50")),
+    "TRANSPORT_BOOKING": ("Transport booking (journey / transfer)", Decimal("0.005"), Decimal("2"), Decimal("100")),
+    # Hospitals: every paid service order, and a flat charge for each piece of clinical work.
+    "HOSPITAL_SERVICE": ("Hospital lab / radiology / physio / pharmacy order", Decimal("0.004"), Decimal("1"), Decimal("60")),
+    "HOSPITAL_VISIT": ("Hospital visit", Decimal("0"), Decimal("2"), Decimal("2")),
+    "HOSPITAL_APPOINTMENT": ("Hospital appointment", Decimal("0"), Decimal("1"), Decimal("1")),
+    "HOSPITAL_CONSULTATION": ("Consultation", Decimal("0"), Decimal("2"), Decimal("2")),
+    "HOSPITAL_ADMISSION": ("Admission", Decimal("0"), Decimal("10"), Decimal("10")),
+    "HOSPITAL_VISITOR": ("Visitor ticket", Decimal("0"), Decimal("0.5"), Decimal("0.5")),
 }
 
 # Orders processed this month -> share of the price paid.
@@ -50,6 +60,10 @@ VOLUME_TIERS = (
 
 # Monthly ceiling (tokens) per kind of business; past it, orders are free.
 MONTHLY_CAP = {
+    "TransportCompany": Decimal("6000"),
+    "Hospital": Decimal("8000"),
+    "Clinic": Decimal("4000"),
+    "Dispensary": Decimal("3000"),
     "GeneralRetailer": Decimal("3000"),
     "PharmaceuticalRetailer": Decimal("3500"),
     "Restaurant": Decimal("3000"),
@@ -75,6 +89,31 @@ PACKS = (
     ("TAJIRI", "Tajiri", Decimal("10000"), Decimal("1500")),
 )
 MIN_CUSTOM_KES = Decimal("100")
+
+
+def _test_discount_pct() -> Decimal:
+    """
+    TESTING ONLY (.env TOKEN_TEST_DISCOUNT_PCT, e.g. 90): packs cost that much less, for
+    the same tokens. 0 / unset = normal prices. Capped at 99 (a payment needs KES 1+).
+    """
+    from decouple import config
+
+    try:
+        pct = Decimal(str(config("TOKEN_TEST_DISCOUNT_PCT", default="0") or "0"))
+    except Exception:
+        return Decimal("0")
+    return min(max(pct, Decimal("0")), Decimal("99"))
+
+
+TEST_DISCOUNT_PCT = _test_discount_pct()
+
+
+def charge_kes(kes) -> Decimal:
+    """What M-Pesa / Airtel is asked for: the price less the test discount (if any)."""
+    kes = Decimal(str(kes or 0))
+    if not TEST_DISCOUNT_PCT:
+        return kes
+    return max(Decimal("1"), (kes * (Decimal("100") - TEST_DISCOUNT_PCT) / Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 MAX_CUSTOM_KES = Decimal("150000")
 
 
@@ -108,7 +147,7 @@ def monthly_cap(entity_type: str) -> Decimal:
 def pack(code: str):
     for c, label, kes, bonus in PACKS:
         if c == code:
-            return {"code": c, "label": label, "kes": kes, "bonus": bonus, "tokens": kes / TOKEN_KES + bonus}
+            return {"code": c, "label": label, "kes": kes, "pay_kes": charge_kes(kes), "bonus": bonus, "tokens": kes / TOKEN_KES + bonus}
     return None
 
 
@@ -119,7 +158,7 @@ def custom_pack(kes) -> dict:
     for _, _, pk, pb in PACKS:
         if kes >= pk:
             bonus = (kes * pb / pk).quantize(Decimal("1")) if pk else Decimal("0")
-    return {"code": "CUSTOM", "label": "Custom amount", "kes": kes, "bonus": bonus, "tokens": kes / TOKEN_KES + bonus}
+    return {"code": "CUSTOM", "label": "Custom amount", "kes": kes, "pay_kes": charge_kes(kes), "bonus": bonus, "tokens": kes / TOKEN_KES + bonus}
 
 
 def catalogue(entity_type: str) -> dict:
@@ -135,10 +174,12 @@ def catalogue(entity_type: str) -> dict:
         ],
         "tiers": [{"from_orders": f, "pays_pct": int(p * 100), "label": label} for f, p, label in VOLUME_TIERS],
         "packs": [
-            {"code": c, "label": label, "kes": str(kes), "bonus": str(bonus), "tokens": str(kes / TOKEN_KES + bonus)}
+            {"code": c, "label": label, "kes": str(kes), "pay_kes": str(charge_kes(kes)), "bonus": str(bonus), "tokens": str(kes / TOKEN_KES + bonus)}
             for c, label, kes, bonus in PACKS
         ],
         "custom": {"min": str(MIN_CUSTOM_KES), "max": str(MAX_CUSTOM_KES)},
+        # Testing only: % off every pack (0 = normal prices); pay_kes is what is charged.
+        "test_discount_pct": str(TEST_DISCOUNT_PCT.normalize()) if TEST_DISCOUNT_PCT else "0",
     }
 
 

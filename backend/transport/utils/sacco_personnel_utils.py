@@ -25,7 +25,7 @@ def create_sacco_personnel(data, user):
     hire_date=""
     retire_date=""
     roles_arr = []
-    is_active = None
+    is_active = "true"
     input_user=None
     agent = None
 
@@ -42,7 +42,7 @@ def create_sacco_personnel(data, user):
 
     else:
         input_user = validate_user(data["sacco_personnel_details"]["user"])
-        if SaccoPersonnel.objects.filter(user=input_user, entity=input_user.entity).exists():
+        if SaccoPersonnel.objects.filter(user=input_user, entity=user.entity).exists():
             errors.append("User is already registered as personnel")
         else:
             pass
@@ -60,7 +60,7 @@ def create_sacco_personnel(data, user):
     if "personnel_type" in data["sacco_personnel_details"]:
         personnel_type= data["sacco_personnel_details"]["personnel_type"]
 
-    if "basic_salary" in data["sacco_personnel_details"]:
+    if "house_allowance" in data["sacco_personnel_details"]:
         house_allowance= float(data["sacco_personnel_details"]["house_allowance"])
 
     if "hire_date" in data["sacco_personnel_details"]:
@@ -101,6 +101,8 @@ def create_sacco_personnel(data, user):
             if created:
                 for role in roles_arr:
                     created.roles.add(role)
+                return [], created
+            return ["Sacco personnel not created"], None
 
                 # data=json.dumps({
                 #         "currency": "KES",
@@ -177,6 +179,8 @@ def update_sacco_personnel(data, user):
     else:
     
         sacco_personnel = validate_sacco_personnel(data["sacco_personnel_details"]["sacco_personnel"])
+        if sacco_personnel.entity_id != user.entity_id:
+            return [f"{sacco_personnel} is not personnel of {user.entity}"], None
 
     if "basic_salary" in data["sacco_personnel_details"]:
         basic_salary= data["sacco_personnel_details"]["basic_salary"]
@@ -563,4 +567,4 @@ def get_sacco_personnel_profile(user):
     sacco_personnel_profile = None
     if SaccoPersonnel.objects.filter(user=user).exists():
         sacco_personnel_profile = SaccoPersonnel.objects.filter(user=user).first()
-    return sacco_personnel_profile
+    return sacco_personnel_profile

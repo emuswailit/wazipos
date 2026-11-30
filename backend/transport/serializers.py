@@ -160,6 +160,29 @@ class SaccoPersonnelDisplaySerializer(serializers.ModelSerializer):
             return None
 
 
+class VehicleRegistrationFlagsSerializer(serializers.ModelSerializer):
+    entity_title = serializers.CharField(source="entity.__str__", read_only=True)
+    holding_entity_title = serializers.CharField(source="holding_entity.__str__", read_only=True)
+    status_title = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = models.VehicleRegistrationFlags
+        fields = (
+            "id",
+            "registration",
+            "status",
+            "status_title",
+            "entity",
+            "entity_title",
+            "holding_entity",
+            "holding_entity_title",
+            "holding_vehicle",
+            "vehicle",
+            "owner",
+            "created",
+        )
+
+
 class VehiclesSerializer(serializers.ModelSerializer):
     routes = serializers.SerializerMethodField(read_only=True)
     crew_members = serializers.SerializerMethodField(read_only=True)
@@ -1395,4 +1418,4 @@ class BodabodaTripsSerializer(serializers.ModelSerializer):
 
     def get_boda_title(self,obj):
         return f"{obj.boda.user.first_name} {obj.boda.user.last_name}"
-    
+    

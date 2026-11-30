@@ -20,6 +20,19 @@ from django.db.models import Q
 from transport.transport_validators import validate_sacco_settlement_account
 from payments.validators.payments_models_validators import validate_payout_account
 from authentication.models import Agents
+from . import vehicle_registry
+
+
+def validate_entity_sacco_personnel(sacco_personnel_id, user, errors):
+    """The personnel must belong to the user's entity and be active. Appends to errors."""
+    personnel = validate_sacco_personnel(sacco_personnel_id)
+    if personnel.entity_id != user.entity_id:
+        errors.append(f"{personnel} is not personnel of {user.entity}")
+        return None
+    if personnel.is_active != "true":
+        errors.append(f"{personnel} is not active")
+        return None
+    return personnel
 
 # Bodabodas and tuktuks always work within a town: they must have a vehicle wallet.
 ALWAYS_INTRACITY = {"Bodaboda", "Tuktuk"}
@@ -66,8 +79,13 @@ def create_vehicle(data, user):
         registration =  data["vehicle_details"]["registration"]
     
     
-    if not "routes" in data["vehicle_details"] or data["vehicle_details"]["routes"]=="":
-         errors.append("Atleast 2 routes are required (from and to)")
+    # Bodabodas and tuktuks have no fixed routes and are usually collected by their rider.
+    vtype_requested = str(data["vehicle_details"].get("vehicle_type") or "").strip()
+    is_town_vehicle = vtype_requested in ALWAYS_INTRACITY
+
+    if not data["vehicle_details"].get("routes"):
+        if not is_town_vehicle:
+            errors.append("Atleast 2 routes are required (from and to)")
     else:
         route_ids = data["vehicle_details"]["routes"]
         if len(route_ids)>0:
@@ -79,21 +97,25 @@ def create_vehicle(data, user):
          errors.append("Administrator  ID is required")
     else:
         administrator_id =  data["vehicle_details"]["administrator"]
-        administrator = validate_sacco_personnel(administrator_id)
+        administrator = validate_entity_sacco_personnel(administrator_id, user, errors)
 
     if not "driver" in data["vehicle_details"] or data["vehicle_details"]["driver"]=="":
         #  errors.append("Administrator  ID is required")
         pass
     else:
         driver_id =  data["vehicle_details"]["driver"]
-        driver = validate_sacco_personnel(driver_id)
+        driver = validate_entity_sacco_personnel(driver_id, user, errors)
+        if driver and models.Vehicles.objects.filter(driver=driver).exists():
+            errors.append(f"{driver} is already attached to vehicle {models.Vehicles.objects.filter(driver=driver).first()}")
 
     if not "collector" in data["vehicle_details"] or data["vehicle_details"]["collector"]=="":
-        errors.append("Fare collector  ID is required")
-        
+        if driver and driver.user and is_town_vehicle:
+            collector = driver.user
+        elif not is_town_vehicle:
+            errors.append("Fare collector  ID is required")
     else:
         collector_id =  data["vehicle_details"]["collector"]
-        collector = validate_user(driver_id)
+        collector = validate_user(collector_id)
         if not collector.entity ==user.entity:
             errors.append(f"Selected user is not a member of {user.entity}")
 
@@ -128,6 +150,10 @@ def create_vehicle(data, user):
 
     if len(errors)>0:
         return errors, None
+    # One registration, one active entity (refusals are flagged, so return rather than raise).
+    errors, previous_holders = vehicle_registry.check_new_registration(registration, user.entity, user)
+    if errors:
+        return errors, None
     else:
         try:
             vehicle = models.Vehicles.objects.create(
@@ -138,10 +164,12 @@ def create_vehicle(data, user):
                 entity=user.entity,
                 driver=driver,
                 conductor=conductor,
+                collector=collector,
                 owner=user,
                 )
             
             if vehicle:
+                vehicle_registry.record_moves(vehicle, previous_holders, user)
                 if len(validated_routes)>0:
                     for route in validated_routes:
                         vehicle.routes.add(route)
@@ -272,6 +300,10 @@ def create_vehicle_by_agent(data, user):
 
     if len(errors)>0:
         return errors, None
+    # One registration, one active entity (refusals are flagged, so return rather than raise).
+    errors, previous_holders = vehicle_registry.check_new_registration(registration, user.entity, user)
+    if errors:
+        return errors, None
     else:
         try:
             vehicle = models.Vehicles.objects.create(
@@ -287,6 +319,7 @@ def create_vehicle_by_agent(data, user):
                 )
             
             if vehicle:
+                vehicle_registry.record_moves(vehicle, previous_holders, user)
                 if len(validated_routes)>0:
                     for route in validated_routes:
                         vehicle.routes.add(route)
@@ -330,6 +363,7 @@ def create_vehicle_by_agent(data, user):
 
        
 @transaction.atomic
+@transaction.atomic
 def update_vehicle(data, user):
     errors =[]
     title=""
@@ -354,6 +388,14 @@ def update_vehicle(data, user):
     else:
    
         vehicle = validate_vehicle( data["vehicle_details"]["id"])
+        if vehicle.entity_id != user.entity_id:
+            return [f"Vehicle {vehicle} does not belong to {user.entity}"], None
+        # Cannot reactivate a registration another entity has taken over since (checked
+        # before any change is saved; the refusal is flagged).
+        if str(data["vehicle_details"].get("is_active", "")).lower() == "true" and vehicle.is_active != "true":
+            reactivation_errors = vehicle_registry.check_reactivation(vehicle, user)
+            if reactivation_errors:
+                return reactivation_errors, None
 
     if "seats" in  data["vehicle_details"] :
         seats=int(data["vehicle_details"]["seats"])
@@ -364,37 +406,44 @@ def update_vehicle(data, user):
     if "administrator" in  data["vehicle_details"] and not data["vehicle_details"]["administrator"]=="":
         administrator_id = data["vehicle_details"]["administrator"]
         if administrator_id:
-            administrator=validate_sacco_personnel(administrator_id)
-            vehicle.administrator=administrator
-            vehicle.save()
+            administrator=validate_entity_sacco_personnel(administrator_id, user, errors)
+            if administrator:
+                vehicle.administrator=administrator
+                vehicle.save()
 
     if "driver" in  data["vehicle_details"]  and not data["vehicle_details"]["driver"]=="":
         driven_vehicles=None
         driver_id = data["vehicle_details"]["driver"]
         if driver_id:
-            driver=validate_sacco_personnel(driver_id)
-            if models.Vehicles.objects.filter(driver=driver).exists():
+            driver=validate_entity_sacco_personnel(driver_id, user, errors)
+            if not driver:
+                pass
+            elif models.Vehicles.objects.filter(driver=driver).exists():
                 # Revoke all other conducting roles
                 driven_vehicles = models.Vehicles.objects.filter(driver=driver).all()
                 for veh in driven_vehicles:
                     veh.driver= None
                     veh.save()
-            vehicle.driver=driver
-            vehicle.save()
+            if driver:
+                vehicle.driver=driver
+                vehicle.save()
 
     if "conductor" in  data["vehicle_details"]  and not data["vehicle_details"]["conductor"]=="":
         conducted_vehicles=None
         conductor_id = data["vehicle_details"]["conductor"]
         if conductor_id:
-            conductor=validate_sacco_personnel(conductor_id)
-            if models.Vehicles.objects.filter(conductor=conductor).exists():
+            conductor=validate_entity_sacco_personnel(conductor_id, user, errors)
+            if not conductor:
+                pass
+            elif models.Vehicles.objects.filter(conductor=conductor).exists():
                 # Revoke all other conducting roles
                 conducted_vehicles = models.Vehicles.objects.filter(conductor=conductor).all()
                 for veh in conducted_vehicles:
                     veh.conductor= None
                     veh.save()
-            vehicle.conductor=conductor
-            vehicle.save()
+            if conductor:
+                vehicle.conductor=conductor
+                vehicle.save()
 
 
     if "collector" in  data["vehicle_details"]  and not data["vehicle_details"]["collector"]=="":
@@ -419,7 +468,7 @@ def update_vehicle(data, user):
         vehicle.save()
 
     if "is_active" in  data["vehicle_details"]:
-        is_active=data["vehicle_details"]["is_active"]
+        is_active=str(data["vehicle_details"]["is_active"]).lower()
         vehicle.is_active=is_active
         vehicle.save()
 
@@ -491,6 +540,84 @@ def update_vehicle(data, user):
     else:
         return [], vehicle
     
+
+
+# Personnel slots on a vehicle and the personnel types that may fill them.
+PERSONNEL_SLOTS = {
+    "driver": {"DRIVER", "BODABODA"},
+    "standby_driver": {"DRIVER", "BODABODA"},
+    "conductor": {"CONDUCTOR"},
+    "standby_conductor": {"CONDUCTOR"},
+}
+
+
+def _attachment_details(data):
+    details = data.get("attachment_details") or {}
+    role = str(details.get("role") or "driver").lower()
+    if role not in PERSONNEL_SLOTS:
+        raise exceptions.ValidationError(f"Role must be one of {', '.join(PERSONNEL_SLOTS)}")
+    if not details.get("vehicle"):
+        raise exceptions.ValidationError("Vehicle ID is required")
+    return details, role
+
+
+@transaction.atomic
+def attach_vehicle_personnel(data, user):
+    """Attach a sacco personnel (e.g. a boda boda rider) to a vehicle of the same entity.
+
+    attachment_details: {vehicle, sacco_personnel, role: driver|standby_driver|conductor|standby_conductor}
+    A personnel already in that role on another vehicle must be detached there first."""
+    details, role = _attachment_details(data)
+    errors = []
+    vehicle = validate_vehicle(details["vehicle"])
+    if vehicle.entity_id != user.entity_id:
+        return [f"Vehicle {vehicle} does not belong to {user.entity}"], None
+    if vehicle.is_active != "true":
+        return [f"Vehicle {vehicle} is not active"], None
+    if not details.get("sacco_personnel"):
+        return ["Sacco personnel ID is required"], None
+    personnel = validate_entity_sacco_personnel(details["sacco_personnel"], user, errors)
+    if errors:
+        return errors, None
+    if personnel.personnel_type not in PERSONNEL_SLOTS[role]:
+        return [f"{personnel} is a {personnel.personnel_type or 'personnel with no type'} and cannot be the {role.replace('_', ' ')}"], None
+
+    elsewhere = models.Vehicles.objects.filter(**{role: personnel}).exclude(id=vehicle.id).first()
+    if elsewhere:
+        return [f"{personnel} is already the {role.replace('_', ' ')} of {elsewhere}. Detach them there first."], None
+
+    setattr(vehicle, role, personnel)
+    vehicle.save(update_fields=[role, "updated"])
+    vehicle.crew_members.add(personnel)
+    # Bodabodas/tuktuks: the rider collects the fares unless someone else was set.
+    if role == "driver" and vehicle.vehicle_type in ALWAYS_INTRACITY and not vehicle.collector_id and personnel.user_id:
+        vehicle.collector = personnel.user
+        vehicle.save(update_fields=["collector", "updated"])
+    return [], vehicle
+
+
+@transaction.atomic
+def detach_vehicle_personnel(data, user):
+    """attachment_details: {vehicle, role}. Clears that role on the vehicle."""
+    details, role = _attachment_details(data)
+    vehicle = validate_vehicle(details["vehicle"])
+    if vehicle.entity_id != user.entity_id:
+        return [f"Vehicle {vehicle} does not belong to {user.entity}"], None
+    personnel = getattr(vehicle, role)
+    if not personnel:
+        return [f"Vehicle {vehicle} has no {role.replace('_', ' ')}"], None
+    setattr(vehicle, role, None)
+    fields = [role, "updated"]
+    if role == "driver" and personnel.user_id and vehicle.collector_id == personnel.user_id:
+        vehicle.collector = None
+        fields.append("collector")
+    vehicle.save(update_fields=fields)
+    vehicle.crew_members.remove(personnel)
+    return [], vehicle
+
+
+def get_vehicle_registration_flags(user):
+    return vehicle_registry.flags_for_entity(user.entity)
 
 
 def get_entity_vehicles(user):

@@ -11,6 +11,14 @@
 #   wholesalers.RetailerOrderPayments   wholesaler -> retailer   WHOLESALE_SALE
 #   distributors.DistributorPayments    distributor -> wholesaler DISTRIBUTOR_SALE
 #   manufacturers.ManufacturerOrderPayments  manufacturer -> distributor MANUFACTURER_SALE
+#   transport.TicketPayment             fares / tickets          TRANSPORT_TICKET
+#   transport.JourneyBookingPayments    journey bookings         TRANSPORT_BOOKING
+#   transport.TransferBookingPayments   transfer bookings        TRANSPORT_BOOKING
+#   hospitals.*OrderPayments            lab / radiology / physio / prescription orders  HOSPITAL_SERVICE
+#
+# Hospital clinical work has no payment of its own: each record is charged a flat
+# amount when it is created (WATCHED_CREATED): visits, appointments, consultations,
+# admissions and visitor tickets.
 
 import logging
 
@@ -27,6 +35,23 @@ WATCHED = {
     "wholesalers.RetailerOrderPayments": ("WHOLESALE_SALE", "retailer_order", "wholesaler"),
     "distributors.DistributorPayments": ("DISTRIBUTOR_SALE", "wholesaler_order", "distributor"),
     "manufacturers.ManufacturerOrderPayments": ("MANUFACTURER_SALE", "order", "manufacturer"),
+    # order attr None: the payment itself is the sale; the seller is its entity.
+    "transport.TicketPayment": ("TRANSPORT_TICKET", None, "entity"),
+    "transport.JourneyBookingPayments": ("TRANSPORT_BOOKING", None, "entity"),
+    "transport.TransferBookingPayments": ("TRANSPORT_BOOKING", None, "entity"),
+    "hospitals.LaboratoryOrderPayments": ("HOSPITAL_SERVICE", "laboratory_order", "entity"),
+    "hospitals.RadiologyOrderPayments": ("HOSPITAL_SERVICE", "radiology_order", "entity"),
+    "hospitals.PhysiotherapyOrderPayments": ("HOSPITAL_SERVICE", "physiotherapy_order", "entity"),
+    "hospitals.PrescriptionOrderPayments": ("HOSPITAL_SERVICE", "prescription_order", "entity"),
+}
+
+# Records charged a flat amount when created (no payment of their own): label -> meter.
+WATCHED_CREATED = {
+    "hospitals.Visit": "HOSPITAL_VISIT",
+    "hospitals.Appointments": "HOSPITAL_APPOINTMENT",
+    "hospitals.Consultation": "HOSPITAL_CONSULTATION",
+    "hospitals.Admission": "HOSPITAL_ADMISSION",
+    "hospitals.VisitorTickets": "HOSPITAL_VISITOR",
 }
 
 
@@ -51,7 +76,7 @@ def _paid(sender, instance, created, **kwargs):
             from billing.services import meter
 
             p = sender.objects.filter(pk=pk).first()
-            order = getattr(p, order_attr, None) if p else None
+            order = (getattr(p, order_attr, None) if order_attr else p) if p else None
             if not order:
                 return
             seller = getattr(order, seller_attr, None) or getattr(p, "receiving_entity", None) or getattr(p, "entity", None)
@@ -69,8 +94,41 @@ def _paid(sender, instance, created, **kwargs):
     transaction.on_commit(run)
 
 
+def _created(sender, instance, created, **kwargs):
+    if not created or kwargs.get("raw", False):
+        return
+    label = sender._meta.label
+    meter_code = WATCHED_CREATED[label]
+    pk, entity_id = instance.pk, getattr(instance, "entity_id", None)
+
+    def run():
+        try:
+            from authentication.models import Entities
+            from billing.services import meter
+
+            entity = Entities.objects.filter(pk=entity_id).first()
+            meter(entity, meter_code, 0, f"{label}:{pk}", order_ref=f"{label}:{pk}")
+        except Exception as e:  # never break the clinical record
+            log.exception("token metering failed for %s %s", label, pk)
+            try:
+                from utils.logging import create_log
+
+                create_log("error", f"Token metering failed for {label} {pk}: {e}")
+            except Exception:
+                pass
+
+    transaction.on_commit(run)
+
+
 def connect():
     from django.apps import apps
+
+    for label in WATCHED_CREATED:
+        try:
+            m = apps.get_model(label)
+        except LookupError:
+            continue
+        post_save.connect(_created, sender=m, dispatch_uid=f"bill-created-{label}")
 
     for label in WATCHED:
         try:
