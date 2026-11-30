@@ -1231,3 +1231,73 @@ class OrderPayouts(models.Model):
 
     def __str__(self):
         return f"{self.payee_kind} {self.amount} ({self.status}) {self.order_kind}:{self.order_reference or self.order_id}"
+
+
+class UserWallets(models.Model):
+    """
+    A person's own JamboPay wallet (WaziPOS white-label). Belongs to the user,
+    not to any entity: anyone signed in may open one, whether or not they run a
+    business. They load it by mobile money, pay out of it, and may pick it as
+    their own payout account (UserPayoutAccounts type WALLET). Entity payout
+    accounts never point at a user wallet. Service: payments/utils/user_wallets.py.
+    """
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", _("Active")
+        FAILED = "FAILED", _("Failed")          # JamboPay refused; the user may try again
+        SUSPENDED = "SUSPENDED", _("Suspended")  # a WaziPOS admin stopped it
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(Users, related_name="wallet", on_delete=models.CASCADE)
+    account_number = models.CharField(max_length=64, null=True, blank=True)
+    profile_id = models.CharField(max_length=64, null=True, blank=True)
+    currency = models.CharField(max_length=8, default="KES")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.FAILED)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "User Wallets"
+
+    def __str__(self):
+        return f"{self.user} - {self.account_number or self.status}"
+
+
+class UserWalletTransactions(models.Model):
+    """Top-ups into, and payouts out of, a user's wallet, as WaziPOS asked JamboPay for them."""
+
+    class Kind(models.TextChoices):
+        TOPUP = "TOPUP", _("Top-up")
+        PAYOUT = "PAYOUT", _("Payout")
+
+    class Status(models.TextChoices):
+        AWAITING_PIN = "AWAITING_PIN", _("Awaiting PIN")  # payout asked for; the owner must authorise it
+        PENDING = "PENDING", _("Pending")
+        SUCCESS = "SUCCESS", _("Success")
+        FAILED = "FAILED", _("Failed")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    wallet = models.ForeignKey(UserWallets, related_name="transactions", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    # Our orderId at JamboPay (one per row, so a retry never moves money twice) and JamboPay's ref.
+    reference_number = models.CharField(max_length=64, unique=True)
+    psp_reference = models.CharField(max_length=120, null=True, blank=True)
+    # Top-ups: the number that paid. Payouts: where the money went.
+    phone = models.CharField(max_length=20, null=True, blank=True)
+    destination_type = models.CharField(max_length=20, null=True, blank=True)  # MOBILE / TILL / PAYBILL / BANK
+    destination_number = models.CharField(max_length=140, null=True, blank=True)
+    destination_ref = models.CharField(max_length=140, null=True, blank=True)    # paybill account / bank code
+    destination_name = models.CharField(max_length=140, null=True, blank=True)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "User Wallet Transactions"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.kind} {self.amount} ({self.status}) {self.reference_number}"

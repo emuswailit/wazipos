@@ -102,6 +102,8 @@ INSTALLED_APPS = [
     "credit",
     "billing",
     "churches",
+    # Charities: own JamboPay wallets, donation campaigns, donations, payouts (charities/models.py)
+    "charities",
     "onboarding",
     # Email / SMS / push on orders, pay-ins and payouts (notifications/signals.py)
     "notifications",

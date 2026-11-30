@@ -1,422 +1,274 @@
-from django.views.decorators.csrf import csrf_exempt
-from django.http import HttpResponse
-from django.contrib.auth import get_user_model
-from .ussd_utils import ussd_utils,bus_tickets_ussd_utils,transfers_ussd_utils,rent_ussd_utils, boda_fare_utils, matatu_fare_utils, parking_ussd_utils,wallet_utils
+# ussd/views.py
+#
+# USSD entry point: GET or POST /api/v1/ussd/
+#   sessionid | sessionId, msisdn | phoneNumber, inputs | text  ("1*2*3", "" on the first dial)
+#
+# Safety:
+#   - Only the USSD gateway may call it once configured (.env): USSD_ALLOWED_IPS
+#     (comma-separated) and/or USSD_SHARED_SECRET (header X-USSD-Secret or ?key=).
+#     Until either is set every caller is accepted and a warning is logged.
+#   - At most USSD_MAX_REQUESTS_PER_MINUTE requests per phone number (default 30).
+#   - Inputs carry wallet PINs: they are never stored or logged. A Dials row keeps
+#     only the session, the number and the menu path (first two choices).
+#   - Any error ends the session with a short message instead of a server error.
+# Navigation: "0" goes back one step and "98" goes to the main menu, at any depth.
+
 import logging
-# Create your views here.
+
+from decouple import config
+from django.core.cache import cache
+from django.http import HttpResponse
+from django.views.decorators.csrf import csrf_exempt
+
 from . import models
-import datetime
+from .ussd_utils import boda_fare_utils, bus_tickets_ussd_utils, matatu_fare_utils, parking_ussd_utils, rent_ussd_utils, ussd_utils, wallet_utils
 
-logger = logging.getLogger('ussd dials')
+logger = logging.getLogger("ussd")
 
-User = get_user_model()
+BACK, HOME = "0", "98"
+FAILED = "END Sorry, something went wrong. Please try again."
+
+
+# ---------------------------------------------------------------- request checks
+
+def _client_ip(request):
+    if config("USSD_TRUST_FORWARDED", default=False, cast=bool):
+        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR", "")
+
+
+def _gateway_allowed(request, params):
+    allowed_ips = [ip.strip() for ip in str(config("USSD_ALLOWED_IPS", default="")).split(",") if ip.strip()]
+    secret = str(config("USSD_SHARED_SECRET", default="")).strip()
+    if not allowed_ips and not secret:
+        logger.warning("USSD endpoint is open to any caller: set USSD_ALLOWED_IPS and/or USSD_SHARED_SECRET")
+        return True
+    if allowed_ips and _client_ip(request) not in allowed_ips:
+        return False
+    if secret and (request.headers.get("X-USSD-Secret") or params.get("key")) != secret:
+        return False
+    return True
+
+
+def _rate_limited(msisdn):
+    limit = config("USSD_MAX_REQUESTS_PER_MINUTE", default=30, cast=int)
+    key = f"ussd:rate:{msisdn}"
+    try:
+        cache.add(key, 0, 60)
+        return cache.incr(key) > limit
+    except Exception:  # noqa: BLE001 - cache down: don't block the service
+        return False
+
+
+def _navigate(inputs):
+    """Apply back (0) and home (98) to the raw input path."""
+    path = []
+    for token in str(inputs or "").split("*"):
+        token = token.strip()
+        if token == "":
+            continue
+        if token == HOME:
+            path = []
+        elif token == BACK:
+            if path:
+                path.pop()
+        else:
+            path.append(token)
+    return path
+
+
+def _record(sessionid, msisdn, path):
+    """One row per session: the menu path only (never the inputs: they carry PINs)."""
+    try:
+        menu = "*".join(path[:2])
+        models.Dials.objects.update_or_create(
+            session=str(sessionid or "")[:100] or "unknown",
+            msisdn=msisdn,
+            defaults={"level": menu[:48], "last_input": f"step {len(path)}"},
+        )
+    except Exception:  # noqa: BLE001 - logging never breaks a session
+        logger.exception("USSD dial not recorded")
+
+
+# ---------------------------------------------------------------- routing
+
+def _by_length(s, msisdn, steps):
+    fn = steps.get(len(s))
+    return fn(s, msisdn) if fn else None
+
+
+def _route_wallet(s, msisdn):
+    """6: my wallet."""
+    n = len(s)
+    if n == 1:
+        return ussd_utils.retrieve_wallet_details(msisdn)
+    sub = s[1]
+    if sub == "1" or (sub == "4" and n == 2):
+        return wallet_utils.wallet_payout_1(s, msisdn)
+    if sub == "2":  # PIN
+        if n == 2:
+            return wallet_utils.wallet_manage_pin_1(s, msisdn)
+        opt = s[2]
+        if opt == "1" and n == 3:
+            return wallet_utils.check_password_status_1(s, msisdn)
+        if opt == "2":
+            return {3: wallet_utils.set_password_1, 4: wallet_utils.set_password_2, 5: wallet_utils.set_password_3}.get(n, lambda *_: None)(s, msisdn)
+        if opt == "3":
+            return {3: wallet_utils.change_password_1, 4: wallet_utils.change_password_2, 5: wallet_utils.change_password_3, 6: wallet_utils.change_password_4}.get(n, lambda *_: None)(s, msisdn)
+        return None
+    if sub == "3":  # subscriptions
+        if n == 2:
+            return wallet_utils.wallet_subscriptions_1(s, msisdn)
+        opt = s[2]
+        if opt == "1":  # all subscriptions
+            if n == 3:
+                return wallet_utils.all_subscriptions(s, msisdn)
+            if n == 4:
+                return wallet_utils.all_subscriptions_subscription_options(s, msisdn)
+            if s[4] == "1":
+                return wallet_utils.all_subscriptions_join_pin(s, msisdn) if n == 5 else wallet_utils.all_subscriptions_join(s, msisdn)
+            return None
+        if opt == "2":  # my subscriptions
+            if n == 3:
+                return wallet_utils.my_subscriptions(s, msisdn)
+            if n == 4:
+                return wallet_utils.my_subscriptions_2(s, msisdn)
+            action = s[4]
+            table = {
+                "1": {5: wallet_utils.my_subscriptions_installments_status},
+                "2": {5: wallet_utils.my_subscriptions_pay_pending_installments_1, 6: wallet_utils.my_subscriptions_pay_pending_installments_2},
+                "3": {5: wallet_utils.my_subscriptions_pay_all_installments_1, 6: wallet_utils.my_subscriptions_pay_all_installments_2},
+                "4": {5: wallet_utils.my_subscription_pay_out_1, 6: wallet_utils.my_subscription_pay_out_2, 7: wallet_utils.my_subscription_pay_out_paybill},
+                "5": {5: wallet_utils.my_subscription_opt_out_1, 6: wallet_utils.my_subscription_opt_out_2},
+            }
+            fn = table.get(action, {}).get(n)
+            return fn(s, msisdn) if fn else None
+        return None
+    if sub == "5" and n == 2:
+        return wallet_utils.wallet_opt_out_1(s, msisdn)
+    return None
+
+
+def _route_vehicles(s, msisdn):
+    """7: my vehicles (owners / administrators)."""
+    n = len(s)
+    if n == 1:
+        return ussd_utils.retrieve_user_vehicles_list(msisdn)
+    if n == 2:
+        return ussd_utils.handle_vehicle_options(s, msisdn)
+    sub = s[2]
+    if sub == "6":  # payouts from the collection wallet
+        return ussd_utils.handle_vehicle_collection_payouts_1(s, msisdn)
+    if n == 3:
+        return {
+            "1": ussd_utils.handle_get_today_collection,
+            "2": ussd_utils.handle_get_collector_wallet_balance,
+            "3": ussd_utils.handle_vehicle_trips,
+            "4": ussd_utils.handle_list_vehicle_subscriptions,
+            "5": ussd_utils.handle_show_vehicle_crew_options,
+            "7": ussd_utils.handle_manage_password,
+        }.get(sub, ussd_utils.handle_vehicle_options)(s, msisdn)
+    choice = s[3]
+    if sub == "3":  # trips
+        if n == 4:
+            fn = {"1": ussd_utils.handle_select_trip_route, "2": ussd_utils.handle_end_current_trip, "3": ussd_utils.handle_list_trips}.get(choice)
+            return fn(s, msisdn) if fn else None
+        if n == 5:
+            if choice == "1" and s[4] == "1":
+                return ussd_utils.handle_start_trip(s, msisdn)
+            if choice == "3":
+                return ussd_utils.display_trip_options(s, msisdn)
+        if n == 6:
+            fn = {"1": ussd_utils.get_trip_collection, "2": ussd_utils.handle_close_trip_from_trip_list}.get(s[-1])
+            return fn(s, msisdn) if fn else None
+        return None
+    if sub == "4":  # subscriptions
+        if n == 4:
+            return ussd_utils.handle_list_subscription_options(s, msisdn)
+        if n == 5:
+            fn = {"1": ussd_utils.check_subscription_status, "2": ussd_utils.pay_sacco_subscription}.get(s[4])
+            return fn(s, msisdn) if fn else None
+        if n == 6:
+            return ussd_utils.finalize_subscription_payment(s, msisdn)
+        return None
+    if sub == "5":  # crew
+        if n == 4:
+            fn = {"1": ussd_utils.handle_list_vehicle_crew, "2": ussd_utils.handle_add_vehicle_crew}.get(choice)
+            return fn(s, msisdn) if fn else None
+        if n == 5:
+            fn = {"1": ussd_utils.show_selected_crew_member_details, "2": ussd_utils.handle_get_sacco_personnel_to_add_crew}.get(choice)
+            return fn(s, msisdn) if fn else None
+        if n == 6:
+            return ussd_utils.handle_select_crew_type(s, msisdn)
+        return None
+    if sub == "7":  # wallet PIN
+        if n == 4:
+            fn = {"1": ussd_utils.check_wallet_has_set_password, "2": ussd_utils.set_wallet_pin_step1}.get(choice)
+            return fn(s, msisdn) if fn else None
+        if n == 5:
+            return ussd_utils.set_wallet_pin_step2(s, msisdn)
+    return None
+
+
+ROUTES = {
+    # 1: matatu fare
+    "1": lambda s, m: _by_length(s, m, {1: matatu_fare_utils.pay_matatu_fare2_1, 2: matatu_fare_utils.pay_matatu_fare2_2, 3: matatu_fare_utils.pay_matatu_fare2_3, 4: matatu_fare_utils.pay_matatu_fare2_4, 5: matatu_fare_utils.pay_matatu_fare2_5}),
+    # 2: bus tickets
+    "2": lambda s, m: _by_length(s, m, {i: getattr(bus_tickets_ussd_utils, f"bus_tickets_step_{i}") for i in range(1, 9)}),
+    # 3: boda fare
+    "3": lambda s, m: _by_length(s, m, {1: boda_fare_utils.pay_boda_fare_1, 2: boda_fare_utils.pay_boda_fare_2, 3: boda_fare_utils.pay_boda_fare_3, 4: boda_fare_utils.pay_boda_fare_4}),
+    # 4: rent
+    "4": lambda s, m: _by_length(s, m, {1: rent_ussd_utils.rent_1, 2: rent_ussd_utils.rent_2, 3: rent_ussd_utils.rent_3, 4: rent_ussd_utils.rent_4}),
+    # 5: parking
+    "5": lambda s, m: _by_length(s, m, {1: parking_ussd_utils.parking_1, 2: parking_ussd_utils.parking_2, 3: parking_ussd_utils.parking_3}),
+    # 6: my wallet
+    "6": _route_wallet,
+    # 7: my vehicles
+    "7": _route_vehicles,
+    # 8: conductor ticketing
+    "8": lambda s, m: _by_length(s, m, {
+        1: lambda s_, m_: ussd_utils.handle_retrieve_conductor_vehicle_and_trip_details(s_, m_),
+        2: ussd_utils.request_number_of_seats_to_pay,
+        3: ussd_utils.handle_select_payment_method_conductor,
+        4: ussd_utils.handle_enter_mobile_money_phone_number,
+        5: ussd_utils.handle_finalize_conductor_ticket,
+    }),
+}
+
+
+def _reply(text):
+    text = str(text or "").strip()
+    if not (text.startswith("CON") or text.startswith("END")):
+        text = f"END {text}" if text else FAILED
+    return HttpResponse(text, content_type="text/plain; charset=utf-8")
+
+
 @csrf_exempt
 def index(request):
+    params = request.GET if request.method == "GET" else request.POST
+    sessionid = params.get("sessionid") or params.get("sessionId") or ""
+    msisdn = str(params.get("msisdn") or params.get("phoneNumber") or "").strip()
+    inputs = params.get("inputs") if params.get("inputs") is not None else params.get("text", "")
 
-    user = None
-    vehicle_reg= None
-    splitted = None
-    response = None
-    last_dial = None
-    new_dial = None
-    all_input = None
-    last_input =None
-    level =""
-    if request.method == 'GET':
-        sessionid = request.GET.get('sessionid')
-        print("sesionId",sessionid)
-       
-        msisdn = request.GET.get('msisdn',"")
-        inputs = request.GET.get('inputs')
-        splitted = []
-        print("msisdn", msisdn)
-        if msisdn:
-            response = ussd_utils.generate_step_1_response_1(msisdn)
+    if not _gateway_allowed(request, params):
+        logger.warning("USSD request refused from %s", _client_ip(request))
+        return HttpResponse("END Not allowed", status=403, content_type="text/plain")
+    if not msisdn:
+        return _reply("END Phone number missing.")
+    if _rate_limited(msisdn):
+        return _reply("END Too many requests. Please wait a minute and dial again.")
 
-            created_time = datetime.datetime.now() - datetime.timedelta(minutes=2)
-            if models.Dials.objects.filter(msisdn=msisdn, created__lte=created_time).order_by('session').exists():
-                
-                last_dial =models.Dials.objects.filter(msisdn=msisdn,created__lte=created_time).order_by('session').exists()
-                
-                print("Last dial", last_dial)
-                if  inputs:
-                    splitted_input =inputs.split('*') 
-                    last_input =  splitted_input[-1] 
-                    
-                    new_dial = models.Dials.objects.create(session=sessionid,msisdn=msisdn,all_input=inputs,last_input=last_input)
-                
-            else:
-                print("No prev dial")
-                new_dial = models.Dials.objects.create(session=sessionid,msisdn=msisdn,all_input=inputs,level=level)
-            
-            # inputs = new_dial.level
-            
- 
-            # if inputs:
-            if inputs=="0" and len(inputs)==1 or inputs=="98" and len(inputs)==2:  
-                splitted = inputs.replace("*98","").replace("*0*","").split('*') 
-
-            else:
-                splitted=inputs.split("*") 
-            # response = f"CON inputs: {inputs} \n"
-            # response += f"slplitted: {splitted}"
-            # print("SPLITTED replaced",splitted)
-            if splitted[0]=="1":
-                if len(splitted)==1 and not splitted[-1]==None:
-                    response = matatu_fare_utils.pay_matatu_fare2_1(splitted, msisdn)
-                if len(splitted)==2 and not splitted[-1]==None:
-                    response = matatu_fare_utils.pay_matatu_fare2_2(splitted, msisdn)
-                if len(splitted)==3 and not splitted[-1]==None:
-                    response = matatu_fare_utils.pay_matatu_fare2_3(splitted, msisdn)
-                if len(splitted)==4 and not splitted[-1]==None:
-                    response = matatu_fare_utils.pay_matatu_fare2_4(splitted, msisdn)
-            # if splitted[0]=="1":
-            #     if len(splitted)==1 and not splitted[-1]==None:
-            #         response = ussd_utils.handle_pay_fare(splitted)
-            #     if len(splitted)==2 and not splitted[-1]==None:
-            #         response = ussd_utils.handle_vehicle_registration_input(splitted[-1])
-            #     if len(splitted)==3 and not splitted[-1]==None:
-            #         response = ussd_utils.handle_number_of_tickets(splitted)
-            #     if len(splitted)==4 and not splitted[-1]==None:
-            #         response = ussd_utils.handle_select_payment_method(splitted,msisdn)
-            #     if len(splitted)==5 and not splitted[-1]==None:
-            #         response = ussd_utils.handle_optional_amount(splitted, msisdn)
-            #     if len(splitted)==6 and not splitted[-1]==None:
-            #         response = ussd_utils.handle_finalize_ticket(splitted, msisdn)
-            
-            
-            elif splitted[0]=="2":
-                if len(splitted)==1 and not splitted[-1]==None:
-                    response = bus_tickets_ussd_utils.bus_tickets_step_1(splitted, msisdn)
-                if len(splitted)==2 and not splitted[-1]==None:
-                    response = bus_tickets_ussd_utils.bus_tickets_step_2(splitted, msisdn)
-                if len(splitted)==3 and not splitted[-1]==None:
-                    response = bus_tickets_ussd_utils.bus_tickets_step_3(splitted, msisdn)
-                if len(splitted)==4 and not splitted[-1]==None:
-                    response = bus_tickets_ussd_utils.bus_tickets_step_4(splitted, msisdn)
-                if len(splitted)==5 and not splitted[-1]==None:
-                    response = bus_tickets_ussd_utils.bus_tickets_step_5(splitted, msisdn)
-                if len(splitted)==6 and not splitted[-1]==None:
-                    response = bus_tickets_ussd_utils.bus_tickets_step_6(splitted, msisdn)
-                if len(splitted)==7 and not splitted[-1]==None:
-                    response = bus_tickets_ussd_utils.bus_tickets_step_7(splitted, msisdn)
-                if len(splitted)==8 and not splitted[-1]==None:
-                    response = bus_tickets_ussd_utils.bus_tickets_step_8(splitted, msisdn)
-
-            elif splitted[0]=="3":
-                if len(splitted)==1 and not splitted[-1]==None:
-                    response = boda_fare_utils.pay_boda_fare_1(splitted, msisdn)
-                if len(splitted)==2 and not splitted[-1]==None:
-                    response = boda_fare_utils.pay_boda_fare_2(splitted, msisdn)
-                if len(splitted)==3 and not splitted[-1]==None:
-                    response = boda_fare_utils.pay_boda_fare_3(splitted, msisdn)
-  
-                # if len(splitted)==1 and not splitted[-1]==None:
-                #     response = ussd_utils.handle_my_tickets(splitted,msisdn)
-                # if len(splitted)==2 and not splitted[-1]==None:
-                #     response = ussd_utils.handle_ticket_details(splitted,msisdn)
-                # else:
-                #     response = ussd_utils.handle_my_tickets(splitted,msisdn)
-            # elif splitted[0]=="4":
-            #     if len(splitted)==1 and not splitted[-1]==None:
-            #         response = transfers_ussd_utils.transfers_1(splitted, msisdn)
-            #     if len(splitted)==2 and not splitted[-1]==None:
-            #         response = transfers_ussd_utils.transfers_2(splitted, msisdn)
-            #     if len(splitted)==3 and not splitted[-1]==None:
-            #         response = transfers_ussd_utils.transfers_3(splitted, msisdn)
-            #     if len(splitted)==4 and not splitted[-1]==None:
-            #         response = transfers_ussd_utils.transfers_4(splitted, msisdn)
-            #     if len(splitted)==5 and not splitted[-1]==None:
-            #         response = transfers_ussd_utils.transfers_5(splitted, msisdn)
-            #     if len(splitted)==6 and not splitted[-1]==None:
-            #         response = transfers_ussd_utils.transfers_6(splitted, msisdn)
-            #     if len(splitted)==7 and not splitted[-1]==None:
-            #         response = transfers_ussd_utils.transfers_7(splitted, msisdn)
-            #     if len(splitted)==8 and not splitted[-1]==None:
-            #         response = transfers_ussd_utils.transfers_8(splitted, msisdn)
-
-            elif splitted[0]=="4":
-                if len(splitted)==1 and not splitted[-1]==None:
-                    response = rent_ussd_utils.rent_1(splitted, msisdn)
-                if len(splitted)==2 and not splitted[-1]==None:
-                    response = rent_ussd_utils.rent_2(splitted, msisdn)
-                if len(splitted)==3 and not splitted[-1]==None:
-                    response = rent_ussd_utils.rent_3(splitted, msisdn)
-                if len(splitted)==4 and not splitted[-1]==None:
-                    response = rent_ussd_utils.rent_4(splitted, msisdn)
-                
-            elif splitted[0]=="5":
-                    if len(splitted)==1 and not splitted[-1]==None:
-                        response = parking_ussd_utils.parking_1(splitted, msisdn)
-                    if len(splitted)==2 and not splitted[-1]==None:
-                        response = parking_ussd_utils.parking_2(splitted, msisdn)
-                    if len(splitted)==3 and not splitted[-1]==None:
-                        response = parking_ussd_utils.parking_3(splitted, msisdn)
-            elif splitted[0]=="6":
-                if len(splitted)==1 and not splitted[-1]==None:
-                    response = ussd_utils.retrieve_wallet_details(msisdn)
-                elif len(splitted)==2 and not splitted[-1]==None:
-                    # 6*1 Payouts
-                    if splitted[1]=="1" and not splitted[-1]==None:
-                        response =  wallet_utils.wallet_payout_1(splitted, msisdn)
-                    elif splitted[1]=="2" and not splitted[-1]==None:
-                        # 6.*2 Manage pin
-                        response =  wallet_utils.wallet_manage_pin_1(splitted, msisdn)
-                        # 6*3 Subscriptions
-                    elif splitted[1]=="3" and not splitted[-1]==None:
-                        response =  wallet_utils.wallet_subscriptions_1(splitted, msisdn)
-                    elif splitted[1]=="5" and not splitted[-1]==None:
-                        response =  wallet_utils.wallet_opt_out_1(splitted, msisdn)
-                    elif splitted[1]=="4" and not splitted[-1]==None:
-                        response =  wallet_utils.wallet_payout_1(splitted, msisdn)
-                elif len(splitted)==3 and not splitted[-1]==None:
-                    #6*1*amount
-                    if  splitted[1]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.wallet_payout_2(splitted, msisdn)
-                        # Manage pin
-                    if  splitted[1]=="2" and splitted[2]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.check_password_status_1(splitted, msisdn)
-                    if  splitted[1]=="2" and splitted[2]=="2" and not splitted[-1]==None:
-                        response=wallet_utils.set_password_1(splitted, msisdn)
-                    if  splitted[1]=="2" and splitted[2]=="3" and not splitted[-1]==None:
-                        response=wallet_utils.change_password_1(splitted, msisdn)
-                        # Subscriptions
-                    if  splitted[1]=="3" and splitted[2]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.all_subscriptions(splitted, msisdn)
-                    if  splitted[1]=="3" and splitted[2]=="2" and not splitted[-1]==None:
-                        response=wallet_utils.my_subscriptions(splitted, msisdn)
-      
-                elif len(splitted)==4 and not splitted[-1]==None:
-                    #6*1*amount*pm
-                    if splitted[1]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.wallet_payout_3(splitted, msisdn)
-                    if splitted[2]=="2" and not splitted[-1]==None:
-                        response=wallet_utils.set_password_2(splitted, msisdn)
-                    if splitted[2]=="3" and not splitted[-1]==None:
-                        response=wallet_utils.change_password_2(splitted, msisdn)
-                        # Subscriptions : All
-                    if  splitted[1]=="3" and splitted[2]=="1" and not splitted[-1]==None:
-                        print("Hapa sasa")
-                        response=wallet_utils.all_subscriptions_subscription_options(splitted, msisdn)
-
-                    # if  splitted[1]=="3" and splitted[3]=="1" and not splitted[-1]==None:
-                    #     response=wallet_utils.my_subscriptions_pay_pending_installments_1(splitted, msisdn)
-                    
-                    if  splitted[1]=="3" and splitted[2]=="2" and not splitted[-1]==None:
-                        response=wallet_utils.my_subscriptions_2(splitted, msisdn)
-
-                    # Subscriptions : My
-                
-                elif len(splitted)==5 and not splitted[-1]==None:
-                    if splitted[1]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.wallet_payout_4(splitted, msisdn)
-                    if splitted[2]=="2" and not splitted[-1]==None:
-                        response=wallet_utils.set_password_3(splitted, msisdn)
-                    if splitted[2]=="3" and not splitted[-1]==None:
-                        response=wallet_utils.change_password_3(splitted, msisdn)
-
-
-
-           
-
-
-                    # All subscriptions
-                    # Options
-                    if  splitted[1]=="3" and splitted[2]=="1" and splitted[4]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.all_subscriptions_join_pin(splitted, msisdn)
-
-                        #My Subscriptions*Susbcription Status
-                    if  splitted[1]=="3" and splitted[2]=="2" and splitted[4]=="1"  and not splitted[-1]==None:
-                        response=wallet_utils.my_subscriptions_installments_status(splitted, msisdn)
-
-                        #My Subscriptions * Pay Pending Installments 1
-                    if  splitted[1]=="3"  and splitted[2]=="2" and splitted[4]=="2"  and not splitted[-1]==None:
-                        response=wallet_utils.my_subscriptions_pay_pending_installments_1(splitted, msisdn)
-                        #My Subscriptions * Pay All Installments 1
-                    if  splitted[1]=="3" and splitted[2]=="2" and splitted[4]=="3"  and not splitted[-1]==None:
-                        response=wallet_utils.my_subscriptions_pay_all_installments_1(splitted, msisdn)
-
-                                        #My Subscriptions * Pay out
-                    if  splitted[1]=="3" and splitted[4]=="4"  and not splitted[-1]==None:
-                        response=wallet_utils.my_subscription_pay_out_1(splitted, msisdn)
-
-                        #My Subscriptions * Quit
-                    if  splitted[1]=="3" and splitted[4]=="5"  and not splitted[-1]==None:
-                        response=wallet_utils.my_subscription_opt_out_1(splitted, msisdn)
-
-                elif len(splitted)==6 and not splitted[-1]==None:
-                    if splitted[1]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.wallet_payout_5(splitted, msisdn)
-                    # All subscriptions
-                    # Join
-                    if splitted[2]=="3" and not splitted[-1]==None:
-                        response=wallet_utils.change_password_4(splitted, msisdn)
-                    
-                    if  splitted[1]=="3" and splitted[2]=="1" and splitted[4]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.all_subscriptions_join(splitted, msisdn)
-
-
-                    #My Subscriptions * Pay Pending Installments 1
-                    if  splitted[1]=="3" and splitted[4]=="2"  and not splitted[-1]==None:
-                        response=wallet_utils.my_subscriptions_pay_pending_installments_2(splitted, msisdn)
-
-                    #My subscriptions*Pay All Installments 2
-                    if  splitted[1]=="3" and splitted[4]=="3"   and not splitted[-1]==None:
-                        response=wallet_utils.my_subscriptions_pay_all_installments_2(splitted, msisdn)
-
-                                                        #My Subscriptions * Pay out
-                    if  splitted[1]=="3" and splitted[4]=="4"  and not splitted[-1]==None:
-                        response=wallet_utils.my_subscription_pay_out_2(splitted, msisdn)
-
-
-                    #My subscriptions* Ot out 2
-                    if  splitted[1]=="3" and splitted[4]=="5"  and not splitted[-1]==None:
-                        response=wallet_utils.my_subscription_opt_out_2(splitted, msisdn)
-
-                elif len(splitted)==7 and not splitted[-1]==None:
-                    print("spritted",splitted)
-                    if splitted[1]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.wallet_payout_6(splitted, msisdn)
-                    if  splitted[1]=="3" and splitted[2]=="1" and splitted[4]=="1" and not splitted[-1]==None:
-                        response=wallet_utils.all_subscriptions_join(splitted, msisdn)
-
-                                                        #My Subscriptions * Pay out paybill
-                    if  splitted[1]=="3" and splitted[4]=="4"  and not splitted[-1]==None:
-                        response=wallet_utils.my_subscription_pay_out_paybill(splitted, msisdn)
-            elif splitted[0]=="7":
-                
-                if len(splitted)==1 and not splitted[-1]==None:
-                    
-                    response = ussd_utils.retrieve_user_vehicles_list(msisdn)
-                elif len(splitted)==2 and not splitted[-1]==None:
-                    print("AM HERE")
-                    response = ussd_utils.handle_vehicle_options(splitted,msisdn)
-                elif len(splitted)==3 and not splitted[-1]==None:
-                    
-                    if splitted[-1]=="1":
-                        response = ussd_utils.handle_get_today_collection(splitted,msisdn)
-                    elif splitted[-1]=="2":
-                        response = ussd_utils.handle_get_collector_wallet_balance(splitted,msisdn)
-                    elif splitted[-1]=="3":
-                      
-                        response = ussd_utils.handle_vehicle_trips(splitted, msisdn)
-                    elif splitted[-1]=="4":
-                        """List subscriptions for vehicle"""
-                        response = ussd_utils.handle_list_vehicle_subscriptions(splitted,msisdn)
-                    elif splitted[-1]=="5":
-                        """View crew menu options"""
-                        response = ussd_utils.handle_show_vehicle_crew_options(splitted,msisdn)
-                    elif splitted[-1]=="6":
-                        """ 4*1*6: Request amount """
-                        response = ussd_utils.handle_vehicle_collection_payouts_1(splitted,msisdn)
-                    elif splitted[-1]=="7":
-                        """ 4*1*7: Deactivate vehicle"""
-                        response = ussd_utils.handle_manage_password(splitted,msisdn)
-                    else:
-                        response = ussd_utils.handle_vehicle_options(splitted,msisdn)
-                elif len(splitted)==4 and not splitted[-1]==None:
-                    if splitted[-1]=="1":
-                        response = ussd_utils.handle_select_trip_route(splitted,msisdn)
-                    if splitted[-1]=="2":
-                        """End current trip"""
-                        response = ussd_utils.handle_end_current_trip(splitted,msisdn)
-                    if splitted[-1]=="3":
-                        """List last 5 trips"""
-                        response = ussd_utils.handle_list_trips(splitted,msisdn)
-                    if splitted[2]=="4" and not splitted[-1]==None:
-                        """List current subscription optios"""
-                        response = ussd_utils.handle_list_subscription_options(splitted,msisdn)
-                    if splitted[2]=="5" and not splitted[-1]==None:
-                        """Crew options"""
-                        if splitted[-1]=="1":
-                            """List crew"""
-                            response = ussd_utils.handle_list_vehicle_crew(splitted,msisdn)
-                        if splitted[-1]=="2":
-                            
-                            response = ussd_utils.handle_add_vehicle_crew(splitted,msisdn)
-                    if splitted[2]=="6" and not splitted[-1]==None: 
-                        """4*1*6*n: Process payout for channel n """
-                        response = ussd_utils.handle_vehicle_collection_payouts_2(splitted, msisdn) 
-                    if splitted[2]=="7" and not splitted[-1]==None: 
-                        """4*1*1*n: Process payout for channel n """
-                        if splitted[-1]=="1":
-                            """Password status"""
-                            response = ussd_utils.check_wallet_has_set_password(splitted,msisdn)
-                        if splitted[-1]=="2":
-                            """Set password"""
-                            response = ussd_utils.set_wallet_pin_step1(splitted,msisdn)
-
-                elif len(splitted)==5 and not splitted[-1]==None:
-                    print("sppp", splitted)
-                    if  splitted[3]=="1" and splitted[-1]=="1":
-                        """Create trip"""
-                        response = ussd_utils.handle_start_trip(splitted,msisdn)
-                    if splitted[3]=="3" and not splitted[-1]==None:
-                        """ View trip options """
-                        response = ussd_utils.display_trip_options(splitted,msisdn)
-                    if splitted[2]=="4":
-                        """ Selected subscription option"""
-                        if splitted[-1]=="1":
-                            response =  ussd_utils.check_subscription_status(splitted,msisdn)
-                        if splitted[-1]=="2":
-                            response = ussd_utils.pay_sacco_subscription(splitted,msisdn)
-                    elif  splitted[2]=="5" and not splitted[-1]==None:
-                        """Selected add crew option"""
-                        if splitted[3]=="1":
-                            """ 4*1*5*1*n: Show crew member details"""
-                            response = ussd_utils.show_selected_crew_member_details(splitted, msisdn)
-                           
-                        if splitted[3]=="2":
-                            """ 4*1*5*2: Show crow member details"""  
-                            # response = "Act on received phone number"
-                            response = ussd_utils.handle_get_sacco_personnel_to_add_crew(splitted, msisdn)
-                    elif  splitted[2]=="6" and not splitted[-1]==None:
-                        """ 4*1*6*amount*n : Select payout method"""
-                        response = ussd_utils.handle_vehicle_collection_payouts_3(splitted, msisdn)
-                    elif  splitted[2]=="7" and not splitted[-1]==None:
-                        """ 4*1*7*n : Handle payout channel details input"""
-                        response = ussd_utils.set_wallet_pin_step2(splitted, msisdn)
-                
-                elif len(splitted)==6 and not splitted[-1]==None:
-                    """ Get selected trip collection"""
-                    if splitted[2]=="3":
-                        """Trips 6th step"""
-                        if splitted[-1]=="1":
-                            """ Check collected amount from a trip """
-                            response = ussd_utils.get_trip_collection(splitted,msisdn)
-                        if splitted[-1]=="2":
-                            """ Close trip from trips listing """
-                            response = ussd_utils.handle_close_trip_from_trip_list(splitted,msisdn)
-                    elif splitted[2]=="4":
-                        """ Subscriptions 6th step """
-                        if not splitted[-1]==None:
-                            response = ussd_utils.finalize_subscription_payment(splitted, msisdn)
-                    elif splitted[2]=="5" and not splitted[-1]==None:
-                        response = ussd_utils.handle_select_crew_type(splitted, msisdn)
-                    
-                    elif splitted[2]=="6" and not splitted[-1]==None:
-                        """ 4*1*6*1000*channel*channel_detail1 """
-                        response = ussd_utils.handle_vehicle_collection_payouts_4(splitted, msisdn)
-                        # response = ussd_utils.handle_payout_to_airtel_or_mpesa_numbers(splitted, msisdn)
-                elif len(splitted)==7:
-                    """ 4*1*6*100*4*paybill*accountnumber*pin """
-                    if splitted[2]=="6" and not splitted[-1]==None:
-                        response = ussd_utils.handle_vehicle_collection_payouts_5(splitted, msisdn)
-                elif len(splitted)==8:
-                    if splitted[2]=="6" and not splitted[-1]==None:
-                        response = ussd_utils.handle_vehicle_collection_payouts_6(splitted, msisdn)
-            elif splitted[0]=="8":
-                response = ussd_utils.handle_retrieve_conductor_vehicle_and_trip_details(splitted, msisdn)
-                if len(splitted)==2 and not splitted[-1]==None:
-                    response = ussd_utils.request_number_of_seats_to_pay(splitted, msisdn)
-                elif len(splitted)==3 and not splitted[-1]==None:
-                    response = ussd_utils.handle_select_payment_method_conductor(splitted, msisdn)
-                elif len(splitted)==4 and not splitted[-1]==None:
-                    response = ussd_utils.handle_enter_mobile_money_phone_number(splitted, msisdn)
-                elif len(splitted)==5 and not splitted[-1]==None:
-                    response = ussd_utils.handle_finalize_conductor_ticket(splitted, msisdn)
-        else:
-            response = "msisdn error"
-
-
-    return HttpResponse(response)
+    path = _navigate(inputs)
+    _record(sessionid, msisdn, path)
+    try:
+        if not path:
+            return _reply(ussd_utils.generate_step_1_response_1(msisdn))
+        route = ROUTES.get(path[0])
+        response = route(path, msisdn) if route else None
+        return _reply(response or ussd_utils.generate_step_1_response_1(msisdn))
+    except Exception:  # noqa: BLE001 - never a server error mid-session
+        # Inputs are not logged: they carry wallet PINs.
+        logger.exception("USSD menu %s failed for %s (step %s)", "*".join(path[:2]), msisdn[-4:], len(path))
+        return _reply(FAILED)

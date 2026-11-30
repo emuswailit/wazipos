@@ -368,21 +368,20 @@ def handle_get_today_collection(splitted, phone_number):
 
 
 def get_vehicle_administrator_account_and_balance (vehicle):
-    """Retrieve vehicle administrator account and balance"""
-    if SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).exists():
-        wallet = SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).first()
-        payload = {
-            "account_number": wallet.account_number
-        }
-        errors, balance_json = get_wallet_balance(payload)
-        if balance_json:
-            balance = balance_json["balance"]
-            # response = f"CON {reg} : Attached wallet is  {wallet.account_number} {wallet.account_name}, balance is KES {balance} \n"
+    """
+    The vehicle's one account for collecting and paying out: its Vehicle Collection
+    Account (transport/utils/collection_accounts.py). Returns (account_number, balance)
+    or (None, None) when the vehicle has none open yet.
+    """
+    from transport.utils.collection_accounts import collection_account_of
+    from payments.utils.user_wallets import account_balance
 
-            return wallet.account_number, balance
-        else:
-           return None, None
-        
+    own = collection_account_of(vehicle)
+    if own:
+        return own.account_number, account_balance(own.account_number)
+    return None, None
+
+
 def handle_get_collector_wallet_balance(splitted, phone_number):
     response = "Get administrator wallet balance"
     user_account= None
@@ -696,7 +695,6 @@ def check_subscription_status(splitted, phone_number):
     selected_vehicle_index = int(splitted[1])-1
     selected_subscription_index = int(splitted[3])-1
     vehicle_subscriptions = []
-    print("Selected subsc",splitted[3])
     vehicles = retrieve_user_vehicles_by_phone(phone_number)
    
     if selected_vehicle_index>=0 and selected_vehicle_index<=len(vehicles):
@@ -959,287 +957,39 @@ def handle_select_crew_type(splitted, phone_number):
         response += "0. Back \n"
         return response
     
+def _vehicle_payout(splitted, msisdn):
+    """7*v*6*amount*channel*number*[extra*]pin through ussd/ussd_utils/payout_flow.py."""
+    from ussd.ussd_utils import payout_flow
+
+    try:
+        index = int(splitted[1]) - 1
+    except (TypeError, ValueError, IndexError):
+        return "END Invalid option."
+    vehicles = list(retrieve_user_vehicles_by_phone(msisdn) or [])
+    if not 0 <= index < len(vehicles):
+        return "END Invalid vehicle."
+    vehicle = vehicles[index]
+    found = get_vehicle_administrator_account_and_balance(vehicle)
+    account, balance = found if found else (None, None)
+    if not account:
+        return f"END No collection wallet is attached to {vehicle}."
+    try:
+        from decimal import Decimal
+
+        available = Decimal(str(balance)) if balance is not None else None
+    except Exception:  # noqa: BLE001
+        available = None
+    return payout_flow.step(splitted, 3, account, msisdn, f"{vehicle}: wallet {account}", f"Collections {vehicle.registration}"[:60], available=available)
+
+
 def handle_vehicle_collection_payouts_1(splitted, msisdn):
-    """ 4*1*6 : Request amount """
-    selected_vehicle_index = int(splitted[1])-1
-    vehicles = retrieve_user_vehicles_by_phone(msisdn)
-    vehicle_crew = []
-    if selected_vehicle_index>=0 and selected_vehicle_index<=len(vehicles):
-        vehicle = vehicles[selected_vehicle_index]
-
-        account, balance = get_vehicle_administrator_account_and_balance(vehicle)
-
-        response = f"CON {vehicle}: Acc.{account}, balance: KES {balance}\n"
-        response +="Enter amount to pay out: \n"
-
-        return response
-    
-def handle_vehicle_collection_payouts_2(splitted, msisdn):
-    selected_vehicle_index = int(splitted[1])-1
-    vehicles = retrieve_user_vehicles_by_phone(msisdn)
-    amount_to_payout = float(splitted[3])
-    subscriptions_amount = 0.00
-    vehicle_crew = []
-    if selected_vehicle_index>=0 and selected_vehicle_index<=len(vehicles):
-        vehicle = vehicles[selected_vehicle_index]
-
-        account, balance = get_vehicle_administrator_account_and_balance(vehicle)
-
-       
-        if float(balance) < float(amount_to_payout + subscriptions_amount):
-            response = f"END {vehicle}: Acc.{account}, balance: KES {balance}\n"
-            response +=f"Insufficient balance to payout {amount_to_payout}  \n"
-        else:
-            response = f"CON {vehicle}: Acc.{account}, balance: KES {balance}\n"
-            response +=f"Select payout channel: \n"
-            response +="1. Airtel Money \n"
-            response +="2. Bank Account \n"
-            response +="3. Mpesa Number \n"
-            response +="4. Paybill \n"
-            response +="5. Till \n"
-            response +="6. Whitelisted Accounts \n"
-        return response
-    
-def handle_vehicle_collection_payouts_3(splitted, msisdn):
-    """ 4*1*6*amount*n : Select payout method"""
-    selected_payout_channel_index = int(splitted[4])
-    selected_vehicle_index = int(splitted[1])-1
-    vehicles = retrieve_user_vehicles_by_phone(msisdn)
-    vehicle_crew = []
-    if selected_vehicle_index>=0 and selected_vehicle_index<=len(vehicles):
-        vehicle = vehicles[selected_vehicle_index]
-
-        account, balance = get_vehicle_administrator_account_and_balance(vehicle)
-        response = f"Process payout to {selected_payout_channel_index}"
-        if selected_payout_channel_index==1:
-            response = "CON Pay out to Airtel \n"
-            response += "Enter airtel  number"
-        elif selected_payout_channel_index==2:
-            response = "CON Pay out to Bank Account \n"
-            response += "Enter bank account number"
-        elif selected_payout_channel_index==3:
-            response = "CON Pay out to Mpesa \n"
-            response += "Enter mpesa number"
-        elif selected_payout_channel_index==4:
-            response = "CON Pay out to Paybill \n"
-            response += "Enter paybill number"
-        elif selected_payout_channel_index==5:
-            response = "CON Pay out to Till \n"
-            response += "Enter till number"
-        else:
-            response = "CON Invalid input \n"
-            response += "0. Back"
-        # response = f"CON {vehicle}: Acc.{account}, balance: KES {balance}\n"
-        # response +="Payout to: \n"
-        # response +="1. Airtel Money \n"
-        # response +="2. Bank Account \n"
-        # response +="3. Mpesa Number \n"
-        # response +="4. Paybill \n"
-        # response +="5. Till \n"
-        return response
-    
-def handle_vehicle_collection_payouts_4(splitted, msisdn):
-    selected_payout_channel_index = int(splitted[4])
-    selected_payout_channel_number = splitted[5]
-    selected_vehicle_index = int(splitted[1])-1
-    vehicles = retrieve_user_vehicles_by_phone(msisdn)
-    vehicle_crew = []
-    if selected_vehicle_index>=0 and selected_vehicle_index<=len(vehicles):
-        vehicle = vehicles[selected_vehicle_index]
-
-        account, balance = get_vehicle_administrator_account_and_balance(vehicle)
-        response = f"Process payout to {selected_payout_channel_index}"
-        if selected_payout_channel_index==1:
-           
-            telco, formatted_phone_number = get_telco_by_phone_number(selected_payout_channel_number)
-            response = f"CON Pay out to Airtel {formatted_phone_number}\n"
-            response += f"Enter your wallet pin"
-        elif selected_payout_channel_index==2:
-            response = f"CON Pay out to bank account number {selected_payout_channel_number} \n"
-            response += f"Enter bank code"
-        elif selected_payout_channel_index==3:
-            telco, formatted_phone_number = get_telco_by_phone_number(selected_payout_channel_number)
-            response = f"CON Pay out to Mpesa {formatted_phone_number}\n"
-            response += f"Enter your wallet pin"
-        elif selected_payout_channel_index==4:
-            response = f"CON Pay out to Paybill {selected_payout_channel_number}\n"
-            response += f"Enter account number"
-        elif selected_payout_channel_index==5:
-            response = f"CON Pay out to Till {selected_payout_channel_number}\n"
-            response += f"Enter your wallet pin"
-        else:
-            response = "END Invalid input here \n"
-            response += "0. Back"
-        # response = f"CON {vehicle}: Acc.{account}, balance: KES {balance}\n"
-        # response +="Payout to: \n"
-        # response +="1. Airtel Money \n"
-        # response +="2. Bank Account \n"
-        # response +="3. Mpesa Number \n"
-        # response +="4. Paybill \n"
-        # response +="5. Till \n"
-        return response
-    
-def handle_vehicle_collection_payouts_5(splitted, msisdn):
-    """ 4*1*6*100*4*paybill*accountnumber*pin """
-    reference_number = None
-    selected_payout_channel_index = int(splitted[4])
-    selected_payout_channel_number = splitted[5]
-    selected_vehicle_index = int(splitted[1])-1
-    vehicles = retrieve_user_vehicles_by_phone(msisdn)
-    amount_to_payout = splitted[3]
-    wallet_pin = splitted[6]
+    return _vehicle_payout(splitted, msisdn)
 
 
-
-    if selected_vehicle_index>=0 and selected_vehicle_index<=len(vehicles):
-        vehicle = vehicles[selected_vehicle_index]
-        reference_number = generate_reference_number(vehicle.entity, vehicle.administrator.user)
-
-        account, balance = get_vehicle_administrator_account_and_balance(vehicle)
-        print("account", account)
-        response = f"Process payout to {selected_payout_channel_index}"
-        if selected_payout_channel_index==1:
-            result = validate_wallet_pin(msisdn, wallet_pin)
-            if result and "statusCode" in result and result["statusCode"]==400:
-                message =result["message"][0]
-                response = F"END Invalid pin"
-                return response
-            else:
-                pass
-           
-            telco, formatted_phone_number = get_telco_by_phone_number(selected_payout_channel_number)
-            account_ref = f"{vehicle.administrator.user.first_name} {vehicle.administrator.user.last_name}"
-            errors, result = payout_from_wallet_to_airtel(account, account_ref, formatted_phone_number,amount_to_payout,reference_number)
-            print("errors at airtel", errors)
-            print("result at airtel", result)
-
-          
-            jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
-       
+handle_vehicle_collection_payouts_2 = handle_vehicle_collection_payouts_3 = handle_vehicle_collection_payouts_1
+handle_vehicle_collection_payouts_4 = handle_vehicle_collection_payouts_5 = handle_vehicle_collection_payouts_6 = handle_vehicle_collection_payouts_1
 
 
-            response = f"END Pay out {amount_to_payout} to Airtel {formatted_phone_number}\n"
-            response += f"Payout processed. Please await sms confirmation"
-        elif selected_payout_channel_index==2:
-            response = f"CON Pay out to bank account number {selected_payout_channel_number}\n"
-            response += "Enter wallet pin"
-        elif selected_payout_channel_index==3:
-            result = validate_wallet_pin(msisdn, wallet_pin)
-            if result and "statusCode" in result and result["statusCode"]==400:
-                message =result["message"][0]
-                response = F"END Invalid pin"
-                return response
-            else:
-                pass
-
-            telco, formatted_phone_number = get_telco_by_phone_number(selected_payout_channel_number)
-            account_ref = f"{vehicle.administrator.user.first_name} {vehicle.administrator.user.last_name}"
-            errors, result = payout_from_wallet_to_mpesa(account, account_ref, formatted_phone_number,amount_to_payout,reference_number,vehicle.administrator.user,wallet_pin)
-            print("errors at mpesa", errors)
-            print("result at mpesa", result)
-
-          
-            jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
-
-            
-
-
-            response = f"END Pay out {amount_to_payout} to Mpesa {formatted_phone_number}\n"
-            response += f"Payout processed. Please await sms confirmation"
-
-        elif selected_payout_channel_index==4:
-            response = f"CON Pay out to Paybill {selected_payout_channel_number}\n"
-            response += "Enter wallet pin"
-        elif selected_payout_channel_index==5:
-            result = validate_wallet_pin(msisdn, wallet_pin)
-            if result and "statusCode" in result and result["statusCode"]==400:
-                message =result["message"][0]
-                response = F"END Invalid pin"
-                return response
-            else:
-                pass
-            errors, result = payout_from_wallet_to_till(account, selected_payout_channel_number,amount_to_payout,reference_number)
-            print("errors at mpesa", errors)
-            print("result at mpesa", result)
-
-          
-            jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
-          
-
-
-            response = f"END Pay out {amount_to_payout} to Till {selected_payout_channel_number}\n"
-            response += f"Payout processed. Please await sms confirmation"
-        else:
-            response = "CON Invalid input \n"
-            response += "0. Back"
-        return response
-    
-def handle_vehicle_collection_payouts_6(splitted, msisdn):
-    """ 4*1*6*100*4*paybill*accountnumber*pin """
-    reference_number = None
-    selected_payout_channel_index = int(splitted[4])
-    selected_payout_channel_number = splitted[5]
-    selected_vehicle_index = int(splitted[1])-1
-    vehicles = retrieve_user_vehicles_by_phone(msisdn)
-    print("splitted", splitted)
-    amount_to_payout = splitted[3]
-    wallet_pin = splitted[7]
-
-
-    if selected_vehicle_index>=0 and selected_vehicle_index<=len(vehicles):
-        vehicle = vehicles[selected_vehicle_index]
-        reference_number = generate_reference_number(vehicle.entity, vehicle.administrator.user)
-
-        account, balance = get_vehicle_administrator_account_and_balance(vehicle)
-        print("account", account)
-        response = f"Process payout to {selected_payout_channel_index}"
-        if selected_payout_channel_index==1:
-            response = "END Invalid option"
-        elif selected_payout_channel_index==2:
-            result = validate_wallet_pin(msisdn, wallet_pin)
-            if result and "statusCode" in result and result["statusCode"]==400:
-                message =result["message"][0]
-                response = F"END Invalid pin"
-                return response
-            else:
-                pass
-            bank_code = splitted[6]
-            account_ref = f"{vehicle.administrator.user.first_name} {vehicle.administrator.user.last_name} -{vehicle.registration}"
-            errors, result = payout_from_wallet_to_bank(account, selected_payout_channel_number, account_ref, amount_to_payout, bank_code, reference_number)
-            print("errors at mpesa", errors)
-            print("result at mpesa", result)
-
-          
-            jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
-     
-            response = f"END Pay out to bank account number {selected_payout_channel_number} code {bank_code}\n"
-            response += "Payout bank processed. Please await sms confirmation"
-        elif selected_payout_channel_index==3:
-            response = "END Invalid option"
-
-        elif selected_payout_channel_index==4:
-            result = validate_wallet_pin(msisdn, wallet_pin)
-            if result and "statusCode" in result and result["statusCode"]==400:
-                message =result["message"][0]
-                response = F"END Invalid pin"
-                return response
-            else:
-                pass
-            paybill_account_number = splitted[6]
-            errors, result = payout_from_wallet_to_paybill(account, paybill_account_number, selected_payout_channel_number, amount_to_payout, reference_number)
-
-          
-            jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
- 
-            response = f"END Pay out to Paybill {selected_payout_channel_number} Account: {paybill_account_number}\n"
-            response += "Payout paybill processed. Please await sms confirmation"
-        elif selected_payout_channel_index==5:
-            response = "END Invalid option"
-        else:
-            response = "CON Invalid input \n"
-            response += "0. Back"
-        return response
-    
 def handle_payout_to_airtel_or_mpesa_numbers(splitted, msisdn):
     selected_payout_channel_index = int(splitted[3])
     selected_payout_channel_number = splitted[4]
@@ -1370,7 +1120,6 @@ def set_wallet_pin_step2(splitted, msisdn):
 
             account, balance = get_vehicle_administrator_account_and_balance(vehicle)
 
-            print("splitted", splitted)
             entry_1 = splitted[4]
             # entry_2 = splitted[5]
 
@@ -1490,7 +1239,6 @@ def create_wallet_1(splitted, msisdn):
     user = None
     gender = None
     national_id = None
-    print("splitted", splitted[1])
     response = None
     if len(splitted[1])>1:
         # This should be national id

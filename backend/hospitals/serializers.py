@@ -1537,3 +1537,48 @@ class RadiologyOrderPaymentsSerializer(serializers.ModelSerializer):
             return f"{obj.radiology_order.dependant.first_name} {obj.radiology_order.dependant.last_name}"
         else:
             return "N/A"
+
+
+class VisitSerializer(serializers.ModelSerializer):
+    """A patient's visit to the hospital today (reception queue)."""
+
+    dependant_title = serializers.SerializerMethodField()
+    dependant_dob = serializers.SerializerMethodField()
+    dependant_age = serializers.SerializerMethodField()
+    dependant_gender = serializers.SerializerMethodField()
+    dependant_phone = serializers.SerializerMethodField()
+    departmental_visits = serializers.SerializerMethodField()
+
+    class Meta:
+        model = models.Visit
+        fields = (
+            "id", "entity", "owner", "dependant", "dependant_title", "dependant_dob", "dependant_age",
+            "dependant_gender", "dependant_phone", "checkin_time", "checkout_time", "is_active",
+            "departmental_visits", "created", "updated",
+        )
+        read_only_fields = ("id", "entity", "owner", "created", "updated")
+
+    def get_dependant_title(self, obj):
+        d = obj.dependant
+        return f"{d.first_name} {d.last_name}".strip() if d else None
+
+    def get_dependant_dob(self, obj):
+        return str(obj.dependant.date_of_birth) if obj.dependant and obj.dependant.date_of_birth else None
+
+    def get_dependant_gender(self, obj):
+        return obj.dependant.gender if obj.dependant else None
+
+    def get_dependant_phone(self, obj):
+        return getattr(getattr(obj.dependant, "user", None), "phone", None)
+
+    def get_dependant_age(self, obj):
+        try:
+            from core.date_utils import get_age_in_years
+
+            return get_age_in_years(obj.dependant.date_of_birth)
+        except Exception:
+            return None
+
+    def get_departmental_visits(self, obj):
+        rows = models.DepartmentalVisit.objects.filter(dependant=obj.dependant, entity=obj.entity, created__date=obj.created).select_related("department")
+        return [{"id": str(r.id), "department": str(r.department_id), "department_title": getattr(r.department, "title", None), "is_active": r.is_active} for r in rows]

@@ -1,0 +1,87 @@
+# transport/utils/fares.py
+#
+# Fares are paid straight into the vehicle's own JamboPay wallet, its Vehicle
+# Collection Account (transport/utils/collection_accounts.py):
+#   charge_fare()       STK push (M-Pesa / Airtel) from the passenger's phone into the
+#                       vehicle wallet. Only a vehicle whose wallet isn't open yet falls
+#                       back to the WaziPOS collection account (then the payout ledger
+#                       pays the administrator, as before).
+#   record_fare()       the TicketPayment row, always tied to the vehicle, the trip and
+#                       (when there is one) the vehicle collection account, so every fare,
+#                       cash included, is traceable to the vehicle's wallet. The payout
+#                       ledger (payments/utils/collection_payouts.py) skips fares that have a
+#                       collection account: they are already in the vehicle wallet.
+
+from decimal import Decimal
+
+from transport import models
+from transport.utils.collection_accounts import collection_account_of, entity_collection_account
+
+
+def fare_destination(vehicle):
+    """
+    (account_to, destination row | None) for a vehicle's fares:
+      1. its own Vehicle Collection Account (required for intracity, optional intercity);
+      2. else its sacco's collection wallet (intercity vehicles without their own);
+      3. else the WaziPOS collection account (the payout ledger then pays the administrator).
+    """
+    row = collection_account_of(vehicle) if vehicle else None
+    if row:
+        return row.account_number, row
+    sacco = entity_collection_account(vehicle.entity) if vehicle else None
+    if sacco:
+        return sacco.entity_account_number, sacco
+    from payments.utils.collection import collection_account
+
+    return collection_account(), None
+
+
+def destination_number(row):
+    """Account number of a destination row (vehicle wallet or sacco wallet)."""
+    if row is None:
+        return None
+    return getattr(row, "account_number", None) or getattr(row, "entity_account_number", None)
+
+
+def charge_fare(vehicle, amount, phone, reference, description="FARE"):
+    """STK push for a fare. Returns (errors, psp_result, collection_row, telco)."""
+    from payments.utils.system_till import push_to_account
+
+    try:
+        account_to, row = fare_destination(vehicle)
+    except Exception as e:  # noqa: BLE001 - e.g. collection account not configured
+        return [str(e)], None, None, None
+    errors, result, telco = push_to_account(account_to, reference, Decimal(str(amount)), phone, description)
+    return errors, result, row, telco
+
+
+def record_fare(*, vehicle, trip, amount, reference, payment_method, status, owner, entity, row=None,
+                psp_result=None, telco=None, msisdn=None, tickets=()):
+    """Create the TicketPayment for these tickets (tied to the vehicle collection account)."""
+    if row is None and vehicle is not None and status == "SUCCESS":
+        # Cash and other offline fares: attributed to the wallet the vehicle's fares go to.
+        row = fare_destination(vehicle)[1] if (collection_account_of(vehicle) or entity_collection_account(vehicle.entity)) else None
+    vehicle_row = row if isinstance(row, models.VehicleCollectionAccount) else None
+    sacco_row = row if (row is not None and vehicle_row is None) else None
+    payment = models.TicketPayment.objects.create(
+        payment_method=payment_method,
+        reference_number=reference,
+        psp_reference_number=str((psp_result or {}).get("ref") or "")[:50] or None,
+        currency=str((psp_result or {}).get("currency") or "KES"),
+        amount=amount,
+        status=status,
+        entity=entity,
+        owner=owner,
+        trip=trip,
+        vehicle=vehicle,
+        telco=telco,
+        msisdn=msisdn,
+        collection_account=vehicle_row,
+        entity_collection_account=sacco_row,
+        # Not marked settled: the status tasks follow unsettled PENDING fares to SUCCESS.
+        # The payout ledger never pays fares that went to a vehicle or sacco wallet.
+        is_settled=False,
+    )
+    for t in tickets:
+        payment.tickets.add(t)
+    return payment

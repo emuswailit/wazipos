@@ -123,6 +123,8 @@ class AdminsOnlyPermissions(permissions.BasePermission):
             "Admin",
             "TransportSuperAdmin",
             "RealtySuperAdmin",
+            # Sacco owners manage the sacco's payout account (where members pay).
+            "SaccoSuperAdmin",
         ]
         if request.user.is_authenticated:
             # if request.user.entity.company_type == 'Default':

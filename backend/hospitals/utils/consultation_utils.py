@@ -357,23 +357,18 @@ def create_departmental_visit(data,user):
 
 
 def search_dependants(data):
-    dependants =[]
-    search_param = data['search_param']
-    if Dependants.objects.filter(
-                Q(user__identifier_number__icontains=search_param)
-                | Q(user__phone__icontains=search_param)).exists():
-        dependants = (
-            Dependants.objects.filter(
-                    Q(user__identifier_number__icontains=search_param)
-        | Q(user__phone__icontains=search_param)
-        
-            )
-            .all()
-          
-        )
-
+    dependants = Dependants.objects.none()
+    search_param = str(data.get('search_param') or '').strip()
+    if len(search_param) < 3:
         return dependants
-    
+    # Patient's own ID number / name, or the account holder's phone / ID number.
+    return Dependants.objects.filter(
+        Q(user__identifier_number__icontains=search_param)
+        | Q(user__phone__icontains=search_param)
+        | Q(identifier_number__icontains=search_param)
+        | Q(first_name__icontains=search_param)
+        | Q(last_name__icontains=search_param)
+    ).select_related("user").order_by("first_name")[:50]
 
 def add_services_to_departmental_visit(data, user):
     errors =[]

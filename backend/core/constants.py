@@ -68,6 +68,8 @@ class EntityType(Enum):
     PUBLISHER = "Publisher"
     # Churches: family register, groups, notices, weekly programme, SMS (churches app). Not billed.
     CHURCH = "Church"
+    # Charities: collect donations in their own JamboPay wallet and pay out from it (charities app). Not billed.
+    CHARITY = "Charity"
     GENERAL_RETAILER = "GeneralRetailer"
     PHARMACEUTICAL_RETAILER = "PharmaceuticalRetailer"
     REALTY = "Realty"

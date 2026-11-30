@@ -8,11 +8,14 @@ class SaccoStaffPermission(permissions.BasePermission):
     def has_permission(self, request, view):
         roles = []
         allowed_roles = [
-            "SACCO_SUPER_ADMIN", "SACCO_TELLER", "SACCO_CASHIER"
+            "SACCO_SUPER_ADMIN", "SACCO_TELLER", "SACCO_CASHIER",
+            # Role values as WaziPOS creates them (create_super_admin_role: <EntityType>SuperAdmin).
+            "SaccoSuperAdmin",
         ]
 
         if request.user.is_authenticated:
-            if request.user.entity.entity_type == "SACCO":
+            # Sacco entities are stored as "Sacco" (core.constants.EntityType.SACCO).
+            if str(request.user.entity.entity_type or "").upper() == "SACCO":
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists():
                     for x in request.user.roles.filter(entity=request.user.entity):
                         roles.append(x.value)

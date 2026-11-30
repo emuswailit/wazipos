@@ -31,8 +31,9 @@ from .utils import route_utils,destination_utils,charges_utils,vehicle_utils
 
 
 @api_view(["PUT"])
-@permission_classes([permissions.AllowAny])
+@permission_classes([permissions.IsAuthenticated])
 def legacyTicketsAPIView(request):
+    """Offline-device tickets: signed-in devices only, scoped to the caller's sacco (was open to anyone)."""
     customer_orders = []
     try:
         action = request.data["action"]
@@ -40,16 +41,13 @@ def legacyTicketsAPIView(request):
         raise exceptions.ValidationError("Action is not supplied")
 
     if request.data["action"] == "BatchReserveSeats":
-        hash = "FBEAD9B-D9CD-400D-ADF3-F4D0E639CEE0"
-        username = ("emuswailit",)
-        api_key = "c8e254c0adbe4b2623ff85567027d78d4cc066357627e284d4b4a01b159d97a7"
-        ticket_items = request.data["ticket_items"]
+        ticket_items = request.data.get("ticket_items") or []
         if ticket_items and len(ticket_items) > 0:
             (
                 created_tickets,
                 rejected_tickets,
                 errors,
-            ) = transport_utils.create_ticket_item(ticket_items)
+            ) = transport_utils.create_ticket_item(ticket_items, request.user)
             return JsonResponse(
                 {
                     "response_code": 0,
@@ -64,10 +62,9 @@ def legacyTicketsAPIView(request):
             )
 
     elif request.data["action"] == "RetrieveLegacyTickets":
-        legacy_tickets = []
-        entity = request.data["entity"]
-        if models.LegacyTickets.objects.filter(entity_id=entity).exists():
-            legacy_tickets = models.LegacyTickets.objects.filter(entity_id=entity).all()
+        # Only the caller's own sacco (WaziPOS staff may name one).
+        entity = request.data.get("entity") if request.user.is_staff else request.user.entity_id
+        legacy_tickets = models.LegacyTickets.objects.filter(entity_id=entity).order_by("-created")
         paginator = PageNumberPagination()
         page = paginator.paginate_queryset(legacy_tickets, request)
         serializer = serializers.LegacyTicketsSerializer(
@@ -99,6 +96,32 @@ def transportAPIView(request):
             return paginator.get_paginated_response(serializer.data)
         else:
             return custom_errors_response(1, "No routes retrieved", [])
+    elif request.data["action"] in ("AdminOfflinePayments", "AdminMapOfflinePayment"):
+        """WaziPOS admins: offline fare payments and the vehicle they map to (transport/utils/offline_payments.py)."""
+        from transport.utils import offline_payments
+
+        try:
+            if request.data["action"] == "AdminOfflinePayments":
+                return custom_success_message(0, "Offline payments", offline_payments.list_offline(request.data, request.user), "result")
+            return custom_success_message(0, "Payment mapped", offline_payments.map_payment(request.data, request.user), "payment")
+        except offline_payments.OfflineError as e:
+            return custom_errors_response(1, str(e), [str(e)])
+    elif request.data["action"] == "OpenEntityCollectionAccount":
+        """Open the sacco's own collection wallet (intercity fares without a vehicle wallet go there)."""
+        from transport.utils.collection_accounts import open_entity_for_user
+
+        errors, account = open_entity_for_user(request.data, request.user)
+        if account:
+            return custom_success_message(0, "Sacco collection wallet is open", account, "collection_account")
+        return custom_errors_response(1, "Sacco collection wallet not opened", errors)
+    elif request.data["action"] == "OpenVehicleCollectionAccount":
+        """Open (or retry) a vehicle's own JamboPay wallet: its Vehicle Collection Account."""
+        from transport.utils.collection_accounts import open_for_user
+
+        errors, account = open_for_user(request.data, request.user)
+        if account:
+            return custom_success_message(0, "Vehicle collection account is open", account, "collection_account")
+        return custom_errors_response(1, "Vehicle collection account not opened", errors)
     elif request.data["action"] == "GetEntityRoutes":
         entity_routes = transport_utils.get_entity_routes(request.user)
         if entity_routes:
@@ -357,6 +380,8 @@ def transportAPIView(request):
         else:
             return custom_errors_response(1, "Tickets not created", errors)
     elif request.data["action"] == "JambopayAuthorizeTransaction":
+        if not request.user.is_staff:
+            return custom_errors_response(1, "Not allowed", ["Only WaziPOS staff can call this directly"])
         errors, response = transport_utils.jp_authorize_transaction(request.data)
         if response:
             return custom_plain_response(
@@ -683,12 +708,16 @@ def transportAPIView(request):
         else:
             return custom_errors_response(1, "Collection payout to till not sucessful", errors)
     elif request.data["action"] == "JambopayAuthorizePayout":
+        if not request.user.is_staff:
+            return custom_errors_response(1, "Not allowed", ["Only WaziPOS staff can call this directly"])
         errors, collection_to_mpesa = transport_utils.jp_authorize_payout(request.data)
         if collection_to_mpesa:
             return custom_json_response(0,"Balance retrieved", "collection_to_mpesa", collection_to_mpesa)
         else:
             return custom_errors_response(1, "Collection payout to mpesa not sucessful", errors)
     elif request.data["action"] == "CheckJambopayTransactionStatus":
+        if not request.user.is_staff:
+            return custom_errors_response(1, "Not allowed", ["Only WaziPOS staff can call this directly"])
         errors, jambopay_transaction_status = transport_utils.check_jambopay_transaction_status(request.data)
         if jambopay_transaction_status:
             return custom_json_response(0,"Transaction status retrieved", "jambopay_transaction_status", jambopay_transaction_status)
@@ -966,7 +995,7 @@ class SubscriptionCreateAPIView(generics.GenericAPIView):
                 if len(banners) > 0:
                     for image in banners:
                         content = models.SubscriptionBanners.objects.create(
-                            owner=request.user, image=image, subscription=subscription
+                            owner=request.user, banner=image, subscription=subscription, entity=request.user.entity
                         )
                         uploaded_banners.append(content)
 
@@ -1076,7 +1105,6 @@ class SubscriptionUpdate(generics.RetrieveUpdateAPIView):
                 )
                 uploaded_banners.append(content)
 
-            print("uploaded banners", uploaded_banners)
 
             instance.banners.add(*uploaded_banners)
             context = serializer.data
@@ -1108,6 +1136,8 @@ class SubscriptionUpdate(generics.RetrieveUpdateAPIView):
             filter[field] = self.kwargs[field]
 
         obj = get_object_or_404(queryset, **filter)
+        if not self.request.user.is_staff and obj.entity_id != getattr(self.request.user, "entity_id", None):
+            raise exceptions.PermissionDenied("You can only change your own sacco's subscriptions")
         self.check_object_permissions(self.request, obj)
         return obj
     

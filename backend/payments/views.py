@@ -600,30 +600,40 @@ def mpesaSTKPaymentsCallbackAPIView(request):
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny,])
 def mpesaPaybillPaymentsValidationCallbackAPIView(request):
-    create_log("error","Paybill validation")
-    create_log("error", request.data)
-    return JsonResponse(
-        {
-            "response_code": 1,
-            "response_message": "Ok",
-          
-        },
-        status=status.HTTP_200_OK,
-    )
+    """M-Pesa C2B validation for the WaziPOS paybill: accept (fares are matched on confirmation)."""
+    if not _c2b_allowed(request):
+        return JsonResponse({"ResultCode": "C2B00016", "ResultDesc": "Rejected"}, status=status.HTTP_200_OK)
+    create_log("info", f"Paybill validation {request.data.get('TransID')} acc {request.data.get('BillRefNumber')}")
+    return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"}, status=status.HTTP_200_OK)
+
+
+def _c2b_allowed(request):
+    """Optional shared key on the registered C2B URLs (?key=MPESA_C2B_CALLBACK_KEY)."""
+    from decouple import config as _cfg
+
+    key = str(_cfg("MPESA_C2B_CALLBACK_KEY", default="") or "").strip()
+    return not key or request.GET.get("key") == key
+
 
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny,])
 def mpesaPaybillPaymentsConfirmationCallbackAPIView(request):
-    create_log("error","Paybill confirmation")
-    create_log("error", request.data)
-    return JsonResponse(
-        {
-            "response_code": 1,
-            "response_message": "Ok",
-          
-        },
-        status=status.HTTP_200_OK,
-    )
+    """
+    M-Pesa C2B confirmation for the WaziPOS paybill. A payment whose account number is a
+    vehicle collection account is a fare: recorded as an offline fare payment mapped to
+    that vehicle (transport/utils/fare_payments.capture_paybill_payment).
+    """
+    if not _c2b_allowed(request):
+        return JsonResponse({"ResultCode": "C2B00016", "ResultDesc": "Rejected"}, status=status.HTTP_200_OK)
+    data = request.data if hasattr(request.data, "get") else {}
+    try:
+        from transport.utils.fare_payments import capture_paybill_payment
+
+        payment = capture_paybill_payment(data)
+        create_log("info", f"Paybill confirmation {data.get('TransID')}: {'fare ' + str(payment.vehicle) if payment else 'not a vehicle fare'}")
+    except Exception as e:  # noqa: BLE001 - always acknowledge M-Pesa; investigate from the log
+        create_log("error", f"Paybill confirmation {data.get('TransID')} not captured: {e}")
+    return JsonResponse({"ResultCode": 0, "ResultDesc": "Accepted"}, status=status.HTTP_200_OK)
 
 
 @api_view(["POST"])
@@ -944,6 +954,12 @@ def paymentProvidersAPIView(request):
     else:
         raise exceptions.ValidationError(f'Action { request.data["action"]} is unknown')
 
+WALLET_ACTIONS = {
+    "GetMyWallet", "OpenMyWallet", "TopUpMyWallet", "RequestWalletPayout",
+    "AuthorizeWalletPayout", "CancelWalletPayout", "RefreshWalletTransaction",
+}
+
+
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
 def accountPaymentsAPIView(request):
@@ -965,6 +981,28 @@ def accountPaymentsAPIView(request):
             return custom_json_response(0, "Account balance sucessfully retrieved","balance",balance)
         else:
             return custom_errors_response(1, "Accont balance not retrieved", errors)
+    elif request.data["action"] in WALLET_ACTIONS:
+        # The caller's own JamboPay wallet (payments/utils/user_wallets.py). Open to every user.
+        from payments.utils import user_wallets
+
+        try:
+            action = request.data["action"]
+            if action == "GetMyWallet":
+                return custom_success_message(0, "Wallet", user_wallets.my_wallet(request.user), "wallet")
+            if action == "OpenMyWallet":
+                user_wallets.open_wallet(request.data, request.user)
+                return custom_success_message(0, "Your wallet is open", user_wallets.my_wallet(request.user), "wallet")
+            handler = {
+                "TopUpMyWallet": user_wallets.top_up,
+                "RequestWalletPayout": user_wallets.request_payout,
+                "AuthorizeWalletPayout": user_wallets.authorize_payout,
+                "CancelWalletPayout": user_wallets.cancel_payout,
+                "RefreshWalletTransaction": user_wallets.refresh_transaction,
+            }[action]
+            tx = handler(request.data, request.user)
+            return custom_success_message(0, tx.note or "Done", user_wallets.transaction_json(tx), "transaction")
+        except user_wallets.WalletError as e:
+            return custom_errors_response(1, str(e), e.errors)
     elif request.data["action"] == "GetMyPayoutAccounts":
         accounts = admin_payout_accounts.list_user_payout_accounts(request.user)
         return custom_success_message(

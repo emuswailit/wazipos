@@ -376,6 +376,10 @@ def _send_due(token):
             # One stable orderId per payout row: a retry never creates a second payout.
             row.reference_number = row.reference_number or f"WZPO{row.id.hex[:16].upper()}"
             payload = _payload(account, row.amount, row.reference_number, narration) if account else None
+            to_wallet = bool(account) and payload is None and str(account.account_type).upper() == "WALLET" and row.payee_user_id is not None
+            if to_wallet:
+                # A person paid into their own WaziPOS wallet (payments/utils/user_wallets.py).
+                payload = {"wallet": account.account_number}
             if payload is None:
                 row.status = OrderPayouts.Status.FAILED if account else OrderPayouts.Status.NO_ACCOUNT
                 row.note = f"{account.account_type} accounts are paid manually" if account else "Waiting for a payout account"
@@ -384,22 +388,37 @@ def _send_due(token):
             row.status = OrderPayouts.Status.PROCESSING
             row.attempts += 1
             row.save(update_fields=["status", "attempts", "reference_number", "updated"])
-        try:
-            res = requests.post(
-                config("JAMBOPAY_BASE_URL") + "/payout", data=json.dumps(payload),
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}", "Accept": "*/*"}, timeout=30,
-            )
-            if res.status_code == 401:
-                # Token rejected: drop the cached one so the next run signs in afresh.
-                from payments.utils.system_till import invalidate_jambopay_token
+        if "wallet" in payload:
+            from payments.utils.user_wallets import transfer_into_wallet
 
-                invalidate_jambopay_token()
-            body = res.json() if res.content else {}
-        except Exception as e:
-            # Unknown outcome (timeout…): stays PROCESSING under the same reference;
-            # the next run asks JamboPay before ever sending again.
-            create_log("error", f"Order payout {row.reference_number}: {e}")
-            continue
+            try:
+                body = transfer_into_wallet(payload["wallet"], row.amount, row.reference_number, narration)
+            except Exception as e:
+                create_log("error", f"Order payout {row.reference_number} to wallet: {e}")
+                continue
+            if body is None:
+                OrderPayouts.objects.filter(id=row_id).update(
+                    status=OrderPayouts.Status.FAILED, note="Wallet payouts need JAMBOPAY_COLLECTION_PIN; pay this one manually",
+                    updated=timezone.now(),
+                )
+                continue
+        else:
+            try:
+                res = requests.post(
+                    config("JAMBOPAY_BASE_URL") + "/payout", data=json.dumps(payload),
+                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}", "Accept": "*/*"}, timeout=30,
+                )
+                if res.status_code == 401:
+                    # Token rejected: drop the cached one so the next run signs in afresh.
+                    from payments.utils.system_till import invalidate_jambopay_token
+
+                    invalidate_jambopay_token()
+                body = res.json() if res.content else {}
+            except Exception as e:
+                # Unknown outcome (timeout…): stays PROCESSING under the same reference;
+                # the next run asks JamboPay before ever sending again.
+                create_log("error", f"Order payout {row.reference_number}: {e}")
+                continue
         if body.get("ref"):
             OrderPayouts.objects.filter(id=row_id).update(psp_reference=str(body["ref"])[:120], updated=timezone.now())
             sent += 1

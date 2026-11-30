@@ -16,338 +16,37 @@ def get_wallet_by_msisdn(msisdn):
         return account
 from core.date_utils import get_first_and_last_days_of_month
 from intergrations.jambopay import jambopay_wallet
+from payments.utils.user_account_payout_utils import getTotalAmount  # noqa: E402,F401 (kept for other callers)
+from ussd.ussd_utils import payout_flow  # noqa: E402
+
+# Manage payouts: 6*1*amount*channel*number*[extra*]pin (ussd/ussd_utils/payout_flow.py)
+
+
+def get_payout_channel(channel_index, account_number):
+    """Legacy channel names (kept for other callers)."""
+    return {1: "JambopayWalletUser", 2: "TransferToBank", 3: "JambopayWalletUser", 4: "TillBusinessPayments", 5: "TillBusinessPayments"}.get(channel_index)
+
+
+def _wallet_payout(splitted, msisdn):
+    account = get_wallet_by_msisdn(msisdn)
+    if not account or not account.account_number:
+        return "END You have no wallet on this number."
+    retained = 0
+    try:
+        if account.entity_subscriptions.exists():
+            retained = calculate_subscriptions_retention_today(msisdn) or 0
+    except Exception:  # noqa: BLE001 - subscriptions are advisory here
+        retained = 0
+    from decimal import Decimal
+
+    return payout_flow.step(splitted, 2, account.account_number, msisdn, f"Wallet {account.account_number}", "WaziPOS wallet payout", retained=Decimal(str(retained)))
+
+
 def wallet_payout_1(splitted, msisdn):
-    response = "END handle payout"
-    return response
-
-from payments.utils.user_account_payout_utils import getTotalAmount
-
-# Manage payouts
-
-def wallet_payout_1(splitted,msisdn):
-
-    account = get_wallet_by_msisdn(msisdn)
-    payload = {
-            "account_number": account.account_number
-        }
-
-    errors, balance_json = get_wallet_balance(payload)
-    if balance_json:
-        balance = balance_json["balance"]
-        if float(balance)<1.00:
-            response="END Your balance is 0.00"
-            return response
-        else:
-            response = f"CON Account {account}, balance: KES {balance}\n"
-            response +="Enter amount to pay out: \n"
-            return response
-        
-def get_payout_channel(channel_index,account_number):
-    if channel_index==1 or channel_index==3:
-        if account_number:
-            user_has_account =jambopay_wallet.check_user_jambopay_profile_by_phone(account_number)
-            if user_has_account==True:
-                return "JambopayWalletUser"
-            elif user_has_account==False:
-                return "UnregisteredUser"
-    elif channel_index==2:
-        return "TransferToBank"
-    elif channel_index==4:
-        return "TillBusinessPayments"
-    elif channel_index==5:
-        return "TillBusinessPayments"
-        
-def wallet_payout_2(splitted,msisdn):
-    subscriptions_amount=0.00
-    amount_to_payout = float(splitted[2])
-    account = get_wallet_by_msisdn(msisdn)
-    if len(account.entity_subscriptions.all())>=1:
-        subscriptions_amount =calculate_subscriptions_retention_today(msisdn)
-    payload = {
-            "account_number": account.account_number
-        }
-
-    errors, balance_json = get_wallet_balance(payload)
-    if balance_json:
-        balance = balance_json["balance"]
-        if float(balance) < float(amount_to_payout + subscriptions_amount):
-            response = f"END Account balance:  KES {balance}\n"
-            response = f"END Subscriptions: KES {subscriptions_amount}, balance: KES {balance}\n"
-            response +=f"Insufficient balance to payout {amount_to_payout}. Please deposit {subscriptions_amount} for your subscriptions \n"
-        else:
-            response = f"CON Account {account}, balance: KES {balance}\n"
-            response +=f"Select payout channel: \n"
-            response +="1. Airtel Money \n"
-            response +="2. Bank Account \n"
-            response +="3. Mpesa Number \n"
-            response +="4. Paybill \n"
-            response +="5. Till \n"
-            response +="6. Whitelisted Accounts \n"
-    return response
-
-def wallet_payout_3(splitted,msisdn):
-    selected_payout_channel_index = int(splitted[3])
-    print("selected_payout_channel_index",selected_payout_channel_index)
-    amount_to_payout = float(splitted[2])
-    payout_channel=get_payout_channel(selected_payout_channel_index,None)
-    total_amount = getTotalAmount(amount_to_payout,payout_channel)
-    account = get_wallet_by_msisdn(msisdn)
-    subscriptions_amount = 0.00
-    payload = {
-            "account_number": account.account_number
-        }
-    errors, balance_json = get_wallet_balance(payload)
-    if balance_json:
-        balance = balance_json["balance"]
-        if balance < total_amount:
-            response = "insufficient balance"
-        else:
-            response = f"Process payout to {selected_payout_channel_index}"
-            if selected_payout_channel_index==1:
-                response = "CON Pay out to Airtel \n"
-                response += "Enter airtel  number"
-            elif selected_payout_channel_index==2:
-                response = "CON Pay out to Bank Account \n"
-                response += "Enter bank account number"
-            elif selected_payout_channel_index==3:
-                response = "CON Pay out to Mpesa \n"
-                response += "Enter mpesa number"
-            elif selected_payout_channel_index==4:
-                response = "CON Pay out to Paybill \n"
-                response += "Enter paybill number"
-            elif selected_payout_channel_index==5:
-                response = "CON Pay out to Till \n"
-                response += "Enter till number"
-            else:
-                response = "CON Invalid input \n"
-                response += "0. Back at 3"
-        return response
-    
-def wallet_payout_4(splitted,msisdn):
-
-    selected_payout_channel_index = int(splitted[3])
-    print("selected_payout_channel_index",selected_payout_channel_index)
-    selected_payout_channel_number = splitted[4]
-    print("selected_payout_channel_number",selected_payout_channel_number)
-    amount_to_payout = float(splitted[2])
-    payout_channel=get_payout_channel(selected_payout_channel_index,None)
-    total_amount = getTotalAmount(amount_to_payout,payout_channel)
-    account = get_wallet_by_msisdn(msisdn)
-    subscriptions_amount = 0.00
-    payload = {
-            "account_number": account.account_number
-        }
-    errors, balance_json = get_wallet_balance(payload)
-    if balance_json:
-        balance = balance_json["balance"]
-
-    else:
-        response = "END Balance not retrieved"
-        return response
-    
-    if selected_payout_channel_index==1:
-        telco, formatted_phone_number = get_telco_by_phone_number(selected_payout_channel_number)
-        print("TCO",telco)
-        if not telco=="AIRTELMONEY":
-            response="END Not a valid Airtel Money number"
-            return response
-        else:
-            pass
-
-        response = f"CON Pay out to Airtel {formatted_phone_number}\n"
-        response += f"Enter your wallet pin"
-        return response
-    elif selected_payout_channel_index==2:
-        response = f"CON Pay out to bank account number {selected_payout_channel_number} \n"
-        response += f"Enter bank code"
-        return response
-    elif selected_payout_channel_index==3:
-        telco, formatted_phone_number = get_telco_by_phone_number(selected_payout_channel_number)
-        if not telco=="MPESA":
-            response="END Not a valid Mpesa number"
-            return response
-        else:
-            pass
-        response = f"CON Pay out to Mpesa {formatted_phone_number}\n"
-        response += f"Enter your wallet pin"
-        return response
-    elif selected_payout_channel_index==4:
-        response = f"CON Pay out to Paybill {selected_payout_channel_number}\n"
-        response += f"Enter account number"
-        return response
-    elif selected_payout_channel_index==5:
-        response = f"CON Pay out to Till {selected_payout_channel_number}\n"
-        response += f"Enter your wallet pin"
-        return response
-    else:
-        response = "END Invalid input here \n"
-        response += "0. Back at 4"
-        return response
-    
-def wallet_payout_5(splitted,msisdn):
-    from payments.utils.user_account_payout_utils import getTotalAmount
-    wallet_pin = splitted[5]
-    print("pin at 5", wallet_pin)
-    amount_to_payout = float(splitted[2])
-    total_amount_to_payout=getTotalAmount(amount_to_payout)
-    selected_payout_channel_index = int(splitted[3])
-    selected_payout_channel_number = splitted[4]
-    account = get_wallet_by_msisdn(msisdn)
-    payload = {
-            "account_number": account.account_number
-        }
-    errors, balance_json = get_wallet_balance(payload)
-    if balance_json:
-        balance = balance_json["balance"]
-    else:
-        response = "END Balance could not be retrieved"
-        return response
-    reference_number = generate_reference_number(account.owner.entity, account.owner)
-    print("reference number at 5", reference_number)
-    if selected_payout_channel_index==1:
-        result = validate_wallet_pin(msisdn, wallet_pin)
-        if result and "statusCode" in result and result["statusCode"]==400:
-            message =result["message"][0]
-            response = F"END Invalid pin"
-            return response
-        else:
-            pass
-        
-        telco, formatted_phone_number = get_telco_by_phone_number(selected_payout_channel_number)
-        print("telco at T",telco)
-
-        account_ref = f"{account.owner.first_name} {account.owner.last_name}"
-        errors, result = payout_from_wallet_to_airtel(account.account_number, account_ref, formatted_phone_number,amount_to_payout,reference_number)
-        print("errors at airtel", errors)
-        print("result at airtel", result)
-
-        
-        jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
-    
+    return _wallet_payout(splitted, msisdn)
 
 
-        response = f"END Pay out {amount_to_payout} to Airtel {formatted_phone_number}\n"
-        response += f"Payout processed. Please await sms confirmation"
-        return response
-    elif selected_payout_channel_index==2:
-        response = f"CON Pay out to bank account number {selected_payout_channel_number}\n"
-        response += "Enter wallet pin"
-        return response
-    elif selected_payout_channel_index==3:
-        result = validate_wallet_pin(msisdn, wallet_pin)
-        if result and "statusCode" in result and result["statusCode"]==400:
-            message =result["message"][0]
-            response = F"END Invalid pin"
-            return response
-        else:
-            pass
-
-        telco, formatted_phone_number = get_telco_by_phone_number(selected_payout_channel_number)
-        account_ref = f"{account.owner.first_name} {account.owner.last_name}"
-        # errors, result = payout_from_wallet_to_mpesa(account.account_number, account_ref, formatted_phone_number,amount_to_payout,reference_number,account.owner,wallet_pin)
-        errors, result = payout_from_wallet_to_mpesa_2(amount_to_payout,account.account_number,account.owner,wallet_pin)
-        print("errors at mpesa", errors)
-        print("result at mpesa", result)
-
-        if result and "ref" in result:
-            jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
-
-        
-
-
-        response = f"END Pay out {amount_to_payout} to Mpesa {formatted_phone_number}\n"
-        response += f"Payout processed. Please await sms confirmation"
-        return response
-    elif selected_payout_channel_index==4:
-        response = f"CON Pay out to Paybill {selected_payout_channel_number}\n"
-        response += "Enter wallet pin"
-        return response
-    elif selected_payout_channel_index==5:
-        result = validate_wallet_pin(msisdn, wallet_pin)
-        if result and "statusCode" in result and result["statusCode"]==400:
-            message =result["message"][0]
-            response = F"END Invalid pin"
-            return response
-        else:
-            pass
-        errors, result = payout_from_wallet_to_till(account, selected_payout_channel_number,amount_to_payout,reference_number)
-        jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
-        response = f"END Pay out {amount_to_payout} to Till {selected_payout_channel_number}\n"
-        response += f"Payout processed. Please await sms confirmation"
-        return response
-    else:
-        response = "CON Invalid input \n"
-        response += "0. Back"
-        return response
-
-def wallet_payout_6(splitted,msisdn):
-    wallet_pin = splitted[6]
-    amount_to_payout = float(splitted[2])
-    selected_payout_channel_index = int(splitted[3])
-    selected_payout_channel_number = splitted[4]
-    print("selected_payout_channel_number: paybill",selected_payout_channel_number)
-    account = get_wallet_by_msisdn(msisdn)
-    payload = {
-            "account_number": account.account_number
-        }
-    errors, balance_json = get_wallet_balance(payload)
-    if balance_json:
-        balance = balance_json["balance"]
-    else:
-        response = "END Balance could not be retrieved"
-        return response
-    reference_number = generate_reference_number(account.owner.entity, account.owner)
-    if selected_payout_channel_index==1:
-        response = "END Invalid option"
-    elif selected_payout_channel_index==2:
-        result = validate_wallet_pin(msisdn, wallet_pin)
-        if result and "statusCode" in result and result["statusCode"]==400:
-            message =result["message"][0]
-            response = F"END Invalid pin"
-            return response
-        else:
-            pass
-        bank_code = splitted[5]
-        print("bank code",bank_code)
-        account_ref = f"{account.owner.first_name} {account.owner.last_name} "
-        errors, result = payout_from_wallet_to_bank(account.account_number, selected_payout_channel_number, account_ref, amount_to_payout, bank_code, reference_number)
-        print("errors at mpesa", errors)
-        print("result at mpesa", result)
-
-        
-        jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
-    
-        response = f"END Pay out to bank account number {selected_payout_channel_number} code {bank_code}\n"
-        response += "Payout bank processed. Please await sms confirmation"
-        return response
-    elif selected_payout_channel_index==3:
-        response = "END Invalid option"
-        return response
-    elif selected_payout_channel_index==4:
-        result = validate_wallet_pin(msisdn, wallet_pin)
-        if result and "statusCode" in result and result["statusCode"]==400:
-            message =result["message"][0]
-            response = F"END Invalid pin"
-            return response
-        else:
-            pass
-        paybill_account_number = splitted[5]
-        print("paybill_account_number",paybill_account_number)
-        errors, result = payout_from_wallet_to_paybill(account.account_number, paybill_account_number, selected_payout_channel_number, amount_to_payout, reference_number)
-
-        
-        jambopay_authorize_wallet_payout(wallet_pin, result["ref"])
-
-        response = f"END Pay out to Paybill {selected_payout_channel_number} Account: {paybill_account_number}\n"
-        response += "Payout paybill processed. Please await sms confirmation"
-        return response
-    elif selected_payout_channel_index==5:
-        response = "END Invalid option"
-    else:
-        response = "CON Invalid input \n"
-        response += "0. Back"
-        return response
-    
+wallet_payout_2 = wallet_payout_3 = wallet_payout_4 = wallet_payout_5 = wallet_payout_6 = wallet_payout_1
 
 
 #mManage password
@@ -885,32 +584,28 @@ def my_subscription_pay_out_1(splitted,msisdn):
         response=f"END You only have {successfull_installments}. Pay up all subscriptions to continue"
         return response
 
-def my_subscription_pay_out_2(splitted,msisdn):
-    selected_subscription=None
-    amount_to_payout=0.00
-    service_charge=0.00
-    first_day_this_month, last_day_this_month, days_in_month = get_first_and_last_days_of_month(datetime.now())
-    account = get_wallet_by_msisdn(msisdn)
-    today=datetime.now()
-    month =today.strftime('%B') 
-    subscriptions = account.entity_subscriptions.all()
-    pin_or_account_number=splitted[-1]
-    selected_subscription_index = int(splitted[3])-1
-    if selected_subscription_index< len(subscriptions):
-        selected_subscription = subscriptions[selected_subscription_index]
+def _selected_subscription(account, splitted):
+    try:
+        index = int(splitted[3]) - 1
+    except (TypeError, ValueError, IndexError):
+        return None
+    subscriptions = list(account.entity_subscriptions.all())
+    return subscriptions[index] if 0 <= index < len(subscriptions) else None
 
-        if len(pin_or_account_number)==4:
-            json_resp = validate_wallet_pin(msisdn,splitted[-1])
-            if "status" in json_resp and json_resp['status']==True:
-                response=f"CON Transaction has been initiated"
-                return response
-                
-            else:
-                response = "END You have entered wrong pin"
-                return response 
-        else:
-            response ="CON Enter pin to complete transaction" 
-            return response
+
+def my_subscription_pay_out_2(splitted, msisdn):
+    """6*3*2*s*4*x: x is the PIN (mobile / till) or the paybill account number."""
+    account = get_wallet_by_msisdn(msisdn)
+    if not account:
+        return "END You have no wallet on this number."
+    subscription = _selected_subscription(account, splitted)
+    if not subscription:
+        return "END Invalid option."
+    if str(subscription.payout_account_type or "").upper() == "PAYBILL":
+        return "CON Enter your wallet PIN:"
+    return payout_flow.send_subscription_payout(account.account_number, msisdn, subscription, None, splitted[5])
+
+
 def create_user_account_payout(account,reference_number,result,payout_account_number,payout_account_type,narrative,selected_subscription):
     created =UserAccountsPayouts.objects.create(
         account_from=account,
@@ -927,46 +622,12 @@ def create_user_account_payout(account,reference_number,result,payout_account_nu
 
     return created
 
-def my_subscription_pay_out_paybill(splitted,msisdn):
-    print("Heere")
-    selected_subscription=None
-    amount_to_payout=0.00
-    service_charge=0.00
-    first_day_this_month, last_day_this_month, days_in_month = get_first_and_last_days_of_month(datetime.now())
+def my_subscription_pay_out_paybill(splitted, msisdn):
+    """6*3*2*s*4*account*pin: paybill subscription payouts."""
     account = get_wallet_by_msisdn(msisdn)
-    today=datetime.now()
-    month =today.strftime('%B') 
-    subscriptions = account.entity_subscriptions.all()
-    selected_subscription_index = int(splitted[3])-1
-    pin_or_account_number=splitted[-1]
-    if selected_subscription_index< len(subscriptions):
-        selected_subscription = subscriptions[selected_subscription_index]
-
-        if len(pin_or_account_number)==4:
-            json_resp = validate_wallet_pin(msisdn,splitted[-1])
-            if "status" in json_resp and json_resp['status']==True:
-                created=None
-                reference_number = generate_reference_number(account.owner.entity, account.owner)
-                errors,result=jambopay_wallet.payout_from_wallet_to_paybill(account.account_number,splitted[6],selected_subscription.payout_account_number,int(selected_subscription.principal_amount),reference_number)
-                
-                if result and "ref" in result:
-                    jambopay_wallet.jambopay_authorize_wallet_payout(pin_or_account_number,result["ref"])
-
-                    created = create_user_account_payout(account,reference_number,result,selected_subscription.payout_account_number,selected_subscription.payout_account_type,"SUBSCRIPTION",selected_subscription)
-
-                    time.sleep(5)
-                    status = jambopay_wallet.jambopay_check_wallet_payment_status(result["ref"])
-                    if status and "status" in status:
-                        created.status=status['status']
-                        created.description=status['description']
-                        created.save()
-
-                        response=f"END {status['description']}"
-                        return response
-                
-            else:
-                response = "END You have entered wrong pin"
-                return response 
-        else:
-            response ="CON Enter pin to complete transaction" 
-            return response
+    if not account:
+        return "END You have no wallet on this number."
+    subscription = _selected_subscription(account, splitted)
+    if not subscription:
+        return "END Invalid option."
+    return payout_flow.send_subscription_payout(account.account_number, msisdn, subscription, splitted[5], splitted[6])

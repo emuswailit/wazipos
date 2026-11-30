@@ -8,7 +8,6 @@ class USSDDialsAdmin(admin.ModelAdmin):
     list_display = (
         "session",
         "msisdn",
-        "all_input",
         "last_input",
         "level",
         "created",

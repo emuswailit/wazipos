@@ -64,7 +64,7 @@ MONTHLY_CAP = {
 DEFAULT_CAP = Decimal("3000")
 
 # Kinds of business WaziPOS does not bill: never charged tokens, never blocked by the gate.
-BILLING_EXEMPT = {"Publisher", "Church"}
+BILLING_EXEMPT = {"Publisher", "Church", "Charity"}
 
 # Packs: (code, label, KES paid, bonus tokens)
 PACKS = (

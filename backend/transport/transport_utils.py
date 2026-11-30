@@ -21,41 +21,53 @@ import json
 from intergrations.jambopay.jambopay_create_whitelabel_account import create_white_label_account
 from core.time_utils import it_is_route_peak
 from intergrations.jambopay.jambopay_wallet import get_wallet_balance,payout_from_wallet_to_mpesa_2,payout_from_wallet_to_bank,payout_from_wallet_to_bank_2, payout_from_wallet_to_paybill,payout_from_wallet_to_airtel,jambopay_check_wallet_payment_status,jambopay_authorize_wallet_payout
-def create_ticket_item(items):
+def create_ticket_item(items, user=None):
+    """
+    Tickets synced from offline devices. They belong to the signed-in sender's sacco
+    (was one hard-coded entity for everyone) and are matched to the vehicle by
+    registration within that sacco, so offline fares are traceable to the vehicle.
+    """
     created_tickets = []
     rejected_tickets = []
     errors = []
+    entity_id = getattr(user, "entity_id", None)
+    if not entity_id:
+        return [], list(items), ["Sign in with an account that belongs to a sacco"]
     for item in items:
-        ref = item["reference_number"]
-        if models.LegacyTickets.objects.filter(reference_number=ref).exists():
+        ref = item.get("reference_number")
+        if not ref or models.LegacyTickets.objects.filter(reference_number=ref).exists():
             rejected_tickets.append(item)
-        else:
-            try:
-                created = models.LegacyTickets.objects.create(
-                    item_name=item["cargo_name"],
-                    from_city=item["from_city"],
-                    to_city=item["to_city"],
-                    travel_date=item["travel_date"],
-                    selected_vehicle=item["selected_vehicle"],
-                    selected_seat=item["selected_seat"],
-                    seater=item["seater"],
-                    selected_ticket_type=item["selected_ticket_type"],
-                    payment_method=item["payment_method"],
-                    phone_number=item["phone_number"],
-                    id_number=item["id_number"],
-                    passenger_name=item["passenger_name"],
-                    email_address=item["email_address"],
-                    amount_charged=item["amount_charged"],
-                    insurance_charge=item["insurance_charge"],
-                    reference_number=item["reference_number"],
-                    quantity=item["quantity"],
-                    served_by=item["served_by"],
-                    entity_id="4b1d9e77-848e-48cc-9e45-b1bee1dd6769",
-                )
-                created_tickets.append(item)
-            except Exception as e:
-                errors.append(e)
-
+            continue
+        reg = str(item.get("selected_vehicle") or "").replace(" ", "").upper()
+        vehicle = models.Vehicles.objects.filter(entity_id=entity_id, registration=reg).first() if reg else None
+        try:
+            models.LegacyTickets.objects.create(
+                item_name=item.get("cargo_name"),
+                from_city=item.get("from_city"),
+                to_city=item.get("to_city"),
+                travel_date=item.get("travel_date"),
+                selected_vehicle=item.get("selected_vehicle"),
+                vehicle=vehicle,
+                selected_seat=item.get("selected_seat"),
+                seater=item.get("seater"),
+                selected_ticket_type=item.get("selected_ticket_type"),
+                payment_method=item.get("payment_method"),
+                phone_number=item.get("phone_number"),
+                id_number=item.get("id_number"),
+                passenger_name=item.get("passenger_name"),
+                email_address=item.get("email_address"),
+                amount_charged=item.get("amount_charged") or 0,
+                insurance_charge=item.get("insurance_charge") or 0,
+                reference_number=ref,
+                quantity=item.get("quantity") or 1,
+                served_by=item.get("served_by"),
+                entity_id=entity_id,
+                owner=user,
+            )
+            created_tickets.append(item)
+        except Exception as e:  # noqa: BLE001
+            rejected_tickets.append(item)
+            errors.append(str(e))
     return created_tickets, rejected_tickets, errors
 
 
@@ -227,55 +239,23 @@ def create_single_ticket(data, user):
                         )
 
             if payment_method.title=="MOBILE MONEY":
-                
-                data = json.dumps({
-                    "orderId": ticket.reference_number,
-                    "amount": int(amount),
-                    "callBackUrl": jambopay_callback_url(),
-                    "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
-                    "description": "Merchant payment",
-                    "modeOfPayment": "MOBILE_MONEY",
-                    "provider": "Mpesa",
-                    "data": {
-                        "phoneNumber": mobile_money_phone,
-                        "serviceType": "MERCHANTPAYMENT"
-                    }
-                    })
-                errors=[]
-                result_json=None
-                # errors, result_json = jambopay_mobile_checkout(data)
-                if result_json:
-                    ticket_payment=models.TicketPayment.objects.create(
-                        payment_method=ticket.payment_method,
-                        reference_number=ticket.reference_number,
-                        psp_reference_number=result_json["ref"],
-                        currency=result_json["currency"],
-                        amount=amount,
-                        status="PENDING",
-                        entity=user.entity,
-                        owner=user
-                    )
+                # Straight into the vehicle's collection wallet (transport/utils/fares.py).
+                from transport.utils.fares import charge_fare, record_fare
 
-                    if ticket_payment:
-                        ticket_payment.tickets.add(ticket)
-                        return [], ticket
-                    else:
-                        errors.append("Ticket payment not created")
-                        return errors, None
-            
+                errors, result_json, row, telco = charge_fare(vehicle, amount, mobile_money_phone, ticket.reference_number)
+                if errors:
+                    ticket.delete()
+                    return errors, None
+                record_fare(vehicle=vehicle, trip=trip, amount=amount, reference=ticket.reference_number, payment_method=payment_method,
+                            status="PENDING", owner=user, entity=vehicle.entity, row=row, psp_result=result_json, telco=telco,
+                            msisdn=mobile_money_phone, tickets=[ticket])
+                return [], ticket
+
             if payment_method.title=="CASH":
-                # Cash payments
-                ticket_payment = models.TicketPayment.objects.create(
-                
-                    payment_method=payment_method,
-                    reference_number=ticket.reference_number,
-                    status="SUCCESS",
-                    amount=amount,
-                    entity=user.entity,
-                    currency="KES",
-                    owner=user
-                )
-                ticket_payment.tickets.add(ticket)
+                from transport.utils.fares import record_fare
+
+                record_fare(vehicle=vehicle, trip=trip, amount=amount, reference=ticket.reference_number, payment_method=payment_method,
+                            status="SUCCESS", owner=user, entity=vehicle.entity, tickets=[ticket])
             return [], ticket
     except Exception as e:
         raise exceptions.ValidationError(e)
@@ -362,14 +342,6 @@ def create_batched_tickets(data, user):
                 return errors, None, None
             else:
                 vehicle = validate_vehicle(item["vehicle"])
-                if not vehicle.collector:
-                    errors.append("This vehicle has no set collector")
-                else:
-                    if UserAccounts.objects.filter(owner=vehicle.collector).exists():
-                        collection_account = UserAccounts.objects.filter(owner=vehicle.collector).first()
-                    else:
-                        errors.append("Vehicle has no ready collection account")
-                        return errors
 
             if "seat" in item:
                 seat =item["seat"]
@@ -419,182 +391,49 @@ def create_batched_tickets(data, user):
 
         if len(created_tickets)==len(tickets): 
               
+            from transport.utils.fares import charge_fare, fare_destination, record_fare
+
             if payment_method.title=="CASH":
-                # cash_document_number=generate_document_number(vehicle.entity, user, "FARE")    
                 reference_number=generate_reference_number(vehicle.entity,user)
-                # Cash payments
-                ticket_payment = models.TicketPayment.objects.create(
-                    payment_method=payment_method,
-                    reference_number=reference_number,
-                    status="SUCCESS",
-                    amount=ticket_total_fare,
-                    entity=user.entity,
-                    currency="KES",
-                    owner=user,
-                    trip = trip,
-                    vehicle = vehicle
-                )
-                if ticket_payment:
-                    for ticket in created_tickets:
-                        ticket_payment.tickets.add(ticket)
-                       
+                record_fare(vehicle=vehicle, trip=trip, amount=ticket_total_fare, reference=reference_number, payment_method=payment_method,
+                            status="SUCCESS", owner=user, entity=vehicle.entity, tickets=created_tickets)
                 return [], created_tickets, None
-            
+
             if payment_method.title=="MOBILE MONEY":
-                payload = None
-                # mobile_money_document_number = generate_document_number(vehicle.entity, user,"FARE")
-                # if models.VehicleCollectionAccount.objects.filter(vehicle=vehicle).exists():
-                #     vehicle_collection_account=models.VehicleCollectionAccount.objects.filter(vehicle=vehicle).first()
-                telco, formatted_phone_number = get_telco_by_phone_number(mobile_money_phone)
-                
+                # Straight into the vehicle's collection wallet (transport/utils/fares.py).
                 reference_number=generate_reference_number(vehicle.entity, user)
-            
-                if telco=="MPESA":
-                    # payload = json.dumps({
-                    #     "orderId": reference_number,
-                    #     "amount": int(ticket_total_fare),
-                    #     "callBackUrl": jambopay_callback_url(),
-                    #     "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
-                    #     "description": "Merchant payment",
-                    #     "modeOfPayment": "MOBILE_MONEY",
-                    #     "provider": "Mpesa",
-                    #     "data": {
-                    #         "phoneNumber": formatted_phone_number,
-                    #         "serviceType": "MERCHANTPAYMENT"
-                    #     }
-                    #     })
-                    payload = json.dumps({
-                        "orderId": reference_number,
-                        "amount": int(ticket_total_fare),
-                        "callBackUrl": jambopay_callback_url(),
-                        "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
-                        "description": "Merchant payment",
-                        "modeOfPayment": "MOBILE_MONEY",
-                        "provider": "Mpesa",
-                        "data": {
-                            "phoneNumber": formatted_phone_number,
-                            "serviceType": "MERCHANTPAYMENT"
-                        }
-                        })
-                elif telco=="AIRTELMONEY":
-                    # payload = json.dumps({
-                    #     "orderId": reference_number,
-                    #     "amount": ticket_total_fare,
-                    #     "callBackUrl": jambopay_callback_url(),
-                    #     "accountTo":config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"), 
-                    #     "currency":"KES",
-                    #     "description": "TOPUP",
-                    #     "modeOfPayment": "MOBILE_MONEY",
-                    #     "provider": "AIRTELMONEY",
-                    #     "data": {
-                    #         "phoneNumber": formatted_phone_number,
-                    #         "serviceType": "MERCHANTPAYMENT" 
-                    #     }
-                    #     })
-                    payload = json.dumps({
-                        "orderId": reference_number,
-                        "amount": ticket_total_fare,
-                        "callBackUrl": jambopay_callback_url(),
-                        "accountTo":config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"), 
-                        "currency":"KES",
-                        "description": "TOPUP",
-                        "modeOfPayment": "MOBILE_MONEY",
-                        "provider": "AIRTELMONEY",
-                        "data": {
-                            "phoneNumber": formatted_phone_number,
-                            "serviceType": "MERCHANTPAYMENT" 
-                        }
-                        })
-                errors=[]
-                result_json=None
-                # errors, result_json = jambopay_mobile_checkout(payload)
-                if result_json:
-        
-                    ticket_payment=models.TicketPayment.objects.create(
-                        reference_number=reference_number,
-                        payment_method=payment_method,
-                        psp_reference_number=result_json["ref"],
-                        currency=result_json["currency"],
-                        amount=ticket_total_fare,
-                        status="PENDING",
-                        entity=vehicle.entity,
-                        owner=vehicle.owner,
-                        trip = trip,
-                        vehicle = vehicle
-                       
-                    )
-                    use_reference_number(reference_number)
-                    if ticket_payment:
-                        for ticket in created_tickets:
-                            ticket_payment.tickets.add(ticket)
-                        return [], created_tickets,result_json["ref"]
-                    else:
-                        errors.append("Ticket payment not created")
-                        return errors, [], None
-                else:
-          
-                    return errors,[], None
-                    
+                errors, result_json, row, telco = charge_fare(vehicle, ticket_total_fare, mobile_money_phone, reference_number)
+                if errors:
+                    # No payment request went out: the tickets must not stand.
+                    for t in created_tickets:
+                        t.delete()
+                    return errors, [], None
+                record_fare(vehicle=vehicle, trip=trip, amount=ticket_total_fare, reference=reference_number, payment_method=payment_method,
+                            status="PENDING", owner=vehicle.owner, entity=vehicle.entity, row=row, psp_result=result_json, telco=telco,
+                            msisdn=mobile_money_phone, tickets=created_tickets)
+                use_reference_number(reference_number)
+                return [], created_tickets, result_json.get("ref")
 
             if payment_method.title=="JAMBOPAY WALLET":
-                wallet_document_number=generate_document_number(vehicle.entity, user, "FARE")    
-                reference_number=generate_reference_number(vehicle.entity, user)
-                errors.append("Jambopay payment method")
-                if not "jambopay_wallet_phone" in data or data["jambopay_wallet_phone"]=="":
-                    errors.append("Jambopay wallet number s required")
-                    return errors, None, None
-                else:
-                    jambopay_wallet_phone = data["jambopay_wallet_phone"]
-                    if UserAccounts.objects.filter(account_phone=jambopay_wallet_phone).exists():
-                        wallet =  UserAccounts.objects.filter(account_phone=jambopay_wallet_phone).first()
-                    # errors, wallet = get_account_by_phone(jambopay_wallet_phone)
-                
-                       
-                        data ={
-                                        "orderId": reference_number,
-                                        "amount": ticket_total_fare,
-                                        "callBackUrl": jambopay_callback_url(),
-                                        "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
-                                        "description": "Test_Wallet Checkout",
-                                        "modeOfPayment": "WALLET_AS_SERVICE",
-                                        "provider": "JAMBOPAY",
-                                        "data": {
-                                                "serviceType": "MERCHANTPAYMENT",
-                                                "accountNo": wallet.account_number
-                                        }
-                                        }
-                        response = jambopay_wallet_checkout(data)
-                
-                        if not "statusCode" in response and  "ref" in response:
-                            ticket_payment=models.TicketPayment.objects.create(
-                            payment_method=payment_method,
-                            reference_number=reference_number,
-                            psp_reference_number=response["ref"],
-                            currency=response["currency"],
-                            amount=ticket_total_fare,
-                            status="PENDING",
-                            entity=user.entity,
-                            owner=user,
-                            trip = trip,
-                            vehicle = vehicle
+                # The passenger's WaziPOS wallet pays the vehicle wallet ("wallet_pin" approves it).
+                from transport.utils.fare_payments import FareError, pay_from_wallet
 
-                                )
-                            use_reference_number(reference_number)
-                            if ticket_payment:
-                                for ticket in created_tickets:
-                                    ticket_payment.tickets.add(ticket)
-                                return [], created_tickets, response["ref"]
-                            else:
-                                errors.append("Ticket payment not created")
-                                return errors, [], None
-                        else:
-                            # errors.append( str(response))
-                            return errors, None, None
+                payer = data.get("payer") or user
+                pin = data.get("wallet_pin") or data.get("pin")
+                if not pin:
+                    for t in created_tickets:
+                        t.delete()
+                    return ["Enter your wallet PIN"], [], None
+                reference_number = generate_reference_number(vehicle.entity, user)
+                try:
+                    ticket_payment = pay_from_wallet(payer, vehicle, ticket_total_fare, pin, reference_number, tickets=created_tickets, trip=trip)
+                except FareError as e:
+                    for t in created_tickets:
+                        t.delete()
+                    return e.errors, [], None
+                use_reference_number(reference_number)
+                return [], created_tickets, ticket_payment.psp_reference_number
 
-                    else:
-                        errors.append("No wallet for provided mobile phone")
-                        return errors, None, None
-        
     else:
         raise exceptions.ValidationError("No tickets in request") 
 
@@ -1003,45 +842,27 @@ def get_administrator_account(administrator):
         return None
     
 def get_vehicle_wallet_balance(data,user):
-    errors = []
-    vehicle_registration = None
-    vehicle = None
-    sacco_personnel = None
-    vehicle_wallet = None
-    if "vehicle_registration" in data:
-        vehicle_registration = data["vehicle_registration"]
-    else:
-        errors.append("Vehicle registration number is required")
-        return errors, None
+    """Balance of the vehicle's one account (its Vehicle Collection Account): holder / administrator only."""
+    from transport.utils.collection_accounts import collection_account_of
+    from payments.utils.user_wallets import account_balance
 
-    if models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").exists():
-        vehicle=models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").first()
-    else:
-        errors.append("No vehicle exists with this registration number")
-        return errors, None
-    if models.SaccoPersonnel.objects.filter(user=user, is_active="true").exists():
-       sacco_personnel = models.SaccoPersonnel.objects.filter(user=user, is_active="true").first() 
+    registration = str(data.get("vehicle_registration") or "").replace(" ", "").upper()
+    if not registration:
+        return ["Vehicle registration number is required"], None
+    vehicle = models.Vehicles.objects.select_related("administrator__user").filter(registration=registration, is_active="true").first()
+    if not vehicle:
+        return ["No vehicle exists with this registration number"], None
+    own = collection_account_of(vehicle)
+    admin_user_id = getattr(getattr(vehicle.administrator, "user", None), "pk", None)
+    if user.pk not in {admin_user_id, getattr(own, "holder_id", None), vehicle.owner_id}:
+        return [f"You are not the administrator of {vehicle}"], None
+    if not own:
+        return [f"{vehicle.registration} has no collection account yet"], None
+    balance = account_balance(own.account_number)
+    if balance is None:
+        return ["The balance could not be read right now"], None
+    return [], {"account_number": own.account_number, "balance": str(balance)}
 
-    if vehicle.administrator == sacco_personnel:
-        if models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").exists():
-            vehicle_wallet = models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").first()
-        
-            payload = { "account_number": vehicle_wallet.account_number
-                            }
-            errors, balance_json = get_wallet_balance(payload)
-            if balance_json:
-                balance = {"account_number":vehicle_wallet.account_number,
-                           "balance":balance_json["balance"]} 
-                return [], balance
-            else:
-                return errors, None
-        else:
-            errors.append(f"No wallet exists for  {vehicle}")
-            return errors, None
-    else:
-        errors.append(f"You are not the administrator of {vehicle}")
-        return errors, None
-    
 
 def get_vehicle_wallet_settlements(data,user):
     errors = []
@@ -1124,481 +945,39 @@ def get_vehicle_driver(data,user):
         errors.append("No vehicle exists with this registration number")
         return errors, None
 
-def vehicle_collection_to_airtel(data,user):
-    errors = []
-    vehicle_registration = None
-    sacco_personnel = None
-    amount = 0.00
-    airtel_account_number = None
-    airtel_account_reference = ""
-    narration = "Send to Airtel Money"
-    reference_number = None
-  
+def vehicle_collection_to_airtel(data, user):
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    from transport.utils.vehicle_money import vehicle_payout
 
-    if "vehicle_registration" in data:
-        vehicle_registration = data["vehicle_registration"]
-    else:
-        errors.append("Vehicle registration number is required")
-        return errors, None
-    
-    if "amount" in data:
-        amount = data["amount"]
-    else:
-        errors.append("Amount  is required")
-        return errors, None
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
+    return vehicle_payout(data, user, "AIRTEL")
 
-    # Validate mpesa phone number
-    if "airtel_account_number" in data:
-        airtel_account_number = data["airtel_account_number"]
-        telco, validated_airtel_account_number = get_telco_by_phone_number(airtel_account_number)
-        if telco =="AIRTELMONEY":
-            pass
-        else:
-            errors.append(f"{airtel_account_number} is not a valid Airtel Money number")
-            return errors, None
-    else:
-        errors.append("Airtel account number is required")
-        return errors, None
-    
 
-    if "airtel_account_reference" in data:
-        airtel_account_reference = data["airtel_account_reference"]
-    
-    
-    if models.SaccoPersonnel.objects.filter(user=user, is_active="true").exists():
-       sacco_personnel = models.SaccoPersonnel.objects.filter(user=user, is_active="true").first() 
-    if models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").exists():
-        vehicle=models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").first()
-    else:
-        errors.append("No vehicle exists with this registration number")
-        return errors, None
+def vehicle_collection_to_mpesa(data, user):
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    from transport.utils.vehicle_money import vehicle_payout
 
-    if vehicle.administrator == sacco_personnel:
-        if models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").exists():
-            vehicle_wallet = models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").first()
-            payload = { "account_number": vehicle_wallet.account_number
-                            }
-            errors, balance_json = get_wallet_balance(payload)
-  
+    return vehicle_payout(data, user, "MPESA")
 
-            # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-            if balance_json and float(balance_json['balance'])> float(amount):
-                reference_number = generate_reference_number(vehicle.entity, user)
-                print("THE REF",reference_number)
-                if reference_number:
-                    payload = json.dumps({
-                                "amount": amount,
-                                "accountFrom": "1000922", 
-                                "orderId": reference_number,
-                                "provider": "MOMO_B2C",
-                                "payTo": {
-                                    "accountRef": airtel_account_reference,
-                                    "accountNumber":validated_airtel_account_number
-                                },
-                                "callBackUrl": jambopay_callback_url(),
-                                "narration": narration
-                                })
-                    errors, collection_to_mpesa = payout_from_wallet_to_airtel(payload)
-                    
-                    if collection_to_mpesa:
-                        use_reference_number(reference_number)
-                    
-                        return None, collection_to_mpesa
-                    else:
-                        return errors, None
-            else:
-                errors.append("insufficient balance")
-                return errors, None
-        else:
-            errors.append(f"No wallet exists for  {vehicle}")
-            return errors, None
-    else:
-        errors.append(f"You are not the administrator of {vehicle}")
-        return errors, None
-    
-def vehicle_collection_to_mpesa(data,user):
-    account_from = None
-    account_ref = None
-    errors = []
-    vehicle_registration = None
-    sacco_personnel = None
-    amount = 0.00
-    mpesa_account_number = None
-    mpesa_account_reference = ""
-    narration = "Send to Mpesa"
-    wallet_pin =None
-  
-
-    if "vehicle_registration" in data:
-        vehicle_registration = data["vehicle_registration"]
-    else:
-        errors.append("Vehicle registration number is required")
-        return errors, None
-    
-    if "amount" in data:
-        amount = data["amount"]
-    else:
-        errors.append("Amount  is required")
-        return errors, None
-    
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
-
-    if "pin" in data and not data["pin"]=="":
-        wallet_pin = data["pin"]
-    else:
-        errors.append("Pin is required")
-
-    # Validate mpesa phone number
-    if "mpesa_account_number" in data:
-        mpesa_account_number = data["mpesa_account_number"]
-        telco, validated_mpesa_account_number = get_telco_by_phone_number(mpesa_account_number)
-        if telco =="MPESA":
-            pass
-        else:
-            errors.append(f"{mpesa_account_number} is not a valid mpesa number")
-            return errors, None
-    else:
-        errors.append("Mpesa account number is required")
-        return errors, None
-    
-
-    if "mpesa_account_reference" in data:
-        mpesa_account_reference = data["mpesa_account_reference"]
-    
-    
-    if models.SaccoPersonnel.objects.filter(user=user, is_active="true").exists():
-       sacco_personnel = models.SaccoPersonnel.objects.filter(user=user, is_active="true").first() 
-    
-    if models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").exists():
-        vehicle=models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").first()
-        if vehicle.collector:
-            if UserAccounts.objects.filter(owner=vehicle.collector).exists():
-                account_from = UserAccounts.objects.filter(owner=vehicle.collector).exists()
-            # if models.SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator, is_active="true").exists():
-            #     collection_account = models.SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator, is_active="true").first()
-            # account_ref= f"{vehicle.administrator.user.first_name} {vehicle.administrator.user.first_name}"
-    else:
-        errors.append("No vehicle exists with this registration number")
-        return errors, None
-
-    if vehicle.collector == sacco_personnel.user:
-        if models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").exists():
-            vehicle_wallet = models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").first()
-            payload = { "account_number": vehicle_wallet.account_number
-                            }
-            errors, balance_json = get_wallet_balance(payload)
-  
-
-            # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-            if balance_json and float(balance_json['balance'])> float(amount):
-                reference_number = generate_reference_number(vehicle.entity, user)
-                payload = json.dumps({
-                            "amount": amount,
-                            "accountFrom": "1000922", 
-                            "orderId": reference_number,
-                            "provider": "MOMO_B2C",
-                            "payTo": {
-                                "accountRef": mpesa_account_reference,
-                                "accountNumber":validated_mpesa_account_number
-                            },
-                            "callBackUrl": jambopay_callback_url(),
-                            "narration": narration,
-    
-                            })
-                errors, collection_to_mpesa = payout_from_wallet_to_mpesa_2(payload,amount,account_from,user,wallet_pin)
-                use_reference_number(reference_number)
-                if collection_to_mpesa:
-                   
-                    return None, collection_to_mpesa
-                else:
-                    return errors, None
-            else:
-                errors.append("insufficient balance")
-                return errors, None
-        else:
-            errors.append(f"No wallet exists for  {vehicle}")
-            return errors, None
-    else:
-        errors.append(f"You are not the administrator of {vehicle}")
-        return errors, None
 
 def vehicle_collection_to_bank(data, user):
-    errors = []
-    bank_account = None
-    bank_code = None
-    amount = 0.00
-    vehicle_registration = None
-    sacco_personnel= None
-    vehicle = None
-    reference_number = None
-    narration = "Wallet account withdrawal to bank"
-    account_reference= ""
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    from transport.utils.vehicle_money import vehicle_payout
 
-    if "vehicle_registration" in data:
-        vehicle_registration = data["vehicle_registration"]
-    else:
-        errors.append("Vehicle registration number is required")
-        return errors, None
+    return vehicle_payout(data, user, "BANK")
 
-    if "bank_account" in data and not data["bank_account"]=="":
-        bank_account = data["bank_account"]
-    else:
-        errors.append("Bank account is required")
-        return errors, None
-    
-    if "bank_code" in data and not data["bank_code"]=="":
-        bank_code = data["bank_code"]
-    else:
-        errors.append("Bank account is required")
-        return errors, None
-    
-    if "amount" in data:
-        amount = data["amount"]
-    else:
-        errors.append("Amount  is required")
-        return errors, None
-    
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
 
-    if "account_reference" in data and not data["account_reference"]=="":
-        account_reference = data["account_reference"]
-
-    if models.SaccoPersonnel.objects.filter(user=user, is_active="true").exists():
-       sacco_personnel = models.SaccoPersonnel.objects.filter(user=user, is_active="true").first() 
-    
-    if models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").exists():
-        vehicle=models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").first()
-    else:
-        errors.append("No vehicle exists with this registration number")
-        return errors, None
-
-    if vehicle.administrator == sacco_personnel:
-        if models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").exists():
-            vehicle_wallet = models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").first()
-            payload = { "account_number": vehicle_wallet.account_number
-                            }
-            errors, balance_json = get_wallet_balance(payload)
-  
-
-            # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-            if balance_json and float(balance_json['balance'])> float(amount):
-                reference_number = generate_reference_number(vehicle.entity, user)
-                if reference_number:
-                    payload = json.dumps({
-                        "amount": amount,
-                        "accountFrom": vehicle_wallet.account_number,
-                        "orderId": reference_number,
-                        "provider": "BANK",
-                        "payTo": {
-                            "accountRef": account_reference,
-                            "accountNumber": bank_account,
-                            "bankCode": bank_code
-                        },
-                        "callBackUrl": jambopay_callback_url(),
-                        "narration": f"{narration}",
-                        "verificationType":"OTP"
-                    })
-
-                    errors, collection_to_mpesa = payout_from_wallet_to_bank_2(payload)
-                    use_reference_number(reference_number)
-                    if collection_to_mpesa:
-                    
-                        return None, collection_to_mpesa
-                    else:
-                        return errors, None
-                    
-            else:
-                errors.append("Insufficeient amount")
-                return errors, None
-        else:
-            errors.append("No collection account for this administrator")
-            return errors, None
-    else:
-        errors.append("Please check if you are the vehicle administrator")
-        return errors, None
-    
 def vehicle_collection_to_till(data, user):
-    errors = []
-    till_number = None
-    amount = 0.00
-    vehicle_registration = None
-    sacco_personnel= None
-    vehicle = None
-    reference_number = None
-    narration = "Wallet to MPesa Till NO."
-   
-    if "vehicle_registration" in data:
-        vehicle_registration = data["vehicle_registration"]
-    else:
-        errors.append("Vehicle registration number is required")
-        return errors, None
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    from transport.utils.vehicle_money import vehicle_payout
 
-    if "till_number" in data and not data["till_number"]=="":
-        till_number = data["till_number"]
-    else:
-        errors.append("Till number is required")
-        return errors, None
-    
-    
-    if "amount" in data:
-        amount = data["amount"]
-    else:
-        errors.append("Amount  is required")
-        return errors, None
-    
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
+    return vehicle_payout(data, user, "TILL")
 
 
-    if models.SaccoPersonnel.objects.filter(user=user, is_active="true").exists():
-       sacco_personnel = models.SaccoPersonnel.objects.filter(user=user, is_active="true").first() 
-    
-    if models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").exists():
-        vehicle=models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").first()
-    else:
-        errors.append("No vehicle exists with this registration number")
-        return errors, None
-
-    if vehicle.administrator == sacco_personnel:
-        if models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").exists():
-            vehicle_wallet = models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").first()
-            payload = { "account_number": vehicle_wallet.account_number
-                            }
-            errors, balance_json = get_wallet_balance(payload)
-  
-
-            # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-            if balance_json and float(balance_json['balance'])> float(amount):
-                print("BALANE", balance_json)
-                reference_number = generate_reference_number(vehicle.entity, user)
-                print("leff ", reference_number)
-                if reference_number:
-                    payload = json.dumps({
-                        "amount": amount,
-                        "accountFrom": "1000922",
-                        "orderId": reference_number,
-                        "provider": "MOMO_B2B",
-                        "payTo": {
-                            "accountNumber": till_number 
-                        },
-                        "callBackUrl": jambopay_callback_url(),
-                        "narration": narration
-                        })
-
-                    errors, collection_to_mpesa = payout_from_wallet_to_bank(payload)
-                    use_reference_number(reference_number)
-                    if collection_to_mpesa:
-                    
-                        return None, collection_to_mpesa
-                    else:
-                        return errors, None
-                    
-            else:
-                errors.append("Reference generation error")
-                return errors, None
-        else:
-            errors.append("No collection account for this administrator")
-            return errors, None
-    else:
-        errors.append("Please check if you are the vehicle administrator")
-        return errors, None
-    
 def vehicle_collection_to_paybill(data, user):
-    errors = []
-    paybill_number = None
-    account_number = None
-    amount = 0.00
-    vehicle_registration = None
-    sacco_personnel= None
-    vehicle = None
-    reference_number = None
-    narration = "Wallet to MPesa Paybill NO."
-   
-    if "vehicle_registration" in data:
-        vehicle_registration = data["vehicle_registration"]
-    else:
-        errors.append("Vehicle registration number is required")
-        return errors, None
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    from transport.utils.vehicle_money import vehicle_payout
 
-    if "paybill_number" in data and not data["paybill_number"]=="":
-        paybill_number = data["paybill_number"]
-    else:
-        errors.append("Paybill number is required")
-        return errors, None
-    
-    if "account_number" in data and not data["account_number"]=="":
-        account_number = data["account_number"]
-    else:
-        errors.append("Account number is required")
-        return errors, None
-    
-    
-    if "amount" in data:
-        amount = data["amount"]
-    else:
-        errors.append("Amount  is required")
-        return errors, None
-    
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
-
-
-    if models.SaccoPersonnel.objects.filter(user=user, is_active="true").exists():
-       sacco_personnel = models.SaccoPersonnel.objects.filter(user=user, is_active="true").first() 
-    
-    if models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").exists():
-        vehicle=models.Vehicles.objects.filter(registration = vehicle_registration.upper(), is_active="true").first()
-    else:
-        errors.append("No vehicle exists with this registration number")
-        return errors, None
-
-    if vehicle.administrator == sacco_personnel:
-        if models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").exists():
-            vehicle_wallet = models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").first()
-            payload = { "account_number": vehicle_wallet.account_number
-                            }
-            errors, balance_json = get_wallet_balance(payload)
-  
-
-            # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-            if balance_json and float(balance_json['balance'])> float(amount):
-                reference_number = generate_reference_number(vehicle.entity, user)
-                if reference_number:
-                    payload = json.dumps({
-                        "amount": amount,
-                        "accountFrom": "100922",
-                        "orderId": reference_number,
-                        "provider": "MOMO_B2B",
-                        "payTo": {
-                            "accountRef": account_number,
-                            "accountNumber": paybill_number,
-                        },
-                        "callBackUrl": jambopay_callback_url(),
-                        "narration": narration
-                    })
-
-                    errors, collection_to_mpesa = payout_from_wallet_to_paybill(payload)
-                    use_reference_number(reference_number)
-                    if collection_to_mpesa:
-                    
-                        return None, collection_to_mpesa
-                    else:
-                        return errors, None
-                    
-            else:
-                errors.append("Reference generation error")
-                return errors, None
-        else:
-            errors.append("No collection account for this administrator")
-            return errors, None
-    else:
-        errors.append("Please check if you are the vehicle administrator")
-        return errors, None
-    
+    return vehicle_payout(data, user, "PAYBILL")
 
 
 def check_jambopay_transaction_status(data):

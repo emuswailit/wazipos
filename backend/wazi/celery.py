@@ -27,6 +27,11 @@ def debug_task(self):
 
 
 app.conf.beat_schedule = {
+    # Charities: donations into charity wallets and payouts out of them followed to done / failed.
+    "reconcile_charity_money": {"task": "charities.tasks.reconcile_charity_money", "schedule": 120.0},
+    # Saccos: due contributions prepared for members on scheduled payments (07:00); pending payments followed.
+    "sacco_due_requests": {"task": "saccos.tasks.sacco_due_requests", "schedule": crontab(hour=7, minute=0)},
+    "reconcile_sacco_payments": {"task": "saccos.tasks.reconcile_sacco_payments", "schedule": 120.0},
     # WaziPOS Credit: repayments into lenders' wallets + float top-ups followed; daily reminders at 08:00.
     "reconcile_credit_payments": {"task": "credit.tasks.reconcile_credit_payments", "schedule": 60.0},
     "credit_daily": {"task": "credit.tasks.credit_daily", "schedule": crontab(hour=8, minute=0)},

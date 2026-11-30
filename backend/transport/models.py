@@ -408,6 +408,13 @@ class VehicleType(models.TextChoices):
     Taxi = "Taxi", _("Taxi")
     Tuktuk = "Tuktuk", _("Tuktuk")
 
+class ServiceScope(models.TextChoices):
+    """Where a vehicle operates. Intracity vehicles must have a Vehicle Collection Account."""
+
+    INTRACITY = "INTRACITY", _("Intracity (within a town)")
+    INTERCITY = "INTERCITY", _("Intercity (between towns)")
+
+
 class Vehicles(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Vehicles"
@@ -471,8 +478,11 @@ class Vehicles(EntityRelatedModel):
         blank=True,
     )
     sacco_subscriptions = models.ManyToManyField(SaccoSubscription,blank=True)
+    # Unused: a vehicle collects AND pays out through its one Vehicle Collection Account.
     payout_accounts = models.ManyToManyField("payments.PayoutAccounts",blank=True)
     seats = models.IntegerField()
+    # Intracity: collection account required (created with the vehicle). Intercity: optional.
+    service_scope = models.CharField(max_length=10, choices=ServiceScope.choices, default=ServiceScope.INTRACITY)
     vehicle_make = models.CharField(max_length=10, null=True,blank=True)
     vehicle_model = models.CharField(max_length=10, null=True,blank=True)
     registration = models.CharField(max_length=10, null=True,blank=True)
@@ -848,6 +858,14 @@ class TransferBookingPayments(EntityRelatedModel):
     )
     narrative =models.TextField(null=True,blank=True)
     is_settled = models.BooleanField(default=False)
+    # The vehicle's own wallet this fare belongs to (paid into it, or cash attributed to it).
+    collection_account = models.ForeignKey(
+        "VehicleCollectionAccount", related_name="fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
+    )
+    # Intercity vehicles without their own wallet: the sacco's collection wallet it went to.
+    entity_collection_account = models.ForeignKey(
+        "payments.EntityPSPCollectionAccount", related_name="fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
+    )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
     owner = models.ForeignKey(
@@ -949,6 +967,8 @@ class LegacyTickets(EntityRelatedModel):
     from_city = models.CharField(max_length=256, null=True, blank=True)
     to_city = models.CharField(max_length=256, null=True, blank=True)
     travel_date = models.DateTimeField(auto_now_add=True)
+    # The vehicle the offline device sold for, matched by registration within the sender's sacco.
+    vehicle = models.ForeignKey("Vehicles", related_name="legacy_tickets", on_delete=models.SET_NULL, null=True, blank=True)
     selected_vehicle = models.CharField(max_length=56, null=True, blank=True)
     selected_seat = models.CharField(max_length=56, null=True, blank=True)
     seater = models.CharField(max_length=56, null=True, blank=True)
@@ -1152,8 +1172,15 @@ class Accountype(models.TextChoices):
     Passport = "Wallet", _("Wallet")
 
 class VehicleCollectionAccount(EntityRelatedModel):
-    class Meta:
-        verbose_name_plural = "Ticket Items"
+    """
+    Each vehicle's own JamboPay wallet ("<REG> - collection account"), opened when the
+    vehicle is created (transport/utils/collection_accounts.py) on the JamboPay profile
+    of its administrator (else its owner): their wallet PIN releases payouts from it.
+    """
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", _("Active")
+        FAILED = "FAILED", _("Not opened")
 
     vehicle = models.OneToOneField(
         Vehicles,
@@ -1180,14 +1207,19 @@ class VehicleCollectionAccount(EntityRelatedModel):
         null=True,
         blank=True,
     )
+    # Whose JamboPay profile holds the wallet (their PIN releases payouts).
+    holder = models.ForeignKey(Users, related_name="vehicle_collection_accounts_held", on_delete=models.SET_NULL, null=True, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.FAILED)
+    note = models.CharField(max_length=300, null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
+
     class Meta:
-        verbose_name_plural="Collection Accounts"
+        verbose_name_plural = "Vehicle Collection Accounts"
 
     def __str__(self):
-        return f"{self.account_number} {self.vehicle.registration}"
-
+        reg = self.vehicle.registration if self.vehicle_id else "no vehicle"
+        return f"{self.account_number or self.status} {reg}"
 
 
 class TicketPayment(EntityRelatedModel):

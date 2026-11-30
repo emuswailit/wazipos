@@ -143,7 +143,7 @@ def get_dependant_admussion(data,user):
         dependant = authentication_models_validators.validate_dependant(data["dependant"])
         if dependant:
             if models.Admission.objects.filter(dependant=dependant,discharge_date=None,entity=user.entity).exists():
-                admission =models.Admission.objects.filter(entity=user.entity,discharge_date=None,).first()
+                admission =models.Admission.objects.filter(dependant=dependant,entity=user.entity,discharge_date=None,).first()
         else:
             errors.append("Patient with provided ID not found")
             return errors, None

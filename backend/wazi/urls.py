@@ -97,6 +97,7 @@ urlpatterns = [
     path("api/v1/billing/", include("billing.urls")),
     path("api/v1/onboarding/", include("onboarding.urls")),
     path("api/v1/churches/", include("churches.urls")),
+    path("api/v1/charities/", include("charities.urls")),
     path("__reload__/", include("django_browser_reload.urls")),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

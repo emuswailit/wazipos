@@ -19,134 +19,74 @@ def get_matatu_details(splitted):
 
 def pay_boda_fare_1(splitted,msisdn):
     # response = "CON Enter motocycle/tuktuk registration \n"
-    response = "CON Enter motocycle/tuktuk till number \n"
+    response = "CON Enter the motorcycle / tuktuk pay number\nor its registration:"
     return response
 
-def pay_boda_fare_2(splitted,msisdn):
-    account=None
-    if not UserAccounts.objects.filter(account_number=splitted[1]).exists():
-        response = "END Account with this number does not exist"
-        return response
-    else:
-        account = UserAccounts.objects.filter(account_number=splitted[1]).first()
+def _boda(splitted):
+    from transport.utils.fare_payments import vehicle_for_code
 
-        if SaccoPersonnel.objects.filter(user=account.owner).exists():
-            sacco_personnel =  SaccoPersonnel.objects.filter(user=account.owner).first()
-            if Vehicles.objects.filter(driver = sacco_personnel).exists():
-                response = "CON Enter amount to payee"
-                return response
-            else:
-                response = f"END No vehicle is set by user"
-                return response
-        else:
-            response = f"END Not in sacco"
-            return response
+    return vehicle_for_code(splitted[1]) if len(splitted) > 1 else None
 
-    # if SaccoPersonnel.objects.filter(user=account.owner).exists():
-    #     sacco_personnel =  SaccoPersonnel.objects.filter(user=account.owner).first()
-    #     if sacco_personnel:
-    #         if Vehicles.objects.filter(driver = sacco_personnel).exists():
-    #             vehicle = Vehicles.objects.filter(driver = sacco_personnel).first()
-    #             response = f"CON Pay {account.owner.first_name} {account.owner.last_name} \n"
-    #             response += "Enter amount to pay"
-    #             return response
-    #     else:
-    #         response = "END Not registered with sacco"
-    #         return response   
-    # else:
-    #     response = "END User has not set a vehicle"
-    #     return response
-            
-    
 
-def pay_boda_fare_3(splitted,msisdn):
-    payload=None
-    vehicle =None
-    if PaymentMethods.objects.filter(title="MOBILE MONEY").exists():
-        payment_method =PaymentMethods.objects.filter(title="MOBILE MONEY").first()
-    else:
-        response = "END Check payment methods"
-        return response
-    collection_account = None
-    
-    if not UserAccounts.objects.filter(account_number=splitted[1]).exists():
-        response = "END Account with this number does not exist"
-        return response
-    else:
-        collection_account = UserAccounts.objects.filter(account_number=splitted[1]).first()
+def _boda_amount(raw):
+    try:
+        amount = round(float(raw), 2)
+    except (TypeError, ValueError):
+        return None
+    return amount if amount >= 1 else None
 
-        if SaccoPersonnel.objects.filter(user=collection_account.owner).exists():
-            sacco_personnel =  SaccoPersonnel.objects.filter(user=collection_account.owner).first()
-            if Vehicles.objects.filter(driver = sacco_personnel).exists():
-                vehicle = Vehicles.objects.filter(driver = sacco_personnel).first()
-                # response = f"END User vehicle vehicle {vehicle}"
-                # return response
-        else:
-            response = "END User has not set a vehicle"
-            return response
-    # vehicle = get_matatu_details(splitted)
-    # if vehicle and vehicle.administrator:
-    #     if SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).exists():
-    #         collection_account= SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).first()
-    #     else:
-    #         response = "END Vehicle not set up to receive funds"
-    #         return response
-    # else:
-    #     response = "END No vehicle found with this registration"
-    #     return response
-    if vehicle:
-        amount_to_pay = round(float(splitted[2]),2)
-        reference_number=generate_reference_number(collection_account.owner.entity,collection_account.owner)
-        telco, formatted_phone_number = get_telco_by_phone_number(msisdn)
-        if telco=="MPESA":
-            payload = json.dumps({
-                "orderId": reference_number,
-                "amount": int(amount_to_pay),
-                "callBackUrl": jambopay_callback_url(),
-                "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
-                "description": "Merchant payment",
-                "modeOfPayment": "MOBILE_MONEY",
-                "provider": "Mpesa",
-                "data": {
-                    "phoneNumber": formatted_phone_number,
-                    "serviceType": "MERCHANTPAYMENT"
-                }
-                })
-        elif telco=="AIRTELMONEY":
-            payload = json.dumps({
-                "orderId": reference_number,
-                "amount": amount_to_pay,
-                "callBackUrl": jambopay_callback_url(),
-                "accountTo":config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"), 
-                "currency":"KES",
-                "description": "TOPUP",
-                "modeOfPayment": "MOBILE_MONEY",
-                "provider": "AIRTELMONEY",
-                "data": {
-                    "phoneNumber": formatted_phone_number,
-                    "serviceType": "MERCHANTPAYMENT" 
-                }
-                })
-        # print("Result payload", payload)
-        if payload:
-            errors=[]
-            result_json =None
-            # errors, result_json = jambopay_mobile_checkout(payload)
 
-            if result_json:
+def pay_boda_fare_2(splitted, msisdn):
+    vehicle = _boda(splitted)
+    if not vehicle:
+        return "END No motorcycle / tuktuk with this number"
+    return f"CON Pay {vehicle.registration}\nEnter amount to pay:"
 
-                created =TicketPayment.objects.create(telco=telco,status="PENDING",payment_method=payment_method,owner=vehicle.owner,entity=vehicle.entity, 
-                                                            vehicle=vehicle, amount=amount_to_pay,reference_number=reference_number,msisdn=formatted_phone_number,psp_reference_number=result_json["ref"])
-            
-                response = f"END Payment of KES {amount_to_pay} to {collection_account.owner.first_name} {collection_account.owner.last_name} initiated. Enter pin when prompted to complete"  
-                return response  
-            else:
-                response = f"END Payment not processes {errors}"
-                return response  
 
-        else:
-            response = "END No payload"
-            return response
-    else:
-        response = "END No vehicle"
-        return response
+def pay_boda_fare_3(splitted, msisdn):
+    """Wallet holders: ask for the PIN. Others: paybill to the vehicle wallet (or an M-Pesa prompt)."""
+    from transport.utils.fare_payments import payer_wallet, paybill_instructions
+    from transport.utils.fares import charge_fare, record_fare
+
+    vehicle = _boda(splitted)
+    amount = _boda_amount(splitted[2])
+    if not vehicle:
+        return "END No motorcycle / tuktuk with this number"
+    if not amount:
+        return "END Enter a valid amount"
+    payer, wallet = payer_wallet(msisdn)
+    if wallet:
+        return f"CON Pay KES {amount:,.0f} to {vehicle.registration} from your WaziPOS wallet\nEnter your wallet PIN:"
+    instructions = paybill_instructions(vehicle, amount)
+    if instructions:
+        return instructions
+    # The vehicle has no wallet: M-Pesa prompt (collected for it by WaziPOS).
+    payment_method = PaymentMethods.objects.filter(title="MOBILE MONEY").first()
+    if not payment_method:
+        return "END Mobile money is not available right now"
+    reference_number = generate_reference_number(vehicle.entity, vehicle.owner)
+    telco, formatted_phone_number = get_telco_by_phone_number(msisdn)
+    errors, result_json, row, telco = charge_fare(vehicle, amount, formatted_phone_number, reference_number)
+    if errors:
+        return f"END Payment not started: {errors[0]}"
+    record_fare(vehicle=vehicle, trip=None, amount=amount, reference=reference_number, payment_method=payment_method,
+                status="PENDING", owner=vehicle.owner, entity=vehicle.entity, row=row, psp_result=result_json, telco=telco,
+                msisdn=formatted_phone_number)
+    return f"END Pay KES {amount:,.0f} to {vehicle.registration}: enter your M-Pesa PIN when prompted."
+
+
+def pay_boda_fare_4(splitted, msisdn):
+    """3*code*amount*pin: the passenger's wallet pays the vehicle wallet."""
+    from transport.utils.fare_payments import FareError, pay_from_wallet, payer_wallet
+
+    vehicle = _boda(splitted)
+    amount = _boda_amount(splitted[2])
+    payer, wallet = payer_wallet(msisdn)
+    if not vehicle or not amount or not wallet:
+        return "END Invalid choice"
+    reference_number = generate_reference_number(vehicle.entity, vehicle.owner)
+    try:
+        pay_from_wallet(payer, vehicle, amount, splitted[3], reference_number)
+    except FareError as e:
+        return f"END Not paid: {e.errors[0]}"
+    return f"END KES {amount:,.0f} paid to {vehicle.registration}. Thank you!"

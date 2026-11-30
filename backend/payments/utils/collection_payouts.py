@@ -99,13 +99,15 @@ def _restaurant_orders(since):
 
 
 def _per_payment(model, kind, since, seller_of, *, method_field="payment_method", settled=("is_settled", False), commission=False,
-                 payee_kind=OrderPayouts.PayeeKind.VENDOR, user_payee=False, note=""):
+                 payee_kind=OrderPayouts.PayeeKind.VENDOR, user_payee=False, note="", exclude=None):
     """Sources paid payment by payment (tabs, stays, WiFi, rent, fares, sacco subscriptions)."""
     qs = model.objects.filter(status="SUCCESS", created__gte=since)
     if settled:
         qs = qs.filter(**{settled[0]: settled[1]})
     if method_field:
         qs = qs.exclude(**{f"{method_field}__title__in": OFFLINE_METHODS})
+    for rule in ([exclude] if isinstance(exclude, dict) else (exclude or [])):
+        qs = qs.exclude(**rule)
     n = 0
     for p in qs.order_by("created")[:BATCH]:
         seller, payee = seller_of(p)
@@ -204,8 +206,10 @@ def sweep_collections():
             admin = getattr(v, "administrator", None) if v else None
             return (v.entity, admin.user) if admin and getattr(admin, "user_id", None) else (None, None)
 
+        # Fares paid into a vehicle's own collection wallet are already there: never paid again.
         add("fares", lambda: _per_payment(TicketPayment, "fare_payment", since, fare_payee, user_payee=True,
-                                          payee_kind=OrderPayouts.PayeeKind.FARE, note="Fares collected"))
+                                          payee_kind=OrderPayouts.PayeeKind.FARE, note="Fares collected",
+                                          exclude=[{"collection_account__isnull": False}, {"entity_collection_account__isnull": False}]))
         add("sacco", lambda: _per_payment(SaccoSubscriptionPayment, "sacco_payment", since,
                                           lambda p: (p.sacco_subscription.entity, p.sacco_subscription.entity) if p.sacco_subscription_id else (None, None),
                                           note="Sacco subscription paid"))

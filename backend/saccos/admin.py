@@ -1,4 +1,11 @@
 from django.contrib import admin
+from saccos.models import ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoOfficers, SaccoProfiles
+
+for _m in (ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoOfficers, SaccoProfiles):
+    try:
+        admin.site.register(_m)
+    except admin.sites.AlreadyRegistered:
+        pass
 from . import models
 
 # Register your models here.

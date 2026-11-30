@@ -29,6 +29,8 @@ SELF_SERVICE_TYPES = {
     "PharmaceuticalManufacturer": "Pharmaceutical manufacturer",
     "Publisher": "Book publisher",
     "Church": "Church / place of worship",
+    "Sacco": "Sacco (savings and credit co-operative)",
+    "Charity": "Charity / NGO / foundation",
     "Courier": "Courier / delivery company",
     "Facilitator": "Lender / credit facilitator (licensed)",
 }
@@ -165,15 +167,21 @@ def create_my_business(data, user):
     entity_type = str(details.get("entity_type") or "")
     if entity_type not in SELF_SERVICE_TYPES:
         return ["Pick what kind of business this is"], None
-    # The location is mandatory: buyers, the shop front and deliveries find the
-    # business by it. (Best set on the premises with the device's location.)
-    try:
-        lat, lng = float(details.get("latitude")), float(details.get("longitude"))
-    except (TypeError, ValueError):
-        return ["Set the business location on the map"], None
-    if not (-90 <= lat <= 90 and -180 <= lng <= 180) or (lat == 0 and lng == 0):
-        return ["Set a valid business location on the map"], None
-    details["latitude"], details["longitude"] = lat, lng
+    # The location is mandatory for shops, groceries, wholesalers, restaurants and
+    # hotels (buyers, the shop front and deliveries find them by it); optional for
+    # the rest. (Best set on the premises with the device's location.)
+    from authentication.utils.utils import LOCATION_REQUIRED_TYPES
+
+    if details.get("latitude") in (None, "") and details.get("longitude") in (None, "") and entity_type not in LOCATION_REQUIRED_TYPES:
+        details["latitude"] = details["longitude"] = None
+    else:
+        try:
+            lat, lng = float(details.get("latitude")), float(details.get("longitude"))
+        except (TypeError, ValueError):
+            return ["Set the business location on the map"], None
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180) or (lat == 0 and lng == 0):
+            return ["Set a valid business location on the map"], None
+        details["latitude"], details["longitude"] = lat, lng
     details["owner"] = None  # always the caller
     details.setdefault("entity_ownership", "PRIVATE")
     details["entity_type"] = entity_type

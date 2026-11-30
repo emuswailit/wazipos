@@ -781,14 +781,26 @@ def create_sub_category(data, user):
         raise exceptions.ValidationError(e)
 
 
+# Entity types customers find in person or get deliveries from: their GPS location
+# is required when they are created ("near me", the shop front, delivery routing).
+# Every other type may leave it out; a location that is given must still be valid.
+LOCATION_REQUIRED_TYPES = {
+    "Hotel", "Restaurant", "GeneralRetailer", "PharmaceuticalRetailer", "Grocery",
+    "GeneralWholesaler", "PharmaceuticalWholesaler",
+}
+
+
 def entity_location_errors(entity_details):
     """
-    Every new entity must have its location captured (GPS at the premises): used
-    for delivery routing, "near me" and the map. Returns a list of errors.
+    GPS location of a new entity (captured at the premises). Required only for
+    LOCATION_REQUIRED_TYPES; checked whenever given. Returns a list of errors.
     """
+    entity_type = str((entity_details or {}).get("entity_type") or "").strip()
     lat, lng = (entity_details or {}).get("latitude"), (entity_details or {}).get("longitude")
     if lat in (None, "") or lng in (None, ""):
-        return ["Capture the business location (GPS) at its premises"]
+        if entity_type in LOCATION_REQUIRED_TYPES:
+            return ["Capture the business location (GPS) at its premises"]
+        return []
     try:
         lat, lng = float(lat), float(lng)
     except (TypeError, ValueError):
@@ -904,6 +916,10 @@ from authentication.models import Users
 from payments.models import PayoutAccounts
 from rest_framework import exceptions
 
+# Payout account types offered while creating an entity.
+ENTITY_CREATION_PAYOUT_TYPES = {"MOBILE", "TILL", "PAYBILL", "BANK"}
+
+
 @transaction.atomic
 def create_local_entity(data, user):
     entity_details = data.get("entity_details", {})
@@ -996,6 +1012,30 @@ def create_local_entity(data, user):
         errors.append("Both latitude and longitude must be provided together.")
 
     # ---------------------------------------------------------
+    # 6b. OPTIONAL PAYOUT ACCOUNT (where the entity is paid)
+    #     entity_details.payout_account = {account_type: MOBILE | TILL |
+    #     PAYBILL | BANK, account_name, account_number, account_code (MOBILE:
+    #     MPESA / AIRTELMONEY), business_number (PAYBILL), account_entity +
+    #     bank_branch (BANK)}. Left out or empty: none is created now.
+    # ---------------------------------------------------------
+    payout_details = entity_details.get("payout_account") or None
+    payout_fields = None
+    # Saccos: members pay into the payout account from their wallets, so it is required.
+    if entity_type == "Sacco" and not (isinstance(payout_details, dict) and (payout_details.get("account_number") or "").strip()):
+        errors.append("A sacco needs its payout account: the mobile number, till, paybill or bank account members pay into.")
+    if isinstance(payout_details, dict) and (payout_details.get("account_number") or "").strip():
+        from payments.utils.admin_payout_accounts import validate_new_entity_payout_account
+
+        payout_details = dict(payout_details)
+        if not (payout_details.get("account_name") or "").strip():
+            payout_details["account_name"] = title.upper()
+        if str(payout_details.get("account_type") or "").upper() not in ENTITY_CREATION_PAYOUT_TYPES:
+            errors.append("Payout account must be a mobile number, till, paybill or bank account.")
+        else:
+            payout_errors, payout_fields = validate_new_entity_payout_account(payout_details)
+            errors.extend(f"Payout account: {e}" for e in payout_errors)
+
+    # ---------------------------------------------------------
     # 7. THROW ERRORS BEFORE CREATING ANYTHING
     # ---------------------------------------------------------
     if errors:
@@ -1041,7 +1081,15 @@ def create_local_entity(data, user):
     account_number = entity_details.get("account_number")
     account_name = entity_details.get("account_name")
     
-    if bank_obj and account_number:
+    if payout_fields:
+        # Unverified until a WaziPOS admin checks it (Admin Panel -> Payout accounts).
+        PayoutAccounts.objects.create(
+            **{**payout_fields, "entity": entity},
+            owner=user,
+            is_active="true",
+            is_verified=False,
+        )
+    elif bank_obj and account_number:
         PayoutAccounts.objects.create(
             entity=entity,
             account_entity=bank_obj,
@@ -1051,6 +1099,18 @@ def create_local_entity(data, user):
             owner=user,
             is_active="true"
         )
+
+    # Charities: profile (pending verification) + their own JamboPay wallet (charities/services.py).
+    if entity_type == "Charity":
+        from charities.services import setup_charity
+
+        setup_charity(entity, entity_details, owner_obj)
+
+    # Saccos: profile for Community -> Find a sacco (saccos/community.py).
+    if entity_type == "Sacco":
+        from saccos.community import setup_sacco
+
+        setup_sacco(entity, entity_details, owner_obj)
 
     # ---------------------------------------------------------
     # 11. CREATE LOCATION

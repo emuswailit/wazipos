@@ -2094,6 +2094,48 @@ class Users(AbstractBaseUser, PermissionsMixin):
                     ))
         except Exception:  # noqa: BLE001 — never block signing in
             pass
+        # Charity officers see the Charity console.
+        try:
+            from charities.services import is_official as is_charity_official
+
+            if is_charity_official(self):
+                from authentication.utils.agents import _system_role
+
+                role = _system_role("CharityOfficial", "CHARITY OFFICIAL", "Helps run a charity on WaziPOS")
+                if role and not any(r.get("value") == role.value for r in roles):
+                    roles.append(dict(
+                        id=str(role.id),
+                        cluster=str(role.cluster_id),
+                        owner=str(role.owner_id),
+                        entity=str(role.entity_id),
+                        entity_title=str(role.entity.title),
+                        level=role.level,
+                        title=role.title,
+                        value=role.value,
+                    ))
+        except Exception:  # noqa: BLE001 - never block signing in
+            pass
+        # Sacco officers (chair, treasurer, secretary, officer) see the Sacco console.
+        try:
+            from saccos.community import is_official as is_sacco_official
+
+            if is_sacco_official(self):
+                from authentication.utils.agents import _system_role
+
+                role = _system_role("SaccoOfficial", "SACCO OFFICIAL", "Helps run a sacco's contributions on WaziPOS")
+                if role and not any(r.get("value") == role.value for r in roles):
+                    roles.append(dict(
+                        id=str(role.id),
+                        cluster=str(role.cluster_id),
+                        owner=str(role.owner_id),
+                        entity=str(role.entity_id),
+                        entity_title=str(role.entity.title),
+                        level=role.level,
+                        title=role.title,
+                        value=role.value,
+                    ))
+        except Exception:  # noqa: BLE001 - never block signing in
+            pass
         # Denomination head office and region admins see the Denomination menu.
         try:
             from churches.denominations import is_denomination_admin, is_region_admin

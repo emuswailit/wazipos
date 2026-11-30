@@ -2162,3 +2162,210 @@ class RemoteCashDeposits(EntityRelatedModel):
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
+
+
+# =============================================================================
+# Member contributions (2026-11-30): what members pay their sacco from their
+# WaziPOS wallet, straight to the sacco's payout account (WaziPOS never holds it).
+# Service: saccos/community.py · endpoint POST /api/v1/saccos/community.
+#
+#   SaccoProfiles        listing in "Find a sacco", about, registration number
+#   SaccoOfficers        people who run the contribution side (chair, treasurer,
+#                        secretary, officer) besides the owner / super admin
+#   SaccoJoinRequests    a WaziPOS user asks to become a member
+#   ContributionPlans    shares, savings, welfare, subscription, loan repayment...:
+#                        daily / weekly / fortnightly / monthly (or flexible, no
+#                        schedule); optional rotation (merry-go-round) by join order
+#   PlanEnrollments      members in a plan (mandatory plans: every active member)
+#   PlanCycles           one period of a scheduled plan (rotation recipient, payout record)
+#   SaccoContributions   a member's payment: SCHEDULED (a cycle's due) or IMPROMPTU
+# One user can be a member (saccos.Members) of many saccos.
+# =============================================================================
+
+import uuid as _uuid
+
+
+class ContributionFrequency(models.TextChoices):
+    DAILY = "DAILY", _("Daily")
+    WEEKLY = "WEEKLY", _("Weekly")
+    FORTNIGHTLY = "FORTNIGHTLY", _("Fortnightly")
+    MONTHLY = "MONTHLY", _("Monthly")
+    FLEXIBLE = "FLEXIBLE", _("Flexible (any time, any amount)")
+
+
+class ContributionKind(models.TextChoices):
+    SHARES = "SHARES", _("Shares")
+    SAVINGS = "SAVINGS", _("Savings / deposits")
+    WELFARE = "WELFARE", _("Welfare")
+    SUBSCRIPTION = "SUBSCRIPTION", _("Subscription / membership fee")
+    LOAN_REPAYMENT = "LOAN_REPAYMENT", _("Loan repayment")
+    OTHER = "OTHER", _("Other")
+
+
+class SaccoProfiles(models.Model):
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.OneToOneField(Entities, related_name="sacco_profile", on_delete=models.CASCADE)
+    about = models.CharField(max_length=500, null=True, blank=True)
+    registration_number = models.CharField(max_length=60, null=True, blank=True)
+    # Shown in Community -> Find a sacco, where people ask to join.
+    is_listed = models.BooleanField(default=True)
+    accepts_join_requests = models.BooleanField(default=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Profiles"
+
+    def __str__(self):
+        return self.sacco.title
+
+
+class SaccoOfficers(models.Model):
+    class Role(models.TextChoices):
+        CHAIR = "CHAIR", _("Chairperson")
+        TREASURER = "TREASURER", _("Treasurer")
+        SECRETARY = "SECRETARY", _("Secretary")
+        OFFICER = "OFFICER", _("Officer")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_officers", on_delete=models.CASCADE)
+    user = models.ForeignKey(Users, related_name="sacco_offices", on_delete=models.CASCADE)
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.OFFICER)
+    is_active = models.BooleanField(default=True)
+    appointed_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Officers"
+        constraints = [models.UniqueConstraint(fields=["sacco", "user"], name="uniq_sacco_officer")]
+
+
+class SaccoJoinRequests(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("Pending")
+        APPROVED = "APPROVED", _("Approved")
+        REJECTED = "REJECTED", _("Rejected")
+        WITHDRAWN = "WITHDRAWN", _("Withdrawn")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_join_requests", on_delete=models.CASCADE)
+    user = models.ForeignKey(Users, related_name="sacco_join_requests", on_delete=models.CASCADE)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    decided_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Join Requests"
+        ordering = ["-created"]
+
+
+class ContributionPlans(models.Model):
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="contribution_plans", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120)
+    kind = models.CharField(max_length=20, choices=ContributionKind.choices, default=ContributionKind.SAVINGS)
+    frequency = models.CharField(max_length=12, choices=ContributionFrequency.choices, default=ContributionFrequency.MONTHLY)
+    # Per member per cycle; None for FLEXIBLE plans.
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    cycle_start = models.DateField(null=True, blank=True, help_text="Due date of cycle 1 (scheduled plans)")
+    # Every active member is in it (shares, subscription); otherwise members opt in.
+    is_mandatory = models.BooleanField(default=False)
+    # Merry-go-round: each cycle's pot goes to the next enrolled member by position.
+    rotation_enabled = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    description = models.CharField(max_length=500, null=True, blank=True)
+    created_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Contribution Plans"
+        ordering = ["title"]
+
+    def __str__(self):
+        return f"{self.sacco.title} - {self.title}"
+
+    @property
+    def is_scheduled(self):
+        return self.frequency != ContributionFrequency.FLEXIBLE
+
+
+class PlanEnrollments(models.Model):
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", _("Active")
+        LEFT = "LEFT", _("Left")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    plan = models.ForeignKey(ContributionPlans, related_name="enrollments", on_delete=models.CASCADE)
+    member = models.ForeignKey(Members, related_name="plan_enrollments", on_delete=models.CASCADE)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
+    # Place in the rotation (1 = first to receive).
+    position = models.PositiveIntegerField(default=1)
+    # Scheduled payments: on each due date the contribution is prepared from the
+    # member's wallet and they are texted to approve it with their PIN.
+    auto_request = models.BooleanField(default=False)
+    joined_on = models.DateField(auto_now_add=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Plan Enrollments"
+        constraints = [models.UniqueConstraint(fields=["plan", "member"], name="uniq_plan_member")]
+        ordering = ["position", "created"]
+
+
+class PlanCycles(models.Model):
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    plan = models.ForeignKey(ContributionPlans, related_name="cycles", on_delete=models.CASCADE)
+    number = models.PositiveIntegerField()
+    starts_on = models.DateField()
+    due_on = models.DateField()
+    amount_per_member = models.DecimalField(max_digits=12, decimal_places=2)
+    recipient = models.ForeignKey(PlanEnrollments, related_name="cycles_received", on_delete=models.SET_NULL, null=True, blank=True)
+    paid_out_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    paid_out_reference = models.CharField(max_length=120, null=True, blank=True)
+    paid_out_at = models.DateTimeField(null=True, blank=True)
+    paid_out_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    requests_sent_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Plan Cycles"
+        constraints = [models.UniqueConstraint(fields=["plan", "number"], name="uniq_plan_cycle")]
+        ordering = ["-number"]
+
+
+class SaccoContributions(models.Model):
+    class Kind(models.TextChoices):
+        SCHEDULED = "SCHEDULED", _("Scheduled")
+        IMPROMPTU = "IMPROMPTU", _("Impromptu")
+
+    class Status(models.TextChoices):
+        AWAITING_PIN = "AWAITING_PIN", _("Awaiting PIN")
+        PENDING = "PENDING", _("Pending")
+        SUCCESS = "SUCCESS", _("Paid")
+        FAILED = "FAILED", _("Failed")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_contributions", on_delete=models.CASCADE)
+    plan = models.ForeignKey(ContributionPlans, related_name="contributions", on_delete=models.SET_NULL, null=True, blank=True)
+    member = models.ForeignKey(Members, related_name="contributions", on_delete=models.CASCADE)
+    cycle = models.ForeignKey(PlanCycles, related_name="contributions", on_delete=models.SET_NULL, null=True, blank=True)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    purpose = models.CharField(max_length=140, null=True, blank=True)
+    status = models.CharField(max_length=14, choices=Status.choices, default=Status.AWAITING_PIN)
+    wallet_transaction = models.OneToOneField(
+        "payments.UserWalletTransactions", related_name="sacco_contribution", on_delete=models.SET_NULL, null=True, blank=True,
+    )
+    auto_requested = models.BooleanField(default=False)
+    notified = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Contributions"
+        ordering = ["-created"]

@@ -87,10 +87,16 @@ def admin_list_payout_accounts(data, user):
     return qs
 
 
-def _validate(details, instance=None, owner_user=None):
+# MOBILE accounts: the network, kept in account_code (the same codes as STK pushes).
+MOBILE_NETWORKS = {"MPESA": "Safaricom (M-Pesa)", "AIRTELMONEY": "Airtel Money"}
+
+
+def _validate(details, instance=None, owner_user=None, new_entity=False):
     """
     Returns (errors, cleaned_fields). With owner_user: a UserPayoutAccounts
-    (no entity; duplicates checked among that user's accounts).
+    (no entity; duplicates checked among that user's accounts). With
+    new_entity: the account of an entity still being created (no entity check;
+    the caller sets fields["entity"] once the entity exists).
     """
     errors = []
     fields = {}
@@ -102,7 +108,7 @@ def _validate(details, instance=None, owner_user=None):
         return getattr(instance, key, None) if instance else None
 
     entity = None
-    if owner_user is None:
+    if owner_user is None and not new_entity:
         entity_id = pick("entity") if "entity" in details else (
             str(instance.entity_id) if instance and instance.entity_id else None
         )
@@ -161,12 +167,34 @@ def _validate(details, instance=None, owner_user=None):
             if not branch:
                 errors.append(f"Pick the {bank.title} branch that holds the account")
         fields["bank_branch"] = branch
+    elif account_type == "MOBILE":
+        # A Safaricom or Airtel number. The network comes from the number's prefix;
+        # a network the caller picked must agree with it.
+        fields["account_entity"] = None
+        fields["bank_branch"] = None
+        network = None
+        if account_number:
+            from core.phone_number_utils import get_telco_by_phone_number
+
+            detected = get_telco_by_phone_number(account_number.replace(" ", "").lstrip("+"))
+            network, msisdn = detected if detected else (None, "")
+            if not network:
+                errors.append("Enter a Safaricom or Airtel mobile number")
+            else:
+                fields["account_number"] = msisdn
+        picked = (pick("account_code") or "").upper() or None
+        if picked and picked not in MOBILE_NETWORKS:
+            errors.append("Mobile network must be Safaricom (MPESA) or Airtel (AIRTELMONEY)")
+        elif picked and network and picked != network:
+            errors.append(f"That number is on {MOBILE_NETWORKS[network]}, not {MOBILE_NETWORKS[picked]}")
+        fields["account_code"] = network or picked
     else:
         fields["account_entity"] = None
         fields["bank_branch"] = None
         fields["account_code"] = pick("account_code")
     fields["description"] = pick("description")
 
+    account_number = fields.get("account_number") or account_number
     if owner_user is not None and account_number:
         from payments.models import UserPayoutAccounts
 
@@ -188,6 +216,11 @@ def _validate(details, instance=None, owner_user=None):
             errors.append(f"{entity.title} already has this payout account")
 
     return errors, fields
+
+
+def validate_new_entity_payout_account(details):
+    """Check a payout account given while an entity is created. Returns (errors, fields without entity)."""
+    return _validate(dict(details or {}), new_entity=True)
 
 
 def admin_create_payout_account(data, user):
@@ -275,6 +308,17 @@ def save_user_payout_account(data, user):
 
     details = dict(data.get("payout_account_details") or {})
     details.pop("is_verified", None)
+    if str(details.get("account_type") or "").upper() == "WALLET":
+        # A person's WALLET payout account is always their own WaziPOS wallet.
+        from payments.models import UserWallets
+
+        wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+        if not wallet:
+            return ["Open your WaziPOS wallet first (Shopping -> My Wallet)"], None
+        details["account_number"] = wallet.account_number
+        details["account_name"] = details.get("account_name") or f"{user.first_name} {user.last_name}".strip() or "My WaziPOS wallet"
+        details["business_number"] = None
+        details["account_code"] = None
     instance = None
     account_id = _clean(data.get("payout_account_id"))
     if account_id:

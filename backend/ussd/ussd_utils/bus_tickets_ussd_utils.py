@@ -55,7 +55,6 @@ def get_journeys(splitted):
     selected_time = times[selected_time_index]
     print("selected time", selected_time)
     splited_time = selected_time.split("-")
-    print("splitted time", splited_time)
 
     band_from_time  = datetime.strptime(splited_time[0], '%H:%M').time()
     print("band_from_time",band_from_time)

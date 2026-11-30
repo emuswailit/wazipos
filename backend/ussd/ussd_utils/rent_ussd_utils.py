@@ -60,8 +60,6 @@ def rent_4(splitted,msisdn):
     collection_account = None
     phone_number=None
     user_input = splitted[3]
-    print("Spltted", splitted)
-    print("Property ref", splitted[1])
     if PropertyUnits.objects.filter(reference_number=splitted[1]).exists():
         property_unit = PropertyUnits.objects.filter(reference_number=splitted[1]).first()
 

@@ -107,11 +107,7 @@ def create_vehicle(data, user):
                 
             sacco_subscriptions_arr.append(subscription)
 
-    if "payout_accounts" in data["vehicle_details"]:
-        payout_ids = data["vehicle_details"]["payout_accounts"]
-        for id in payout_ids:
-            subscription = validate_payout_account(id, user)
-            payout_accounts_arr.append(subscription)
+    # No separate payout accounts: the vehicle's collection account also pays out.
 
     if len(errors)>0:
         return errors, None
@@ -141,6 +137,23 @@ def create_vehicle(data, user):
                     for subscription in sacco_subscriptions_arr:
                         vehicle.sacco_subscriptions.add(subscription)
 
+                # Service scope + the Vehicle Collection Account (required for intracity,
+                # optional for intercity: vehicle_details.collection_account = true).
+                from transport.utils.collection_accounts import needs_collection_account, schedule_collection_account, wants
+
+                scope = str(data["vehicle_details"].get("service_scope") or models.ServiceScope.INTRACITY).upper()
+                if scope not in models.ServiceScope.values:
+                    raise exceptions.ValidationError("Service scope must be INTRACITY or INTERCITY")
+                if scope != vehicle.service_scope:
+                    vehicle.service_scope = scope
+                    vehicle.save(update_fields=["service_scope"])
+                if needs_collection_account(vehicle, wants(data["vehicle_details"])):
+                    schedule_collection_account(vehicle)
+                else:
+                    # Intercity without its own wallet: fares go to the sacco's collection wallet.
+                    from transport.utils.collection_accounts import schedule_entity_collection_account
+
+                    schedule_entity_collection_account(vehicle.entity)
                 return [], vehicle
             else:
                 errors.append("Vehicle not created")
@@ -235,11 +248,7 @@ def create_vehicle_by_agent(data, user):
                 
             sacco_subscriptions_arr.append(subscription)
 
-    if "payout_accounts" in data["vehicle_details"]:
-        payout_ids = data["vehicle_details"]["payout_accounts"]
-        for id in payout_ids:
-            subscription = validate_payout_account(id, user)
-            payout_accounts_arr.append(subscription)
+    # No separate payout accounts: the vehicle's collection account also pays out.
 
     if len(errors)>0:
         return errors, None
@@ -270,6 +279,23 @@ def create_vehicle_by_agent(data, user):
                     for subscription in sacco_subscriptions_arr:
                         vehicle.sacco_subscriptions.add(subscription)
 
+                # Service scope + the Vehicle Collection Account (required for intracity,
+                # optional for intercity: vehicle_details.collection_account = true).
+                from transport.utils.collection_accounts import needs_collection_account, schedule_collection_account, wants
+
+                scope = str(data["vehicle_details"].get("service_scope") or models.ServiceScope.INTRACITY).upper()
+                if scope not in models.ServiceScope.values:
+                    raise exceptions.ValidationError("Service scope must be INTRACITY or INTERCITY")
+                if scope != vehicle.service_scope:
+                    vehicle.service_scope = scope
+                    vehicle.save(update_fields=["service_scope"])
+                if needs_collection_account(vehicle, wants(data["vehicle_details"])):
+                    schedule_collection_account(vehicle)
+                else:
+                    # Intercity without its own wallet: fares go to the sacco's collection wallet.
+                    from transport.utils.collection_accounts import schedule_entity_collection_account
+
+                    schedule_entity_collection_account(vehicle.entity)
                 return [], vehicle
             else:
                 errors.append("Vehicle not created")
@@ -395,12 +421,7 @@ def update_vehicle(data, user):
             sacco_subscription = validate_sacco_subscription(id,user)      
             sacco_subscriptions_arr.append(sacco_subscription)
 
-    if "payout_accounts" in data["vehicle_details"]:
-        vehicle.payout_accounts.clear()
-        payout_account_ids = data["vehicle_details"]["payout_accounts"]
-        for id in payout_account_ids:
-            payout_account = validate_payout_account(id,user)      
-            payout_accounts_arr.append(payout_accounts_arr)
+    # No separate payout accounts: the vehicle's collection account also pays out.
     
     # Update crew
     if len(crewsArr)>0:
@@ -420,11 +441,27 @@ def update_vehicle(data, user):
         for subscription in sacco_subscriptions_arr:
             vehicle.sacco_subscriptions.add(subscription)
    
-    # Update payout accounts
-    if len(payout_accounts_arr)>0: 
-        vehicle.payout_accounts.clear()        
-        for payout_account in payout_accounts_arr:
-            vehicle.payout_accounts.add(payout_account)
+
+    # Service scope: intracity vehicles must have a Vehicle Collection Account; intercity
+    # vehicles get one when asked for (vehicle_details.collection_account = true).
+    if "service_scope" in data["vehicle_details"]:
+        scope = str(data["vehicle_details"]["service_scope"] or "").upper()
+        if scope not in models.ServiceScope.values:
+            errors.append("Service scope must be INTRACITY or INTERCITY")
+        elif scope != vehicle.service_scope:
+            vehicle.service_scope = scope
+            vehicle.save(update_fields=["service_scope"])
+    if not errors:
+        from transport.utils.collection_accounts import collection_account_of, needs_collection_account, schedule_collection_account, wants
+
+        if needs_collection_account(vehicle, wants(data["vehicle_details"])):
+            if not collection_account_of(vehicle):
+                schedule_collection_account(vehicle)
+        elif not collection_account_of(vehicle):
+            # Intercity without its own wallet: fares go to the sacco's collection wallet.
+            from transport.utils.collection_accounts import schedule_entity_collection_account
+
+            schedule_entity_collection_account(vehicle.entity)
 
     if len(errors)>0:
         return errors, None
@@ -701,146 +738,7 @@ def update_vehicle_sacco_subscription(data,user):
 
 @transaction.atomic
 def create_vehicle_subscription_payment(data,user):
-    errors =[]
-    subscription=None
-    vehicle = None
-    amount =0.00
-    psp= None
-    validity_days =0
-    validity_expiry_date=""
+    """The vehicle's collection wallet pays the sacco subscription (transport/utils/vehicle_money.py); needs "pin"."""
+    from transport.utils.vehicle_money import pay_vehicle_subscription
 
-    if not "subscription" in data or data["subscription"]=="":
-        errors.append("Subscription ID is required")
-        return errors, None
-    else:
-        subscription = validate_sacco_subscription( data["subscription"],user)
-
-    if subscription.schedule=="DAILY":
-        validity_days=1
-        validity_expiry_date = datetime.now() + timedelta(days=validity_days)
-    elif subscription.schedule=="WEEKLY":
-        validity_days=7
-        validity_expiry_date = datetime.now() + timedelta(days=validity_days)
-    elif subscription.schedule=="MONTHLY":
-        validity_days=30
-        validity_expiry_date = datetime.now() + timedelta(days=validity_days)
-    elif subscription.schedule=="BIANNUALLY":
-        validity_days=182
-        validity_expiry_date = datetime.now() + timedelta(days=validity_days)
-    elif subscription.schedule=="ANNUALLY":
-        validity_days=365
-        validity_expiry_date = datetime.now() + timedelta(days=validity_days)
-    
-    
-    if not "vehicle" in data or data["vehicle"]=="":
-        errors.append("Vehicle ID is required")
-        return errors, None
-    else:
-        vehicle = validate_vehicle( data["vehicle"])
-
-    if subscription.per_crew=="true":
-        amount = float(subscription.amount)* float(len(vehicle.crew_member))
-
-    else:
-        amount =float(subscription.amount)
-
-    if models.VehicleCollectionAccount.objects.filter(vehicle=vehicle).exists():
-        vehicle_collection_account = models.VehicleCollectionAccount.objects.filter(vehicle=vehicle).first()
-
-        data =  {
-                    "accountNo":vehicle_collection_account.account_number 
-                    }
-        errors, balance =check_wallet_balance(data)
-        reference_number = generate_reference_number(vehicle.entity, user)
-        print("my entity",vehicle.entity)
-        if float(balance)>amount:
-            data = json.dumps({
-                    "callbackUrl": jambopay_callback_url(),
-                    "amount": str(amount),
-                    "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
-                    "accountFrom":subscription.account_number,
-                    "orderId": reference_number
-                    
-                })
-            errors, response_json =jambopay_settlement_wallet_transfer(data)
-            print("Resp",response_json)
-
-            if response_json:
-                if models.SaccoSubscriptionPayment.objects.filter(validity_expiry_date__gte=get_today_date()).exists():
-                    errors.append(f"A valid subscription exists for ")
-                    return errors, None
-                try:
-                    created = models.SaccoSubscriptionPayment.objects.create(
-                        vehicle=vehicle,
-                        sacco_subscription= subscription,
-                        amount=amount,
-                        account_from=vehicle_collection_account.account_number,
-                        account_to=subscription.account_number,
-                        reference_number=reference_number,
-                        validity_days=validity_days,
-                        validity_expiry_date=validity_expiry_date,
-                        entity=subscription.entity
-
-                    )
-                    if created:
-                        return [], created
-                except Exception as e:
-                    print("err",e)
-                    errors.append(e)
-                    return errors, None
-                
-            else:
-                return errors, None
-                
-
-        else:
-            errors.append(f"Insufficient balance to pay {amount} for {vehicle.registration} subscription. Your current balance for account {vehicle_collection_account.account_number} is {balance}")
-            return errors, None
-
-
-    else:
-        errors.append("No collection account")
-        return errors, None
-    #     data=json.dumps({
-    #                 "currency": "KES",
-    #                 "phoneNumber": user.phone, 
-    #                 "name": f"{vehicle.registration} - collection account",
-    #                 "description": "Nachao Account",
-    #                 "accountNo": config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT"), 
-    #                 "accountType": "Individual"
-    #             })
-    #     if PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").exists():
-    #             psp=PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").first()
-    #     errors, result_json =create_white_label_account(data)
-    #     if result_json:
-    #             result_json = models.VehicleCollectionAccount.objects.create(
-    #                 vehicle= vehicle,
-    #                 account_name=f"{vehicle.registration} - collection account",
-    #                 account_number =result_json["accountNo"],
-    #                 currency=result_json["currency"],
-    #                 psp = psp,
-    #                 entity=user.entity
-
-    #             )
-    #     # errors.append("Vehicle has no collection account")
-    #     # return errors, None
-    # try:
-    #     created = models.SaccoSubscriptionPayment.objects.create(
-    #                     vehicle=vehicle,
-    #                     sacco_subscription= subscription,
-    #                     amount=amount,
-    #                     account_from=vehicle_collection_account.account_number,
-    #                     account_to=subscription.account_number,
-    #                     reference_number=reference_number,
-    #                     validity_days=validity_days,
-    #                     validity_expiry_date=validity_expiry_date,
-    #                     entity=subscription.entity
-
-    #                 )
-    #     if created:
-    #         return [], created
-    # except Exception as e:
-    #     print("err",e)
-    #     errors.append(e)
-    #     return errors, None
-
+    return pay_vehicle_subscription(data, user)

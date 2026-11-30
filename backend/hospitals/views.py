@@ -36,7 +36,8 @@ def hospitalStaffAPIView(request):
     if request.data["action"] == "GetAllVisitors":
         """Get current list of visitors"""
 
-        visitors = models.Visit.objects.filter(is_active=True)
+        # Only this hospital's open visits (was every entity's).
+        visitors = models.Visit.objects.filter(is_active=True, entity=request.user.entity).order_by("-checkin_time")
         paginator = PageNumberPagination()
         page = paginator.paginate_queryset(visitors, request)
         serializer = serializers.VisitSerializer(

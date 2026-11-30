@@ -1,0 +1,256 @@
+# transport/utils/fare_payments.py
+#
+# How passengers pay matatu and boda fares into a vehicle's one account (its Vehicle
+# Collection Account):
+#
+#   Has a WaziPOS wallet   -> pay_from_wallet(): wallet-to-wallet transfer from the
+#                             passenger's wallet straight into the vehicle wallet,
+#                             released with the passenger's wallet PIN.
+#   No wallet              -> paybill_instructions(): pay by Lipa na M-Pesa to the WaziPOS
+#                             paybill (.env WAZIPOS_MPESA_PAYBILL) with the vehicle wallet
+#                             account number as the account number.
+#                             capture_paybill_payment() records it when M-Pesa confirms it
+#                             (payments/views.py C2B confirmation): an offline fare payment
+#                             mapped to the vehicle, its current trip and its wallet.
+#   Vehicle without a wallet (intercity that opted out) -> STK push as before.
+#
+# Every fare is a transport.TicketPayment tied to the vehicle and its collection account.
+
+from decimal import Decimal, InvalidOperation
+
+from decouple import config
+from django.db import transaction
+
+from transport import models
+from transport.utils.collection_accounts import collection_account_of
+from transport.utils.fares import fare_destination, record_fare
+from utils.logging import create_log
+
+WALLET_METHOD = "JAMBOPAY WALLET"
+PAYBILL_METHOD = "LIPA NA MPESA"
+
+
+class FareError(Exception):
+    def __init__(self, message, errors=None):
+        super().__init__(message)
+        self.message = message
+        self.errors = errors or [message]
+
+
+def paybill_number():
+    return str(config("WAZIPOS_MPESA_PAYBILL", default="") or "").strip()
+
+
+def _payment_method(title, offline):
+    """The PaymentMethods row by title, created on first use."""
+    from payments.models import PaymentMethods
+
+    method = PaymentMethods.objects.filter(title=title).first()
+    if method:
+        return method
+    from authentication.models import Entities, Users
+
+    owner = Users.objects.filter(is_superuser=True).order_by("date_joined").first() or Users.objects.filter(is_staff=True).first()
+    entity = Entities.objects.filter(entity_type__iexact="Default").first()
+    if not owner or not entity:
+        return None
+    return PaymentMethods.objects.create(
+        title=title, description=f"{title.title()} fares", is_offline="true" if offline else "false",
+        is_active="true", owner=owner, entity=entity,
+    )
+
+
+def _phone_candidates(phone):
+    from core.utils import normalize_phone
+
+    n = normalize_phone(phone)
+    return [n, "0" + n[3:], "+" + n, n[3:]] if n else []
+
+
+def payer_wallet(msisdn):
+    """(user, wallet) when the phone belongs to a user with an open WaziPOS wallet, else (None, None)."""
+    from payments.models import UserWallets
+    from authentication.models import Users
+
+    user = Users.objects.filter(phone__in=_phone_candidates(msisdn)).first()
+    if not user:
+        return None, None
+    wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+    return (user, wallet) if wallet else (user, None)
+
+
+def vehicle_for_code(code):
+    """
+    The vehicle a passenger names on USSD: its collection account number (preferred),
+    an older collector / driver account number, or its registration.
+    """
+    from payments.models import UserAccounts
+
+    code = str(code or "").replace(" ", "").strip().upper()
+    if not code:
+        return None
+    row = models.VehicleCollectionAccount.objects.filter(account_number__iexact=code, status=models.VehicleCollectionAccount.Status.ACTIVE).select_related("vehicle").first()
+    if row and row.vehicle_id:
+        return row.vehicle
+    account = UserAccounts.objects.filter(account_number=code).first()
+    if account:
+        v = models.Vehicles.objects.filter(collector=account.owner).first()
+        if v:
+            return v
+        person = models.SaccoPersonnel.objects.filter(user=account.owner).first()
+        if person:
+            v = models.Vehicles.objects.filter(driver=person).first()
+            if v:
+                return v
+    return models.Vehicles.objects.filter(registration=code).first()
+
+
+def current_trip(vehicle):
+    return models.Trip.objects.filter(vehicle=vehicle, is_active="true").order_by("-created").first() if vehicle else None
+
+
+def paybill_instructions(vehicle, amount=None):
+    """
+    END text telling a passenger without a wallet how to pay by paybill, or None.
+    Account number: the vehicle's wallet, else (intercity) its sacco's collection wallet.
+    """
+    from transport.utils.fares import destination_number, fare_destination
+
+    account_to, row = fare_destination(vehicle)
+    number = destination_number(row)
+    paybill = paybill_number()
+    if not number or not paybill:
+        return None
+    what = f"KES {Decimal(str(amount)):,.0f}" if amount else "the fare"
+    to = vehicle.registration if isinstance(row, models.VehicleCollectionAccount) else f"{vehicle.entity.title} ({vehicle.registration})"
+    return (f"END Pay {what} to {to} by M-Pesa:\n"
+            f"Lipa na M-Pesa > Paybill\nBusiness no: {paybill}\nAccount no: {number}\n"
+            "Or open a WaziPOS wallet to pay faster.")
+
+
+def pay_from_wallet(payer, vehicle, amount, pin, reference, tickets=(), trip=None):
+    """Passenger wallet -> vehicle wallet (approved with the passenger's PIN). Returns the TicketPayment."""
+    from payments.utils import user_wallets
+
+    try:
+        amount = Decimal(str(amount)).quantize(Decimal("1"))
+    except (InvalidOperation, TypeError, ValueError):
+        raise FareError("Enter a valid amount")
+    if amount < 1:
+        raise FareError("Enter a valid amount")
+    account_to, row = fare_destination(vehicle)
+    method = _payment_method(WALLET_METHOD, offline=False)
+    try:
+        tx = user_wallets.start_payout(payer, amount, "WALLET", account_to, None, vehicle.registration or str(vehicle),
+                                       narration=f"Fare {vehicle.registration}", note=f"Fare to {vehicle.registration}")
+        user_wallets.authorize_payout({"transaction": str(tx.id), "pin": pin}, payer)
+    except user_wallets.WalletError as e:
+        raise FareError(str(e), e.errors)
+    tx.refresh_from_db()
+    payment = record_fare(
+        vehicle=vehicle, trip=trip if trip is not None else current_trip(vehicle), amount=amount, reference=reference,
+        payment_method=method, status="PENDING", owner=vehicle.owner, entity=vehicle.entity, row=row,
+        psp_result={"ref": tx.psp_reference, "currency": "KES"}, msisdn=payer.phone, tickets=tickets,
+    )
+    return payment
+
+
+def capture_paybill_payment(data):
+    """
+    M-Pesa C2B confirmation (Daraja shape: TransID, TransAmount, BillRefNumber, MSISDN,
+    BusinessShortCode, FirstName…). When BillRefNumber is a vehicle collection account,
+    record an offline fare payment mapped to that vehicle. Idempotent on TransID.
+    Returns the TicketPayment, or None when the payment is not a vehicle fare.
+    """
+    trans_id = str(data.get("TransID") or data.get("transId") or "").strip()
+    account = str(data.get("BillRefNumber") or data.get("billRefNumber") or "").replace(" ", "").strip()
+    shortcode = str(data.get("BusinessShortCode") or "").strip()
+    if not trans_id or not account:
+        return None
+    if paybill_number() and shortcode and shortcode != paybill_number():
+        return None
+    row = models.VehicleCollectionAccount.objects.filter(account_number__iexact=account).select_related("vehicle").first()
+    from payments.models import EntityPSPCollectionAccount
+
+    sacco_row = None if row else EntityPSPCollectionAccount.objects.filter(
+        entity_account_number__iexact=account, account_type="WALLET").select_related("entity").first()
+    try:
+        amount = Decimal(str(data.get("TransAmount") or data.get("transAmount") or "0"))
+    except (InvalidOperation, ValueError):
+        return None
+    if amount <= 0:
+        return None
+    if sacco_row:
+        return _capture_sacco(data, trans_id, account, shortcode, amount, sacco_row)
+    if not row or not row.vehicle_id:
+        return _capture_unmatched(data, trans_id, account, shortcode, amount)
+    with transaction.atomic():
+        existing = models.TicketPayment.objects.filter(reference_number=trans_id).first()
+        if existing:
+            return existing
+        vehicle = row.vehicle
+        payment = models.TicketPayment.objects.create(
+            payment_method=_payment_method(PAYBILL_METHOD, offline=True),
+            reference_number=trans_id[:50],
+            provider_reference_number=trans_id[:50],
+            msisdn=str(data.get("MSISDN") or "")[:50],
+            description=f"Paybill {shortcode or paybill_number()} acc {account}"[:256],
+            currency="KES",
+            amount=amount,
+            status="SUCCESS",
+            entity=vehicle.entity,
+            owner=vehicle.owner,
+            trip=current_trip(vehicle),
+            vehicle=vehicle,
+            collection_account=row,
+            # Offline: paid to the paybill for the vehicle wallet; never paid out by the ledger.
+            is_settled=True,
+        )
+    create_log("info", f"Paybill fare {trans_id}: KES {amount} for {vehicle.registration}")
+    return payment
+
+
+def _capture_sacco(data, trans_id, account, shortcode, amount, sacco_row):
+    """A paybill fare to a sacco's collection wallet (intercity vehicles without their own)."""
+    with transaction.atomic():
+        existing = models.TicketPayment.objects.filter(reference_number=trans_id).first()
+        if existing:
+            return existing
+        payment = models.TicketPayment.objects.create(
+            payment_method=_payment_method(PAYBILL_METHOD, offline=True),
+            reference_number=trans_id[:50], provider_reference_number=trans_id[:50],
+            msisdn=str(data.get("MSISDN") or "")[:50],
+            description=f"Paybill {shortcode or paybill_number()} acc {account} (sacco wallet)"[:256],
+            currency="KES", amount=amount, status="SUCCESS", entity=sacco_row.entity, owner=sacco_row.owner,
+            vehicle=None, entity_collection_account=sacco_row, is_settled=True,
+        )
+    create_log("info", f"Paybill fare {trans_id}: KES {amount} to {sacco_row.entity.title}'s collection wallet")
+    return payment
+
+
+def _capture_unmatched(data, trans_id, account, shortcode, amount):
+    """
+    A paybill payment whose account number is no vehicle wallet: kept (vehicle empty) under
+    the WaziPOS default entity so admins can map it (Admin Panel -> Offline payments).
+    Only when the payment reached the WaziPOS fares paybill.
+    """
+    from authentication.models import Entities, Users
+
+    if not paybill_number() or (shortcode and shortcode != paybill_number()):
+        return None
+    if models.TicketPayment.objects.filter(reference_number=trans_id).exists():
+        return models.TicketPayment.objects.filter(reference_number=trans_id).first()
+    entity = Entities.objects.filter(entity_type__iexact="Default").first()
+    owner = Users.objects.filter(is_superuser=True).order_by("date_joined").first()
+    if not entity:
+        return None
+    payment = models.TicketPayment.objects.create(
+        payment_method=_payment_method(PAYBILL_METHOD, offline=True),
+        reference_number=trans_id[:50], provider_reference_number=trans_id[:50],
+        msisdn=str(data.get("MSISDN") or "")[:50],
+        description=f"UNMATCHED paybill {shortcode or paybill_number()} acc {account}"[:256],
+        currency="KES", amount=amount, status="SUCCESS", entity=entity, owner=owner,
+        vehicle=None, collection_account=None, is_settled=True,
+    )
+    create_log("warning", f"Paybill payment {trans_id}: KES {amount}, account {account} matches no vehicle wallet")
+    return payment
