@@ -54,11 +54,13 @@ def my_entities(user, request=None):
     """Strictly the entities this user owns, current one first."""
     owned = list(_owned(user).order_by("title"))
     ids = [e.id for e in owned]
-    located, approvals = set(), {}
+    located, approvals, points = set(), {}, {}
     try:
         from entitylocations.models import Locations
 
-        located = set(Locations.objects.filter(entity_id__in=ids, point__isnull=False).values_list("entity_id", flat=True))
+        # Where each business is (My businesses -> map): entity id -> (lat, lng).
+        points = {loc.entity_id: (loc.point.y, loc.point.x) for loc in Locations.objects.filter(entity_id__in=ids, point__isnull=False).only("entity_id", "point")}
+        located = set(points)
     except Exception:
         pass
     try:
@@ -82,6 +84,8 @@ def my_entities(user, request=None):
             "is_active": bool(getattr(e, "is_active", True)),
             "approval": approvals.get(e.id),
             "has_location": e.id in located,
+            "latitude": points[e.id][0] if e.id in points else None,
+            "longitude": points[e.id][1] if e.id in points else None,
             "current": e.id == user.entity_id,
             "created": e.created.isoformat() if getattr(e, "created", None) else None,
         })

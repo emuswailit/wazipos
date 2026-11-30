@@ -96,6 +96,19 @@ def transportAPIView(request):
             return paginator.get_paginated_response(serializer.data)
         else:
             return custom_errors_response(1, "No routes retrieved", [])
+    elif request.data["action"] in ("FareLookup", "PayFare", "MyFares"):
+        """Shopping -> Pay fare: matatu / boda fares from the app (transport/utils/app_fares.py)."""
+        from transport.utils import app_fares
+
+        try:
+            if request.data["action"] == "FareLookup":
+                return custom_success_message(0, "Vehicle found", app_fares.lookup(request.user, request.data), "fare")
+            if request.data["action"] == "PayFare":
+                out = app_fares.pay(request.user, request.data)
+                return custom_success_message(0, out["message"], out, "payment")
+            return custom_success_message(0, "Your fares", app_fares.my_fares(request.user), "fares")
+        except app_fares.AppFareError as e:
+            return custom_errors_response(1, str(e), e.errors)
     elif request.data["action"] in ("AdminOfflinePayments", "AdminMapOfflinePayment"):
         """WaziPOS admins: offline fare payments and the vehicle they map to (transport/utils/offline_payments.py)."""
         from transport.utils import offline_payments

@@ -55,5 +55,1028 @@
       "created": "2021-11-15 00:00:00",
       "updated": "2021-11-15 00:00:00"
     }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "e338eb35-7ccd-579b-92cb-6b3f417ba69a",
+    "fields": {
+      "title": "TEST BAR",
+      "categories": [],
+      "phone": "0700000000",
+      "email": "test.bar@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Bar",
+      "description": "Test bar for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "1d07885a-fd35-57c6-88d1-327da0d0ce48",
+    "fields": {
+      "title": "TEST BANK",
+      "categories": [],
+      "phone": "0700000001",
+      "email": "test.bank@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Bank",
+      "description": "Test bank for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "fc8acba1-85da-5dfd-879c-356ed4e51f3b",
+    "fields": {
+      "title": "TEST CLINIC",
+      "categories": [],
+      "phone": "0700000002",
+      "email": "test.clinic@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Clinic",
+      "description": "Test clinic for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "2a33e2a1-23fe-58b2-b67f-c73e36b13a0f",
+    "fields": {
+      "title": "TEST COURIER",
+      "categories": [],
+      "phone": "0700000003",
+      "email": "test.courier@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Courier",
+      "description": "Test courier for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "6b5049f8-912a-5d3e-a8c3-7263de437015",
+    "fields": {
+      "title": "TEST DELIVERY",
+      "categories": [],
+      "phone": "0700000005",
+      "email": "test.delivery@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Delivery",
+      "description": "Test delivery for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "a2d50217-add8-5f56-9b47-270d1c9edac3",
+    "fields": {
+      "title": "TEST DISPENSARY",
+      "categories": [],
+      "phone": "0700000006",
+      "email": "test.dispensary@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Dispensary",
+      "description": "Test dispensary for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "d00bb02f-a2e5-5938-88ec-9e5bc517c465",
+    "fields": {
+      "title": "TEST GENERAL DISTRIBUTOR",
+      "categories": [],
+      "phone": "0700000007",
+      "email": "test.generaldistributor@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "GeneralDistributor",
+      "description": "Test general distributor for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "9d80f4cd-4801-5756-8928-2e05d8e90902",
+    "fields": {
+      "title": "TEST PHARMACEUTICAL DISTRIBUTOR",
+      "categories": [],
+      "phone": "0700000008",
+      "email": "test.pharmaceuticaldistributor@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "PharmaceuticalDistributor",
+      "description": "Test pharmaceutical distributor for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "e9ac2c6d-3467-5f1c-910e-61620b3a263b",
+    "fields": {
+      "title": "TEST FARM",
+      "categories": [],
+      "phone": "0700000009",
+      "email": "test.farm@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Farm",
+      "description": "Test farm for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "a4d014b2-7635-5876-a6bd-e7d457291b42",
+    "fields": {
+      "title": "TEST FACILITATOR",
+      "categories": [],
+      "phone": "0700000010",
+      "email": "test.facilitator@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Facilitator",
+      "description": "Test facilitator for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "13e82764-8cd7-5b73-8874-5f56b5b858b9",
+    "fields": {
+      "title": "TEST GROCERY",
+      "categories": [],
+      "phone": "0700000011",
+      "email": "test.grocery@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Grocery",
+      "description": "Test grocery for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "82f6ff1d-d795-5661-913c-31b5028b5c6c",
+    "fields": {
+      "title": "TEST HOSPITAL",
+      "categories": [],
+      "phone": "0700000012",
+      "email": "test.hospital@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Hospital",
+      "description": "Test hospital for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "c72a9109-2263-507d-be95-9dbbc7fe5d63",
+    "fields": {
+      "title": "TEST HOTEL",
+      "categories": [],
+      "phone": "0700000013",
+      "email": "test.hotel@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Hotel",
+      "description": "Test hotel for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "f25a123c-18a5-5cd2-8f17-8bd3106a52b7",
+    "fields": {
+      "title": "TEST INTERNET SERVICE PROVIDER",
+      "categories": [],
+      "phone": "0700000014",
+      "email": "test.internetserviceprovider@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "InternetServiceProvider",
+      "description": "Test internet service provider for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "fde84c4d-13ce-5543-8c4f-a9c9b402b237",
+    "fields": {
+      "title": "TEST INSURANCE",
+      "categories": [],
+      "phone": "0700000015",
+      "email": "test.insurance@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Insurance",
+      "description": "Test insurance for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "dae343d1-2fd5-5982-a956-7762463dc965",
+    "fields": {
+      "title": "TEST GENERAL MANUFACTURER",
+      "categories": [],
+      "phone": "0700000016",
+      "email": "test.generalmanufacturer@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "GeneralManufacturer",
+      "description": "Test general manufacturer for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "846df858-c9da-5221-8e5d-e65b8e9f0282",
+    "fields": {
+      "title": "TEST PHARMACEUTICAL MANUFACTURER",
+      "categories": [],
+      "phone": "0700000017",
+      "email": "test.pharmaceuticalmanufacturer@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "PharmaceuticalManufacturer",
+      "description": "Test pharmaceutical manufacturer for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "4ee1bcbc-51cd-53ab-9b96-5b1b2857d118",
+    "fields": {
+      "title": "TEST PARK",
+      "categories": [],
+      "phone": "0700000018",
+      "email": "test.park@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Park",
+      "description": "Test park for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "6deb5a61-2a16-5df3-95dc-72a74cd88cfd",
+    "fields": {
+      "title": "TEST PARKING",
+      "categories": [],
+      "phone": "0700000019",
+      "email": "test.parking@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Parking",
+      "description": "Test parking for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "0118b91c-9081-53b7-ae16-df37738d8c1a",
+    "fields": {
+      "title": "TEST PUBLISHER",
+      "categories": [],
+      "phone": "0700000020",
+      "email": "test.publisher@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Publisher",
+      "description": "Test publisher for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "7a76150b-f4ff-5e4b-b38f-bc673e510946",
+    "fields": {
+      "title": "TEST CHURCH",
+      "categories": [],
+      "phone": "0700000021",
+      "email": "test.church@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Church",
+      "description": "Test church for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "c05fddbd-8f6b-58b2-bb48-7ff7179df315",
+    "fields": {
+      "title": "TEST CHARITY",
+      "categories": [],
+      "phone": "0700000022",
+      "email": "test.charity@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Charity",
+      "description": "Test charity for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "680dea39-bcda-54d9-924e-3cb5d8c665e2",
+    "fields": {
+      "title": "TEST GENERAL RETAILER",
+      "categories": [],
+      "phone": "0700000023",
+      "email": "test.generalretailer@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "GeneralRetailer",
+      "description": "Test general retailer for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "ea5aecb6-7599-5b1f-a99a-47a06e1ee63c",
+    "fields": {
+      "title": "TEST PHARMACEUTICAL RETAILER",
+      "categories": [],
+      "phone": "0700000024",
+      "email": "test.pharmaceuticalretailer@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "PharmaceuticalRetailer",
+      "description": "Test pharmaceutical retailer for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "2e5aa0eb-2544-5d33-b3ea-df71e21f02b0",
+    "fields": {
+      "title": "TEST REALTY",
+      "categories": [],
+      "phone": "0700000025",
+      "email": "test.realty@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Realty",
+      "description": "Test realty for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "5b12bcdb-3b79-5410-8991-1ae9098103ac",
+    "fields": {
+      "title": "TEST RESTAURANT",
+      "categories": [],
+      "phone": "0700000026",
+      "email": "test.restaurant@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Restaurant",
+      "description": "Test restaurant for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "96b57711-f309-57da-91a2-a4eaa19e74bb",
+    "fields": {
+      "title": "TEST SACCO",
+      "categories": [],
+      "phone": "0700000027",
+      "email": "test.sacco@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Sacco",
+      "description": "Test sacco for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "8f4cde94-c787-52f2-ac5c-1d29d253ecc7",
+    "fields": {
+      "title": "TEST TRANSPORT COMPANY",
+      "categories": [],
+      "phone": "0700000028",
+      "email": "test.transportcompany@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "TransportCompany",
+      "description": "Test transport company for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "2b444b63-7125-566a-bfd4-b3dbff2c9959",
+    "fields": {
+      "title": "TEST TELCO",
+      "categories": [],
+      "phone": "0700000029",
+      "email": "test.telco@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "Telco",
+      "description": "Test telco for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "d0c266f1-b134-5138-a418-3a71c2f61f67",
+    "fields": {
+      "title": "TEST GENERAL WHOLESALER",
+      "categories": [],
+      "phone": "0700000030",
+      "email": "test.generalwholesaler@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "GeneralWholesaler",
+      "description": "Test general wholesaler for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "9b2e6cbc-79f1-5ea8-b281-79c79e2c1452",
+    "fields": {
+      "title": "TEST PHARMACEUTICAL WHOLESALER",
+      "categories": [],
+      "phone": "0700000031",
+      "email": "test.pharmaceuticalwholesaler@wazipos.test",
+      "road": "Test Road",
+      "building": "Test Plaza",
+      "town": "Nairobi",
+      "entity_ownership": "PRIVATE",
+      "entity_type": "PharmaceuticalWholesaler",
+      "description": "Test pharmaceutical wholesaler for development and QA. Not a real business.",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "owner": "2f890514-2ea6-418f-ac2d-06b281579d4e",
+      "is_verified": "true",
+      "is_active": true,
+      "created": "2026-11-30 00:00:00",
+      "updated": "2026-11-30 00:00:00"
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "43764f74-2a97-5d23-b6cd-47e457d42841",
+    "fields": {
+      "point": "SRID=4326;POINT (36.8188 -1.26)",
+      "entity": "e338eb35-7ccd-579b-92cb-6b3f417ba69a",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "c288cbcd-d010-5273-8c2a-dfb3e19f9141",
+    "fields": {
+      "point": "SRID=4326;POINT (36.819567 -1.259678)",
+      "entity": "1d07885a-fd35-57c6-88d1-327da0d0ce48",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "8a1c00ff-d712-56d5-814b-4ed7af7e47cc",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818735 -1.259685)",
+      "entity": "fc8acba1-85da-5dfd-879c-356ed4e51f3b",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "85fff50a-c26d-5d5a-a93e-6df15be6595a",
+    "fields": {
+      "point": "SRID=4326;POINT (36.819313 -1.259086)",
+      "entity": "2a33e2a1-23fe-58b2-b67f-c73e36b13a0f",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "0282a519-bb92-510f-8a3f-598c127de940",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818551 -1.25942)",
+      "entity": "6b5049f8-912a-5d3e-a8c3-7263de437015",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "0ab69404-4ba6-52bf-9e90-e04daad2cacd",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818846 -1.258642)",
+      "entity": "a2d50217-add8-5f56-9b47-270d1c9edac3",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "222bd695-014d-5f38-a005-f4899b6185e3",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818278 -1.25925)",
+      "entity": "d00bb02f-a2e5-5938-88ec-9e5bc517c465",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "c9816924-6493-56bf-87c8-ed2d6e735363",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818242 -1.258418)",
+      "entity": "9d80f4cd-4801-5756-8928-2e05d8e90902",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "d954b094-63e6-5323-8be4-626998d37a50",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817959 -1.259201)",
+      "entity": "e9ac2c6d-3467-5f1c-910e-61620b3a263b",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "9086b90c-b447-5273-8c9d-da47daac67be",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817599 -1.258451)",
+      "entity": "a4d014b2-7635-5876-a6bd-e7d457291b42",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "06bbdebc-e64f-5338-acec-7db7e0087467",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817648 -1.259282)",
+      "entity": "13e82764-8cd7-5b73-8874-5f56b5b858b9",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "107ceda5-0066-5188-92cf-9d3ad055af06",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817021 -1.258735)",
+      "entity": "82f6ff1d-d795-5661-913c-31b5028b5c6c",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "ac3c40b9-3205-5ee3-ad0f-c197849129f6",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817393 -1.259479)",
+      "entity": "c72a9109-2263-507d-be95-9dbbc7fe5d63",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "28211ee8-0267-5197-8b15-63a82fd2efdb",
+    "fields": {
+      "point": "SRID=4326;POINT (36.816601 -1.259224)",
+      "entity": "f25a123c-18a5-5cd2-8f17-8bd3106a52b7",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "e5bc7344-deba-50db-b2cf-2eb928e5d093",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817237 -1.259761)",
+      "entity": "fde84c4d-13ce-5543-8c4f-a9c9b402b237",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "2a16f67d-dbbe-5197-b7d1-c04d7894bd17",
+    "fields": {
+      "point": "SRID=4326;POINT (36.816408 -1.259838)",
+      "entity": "dae343d1-2fd5-5982-a956-7762463dc965",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "90c45598-5ba7-5fd4-b6c4-b689a95499d6",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817204 -1.260081)",
+      "entity": "846df858-c9da-5221-8e5d-e65b8e9f0282",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "113435eb-72fc-5493-ae9f-6420112c4e9d",
+    "fields": {
+      "point": "SRID=4326;POINT (36.816473 -1.260479)",
+      "entity": "4ee1bcbc-51cd-53ab-9b96-5b1b2857d118",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "01d90bed-9d65-55a5-84cc-161e1b7abbc0",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817301 -1.260388)",
+      "entity": "6deb5a61-2a16-5df3-95dc-72a74cd88cfd",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "e96f4091-6861-5592-8767-f4100fd0a74f",
+    "fields": {
+      "point": "SRID=4326;POINT (36.816786 -1.261042)",
+      "entity": "0118b91c-9081-53b7-ae16-df37738d8c1a",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "d7a33ae2-2044-5299-bb3f-628c70f79f33",
+    "fields": {
+      "point": "SRID=4326;POINT (36.81751 -1.260633)",
+      "entity": "7a76150b-f4ff-5e4b-b38f-bc673e510946",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "f78363bf-c7ec-52e3-81a3-f0bb85da3aba",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817295 -1.261436)",
+      "entity": "c05fddbd-8f6b-58b2-bb48-7ff7179df315",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "4f1d099b-4d44-5092-becb-7672f4c2ecf5",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817799 -1.260774)",
+      "entity": "680dea39-bcda-54d9-924e-3cb5d8c665e2",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "10298a91-d2c4-56ab-9779-70283c1c34df",
+    "fields": {
+      "point": "SRID=4326;POINT (36.817919 -1.261598)",
+      "entity": "ea5aecb6-7599-5b1f-a99a-47a06e1ee63c",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "f47e7ef8-3b4e-515e-bfe4-1c4f432bbe9d",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818121 -1.260791)",
+      "entity": "2e5aa0eb-2544-5d33-b3ea-df71e21f02b0",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "81744a1b-b19c-59db-90f9-65fc76d1ccba",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818556 -1.2615)",
+      "entity": "5b12bcdb-3b79-5410-8991-1ae9098103ac",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "aefca463-3475-532b-a115-ade60c49d815",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818423 -1.260679)",
+      "entity": "96b57711-f309-57da-91a2-a4eaa19e74bb",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "0f4bc6e6-2b56-597b-92f9-34b8b134c982",
+    "fields": {
+      "point": "SRID=4326;POINT (36.819102 -1.26116)",
+      "entity": "8f4cde94-c787-52f2-ac5c-1d29d253ecc7",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "023b4592-f80b-52e7-b722-96fbfa444bf9",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818657 -1.260457)",
+      "entity": "2b444b63-7125-566a-bfd4-b3dbff2c9959",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "e68ad5f2-3bab-57d8-b4e8-53badec6c72c",
+    "fields": {
+      "point": "SRID=4326;POINT (36.81947 -1.260631)",
+      "entity": "d0c266f1-b134-5138-a418-3a71c2f61f67",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
+  },
+  {
+    "model": "entitylocations.locations",
+    "pk": "03dc8654-766d-5248-8b18-2f7ec0b1c255",
+    "fields": {
+      "point": "SRID=4326;POINT (36.818784 -1.260161)",
+      "entity": "9b2e6cbc-79f1-5ea8-b281-79c79e2c1452",
+      "farness": "",
+      "country": null,
+      "city": null
+    }
   }
 ]
