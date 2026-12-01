@@ -346,8 +346,13 @@ def notify_payout(row):
         sms = person
     elif status == OrderPayouts.Status.FAILED:
         subject = f"Payout of {money(row.amount)} failed"
-        lines = [f"We could not pay {money(row.amount)} ({what}): {row.note or 'the payment was rejected'}.",
-                 "Check your payout account details on WaziPOS; we will retry once they are correct."]
+        if "collection account" in (row.note or ""):
+            # Our side (JamboPay refused the WaziPOS account), not the payee's details.
+            lines = [f"We could not pay {money(row.amount)} ({what}) yet because of a problem on WaziPOS's side.",
+                     "Nothing is needed from you; we will pay it as soon as it is fixed."]
+        else:
+            lines = [f"We could not pay {money(row.amount)} ({what}): {row.note or 'the payment was rejected'}.",
+                     "Check your payout account details on WaziPOS; we will retry once they are correct."]
         sms = True
     elif status == OrderPayouts.Status.NO_ACCOUNT:
         subject = f"Add a payout account to receive {money(row.amount)}"

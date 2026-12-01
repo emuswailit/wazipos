@@ -251,6 +251,20 @@ def _payload(account, amount, reference, narration):
     return None
 
 
+def _jambopay_reason(body):
+    """JamboPay's message as plain text (it sends a string or a list of strings)."""
+    msg = (body or {}).get("message") or (body or {}).get("error") if isinstance(body, dict) else None
+    if isinstance(msg, (list, tuple)):
+        msg = "; ".join(str(m) for m in msg if m)
+    return str(msg or "Payout not accepted")
+
+
+def _source_refused(reason):
+    """JamboPay refused to debit the paying account itself (a permission problem, not the payee's details)."""
+    text = str(reason or "").lower()
+    return "not allowed to transact" in text or "not authorized to transact" in text or "not authorised to transact" in text
+
+
 def _refresh_accounts():
     """NO_ACCOUNT rows whose payee has since added a payout account become DUE."""
     for row in OrderPayouts.objects.filter(status=OrderPayouts.Status.NO_ACCOUNT).select_related("payee_entity", "payee_user")[:500]:
@@ -437,12 +451,22 @@ def _send_due(token):
             sent += 1
         else:
             create_log("error", f"Order payout {row.reference_number} not accepted: {body}")
+            reason = _jambopay_reason(body)
+            # JamboPay won't let these credentials move money out of the paying account:
+            # retrying can't help until that is fixed at JamboPay, so stop at once.
+            refused = _source_refused(reason)
+            final = refused or row.attempts >= MAX_ATTEMPTS
             OrderPayouts.objects.filter(id=row_id).update(
-                status=OrderPayouts.Status.DUE if row.attempts < MAX_ATTEMPTS else OrderPayouts.Status.FAILED,
+                status=OrderPayouts.Status.FAILED if final else OrderPayouts.Status.DUE,
                 reference_number=None,
-                note=str(body.get("message") or body.get("error") or "Payout not accepted")[:300], updated=timezone.now(),
+                note=(
+                    f"JamboPay refused to pay out from the WaziPOS collection account ({reason}). "
+                    "JamboPay must allow payouts from it for our API credentials; then press Retry."
+                    if refused else reason
+                )[:300],
+                updated=timezone.now(),
             )
-            if row.attempts >= MAX_ATTEMPTS:
+            if final:
                 # Bulk update fires no signal: tell the payee here (notifications/signals.py).
                 try:
                     from notifications.signals import notify_payout
