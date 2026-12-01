@@ -248,3 +248,42 @@ def settle(data, user):
     except Exception as e:  # noqa: BLE001 — the scheduled job picks it up
         create_log("error", f"WaziPOS settlement {row.order_reference}: payout job not started now: {e}")
     return [], row
+
+
+def check_settlement(data, user):
+    """
+    Bring one payout to WaziPOS up to date now (the "Check" button):
+      PROCESSING -> ask JamboPay (order_payouts.apply_payout_status);
+      DUE        -> start the payout job now;
+      FAILED     -> back to DUE (nothing was paid) and start the job.
+    Returns (errors, row).
+    """
+    errors = manager_errors(user)
+    if errors:
+        return errors, None
+    from payments.utils.order_payouts import apply_payout_status, retry_payout
+    from payments.utils.system_till import get_jambopay_token
+
+    wazipos = wazipos_entity()
+    row = OrderPayouts.objects.filter(id=_clean(data.get("payout_id")) or None, payee_entity=wazipos).first() if wazipos else None
+    if row is None:
+        return ["Payout does not exist"], None
+
+    if row.status == OrderPayouts.Status.PROCESSING:
+        error, token = get_jambopay_token()
+        if error:
+            return [f"Couldn't reach JamboPay: {error}"], None
+        apply_payout_status(row, token)
+    elif row.status == OrderPayouts.Status.FAILED:
+        errors = retry_payout(str(row.id))
+        if errors:
+            return errors, None
+    if OrderPayouts.objects.filter(id=row.id, status=OrderPayouts.Status.DUE).exists():
+        try:
+            from payments.tasks import process_order_payouts
+
+            process_order_payouts.delay()
+        except Exception as e:  # noqa: BLE001 — the scheduled job (every 2 min) picks it up
+            create_log("error", f"WaziPOS payout {row.order_reference}: payout job not started now: {e}")
+    row.refresh_from_db()
+    return [], row

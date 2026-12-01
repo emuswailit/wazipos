@@ -1004,7 +1004,8 @@ def wazipossettlementAPIView(request):
     """
     WaziPOS admins (Profile page): WaziPOS's bank accounts and settling money from the
     collection account to the active one (payments/utils/wazipos_settlement.py).
-    GetWaziposSettlement, SaveWaziposBankAccount, SetWaziposBankAccountActive, SettleToBank.
+    GetWaziposSettlement, SaveWaziposBankAccount, SetWaziposBankAccountActive, SettleToBank,
+    CheckWaziposPayout (check / retry one payout to WaziPOS now).
     """
     from payments.utils import wazipos_settlement as ws
 
@@ -1023,6 +1024,13 @@ def wazipossettlementAPIView(request):
         if account:
             return custom_success_message(0, "Bank account saved", serializers.PayoutAccountsSerializer(account, many=False).data, "payout_account")
         return custom_errors_response(1, "Bank account not saved", errors)
+    if action == "CheckWaziposPayout":
+        errors, row = ws.check_settlement(request.data, request.user)
+        if row:
+            from payments.utils.order_payouts import payout_out
+
+            return custom_success_message(0, "Payout checked", payout_out(row), "payout")
+        return custom_errors_response(1, "Payout not checked", errors)
     if action == "SettleToBank":
         errors, row = ws.settle(request.data, request.user)
         if row:

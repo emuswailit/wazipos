@@ -25,6 +25,7 @@
 #     failed / waiting for a payout account    payee: SMS + email (they must act)
 
 from django.db.models.signals import post_save, pre_save
+from django.db.models import Q as models_q
 
 from core.notify import deliver_to_entity, deliver_to_users, later, money
 
@@ -358,6 +359,16 @@ def notify_payout(row):
     channels = dict(email=True, sms=sms, push=True, sms_text=f"{subject}. {lines[0]}", data={"type": "payout", "payout": str(row.pk)})
     if person:
         deliver_to_users([payee_user], subject, lines, **channels)
+    elif row.payee_entity_id and str(row.payee_entity.title or "").upper() == "WAZIPOS":
+        # WaziPOS's own money (settlements, token income): its admins are the WaziPOS
+        # staff, who usually hold no WAZIPOS super admin role.
+        from authentication.models import Users
+        from core.notify import entity_admins
+
+        people = {u.pk: u for u in entity_admins(row.payee_entity)}
+        for u in Users.objects.filter(is_active=True).filter(models_q(is_staff=True) | models_q(is_superuser=True)):
+            people.setdefault(u.pk, u)
+        deliver_to_users(list(people.values()), subject, lines, **channels)
     elif row.payee_entity_id:
         deliver_to_entity(row.payee_entity, subject, lines, **channels)
 
