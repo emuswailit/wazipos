@@ -209,7 +209,7 @@ def locations_filters_api_view(request):
         dist = Distance("point", user_location)
        
         entities = (
-            Locations.objects.filter(entity__entity_type__in=["GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique"])
+            Locations.objects.filter(entity__entity_type__in=["GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique", "Grocery", "Dispensary"])
             .annotate(distance=Distance("point", user_location))
             .order_by("distance")
         )

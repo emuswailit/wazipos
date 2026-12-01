@@ -24,7 +24,7 @@ from django.db.models import Q
 
 from products.models import SIZE_SCALE_VALUES, Products, ProductVariant
 
-RETAIL_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "AgrovetRetailer", "Boutique")
+RETAIL_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "Dispensary", "AgrovetRetailer", "Boutique")
 WHOLESALE_TYPES = ("GeneralWholesaler", "PharmaceuticalWholesaler", "AgrovetWholesaler")
 DISTRIBUTOR_TYPES = ("GeneralDistributor", "PharmaceuticalDistributor", "AgrovetDistributor")
 MANUFACTURER_TYPES = ("GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer", "Publisher")

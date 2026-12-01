@@ -81,6 +81,9 @@ RETAILER_ROLES = (
     "GeneralRetailerSuperAdmin",
     "PharmaceuticalRetailerSuperAdmin",
     "AgrovetRetailerSuperAdmin",
+    "BoutiqueSuperAdmin",
+    "GrocerySuperAdmin",
+    "DispensarySuperAdmin",
 )
 
 WHOLESALER_ROLES = (

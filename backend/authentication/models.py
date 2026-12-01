@@ -1102,9 +1102,18 @@ def ensure_owner_super_admin_role(sender, instance, created, **kwargs):
         try:
             from authentication.utils.utils import create_super_admin_role
 
-            create_super_admin_role(Entities.objects.select_related("owner").get(pk=instance.pk))
+            entity = Entities.objects.select_related("owner").get(pk=instance.pk)
+            create_super_admin_role(entity)
         except Exception as e:  # never break the save
             create_log("warning", f"Super admin role not ensured for entity {instance.pk}: {e}")
+            return
+        try:
+            # ...and works there: shop / staff screens need an active employee row.
+            from authentication.utils.utils import ensure_owner_employee
+
+            ensure_owner_employee(entity)
+        except Exception as e:  # never break the save
+            create_log("warning", f"Owner not added as employee of entity {instance.pk}: {e}")
 
     transaction.on_commit(ensure)
 
@@ -1961,11 +1970,12 @@ class Users(AbstractBaseUser, PermissionsMixin):
         if entity is not None and entity.owner_id == self.id and str(entity.title or "").upper() != "WAZIPOS" \
                 and str(entity.entity_type or "").lower() != "default":
             try:
-                from authentication.utils.utils import create_super_admin_role
+                from authentication.utils.utils import create_super_admin_role, ensure_owner_employee
 
                 create_super_admin_role(entity)
+                ensure_owner_employee(entity)  # older / fixture businesses: owner not yet an employee
             except Exception as e:  # never block sign-in
-                create_log("warning", f"Super admin role not ensured for {self.id} on {entity.id}: {e}")
+                create_log("warning", f"Super admin role or employee row not ensured for {self.id} on {entity.id}: {e}")
 
         if SaccoPersonnel.objects.filter(user=self, personnel_type="BODABODA", is_active="true").exists():
             is_bodaboda = "true"

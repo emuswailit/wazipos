@@ -24,7 +24,7 @@
 
 from decimal import Decimal
 
-REGISTER_TYPES = ("PharmaceuticalRetailer", "AgrovetRetailer")
+REGISTER_TYPES = ("PharmaceuticalRetailer", "Dispensary", "AgrovetRetailer")
 POM_CHECK_TYPES = ("AgrovetRetailer",)
 REGULATED = ("POM", "CONTROLLED")
 

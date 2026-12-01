@@ -4019,7 +4019,7 @@ def create_express_customer_order_data(data, user):
 
 
 # Roles (Roles.value) allowed to change a customer order's due date, for their own entity.
-DUE_DATE_EDITOR_ROLES = ("GeneralRetailerSuperAdmin", "PharmaceuticalRetailerSuperAdmin")
+DUE_DATE_EDITOR_ROLES = ("GeneralRetailerSuperAdmin", "PharmaceuticalRetailerSuperAdmin", "GrocerySuperAdmin", "DispensarySuperAdmin")
 
 
 def can_edit_customer_order_due_date(user, customer_order):
@@ -4906,7 +4906,7 @@ def get_retailers_by_county_and_categories(data, user):
         return ["County ID is required"], None
 
     # Define the allowed entity types
-    allowed_types = ["GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "AgrovetRetailer", "Boutique"]
+    allowed_types = ["GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "Dispensary", "AgrovetRetailer", "Boutique"]
 
     # Base queryset: active entities in the county with allowed types
     entities = Entities.objects.filter(
@@ -4957,7 +4957,7 @@ from django.db.models import Q
 from authentication.models import Entities
 
 # Businesses a shopper buys from: shops, supermarkets / groceries and pharmacies.
-SHOP_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "AgrovetRetailer", "Boutique")
+SHOP_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "Dispensary", "AgrovetRetailer", "Boutique")
 
 
 def get_adjacent_retailer_by_location(data, user):

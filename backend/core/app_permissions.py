@@ -117,6 +117,8 @@ class AdminsOnlyPermissions(permissions.BasePermission):
             "PharmaceuticalRetailerSuperAdmin",
             "AgrovetRetailerSuperAdmin",
             "BoutiqueSuperAdmin",
+            "GrocerySuperAdmin",
+            "DispensarySuperAdmin",
             "ClinicSuperAdmin",
             "GeneralWholesalerSuperAdmin",
             "PharmaceuticalWholesalerSuperAdmin",

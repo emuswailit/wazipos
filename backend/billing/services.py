@@ -12,6 +12,7 @@
 # Usage is metered from successful order payments (billing/signals.py), once per
 # payment (idem_key), charged to the SELLING business.
 
+import string
 from datetime import timedelta
 from decimal import Decimal
 
@@ -22,6 +23,15 @@ from django.utils import timezone
 from billing import pricing
 from utils.logging import create_log
 from billing.models import TokenLedger, TokenWallet
+
+
+def _name(entity):
+    """The business name for messages: all-caps names ("TEST BOUTIQUE") in title case,
+    mixed-case names ("WaziMart") exactly as typed. Mirrors frontend utils/displayName.ts."""
+    title = str(getattr(entity, "title", "") or "").strip()
+    if not title or any(c.islower() for c in title):
+        return title
+    return string.capwords(title.lower())
 
 USAGE_KINDS = (TokenLedger.Kind.USAGE, TokenLedger.Kind.TRIAL, TokenLedger.Kind.COVERED)
 
@@ -108,7 +118,7 @@ def can_operate(entity):
     if entity is None:
         return False, "You are not working in any business"
     if getattr(entity, "is_active", True) is False:
-        return False, f"{entity.title} has been deactivated by WaziPOS. Contact WaziPOS support."
+        return False, f"{_name(entity)} has been deactivated by WaziPOS. Contact WaziPOS support."
     wallet = wallet_for(entity)
     m = mode_of(entity, wallet)
     if m in ("LEGACY", "TRIAL", "SETUP", "EXEMPT"):
@@ -118,8 +128,8 @@ def can_operate(entity):
     if wallet.has_topped_up and wallet.balance > -pricing.OVERDRAFT_TOKENS:
         return True, ""
     if wallet.trial_ends_at:
-        return False, f"{entity.title}'s free month has ended. Buy WaziPOS tokens to keep selling (Billing)."
-    return False, f"{entity.title} has no WaziPOS tokens left. Top up from Billing to keep selling."
+        return False, f"{_name(entity)}'s free month has ended. Buy WaziPOS tokens to keep selling (Billing)."
+    return False, f"{_name(entity)} has no WaziPOS tokens left. Top up from Billing to keep selling."
 
 
 # ---------------------------------------------------------------- metering
@@ -196,7 +206,7 @@ def service_problem(entity, code):
     if wallet.balance - cost < floor:
         label = pricing.SERVICES[code][0]
         return (f"An {label} costs {pricing.q(cost)} WaziPOS tokens (KES {pricing.q(cost * pricing.TOKEN_KES)}); "
-                f"{entity.title} has {pricing.q(wallet.balance)}. Top up from Billing.")
+                f"{_name(entity)} has {pricing.q(wallet.balance)}. Top up from Billing.")
     return None
 
 
@@ -237,9 +247,9 @@ def _maybe_alert(wallet_pk):
     entity = w.entity
     if w.balance <= 0 and (w.last_empty_alert_at is None or w.last_empty_alert_at < day_ago):
         TokenWallet.objects.filter(pk=w.pk).update(last_empty_alert_at=now)
-        sms = f"WaziPOS: {entity.title} is out of tokens. Top up in the app (Billing) to keep selling."
+        sms = f"WaziPOS: {_name(entity)} is out of tokens. Top up in the app (Billing) to keep selling."
         later(lambda: deliver_to_entity(
-            entity, f"{entity.title} is out of WaziPOS tokens",
+            entity, f"{_name(entity)} is out of WaziPOS tokens",
             [f"Your balance is {_s(w.balance)} tokens.",
              f"Sales keep working until -{_s(pricing.OVERDRAFT_TOKENS)} tokens; then the till pauses until you top up.",
              "Open Billing on WaziPOS and buy a token pack by M-Pesa or Airtel Money."],
@@ -248,7 +258,7 @@ def _maybe_alert(wallet_pk):
     elif 0 < w.balance <= w.low_balance_at and (w.last_low_alert_at is None or w.last_low_alert_at < day_ago):
         TokenWallet.objects.filter(pk=w.pk).update(last_low_alert_at=now)
         later(lambda: deliver_to_entity(
-            entity, f"{entity.title}: WaziPOS tokens running low",
+            entity, f"{_name(entity)}: WaziPOS tokens running low",
             [f"You have {_s(w.balance)} tokens left.", "Top up from Billing before you run out — bigger packs carry bonus tokens."],
             push=True, data={"type": "billing"},
         ))
@@ -294,17 +304,17 @@ def trial_daily():
         usage = _month_usage(entity)
         est = pricing.q(usage["listed"])
         lines = (
-            [f"{entity.title}'s free month on WaziPOS has ended.", f"This month you processed {usage['orders']} orders — about {est} tokens (KES {est}) on pay-as-you-go.",
+            [f"{_name(entity)}'s free month on WaziPOS has ended.", f"This month you processed {usage['orders']} orders — about {est} tokens (KES {est}) on pay-as-you-go.",
              "Buy a token pack in Billing to keep selling."]
             if tag == "END" else
-            [f"{entity.title}'s free month ends in {'1 day' if tag == 'D1' else '5 days'}.",
+            [f"{_name(entity)}'s free month ends in {'1 day' if tag == 'D1' else '5 days'}.",
              f"So far: {usage['orders']} orders, about {est} tokens (KES {est}) at pay-as-you-go prices.",
              "Top up in Billing any time — bigger packs carry bonus tokens."]
         )
         needs_action = tag == "END" and w.balance <= 0
         later(lambda e=entity, ls=lines, a=needs_action, t=tag: deliver_to_entity(
-            e, f"{e.title}: free month {'ended' if t == 'END' else 'ending soon'}", ls, push=True, sms=a,
-            sms_text=f"WaziPOS: {e.title}'s free month has ended. Buy tokens in the app (Billing) to keep selling." if a else None,
+            e, f"{_name(e)}: free month {'ended' if t == 'END' else 'ending soon'}", ls, push=True, sms=a,
+            sms_text=f"WaziPOS: {_name(e)}'s free month has ended. Buy tokens in the app (Billing) to keep selling." if a else None,
             data={"type": "billing"},
         ))
         sent += 1
@@ -529,9 +539,9 @@ def send_trial_tokens(user, data):
         w = wallet_for(entity, lock=True)  # the lock also serialises concurrent gifts
         left = TRIAL_GIFT_MAX - _trial_gifted(entity)
         if left <= 0:
-            raise BillingError("Limit reached", [f"{entity.title} has already had the {TRIAL_GIFT_MAX:.0f} trial tokens allowed"])
+            raise BillingError("Limit reached", [f"{_name(entity)} has already had the {TRIAL_GIFT_MAX:.0f} trial tokens allowed"])
         if tokens > left:
-            raise BillingError("Too many tokens", [f"{entity.title} can get at most {_s(left)} more trial tokens (limit {TRIAL_GIFT_MAX:.0f})"])
+            raise BillingError("Too many tokens", [f"{_name(entity)} can get at most {_s(left)} more trial tokens (limit {TRIAL_GIFT_MAX:.0f})"])
         w.balance = pricing.q(w.balance + tokens)
         w.save(update_fields=["balance", "updated"])
         TokenLedger.objects.create(wallet=w, entity=entity, kind=TokenLedger.Kind.BONUS, tokens=tokens, balance_after=w.balance,
@@ -539,8 +549,8 @@ def send_trial_tokens(user, data):
     try:
         from core.notify import deliver_to_entity, later
 
-        later(lambda: deliver_to_entity(entity, f"{_s(tokens)} trial tokens for {entity.title}",
-                                        [f"WaziPOS has added {_s(tokens)} tokens to {entity.title} so you can try it out.",
+        later(lambda: deliver_to_entity(entity, f"{_s(tokens)} trial tokens for {_name(entity)}",
+                                        [f"WaziPOS has added {_s(tokens)} tokens to {_name(entity)} so you can try it out.",
                                          f"Your balance is now {_s(w.balance)} tokens.", note]))
     except Exception:
         pass

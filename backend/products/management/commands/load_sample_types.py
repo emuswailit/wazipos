@@ -73,6 +73,15 @@ class Command(BaseCommand):
             call_command("loaddata", tmp_path, verbosity=1)
         finally:
             os.unlink(tmp_path)
+
+        # loaddata skips the save signals: give each sample business's owner their
+        # <Type>SuperAdmin role and an active employee row, as creating it in the app does.
+        from authentication.utils.utils import create_super_admin_role, ensure_owner_employee
+
+        for entity in Entities.objects.filter(pk__in=fixture_entities).select_related("owner"):
+            if entity.owner_id:
+                create_super_admin_role(entity)
+                ensure_owner_employee(entity)
         self.stdout.write(
             f"Owner: {owner.email} · re-pointed {fixed['owner']} owners, {fixed['entity']} business links, {fixed['country']} countries"
         )

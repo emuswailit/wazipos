@@ -204,6 +204,27 @@ def create_super_admin_role(instance):
         return instance
 
 
+def ensure_owner_employee(entity, created_by=None):
+    """
+    The owner works in their own business: an active Employees row for them there, which
+    the shop / staff permissions require ("You are not actively employed at ..."). Created
+    if missing, re-activated if it was switched off. Not for the WAZIPOS / Default entity.
+    Idempotent; returns the row (or None).
+    """
+    owner = getattr(entity, "owner", None)
+    if owner is None:
+        return None
+    if str(entity.title or "").upper() == "WAZIPOS" or str(entity.entity_type or "").lower() == "default":
+        return None
+    employee = Employees.objects.filter(entity=entity, user=owner).order_by("-is_active").first()  # "true" first
+    if employee is None:
+        return Employees.objects.create(entity=entity, user=owner, is_active="true", owner=created_by or owner)
+    if employee.is_active != "true":
+        employee.is_active = "true"
+        employee.save(update_fields=["is_active"])
+    return employee
+
+
 def add_default_role_to_user(user):
     default_role = Roles.objects.filter(value="CLIENT").first()
     if default_role:
@@ -453,7 +474,7 @@ def get_facilitator_entities(user):
     return entities
 
 
-RETAIL_ENTITY_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique")
+RETAIL_ENTITY_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique", "Grocery", "Dispensary")
 
 
 def get_retail_entities(user, data):
@@ -1427,7 +1448,7 @@ def create_local_entity_by_agent(data, user):
                         category = Categories.objects.filter(id=id).first()
                         created.categories.add(category)
             # Add owner as default employee
-            employee = Employees.objects.create(entity=created,user=created.owner, is_active = "true",owner=user)
+            employee = ensure_owner_employee(created, user)
             if employee:
                 data = {
                 "action":"CreateEntityCollectionAccount",

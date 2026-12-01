@@ -32,6 +32,8 @@ RETAILER_TYPES = {
     EntityType.PHARMACEUTICAL_RETAILER.value,
     EntityType.AGROVET_RETAILER.value,
     EntityType.BOUTIQUE.value,
+    EntityType.GROCERY.value,
+    EntityType.DISPENSARY.value,
 }
 
 

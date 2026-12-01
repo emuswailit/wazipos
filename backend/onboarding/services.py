@@ -36,6 +36,8 @@ STOCK = {
     "PharmaceuticalRetailer": ("retailers.RetailerReceipts", "products in stock", "/(retailers)/retailerInventory", True),
     "AgrovetRetailer": ("retailers.RetailerReceipts", "products in stock", "/(retailers)/retailerInventory", True),
     "Boutique": ("retailers.RetailerReceipts", "sizes and colours in stock", "/(retailers)/boutiqueStock", True),
+    "Grocery": ("retailers.RetailerReceipts", "products in stock", "/(retailers)/retailerInventory", True),
+    "Dispensary": ("retailers.RetailerReceipts", "products in stock", "/(retailers)/retailerInventory", True),
     "GeneralWholesaler": ("wholesalers.WholesalerReceipts", "products in stock", "/(wholesalers)/inventory", True),
     "PharmaceuticalWholesaler": ("wholesalers.WholesalerReceipts", "products in stock", "/(wholesalers)/inventory", True),
     "AgrovetWholesaler": ("wholesalers.WholesalerReceipts", "products in stock", "/(wholesalers)/inventory", True),

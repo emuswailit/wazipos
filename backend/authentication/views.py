@@ -2391,7 +2391,7 @@ class EntitiesCreateAPIView(generics.GenericAPIView):
                 entity = models.Entities.objects.get(id=serializer.data["id"])
             
                 utils.create_super_admin_role(entity)
-                employee = Employees.objects.create(entity=entity,user=entity.owner, is_active = "true",owner=request.user)
+                employee = utils.ensure_owner_employee(entity, request.user)
                 
 
 
@@ -2473,7 +2473,7 @@ class EntitiesCreateAPIView(generics.GenericAPIView):
                 # Retrieve created entity
                 entity = models.Entities.objects.get(id=serializer.data["id"])
                 utils.create_super_admin_role(entity)
-                employee = Employees.objects.create(entity=entity,user=entity.owner, is_active = "true",owner=request.user)
+                employee = utils.ensure_owner_employee(entity, request.user)
                 
 
 
