@@ -3,6 +3,8 @@
 #   Business admins:  BuyTokens {pack | amount, phone} · RefreshTopUp {payment_id}
 #   WaziPOS admins:   AdminWallets {q?} · AdminAdjustTokens {entity, tokens, note}
 #                     AdminTrialTokens {entity} · AdminSendTrialTokens {entity, tokens (max 100 per business), note?}
+#                     AdminTokenPayments {status?, q?, entity?, days?, page?, page_size?} — every token purchase
+#                     AdminRecheckTokenPayment {payment_id} — ask JamboPay about a pending one now
 
 import logging
 
@@ -44,6 +46,8 @@ def billingAPIView(request):
         "AdminAdjustTokens": (lambda: billing.adjust(user, data), "Tokens adjusted", "wallet"),
         "AdminTrialTokens": (lambda: billing.trial_gift_status(user, data), "Trial tokens", "trial"),
         "AdminSendTrialTokens": (lambda: billing.send_trial_tokens(user, data), "Trial tokens sent", "wallet"),
+        "AdminTokenPayments": (lambda: billing.admin_token_payments(user, data), "Token payments", "token_payments"),
+        "AdminRecheckTokenPayment": (lambda: billing.admin_recheck_token_payment(user, data), "Token payment checked", "token_payment"),
     }
     route = routes.get(str(action))
     if not route:

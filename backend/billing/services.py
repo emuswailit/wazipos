@@ -385,6 +385,27 @@ def buy(user, data):
     }
 
 
+def _recheck_topup(p):
+    """A PENDING token payment: ask JamboPay, and credit the tokens when it was paid."""
+    from payments.utils.system_till import fetch_transaction
+    from subscriptions.tasks import create_subscription_from_payment
+
+    tx = fetch_transaction(p.reference_number)
+    st = (tx or {}).get("status")
+    if st and st != "PENDING":
+        p.status = st if st in ("SUCCESS", "FAILED", "CANCELLED") else "FAILED"
+        p.description = str((tx or {}).get("description") or p.description or "")[:120]
+        if (tx or {}).get("providerRef"):
+            p.provider_reference_number = tx["providerRef"]
+        p.save()
+        if p.status == "SUCCESS":
+            create_subscription_from_payment(p)
+    elif (_now() - p.created).total_seconds() > 30 * 60:
+        p.status, p.description = "FAILED", "Payment expired (timed out waiting for PIN)."
+        p.save()
+    return p
+
+
 def refresh_topup(user, data):
     """The app polls this after the prompt; checks JamboPay too when it is slow."""
     from subscriptions.models import SubscriptionPayment
@@ -394,22 +415,7 @@ def refresh_topup(user, data):
     if not p:
         raise BillingError("Not found", ["That top-up does not exist"])
     if p.status == "PENDING" and (_now() - p.created).total_seconds() > 15:
-        from payments.utils.system_till import fetch_transaction
-        from subscriptions.tasks import create_subscription_from_payment
-
-        tx = fetch_transaction(p.reference_number)
-        st = (tx or {}).get("status")
-        if st and st != "PENDING":
-            p.status = st if st in ("SUCCESS", "FAILED", "CANCELLED") else "FAILED"
-            p.description = str((tx or {}).get("description") or p.description or "")[:120]
-            if (tx or {}).get("providerRef"):
-                p.provider_reference_number = tx["providerRef"]
-            p.save()
-            if p.status == "SUCCESS":
-                create_subscription_from_payment(p)
-        elif (_now() - p.created).total_seconds() > 30 * 60:
-            p.status, p.description = "FAILED", "Payment expired (timed out waiting for PIN)."
-            p.save()
+        _recheck_topup(p)
     w = wallet_for(entity)
     return {"payment_id": str(p.pk), "status": p.status, "description": p.description, "tokens": _s(p.tokens), "kes": _s(p.amount), "balance": _s(w.balance)}
 
@@ -680,3 +686,128 @@ def admin_overview(user, data):
             "empty": TokenWallet.objects.filter(balance__lte=0, has_topped_up=True).count(),
         },
     }
+
+
+# ---------------------------------------------------------------- admin: every token payment
+
+TOKEN_PAYMENT_STATUSES = ("PENDING", "SUCCESS", "FAILED", "CANCELLED")
+
+
+def _token_payments_qs(data):
+    from django.db.models import Q
+    from subscriptions.models import SubscriptionPayment
+
+    qs = SubscriptionPayment.objects.filter(purpose="TOKENS").select_related("entity", "owner").order_by("-created")
+    status_ = str(data.get("status") or "").strip().upper()
+    if status_ in TOKEN_PAYMENT_STATUSES:
+        qs = qs.filter(status=status_)
+    term = str(data.get("q") or "").strip()
+    if term:
+        qs = qs.filter(
+            Q(entity__title__icontains=term) | Q(reference_number__icontains=term)
+            | Q(provider_reference_number__icontains=term) | Q(psp_reference_number__icontains=term)
+            | Q(owner__phone__icontains=term) | Q(owner__email__icontains=term)
+            | Q(owner__first_name__icontains=term) | Q(owner__last_name__icontains=term)
+        )
+    if data.get("entity"):
+        qs = qs.filter(entity_id=data.get("entity"))
+    days = str(data.get("days") or "").strip()
+    if days.isdigit() and int(days) > 0:
+        qs = qs.filter(created__gte=_now() - timedelta(days=int(days)))
+    return qs
+
+
+def _token_payment_row(p, credited, payouts):
+    o = p.owner if p.owner_id else None
+    payout = payouts.get(str(p.pk))
+    return {
+        "id": str(p.pk),
+        "reference_number": p.reference_number,
+        "provider_reference_number": p.provider_reference_number,
+        "psp_reference_number": p.psp_reference_number,
+        "entity": str(p.entity_id) if p.entity_id else None,
+        "entity_title": _name(p.entity) if p.entity_id else None,
+        "entity_type": p.entity.entity_type if p.entity_id else None,
+        "payer": " ".join(x for x in (getattr(o, "first_name", ""), getattr(o, "last_name", "")) if x).strip() or None if o else None,
+        "payer_phone": getattr(o, "phone", None) if o else None,
+        "payer_email": getattr(o, "email", None) if o else None,
+        "amount": _s(p.amount),
+        "tokens": _s(p.tokens),
+        "status": p.status,
+        "description": p.description,
+        "created": p.created.isoformat() if p.created else None,
+        "updated": p.updated.isoformat() if p.updated else None,
+        # Tokens actually put in the business's wallet for this payment (top-up + pack bonus).
+        "tokens_credited": _s(credited.get(p.pk, 0)) if p.pk in credited else None,
+        # The money paid on from the collection account to WaziPOS's bank (payments.OrderPayouts).
+        "payout_status": payout.status if payout else None,
+        "payout_status_label": payout.get_status_display() if payout else None,
+        "payout_note": payout.note if payout else None,
+    }
+
+
+def admin_token_payments(user, data):
+    """WaziPOS admins: every business's token purchases, filtered, with totals."""
+    if not is_platform_admin(user):
+        raise BillingError("Not allowed", ["Only WaziPOS admins can see all token payments"])
+    from payments.models import OrderPayouts
+
+    qs = _token_payments_qs(data)
+    try:
+        page = max(1, int(data.get("page") or 1))
+        size = min(200, max(1, int(data.get("page_size") or 50)))
+    except (TypeError, ValueError):
+        page, size = 1, 50
+
+    by_status = {r["status"]: r for r in qs.order_by().values("status").annotate(n=Count("id"), kes=Sum("amount"), tokens=Sum("tokens"))}
+    totals = {
+        "count": sum(r["n"] for r in by_status.values()),
+        "paid_count": (by_status.get("SUCCESS") or {}).get("n", 0),
+        "paid_kes": _s((by_status.get("SUCCESS") or {}).get("kes") or 0),
+        "paid_tokens": _s((by_status.get("SUCCESS") or {}).get("tokens") or 0),
+        "pending_count": (by_status.get("PENDING") or {}).get("n", 0),
+        "pending_kes": _s((by_status.get("PENDING") or {}).get("kes") or 0),
+        "failed_count": sum((by_status.get(k) or {}).get("n", 0) for k in ("FAILED", "CANCELLED")),
+    }
+
+    rows = list(qs[(page - 1) * size: page * size])
+    ids = [p.pk for p in rows]
+    credited = {
+        r["payment"]: r["t"]
+        for r in TokenLedger.objects.filter(payment_id__in=ids, kind__in=[TokenLedger.Kind.TOPUP, TokenLedger.Kind.BONUS])
+        .values("payment").annotate(t=Sum("tokens"))
+    }
+    payouts = {r.order_id: r for r in OrderPayouts.objects.filter(order_kind="token_topup", order_id__in=[str(i) for i in ids])}
+    return {
+        "payments": [_token_payment_row(p, credited, payouts) for p in rows],
+        "totals": totals,
+        "page": page,
+        "page_size": size,
+        "has_more": totals["count"] > page * size,
+    }
+
+
+def admin_recheck_token_payment(user, data):
+    """WaziPOS admins: ask JamboPay about one PENDING token payment now (credits the tokens if it was paid)."""
+    if not is_platform_admin(user):
+        raise BillingError("Not allowed", ["Only WaziPOS admins can re-check token payments"])
+    from payments.models import OrderPayouts
+    from subscriptions.models import SubscriptionPayment
+
+    p = SubscriptionPayment.objects.filter(pk=data.get("payment_id") or None, purpose="TOKENS").select_related("entity", "owner").first()
+    if not p:
+        raise BillingError("Not found", ["That token payment does not exist"])
+    if p.status == "PENDING":
+        _recheck_topup(p)
+    elif p.status == "SUCCESS" and not TokenLedger.objects.filter(payment=p, kind=TokenLedger.Kind.TOPUP).exists():
+        # Paid but never credited (e.g. the worker was down): credit it now (idempotent).
+        from subscriptions.tasks import create_subscription_from_payment
+
+        create_subscription_from_payment(p)
+    p.refresh_from_db()
+    credited = {
+        r["payment"]: r["t"]
+        for r in TokenLedger.objects.filter(payment=p, kind__in=[TokenLedger.Kind.TOPUP, TokenLedger.Kind.BONUS]).values("payment").annotate(t=Sum("tokens"))
+    }
+    payouts = {r.order_id: r for r in OrderPayouts.objects.filter(order_kind="token_topup", order_id=str(p.pk))}
+    return _token_payment_row(p, credited, payouts)
