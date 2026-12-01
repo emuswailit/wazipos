@@ -604,10 +604,14 @@ def bodaLocationsAPIView(request):
             point = fromstr(f"POINT({longitude} {latitude})", srid=4326)
             print("point", point)
             created = BodaLocations.objects.create(boda=sacco_personnel, point=point,owner=request.user,is_active="true")
+            # Their delivery profile (logistics DeliveryAgent) moves too (transport/utils/people_links.py).
+            from transport.utils.people_links import sync_location
+
+            sync_location(request.user, point)
 
             if created:
                 serializer = BodaLocationsSerializer(
-                    boda_location, many=False, context={"request": request}
+                    created, many=False, context={"request": request}
                 )
                 return custom_success_message(
                     0,

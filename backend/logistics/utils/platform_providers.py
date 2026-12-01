@@ -6,6 +6,12 @@
 # Sellers never add these themselves; at dispatch they search the available
 # riders / drivers of whitelisted companies near the pickup point
 # (deliveries.allocatable_agents), or use their own people and fleet.
+#
+# Bodaboda saccos are onboarded whole (onboard_sacco): every active BODABODA rider of the
+# sacco becomes one of its motorbike delivery people (transport/utils/people_links.py keeps
+# them in step as riders join / leave), the sacco gets a motorbike rate and service radius,
+# and is whitelisted like a delivery company. Its riders are managed by the sacco itself
+# (Sacco personnel), not here; each delivery pays the rider's own payout account.
 
 from datetime import timedelta
 from decimal import Decimal
@@ -23,6 +29,9 @@ PROVIDER_TYPES = {
 }
 
 
+SACCO_TYPE = "Sacco"
+
+
 def is_platform_provider(entity):
     """Delivery companies and couriers: their people and vehicles are managed by WaziPOS admin."""
     return bool(entity) and getattr(entity, "entity_type", None) in PROVIDER_TYPES
@@ -30,7 +39,7 @@ def is_platform_provider(entity):
 
 def listing_for(entity):
     """The provider's whitelist row (created PENDING the first time admin sees it)."""
-    kind = PROVIDER_TYPES[entity.entity_type]
+    kind = PROVIDER_TYPES.get(entity.entity_type, PlatformDeliveryProvider.Kind.DELIVERY_COMPANY)
     row, _ = PlatformDeliveryProvider.objects.get_or_create(provider=entity, defaults={"kind": kind})
     if row.kind != kind:
         row.kind = kind
@@ -39,8 +48,14 @@ def listing_for(entity):
 
 
 def _provider(data):
-    e = Entities.objects.filter(id=data.get("provider") or None, entity_type__in=PROVIDER_TYPES.keys()).first() if data.get("provider") else None
-    return e
+    """A delivery company / courier, or a bodaboda sacco put up for delivery."""
+    if not data.get("provider"):
+        return None
+    return (
+        Entities.objects.filter(id=data.get("provider") or None)
+        .filter(Q(entity_type__in=PROVIDER_TYPES.keys()) | Q(entity_type=SACCO_TYPE, platform_delivery__isnull=False))
+        .first()
+    )
 
 
 def provider_out(entity, row):
@@ -64,12 +79,17 @@ def provider_out(entity, row):
         "agents_live": agents.filter(is_active=True, last_seen_at__gte=fresh).count(),
         "vehicles": FleetVehicle.objects.filter(entity=entity).exclude(status=FleetVehicle.Status.RETIRED).count(),
         "offices": CollectionPoints.objects.filter(entity=entity, is_active=True).count(),
+        # A bodaboda sacco onboarded whole: its riders come from its Sacco personnel.
+        "is_sacco": entity.entity_type == SACCO_TYPE,
+        "sacco_riders": _sacco_riders(entity).count() if entity.entity_type == SACCO_TYPE else None,
     }
 
 
 def list_providers(data):
     """GetDeliveryProviders {kind?, status?, search?}: every Delivery / Courier entity with its whitelist status."""
-    qs = Entities.objects.filter(entity_type__in=PROVIDER_TYPES.keys()).order_by("title")
+    qs = Entities.objects.filter(
+        Q(entity_type__in=PROVIDER_TYPES.keys()) | Q(entity_type=SACCO_TYPE, platform_delivery__isnull=False)
+    ).order_by("title")
     if data.get("search"):
         qs = qs.filter(title__icontains=str(data["search"]).strip())
     out = []
@@ -206,3 +226,122 @@ def search_users(data, limit=20):
         {"id": str(u.id), "title": f"{u.first_name or ''} {u.last_name or ''}".strip() or u.email, "phone": getattr(u, "phone", None), "email": u.email}
         for u in qs
     ]
+
+
+# ---------------------------------------------------------------- bodaboda saccos, onboarded whole
+
+def _sacco_riders(sacco):
+    from transport.models import SaccoPersonnel
+
+    return SaccoPersonnel.objects.filter(entity=sacco, personnel_type="BODABODA", is_active="true").exclude(user=None)
+
+
+def search_saccos(data, limit=20):
+    """SearchSaccos {q}: saccos to onboard for delivery, with their riders and delivery status."""
+    q = str(data.get("q") or "").strip()
+    qs = Entities.objects.filter(entity_type=SACCO_TYPE)
+    if q:
+        qs = qs.filter(Q(title__icontains=q) | Q(town__icontains=q))
+    out = []
+    for e in qs.order_by("title")[:limit]:
+        row = PlatformDeliveryProvider.objects.filter(provider=e).first()
+        riders = _sacco_riders(e).count()
+        out.append({
+            "id": str(e.id), "title": f"{e.title} · {riders} rider{'' if riders == 1 else 's'}" + (f" · {row.get_status_display().lower()}" if row else ""),
+            "riders": riders, "status": row.status if row else None, "town": getattr(e, "town", None),
+        })
+    return out
+
+
+def _money(value, label, errors):
+    if value in (None, ""):
+        return None
+    try:
+        v = Decimal(str(value))
+    except Exception:
+        errors.append(f"Enter the {label} as a number")
+        return None
+    if v < 0:
+        errors.append(f"The {label} can't be negative")
+    return v
+
+
+def onboard_sacco(admin, data):
+    """
+    OnboardSacco {sacco, service_radius_km?, whitelist?, base_fee?, rate_per_km?, rate_per_kg?, min_fee?}:
+    the whole sacco and its bodabodas onto deliveries. Links every active rider (a motorbike
+    delivery person of the sacco, plate from the bike they ride), sets the sacco's motorbike
+    rate when given, the service radius, and whitelists it when asked (needs the sacco's
+    location and at least one rider). Returns (errors, {provider, linked, not_ready, rate}).
+    """
+    from logistics.models import DeliveryRate
+    from payments.models import UserPayoutAccounts, UserWallets
+    from transport.utils.people_links import link_rider
+
+    sacco = Entities.objects.filter(id=data.get("sacco") or None, entity_type=SACCO_TYPE).first() if data.get("sacco") else None
+    if not sacco:
+        return ["Pick the sacco"], None
+    errors = []
+    rate_in = {k: _money(data.get(k), label, errors) for k, label in (
+        ("base_fee", "base fee"), ("rate_per_km", "rate per km"), ("rate_per_kg", "rate per kg"), ("min_fee", "minimum fee"))}
+    radius = None
+    if data.get("service_radius_km") not in (None, ""):
+        try:
+            radius = Decimal(str(data["service_radius_km"]))
+            if radius <= 0 or radius > 500:
+                errors.append("Service radius must be between 0 and 500 km")
+        except Exception:
+            errors.append("Enter the service radius in km")
+    riders = list(_sacco_riders(sacco).select_related("user", "entity", "owner"))
+    if not riders:
+        errors.append(f"{sacco.title} has no active bodaboda riders yet. Add them as Sacco personnel (Add staff → Bodaboda rider) first.")
+    if errors:
+        return errors, None
+
+    linked, not_ready = 0, []
+    for person in riders:
+        agent = link_rider(person)
+        if agent is None:
+            continue
+        linked += 1
+        issues = []
+        if not agent.vehicle_registration:
+            issues.append("not riding a bike of the sacco")
+        # The rider's own wallet receives fares and delivery pay, and pays the sacco.
+        if not UserWallets.objects.filter(user_id=person.user_id, status=UserWallets.Status.ACTIVE).exclude(account_number=None).exists():
+            issues.append("no WaziPOS wallet yet: they can't receive fares or delivery pay, or pay the sacco")
+        elif not UserPayoutAccounts.objects.filter(user_id=person.user_id, is_active="true").exists():
+            issues.append("no payout account")
+        if issues:
+            u = person.user
+            not_ready.append({"name": f"{u.first_name or ''} {u.last_name or ''}".strip() or u.phone, "phone": u.phone, "issues": issues})
+
+    row = listing_for(sacco)
+    if radius is not None:
+        row.service_radius_km = radius
+    note = str(data.get("notes") or "").strip()
+    row.notes = (note or row.notes or f"Bodaboda sacco onboarded whole by {admin.first_name or admin.email}")[:300]
+    row.save()
+
+    rate = DeliveryRate.objects.filter(entity=sacco, mode=DeliveryMode.MOTORBIKE).first()
+    if any(v is not None for v in rate_in.values()):
+        rate = rate or DeliveryRate(entity=sacco, owner=admin, mode=DeliveryMode.MOTORBIKE)
+        for k, v in rate_in.items():
+            if v is not None:
+                setattr(rate, k, v)
+        rate.is_active = True
+        rate.save()
+
+    warnings = []
+    if str(data.get("whitelist")).lower() in ("true", "1", "yes"):
+        problems, _ = set_status(admin, {"provider": str(sacco.id), "status": PlatformDeliveryProvider.Status.WHITELISTED})
+        if problems:
+            warnings = [f"Not whitelisted yet: {p}" for p in problems]
+        row.refresh_from_db()
+    return [], {
+        "provider": provider_out(sacco, row),
+        "linked": linked,
+        "not_ready": not_ready,
+        "warnings": warnings,
+        "rate": {k: str(getattr(rate, k)) for k in ("base_fee", "rate_per_km", "rate_per_kg", "min_fee")} if rate else None,
+    }

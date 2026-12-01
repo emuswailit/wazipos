@@ -18,13 +18,31 @@ from transport import models
 from transport.utils.collection_accounts import collection_account_of, entity_collection_account
 
 
+RIDER_WALLET_MARK = "Rider wallet"
+
+
 def fare_destination(vehicle):
     """
     (account_to, destination row | None) for a vehicle's fares:
       1. its own Vehicle Collection Account (required for intracity, optional intercity);
       2. else its sacco's collection wallet (intercity vehicles without their own);
       3. else the WaziPOS collection account (the payout ledger then pays the administrator).
+    Bodabodas: the rider's own wallet (payments.UserWallets), else the WaziPOS collection account.
     """
+    # Bodabodas: the rider's own WaziPOS wallet; without one, the WaziPOS collection
+    # account (the payout ledger then pays the rider's payout account).
+    from transport.utils.collection_accounts import rider_of, rider_paid
+
+    if vehicle is not None and rider_paid(vehicle):
+        from payments.models import UserWallets
+
+        rider = rider_of(vehicle)
+        wallet = UserWallets.objects.filter(user=rider, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first() if rider else None
+        if wallet:
+            return wallet.account_number, wallet
+        from payments.utils.collection import collection_account
+
+        return collection_account(), None
     row = collection_account_of(vehicle) if vehicle else None
     if row:
         return row.account_number, row
@@ -61,6 +79,11 @@ def record_fare(*, vehicle, trip, amount, reference, payment_method, status, own
     if row is None and vehicle is not None and status == "SUCCESS":
         # Cash and other offline fares: attributed to the wallet the vehicle's fares go to.
         row = fare_destination(vehicle)[1] if (collection_account_of(vehicle) or entity_collection_account(vehicle.entity)) else None
+    from payments.models import UserWallets
+
+    rider_wallet = row if isinstance(row, UserWallets) else None
+    if rider_wallet is not None:
+        row = None
     vehicle_row = row if isinstance(row, models.VehicleCollectionAccount) else None
     sacco_row = row if (row is not None and vehicle_row is None) else None
     payment = models.TicketPayment.objects.create(
@@ -78,6 +101,8 @@ def record_fare(*, vehicle, trip, amount, reference, payment_method, status, own
         msisdn=msisdn,
         collection_account=vehicle_row,
         entity_collection_account=sacco_row,
+        # A boda fare paid into the rider's own wallet: marked so the payout ledger skips it.
+        description=f"{RIDER_WALLET_MARK} {rider_wallet.account_number}" if rider_wallet is not None else "",
         # Not marked settled: the status tasks follow unsettled PENDING fares to SUCCESS.
         # The payout ledger never pays fares that went to a vehicle or sacco wallet.
         is_settled=False,

@@ -92,6 +92,14 @@ def vehicle_for_code(code):
     row = models.VehicleCollectionAccount.objects.filter(account_number__iexact=code, status=models.VehicleCollectionAccount.Status.ACTIVE).select_related("vehicle").first()
     if row and row.vehicle_id:
         return row.vehicle
+    # A boda rider's own wallet number: the bike they ride.
+    from payments.models import UserWallets
+
+    wallet = UserWallets.objects.filter(account_number__iexact=code).first()
+    if wallet:
+        v = models.Vehicles.objects.filter(driver__user=wallet.user, vehicle_type="Bodaboda").first() or models.Vehicles.objects.filter(collector=wallet.user, vehicle_type="Bodaboda").first()
+        if v:
+            return v
     account = UserAccounts.objects.filter(account_number=code).first()
     if account:
         v = models.Vehicles.objects.filter(collector=account.owner).first()
@@ -122,7 +130,14 @@ def paybill_instructions(vehicle, amount=None):
     if not number or not paybill:
         return None
     what = f"KES {Decimal(str(amount)):,.0f}" if amount else "the fare"
-    to = vehicle.registration if isinstance(row, models.VehicleCollectionAccount) else f"{vehicle.entity.title} ({vehicle.registration})"
+    from payments.models import UserWallets
+
+    if isinstance(row, UserWallets):
+        to = f"the rider of {vehicle.registration}"
+    elif isinstance(row, models.VehicleCollectionAccount):
+        to = vehicle.registration
+    else:
+        to = f"{vehicle.entity.title} ({vehicle.registration})"
     return (f"END Pay {what} to {to} by M-Pesa:\n"
             f"Lipa na M-Pesa > Paybill\nBusiness no: {paybill}\nAccount no: {number}\n"
             "Or open a WaziPOS wallet to pay faster.")
@@ -182,6 +197,10 @@ def capture_paybill_payment(data):
         return None
     if sacco_row:
         return _capture_sacco(data, trans_id, account, shortcode, amount, sacco_row)
+    if not row:
+        rider_vehicle = vehicle_for_code(account)
+        if rider_vehicle is not None and str(rider_vehicle.vehicle_type) == "Bodaboda":
+            return _capture_rider(data, trans_id, account, shortcode, amount, rider_vehicle)
     if not row or not row.vehicle_id:
         return _capture_unmatched(data, trans_id, account, shortcode, amount)
     with transaction.atomic():
@@ -207,6 +226,28 @@ def capture_paybill_payment(data):
             is_settled=True,
         )
     create_log("info", f"Paybill fare {trans_id}: KES {amount} for {vehicle.registration}")
+    return payment
+
+
+def _capture_rider(data, trans_id, account, shortcode, amount, vehicle):
+    """A paybill boda fare to the rider's own wallet."""
+    from transport.utils.fares import RIDER_WALLET_MARK
+
+    with transaction.atomic():
+        existing = models.TicketPayment.objects.filter(reference_number=trans_id).first()
+        if existing:
+            return existing
+        payment = models.TicketPayment.objects.create(
+            payment_method=_payment_method(PAYBILL_METHOD, offline=True),
+            reference_number=trans_id[:50], provider_reference_number=trans_id[:50],
+            msisdn=str(data.get("MSISDN") or "")[:50],
+            description=f"{RIDER_WALLET_MARK} {account} (paybill {shortcode or paybill_number()})"[:256],
+            currency="KES", amount=amount, status="SUCCESS", entity=vehicle.entity, owner=vehicle.owner,
+            trip=current_trip(vehicle), vehicle=vehicle,
+            # Paid straight to the rider's wallet: never paid out by the ledger.
+            is_settled=True,
+        )
+    create_log("info", f"Paybill boda fare {trans_id}: KES {amount} to the rider of {vehicle.registration}")
     return payment
 
 

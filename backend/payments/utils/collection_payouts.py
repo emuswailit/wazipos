@@ -15,7 +15,10 @@
 #      car wash)                      commission -> their USER payout account        paid)
 #   WiFi package                      the hotspot owner (entity), in full    confirmed (wifi/payments.py)
 #   rent                              the landlord / property (entity)       paid
-#   matatu / boda fare                the vehicle's administrator (user)     paid
+#   matatu / bus / shuttle fare       the vehicle's owner (administrator)    paid
+#   boda fare                         the rider (user)                       paid
+#     (only fares that reached the WaziPOS collection account: vehicle-wallet,
+#      sacco-wallet and rider-wallet fares are already with their owner)
 #   sacco subscription                the sacco (entity)                     paid
 #   agent commission                  the agent (user)                       earned
 #   stocktaker pay                    the stocktaker (user)                  stock take paid & submitted
@@ -261,14 +264,17 @@ def sweep_collections():
         from transport.models import SaccoSubscriptionPayment, TicketPayment
 
         def fare_payee(p):
+            from transport.utils.collection_accounts import holder_of
+
             v = p.vehicle
-            admin = getattr(v, "administrator", None) if v else None
-            return (v.entity, admin.user) if admin and getattr(admin, "user_id", None) else (None, None)
+            person = holder_of(v) if v else None
+            return (v.entity, person) if person is not None else (None, None)
 
         # Fares paid into a vehicle's own collection wallet are already there: never paid again.
         add("fares", lambda: _per_payment(TicketPayment, "fare_payment", since, fare_payee, user_payee=True,
                                           payee_kind=OrderPayouts.PayeeKind.FARE, note="Fares collected",
-                                          exclude=[{"collection_account__isnull": False}, {"entity_collection_account__isnull": False}]))
+                                          exclude=[{"collection_account__isnull": False}, {"entity_collection_account__isnull": False},
+                                                   {"description__startswith": "Rider wallet"}]))
         add("sacco", lambda: _per_payment(SaccoSubscriptionPayment, "sacco_payment", since,
                                           lambda p: (p.sacco_subscription.entity, p.sacco_subscription.entity) if p.sacco_subscription_id else (None, None),
                                           note="Sacco subscription paid"))

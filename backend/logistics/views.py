@@ -461,6 +461,11 @@ def deliveriesAPIView(request):
                 return custom_errors_response(1, "Not saved", ["Invalid location"])
         if updates:
             profiles.update(**updates)
+            if "last_point" in updates:
+                # A sacco's boda rider: the older boda location follows (transport/utils/people_links.py).
+                from transport.utils.people_links import sync_location
+
+                sync_location(request.user, updates["last_point"], from_delivery=True)
         return custom_success_message(0, "Updated", {
             "available": profiles.filter(is_available=True).exists(),
             "profiles": serializers.DeliveryAgentSerializer(profiles.select_related("user", "entity"), many=True).data,
@@ -839,6 +844,8 @@ def deliveryProvidersAdminAPIView(request):
       GetDeliveryProviders {kind?, status?, search?} / SetDeliveryProvider {provider, status?, service_radius_km?, notes?}
       GetProviderAgents {provider} / SaveProviderAgent {provider, agent?, user, mode, ...} / SearchUsers {q}
       GetProviderFleet {provider} / SaveProviderVehicle {provider, vehicle?, kind, registration, ...}
+      SearchSaccos {q} / OnboardSacco {sacco, service_radius_km?, whitelist?, base_fee?, rate_per_km?, rate_per_kg?, min_fee?}
+        a bodaboda sacco and all its riders onto deliveries
     """
     from logistics.utils import fleet
     from logistics.utils import platform_providers as pp
@@ -865,6 +872,13 @@ def deliveryProvidersAdminAPIView(request):
         return custom_success_message(0, "Saved", row, "agent")
     if action == "SearchUsers":
         return custom_success_message(0, "Users", pp.search_users(request.data), "users")
+    if action == "SearchSaccos":
+        return custom_success_message(0, "Saccos", pp.search_saccos(request.data), "saccos")
+    if action == "OnboardSacco":
+        errors, out = pp.onboard_sacco(request.user, request.data)
+        if errors:
+            return custom_errors_response(1, "Not onboarded", errors)
+        return custom_success_message(0, "Sacco onboarded for delivery", out, "data")
     if action in ("GetProviderFleet", "SaveProviderVehicle"):
         provider = pp._provider(request.data)
         if not provider:

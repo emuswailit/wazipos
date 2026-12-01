@@ -236,9 +236,12 @@ def check_sacco_subscription_payment_status():
             if len(errors)>0:
                 print("Errors at check payments status")
             elif result_json:
-                ssp.narrative = result_json["description"]
-                ssp.status = result_json["status"]
-                ssp.provider_reference_number = result_json["providerRef"]
+                ssp.narrative = result_json.get("description") or ssp.narrative
+                ssp.status = result_json.get("status") or ssp.status
+                ssp.provider_reference_number = result_json.get("providerRef") or ssp.provider_reference_number
+                # Paid wallet-to-wallet straight to the sacco (is_settled): success means paid.
+                if ssp.is_settled and str(ssp.status).upper() == "SUCCESS":
+                    ssp.status = "SETTLED"
                 ssp.save()
 
     else:

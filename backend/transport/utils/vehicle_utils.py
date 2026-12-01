@@ -195,9 +195,11 @@ def create_vehicle(data, user):
                 vehicle.vehicle_type = vtype or vehicle.vehicle_type
                 vehicle.service_scope = scope
                 vehicle.save(update_fields=["vehicle_type", "service_scope"])
+                from transport.utils.collection_accounts import rider_paid
+
                 if needs_collection_account(vehicle, wants(data["vehicle_details"])):
                     schedule_collection_account(vehicle)
-                else:
+                elif not rider_paid(vehicle):
                     # Intercity without its own wallet: fares go to the sacco's collection wallet.
                     from transport.utils.collection_accounts import schedule_entity_collection_account
 
@@ -345,9 +347,11 @@ def create_vehicle_by_agent(data, user):
                 vehicle.vehicle_type = vtype or vehicle.vehicle_type
                 vehicle.service_scope = scope
                 vehicle.save(update_fields=["vehicle_type", "service_scope"])
+                from transport.utils.collection_accounts import rider_paid
+
                 if needs_collection_account(vehicle, wants(data["vehicle_details"])):
                     schedule_collection_account(vehicle)
-                else:
+                elif not rider_paid(vehicle):
                     # Intercity without its own wallet: fares go to the sacco's collection wallet.
                     from transport.utils.collection_accounts import schedule_entity_collection_account
 
@@ -524,12 +528,12 @@ def update_vehicle(data, user):
             vehicle.service_scope = scope
             vehicle.save(update_fields=["service_scope"])
     if not errors:
-        from transport.utils.collection_accounts import collection_account_of, needs_collection_account, schedule_collection_account, wants
+        from transport.utils.collection_accounts import collection_account_of, needs_collection_account, rider_paid, schedule_collection_account, wants
 
         if needs_collection_account(vehicle, wants(data["vehicle_details"])):
             if not collection_account_of(vehicle):
                 schedule_collection_account(vehicle)
-        elif not collection_account_of(vehicle):
+        elif not collection_account_of(vehicle) and not rider_paid(vehicle):
             # Intercity without its own wallet: fares go to the sacco's collection wallet.
             from transport.utils.collection_accounts import schedule_entity_collection_account
 

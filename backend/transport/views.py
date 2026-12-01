@@ -127,6 +127,11 @@ def transportAPIView(request):
         if account:
             return custom_success_message(0, "Sacco collection wallet is open", account, "collection_account")
         return custom_errors_response(1, "Sacco collection wallet not opened", errors)
+    elif request.data["action"] == "GetMyBodaDues":
+        """A boda rider: their sacco subscriptions per bike, paid from their own wallet (CreateVehicleSubscriptionPayment)."""
+        from transport.utils.vehicle_money import rider_dues
+
+        return custom_success_message(0, "Sacco dues", rider_dues(request.user), "data")
     elif request.data["action"] == "OpenVehicleCollectionAccount":
         """Open (or retry) a vehicle's own JamboPay wallet: its Vehicle Collection Account."""
         from transport.utils.collection_accounts import open_for_user
@@ -1219,4 +1224,4 @@ def bodabodaAPIView(request):
             return custom_errors_response(1, "Boda boda trip not updated", errors)
     
     else:
-        return custom_errors_response(1, "Supplied action is unknown", [])
+        return custom_errors_response(1, "Supplied action is unknown", [])

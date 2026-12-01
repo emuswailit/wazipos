@@ -20,7 +20,7 @@ from transport import models
 from transport.utils.collection_accounts import collection_account_of
 from utils.logging import create_log
 
-SCHEDULE_DAYS = {"DAILY": 1, "WEEKLY": 7, "MONTHLY": 30, "BIANNUALLY": 182, "ANNUALLY": 365}
+SCHEDULE_DAYS = {"DAILY": 1, "WEEKLY": 7, "MONTHLY": 30, "BIANNUALLY": 182, "ANNUALLY": 365, "ONCE": 36500}
 
 
 def _uw():
@@ -47,6 +47,19 @@ def vehicle_wallet(vehicle, user):
     (account_number, error). A vehicle has ONE account for collecting and paying out:
     its Vehicle Collection Account. The caller must hold it (their PIN releases it).
     """
+    from transport.utils.collection_accounts import rider_of, rider_paid
+
+    if rider_paid(vehicle):
+        # A boda's money is in its rider's own wallet: only the rider uses it.
+        from payments.models import UserWallets
+
+        rider = rider_of(vehicle)
+        if rider is None or rider.pk != user.pk:
+            return None, f"{vehicle.registration}'s fares go to its rider's own wallet: only the rider can use it"
+        wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+        if not wallet:
+            return None, "Open your WaziPOS wallet first"
+        return wallet.account_number, None
     own = collection_account_of(vehicle)
     if not own:
         if str(getattr(vehicle, "service_scope", "")).upper() == "INTERCITY":
@@ -108,31 +121,67 @@ def vehicle_payout(data, user, channel):
     return [], {"ref": psp_ref, "reference_number": reference, "amount": str(amount), "account_from": account_from, "status": "PENDING"}
 
 
+def subscription_amount(subscription, vehicle):
+    """What one period costs: the repayment amount (else principal + interest), per crew member if set."""
+    base = Decimal(str(subscription.repayment_amount or 0))
+    if base <= 0:
+        base = Decimal(str(subscription.principal_amount or 0)) + Decimal(str(subscription.interest_amount or 0))
+    per_crew = str(subscription.per_crew).lower() == "true"
+    return (base * (Decimal(vehicle.crew_members.count() or 1) if per_crew else 1)).quantize(Decimal("1"))
+
+
+def _subscriptions_for(vehicle):
+    """The vehicle's sacco subscriptions: the ones it is on, else every active one of its sacco."""
+    own = vehicle.sacco_subscriptions.filter(is_active="true")
+    return own if own.exists() else models.SaccoSubscription.objects.filter(entity=vehicle.entity, is_active="true")
+
+
+def _paid_until(vehicle, subscription):
+    """The last day already paid for (a successful / settled payment, or one still going through)."""
+    row = (
+        models.SaccoSubscriptionPayment.objects.filter(vehicle=vehicle, sacco_subscription=subscription)
+        .exclude(status="FAILED").order_by("-valid_to").first()
+    )
+    return row.valid_to if row else None
+
+
 def pay_vehicle_subscription(data, user):
     """
-    {subscription, vehicle, pin}: the vehicle wallet pays the sacco subscription account
-    (a JamboPay wallet transfer). One valid payment per vehicle and subscription at a time.
+    {subscription, vehicle, pin}: the sacco subscription for one period, paid into the sacco's
+    collection wallet (a JamboPay wallet transfer released with the payer's PIN) from
+      - a boda: its RIDER's own WaziPOS wallet (only the rider can pay);
+      - other vehicles: the vehicle's collection wallet (only its holder can pay).
+    The period starts the day after the last one paid (else today). Paid straight to the
+    sacco, so the payout ledger never pays it again; JamboPay's confirmation marks it SETTLED
+    (transport/tasks.check_sacco_subscription_payment_status).
     """
-    from transport.transport_validators import validate_sacco_subscription, validate_vehicle
+    from transport.utils.collection_accounts import entity_collection_account, schedule_entity_collection_account
 
     uw = _uw()
-    if not data.get("subscription"):
-        return ["Subscription ID is required"], None
-    if not data.get("vehicle"):
-        return ["Vehicle ID is required"], None
-    subscription = validate_sacco_subscription(data["subscription"], user)
-    vehicle = validate_vehicle(data["vehicle"])
+    vehicle = models.Vehicles.objects.select_related("entity", "driver__user", "administrator__user", "owner", "collector").filter(
+        id=str(data.get("vehicle") or "")
+    ).first() if data.get("vehicle") else None
+    if not vehicle:
+        return ["Pick the vehicle"], None
+    subscription = models.SaccoSubscription.objects.filter(
+        id=str(data.get("subscription") or ""), entity=vehicle.entity, is_active="true"
+    ).first() if data.get("subscription") else None
+    if not subscription:
+        return [f"That isn't one of {vehicle.entity.title}'s subscriptions"], None
     days = SCHEDULE_DAYS.get(str(subscription.schedule or "").upper())
     if not days:
         return [f"Subscription schedule {subscription.schedule} is not supported"], None
-    now = timezone.now()
-    # Checked BEFORE any money moves, and per vehicle + subscription (it was global).
-    if models.SaccoSubscriptionPayment.objects.filter(vehicle=vehicle, sacco_subscription=subscription, validity_expiry_date__gte=now).exclude(status="FAILED").exists():
-        return [f"{vehicle.registration} already has a valid {subscription} payment"], None
-    per_crew = str(subscription.per_crew).lower() == "true"
-    amount = Decimal(str(subscription.amount)) * (Decimal(vehicle.crew_members.count() or 1) if per_crew else 1)
-    if not subscription.account_number:
-        return ["The sacco has no account set for this subscription"], None
+    amount = subscription_amount(subscription, vehicle)
+    if amount <= 0:
+        return [f"{subscription.title} has no amount set"], None
+    today = timezone.localdate()
+    paid_to = _paid_until(vehicle, subscription)
+    if paid_to and paid_to - today >= timedelta(days=days):
+        return [f"{vehicle.registration}'s {subscription.title} is already paid up to {paid_to:%d %b %Y}"], None
+    sacco_wallet = entity_collection_account(vehicle.entity)
+    if not sacco_wallet:
+        schedule_entity_collection_account(vehicle.entity)
+        return [f"{vehicle.entity.title}'s collection wallet isn't open yet. Try again shortly."], None
     account_from, problem = vehicle_wallet(vehicle, user)
     if problem:
         return [problem], None
@@ -141,19 +190,46 @@ def pay_vehicle_subscription(data, user):
         return ["Enter the wallet PIN"], None
     balance = uw.account_balance(account_from)
     if balance is not None and balance < amount:
-        return [f"Insufficient balance to pay {amount:,.0f} for {vehicle.registration}. Account {account_from} has {balance:,.0f}"], None
+        return [f"Insufficient balance to pay KES {amount:,.0f}. Your wallet has KES {balance:,.0f}"], None
     reference = f"WZVS{uuid.uuid4().hex[:16].upper()}"
     try:
-        psp_ref = uw.send_from_account(account_from, amount, "WALLET", subscription.account_number, None, reference, f"{vehicle.registration} {subscription}"[:60])
+        psp_ref = uw.send_from_account(account_from, amount, "WALLET", sacco_wallet.entity_account_number, None, reference,
+                                       f"{vehicle.registration} {subscription.title}"[:60])
         uw.authorize_send("WALLET", psp_ref, pin)
     except uw.WalletError as e:
         return list(e.errors), None
+    valid_from = (paid_to + timedelta(days=1)) if paid_to and paid_to >= today else today
     payment = models.SaccoSubscriptionPayment.objects.create(
-        vehicle=vehicle, sacco_subscription=subscription, amount=amount,
-        account_from=account_from, account_to=subscription.account_number,
-        reference_number=reference, psp_reference_number=psp_ref[:50], status="PENDING",
-        validity_days=days, validity_expiry_date=now + timedelta(days=days), entity=subscription.entity,
-        # Paid straight into the sacco's account: the payout ledger must not pay it again.
+        vehicle=vehicle, sacco_subscription=subscription, amount=amount, owner=user,
+        reference_number=reference, psp_reference_number=str(psp_ref)[:50], currency="KES", status="PENDING",
+        narrative=f"From {account_from} to {vehicle.entity.title}'s collection wallet",
+        validity_days=days, valid_from=valid_from, valid_to=valid_from + timedelta(days=days - 1), entity=vehicle.entity,
+        # Paid straight into the sacco's wallet: the payout ledger must not pay it again.
         is_settled=True,
     )
+    create_log("info", f"Sacco subscription {reference}: KES {amount} from {account_from} for {vehicle.registration}")
     return [], payment
+
+
+def rider_dues(user):
+    """
+    GetMyBodaDues: for each bike the rider rides, its sacco's subscriptions — what one
+    period costs, how often, paid up to when, and whether one is due now.
+    """
+    from payments.models import UserWallets
+
+    today = timezone.localdate()
+    bikes = models.Vehicles.objects.filter(vehicle_type="Bodaboda", is_active="true", driver__user=user).select_related("entity")
+    wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+    out = []
+    for v in bikes:
+        for sub in _subscriptions_for(v):
+            paid_to = _paid_until(v, sub)
+            out.append({
+                "vehicle": str(v.id), "registration": v.registration, "sacco": v.entity.title,
+                "subscription": str(sub.id), "title": sub.title, "schedule": sub.schedule,
+                "amount": str(subscription_amount(sub, v)),
+                "paid_to": paid_to.isoformat() if paid_to else None,
+                "due": paid_to is None or paid_to < today,
+            })
+    return {"wallet": wallet.account_number if wallet else None, "dues": out}

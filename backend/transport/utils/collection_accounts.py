@@ -11,6 +11,12 @@
 #   - Retried with OpenVehicleCollectionAccount (transport API) or
 #     `python manage.py transport_open_collection_accounts` (all vehicles without one).
 #
+# Who has which account:
+#   Bodaboda                 NO vehicle wallet: fares go straight to the RIDER's own WaziPOS
+#                            wallet (payments.UserWallets), see fares.fare_destination.
+#   Matatu / Shuttle / Bus   always their own vehicle wallet, within the transport business,
+#                            held by the individual who owns the vehicle (its administrator).
+#   Other types              as below.
 # Only INTRACITY vehicles must have one. INTERCITY vehicles may skip it: their fares then
 # go to the sacco's own collection wallet (payments.EntityPSPCollectionAccount, type
 # WALLET, "<SACCO> - collection account"), opened on the sacco owner's JamboPay profile
@@ -36,7 +42,28 @@ def account_name(vehicle):
     return f"{(vehicle.registration or vehicle.title or 'Vehicle').upper()} - collection account"
 
 
+RIDER_PAID_TYPES = {"Bodaboda"}
+# Always their own vehicle wallet, whatever the route: owned by individuals in a transport business.
+OWN_WALLET_TYPES = {"Matatu", "Shuttle", "Bus"}
+
+
+def rider_paid(vehicle):
+    """Bodabodas: fares go to the rider's own wallet, never a vehicle or sacco wallet."""
+    return str(getattr(vehicle, "vehicle_type", "") or "") in RIDER_PAID_TYPES
+
+
+def rider_of(vehicle):
+    """The boda's rider (its driver, else whoever collects its fares)."""
+    return getattr(getattr(vehicle, "driver", None), "user", None) or getattr(vehicle, "collector", None)
+
+
 def holder_of(vehicle):
+    """
+    Who the vehicle's money belongs to: a boda's rider; otherwise the individual who owns
+    the vehicle (its administrator), else whoever added it. Their wallet PIN pays out.
+    """
+    if rider_paid(vehicle):
+        return rider_of(vehicle)
     admin = getattr(vehicle, "administrator", None)
     return getattr(admin, "user", None) or vehicle.owner
 
@@ -61,6 +88,9 @@ def open_collection_account(vehicle):
     """Open (or re-open) the vehicle's JamboPay wallet. Returns the account row."""
     from payments.models import UserWallets
     from payments.utils import user_wallets
+
+    if rider_paid(vehicle):
+        raise CollectionAccountError("Bodabodas have no vehicle wallet: fares go straight to the rider's own WaziPOS wallet")
 
     row, _ = models.VehicleCollectionAccount.objects.get_or_create(
         vehicle=vehicle, defaults={"entity": vehicle.entity, "account_name": account_name(vehicle), "currency": "KES", "owner": vehicle.owner},
@@ -93,7 +123,14 @@ def open_collection_account(vehicle):
 
 
 def needs_collection_account(vehicle, requested=False):
-    """Intracity vehicles always have one; intercity vehicles only when asked for."""
+    """
+    Bodabodas never (their rider's wallet); matatus, shuttles and buses always; other
+    intracity vehicles always; other intercity vehicles only when asked for.
+    """
+    if rider_paid(vehicle):
+        return False
+    if str(getattr(vehicle, "vehicle_type", "") or "") in OWN_WALLET_TYPES:
+        return True
     scope = str(getattr(vehicle, "service_scope", "") or models.ServiceScope.INTRACITY).upper()
     return scope == models.ServiceScope.INTRACITY or bool(requested)
 

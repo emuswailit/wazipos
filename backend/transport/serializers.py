@@ -1418,4 +1418,4 @@ class BodabodaTripsSerializer(serializers.ModelSerializer):
 
     def get_boda_title(self,obj):
         return f"{obj.boda.user.first_name} {obj.boda.user.last_name}"
-    
+    
