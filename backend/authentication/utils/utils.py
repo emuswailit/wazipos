@@ -3478,22 +3478,29 @@ def generate_reference_number(entity, user):
         raise exceptions.ValidationError(
             "Generate referennce number: entity is required"
         )
-    obj = None
-    prefix = ""
-    if entity and len(entity.title) > 3:
-        """Create new reference number"""
-        # prefix = entity.title[:3]
-        prefix = entity.entity_code
-        if models.ReferenceNumbers.objects.filter(entity=entity).exists():
-            references_count = models.ReferenceNumbers.objects.filter(entity=entity).count()
-        print("COUNT", references_count)
+    # Prefix: the business's code; without one (new / imported businesses), letters of its
+    # name; else "WZ". (A missing entity_code used to crash every payment of that business.)
+    import re as _re
+    import secrets as _secrets
 
-        ref = str(references_count + 1).zfill(5)
-        my_ref = prefix + ref
-        obj = models.ReferenceNumbers.objects.create(
-            reference_number=my_ref, owner=user, entity=entity
-        )
-        return obj.reference_number
+    prefix = str(getattr(entity, "entity_code", "") or "").strip().upper()
+    if not prefix:
+        prefix = _re.sub(r"[^A-Z]", "", str(entity.title or "").upper())[:3] or "WZ"
+    prefix = prefix[:7]
+    # Next number for the business; skip any already used (deleted rows / two payments at once).
+    references_count = models.ReferenceNumbers.objects.filter(entity=entity).count()
+    my_ref = None
+    for n in range(references_count + 1, references_count + 51):
+        candidate = prefix + str(n).zfill(5)
+        if not models.ReferenceNumbers.objects.filter(reference_number=candidate).exists():
+            my_ref = candidate
+            break
+    if my_ref is None:
+        my_ref = prefix + _secrets.token_hex(4).upper()
+    obj = models.ReferenceNumbers.objects.create(
+        reference_number=my_ref[:24], owner=user, entity=entity
+    )
+    return obj.reference_number
 
 
 @transaction.atomic
