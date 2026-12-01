@@ -91,7 +91,7 @@ def admin_list_payout_accounts(data, user):
 MOBILE_NETWORKS = {"MPESA": "Safaricom (M-Pesa)", "AIRTELMONEY": "Airtel Money"}
 
 
-def _validate(details, instance=None, owner_user=None, new_entity=False):
+def _validate(details, instance=None, owner_user=None, new_entity=False, branch_optional=False):
     """
     Returns (errors, cleaned_fields). With owner_user: a UserPayoutAccounts
     (no entity; duplicates checked among that user's accounts). With
@@ -164,7 +164,7 @@ def _validate(details, instance=None, owner_user=None, new_entity=False):
         branch = None
         if bank:
             branch = Branches.objects.filter(id=branch_id, entity=bank).first() if branch_id else None
-            if not branch:
+            if not branch and (branch_id or not branch_optional):
                 errors.append(f"Pick the {bank.title} branch that holds the account")
         fields["bank_branch"] = branch
     elif account_type == "MOBILE":
@@ -347,3 +347,109 @@ def save_user_payout_account(data, user):
         account.save()
     return [], account
 
+
+# ---------------------------------------------------------------------------
+# A business's own payout accounts, managed by its super admin (Profile page).
+# Always the business the caller is signed in to; never verified here (WaziPOS
+# admins verify). Exactly one account per business is active at a time: saving
+# or activating one switches the others off, under a row lock so two requests
+# can't leave two active.
+# ---------------------------------------------------------------------------
+
+def entity_payout_manager_errors(user):
+    """[] when the caller may manage their current business's payout accounts."""
+    entity = getattr(user, "entity", None)
+    if entity is None:
+        return ["You are not signed in to a business"]
+    if str(entity.title or "").upper() == "WAZIPOS" or str(entity.entity_type or "").lower() == "default":
+        return ["Sign in to a business to manage its payout accounts"]
+    if is_platform_admin(user):
+        return []
+    role = f"{entity.entity_type}SuperAdmin"
+    if user.roles.filter(value=role, entity=entity).exists():
+        return []
+    return [f"Only the {entity.title} super admin can manage its payout accounts"]
+
+
+def entity_list_payout_accounts(user):
+    return (
+        PayoutAccounts.objects.filter(entity_id=user.entity_id)
+        .select_related("entity", "owner", "verified_by", "account_entity", "bank_branch")
+        .order_by("-is_active", "-updated")
+    )
+
+
+def _lock_entity_accounts(entity_id):
+    """Lock every payout account of the business (call inside transaction.atomic)."""
+    return list(PayoutAccounts.objects.select_for_update().filter(entity_id=entity_id).values_list("id", flat=True))
+
+
+def entity_save_payout_account(data, user):
+    """Create, or update with "payout_account_id", an account of the caller's business. Returns (errors, account)."""
+    errors = entity_payout_manager_errors(user)
+    if errors:
+        return errors, None
+    details = dict(data.get("payout_account_details") or {})
+    details["entity"] = str(user.entity_id)
+    details.pop("is_verified", None)  # only WaziPOS admins verify (Admin -> Payout accounts)
+
+    account_id = _clean(data.get("payout_account_id"))
+    if account_id:
+        account = PayoutAccounts.objects.filter(id=account_id, entity_id=user.entity_id).first()
+        if not account:
+            return ["Payout account does not exist"], None
+        errors, fields = _validate(details, instance=account)
+        if errors:
+            return errors, None
+        destination_changed = any(
+            (fields.get(f) or None) != (getattr(account, f) or None) for f in DESTINATION_FIELDS
+        )
+        for key, value in fields.items():
+            setattr(account, key, value)
+        if destination_changed:
+            # New destination: WaziPOS checks it again before paying out to it.
+            account.is_verified = False
+            account.verified_by = None
+        if "is_active" in details:
+            account.is_active = _bool_str(details.get("is_active"))
+        with transaction.atomic():
+            _lock_entity_accounts(user.entity_id)
+            account.save()  # PayoutAccounts.save(): an active account switches the others off
+        return [], account
+
+    errors, fields = _validate(details)
+    if errors:
+        return errors, None
+    with transaction.atomic():
+        existing = _lock_entity_accounts(user.entity_id)
+        # The first account is active (the business must be paid somewhere); later ones
+        # are active only when asked.
+        default_active = "false" if existing else "true"
+        account = PayoutAccounts.objects.create(
+            **fields,
+            is_active=_bool_str(details.get("is_active"), default=default_active),
+            is_verified=False,
+            owner=user,
+        )
+    return [], account
+
+
+def entity_set_payout_account_active(data, user):
+    """Activate (switching the business's others off) or deactivate one account. Returns (errors, account)."""
+    errors = entity_payout_manager_errors(user)
+    if errors:
+        return errors, None
+    account_id = _clean(data.get("payout_account_id"))
+    if not account_id:
+        return ["Payout account ID is required"], None
+    active = _bool_str(data.get("is_active")) == "true"
+    with transaction.atomic():
+        _lock_entity_accounts(user.entity_id)
+        account = PayoutAccounts.objects.filter(id=account_id, entity_id=user.entity_id).first()
+        if not account:
+            return ["Payout account does not exist"], None
+        if active:
+            PayoutAccounts.objects.filter(entity_id=user.entity_id, is_active="true").exclude(pk=account.pk).update(is_active="false")
+        account.is_active = "true" if active else "false"
+        account.save()
+    return [], account

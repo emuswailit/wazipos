@@ -91,6 +91,18 @@ urlpatterns = [
         views.accountPaymentsAPIView,
         name="payment-account-apiview",
     ),
+    # The signed-in business's payout accounts, for its super admin (Profile page).
+    path(
+        "entity-payout-accounts",
+        views.entityPayoutAccountsAPIView,
+        name="entity-payout-accounts-apiview",
+    ),
+    # WaziPOS admins: WaziPOS's bank accounts and settlements (Profile page).
+    path(
+        "wazipos-settlement",
+        views.wazipossettlementAPIView,
+        name="wazipos-settlement-apiview",
+    ),
 
         path(
         "subscriptions/entity/create",

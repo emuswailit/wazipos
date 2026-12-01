@@ -964,6 +964,77 @@ ENTITY_WALLET_ACTIONS = {"GetMyCollectionWallet", "OpenMyCollectionWallet"}
 
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
+def entityPayoutAccountsAPIView(request):
+    """
+    The signed-in business's payout accounts, for its super admin (Profile page):
+    GetEntityPayoutAccounts, SaveEntityPayoutAccount (create / update),
+    SetEntityPayoutAccountActive. One account per business is active.
+    """
+    action = request.data.get("action")
+    if not action:
+        raise exceptions.ValidationError("Action is not supplied")
+    if action == "GetEntityPayoutAccounts":
+        errors = admin_payout_accounts.entity_payout_manager_errors(request.user)
+        if errors:
+            return custom_errors_response(1, "Payout accounts not retrieved", errors)
+        accounts = admin_payout_accounts.entity_list_payout_accounts(request.user)
+        return custom_success_message(
+            0, "Payout accounts retrieved",
+            serializers.PayoutAccountsSerializer(accounts, many=True, context={"request": request}).data,
+            "payout_accounts",
+        )
+    if action in ("SaveEntityPayoutAccount", "SetEntityPayoutAccountActive"):
+        handler = (
+            admin_payout_accounts.entity_save_payout_account if action == "SaveEntityPayoutAccount"
+            else admin_payout_accounts.entity_set_payout_account_active
+        )
+        errors, account = handler(request.data, request.user)
+        if account:
+            return custom_success_message(
+                0, "Payout account saved",
+                serializers.PayoutAccountsSerializer(account, many=False).data, "payout_account",
+            )
+        return custom_errors_response(1, "Payout account not saved", errors)
+    raise exceptions.ValidationError(f"Action {action} is unknown")
+
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAuthenticated])
+def wazipossettlementAPIView(request):
+    """
+    WaziPOS admins (Profile page): WaziPOS's bank accounts and settling money from the
+    collection account to the active one (payments/utils/wazipos_settlement.py).
+    GetWaziposSettlement, SaveWaziposBankAccount, SetWaziposBankAccountActive, SettleToBank.
+    """
+    from payments.utils import wazipos_settlement as ws
+
+    action = request.data.get("action")
+    if not action:
+        raise exceptions.ValidationError("Action is not supplied")
+    if action == "GetWaziposSettlement":
+        errors, data = ws.summary(request.user)
+        if errors:
+            return custom_errors_response(1, "Settlement details not retrieved", errors)
+        data["payout_accounts"] = serializers.PayoutAccountsSerializer(ws.list_accounts(), many=True, context={"request": request}).data
+        return custom_success_message(0, "Settlement details retrieved", data, "settlement")
+    if action in ("SaveWaziposBankAccount", "SetWaziposBankAccountActive"):
+        handler = ws.save_account if action == "SaveWaziposBankAccount" else ws.set_active
+        errors, account = handler(request.data, request.user)
+        if account:
+            return custom_success_message(0, "Bank account saved", serializers.PayoutAccountsSerializer(account, many=False).data, "payout_account")
+        return custom_errors_response(1, "Bank account not saved", errors)
+    if action == "SettleToBank":
+        errors, row = ws.settle(request.data, request.user)
+        if row:
+            from payments.utils.order_payouts import payout_out
+
+            return custom_success_message(0, "Settlement queued", payout_out(row), "payout")
+        return custom_errors_response(1, "Not settled", errors)
+    raise exceptions.ValidationError(f"Action {action} is unknown")
+
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAuthenticated])
 def accountPaymentsAPIView(request):
     try:
         action = request.data["action"]

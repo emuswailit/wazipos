@@ -1,0 +1,250 @@
+# payments/utils/wazipos_settlement.py
+#
+# WaziPOS's own money (Profile page of a WaziPOS admin signed in to WAZIPOS).
+#
+#   Bank accounts   the WAZIPOS business is paid out to a BANK account only: the
+#                   admin picks the bank and types the account name and number
+#                   (branch optional). One account is active (the default); token
+#                   top-ups (billing/services.py) already pay out to it on their own.
+#   Settle          moves an amount from the WaziPOS JamboPay collection account
+#                   (payments/utils/collection.py) to the active bank account. It is
+#                   one row on the payout ledger (OrderPayouts, payee_kind SETTLEMENT)
+#                   and goes out through the usual JamboPay payout job
+#                   (order_payouts.run_payouts), so retries, status checks and
+#                   failure handling are the same as every other payout.
+#
+# Only what nobody else is owed can be settled: available = collection balance
+# - every payout not yet paid (DUE / PROCESSING / NO_ACCOUNT). The check runs under
+# a lock so two settlements can't both spend the same shillings.
+
+import uuid
+from decimal import Decimal, InvalidOperation
+
+from django.db import transaction
+from django.db.models import Sum
+from django.utils import timezone
+
+from authentication.models import Entities
+from payments.models import OrderPayouts, PayoutAccounts
+from payments.utils.admin_payout_accounts import _bool_str, _clean, _validate, is_platform_admin
+from payments.utils.order_payouts import MIN_PAYOUT, _q, payout_out
+from utils.logging import create_log
+
+SETTLEMENT_KIND = "wazipos_settlement"
+OWED_STATUSES = (OrderPayouts.Status.DUE, OrderPayouts.Status.PROCESSING, OrderPayouts.Status.NO_ACCOUNT)
+
+
+def wazipos_entity():
+    return Entities.objects.filter(title__iexact="WAZIPOS").first()
+
+
+def ensure_wazipos_entity(user):
+    """The WAZIPOS business, created (as when the first user signs up) if it is missing."""
+    existing = wazipos_entity()
+    if existing is not None:
+        return existing
+    with transaction.atomic():
+        entity = Entities.objects.select_for_update().filter(title__iexact="WAZIPOS").first()
+        if entity is None:
+            entity = Entities.objects.create(
+                title="WAZIPOS", entity_type="Default", entity_ownership="PRIVATE", town="Nairobi",
+                country=getattr(user, "country", None), owner=user,
+            )
+            create_log("info", f"WAZIPOS business created by {user.pk} (adding its bank account)")
+    return entity
+
+
+def manager_errors(user):
+    """[] when the caller is a WaziPOS admin."""
+    if not is_platform_admin(user):
+        return ["Only WaziPOS admins can manage WaziPOS's bank accounts and settlements"]
+    return []
+
+
+def list_accounts():
+    wazipos = wazipos_entity()
+    if wazipos is None:
+        return PayoutAccounts.objects.none()
+    return (
+        PayoutAccounts.objects.filter(entity=wazipos)
+        .select_related("entity", "owner", "verified_by", "account_entity", "bank_branch")
+        .order_by("-is_active", "-updated")
+    )
+
+
+def _lock_accounts(entity_id):
+    return list(PayoutAccounts.objects.select_for_update().filter(entity_id=entity_id).values_list("id", flat=True))
+
+
+def save_account(data, user):
+    """Create, or update with "payout_account_id", a WaziPOS bank account. Returns (errors, account)."""
+    errors = manager_errors(user)
+    if errors:
+        return errors, None
+    wazipos = ensure_wazipos_entity(user)
+    raw = dict(data.get("payout_account_details") or {})
+    # Bank, account name and number (branch optional); nothing else can be changed here.
+    details = {k: raw[k] for k in ("account_entity", "bank_branch", "account_name", "account_number", "description") if k in raw}
+    details["entity"] = str(wazipos.id)
+    details["account_type"] = "BANK"
+
+    account_id = _clean(data.get("payout_account_id"))
+    if account_id:
+        account = PayoutAccounts.objects.filter(id=account_id, entity=wazipos).first()
+        if not account:
+            return ["Bank account does not exist"], None
+        errors, fields = _validate(details, instance=account, branch_optional=True)
+        if errors:
+            return errors, None
+        for key, value in fields.items():
+            setattr(account, key, value)
+        if "is_active" in raw:
+            account.is_active = _bool_str(raw.get("is_active"))
+        # A WaziPOS admin entered it: it is verified by them.
+        account.is_verified, account.verified_by = True, user
+        with transaction.atomic():
+            _lock_accounts(wazipos.id)
+            account.save()  # PayoutAccounts.save(): an active account switches the others off
+        return [], account
+
+    errors, fields = _validate(details, branch_optional=True)
+    if errors:
+        return errors, None
+    with transaction.atomic():
+        existing = _lock_accounts(wazipos.id)
+        account = PayoutAccounts.objects.create(
+            **fields,
+            is_active=_bool_str(raw.get("is_active"), default="false" if existing else "true"),
+            is_verified=True,
+            verified_by=user,
+            owner=user,
+        )
+    return [], account
+
+
+def set_active(data, user):
+    """Activate (switching the others off) or deactivate one WaziPOS bank account. Returns (errors, account)."""
+    errors = manager_errors(user)
+    if errors:
+        return errors, None
+    wazipos = wazipos_entity()
+    if wazipos is None:
+        return ["Add WaziPOS's bank account first"], None
+    account_id = _clean(data.get("payout_account_id"))
+    if not account_id:
+        return ["Bank account ID is required"], None
+    active = _bool_str(data.get("is_active")) == "true"
+    with transaction.atomic():
+        _lock_accounts(wazipos.id)
+        account = PayoutAccounts.objects.filter(id=account_id, entity=wazipos).first()
+        if not account:
+            return ["Bank account does not exist"], None
+        if active:
+            PayoutAccounts.objects.filter(entity=wazipos, is_active="true").exclude(pk=account.pk).update(is_active="false")
+        account.is_active = "true" if active else "false"
+        account.save()
+    return [], account
+
+
+# ---------------------------------------------------------------- money
+
+def _collection_balance():
+    """The WaziPOS collection account's balance at JamboPay, or None when it can't be read."""
+    from payments.utils.collection import collection_account
+    from payments.utils.user_wallets import account_balance
+
+    try:
+        return account_balance(collection_account())
+    except Exception as e:  # noqa: BLE001 — not configured / JamboPay down
+        create_log("error", f"WaziPOS collection balance: {e}")
+        return None
+
+
+def _owed():
+    """Every payout taken out of the collection account but not yet paid (settlements in flight included)."""
+    return _q(OrderPayouts.objects.filter(status__in=OWED_STATUSES).aggregate(s=Sum("amount"))["s"])
+
+
+def summary(user):
+    """Balance, what is owed, what can be settled, the active bank account and recent payouts to WaziPOS."""
+    errors = manager_errors(user)
+    if errors:
+        return errors, None
+    wazipos = wazipos_entity()  # None until the first bank account is added
+    balance = _collection_balance()
+    owed = _owed()
+    available = max(Decimal("0"), _q(balance - owed)) if balance is not None else None
+    account = (
+        PayoutAccounts.objects.filter(entity=wazipos, is_active="true").select_related("account_entity").first() if wazipos else None
+    )
+    rows = (
+        OrderPayouts.objects.filter(payee_entity=wazipos)
+        .select_related("payee_entity", "payee_user", "seller", "entity_account", "user_account")[:30]
+    ) if wazipos else []
+    return [], {
+        "wazipos_missing": wazipos is None,
+        "collection_balance": str(_q(balance)) if balance is not None else None,
+        "owed": str(owed),
+        "available": str(available) if available is not None else None,
+        "min_amount": str(MIN_PAYOUT),
+        "active_account": {
+            "id": str(account.id),
+            "account_name": account.account_name,
+            "account_number": account.account_number,
+            "bank": account.account_entity.title if account.account_entity_id else None,
+        } if account else None,
+        "payouts": [payout_out(r) for r in rows],
+    }
+
+
+def settle(data, user):
+    """Queue a payout of "amount" (whole shillings) from the collection account to WaziPOS's active bank account."""
+    errors = manager_errors(user)
+    if errors:
+        return errors, None
+    wazipos = wazipos_entity()
+    if wazipos is None:
+        return ["Add WaziPOS's bank account first"], None
+    try:
+        amount = Decimal(str(data.get("amount") or "").replace(",", "").strip())
+    except (InvalidOperation, ValueError):
+        return ["Enter the amount to settle"], None
+    if amount != amount.to_integral_value():
+        return ["Settle whole shillings (no cents)"], None
+    if amount < MIN_PAYOUT:
+        return [f"The smallest settlement is KES {MIN_PAYOUT:,.0f}"], None
+    note = str(data.get("note") or "").strip()[:200]
+
+    balance = _collection_balance()  # outside the lock: a network call
+    if balance is None:
+        return ["Couldn't read the collection account balance from JamboPay, so nothing was settled. Try again shortly."], None
+
+    with transaction.atomic():
+        _lock_accounts(wazipos.id)  # one settlement at a time
+        account = PayoutAccounts.objects.filter(entity=wazipos, is_active="true").first()
+        if account is None:
+            return ["Activate a bank account to settle to"], None
+        if str(account.account_type).upper() != "BANK":
+            return ["WaziPOS settles to a bank account only; activate one"], None
+        if not account.account_code:
+            return ["The active bank account's bank has no bank code"], None
+        available = _q(balance - _owed())
+        if amount > available:
+            return [f"Only KES {max(available, Decimal('0')):,.0f} can be settled; the rest of the collection account is owed to others"], None
+        now = timezone.now()
+        settlement_id = uuid.uuid4()
+        row = OrderPayouts.objects.create(
+            payee_kind=OrderPayouts.PayeeKind.SETTLEMENT, order_kind=SETTLEMENT_KIND, order_id=str(settlement_id),
+            order_reference=f"SETTLE-{now:%Y%m%d}-{settlement_id.hex[:6].upper()}",
+            seller=wazipos, payee_entity=wazipos, entity_account=account,
+            gross_amount=amount, amount=amount, status=OrderPayouts.Status.DUE,
+            note=(note or f"Settlement by {user.email or user.pk}")[:300], due_at=now,
+        )
+    create_log("info", f"WaziPOS settlement {row.order_reference} KES {amount} to {account.account_number} queued by {user.pk}")
+    try:
+        from payments.tasks import process_order_payouts
+
+        process_order_payouts.delay()  # send now rather than at the next scheduled run
+    except Exception as e:  # noqa: BLE001 — the scheduled job picks it up
+        create_log("error", f"WaziPOS settlement {row.order_reference}: payout job not started now: {e}")
+    return [], row

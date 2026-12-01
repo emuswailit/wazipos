@@ -1189,6 +1189,7 @@ class OrderPayouts(models.Model):
         STOCKTAKER = "STOCKTAKER", _("Stocktaker pay")
         FARE = "FARE", _("Fares to the vehicle")
         LENDER_FLOAT = "LENDER_FLOAT", _("Unused lending float returned to the lender")
+        SETTLEMENT = "SETTLEMENT", _("WaziPOS settlement to its bank")
 
     class Status(models.TextChoices):
         DUE = "DUE", _("Due")
