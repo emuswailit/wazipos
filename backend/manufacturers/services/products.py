@@ -61,6 +61,13 @@ def reach(product_ids):
     return out
 
 
+
+def _units(p):
+    """The product's unit ladder (products/ladder.py)."""
+    from products.ladder import ladder
+
+    return [r.out() for r in ladder(p)]
+
 def product_out(p, stock=None, market=None):
     s = stock or {}
     return {
@@ -80,6 +87,7 @@ def product_out(p, stock=None, market=None):
         "use_domain": p.effective_use_domain,
         "size_scale": p.size_scale,
         "has_variants": p.has_variants,
+        "units": _units(p),
         "variants": [{"id": str(v.id), "label": v.label, "size": v.size, "color": v.color} for v in p.variants.all()] if p.has_variants else [],
         "preparation": str(p.preparation_id) if p.preparation_id else None,
         "preparation_title": str(p.preparation) if p.preparation_id else None,

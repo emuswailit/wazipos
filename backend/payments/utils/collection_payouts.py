@@ -330,7 +330,7 @@ def on_paid(row):
         create_log("error", f"Marking {kind} {oid} settled failed: {e}")
 
 
-COLLECTION_KINDS = {"bar_payment", "stay_payment", "salon_payment", "salon_staff", "wifi_payment", "rent_payment", "fare_payment", "sacco_payment", "agent_commission", "stocktaker_pay"}
+COLLECTION_KINDS = {"token_topup", "bar_payment", "stay_payment", "salon_payment", "salon_staff", "wifi_payment", "rent_payment", "fare_payment", "sacco_payment", "agent_commission", "stocktaker_pay"}
 
 
 def paid_manually(kind, ids, reference):

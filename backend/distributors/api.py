@@ -68,7 +68,11 @@ def distributorStaffAPIView(request):
         rows = []
         if len(q) >= 2:
             for p in Products.objects.filter(Q(title__icontains=q) | Q(bar_code__iexact=q)).order_by("title")[:30]:
-                rows.append({"id": str(p.id), "title": p.title, "bar_code": p.bar_code, "units_per_pack": getattr(p, "units_per_pack", None), "is_drug": bool(getattr(p, "preparation_id", None))})
+                from products.ladder import ladder
+
+                rows.append({"id": str(p.id), "title": p.title, "bar_code": p.bar_code, "units_per_pack": getattr(p, "units_per_pack", None), "is_drug": bool(getattr(p, "preparation_id", None)),
+                             # Unit ladder (products/ladder.py): stock can be received in any "buy" unit.
+                             "units": [r.out() for r in ladder(p)]})
         return custom_success_message(0, "Products", rows, "products")
     if action == "GetStock":
         return custom_success_message(0, "Stock", [cat.lot_out(l) for l in cat.list_stock(d, data)], "stock")

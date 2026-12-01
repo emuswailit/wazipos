@@ -20,6 +20,7 @@ from django.db.models import Count, Sum
 from django.utils import timezone
 
 from billing import pricing
+from utils.logging import create_log
 from billing.models import TokenLedger, TokenWallet
 
 USAGE_KINDS = (TokenLedger.Kind.USAGE, TokenLedger.Kind.TRIAL, TokenLedger.Kind.COVERED)
@@ -312,6 +313,16 @@ def trial_daily():
 
 # ---------------------------------------------------------------- top-ups
 
+def platform_payout_account():
+    """(WAZIPOS entity, its active payout account) — where token payments end up. Either may be None."""
+    from authentication.models import Entities
+    from payments.models import PayoutAccounts
+
+    wazipos = Entities.objects.filter(title__iexact="WAZIPOS").first()
+    account = PayoutAccounts.objects.filter(entity=wazipos, is_active="true").first() if wazipos else None
+    return wazipos, account
+
+
 def buy(user, data):
     from subscriptions.views import start_subscription_payment
 
@@ -336,6 +347,15 @@ def buy(user, data):
         if kes < pricing.MIN_CUSTOM_KES or kes > pricing.MAX_CUSTOM_KES:
             raise BillingError("Check the details", [f"Top up between KES {pricing.MIN_CUSTOM_KES:,.0f} and KES {pricing.MAX_CUSTOM_KES:,.0f}"])
         p = pricing.custom_pack(kes.quantize(Decimal("1")))
+    # Token payments are collected into the WaziPOS collection account and paid on to the WAZIPOS
+    # business's payout account: without one, don't take the money.
+    wazipos, account = platform_payout_account()
+    if wazipos is None or account is None:
+        create_log("error", "Token purchase refused: the WAZIPOS business has no active payout account")
+        raise BillingError("Payments not set up", [
+            "WaziPOS can't take token payments right now — its payout account isn't set up yet. "
+            "Nothing was charged. Please contact WaziPOS support."
+        ])
     # pay_kes = kes less the testing discount (pricing.TEST_DISCOUNT_PCT); the tokens stay the pack's.
     resp = start_subscription_payment(entity, user, phone, amount=p["pay_kes"], purpose="TOKENS", tokens=p["tokens"])
     body = getattr(resp, "data", None) or {}
@@ -413,6 +433,20 @@ def credit_topup(payment):
             w.save()
     except IntegrityError:
         return None
+    # The money is paid on from the collection account to the WAZIPOS business's payout account
+    # (the payout ledger, products of payments/utils/collection_payouts.py).
+    try:
+        from payments.models import OrderPayouts
+        from payments.utils.collection_payouts import _pay
+
+        wazipos, _account = platform_payout_account()
+        if wazipos is not None:
+            _pay("token_topup", payment.pk, payment.reference_number, wazipos, gross=paid,
+                 payee_entity=wazipos, payee_kind=OrderPayouts.PayeeKind.VENDOR, note="WaziPOS tokens bought")
+        else:
+            create_log("error", f"Token top-up {payment.pk}: no WAZIPOS business to pay out to")
+    except Exception as e:  # noqa: BLE001 — the tokens are already credited
+        create_log("error", f"Token top-up {payment.pk} payout not queued: {e}")
     try:
         from authentication.utils.agents import record_subscription_commission
 

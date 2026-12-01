@@ -533,6 +533,7 @@ class WholesalerReceiptsSerializer(serializers.ModelSerializer):
 
     variant_label = serializers.SerializerMethodField(read_only=True)
     sku_code = serializers.SerializerMethodField(read_only=True)
+    units = serializers.SerializerMethodField(read_only=True)
     size = serializers.SerializerMethodField(read_only=True)
     color = serializers.SerializerMethodField(read_only=True)
 
@@ -540,7 +541,7 @@ class WholesalerReceiptsSerializer(serializers.ModelSerializer):
         model = models.WholesalerReceipts
         fields = (
             "id", "title", "unit_of_receipt", "product_title", "preparation_title",
-            "variant", "variant_label", "size", "color", "sku", "sku_code",
+            "variant", "variant_label", "size", "color", "sku", "sku_code", "units",
             "product", "bar_code",  "received_from",
             "wholesaler_order_item", "retailer_order_item",
             "retailer_order_item_details",
@@ -625,6 +626,22 @@ class WholesalerReceiptsSerializer(serializers.ModelSerializer):
 
     def get_sku_code(self, obj):
         return obj.sku.code if getattr(obj, "sku_id", None) else None
+
+    def get_units(self, obj):
+        """The product's units, each with this wholesaler's price (products/ladder.py)."""
+        from products.ladder import ladder, priced_ladder
+
+        cache = self.context.setdefault("_ladders", {}) if isinstance(self.context, dict) else {}
+        if obj.product_id not in cache:
+            cache[obj.product_id] = ladder(obj.product)
+        obj.product._ladder_cache = cache[obj.product_id]
+        sku = obj.sku if getattr(obj, "sku_id", None) else None
+        return priced_ladder(
+            obj.product,
+            selling_price=(sku.selling_price if sku and sku.selling_price is not None else obj.final_unit_selling_price or obj.unit_selling_price),
+            part_price=(sku.part_price if sku and sku.part_price is not None else getattr(obj, "part_selling_price", None)),
+            unit_prices=(sku.unit_prices if sku else None),
+        )
 
     def get_variant_label(self, obj):
         return obj.variant.label if getattr(obj, "variant_id", None) else None
