@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 import datetime
 from django.shortcuts import render
@@ -192,7 +193,7 @@ def hotspot_login_view(request):
             if not token:
                 raise RuntimeError(auth_error or "JamboPay did not issue a token")
             
-            checkout_res = requests.post(config("JAMBOPAY_BASE_URL") + "/checkout/express", data=json.dumps(payload_data), headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}", "Accept": "*/*"}, timeout=10)
+            checkout_res = jambopay.post(config("JAMBOPAY_BASE_URL") + "/checkout/express", data=json.dumps(payload_data), headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}", "Accept": "*/*"}, timeout=10)
             result_json = checkout_res.json()
         except Exception as e:
             create_log("error", f"Payment Gateway Handshake Interrupted: {str(e)}")

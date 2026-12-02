@@ -5,7 +5,6 @@ import json
 import http
 from rest_framework import exceptions
 from ..signals import generate_key
-from core import generate_token_utils
 from authentication.models import Users
 from core.utils import send_sms
 from decouple import config
@@ -281,7 +280,7 @@ def send_corporate_user_sms_code(data):
             user.save()
     time_otp = pyotp.TOTP(user.key, interval=300, digits=4)
     time_otp = time_otp.now()
-    message =f"Mobiticket verification code id {time_otp}"
+    message =f"WaziPOS verification code id {time_otp}"
     errors, sent = send_sms(user.phone, message)
     print("errrors",errors)
     print("sent",sent)

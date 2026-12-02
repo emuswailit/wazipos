@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from intergrations.jambopay.get_jp_token import get_auth_token  # the one cached JamboPay token
 import requests
 from decouple import config
@@ -10,7 +11,7 @@ def jambopay_create_collection_account(data,user):
         "Authorization": "Bearer " + token,
     }
     query_params = {"phoneNumber": user.phone, "key2": "value2"}
-    result = requests.get(
+    result = jambopay.get(
         config("JAMBOPAY_BASE_URL") + "/wallet/account",
         params=query_params,
         headers=headers,
@@ -27,7 +28,7 @@ def jambopay_create_collection_account(data,user):
         
             else:
                 # Create new account
-                result = requests.post(
+                result = jambopay.post(
                     config("JAMBOPAY_BASE_URL") + "/wallet/account",
                     data=data,
                     headers=headers,

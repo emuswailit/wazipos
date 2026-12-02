@@ -1,5 +1,6 @@
 # subscriptions/consumers.py
 
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 import json
 import asyncio
 import requests
@@ -158,7 +159,7 @@ class SubscriptionPaymentConsumer(AsyncJsonWebsocketConsumer):
         Stops when the status is no longer PENDING.
         """
         try:
-            while True:
+            for _poll in range(36):  # at most ~3 minutes; the Celery checker finishes anything later
                 # 1. Fetch latest from JamboPay and update DB
                 await self.helper_func()
                 
@@ -203,7 +204,7 @@ class SubscriptionPaymentConsumer(AsyncJsonWebsocketConsumer):
                         transaction_url = config("JAMBOPAY_BASE_URL") + f"/wallet/transaction/{order_id}"
                         poll_headers = {"Authorization": f"Bearer {token}", "Accept": "*/*"}
                         
-                        tx_result = requests.get(transaction_url, headers=poll_headers)
+                        tx_result = jambopay.status_response(order_id, max_age=10)
                         
                         if tx_result and not tx_result == None:
                             try:

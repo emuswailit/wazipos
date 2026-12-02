@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from decouple import config
 import requests
 
@@ -10,7 +11,7 @@ def create_jambopay_profile(profile_data):
         "Content-Type": "application/x-www-form-urlencoded",
         "Authorization": "Bearer " + token,
     }
-    result = requests.post(
+    result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=profile_data, headers=headers
     )
     profile = result.json()

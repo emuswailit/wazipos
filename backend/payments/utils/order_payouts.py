@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 # payments/utils/order_payouts.py
 #
@@ -431,15 +432,10 @@ def _send_due(token):
                 continue
         else:
             try:
-                res = requests.post(
+                res = jambopay.post(
                     config("JAMBOPAY_BASE_URL") + "/payout", data=json.dumps(payload),
                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}", "Accept": "*/*"}, timeout=30,
                 )
-                if res.status_code == 401:
-                    # Token rejected: drop the cached one so the next run signs in afresh.
-                    from payments.utils.system_till import invalidate_jambopay_token
-
-                    invalidate_jambopay_token()
                 body = res.json() if res.content else {}
             except Exception as e:
                 # Unknown outcome (timeout…): stays PROCESSING under the same reference;

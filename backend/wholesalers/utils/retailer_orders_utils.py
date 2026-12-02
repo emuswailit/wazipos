@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 from xml.dom.minidom import Entity
 from datetime import datetime, timedelta
@@ -139,14 +140,15 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
                 "Accept": "*/*",
             }
             try:
-                result = requests.post(
+                result = jambopay.post(
                     config("JAMBOPAY_BASE_URL") + "/checkout/express", 
                     data=payload, 
                     headers=headers,
                 )
                 result_json = result.json()
             except Exception as e:
-                errors.append(f"Checkout API request failed: {str(e)}")
+                create_log("error", f"Retailer order checkout failed ({type(e).__name__}): {e}")
+                errors.append(jambopay.CHECKOUT_UNCONFIRMED)
                 return errors, retailer_order
 
             create_log("info", f"result_json {result_json}")
@@ -712,12 +714,11 @@ def poll_external_transaction_status(payment, token):
     while attempt < max_attempts:
         attempt += 1
         try:
-            # response = requests.get(url, headers=headers, timeout=5)
             headers = {
                 "Authorization": "Bearer " + token,
             }
             
-            result = requests.get(
+            result = jambopay.get(
                 config(f"JAMBOPAY_BASE_URL")
                 + f"/wallet/transaction/{payment.pay_out_reference_number}",
                 headers=headers,

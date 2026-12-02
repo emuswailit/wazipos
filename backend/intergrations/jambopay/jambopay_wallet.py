@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 import requests
 from decouple import config
@@ -45,27 +46,7 @@ def legacy_money_token(fn_name):
     return get_auth_token()
 
 
-# def get_auth_token():
-#     the_data = {
-#         "client_id": config("JAMBOPAY_CLIENT_ID"),
-#         "client_secret": config("JAMBOPAY_CLIENT_SECRET"),
-#         "grant_type": config("JAMBOPA_GRANT_TYPE"),
-#     }
-#     headers = {"Content-Type": "application/x-www-form-urlencoded"}
-#     # Execute the post
-#     result = requests.post(config("JAMBOPAY_AUTH_URL"), data=the_data, headers=headers)
-#     result_json = result.json()
-#     if result_json and result_json["access_token"]:
-#         return result_json["access_token"]
-#     else:
-#         return custom_error_response(
-#             1, "Could not generate Jambopay authentication token"
-#         )
 
-# try:
-#     token = get_auth_token()
-# except Exception as e:
-#     print(e)
 
 
 def get_currencies():
@@ -73,7 +54,7 @@ def get_currencies():
     headers = {
         "Authorization": "Bearer " + token,
     }
-    result = requests.get(
+    result = jambopay.get(
         config(f"JAMBOPAY_BASE_URL") + f"/settings/currencies",
         headers=headers,
     )
@@ -104,7 +85,7 @@ def create_own_jambopay_user_profile(user):
         "Content-Type": "application/x-www-form-urlencoded",
         "Authorization": "Bearer " + token,
     }
-    result = requests.post(
+    result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=payload, headers=headers
     )
     profile = result.json()
@@ -167,7 +148,7 @@ def create_jambopay_user_profile(data, admin):
         "Content-Type": "application/x-www-form-urlencoded",
         "Authorization": "Bearer " + token,
     }
-    result = requests.post(
+    result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=payload, headers=headers
     )
     profile = result.json()
@@ -195,7 +176,7 @@ def check_user_jambopay_profile_by_phone(phone):
         "Authorization": "Bearer " + token,
     }
     query_params = {"phoneNumber": phone, "key2": "value2"}
-    result = requests.get(
+    result = jambopay.get(
         config("JAMBOPAY_BASE_URL") + "/wallet/account",
         params=query_params,
         headers=headers,
@@ -224,7 +205,7 @@ def get_user_jambopay_profile_admin(data, user):
         "Authorization": "Bearer " + token,
     }
     query_params = {"phoneNumber": query_user.phone, "key2": "value2"}
-    result = requests.get(
+    result = jambopay.get(
         config("JAMBOPAY_BASE_URL") + "/wallet/account",
         params=query_params,
         headers=headers,
@@ -284,7 +265,7 @@ def get_wallet_balance(data):
     data=json.dumps({
         "accountNo": data['account_number']
     })
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/balance",
             data=data,
             headers=headers,
@@ -307,7 +288,7 @@ def get_user_jambopay_profile_self(user,psp):
         "Authorization": "Bearer " + token,
     }
     query_params = {"phoneNumber": user.phone, "key2": "value2"}
-    result = requests.get(
+    result = jambopay.get(
         config("JAMBOPAY_BASE_URL") + "/wallet/account",
         params=query_params,
         headers=headers,
@@ -403,7 +384,7 @@ def create_user_jambopay_profile_account(data, user):
         "accountNo": config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT"), 
         "accountType": "Individual"
     })
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/account",
             data=data,
             headers=headers,
@@ -471,7 +452,7 @@ def create_whitelabel_profile(user):
         "Content-Type": "application/x-www-form-urlencoded",
         "Authorization": "Bearer " + token,
     }
-    result = requests.post(
+    result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=data, headers=headers
     )
     profile = result.json()
@@ -505,7 +486,7 @@ def create_whitelabel_account(user,psp):
         "accountNo": config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT"), 
         "accountType": "Individual"
     })
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/account",
             data=data,
             headers=headers,
@@ -562,7 +543,7 @@ def pay_entity_registration_fee(data, user):
             }
         )
 
-        result = requests.post(
+        result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/checkout/express",
             data=data,
             headers=headers,
@@ -653,7 +634,7 @@ def customer_order_payment(data,user):
             "serviceType": "MERCHANTPAYMENT"
         }
         })
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/checkout/express",
             data=data,
             headers=headers,
@@ -681,7 +662,7 @@ def initiate_jambopay_settlement(data):
         "Authorization": "Bearer " + token,
     }
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/transaction/transfer",
             data=data,
             headers=headers,
@@ -711,7 +692,7 @@ def get_account_by_phone(phone_number):
         "Authorization": "Bearer " + token,
     }
     query_params = {"phoneNumber": phone_number, "key2": "value2"}
-    result = requests.get(
+    result = jambopay.get(
         config("JAMBOPAY_BASE_URL") + "/wallet/account",
         params=query_params,
         headers=headers,
@@ -743,7 +724,7 @@ def jambopay_wallet_checkout(data):
     }
     data=json.dumps(data)
    
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/checkout/express",
             data=data,
             headers=headers,
@@ -766,7 +747,7 @@ def jambopay_authorize_transaction(otp, ref):
     }
     data=json.dumps(data)
    
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/transaction/authorize",
             data=data,
             headers=headers,
@@ -792,7 +773,7 @@ def jambopay_authorize_wallet_payout(otp, ref):
     }
 
     try:
-        requests.post(
+        jambopay.post(
                 config("JAMBOPAY_BASE_URL") + "/payout/authorize",
                 data=payload,
                 headers=headers,
@@ -812,18 +793,7 @@ def jambopay_authorize_wallet_payout(otp, ref):
     # else :
     #     return [],result_json 
 
-# def jambopay_authorize_wallet_payout(data):
-#     token = get_auth_token()
 
-#     headers = {
-#         "Content-Type": "application/json",
-#         "Authorization": "Bearer " + token,
-#     }
-#     result = requests.post(
-#             config("JAMBOPAY_BASE_URL") + "/payout/authorize",
-#             data=data,
-#             headers=headers,
-#         )
    
 #     result_json=result.json()
 #     print("res", result_json)
@@ -835,7 +805,6 @@ def payout_commission(amount,account_from,user,pin):
     commision_percent =0.5
     commission_amount = math.ceil(amount * commision_percent/100)
     reference_number = generate_reference_number(user.entity,user)
-    # token = get_auth_token()
     token =None
     payload = json.dumps({
     "callbackUrl": config("PEER_TO_PEER_TRANSFER_CALLBACK"),
@@ -854,7 +823,7 @@ def payout_commission(amount,account_from,user,pin):
         
     }
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/transaction/transfer",
             data=payload,
             headers=headers,
@@ -868,7 +837,7 @@ def payout_commission(amount,account_from,user,pin):
         "ref": result_json['ref'], 
         "verificationType":"PIN"
         })
-        result1 = requests.post(
+        result1 = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/transaction/authorize",
             data=payload1,
             headers=headers,
@@ -891,7 +860,7 @@ def jambopay_check_wallet_payment_status(psp_reference_number):
     headers = {
         "Authorization": "Bearer " + token,
     }
-    result = requests.get(
+    result = jambopay.get(
         config(f"JAMBOPAY_BASE_URL") + f"/wallet/transaction/{psp_reference_number}",
         headers=headers,
     )
@@ -909,7 +878,7 @@ def get_user_jambopay_wallet_by_phone(phoneNUmber):
         "Authorization": "Bearer " + token,
     }
     query_params = {"phoneNumber": phoneNUmber, "key2": "value2"}
-    result = requests.get(
+    result = jambopay.get(
         config("JAMBOPAY_BASE_URL") + "/wallet/account",
         params=query_params,
         headers=headers,
@@ -955,7 +924,7 @@ def payout_from_wallet_to_mpesa(account_from, account_ref, account_number, amoun
         "verificationType":"PIN"
         })
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/payout",
             data=payload,
             headers=headers,
@@ -984,7 +953,7 @@ def payout_from_wallet_to_mpesa_2(data):
     }
 
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/payout",
             data=data,
             headers=headers,
@@ -1025,7 +994,7 @@ def payout_from_wallet_to_bank(account_from, account_number, account_ref, amount
         
     }
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/payout",
             data=payload,
             headers=headers,
@@ -1050,7 +1019,7 @@ def payout_from_wallet_to_bank_2(payload):
         
     }
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/payout",
             data=payload,
             headers=headers,
@@ -1088,7 +1057,7 @@ def payout_from_wallet_to_till(account_from, account_number, amount, reference_n
         "verificationType":"PIN"
         })
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/payout",
             data=payload,
             headers=headers,
@@ -1128,7 +1097,7 @@ def payout_from_wallet_to_paybill(payload):
         
     }
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/payout",
             data=payload,
             headers=headers,
@@ -1167,7 +1136,7 @@ def payout_from_wallet_to_airtel(payload):
         
     }
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/payout",
             data=payload,
             headers=headers,
@@ -1195,7 +1164,7 @@ def check_wallet_pin(phoneNumber):
     data=json.dumps({
         "phoneNumber":phoneNumber
     })
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/pin/check",
             data=data,
             headers=headers,
@@ -1221,7 +1190,7 @@ def set_wallet_pin(phoneNumber, pin):
         "phoneNumber": phoneNumber,
         "pin": pin
         })
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/pin/set",
             data=data,
             headers=headers,
@@ -1246,7 +1215,7 @@ def validate_wallet_pin(phoneNumber, pin):
         "phoneNumber": phoneNumber,
         "pin": pin
         })
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/pin/validate",
             data=data,
             headers=headers,
@@ -1273,7 +1242,7 @@ def change_wallet_pin(phoneNumber, pin):
         "phoneNumber": phoneNumber,
         "pin": pin
         })
-    result = requests.patch(
+    result = jambopay.patch(
             config("JAMBOPAY_BASE_URL") + "/pin/update",
             data=data,
             headers=headers,
@@ -1298,7 +1267,7 @@ def iprs_verify(idNumber):
     data=json.dumps({
     "idNumber": idNumber
     })
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/iprs/verify",
             data=data,
             headers=headers,
@@ -1333,7 +1302,7 @@ def mpesa_checkout(amount,phone_number, reference_number):
             "serviceType": "MERCHANTPAYMENT"
         }
         })
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/checkout/express",
             data=data,
             headers=headers,
@@ -1366,7 +1335,7 @@ def create_white_label_account(account_name,account_type, description, phone):
         "Authorization": "Bearer " + token,
     }
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/account",
             data=payload,
             headers=headers,

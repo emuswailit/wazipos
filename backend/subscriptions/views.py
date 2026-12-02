@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 import json
 import requests
@@ -195,11 +196,12 @@ def start_subscription_payment(entity, payer, phone, months=1, amount=None, purp
     headers = {"Content-Type": "application/json", "Authorization": "Bearer " + token, "Accept": "*/*"}
     
     try:
-        result = requests.post(config("JAMBOPAY_BASE_URL") + "/checkout/express", data=payload, headers=headers)
+        result = jambopay.post(config("JAMBOPAY_BASE_URL") + "/checkout/express", data=payload, headers=headers)
         result_json = result.json()
         create_log("info", f"result_json {result_json}")
     except Exception as e:
-        return custom_error_response(1, f"JamboPay Checkout failed: {str(e)}")
+        create_log("error", f"Subscription checkout failed ({type(e).__name__}): {e}")
+        return custom_error_response(1, jambopay.CHECKOUT_UNCONFIRMED)
 
     if not result_json or "ref" not in result_json:
         return custom_error_response(1, "Payment failed at JamboPay")

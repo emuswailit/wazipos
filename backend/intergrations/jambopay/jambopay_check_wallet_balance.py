@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from email import errors
 from intergrations.jambopay.get_jp_token import get_auth_token  # the one cached JamboPay token
 from decouple import config
@@ -11,7 +12,7 @@ def check_wallet_balance(data):
                 "Authorization": "Bearer " + token,
             }
            
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/balance",
             data=data,
             headers=headers,

@@ -1462,7 +1462,7 @@ def create_local_entity_by_agent(data, user):
                 errors, collection_account = create_user_account(data, employee.user)
                 # Send sms
                 if collection_account:
-                    message = f"Your account number {collection_account.entity_account_number} has been created at MOBITICKET. Your can dial *615*50# on your phone number {collection_account.entity_account_phone} to set your pin"
+                    message = f"Your account number {collection_account.entity_account_number} has been created at WaziPOS. Your can dial *615*50# on your phone number {collection_account.entity_account_phone} to set your pin"
 
                     errors, sent = send_sms(created.owner.phone, message)
                     return [], created

@@ -65,6 +65,21 @@ def _describe_request(context):
     }
 
 
+def _upstream_failure(exc):
+    """(message, error_code) when `exc` is a timeout / connection failure talking to another
+    service (JamboPay, SMS, ...), else None. Those are not our bugs: answer 503, not 500."""
+    try:
+        import requests
+    except ImportError:
+        return None
+    if not isinstance(exc, requests.RequestException):
+        return None
+    url = str(getattr(getattr(exc, "request", None), "url", "") or "")
+    if "jambopay" in url:
+        return "Payments are temporarily unavailable. Please try again in a few minutes.", "PAYMENTS_UNAVAILABLE"
+    return "A service we rely on isn't responding. Please try again shortly.", "UPSTREAM_UNAVAILABLE"
+
+
 def _handle_unexpected_error(exc, context):
     """JSON error for unhandled exceptions; details go to the log, not the client."""
     # Short reference the user can quote and support can grep for in the logs.
@@ -75,7 +90,12 @@ def _handle_unexpected_error(exc, context):
     # transaction (ATOMIC_REQUESTS) instead of committing half a change.
     set_rollback()
 
-    if isinstance(exc, IntegrityError):
+    error_code = None
+    upstream = _upstream_failure(exc)
+    if upstream:
+        http_status = status.HTTP_503_SERVICE_UNAVAILABLE
+        message, error_code = upstream
+    elif isinstance(exc, IntegrityError):
         # A unique / foreign-key / not-null constraint failed: usually a clash with
         # an existing record, or two requests racing each other.
         http_status = status.HTTP_409_CONFLICT
@@ -95,12 +115,12 @@ def _handle_unexpected_error(exc, context):
         info["action"], info["user"], info["view"],
     )
 
-    return Response(
-        {
-            "response_code": 1,
-            "response_message": message,
-            "errors": [f"{message} (ref {error_ref})"],
-            "error_ref": error_ref,
-        },
-        status=http_status,
-    )
+    body = {
+        "response_code": 1,
+        "response_message": message,
+        "errors": [f"{message} (ref {error_ref})"],
+        "error_ref": error_ref,
+    }
+    if error_code:
+        body["error_code"] = error_code
+    return Response(body, status=http_status)

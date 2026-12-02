@@ -40,7 +40,6 @@ from .utils import (
     utils,
     entity_branch_utils,
     sms_utils,
-    user_details_kyc_utils,
     dependant_utils
 )
 from rest_framework.pagination import PageNumberPagination
@@ -55,7 +54,6 @@ from .validators import authentication_models_validators
 from django.conf import settings
 from drf_yasg.utils import swagger_auto_schema
 import pyotp
-from retailers.utils.generate_token_utils import generate_token
 from django.utils.encoding import (
     DjangoUnicodeDecodeError,
     force_str,
@@ -564,52 +562,6 @@ def documentsAPIView(request):
             },
             status=status.HTTP_200_OK,
         )
-
-    else:
-        raise exceptions.ValidationError(f'Action { request.data["action"]} is unknown')
-
-
-@api_view(["POST"])
-def kycApiView(request):
-    try:
-        action = request.data["action"]
-    except KeyError:
-        raise exceptions.ValidationError("Action is not supplied")
-    if request.data["action"] == "KYC":
-        national_id = ""
-        first_name = ""
-        year_of_birth = ""
-        token = generate_token()
-        if not request.data["user_details"]["national_id"]:
-            raise exceptions.ValidationError("National ID number is required")
-        else:
-            national_id = request.data["user_details"]["national_id"]
-
-        if not request.data["user_details"]["first_name"]:
-            raise exceptions.ValidationError("First name is required")
-        else:
-            first_name = request.data["user_details"]["first_name"]
-        if not request.data["user_details"]["year_of_birth"]:
-            raise exceptions.ValidationError("Year of birth is required")
-        else:
-            year_of_birth = request.data["user_details"]["year_of_birth"]
-
-        if token:
-            result = user_details_kyc_utils.user_details_kyc(national_id, token)
-            if (
-                result["first_name"] == first_name
-                and result["doc_number"] == national_id
-            ):
-                return Response(
-                    data={
-                        "response_code": 0,
-                        "response_message": "User details ok",
-                        "data": result,
-                    },
-                    status=status.HTTP_200_OK,
-                )
-            else:
-                return custom_error_response(1, "User details not matching")
 
     else:
         raise exceptions.ValidationError(f'Action { request.data["action"]} is unknown')
@@ -3516,7 +3468,7 @@ class LoginAPIView(generics.GenericAPIView):
 
             if  not entered_phone_number=="" and user.phone_otp_verified=="false":
                 time_otp = sms_utils.generate_otp(user)
-                message =f"Mobiticket verification OTP {time_otp}."
+                message =f"WaziPOS verification OTP {time_otp}."
                 errors, sent = send_sms(user.phone, message)
                 # return JsonResponse(
                 #     data={

@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 
 import json
@@ -43,31 +44,6 @@ from payments.utils.system_till import get_jambopay_token  # cached JamboPay tok
 #     scheduler.start()
 
 
-# def check_jambopay_payment_status():
-#     token = get_auth_token()
-#     print("Check payment status {}".format(datetime.now()))
-#     payments = Payments.objects.filter(status="PENDING")
-#     if len(payments) > 0:
-#         for payment in payments:
-#             print("Check payment status {}", len(payments))
-#             headers = {
-#                 "Authorization": "Bearer " + token,
-#             }
-#             print("REF", payment.psp_reference_number)
-#             result = requests.get(
-#                 config(f"JAMBOPAY_BASE_URL")
-#                 + f"/wallet/transaction/{payment.psp_reference_number}",
-#                 headers=headers,
-#             )
-#             result_json = result.json()
-#             print("Result", result_json)
-#             if result_json and result_json["status"] == "SUCCESS":
-#                 payment.provider_reference_number = result_json["providerRef"]
-#                 payment.status = result_json["status"]
-#                 payment.save()
-#             else:
-#                 payment.status = result_json["status"]
-#                 payment.save()
 
 #             return result_json
 #     else:
@@ -191,7 +167,6 @@ def check_user_account_pay_in_status():
 @app.task
 def check_entity_registration_fee_payment_status():
     print("Checking entity registration fee payments ")
-    # token = get_auth_token()
     token=None
     entity_registration_fee_payments = models.EntityRegistrationFeePayments.objects.filter(status="INITIATED").all()
     if len(entity_registration_fee_payments) > 0 and token:
@@ -201,7 +176,7 @@ def check_entity_registration_fee_payment_status():
                 "Authorization": "Bearer " + token,
             }
             print("REF", payment.psp_reference_number)
-            result = requests.get(
+            result = jambopay.get(
                 config(f"JAMBOPAY_BASE_URL")
                 + f"/wallet/transaction/{payment.psp_reference_number}",
                 headers=headers,
@@ -243,12 +218,11 @@ def poll_external_transaction_status(payment,entity, token):
     while attempt < max_attempts:
         attempt += 1
         try:
-            # response = requests.get(url, headers=headers, timeout=5)
             headers = {
                 "Authorization": "Bearer " + token,
             }
             
-            result = requests.get(
+            result = jambopay.get(
                 config(f"JAMBOPAY_BASE_URL")
                 + f"/wallet/transaction/{payment.payout_reference_number}",
                 headers=headers,
@@ -360,7 +334,7 @@ def payout_entity_amount(payment,entity,payout_amount,token,payout_account):
            
         })
     create_log("info",f"payout_commission_amount: Initiating commission payout to {entity.title} amount {commission_amount}: data: {payload}")
-    result = requests.post(
+    result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/payout",
         data=payload,
         headers=headers,
@@ -372,22 +346,6 @@ def payout_entity_amount(payment,entity,payout_amount,token,payout_account):
         payment.payout_amount=payout_amount
         payment.save()
         result= poll_external_transaction_status(payment, entity, token)
-        # headers = {
-        #     "Content-Type": "application/json",
-        #     "Authorization": "Bearer " + token,
-        #     "Accept": "*/*",
-        # }
-        # payload = {
-        #     "otp": config("WAZIPOS_PO_KEY"),
-        #     "ref": result_json['ref']
-        # }
-        # result = requests.get(
-        #     config("JAMBOPAY_BASE_URL") + "/wallet/transaction/" + reference_number,
-        #     data=payload,
-        #     headers=headers,
-        # )
-        # result_json=result.json()
-        # create_log("info",f"Payout result {result_json}")
         if result and result['status']=="SUCCESS":
             create_log("info",f"payout_commission_amount: {entity.title} commission payout successful")
             return result
@@ -419,7 +377,7 @@ def payout_commission_amount(payment,entity,commission_amount,token):
             "narration": "Commision payout to bank",
           
         }
-    result_json = requests.post(
+    result_json = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/payout",
         data=payload,
         headers=headers,

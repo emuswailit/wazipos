@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from ..models import UserAccounts
 from .. import models
 from authentication.models import Entities
@@ -33,7 +34,7 @@ def retrieve_user_account_status(data,user):
                 "Authorization": "Bearer " + token,
                 
             }
-            result = requests.post(
+            result = jambopay.post(
                     config("JAMBOPAY_BASE_URL") + "/wallet/balance",
                     data=data,
                     headers=headers,

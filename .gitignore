@@ -114,7 +114,10 @@ celerybeat.pid
 *.sage.py
 
 # Environments
+# All .env files (any folder) — secrets. Only the blank template stays tracked.
 .env
+.env.*
+!.env.example
 .venv
 .my_env
 env/

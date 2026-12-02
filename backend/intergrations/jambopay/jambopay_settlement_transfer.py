@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from intergrations.jambopay.get_jp_token import get_auth_token  # the one cached JamboPay token
 from intergrations.jambopay.jambopay_wallet import legacy_money_token  # money moves stay off
 from decouple import config
@@ -12,7 +13,7 @@ def jambopay_settlement_wallet_transfer(data):
         "Content-Type": "application/json",
         "Authorization": "Bearer " + token,
     }
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/transaction/transfer",
             data=data,
             headers=headers,

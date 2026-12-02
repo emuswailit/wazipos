@@ -25,6 +25,7 @@
 #   RemoveWifiDevice {id} · ChargeWifiDevice {id, tariff, phone} · RefreshWifiDevicePayment {reference}
 #   GrantWifiDevice {id, tariff? | hours?, reason} · DisconnectWifiDevice {id}
 
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 import datetime
 import json
 import re
@@ -180,7 +181,7 @@ def start_stk(entity, router, tariff, phone, mac):
         err, token = get_jambopay_token()
         if not token:
             raise RuntimeError(err or "no token")
-        res = requests.post(
+        res = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/checkout/express", data=json.dumps(payload),
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}", "Accept": "*/*"}, timeout=12,
         )

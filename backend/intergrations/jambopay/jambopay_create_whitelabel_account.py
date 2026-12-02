@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 import requests
 from decouple import config
 
@@ -12,7 +13,7 @@ def create_white_label_account(data):
         "Authorization": "Bearer " + token,
     }
 
-    result = requests.post(
+    result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/account",
             data=data,
             headers=headers,

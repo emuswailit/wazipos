@@ -1,5 +1,6 @@
 # subscriptions/tasks.py
 
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 import json
 import requests
 from datetime import timedelta
@@ -83,7 +84,7 @@ def check_pending_subscription_payments():
             transaction_url = config("JAMBOPAY_BASE_URL") + f"/wallet/transaction/{order_id}"
             poll_headers = {"Authorization": f"Bearer {token}", "Accept": "*/*"}
             
-            tx_result = requests.get(transaction_url, headers=poll_headers)
+            tx_result = jambopay.status_response(order_id, max_age=30)
             
             if tx_result.status_code == 200:
                 tx_data = tx_result.json()

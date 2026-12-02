@@ -1,5 +1,6 @@
 # retailers/consumers.py
 
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 import json
 import asyncio
 import logging
@@ -627,7 +628,7 @@ class CustomerOrderPaymentConsumer(AsyncJsonWebsocketConsumer):
                     poll_headers = {"Authorization": f"Bearer {token}", "Accept": "*/*"}
                     
                     create_log("info", f"🌐 Calling JamboPay API: {transaction_url}")
-                    tx_result = requests.get(transaction_url, headers=poll_headers)
+                    tx_result = jambopay.status_response(reference_number_str, max_age=10)
                     
                     if tx_result:
                         try:
@@ -1278,7 +1279,7 @@ class CustomerOrderPaymentConsumer(AsyncJsonWebsocketConsumer):
                     poll_headers = {"Authorization": f"Bearer {token}", "Accept": "*/*"}
                     
                     create_log("info", f"🌐 Calling JamboPay API: {transaction_url}")
-                    tx_result = requests.get(transaction_url, headers=poll_headers)
+                    tx_result = jambopay.status_response(reference_number_str, max_age=10)
                     
                     if tx_result:
                         try:

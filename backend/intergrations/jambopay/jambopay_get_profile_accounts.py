@@ -1,5 +1,6 @@
 
 
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 import requests
 from decouple import config
 from intergrations.jambopay.get_jp_token import get_auth_token  # the one cached JamboPay token
@@ -8,14 +9,13 @@ import json
 
 def get_jambopay_profile_accounts(phoneNUmber):
     errors=[]
-    # token = get_auth_token()
     token =None
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
         "Authorization": "Bearer " + token,
     }
     query_params = json.dumps({"phoneNumber": phoneNUmber, "key2": "value2"})
-    result = requests.get(
+    result = jambopay.get(
         config("JAMBOPAY_BASE_URL") + "/wallet/account",
         params=query_params,
         headers=headers,
@@ -54,7 +54,7 @@ def get_jambopay_main_profile_accounts(phoneNUmber):
         "Authorization": "Bearer " + token,
     }
     query_params = {"phoneNumber": phoneNUmber, "key2": "value2"}
-    result = requests.get(
+    result = jambopay.get(
         config("JAMBOPAY_BASE_URL") + "/wallet/account",
         params=query_params,
         headers=headers,
@@ -92,7 +92,7 @@ def get_jambopay_main_profile(phoneNUmber):
         "Authorization": "Bearer " + token,
     }
     query_params = {"phoneNumber": phoneNUmber, "key2": "value2"}
-    result = requests.get(
+    result = jambopay.get(
         config("JAMBOPAY_BASE_URL") + "/wallet/account",
         params=query_params,
         headers=headers,

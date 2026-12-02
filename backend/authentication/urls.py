@@ -76,7 +76,6 @@ urlpatterns = [
     path("agents", views.agentsOnlyAPIView, name="agent-users-api-view"),
     path("documents", views.documentsAPIView, name="documents-api-view"),
     path("images", views.imagesAPIView, name="images-api-view"),
-    # path("kyc", views.kycApiView, name="kyc-view"),
     path("register", views.SelfRegisterView.as_view(), name="self-register"),
     path("register/entity", views.EntityRegisterView.as_view(), name="self-register"),
     path("register/corporate", views.CorporateRegisterView.as_view(), name="corporate-register"),

@@ -13,7 +13,6 @@ import json
 import logging
 
 from intergrations.jambopay.jambopay_wallet import (
-    get_auth_token,
     initiate_jambopay_settlement,
 )
 from intergrations.jambopay.jambopay_check_payment_status import (
@@ -58,14 +57,16 @@ def get_non_cash_today_customer_order_payments():
 
 @app.task
 def check_jambopay_payment_status():
-    token = get_auth_token()
-
     payments = get_non_cash_today_customer_order_payments()
+    fresh_since = timezone.now() - timedelta(minutes=30)
 
     if payments.exists():
         for payment in payments:
+            # Fresh payments: re-check every run. Older ones (likely abandoned STK pushes):
+            # at most every 10 minutes, so they don't cost a JamboPay call a minute all day.
             errors, result_json = jambopay_check_payment_status(
-                payment.psp_reference_number
+                payment.psp_reference_number,
+                max_age=30 if payment.created >= fresh_since else 600,
             )
             print("RESULT JSON", result_json)
 

@@ -48,36 +48,29 @@ class WalletError(Exception):
 # ---------------------------------------------------------------- JamboPay calls
 
 def _jambopay(method, path, *, json_body=None, form=None, params=None):
-    """Call JamboPay with the shared cached token (one fresh sign-in on 401). Returns (status, body)."""
-    from payments.utils.system_till import get_jambopay_token, invalidate_jambopay_token
+    """Call JamboPay through the shared client (token, rate limit, cool-down). Returns (status, body)."""
+    from intergrations.jambopay import client as jambopay
 
-    url = config("JAMBOPAY_BASE_URL") + path
-    for attempt in (0, 1):
-        error, token = get_jambopay_token(force=bool(attempt))
-        if error:
-            raise WalletError("Payments are unavailable just now", [error])
-        headers = {"Authorization": f"Bearer {token}", "Accept": "*/*"}
-        kwargs = {"headers": headers, "timeout": 30, "params": params}
-        if json_body is not None:
-            headers["Content-Type"] = "application/json"
-            kwargs["data"] = json.dumps(json_body)
-        elif form is not None:
-            headers["Content-Type"] = "application/x-www-form-urlencoded"
-            kwargs["data"] = form
-        try:
-            res = requests.request(method, url, **kwargs)
-        except Exception as e:
-            create_log("error", f"JamboPay {path}: {e}")
-            raise WalletError("Could not reach JamboPay. Try again shortly.")
-        if res.status_code == 401 and not attempt:
-            invalidate_jambopay_token()
-            continue
-        try:
-            body = res.json() if res.content else {}
-        except ValueError:
-            body = {"message": res.text[:200]}
-        return res.status_code, body
-    return 401, {}
+    headers = {"Accept": "*/*"}
+    kwargs = {"headers": headers, "timeout": 30, "params": params}
+    if json_body is not None:
+        headers["Content-Type"] = "application/json"
+        kwargs["data"] = json.dumps(json_body)
+    elif form is not None:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+        kwargs["data"] = form
+    try:
+        res = jambopay.request(method, path, **kwargs)
+    except Exception as e:
+        create_log("error", f"JamboPay {path}: {e}")
+        raise WalletError("Could not reach JamboPay. Try again shortly.")
+    try:
+        body = res.json() if res.content else {}
+    except ValueError:
+        body = {"message": res.text[:200]}
+    if res.status_code in (429, 503) and not body:
+        raise WalletError("Payments are unavailable just now")
+    return res.status_code, body
 
 
 def _messages(body, fallback):

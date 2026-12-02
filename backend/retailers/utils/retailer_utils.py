@@ -1,3 +1,4 @@
+from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 # retailers/utils/retailer_utils.py
 #
@@ -47,7 +48,7 @@ from core.date_utils import (
     get_tommorow,
     get_yesterday,
 )
-from core.utils import generate_reference_numbers, titlecase
+from core.utils import titlecase
 from drugs.models import Formulations, Frequency, Routes
 from employees.models import Employees
 from employees.validators import employees_models_validators
@@ -115,7 +116,6 @@ from ..models import (
 from ..serializers import RetailerIndentItemsSerializer
 from ..validators import model_validators
 from .inventory_utils import update_stock
-from .process_mpesa_utils import process_mpesa
 from payments.utils.system_till import get_jambopay_token  # cached JamboPay token
 
 
@@ -3149,7 +3149,7 @@ def process_customer_order_payment(
         
         # 🟢 EXPRESS CHECKOUT
         try:
-            result = requests.post(
+            result = jambopay.post(
                 config("JAMBOPAY_BASE_URL") + "/checkout/express", 
                 data=payload, 
                 headers=headers
