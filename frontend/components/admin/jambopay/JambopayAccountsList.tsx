@@ -13,7 +13,7 @@ import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type Jambopay
 import { formatDateTime, useListTokens } from '@/components/common/listScreen';
 import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
 import { Ionicons } from '@expo/vector-icons';
-import { useIsFocused } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -36,7 +36,13 @@ export default function JambopayAccountsList() {
     const { theme, border, chipBg, inputBg } = useListTokens();
     // The socket is open only while this screen is in front (the server stops calling
     // JamboPay a few minutes after the last screen closes).
-    const focused = useIsFocused();
+    const [focused, setFocused] = useState(false);
+    useFocusEffect(
+        useCallback(() => {
+            setFocused(true);
+            return () => setFocused(false);
+        }, []),
+    );
     const live = useJambopayAccountsSocket(focused);
     const [httpReport, setHttpReport] = useState<{ report: JambopayReport; at: string } | null>(null);
     const [httpLoading, setHttpLoading] = useState(false);
