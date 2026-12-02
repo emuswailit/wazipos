@@ -331,6 +331,29 @@ def _rent_payment_success(sender, instance, created, **kwargs):
 
 # ---------------------------------------------------------------- payouts
 
+_OUR_SIDE_WORDS = (
+    "collection account", "system till", "wazipos_", "jambopay_", "authoris", "authoriz", "pin",
+    "credentials", "not allowed to transact", "payouts stopped", "otp",
+)
+
+
+def _payout_failed_on_our_side(note):
+    """The failure is WaziPOS's (till, its PIN, JamboPay permissions), not the payee's account details."""
+    text = str(note or "").lower()
+    return any(w in text for w in _OUR_SIDE_WORDS)
+
+
+def _payee_safe(note):
+    """A failure reason fit for a payee: no settings names, references or admin instructions."""
+    import re
+
+    text = str(note or "")
+    text = re.sub(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b", "", text)                 # env names
+    text = re.sub(r"\(?\bref\s*[A-Za-z0-9-]{6,}\)?", "", text, flags=re.I)  # JamboPay references
+    text = re.sub(r"[,;.]?\s*(check|set)\b[^.]*\bthen press retry\.?", "", text, flags=re.I)
+    return re.sub(r"\s{2,}", " ", text).strip(" .;:,")
+
+
 def notify_payout(row):
     """A payout was paid, failed or is waiting for a payout account: tell the payee."""
     from payments.models import OrderPayouts
@@ -345,13 +368,16 @@ def notify_payout(row):
                  f"Reference: {row.psp_reference or row.reference_number or '-'}"]
         sms = person
     elif status == OrderPayouts.Status.FAILED:
-        subject = f"Payout of {money(row.amount)} failed"
-        if "collection account" in (row.note or ""):
-            # Our side (JamboPay refused the WaziPOS account), not the payee's details.
-            lines = [f"We could not pay {money(row.amount)} ({what}) yet because of a problem on WaziPOS's side.",
+        note = row.note or ""
+        if _payout_failed_on_our_side(note):
+            # WaziPOS's side (the till, its PIN, JamboPay permissions): the payee can't fix it, and
+            # must never see our settings or references. WaziPOS admins are alerted separately.
+            subject = f"Payout of {money(row.amount)} delayed"
+            lines = [f"Your payout of {money(row.amount)} ({what}) is delayed by a problem on WaziPOS's side.",
                      "Nothing is needed from you; we will pay it as soon as it is fixed."]
         else:
-            lines = [f"We could not pay {money(row.amount)} ({what}): {row.note or 'the payment was rejected'}.",
+            subject = f"Payout of {money(row.amount)} failed"
+            lines = [f"We could not pay {money(row.amount)} ({what}): {_payee_safe(note) or 'the payment was rejected'}.",
                      "Check your payout account details on WaziPOS; we will retry once they are correct."]
         sms = True
     elif status == OrderPayouts.Status.NO_ACCOUNT:

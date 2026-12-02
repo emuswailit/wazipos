@@ -405,6 +405,21 @@ def _fail(row_id, note, notify=True):
             create_log("error", f"Payout failure notice for {row_id} failed: {e}")
 
 
+def _alert_ops(kind, subject, text):
+    """A payout problem on WaziPOS's side: SMS + email the super admin, at most once an hour per kind."""
+    r = jambopay._redis()
+    if r is not None:
+        try:
+            if not r.set(f"wazipos:payout-alert:{kind}", 1, nx=True, ex=3600):
+                return
+        except Exception:
+            pass
+    try:
+        jambopay._alert_admin(f"WaziPOS ALERT: {subject}"[:150], f"WaziPOS ALERT: {subject}", text)
+    except Exception as e:
+        create_log("error", f"Payout alert not sent: {e}")
+
+
 def _send_due(token=None):
     """
     Send every DUE payout from the WaziPOS system till through the one payout core
@@ -469,7 +484,12 @@ def _send_due(token=None):
             )
             if final:
                 OrderPayouts.objects.filter(id=row_id).update(reference_number=None)
-                _fail(row_id, note)
+                # Our side (the till / JamboPay permissions): alert WaziPOS, don't trouble the payee.
+                _fail(row_id, note, notify=not refused)
+                if refused:
+                    _alert_ops("source-refused", "payouts from the system till are refused by JamboPay",
+                               f"JamboPay refused to pay out from the WaziPOS system till: {reason}.\n\n"
+                               "JamboPay must allow payouts from it for our API credentials. Failed payouts can then be retried from the JamboPay screen.")
             else:
                 OrderPayouts.objects.filter(id=row_id).update(
                     status=OrderPayouts.Status.DUE, reference_number=None, note=note[:300], updated=timezone.now(),
@@ -487,7 +507,11 @@ def _send_due(token=None):
             # A wrong PIN must not be tried again and again (JamboPay may lock the till): stop here.
             reason = "; ".join(m for m in e.errors if m)
             create_log("error", f"Order payout {row.reference_number}: JamboPay refused to authorise ref {psp_ref}: {reason}")
-            _fail(row_id, f"JamboPay didn't authorise the payout (ref {psp_ref}): {reason}. Check WAZIPOS_SYSTEM_TILL_PIN, then press Retry.")
+            _fail(row_id, f"JamboPay didn't authorise the payout (ref {psp_ref}): {reason}. Check WAZIPOS_SYSTEM_TILL_PIN, then press Retry.", notify=False)
+            _alert_ops("authorise-refused", "payouts from the system till are not being authorised",
+                       f"JamboPay didn't authorise payout {row.order_reference} (ref {psp_ref}): {reason}.\n\n"
+                       "Check WAZIPOS_SYSTEM_TILL_PIN in backend/.env and that the till's JamboPay profile releases payouts "
+                       "with its PIN, then retry the failed payouts from the JamboPay screen. Payees were not told.")
             continue
         sent += 1
     return sent
