@@ -325,6 +325,41 @@ def till_pin():
     return str(config("WAZIPOS_SYSTEM_TILL_PIN", default="") or "").strip()
 
 
+def describe_till_pin():
+    """
+    WAZIPOS_SYSTEM_TILL_PIN described WITHOUT revealing it, to catch .env mistakes: length, digits
+    only, stray spaces / quotes, and a fingerprint that changes whenever the PIN changes. The
+    fingerprint is an HMAC keyed with the server's SECRET_KEY, so it can't be reversed by trying
+    every 4-digit PIN.
+    """
+    import hmac
+
+    raw = config("WAZIPOS_SYSTEM_TILL_PIN", default="")
+    raw = "" if raw is None else str(raw)
+    pin = raw.strip()
+    if not pin:
+        return "WAZIPOS_SYSTEM_TILL_PIN loaded: EMPTY"
+    problems = []
+    if raw != pin:
+        problems.append("spaces around it")
+    if pin[:1] in "\"'" or pin[-1:] in "\"'":
+        problems.append("quote marks kept in the value")
+    if not pin.isdigit():
+        problems.append("not digits only")
+    try:
+        from django.conf import settings
+
+        key = str(getattr(settings, "SECRET_KEY", "") or "wazipos").encode()
+    except Exception:
+        key = b"wazipos"
+    fingerprint = hmac.new(key, pin.encode(), hashlib.sha256).hexdigest()[:6]
+    return (
+        f"WAZIPOS_SYSTEM_TILL_PIN loaded: {len(pin)} characters, "
+        f"{'digits only' if pin.isdigit() else 'NOT digits only'}, "
+        f"{'no spaces or quotes' if not problems else 'problems: ' + ', '.join(problems)}, fingerprint {fingerprint}"
+    )
+
+
 TILL_PIN_MISSING = (
     "WAZIPOS_SYSTEM_TILL_PIN has no value in backend/.env: payouts from the system till are on hold. "
     "Set it to the PIN of the till's JamboPay profile and restart gunicorn, Daphne and Celery."
@@ -338,6 +373,8 @@ def ensure_till_pin_set(where=""):
     so start-ups and the 2-minute payout runs remind without flooding. Returns False.
     """
     if till_pin():
+        if where == "server start-up":
+            create_log("info", describe_till_pin())  # masked: never the PIN itself
         return True
     create_log("error", f"{TILL_PIN_MISSING}{f' ({where})' if where else ''}")
     r = jambopay._redis()

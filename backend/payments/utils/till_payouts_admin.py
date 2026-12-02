@@ -125,7 +125,9 @@ def check_till_setup(user, data):
 
     if not add("till", "WAZIPOS_SYSTEM_TILL is set", bool(till), till or "Not set in backend/.env"):
         return verdict("Set WAZIPOS_SYSTEM_TILL in backend/.env to the account every payment lands in, then restart.")
-    if not add("pin", "WAZIPOS_SYSTEM_TILL_PIN has a value", bool(pin), "Set" if pin else "Empty in backend/.env"):
+    pin_info = payout_core.describe_till_pin()  # masked: never the PIN itself
+    create_log("info", f"Check till setup by {getattr(user, 'email', None) or user.pk}: {pin_info}")
+    if not add("pin", "WAZIPOS_SYSTEM_TILL_PIN has a value", bool(pin), pin_info.replace("WAZIPOS_SYSTEM_TILL_PIN loaded: ", "") if pin else "Empty in backend/.env"):
         return verdict("Set WAZIPOS_SYSTEM_TILL_PIN in backend/.env to the till holder's PIN, then restart gunicorn and Celery.")
 
     # Which JamboPay profile holds the till? (the accounts our API credentials can see)
