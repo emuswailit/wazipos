@@ -1,0 +1,144 @@
+# payments/utils/till_payouts_admin.py
+#
+# System super user (JamboPay screen): everything the WaziPOS system till owes and how it is
+# being paid. Every pay-in lands in the till (payments/utils/collection.py); the payout ledger
+# (payments.OrderPayouts, payments/utils/order_payouts.py) splits it into one row per payee and
+# their payout account, and the payout job sends each row from the till — checked with
+# /pin/validate and released with /wallet/transaction/authorize using JAMBOPAY_COLLECTION_PIN.
+#
+#   summary + rows      by status (due, being paid, failed, no payout account, paid)
+#   pay_out_now         run the payout job now (sweeps new pay-ins into rows, checks the ones
+#                       being paid, sends what is due) instead of waiting for the 2-minute run
+#   retry               one row: FAILED -> DUE and send; PROCESSING -> ask JamboPay; DUE -> send
+#   retry_all_failed    every FAILED row back to DUE, then send
+#
+# Money that is in the till but not yet owed to anyone (e.g. a vendor's share before the goods
+# are released, or WaziPOS's own commission) is deliberately NOT paid out here: it is paid when
+# it falls due, and WaziPOS's share is settled from the settlement card.
+
+import threading
+
+from django.db.models import Count, Sum
+from django.utils import timezone
+
+from payments.models import OrderPayouts
+from utils.logging import create_log
+
+OPEN = (
+    OrderPayouts.Status.DUE, OrderPayouts.Status.PROCESSING,
+    OrderPayouts.Status.FAILED, OrderPayouts.Status.NO_ACCOUNT,
+)
+_RUN_LOCK_KEY = "wazipos:till-payouts:run-now"
+
+
+class TillPayoutError(Exception):
+    def __init__(self, errors):
+        super().__init__("; ".join(errors))
+        self.errors = errors
+
+
+def _require_superuser(user):
+    if not getattr(user, "is_superuser", False):
+        raise TillPayoutError(["Only the system super admin can manage payouts from the system till"])
+
+
+def overview(user, data):
+    """{"summary": {status: {count, amount}}, "rows": [...]} — rows filtered by data["status"] (default: open)."""
+    _require_superuser(user)
+    from payments.utils.order_payouts import payout_out
+
+    summary = {
+        r["status"]: {"count": r["n"], "amount": str(r["total"] or 0)}
+        for r in OrderPayouts.objects.values("status").annotate(n=Count("id"), total=Sum("amount"))
+    }
+    status = str((data or {}).get("status") or "OPEN").upper()
+    qs = OrderPayouts.objects.select_related("payee_entity", "payee_user", "seller", "entity_account", "user_account")
+    if status == "OPEN":
+        qs = qs.filter(status__in=OPEN)
+    elif status in OrderPayouts.Status.values:
+        qs = qs.filter(status=status)
+    rows = [payout_out(r) for r in qs.order_by("-updated")[:200]]
+    from payments.utils.collection import collection_account_or_none
+
+    return {"summary": summary, "rows": rows, "till": collection_account_or_none(), "status": status}
+
+
+def _start_job(reason):
+    """Run the payout job now: Celery if it answers, else a background thread in this process."""
+    from intergrations.jambopay import client as jambopay
+
+    r = jambopay._redis()
+    if r is not None:
+        try:
+            if not r.set(_RUN_LOCK_KEY, 1, nx=True, ex=20):
+                return "A payout run was started moments ago; it is working through them."
+        except Exception:
+            pass
+    try:
+        from payments.tasks import process_order_payouts
+
+        process_order_payouts.delay()
+        create_log("info", f"Till payouts: job queued ({reason})")
+        return "Payout run started."
+    except Exception as e:  # noqa: BLE001 — Celery unavailable: run it here, off the request
+        create_log("warning", f"Till payouts: Celery not available ({e}); running the payout job in a thread")
+
+        def run():
+            try:
+                from payments.utils.order_payouts import run_payouts
+
+                run_payouts()
+            except Exception as err:  # noqa: BLE001
+                create_log("error", f"Till payouts: run failed: {err}")
+
+        threading.Thread(target=run, name="till-payouts-now", daemon=True).start()
+        return "Payout run started."
+
+
+def pay_out_now(user, data):
+    _require_superuser(user)
+    who = getattr(user, "email", None) or user.pk
+    return _start_job(f"Pay out now by {who}")
+
+
+def retry(user, data):
+    """One row brought up to date now. Returns a message."""
+    _require_superuser(user)
+    from payments.utils.order_payouts import apply_payout_status, retry_payout
+    from payments.utils.system_till import get_jambopay_token
+
+    row = OrderPayouts.objects.filter(id=(data or {}).get("payout") or None).first()
+    if row is None:
+        raise TillPayoutError(["Payout does not exist"])
+    who = getattr(user, "email", None) or user.pk
+    if row.status == OrderPayouts.Status.PAID:
+        raise TillPayoutError(["This payout is already paid"])
+    if row.status == OrderPayouts.Status.NO_ACCOUNT:
+        raise TillPayoutError(["The payee has no payout account yet; it is sent as soon as they add one"])
+    if row.status == OrderPayouts.Status.PROCESSING:
+        error, token = get_jambopay_token()
+        if error:
+            raise TillPayoutError([f"Couldn't reach JamboPay: {error}"])
+        apply_payout_status(row, token)
+        row.refresh_from_db()
+        create_log("info", f"Till payout {row.order_reference}: status checked by {who} -> {row.status}")
+        return f"Checked with JamboPay: {row.get_status_display()}"
+    if row.status == OrderPayouts.Status.FAILED:
+        errors = retry_payout(str(row.id))
+        if errors:
+            raise TillPayoutError(errors)
+        create_log("info", f"Till payout {row.order_reference}: retry requested by {who}")
+    return _start_job(f"retry {row.order_reference}")
+
+
+def retry_all_failed(user, data):
+    _require_superuser(user)
+    n = OrderPayouts.objects.filter(status=OrderPayouts.Status.FAILED).update(
+        status=OrderPayouts.Status.DUE, attempts=0, reference_number=None, psp_reference=None,
+        note="Retry requested", updated=timezone.now(),
+    )
+    if not n:
+        raise TillPayoutError(["No failed payouts to retry"])
+    create_log("info", f"Till payouts: {n} failed payout(s) retried by {getattr(user, 'email', None) or user.pk}")
+    started = _start_job("retry all failed")
+    return f"{n} payout(s) will be sent again. {started}"

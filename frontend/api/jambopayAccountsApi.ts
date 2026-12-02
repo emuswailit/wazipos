@@ -60,7 +60,43 @@ export interface WalletPinResult {
     note?: string;
 }
 
+/** One payout from the system till (backend payments/utils/order_payouts.payout_out). */
+export interface TillPayout {
+    id: string;
+    payee_kind: string;
+    payee_kind_label: string;
+    payee: string | null;
+    order_kind: string;
+    order_reference: string;
+    seller: string | null;
+    gross_amount: string;
+    commission_amount: string;
+    amount: string;
+    status: 'DUE' | 'PROCESSING' | 'PAID' | 'FAILED' | 'NO_ACCOUNT' | 'SELLER_PAYS' | string;
+    status_label: string;
+    note: string | null;
+    account: string | null;
+    reference_number: string | null;
+    psp_reference: string | null;
+    due_at: string | null;
+    paid_at: string | null;
+}
+
+export interface TillPayouts {
+    summary: Record<string, { count: number; amount: string }>;
+    rows: TillPayout[];
+    till: string | null;
+    status: string;
+}
+
+const ADMIN = '/payments/admin';
+
 export default {
+    /** status: 'OPEN' (due, being paid, failed, no account) | a single status. */
+    getTillPayouts: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserGetTillPayouts', status }),
+    payOutNow: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserPayOutNow', status }),
+    retryTillPayout: (payout: string, status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserRetryTillPayout', payout, status }),
+    retryAllFailed: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserRetryAllFailedPayouts', status }),
     getAccounts: () => client.post('/payments/admin', { action: 'SuperuserGetJambopayAccounts' }, { timeout: 120000 }),
     /** The PIN is sent to JamboPay through our server and never stored or returned. */
     walletPin: (action: WalletPinAction, phone_number: string, pin?: string) =>

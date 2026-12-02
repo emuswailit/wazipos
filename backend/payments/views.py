@@ -1304,6 +1304,26 @@ def adminsPaymentsAPIView(request):
             1, f"Payout account not {'created' if creating else 'updated'}", errors
         )
 
+    # ---- System super user only: payouts from the system till (payments/utils/till_payouts_admin.py) ----
+    elif request.data["action"] in (
+        "SuperuserGetTillPayouts", "SuperuserPayOutNow", "SuperuserRetryTillPayout", "SuperuserRetryAllFailedPayouts",
+    ):
+        from payments.utils import till_payouts_admin as tpa
+
+        action = request.data["action"]
+        try:
+            if action == "SuperuserGetTillPayouts":
+                return custom_success_message(0, "Payouts", tpa.overview(request.user, request.data), "till_payouts")
+            handler = {
+                "SuperuserPayOutNow": tpa.pay_out_now,
+                "SuperuserRetryTillPayout": tpa.retry,
+                "SuperuserRetryAllFailedPayouts": tpa.retry_all_failed,
+            }[action]
+            message = handler(request.user, request.data)
+        except tpa.TillPayoutError as e:
+            return custom_errors_response(1, e.errors[0] if e.errors else "Not done", e.errors)
+        return custom_success_message(0, message, tpa.overview(request.user, request.data), "till_payouts")
+
     # ---- System super user only: every JamboPay wallet account and its balance ----
     elif request.data["action"] == "SuperuserGetJambopayAccounts":
         # AdminsOnlyPermissions also admits entity super admins: check is_superuser here.
