@@ -364,7 +364,7 @@ def notify_payout(row):
     channels = dict(email=True, sms=sms, push=True, sms_text=f"{subject}. {lines[0]}", data={"type": "payout", "payout": str(row.pk)})
     if person:
         deliver_to_users([payee_user], subject, lines, **channels)
-    elif row.payee_entity_id and str(row.payee_entity.title or "").upper() == "WAZIPOS":
+    elif row.payee_entity_id and str(row.payee_entity.entity_type or "").lower() == "default":  # the platform business
         # WaziPOS's own money (settlements, token income): its admins are the WaziPOS
         # staff, who usually hold no WAZIPOS super admin role.
         from authentication.models import Users

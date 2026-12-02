@@ -2821,7 +2821,7 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
             return JsonResponse({"response_code": 1, "response_message": "Account not created", "errors": errors}, status=status.HTTP_200_OK)
 
         client_role = models.Roles.objects.filter(value="Client").first()
-        default_entity = models.Entities.objects.filter(title="WAZIPOS").first()
+        default_entity = models.Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()
         if not client_role or not default_entity:
             return JsonResponse(
                 {"response_code": 1, "response_message": "Account not created", "errors": ["Registration isn't available right now. Please try again later."]},
@@ -5126,7 +5126,7 @@ def social_sketch_user(email, first_name, last_name, method):
     if not email:
         raise SocialSignInRefused("Your account has no email we can use. Sign up with email instead.")
     client_role = models.Roles.objects.filter(value="Client").first()
-    default_entity = models.Entities.objects.filter(title="WAZIPOS").first()
+    default_entity = models.Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()
     if not client_role or not default_entity:
         raise exceptions.APIException("System roles or default entity are not set up")
 

@@ -1271,9 +1271,7 @@ def create_wallet_1(splitted, msisdn):
 
                 dob_str= date_object.strftime("%Y-%m-%d")
                 print("date of birth", dob_str)
-                default_entity = Entities.objects.get(
-                        entity_type="DEFAULT", title="WAZIPOS"
-                    )
+                default_entity = Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()
                 if User.objects.filter(phone=msisdn).exists():
                     user =User.objects.filter(phone=msisdn).first()
                     print("user exists", user)

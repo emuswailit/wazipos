@@ -110,7 +110,7 @@ class AgentEntitiesConsumer(AsyncJsonWebsocketConsumer):
         if Agents.objects.filter(user=self.user,is_active=True).exists():
             agent = Agents.objects.filter(user=self.user,is_active=True).first()
             agent_entities =  Entities.objects.filter(
-            Q(title__iexact="WAZIPOS") | Q(agent=agent)
+            Q(entity_type__iexact="Default") | Q(agent=agent)
            
         )
         # print("qsw",os_items)

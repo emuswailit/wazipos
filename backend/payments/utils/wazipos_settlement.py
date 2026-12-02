@@ -35,30 +35,53 @@ OWED_STATUSES = (OrderPayouts.Status.DUE, OrderPayouts.Status.PROCESSING, OrderP
 
 
 def wazipos_entity():
-    return Entities.objects.filter(title__iexact="WAZIPOS").first()
+    """The platform business: the one entity_type "Default" (found by type; its title can change)."""
+    from authentication.utils.platform_entity import platform_entity
+
+    return platform_entity()
 
 
 def ensure_wazipos_entity(user):
-    """The WAZIPOS business, created (as when the first user signs up) if it is missing."""
+    """
+    The platform business, created (as when the first user signs up) if it is missing. Only the
+    system super user gets here (account_manager_errors), and becomes its owner.
+    """
     existing = wazipos_entity()
     if existing is not None:
         return existing
     with transaction.atomic():
-        entity = Entities.objects.select_for_update().filter(title__iexact="WAZIPOS").first()
+        entity = Entities.objects.select_for_update().filter(entity_type__iexact="Default").first()
         if entity is None:
             entity = Entities.objects.create(
                 title="WAZIPOS", entity_type="Default", entity_ownership="PRIVATE", town="Nairobi",
-                country=getattr(user, "country", None), owner=user,
+                country=getattr(user, "country", None), owner=user if user.is_superuser else None,
             )
-            create_log("info", f"WAZIPOS business created by {user.pk} (adding its bank account)")
+            create_log("info", f"Platform business created by {user.pk} (adding its bank account)")
     return entity
 
 
 def manager_errors(user):
-    """[] when the caller is a WaziPOS admin."""
+    """[] when the caller is a WaziPOS admin (may see balances and settle)."""
     if not is_platform_admin(user):
         return ["Only WaziPOS admins can manage WaziPOS's bank accounts and settlements"]
     return []
+
+
+def account_manager_errors(user):
+    """
+    [] when the caller may add / change the platform business's payout (bank) accounts: only its
+    owner, the system super user (authentication/utils/platform_entity.py).
+    """
+    from authentication.utils.platform_entity import platform_payout_errors
+
+    errors = manager_errors(user)
+    if errors:
+        return errors
+    entity = wazipos_entity()
+    if entity is None:
+        # Not created yet: only the system super user may create it (and becomes its owner).
+        return [] if user.is_superuser else ["Only the system super admin can set up WaziPOS's bank account"]
+    return platform_payout_errors(user, entity)
 
 
 def list_accounts():
@@ -78,7 +101,7 @@ def _lock_accounts(entity_id):
 
 def save_account(data, user):
     """Create, or update with "payout_account_id", a WaziPOS bank account. Returns (errors, account)."""
-    errors = manager_errors(user)
+    errors = account_manager_errors(user)
     if errors:
         return errors, None
     wazipos = ensure_wazipos_entity(user)
@@ -124,7 +147,7 @@ def save_account(data, user):
 
 def set_active(data, user):
     """Activate (switching the others off) or deactivate one WaziPOS bank account. Returns (errors, account)."""
-    errors = manager_errors(user)
+    errors = account_manager_errors(user)
     if errors:
         return errors, None
     wazipos = wazipos_entity()
@@ -183,6 +206,9 @@ def summary(user):
     ) if wazipos else []
     return [], {
         "wazipos_missing": wazipos is None,
+        "platform_title": wazipos.title if wazipos else None,
+        # Only the platform business's owner (the system super user) adds / changes its bank accounts.
+        "can_change_accounts": not account_manager_errors(user),
         "collection_balance": str(_q(balance)) if balance is not None else None,
         "owed": str(owed),
         "available": str(available) if available is not None else None,

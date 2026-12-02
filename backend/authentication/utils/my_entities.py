@@ -308,7 +308,7 @@ def file_report(token, request=None):
     # 1. Back to the business it was on, if the switched-to one is still current.
     moved_back = False
     if user.entity_id == switched_to.pk:
-        fallback = previous or models.Entities.objects.filter(title="WAZIPOS").first()
+        fallback = previous or models.Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()
         if fallback is not None:
             user.entity = fallback
             user.save(update_fields=["entity"])

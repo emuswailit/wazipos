@@ -355,8 +355,16 @@ def payout_entity_amount(payment,entity,payout_amount,token,payout_account):
 
 
 def payout_commission_amount(payment,entity,commission_amount,token):
+    # Legacy (only the unused _legacy_* tasks call it). WaziPOS's own bank account is the WAZIPOS
+    # business's active payout account in the database — never an env value or a constant.
+    from billing.services import platform_payout_account
+
+    _wazipos, wazipos_account = platform_payout_account()
+    if wazipos_account is None:
+        create_log("error", "payout_commission_amount: the WAZIPOS business has no active payout account; nothing sent")
+        return None
     reference_number = generate_reference_number(entity, entity.owner)
-    
+
     headers = {
         
         "Content-Type": "application/json",
@@ -369,9 +377,9 @@ def payout_commission_amount(payment,entity,commission_amount,token):
             "orderId": reference_number,
             "provider": "BANK",
             "payTo": {
-                "accountRef": config("WAZIPOS_COMMISSION_PAYOUT_ACCOUNT"),
-                "accountNumber":config("WAZIPOS_COMMISSION_PAYOUT_ACCOUNT"),
-                "bankCode": config("WAZIPOS_COMMISSION_PAYOUT_BANK_CODE"),
+                "accountRef": wazipos_account.account_number,
+                "accountNumber": wazipos_account.account_number,
+                "bankCode": wazipos_account.account_code,
             },
             "callBackUrl": jambopay_callback_url(),
             "narration": "Commision payout to bank",

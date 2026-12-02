@@ -39,7 +39,7 @@ class Command(BaseCommand):
 
         fixture_entities = {r["pk"] for r in rows if r["model"].lower() == "authentication.entities"}
         default_entity = (
-            Entities.objects.filter(title__iexact="WAZIPOS").first()
+            Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()
             or Entities.objects.filter(owner=owner).first()
             or Entities.objects.first()
         )

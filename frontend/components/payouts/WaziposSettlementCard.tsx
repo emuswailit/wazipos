@@ -207,8 +207,15 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
         );
     };
 
-    // Always offered, even when the details couldn't load or WaziPOS has no account yet.
-    const addButton = (
+    // Only the platform business's owner (the system super admin) changes its bank accounts;
+    // the server says so (can_change_accounts) and refuses anyone else. Shown when unknown
+    // (details didn't load) so the owner can still add one; the server decides.
+    const canChange = data ? data.can_change_accounts !== false : true;
+    const addButton = !canChange ? (
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            Only the owner of {data?.platform_title || 'the platform business'} (the system super admin) can add or change its bank accounts.
+        </Text>
+    ) : (
         <Pressable
             onPress={() => openForm(null)}
             className="flex-row items-center justify-center rounded-xl"
@@ -320,7 +327,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                 <View className="flex-row items-center" style={{ gap: 6 }}>
                                     <Badge text={on ? 'Active · default' : 'Inactive'} color={on ? theme.success : muted} theme={theme} />
                                     <View style={{ flex: 1 }} />
-                                    {busyId === a.id ? (
+                                    {!canChange ? null : busyId === a.id ? (
                                         <ActivityIndicator size="small" color={theme.primary} />
                                     ) : (
                                         <>

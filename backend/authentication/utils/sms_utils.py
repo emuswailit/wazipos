@@ -26,8 +26,8 @@ def create_user_jambopay_wallet_account(user_obj):
     errors =[]
     default_entity=None
 
-    if Entities.objects.filter(title="WAZIPOS",entity_type="DEFAULT").exists():
-        default_entity=Entities.objects.filter(title="WAZIPOS",entity_type="DEFAULT").first()
+    if Entities.objects.filter(entity_type__iexact="Default").exists():
+        default_entity=Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()
         print("DEFAULT ENTITY",default_entity)
     
     

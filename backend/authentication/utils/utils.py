@@ -171,7 +171,7 @@ def _ensure_super_admin_cluster():
     """
     if Clusters.objects.filter(value="SuperAdmin").exists():
         return
-    home = Entities.objects.filter(title="WAZIPOS").first()
+    home = Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()
     if not home:
         return
     try:
@@ -214,7 +214,7 @@ def ensure_owner_employee(entity, created_by=None):
     owner = getattr(entity, "owner", None)
     if owner is None:
         return None
-    if str(entity.title or "").upper() == "WAZIPOS" or str(entity.entity_type or "").lower() == "default":
+    if str(entity.entity_type or "").lower() == "default":  # the platform business
         return None
     employee = Employees.objects.filter(entity=entity, user=owner).order_by("-is_active").first()  # "true" first
     if employee is None:
@@ -489,7 +489,7 @@ def get_agent_entities(user):
         agent = Agents.objects.filter(user=user,is_active=True).first()
             
         entities = Entities.objects.filter(
-            Q(title__iexact="WAZIPOS") | Q(agent=agent),
+            Q(entity_type__iexact="Default") | Q(agent=agent),
             is_verified="true",
         )
     return entities

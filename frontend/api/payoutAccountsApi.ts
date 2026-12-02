@@ -98,6 +98,10 @@ const WAZIPOS_SETTLEMENT_ENDPOINT = '/payments/wazipos-settlement';
 export interface WaziposSettlement {
     /** No WAZIPOS business yet: it is created with the first bank account. */
     wazipos_missing?: boolean;
+    /** The platform business's current title (type Default; it can change). */
+    platform_title?: string | null;
+    /** Only the platform business's owner (the system super admin) may add / change its bank accounts. */
+    can_change_accounts?: boolean;
     /** Collection account balance at JamboPay; null when it couldn't be read. */
     collection_balance: string | null;
     /** Payouts not yet paid (owed to businesses, people, and settlements in flight). */

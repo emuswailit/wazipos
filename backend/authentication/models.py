@@ -1084,6 +1084,38 @@ from decouple import config
 from core.utils import send_sms
 from core.phone_number_utils import get_telco_by_phone_number
 
+from django.db.models.signals import pre_save
+
+
+@receiver(pre_save, sender=Entities)
+def guard_platform_entity(sender, instance, raw=False, **kwargs):
+    """
+    The platform business (entity_type "Default", authentication/utils/platform_entity.py):
+    only ONE may exist, and its owner may only be set to the system super user
+    (Users.is_superuser). Checked on create and whenever the owner changes, so an existing
+    row with an older owner can still be edited (title, address...) until its owner is fixed.
+    """
+    if raw:
+        return
+    from authentication.utils.platform_entity import is_platform_entity, platform_entity_qs
+
+    if not is_platform_entity(instance):
+        return
+    if platform_entity_qs().exclude(pk=instance.pk).exists():
+        raise exceptions.ValidationError(
+            {"errors": ["There can only be one business of type Default (the platform business); one already exists"]}
+        )
+    previous_owner = None
+    if instance.pk:
+        previous_owner = Entities.objects.filter(pk=instance.pk).values_list("owner_id", flat=True).first()
+    if instance.owner_id and instance.owner_id != previous_owner:
+        owner = Users.objects.filter(pk=instance.owner_id).only("is_superuser").first()
+        if not owner or not owner.is_superuser:
+            raise exceptions.ValidationError(
+                {"errors": ["The platform business's owner must be the system super admin"]}
+            )
+
+
 @receiver(post_save, sender=Entities)
 def ensure_owner_super_admin_role(sender, instance, created, **kwargs):
     """
@@ -1094,8 +1126,8 @@ def ensure_owner_super_admin_role(sender, instance, created, **kwargs):
     """
     if kwargs.get("raw", False) or not instance.owner_id:
         return
-    if str(instance.title or "").upper() == "WAZIPOS" or str(instance.entity_type or "").lower() == "default":
-        return
+    if str(instance.entity_type or "").lower() == "default":
+        return  # the platform business (its title can change; found by type)
     from django.db import transaction
 
     def ensure():
@@ -1612,8 +1644,11 @@ class UserManager(BaseUserManager):
                 role = Roles.objects.filter(value="Client").first()
             else:
                 raise exceptions.APIException("Please create system roles")
-            default_entity = None
-            if Entities.objects.all().count() == 0:
+            from authentication.utils.platform_entity import platform_entity
+
+            # The platform business (the one entity_type "Default"; found by type, its title can change).
+            default_entity = platform_entity()
+            if default_entity is None:
                 telco, phone_number = get_telco_by_phone_number("0722217348")
                 default_entity = Entities.objects.create(
                     title="WAZIPOS",
@@ -1624,10 +1659,6 @@ class UserManager(BaseUserManager):
                     town="Nairobi",
                     country_id="b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
                     registration="PVT-AADKZ0",
-                )
-            else:
-                default_entity = Entities.objects.get(
-                   title="WAZIPOS"
                 )
             # Directly create user under an entity by Admin
             if 'entity' in extra_fields:
@@ -1672,10 +1703,12 @@ class UserManager(BaseUserManager):
                 role = Roles.objects.filter(value="Client").first()
             else:
                 raise exceptions.APIException("Please create system roles")
-           
-            default_entity = Entities.objects.get(
-                   title="WAZIPOS"
-                )
+
+            from authentication.utils.platform_entity import platform_entity
+
+            default_entity = platform_entity()
+            if default_entity is None:
+                raise exceptions.NotAcceptable({"response_code": 0, "response_message": "Default entity is not created"})
             if not email:
                 raise ValueError('Email is Required')
             user = self.model(email=self.normalize_email(email), **extra_fields)

@@ -233,6 +233,12 @@ def admin_create_payout_account(data, user):
     errors, fields = _validate(details)
     if errors:
         return errors, None
+    # The platform business (type Default): only its owner, the system super user.
+    from authentication.utils.platform_entity import platform_payout_errors
+
+    errors = platform_payout_errors(user, fields.get("entity"))
+    if errors:
+        return errors, None
 
     is_verified = _bool_str(details.get("is_verified")) == "true"
     with transaction.atomic():
@@ -254,12 +260,21 @@ def admin_update_payout_account(data, user):
     account = PayoutAccounts.objects.filter(id=account_id).first()
     if not account or (not platform and account.entity_id != user.entity_id):
         return ["Payout account does not exist"], None
+    # The platform business (type Default): only its owner, the system super user.
+    from authentication.utils.platform_entity import platform_payout_errors
+
+    errors = platform_payout_errors(user, account.entity)
+    if errors:
+        return errors, None
 
     details = dict(data.get("payout_account_details") or {})
     if not platform:
         details.pop("entity", None)        # can't move it to another entity
         details.pop("is_verified", None)   # only platform admins verify
     errors, fields = _validate(details, instance=account)
+    if errors:
+        return errors, None
+    errors = platform_payout_errors(user, fields.get("entity"))  # moved onto the platform business?
     if errors:
         return errors, None
 
@@ -361,7 +376,7 @@ def entity_payout_manager_errors(user):
     entity = getattr(user, "entity", None)
     if entity is None:
         return ["You are not signed in to a business"]
-    if str(entity.title or "").upper() == "WAZIPOS" or str(entity.entity_type or "").lower() == "default":
+    if str(entity.entity_type or "").lower() == "default":  # the platform business
         return ["Sign in to a business to manage its payout accounts"]
     if is_platform_admin(user):
         return []

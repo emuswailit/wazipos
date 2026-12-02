@@ -324,11 +324,15 @@ def trial_daily():
 # ---------------------------------------------------------------- top-ups
 
 def platform_payout_account():
-    """(WAZIPOS entity, its active payout account) — where token payments end up. Either may be None."""
-    from authentication.models import Entities
+    """
+    (platform business, its active payout account) — where token payments end up. Either may be
+    None. The platform business is the one entity_type "Default" (its title can change); the
+    account is read from the database every time, never from code or env.
+    """
+    from authentication.utils.platform_entity import platform_entity
     from payments.models import PayoutAccounts
 
-    wazipos = Entities.objects.filter(title__iexact="WAZIPOS").first()
+    wazipos = platform_entity()
     account = PayoutAccounts.objects.filter(entity=wazipos, is_active="true").first() if wazipos else None
     return wazipos, account
 

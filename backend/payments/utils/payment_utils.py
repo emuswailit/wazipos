@@ -16,6 +16,13 @@ from datetime import datetime, timedelta
 from ..models import UserAccounts,EntitySubscriptions,EntitySubscriptionsPayouts
 from decouple import config
 def create_payout_account(data, user):
+    # Adds to the caller's current business: when that is the platform business (type Default,
+    # where everyone starts), only its owner — the system super user — may.
+    from authentication.utils.platform_entity import platform_payout_errors
+
+    refused = platform_payout_errors(user, getattr(user, "entity", None))
+    if refused:
+        return refused, None
     errors =[]
     psp = None
     psp_branch = None
@@ -320,9 +327,16 @@ def update_payout_account(data, user):
         payout_account_id = data["payout_account_id"]
         if models.PayoutAccounts.objects.filter(id=payout_account_id).exists():
             payout_account = models.PayoutAccounts.objects.filter(id=payout_account_id).first()
-    
-    
-    
+    if payout_account is not None:
+        # The platform business's accounts (type Default): only its owner, the system super user.
+        from authentication.utils.platform_entity import platform_payout_errors
+
+        refused = platform_payout_errors(user, payout_account.entity)
+        if refused:
+            return refused, None
+
+
+
     if  "account_name" in data["payout_account_details"] and not  data["payout_account_details"]["account_name"]=="":
         payout_account.account_name =  data["payout_account_details"]["account_name"]
     
