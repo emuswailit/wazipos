@@ -5,12 +5,14 @@
 //   - whitelist / suspend each one, and set how far from a pickup its people are
 //     offered (service radius);
 //   - add and edit its riders / drivers (registered users) and its vehicles.
+//   - onboard a bodaboda sacco whole: all its riders become its delivery people
+//     (OnboardSaccoSheet), kept in step as the sacco adds / removes riders.
 // Sellers can't add these themselves: at dispatch they pick an available rider /
 // driver of a whitelisted company near them, or use their own people and fleet.
 // Backend: logistics/utils/platform_providers.py.
 
 import { apiError, isOk, MODE_LABELS, type DeliveryMode, type FleetVehicle } from '@/api/deliveriesApi';
-import adminApi, { type AdminDeliveryProvider, type ProviderAgent, type ProviderKind, type ProviderStatus } from '@/api/deliveryProvidersAdminApi';
+import adminApi, { type AdminDeliveryProvider, type ProviderAgent, type ProviderKind, type ProviderStatus, type SaccoOnboarding } from '@/api/deliveryProvidersAdminApi';
 import { AdminFormSheet, AdminSheet, ChoiceChips, FormRow, FormSection, SegmentedControl, SheetButton, useListTokens } from '@/components/admin/kit';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -43,6 +45,7 @@ export default function AdminDeliveryProviders() {
     const [refreshing, setRefreshing] = useState(false);
     const [open, setOpen] = useState<AdminDeliveryProvider | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
+    const [onboarding, setOnboarding] = useState(false);
 
     const load = useCallback(async () => {
         setRefreshing(true);
@@ -83,7 +86,10 @@ export default function AdminDeliveryProviders() {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
             >
                 <View style={{ gap: 2 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>Delivery providers</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>Delivery providers</Text>
+                        <SheetButton label="Onboard a sacco" icon="bicycle-outline" onPress={() => setOnboarding(true)} />
+                    </View>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         Delivery companies and couriers on WaziPOS. Whitelisted ones are offered to every seller; their available riders and drivers near a pickup can be picked at dispatch.
                     </Text>
@@ -110,7 +116,7 @@ export default function AdminDeliveryProviders() {
                     <ClearInputButton value={search} onClear={() => setSearch('')} />
                 </View>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    Add a company first as a business of type Delivery or Courier (Admin Panel → Entities), with its location; it then appears here as pending.
+                    Add a company first as a business of type Delivery or Courier (Admin Panel → Entities), with its location; it then appears here as pending. Bodaboda saccos are onboarded whole with “Onboard a sacco”: all their riders come along.
                 </Text>
                 {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
                 {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No delivery companies or couriers match.</Text> : null}
@@ -124,7 +130,7 @@ export default function AdminDeliveryProviders() {
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{p.title}</Text>
                                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                        {courier ? 'Long-haul courier' : 'Delivery company'}
+                                        {courier ? 'Long-haul courier' : p.is_sacco ? `Bodaboda sacco · ${p.sacco_riders ?? 0} active rider${p.sacco_riders === 1 ? '' : 's'}` : 'Delivery company'}
                                         {p.town ? ` · ${p.town}` : ''}
                                         {courier
                                             ? ` · ${p.offices} office${p.offices === 1 ? '' : 's'}`
@@ -148,6 +154,16 @@ export default function AdminDeliveryProviders() {
                     );
                 })}
             </ScrollView>
+            <OnboardSaccoSheet
+                visible={onboarding}
+                onClose={() => setOnboarding(false)}
+                onDone={(p) => {
+                    setRows((list) => {
+                        const rest = (list ?? []).filter((x) => x.id !== p.id);
+                        return [p, ...rest];
+                    });
+                }}
+            />
             <ProviderSheet
                 provider={open}
                 onClose={() => setOpen(null)}
@@ -157,6 +173,126 @@ export default function AdminDeliveryProviders() {
                 }}
             />
         </View>
+    );
+}
+
+/* ------------------------------------------------------------------ a sacco, onboarded whole */
+
+function OnboardSaccoSheet({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone: (p: AdminDeliveryProvider) => void }) {
+    const { theme, border } = useListTokens();
+    const [saccos, setSaccos] = useState<{ id: string; title: string }[]>([]);
+    const [searching, setSearching] = useState(false);
+    const [result, setResult] = useState<SaccoOnboarding | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!visible) {
+            setResult(null);
+            setError(null);
+        }
+    }, [visible]);
+
+    const onSearch = async (q: string) => {
+        if (q.trim().length < 2) return;
+        setSearching(true);
+        try {
+            const res: any = await adminApi.searchSaccos(q.trim());
+            if (isOk(res)) setSaccos((res.data.saccos ?? []).map((s: any) => ({ id: s.id, title: s.title })));
+        } finally {
+            setSearching(false);
+        }
+    };
+
+    return (
+        <AdminSheet visible={visible} onClose={onClose} title="Onboard a bodaboda sacco" subtitle="The sacco and all its riders, for delivery" icon="bicycle-outline" width={600}>
+            {result ? (
+                <View style={{ gap: 10 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
+                        {result.provider.title}: {result.linked} rider{result.linked === 1 ? '' : 's'} linked · {STATUS[result.provider.status].label}
+                    </Text>
+                    {result.rate ? (
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            Motorbike rate: KES {Number(result.rate.base_fee)} + {Number(result.rate.rate_per_km)}/km + {Number(result.rate.rate_per_kg)}/kg, at least KES {Number(result.rate.min_fee)}
+                        </Text>
+                    ) : (
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>No rate of its own: the platform's default delivery rate applies.</Text>
+                    )}
+                    {result.warnings.map((w) => (
+                        <Text key={w} style={{ color: '#f59e0b', fontFamily: theme.font.medium, fontSize: 12 }}>{w}</Text>
+                    ))}
+                    {result.not_ready.length ? (
+                        <View style={{ gap: 4 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>Riders to follow up ({result.not_ready.length})</Text>
+                            {result.not_ready.map((r) => (
+                                <View key={`${r.name}${r.phone}`} style={{ paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{r.name}{r.phone ? ` · ${r.phone}` : ''}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{r.issues.join(' · ')}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    ) : (
+                        <Text style={{ color: '#10b981', fontFamily: theme.font.medium, fontSize: 12 }}>Every rider rides a sacco bike and has a payout account.</Text>
+                    )}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        Riders go on duty from My deliveries. Riders the sacco adds or removes later join or leave automatically.
+                    </Text>
+                    <SheetButton label="Done" icon="checkmark" onPress={onClose} />
+                </View>
+            ) : (
+                <Formik
+                    initialValues={{ sacco: '', service_radius_km: '10', base_fee: '', rate_per_km: '', rate_per_kg: '', min_fee: '', whitelist: true }}
+                    validationSchema={Yup.object({ sacco: Yup.string().required('Pick the sacco') })}
+                    onSubmit={async (v, { setSubmitting }) => {
+                        setError(null);
+                        try {
+                            const res: any = await adminApi.onboardSacco({
+                                sacco: v.sacco,
+                                whitelist: v.whitelist,
+                                ...(v.service_radius_km ? { service_radius_km: v.service_radius_km } : {}),
+                                ...(v.base_fee ? { base_fee: v.base_fee } : {}),
+                                ...(v.rate_per_km ? { rate_per_km: v.rate_per_km } : {}),
+                                ...(v.rate_per_kg ? { rate_per_kg: v.rate_per_kg } : {}),
+                                ...(v.min_fee ? { min_fee: v.min_fee } : {}),
+                            });
+                            if (isOk(res)) {
+                                setResult(res.data.data);
+                                onDone(res.data.data.provider);
+                            } else setError(apiError(res, 'Could not onboard the sacco.'));
+                        } finally {
+                            setSubmitting(false);
+                        }
+                    }}
+                >
+                    {(f) => (
+                        <View style={{ gap: 10 }}>
+                            <FormSection title="Sacco">
+                                <LiveSearchAutocompletePicker name="sacco" label="Sacco" options={saccos} theme={theme} isDarkMode={false} loading={searching} placeholder="Type the sacco's name or town…" loadingPlaceholder="Searching…" noMatchText="No saccos found." emptyText="Type at least 2 letters." onSearch={(q) => void onSearch(q)} />
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                    All its active bodaboda riders become its delivery people, each with the plate of the bike they ride. Each delivery pays the rider's own payout account.
+                                </Text>
+                            </FormSection>
+                            <FormSection title="Motorbike rate (optional)">
+                                <FormRow>
+                                    <CustomTextField name="base_fee" label="Base fee (KES)" keyboardType="decimal-pad" />
+                                    <CustomTextField name="rate_per_km" label="Per km (KES)" keyboardType="decimal-pad" />
+                                </FormRow>
+                                <FormRow>
+                                    <CustomTextField name="rate_per_kg" label="Per kg (KES)" keyboardType="decimal-pad" />
+                                    <CustomTextField name="min_fee" label="Minimum fee (KES)" keyboardType="decimal-pad" />
+                                </FormRow>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>Leave empty to use the platform's default delivery rate.</Text>
+                            </FormSection>
+                            <FormSection title="Reach">
+                                <CustomTextField name="service_radius_km" label="Service radius (km)" keyboardType="decimal-pad" hint="Riders are offered for pickups this close to where they are." />
+                                <SwitchField name="whitelist" label="Whitelist now" hint="Offer its riders to every seller at once (needs the sacco's location)." />
+                            </FormSection>
+                            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+                            <SheetButton label="Onboard sacco" icon="checkmark" onPress={() => f.handleSubmit()} loading={f.isSubmitting} loadingLabel="Onboarding…" />
+                        </View>
+                    )}
+                </Formik>
+            )}
+        </AdminSheet>
     );
 }
 

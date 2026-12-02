@@ -2,7 +2,7 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { useHiddenMenus } from "@/utils/menuPrefs";
-import { SIDEBAR_NAV_MANIFEST } from "@/utils/navigationData";
+import { businessTypeOf, menuForBusinessType } from "@/utils/navigationData";
 import { usePathname, useRouter } from "expo-router";
 import {
     Activity, AlertTriangle, ArrowLeftRight, BadgePercent, BarChart3, BookOpen,
@@ -127,13 +127,17 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
     // Sections the person hid (e.g. Church) stay out of the menu; see utils/menuPrefs.
     const { hidden } = useHiddenMenus();
 
+    // Inside a business: that business type's own sections first, named for it (e.g.
+    // Boutique), and other types' sections left out (utils/navigationData menuForBusinessType).
+    const businessType = businessTypeOf(user);
+
     const authorizedRoutes = useMemo(
         () =>
-            SIDEBAR_NAV_MANIFEST.filter(
+            menuForBusinessType(businessType).filter(
                 (item) => item.showInSidebar && hasAccessPermission(item.allowedRoles) && !(item.hideKey && hidden.includes(item.hideKey))
             ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [userRolesArray, hidden]
+        [userRolesArray, hidden, businessType]
     );
 
     const visibleSubs = (link: any): any[] =>

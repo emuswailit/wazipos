@@ -4,10 +4,11 @@
 // tokens priced on its value, cheaper per order as the month gets busier, with a
 // monthly ceiling. The first month from approval is free (usage shown at 0 with
 // what it would have cost). The last copy is kept on the device, so the screen
-// opens offline. WaziPOS admins also get a Wallets tab.
+// opens offline. WaziPOS admins also get the All wallets and Token payments tabs.
 
-import billingApi, { type BillingStatus, type LedgerEntry, type TokenPack, type TopUp, type WalletRow } from '@/api/billingApi';
+import billingApi, { type BillingStatus, type LedgerEntry, type TokenPack, type TokenPaymentRow, type TokenPaymentsPage, type TopUp, type WalletRow } from '@/api/billingApi';
 import { AdminSheet } from '@/components/common/listScreen';
+import PaymentStatusModal from '@/components/common/PaymentStatusModal';
 import { toast } from '@/components/common/Toast';
 import { InlineNotice, OfflineNotice, PosCard, PosHeader, PrimaryCTA, Segmented, SoftButton, StatusPill } from '@/components/ui/pos';
 import { useAuth } from '@/context/AuthContext';
@@ -32,14 +33,20 @@ const tokensText = (v: string | number) => {
 const when = (iso: string) => new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
-type Tab = 'overview' | 'history' | 'wallets';
+type Tab = 'overview' | 'history' | 'wallets' | 'payments';
 
 export default function BillingHub() {
     const { theme, user } = useAuth() as any;
     const { isOnline } = useNetworkStatus();
     const params = useLocalSearchParams<{ tab?: string }>();
     const admin = isPlatformAdmin(user);
-    const [tab, setTab] = useState<Tab>((['history', 'wallets'].includes(String(params.tab)) ? params.tab : 'overview') as Tab);
+    const [tab, setTab] = useState<Tab>((['history', 'wallets', 'payments'].includes(String(params.tab)) ? params.tab : 'overview') as Tab);
+    // Follow menu links (/billing?tab=…) while the screen is already open.
+    useEffect(() => {
+        const t = String(params.tab ?? '');
+        if (['history', 'wallets', 'payments'].includes(t)) setTab(t as Tab);
+        else if (!t) setTab('overview');
+    }, [params.tab]);
     const [status, setStatus] = useState<BillingStatus | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [refreshing, setRefreshing] = useState(false);
@@ -74,7 +81,7 @@ export default function BillingHub() {
         setRefreshing(false);
     };
 
-    const tabs: [Tab, string][] = [['overview', 'Overview'], ['history', 'History'], ...(admin ? ([['wallets', 'All wallets']] as [Tab, string][]) : [])];
+    const tabs: [Tab, string][] = [['overview', 'Overview'], ['history', 'History'], ...(admin ? ([['wallets', 'All wallets'], ['payments', 'Token payments']] as [Tab, string][]) : [])];
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -93,6 +100,8 @@ export default function BillingHub() {
 
                 {tab === 'wallets' ? (
                     <AdminWallets />
+                ) : tab === 'payments' ? (
+                    <AdminTokenPayments />
                 ) : !status ? (
                     <View style={{ paddingVertical: 60, alignItems: 'center', gap: 10 }}>
                         {error ? <InlineNotice message={error} /> : <ActivityIndicator color={theme.primary} />}
@@ -344,8 +353,21 @@ function History() {
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
 
+/** JamboPay statuses: paid, failed, or still going. */
+const PAID = ['SUCCESS', 'COMPLETED', 'PAID'];
+const NOT_PAID = ['FAILED', 'CANCELLED', 'CANCELED', 'REVERSED', 'EXPIRED', 'TIMEOUT', 'REJECTED', 'DECLINED'];
+const WATCH_MS = 3 * 60 * 1000;
+
 function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible: boolean; status: BillingStatus; defaultPhone: string; onClose: () => void; onPaid: () => void }) {
-    const { theme } = useAuth();
+    const { theme, token } = useAuth() as any;
+    // Live payment status (ws/subscriptions/payment/<reference>/), like customer orders; a slower
+    // RefreshTopUp check runs alongside in case the socket drops.
+    const ws = useRef<WebSocket | null>(null);
+    const done = useRef(false);
+    const giveUp = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [payStatus, setPayStatus] = useState<string | null>(null);
+    const [payDesc, setPayDesc] = useState<string | null>(null);
+    const [stalled, setStalled] = useState(false);
     const packs = status.pricing.packs;
     const [code, setCode] = useState<string>(packs[1]?.code ?? packs[0]?.code ?? 'CUSTOM');
     const [amount, setAmount] = useState('');
@@ -356,17 +378,102 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const tries = useRef(0);
 
+    const stopWatching = () => {
+        if (ws.current) {
+            ws.current.onclose = null;
+            ws.current.onerror = null;
+            ws.current.onmessage = null;
+            ws.current.close();
+            ws.current = null;
+        }
+        if (timer.current) clearTimeout(timer.current);
+        if (giveUp.current) clearTimeout(giveUp.current);
+    };
+
     useEffect(() => {
         if (!visible) {
-            if (timer.current) clearTimeout(timer.current);
+            stopWatching();
             setTopup(null);
             setErr(null);
             setBusy(false);
+            setPayStatus(null);
+            setStalled(false);
         }
     }, [visible]);
-    useEffect(() => () => {
-        if (timer.current) clearTimeout(timer.current);
-    }, []);
+    useEffect(() => () => stopWatching(), []);
+
+    /** A status from the socket or the check: shown in the status window; final ones end the wait. */
+    const onStatus = (raw: string | undefined, description?: string | null, t?: TopUp) => {
+        if (done.current || !raw) return;
+        const st = String(raw).toUpperCase();
+        if (PAID.includes(st)) {
+            done.current = true;
+            stopWatching();
+            setBusy(false);
+            setPayStatus('SUCCESS');
+            setPayDesc(t ? `${tokensText(t.tokens)} tokens are in your wallet.` : description || 'Your tokens are in your wallet.');
+            toast.success('Tokens added', 'Your WaziPOS tokens are in your wallet.');
+            return;
+        }
+        if (NOT_PAID.includes(st)) {
+            done.current = true;
+            stopWatching();
+            setBusy(false);
+            setPayStatus('FAILED');
+            setPayDesc(description || 'The payment did not go through. Nothing was charged.');
+            return;
+        }
+        setPayStatus('PENDING');
+        if (description) setPayDesc(description);
+    };
+
+    const watch = (t: TopUp) => {
+        done.current = false;
+        setStalled(false);
+        setPayStatus('PENDING');
+        setPayDesc(`Check your phone and enter your PIN to pay KES ${fmt(t.kes)}.`);
+        if (t.reference_number && token) {
+            try {
+                const sock = new WebSocket(`wss://api.wazipos.co.ke/ws/subscriptions/payment/${t.reference_number}/?token=${token}`);
+                ws.current = sock;
+                sock.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(String(event.data));
+                        if (data?.payment) onStatus(data.payment.status, data.payment.description, t);
+                    } catch {
+                        /* not a status frame */
+                    }
+                };
+                sock.onerror = () => {
+                    /* the check below keeps going */
+                };
+            } catch {
+                /* no socket: the check below keeps going */
+            }
+        }
+        tries.current = 0;
+        poll(t.payment_id);
+        giveUp.current = setTimeout(() => {
+            if (done.current) return;
+            stopWatching();
+            setBusy(false);
+            setPayStatus(null);
+            setStalled(true);
+            setErr('No confirmation yet. If you entered your PIN, your tokens arrive within a few minutes — tap "Check again".');
+        }, WATCH_MS);
+    };
+
+    const checkAgain = async () => {
+        if (!topup) return;
+        setErr(null);
+        const res: any = await billingApi.refreshTopUp(topup.payment_id).catch(() => null);
+        const t: TopUp | undefined = isServerOk(res) ? res.data.topup : undefined;
+        if (!t) return setErr(describeResponse(res, 'Could not check the payment.').message);
+        done.current = false;
+        if (String(t.status).toUpperCase() === 'PENDING') return setErr('Still waiting for the payment confirmation.');
+        setStalled(false);
+        onStatus(t.status, t.description, t);
+    };
 
     const chosen: TokenPack | null = code === 'CUSTOM' ? null : packs.find((p) => p.code === code) ?? null;
     const customKes = n(amount);
@@ -379,26 +486,16 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
 
     const poll = (id: string) => {
         timer.current = setTimeout(async () => {
+            if (done.current) return;
             tries.current += 1;
             const res: any = await billingApi.refreshTopUp(id).catch(() => null);
             const t: TopUp | undefined = isServerOk(res) ? res.data.topup : undefined;
-            if (t) setTopup(t);
-            if (t?.status === 'SUCCESS') {
-                toast.success('Tokens added', `${tokensText(t.tokens)} tokens are in your wallet.`);
-                onPaid();
-                return;
+            if (t) {
+                setTopup(t);
+                onStatus(t.status, t.description, t);
             }
-            if (t && ['FAILED', 'CANCELLED'].includes(t.status)) {
-                setErr(t.description || 'The payment did not go through.');
-                setBusy(false);
-                return;
-            }
-            if (tries.current < 45) poll(id);
-            else {
-                setBusy(false);
-                setErr('Still waiting for the payment. If you paid, your tokens arrive within a few minutes.');
-            }
-        }, 4000);
+            if (!done.current) poll(id);
+        }, 8000);
     };
 
     const pay = async () => {
@@ -411,8 +508,7 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
         if (isServerOk(res)) {
             const t: TopUp = res.data.topup;
             setTopup(t);
-            tries.current = 0;
-            poll(t.payment_id);
+            watch(t);
         } else {
             setBusy(false);
             const d = describeResponse(res, 'The payment prompt could not be sent.');
@@ -472,6 +568,7 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
 
                 {topup && busy ? <InlineNotice tone="info" message={`Check your phone and enter your PIN to pay KES ${fmt(topup.kes)}. Waiting for confirmation…`} /> : null}
                 {err ? <InlineNotice message={err} /> : null}
+                {stalled && topup ? <SoftButton label="Check again" onPress={() => void checkAgain()} /> : null}
 
                 <PrimaryCTA
                     label={busy ? 'Waiting for payment…' : `Pay KES ${fmt(chosen ? packPay(chosen) : payOf(customKes))}`}
@@ -484,7 +581,209 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
                     Tokens never expire. You are charged only when you sell.
                 </Text>
             </View>
+            {/* Mobile money status, as for customer orders: waiting -> paid / failed. */}
+            <PaymentStatusModal
+                visible={!!payStatus}
+                status={payStatus}
+                description={payDesc}
+                onClose={() => {
+                    setPayStatus(null);
+                    if (!done.current) {
+                        stopWatching();
+                        setBusy(false);
+                        setStalled(true);
+                        setErr('Stopped watching. If you entered your PIN, your tokens arrive within a few minutes — tap "Check again".');
+                    }
+                }}
+                onSuccess={() => {
+                    setPayStatus(null);
+                    onPaid();
+                }}
+                onRetry={() => {
+                    setPayStatus(null);
+                    void pay();
+                }}
+            />
         </AdminSheet>
+    );
+}
+
+/* ------------------------------------------------------------ admin: every token payment */
+
+const PAY_STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' | 'info' }> = {
+    SUCCESS: { label: 'Paid', tone: 'success' },
+    PENDING: { label: 'Pending', tone: 'warning' },
+    FAILED: { label: 'Failed', tone: 'danger' },
+    CANCELLED: { label: 'Cancelled', tone: 'danger' },
+};
+const PAYOUT_TONE: Record<string, 'success' | 'warning' | 'danger' | 'info'> = { PAID: 'success', DUE: 'info', PROCESSING: 'info', NO_ACCOUNT: 'warning', FAILED: 'danger' };
+const STATUS_FILTERS: [string, string][] = [['', 'All'], ['SUCCESS', 'Paid'], ['PENDING', 'Pending'], ['FAILED', 'Failed']];
+const DAY_FILTERS: [string, string][] = [['1', 'Today'], ['7', '7 days'], ['30', '30 days'], ['0', 'All time']];
+const PAGE_SIZE = 50;
+
+function AdminTokenPayments() {
+    const { theme } = useAuth();
+    const [q, setQ] = useState('');
+    const [status, setStatus] = useState('');
+    const [days, setDays] = useState('30');
+    const [data, setData] = useState<TokenPaymentsPage | null>(null);
+    const [rows, setRows] = useState<TokenPaymentRow[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [open, setOpen] = useState<string | null>(null);
+    const [checking, setChecking] = useState<string | null>(null);
+    const seq = useRef(0);
+
+    const load = useCallback(
+        async (page = 1) => {
+            const mine = ++seq.current;
+            const res: any = await billingApi
+                .adminTokenPayments({ q: q.trim() || undefined, status: status || undefined, days: Number(days) || undefined, page, page_size: PAGE_SIZE })
+                .catch(() => null);
+            if (mine !== seq.current) return; // a newer filter is loading
+            if (isServerOk(res)) {
+                const pageData: TokenPaymentsPage = res.data.token_payments;
+                setData(pageData);
+                setRows((prev) => (page === 1 ? pageData.payments : [...prev, ...pageData.payments]));
+                setError(null);
+            } else setError(describeResponse(res, 'Token payments could not be loaded.').message);
+        },
+        [q, status, days],
+    );
+
+    useEffect(() => {
+        const t = setTimeout(() => void load(1), 300);
+        return () => clearTimeout(t);
+    }, [load]);
+
+    const more = async () => {
+        if (!data?.has_more) return;
+        setLoadingMore(true);
+        await load(data.page + 1);
+        setLoadingMore(false);
+    };
+
+    const recheck = async (row: TokenPaymentRow) => {
+        setChecking(row.id);
+        const res: any = await billingApi.adminRecheckTokenPayment(row.id).catch(() => null);
+        setChecking(null);
+        if (isServerOk(res)) {
+            const fresh: TokenPaymentRow = res.data.token_payment;
+            setRows((prev) => prev.map((r) => (r.id === fresh.id ? fresh : r)));
+            toast.success('Checked', `${fresh.entity_title ?? 'Payment'}: ${PAY_STATUS[fresh.status]?.label ?? fresh.status}`);
+        } else toast.error('Not checked', describeResponse(res, 'The payment could not be checked.').message);
+    };
+
+    const t = data?.totals;
+    const chip = (active: boolean) => ({ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: active ? theme.primary : theme.surfaceAlt });
+    const chipText = (active: boolean) => ({ color: active ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 });
+    const muted = { color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 } as const;
+
+    return (
+        <View style={{ gap: 12 }}>
+            {t ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    <Stat label="Paid" value={`KES ${fmt(t.paid_kes)}`} />
+                    <Stat label="Paid payments" value={fmt(t.paid_count)} />
+                    <Stat label="Tokens sold" value={fmt(t.paid_tokens)} />
+                    <Stat label="Pending" value={`${fmt(t.pending_count)} · KES ${fmt(t.pending_kes)}`} />
+                    <Stat label="Failed / cancelled" value={fmt(t.failed_count)} />
+                </View>
+            ) : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.surfaceAlt, borderRadius: 12, paddingHorizontal: 12, height: 46 }}>
+                <Search size={16} color={theme.textMuted} />
+                <TextInput
+                    value={q}
+                    onChangeText={setQ}
+                    placeholder="Search business, reference, payer phone or name"
+                    placeholderTextColor={theme.textMuted}
+                    style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 15 }}
+                />
+                <ClearInputButton value={q} onClear={() => setQ('')} />
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {STATUS_FILTERS.map(([v, label]) => (
+                    <Pressable key={`s-${v}`} onPress={() => setStatus(v)} style={chip(status === v)} accessibilityRole="button" accessibilityState={{ selected: status === v }}>
+                        <Text style={chipText(status === v)}>{label}</Text>
+                    </Pressable>
+                ))}
+                <View style={{ width: 10 }} />
+                {DAY_FILTERS.map(([v, label]) => (
+                    <Pressable key={`d-${v}`} onPress={() => setDays(v)} style={chip(days === v)} accessibilityRole="button" accessibilityState={{ selected: days === v }}>
+                        <Text style={chipText(days === v)}>{label}</Text>
+                    </Pressable>
+                ))}
+            </View>
+            {error ? <InlineNotice message={error} /> : null}
+            {!data && !error ? <ActivityIndicator color={theme.primary} /> : null}
+            {data && rows.length === 0 ? <Text style={muted}>No token payments match.</Text> : null}
+            {rows.map((p) => {
+                const st = PAY_STATUS[p.status] ?? { label: p.status, tone: 'info' as const };
+                const expanded = open === p.id;
+                const notCredited = p.status === 'SUCCESS' && p.tokens_credited === null;
+                return (
+                    <PosCard key={p.id} style={{ gap: 8 }}>
+                        <Pressable onPress={() => setOpen(expanded ? null : p.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="button">
+                            <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
+                                    {p.entity_title ?? 'Unknown business'}
+                                </Text>
+                                <Text style={muted} numberOfLines={1}>
+                                    {p.created ? when(p.created) : ''} · {p.payer || p.payer_phone || 'Unknown payer'} · {tokensText(p.tokens)} tokens
+                                </Text>
+                            </View>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>KES {fmt(p.amount)}</Text>
+                            <StatusPill tone={st.tone} label={st.label} />
+                        </Pressable>
+                        {notCredited ? <InlineNotice message="Paid, but no tokens were credited yet. Open it and press Credit tokens." /> : null}
+                        {expanded ? (
+                            <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 8 }}>
+                                <Detail label="Reference" value={p.reference_number} />
+                                <Detail label="M-Pesa / provider ref" value={p.provider_reference_number} />
+                                <Detail label="JamboPay ref" value={p.psp_reference_number} />
+                                <Detail label="Payer" value={[p.payer, p.payer_phone, p.payer_email].filter(Boolean).join(' · ') || null} />
+                                <Detail label="Business type" value={p.entity_type ? p.entity_type.replace(/([A-Z])/g, ' $1').trim() : null} />
+                                <Detail label="Tokens credited" value={p.tokens_credited !== null ? tokensText(p.tokens_credited) : p.status === 'SUCCESS' ? 'Not yet' : '—'} />
+                                <Detail label="Message" value={p.description} />
+                                <Detail label="Updated" value={p.updated ? when(p.updated) : null} />
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
+                                    <Text style={[muted, { width: 150 }]}>Paid on to WaziPOS bank</Text>
+                                    {p.payout_status ? (
+                                        <StatusPill tone={PAYOUT_TONE[p.payout_status] ?? 'info'} label={p.payout_status_label ?? p.payout_status} />
+                                    ) : (
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{p.status === 'SUCCESS' ? 'Not queued' : '—'}</Text>
+                                    )}
+                                </View>
+                                {p.payout_note ? <Text style={muted}>{p.payout_note}</Text> : null}
+                                {p.status === 'PENDING' || notCredited ? (
+                                    <View style={{ flexDirection: 'row', marginTop: 4 }}>
+                                        {checking === p.id ? (
+                                            <ActivityIndicator color={theme.primary} />
+                                        ) : (
+                                            <SoftButton label={notCredited ? 'Credit tokens' : 'Re-check with JamboPay'} onPress={() => void recheck(p)} />
+                                        )}
+                                    </View>
+                                ) : null}
+                            </View>
+                        ) : null}
+                    </PosCard>
+                );
+            })}
+            {data?.has_more ? loadingMore ? <ActivityIndicator color={theme.primary} /> : <SoftButton label="Load more" tone="neutral" onPress={() => void more()} /> : null}
+        </View>
+    );
+}
+
+function Detail({ label, value }: { label: string; value: string | null | undefined }) {
+    const { theme } = useAuth();
+    if (!value) return null;
+    return (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Text style={{ width: 150, color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{label}</Text>
+            <Text selectable style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                {value}
+            </Text>
+        </View>
     );
 }
 

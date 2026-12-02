@@ -28,8 +28,9 @@
 // connectivity recovery. After a successful flush, the server's own
 // push is the only path that refreshes the list.
 
+import { useSyncLoad } from '@/services/syncActivity';
 import wholesalersApi from '@/api/wholesalersApi';
-import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { db } from '@/databases/db';
 import {
@@ -707,7 +708,8 @@ async function ensureSchema(): Promise<void> {
 export const RetailerProductRequestsSyncProvider: React.FC<{
     children: React.ReactNode;
 }> = ({ children }) => {
-    const { token, user } = useAuth();
+    // Retailers and wholesalers only (utils/syncPlan).
+    const { token, user } = useSyncAuth('requisitions');
     const { isOnline } = useNetworkStatus();
 
     /* ---------------------------------------------------------
@@ -746,6 +748,7 @@ export const RetailerProductRequestsSyncProvider: React.FC<{
     const [isManualRefreshing, setIsManualRefreshing] =
         useState(false);
     const [isLiveConnected, setIsLiveConnected] = useState(false);
+    const requestsLoad = useSyncLoad('Product requests');
     const [dataSource, setDataSource] = useState<
         'server' | 'cache' | 'none'
     >('none');
@@ -1178,6 +1181,7 @@ export const RetailerProductRequestsSyncProvider: React.FC<{
                                 list,
                                 'server'
                             );
+                            requestsLoad.finish();
                             return;
                         }
 
@@ -1190,6 +1194,7 @@ export const RetailerProductRequestsSyncProvider: React.FC<{
                         }
                     } catch (e) {
                         warn('WS parse failed', e);
+                        requestsLoad.finish();
                     }
                 };
 
@@ -1201,6 +1206,7 @@ export const RetailerProductRequestsSyncProvider: React.FC<{
                         return;
                     setIsLiveConnected(false);
                     wsRef.current = null;
+                    requestsLoad.finish();
 
                     const liveToken = tokenRef.current;
                     const liveUrl = wsUrlRef.current;
@@ -1245,6 +1251,7 @@ export const RetailerProductRequestsSyncProvider: React.FC<{
             if (t && wsUrlRef.current) {
                 wsReconnectAttemptRef.current = 0;
                 await flushPendingOffers();
+                if (isOnlineRef.current) requestsLoad.start();
                 establishLiveWebSocketSync(t);
             }
         } catch (e) {
@@ -1300,10 +1307,11 @@ export const RetailerProductRequestsSyncProvider: React.FC<{
             await ensureSchema();
             if (cancelled) return;
 
-            await actionsRef.current.hydrateFromLocalDB();
+            if (token) await actionsRef.current.hydrateFromLocalDB();
             if (cancelled) return;
 
             if (token && wsUrl) {
+                if (isOnlineRef.current) requestsLoad.start();
                 actionsRef.current.establishLiveWebSocketSync(
                     token
                 );

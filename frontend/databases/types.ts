@@ -1332,6 +1332,8 @@ export interface WholesalerReceiptPriceDiscount {
 }
 
 export interface WholesalerReceipt {
+    /** Unit ladder (utils/units.ts) with this wholesaler's prices. */
+    units?: { code: string; name: string; plural?: string; base_qty: number; is_stock_unit: boolean; can_sell: boolean; can_buy: boolean; price?: string | null }[] | null;
     /** The business's SKU (products/skus.py) and size / colour. */
     sku?: string | null;
     sku_code?: string | null;

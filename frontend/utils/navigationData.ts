@@ -27,6 +27,17 @@ interface SidebarRoute {
      * section's own "Hide this menu" item). Saved on the account: Users.hidden_menus.
      */
     hideKey?: string;
+
+    /**
+     * Business types this entry is for (Users.entity_type). It shows only while signed in to
+     * a business of one of these types: never in another type's business or in a platform
+     * session (WAZIPOS / Default), whatever the roles (WaziPOS admins included).
+     * Omitted: shown to every type (shared sections: Billing, Team, Jobs...).
+     */
+    entityTypes?: string[];
+
+    /** The entry's title in a business of that type, e.g. { Boutique: 'Boutique' }. */
+    titleFor?: Record<string, string>;
 }
 
 /**
@@ -40,6 +51,19 @@ export const CHURCH_MODULE_ENABLED = false;
 export const HIDEABLE_SECTIONS: { key: string; title: string; description: string }[] = CHURCH_MODULE_ENABLED
     ? [{ key: 'church', title: 'Church', description: 'Find a church, your church’s notices and programme, your family register.' }]
     : [];
+
+/* Business types, for the per-type menu sections (entityTypes / titleFor). */
+const RETAIL_SHOPS = ['GeneralRetailer', 'PharmaceuticalRetailer', 'AgrovetRetailer', 'Boutique', 'Grocery', 'Dispensary'];
+const WHOLESALE_TYPES = ['GeneralWholesaler', 'PharmaceuticalWholesaler', 'AgrovetWholesaler'];
+const DISTRIBUTOR_TYPES = ['GeneralDistributor', 'PharmaceuticalDistributor', 'AgrovetDistributor'];
+const MANUFACTURER_TYPES = ['GeneralManufacturer', 'PharmaceuticalManufacturer', 'AgrovetManufacturer', 'Publisher'];
+const BOOKING_TYPES = ['Salon', 'Barbershop', 'Garage', 'CarWash'];
+/** What a retail shop's own section is called. */
+const SHOP_NAMES: Record<string, string> = { GeneralRetailer: 'Shop', PharmaceuticalRetailer: 'Pharmacy', AgrovetRetailer: 'Agrovet', Boutique: 'Boutique', Grocery: 'Grocery', Dispensary: 'Dispensary' };
+/** Business types with no screens of their own yet: a section with the tools every business has. */
+const GENERAL_BUSINESS_NAMES: Record<string, string> = { TransportCompany: 'Transport', Insurance: 'Insurer', Farm: 'Farm', Park: 'Park', Parking: 'Parking', Realty: 'Realty', Telco: 'Telco' };
+const GENERAL_BUSINESS_TYPES = Object.keys(GENERAL_BUSINESS_NAMES);
+const GENERAL_BUSINESS_ADMINS = [...GENERAL_BUSINESS_TYPES.map((t) => `${t}SuperAdmin`), 'Admin'];
 
 /* Section tints — one hue per top-level entry, sub-routes inherit. */
 const TINTS = {
@@ -57,7 +81,7 @@ const TINTS = {
 } as const;
 
 /* Jobs board: every signed-in user browses and applies; only a business's own admins post adverts for it. */
-const BUSINESS_ADMINS_BILLED: string[] = ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin', 'GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'];
+const BUSINESS_ADMINS_BILLED: string[] = ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin', 'GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'];
 /* Businesses on WaziPOS Tokens (Publishers are not billed: backend billing.pricing.BILLING_EXEMPT). */
 const BILLED_ADMINS: string[] = BUSINESS_ADMINS_BILLED.filter((r) => r !== 'PublisherSuperAdmin');
 /** 'Anyone' = every signed-in person, whatever their roles (staff, riders, shoppers…): see SidebarNavigationList / routeAccess. */
@@ -95,7 +119,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         title: 'Shopping',
         route: '/shopFront?tab=shopFront',
         // Every signed-in user shops and eats.
-        allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+        allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
         showInSidebar: true,
         icon: 'ShoppingCart',
         tint: TINTS.violet,
@@ -105,7 +129,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 6,
                 title: 'Adjacent Stores',
                 route: '/shopFront?tab=shopFront',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Store',
                 tint: TINTS.violet,
@@ -115,7 +139,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 7,
                 title: 'Adjacent Restaurants',
                 route: '/(tabs)/restaurants',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'UtensilsCrossed',
                 tint: TINTS.violet,
@@ -125,7 +149,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 9,
                 title: 'Barbers & Salons',
                 route: '/salons?kind=BEAUTY',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Scissors',
                 tint: TINTS.violet,
@@ -135,7 +159,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 99,
                 title: 'Garages & Car Wash',
                 route: '/salons?kind=MOTOR',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Car',
                 tint: TINTS.violet,
@@ -144,7 +168,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 10,
                 title: 'My Appointments',
                 route: '/myAppointments',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarCheck',
                 tint: TINTS.violet,
@@ -153,7 +177,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 1,
                 title: 'Orders',
                 route: '/myOrders',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ShoppingBag',
                 tint: TINTS.violet,
@@ -163,7 +187,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 title: 'Prescriptions',
                 route: '/userPrescriptions',
                 // ADDED PharmaceuticalRetailerSuperAdmin and GeneralRetailerSuperAdmin
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardPlus',
                 tint: TINTS.violet,
@@ -174,7 +198,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 5,
                 title: 'My Medicines',
                 route: '/medications',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Pill',
                 tint: TINTS.violet,
@@ -184,7 +208,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 8,
                 title: 'Pay Fare',
                 route: '/payFare',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Bus',
                 tint: TINTS.violet,
@@ -193,7 +217,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 3,
                 title: 'My Wallet',
                 route: '/myWallet',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wallet',
                 tint: TINTS.violet,
@@ -203,7 +227,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 title: 'My Plans',
                 // Shopping plans (wishlists) on this phone: real prices, budgets, pay when ready.
                 route: '/plans',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarDays',
                 tint: TINTS.violet,
@@ -231,6 +255,8 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // lab / radiology / physiotherapy, pharmacy, wards and visitors.
         id: 33,
         title: 'Hospital',
+        entityTypes: ['Hospital', 'Clinic'],
+        titleFor: { Clinic: 'Clinic' },
         route: '/hospital',
         allowedRoles: HOSPITAL_STAFF,
         showInSidebar: true,
@@ -250,6 +276,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // from your WaziPOS wallet straight to the sacco (backend saccos/community.py).
         id: 32,
         title: 'Community',
+        titleFor: { Sacco: 'Sacco', Charity: 'Charity' },
         route: '/community',
         allowedRoles: COMMUNITY_EVERYONE,
         showInSidebar: true,
@@ -343,6 +370,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
     {
         id: 26,
         title: 'Credit',
+        titleFor: { Bank: 'Bank', Facilitator: 'Lending' },
         route: '/credit',
         // Lipa Baadaye: everyone sees their loans; Bank / Facilitator admins lend; WaziPOS admins approve lenders.
         allowedRoles: [...JOB_SEEKERS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'],
@@ -368,6 +396,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 1, title: 'Tokens & usage', route: '/billing', allowedRoles: ['Admin', ...BILLED_ADMINS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Coins', tint: TINTS.amber },
             { id: 2, title: 'History', route: '/billing?tab=history', allowedRoles: ['Admin', ...BILLED_ADMINS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'History', tint: TINTS.amber },
             { id: 3, title: 'All wallets', route: '/billing?tab=wallets', allowedRoles: ['Admin'], showInSidebar: true, icon: 'Wallet', tint: TINTS.amber },
+            { id: 4, title: 'Token payments', route: '/billing?tab=payments', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.amber },
         ],
     },
     {
@@ -376,7 +405,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         route: '/routes',
         // Each item below still has its own allowedRoles; this only lets the
         // group show for these roles.
-        allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'CourierSuperAdmin', 'DeliverySuperAdmin'],
+        allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'CourierSuperAdmin', 'DeliverySuperAdmin'],
         showInSidebar: true,
         icon: 'ShieldCheck',
         tint: TINTS.violet,
@@ -424,7 +453,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 1,
                 title: 'Cadres',
                 route: '/cadres?tab=cadres',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
                 tint: TINTS.violet,
@@ -433,7 +462,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 2,
                 title: 'Clusters',
                 route: '/clusters?tab=clusters',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
                 tint: TINTS.violet,
@@ -442,7 +471,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 3,
                 title: 'Departments',
                 route: '/departments?tab=departments',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
                 tint: TINTS.violet,
@@ -451,7 +480,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 4,
                 title: 'Designations',
                 route: '/designations?tab=designations',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
                 tint: TINTS.violet,
@@ -487,7 +516,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 8,
                 title: 'Employees',
                 route: '/employees?tab=employees',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
                 tint: TINTS.violet,
@@ -496,7 +525,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 9,
                 title: 'Entities',
                 route: '/entities?tab=entities',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
                 tint: TINTS.violet,
@@ -532,7 +561,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 13,
                 title: 'Preparations',
                 route: '/preparations?tab=preparations',
-                allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'TestTube',
                 tint: TINTS.violet,
@@ -553,7 +582,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 14,
                 title: 'Products',
                 route: '/products?tab=products',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Package',
                 tint: TINTS.violet,
@@ -562,7 +591,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 15,
                 title: 'Roles',
                 route: '/roles?tab=roles',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
                 tint: TINTS.violet,
@@ -583,7 +612,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 20,
                 title: 'Payout accounts',
                 route: '/payoutAccounts?tab=payoutAccounts',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'CourierSuperAdmin', 'DeliverySuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'CourierSuperAdmin', 'DeliverySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wallet',
                 tint: TINTS.violet,
@@ -652,7 +681,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 17,
                 title: 'Subscription payments',
                 route: '/subscriptionPayments?tab=subscriptionPayments',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
                 tint: TINTS.violet,
@@ -661,7 +690,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 18,
                 title: 'Subscriptions',
                 route: '/subscriptions?tab=subscriptions',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarCheck',
                 tint: TINTS.violet,
@@ -752,12 +781,12 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         id: 21,
         title: 'Stock takes',
         route: '/stockTakes',
-        allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin'],
+        allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin'],
         showInSidebar: true,
         icon: 'ClipboardCheck',
         tint: TINTS.indigo,
         subRoutes: [
-            { id: 1, title: 'Stock takes', route: '/stockTakes?tab=stockTakes', allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.indigo },
+            { id: 1, title: 'Stock takes', route: '/stockTakes?tab=stockTakes', allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.indigo },
         ],
     },
     {
@@ -765,6 +794,8 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // (backend distributors/api.py, services/).
         id: 22,
         title: 'Distributors',
+        entityTypes: DISTRIBUTOR_TYPES,
+        titleFor: { GeneralDistributor: 'Distribution', PharmaceuticalDistributor: 'Pharma Distribution', AgrovetDistributor: 'Agrovet Distribution' },
         route: '/distributorOrders',
         allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
         showInSidebar: true,
@@ -787,6 +818,8 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // distributors' orders (backend manufacturers/api.py).
         id: 23,
         title: 'Manufacturers',
+        entityTypes: MANUFACTURER_TYPES,
+        titleFor: { GeneralManufacturer: 'Manufacturing', PharmaceuticalManufacturer: 'Pharma Manufacturing', AgrovetManufacturer: 'Agrovet Manufacturing', Publisher: 'Publishing' },
         route: '/manufacturerProducts',
         allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'],
         showInSidebar: true,
@@ -804,6 +837,8 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
     {
         id: 3,
         title: 'Wholesalers',
+        entityTypes: WHOLESALE_TYPES,
+        titleFor: { GeneralWholesaler: 'Wholesale', PharmaceuticalWholesaler: 'Pharma Wholesale', AgrovetWholesaler: 'Agrovet Wholesale' },
         route: '/routes',
         allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
         showInSidebar: true,
@@ -956,6 +991,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // routers, packages, connected customers and their payments.
         id: 91,
         title: 'Wi-Fi Hotspots',
+        entityTypes: ['InternetServiceProvider'],
         route: '/wifiRouters',
         allowedRoles: ['Admin', 'InternetServiceProviderSuperAdmin'],
         showInSidebar: true,
@@ -1017,6 +1053,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // Hotels have their own section below (same screens + accommodation).
         id: 17,
         title: 'Restaurant',
+        entityTypes: ['Restaurant'],
         route: '/restaurantOrders',
         allowedRoles: ['Admin', 'RestaurantSuperAdmin'],
         showInSidebar: true,
@@ -1053,6 +1090,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // for a hotel (app/(hotel)). Customers use the Hotels tab.
         id: 19,
         title: 'Hotel',
+        entityTypes: ['Hotel'],
         route: '/hotelBookings',
         allowedRoles: ['HotelSuperAdmin'],
         showInSidebar: true,
@@ -1083,6 +1121,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // rooms (Bar ⊂ Restaurant ⊂ Hotel).
         id: 34,
         title: 'Bar',
+        entityTypes: ['Bar'],
         route: '/barCounter',
         allowedRoles: ['BarSuperAdmin'],
         showInSidebar: true,
@@ -1092,6 +1131,24 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 44, title: 'Items & prices', route: '/retailerItems', allowedRoles: ['BarSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.amber },
             { id: 1, title: 'Sell, tabs & stock', route: '/barCounter', allowedRoles: ['BarSuperAdmin'], showInSidebar: true, icon: 'Wine', tint: TINTS.amber },
             { id: 2, title: 'Supplies', route: '/barSupplies', allowedRoles: ['BarSuperAdmin'], showInSidebar: true, icon: 'Package', tint: TINTS.amber },
+        ],
+    },
+    {
+        // Transport companies, insurers, farms, parks, parking, realty and telcos: no screens of
+        // their own yet. Their section holds what every business can do; add their screens here.
+        id: 37,
+        title: 'Business',
+        entityTypes: GENERAL_BUSINESS_TYPES,
+        titleFor: GENERAL_BUSINESS_NAMES,
+        route: '/addStaff',
+        allowedRoles: GENERAL_BUSINESS_ADMINS,
+        showInSidebar: true,
+        icon: 'Building2',
+        tint: TINTS.slate,
+        subRoutes: [
+            { id: 1, title: 'Add a person', route: '/addStaff', allowedRoles: GENERAL_BUSINESS_ADMINS, showInSidebar: true, icon: 'UserPlus', tint: TINTS.slate },
+            { id: 2, title: 'Post & hire', route: '/jobAdverts', allowedRoles: GENERAL_BUSINESS_ADMINS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.slate },
+            { id: 3, title: 'My businesses', route: '/accounts', allowedRoles: GENERAL_BUSINESS_ADMINS, showInSidebar: true, icon: 'Building2', tint: TINTS.slate },
         ],
     },
     {
@@ -1113,6 +1170,8 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // service's time), bills (services + products, paid once), consumables, set-up.
         id: 35,
         title: 'Bookings',
+        entityTypes: BOOKING_TYPES,
+        titleFor: { Salon: 'Salon', Barbershop: 'Barbershop', Garage: 'Garage', CarWash: 'Car Wash' },
         route: '/salonAppointments',
         allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'],
         showInSidebar: true,
@@ -1131,8 +1190,9 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // every user's own delivery jobs (anyone can be a delivery person).
         id: 16,
         title: 'Deliveries',
+        titleFor: { Courier: 'Courier', Delivery: 'Delivery' },
         route: '/myDeliveries',
-        allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
+        allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
         showInSidebar: true,
         icon: 'Truck',
         tint: TINTS.orange,
@@ -1151,7 +1211,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 1,
                 title: 'My deliveries',
                 route: '/myDeliveries',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Bike',
                 tint: TINTS.orange,
@@ -1160,7 +1220,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 2,
                 title: 'Delivery settings',
                 route: '/deliverySettings?tab=deliverySettings',
-                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Sliders',
                 tint: TINTS.orange,
@@ -1170,7 +1230,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 6,
                 title: 'Fleet',
                 route: '/deliveryFleet?tab=deliveryFleet',
-                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Truck',
                 tint: TINTS.orange,
@@ -1190,7 +1250,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 9,
                 title: 'Payouts',
                 route: '/orderPayouts?tab=orderPayouts',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wallet',
                 tint: TINTS.emerald,
@@ -1200,7 +1260,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 3,
                 title: 'My payout accounts',
                 route: '/myPayoutAccounts',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wallet',
                 tint: TINTS.orange,
@@ -1210,6 +1270,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
     {
         id: 4,
         title: 'Orders',
+        entityTypes: ['GeneralWholesaler'],
         route: '/(tabs)/business',
         allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
         showInSidebar: true,
@@ -1239,6 +1300,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
     {
         id: 7,
         title: 'Inventory Control',
+        entityTypes: ['GeneralWholesaler'],
         route: '/(tabs)/business',
         allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
         showInSidebar: true,
@@ -1319,7 +1381,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         id: 9,
         title: 'Finance',
         route: '/(entities)/expenses',
-        allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+        allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin'],
         showInSidebar: true,
         icon: 'Wallet',
         tint: TINTS.orange,
@@ -1328,7 +1390,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 1,
                 title: 'Expenses',
                 route: '/(entities)/expenses',
-                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Receipt',
                 tint: TINTS.orange,
@@ -1337,7 +1399,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 2,
                 title: 'Expense Categories',
                 route: '/(entities)/expenseCategories',
-                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Tag',
                 tint: TINTS.orange,
@@ -1356,8 +1418,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
     {
         id: 13,
         title: 'Retailers',
+        entityTypes: RETAIL_SHOPS,
+        titleFor: SHOP_NAMES,
         route: '/routes',
-        allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+        allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
         showInSidebar: true,
         icon: 'Users',
         tint: TINTS.sky,
@@ -1367,7 +1431,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 96,
                 title: 'Shop guard',
                 route: '/shopGuard?tab=shopGuard',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardCheck',
                 tint: TINTS.red,
@@ -1377,7 +1441,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 97,
                 title: 'My shift',
                 route: '/myShift?tab=myShift',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarDays',
                 tint: TINTS.emerald,
@@ -1386,7 +1450,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 1,
                 title: 'New Customer Order',
                 route: '/newCustomerOrder?tab=newCustomerOrder',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackagePlus',
                 tint: TINTS.sky,
@@ -1395,7 +1459,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 2,
                 title: 'Customer Orders',
                 route: '/customerOrders?tab=customerOrders',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ListOrdered',
                 tint: TINTS.sky,
@@ -1405,7 +1469,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 90,
                 title: 'Fulfilment',
                 route: '/customerOrderFulfilment?tab=customerOrderFulfilment',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackageCheck',
                 tint: TINTS.sky,
@@ -1414,7 +1478,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 3,
                 title: 'Retailer Inventory',
                 route: '/retailerInventory?tab=retailerInventory',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackageOpen',
                 tint: TINTS.sky,
@@ -1424,7 +1488,8 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 41,
                 title: 'Sizes & colours',
                 route: '/boutiqueStock',
-                allowedRoles: ['Admin', 'BoutiqueSuperAdmin', 'GeneralRetailerSuperAdmin'],
+                entityTypes: ['Boutique', 'GeneralRetailer'],
+                allowedRoles: ['Admin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'GeneralRetailerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Shirt',
                 tint: TINTS.sky,
@@ -1434,7 +1499,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 43,
                 title: 'Items & prices',
                 route: '/retailerItems',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
                 tint: TINTS.sky,
@@ -1443,8 +1508,9 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 // Pharmacies and agrovets: prescription-only and controlled sales (recorded at the till).
                 id: 42,
                 title: 'Dispensing register',
+                entityTypes: ['PharmaceuticalRetailer', 'Dispensary', 'AgrovetRetailer'],
                 route: '/dispensingRegister',
-                allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'AgrovetRetailerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardList',
                 tint: TINTS.sky,
@@ -1453,7 +1519,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 4,
                 title: 'Payments',
                 route: '/customerOrderPayments?tab=customerOrderPayments',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'HandCoins',
                 tint: TINTS.sky,
@@ -1462,7 +1528,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 5,
                 title: 'Requisitions',
                 route: '/retailerRequisitions?tab=retailerRequisitions',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardCheck',
                 tint: TINTS.sky,
@@ -1471,7 +1537,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 6,
                 title: 'Forecasting',
                 route: '/forecasting?tab=forecasting',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'TrendingUp',
                 tint: TINTS.sky,
@@ -1480,7 +1546,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 7,
                 title: 'Request Drafts',
                 route: '/requestDrafts?tab=requestDrafts',
-                allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'FileEdit',
                 tint: TINTS.sky,
@@ -1489,7 +1555,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 8,
                 title: 'Retailer Indents',
                 route: '/retailerIndents?tab=retailerIndents',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'FileCheck',
                 tint: TINTS.sky,
@@ -1498,7 +1564,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 9,
                 title: 'Stock Outs',
                 route: '/stockOuts?tab=stockOuts',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'AlertTriangle',
                 tint: TINTS.sky,
@@ -1507,7 +1573,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 10,
                 title: 'Wholesale Marketplace',
                 route: '/wholesaleMarketplace?tab=wholesaleMarketplace',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Building2',
                 tint: TINTS.sky,
@@ -1516,7 +1582,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 11,
                 title: 'Products Requests',
                 route: '/productRequests?tab=productRequests',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'FileSearch',
                 tint: TINTS.sky,
@@ -1525,7 +1591,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 12,
                 title: 'Opted In Campaigns',
                 route: '/retailerCampaigns?tab=retailerCampaigns',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Radio',
                 tint: TINTS.sky,
@@ -1534,7 +1600,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 13,
                 title: 'Purchases Returns',
                 route: '/purchasesReturns?tab=purchasesReturns',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackageX',
                 tint: TINTS.sky,
@@ -1543,7 +1609,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 14,
                 title: 'Sales Returns',
                 route: '/salesReturns?tab=salesReturns',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'RotateCcw',
                 tint: TINTS.sky,
@@ -1552,7 +1618,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 15,
                 title: 'Stock Adjustments',
                 route: '/stockAdjustments?tab=stockAdjustments',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Sliders',
                 tint: TINTS.sky,
@@ -1563,8 +1629,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 // to it, or forwarded for quotation). The user's own
                 // prescriptions stay at /userPrescriptions.
                 title: 'Pharmacy Prescriptions',
+                entityTypes: ['PharmaceuticalRetailer', 'Dispensary', 'AgrovetRetailer'],
+                titleFor: { AgrovetRetailer: 'Vet Prescriptions' },
                 route: '/entityPrescriptions?tab=entityPrescriptions',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardPlus',
                 tint: TINTS.sky,
@@ -1574,8 +1642,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
     {
         id: 14,
         title: 'Retailer Reports',
+        entityTypes: RETAIL_SHOPS,
+        titleFor: Object.fromEntries(RETAIL_SHOPS.map((t) => [t, `${SHOP_NAMES[t]} Reports`])),
         route: '/retailerReports?tab=retailerReports',
-        allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+        allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
         showInSidebar: true,
         icon: 'BarChart3',
         tint: TINTS.violet,
@@ -1584,7 +1654,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 1,
                 title: 'Sales Reports',
                 route: '/reports/dailySales',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'LineChart',
                 tint: TINTS.violet,
@@ -1593,7 +1663,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 2,
                 title: 'Profit & Loss Reports',
                 route: '/reports/profitAndLoss',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'CircleDollarSign',
                 tint: TINTS.violet,
@@ -1601,8 +1671,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             {
                 id: 3,
                 title: 'Expiries Reports',
+                // Clothes don't expire: not for boutiques.
+                entityTypes: ['GeneralRetailer', 'PharmaceuticalRetailer', 'AgrovetRetailer', 'Grocery', 'Dispensary'],
                 route: '/reports/expiries',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarX',
                 tint: TINTS.violet,
@@ -1611,7 +1683,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 4,
                 title: 'Stock Reports',
                 route: '/reports/stock',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Package2',
                 tint: TINTS.violet,
@@ -1620,7 +1692,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 5,
                 title: 'Low Stock Reports',
                 route: '/reports/lowStock',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'AlertCircle',
                 tint: TINTS.violet,
@@ -1629,7 +1701,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 id: 6,
                 title: 'Product Movement Reports',
                 route: '/reports/productMovement',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ArrowLeftRight',
                 tint: TINTS.violet,
@@ -1642,3 +1714,40 @@ export const checkAccessPermission = (
     currentUserRole: string,
     routeAllowedRoles: string[],
 ): boolean => routeAllowedRoles.includes('Anyone') || routeAllowedRoles.includes(currentUserRole);
+/** The signed-in business's type, or '' for platform sessions (WAZIPOS / Default / none). */
+export function businessTypeOf(user: any): string {
+    const type = String(user?.entity_type || '');
+    if (!type || type.toLowerCase() === 'default' || String(user?.entity_title || '').toUpperCase() === 'WAZIPOS') return '';
+    return type;
+}
+
+/** Entries for one business type show only in a business of that type ('' = platform session: none). */
+const forType = (item: SidebarRoute, type: string) => !item.entityTypes || item.entityTypes.includes(type);
+
+/**
+ * The menu for the business the person is signed in to (`type` from businessTypeOf): only
+ * that business type's sections plus the shared ones, titles for this type applied
+ * (Retailers -> Boutique), and this business's own sections first after the Dashboard.
+ * A platform session ('') gets the shared sections only. Roles are still checked by the caller.
+ */
+export function menuForBusinessType(type: string, items: SidebarRoute[] = SIDEBAR_NAV_MANIFEST): SidebarRoute[] {
+    if (!type) {
+        return items
+            .filter((item) => forType(item, type))
+            .map((item) => ({ ...item, subRoutes: item.subRoutes?.filter((sub) => forType(sub, type)) }));
+    }
+    const shaped = items
+        .filter((item) => forType(item, type))
+        .map((item) => ({
+            ...item,
+            title: item.titleFor?.[type] ?? item.title,
+            subRoutes: item.subRoutes
+                ?.filter((sub) => forType(sub, type))
+                .map((sub) => ({ ...sub, title: sub.titleFor?.[type] ?? sub.title })),
+        }));
+    const isOwn = (item: SidebarRoute) => !!item.entityTypes?.includes(type) || !!item.titleFor?.[type];
+    const own = shaped.filter(isOwn);
+    const rest = shaped.filter((item) => !isOwn(item));
+    const dashboard = rest.findIndex((item) => item.title === 'Dashboard');
+    return dashboard >= 0 ? [...rest.slice(0, dashboard + 1), ...own, ...rest.slice(dashboard + 1)] : [...own, ...rest];
+}

@@ -104,6 +104,48 @@ export interface WalletRow {
     month_listed: string;
 }
 
+/** WaziPOS admins: one business's token purchase (backend billing.services.admin_token_payments). */
+export interface TokenPaymentRow {
+    id: string;
+    reference_number: string | null;
+    provider_reference_number: string | null;
+    psp_reference_number: string | null;
+    entity: string | null;
+    entity_title: string | null;
+    entity_type: string | null;
+    payer: string | null;
+    payer_phone: string | null;
+    payer_email: string | null;
+    amount: string;
+    tokens: string;
+    status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | string;
+    description: string | null;
+    created: string | null;
+    updated: string | null;
+    /** Tokens put in the wallet for it (top-up + bonus); null when none were. */
+    tokens_credited: string | null;
+    /** The money paid on from the collection account to WaziPOS's bank. */
+    payout_status: string | null;
+    payout_status_label: string | null;
+    payout_note: string | null;
+}
+
+export interface TokenPaymentsPage {
+    payments: TokenPaymentRow[];
+    totals: {
+        count: number;
+        paid_count: number;
+        paid_kes: string;
+        paid_tokens: string;
+        pending_count: number;
+        pending_kes: string;
+        failed_count: number;
+    };
+    page: number;
+    page_size: number;
+    has_more: boolean;
+}
+
 const PATH = '/billing/';
 const call = (action: string, data: Record<string, any> = {}): Promise<ApiResponse<any>> => client.post(PATH, { action, ...data });
 
@@ -117,5 +159,9 @@ export default {
     adminAdjust: (entity: string, tokens: number, note: string) => call('AdminAdjustTokens', { entity, tokens, note }),
     /** WaziPOS admins: trial tokens a business has had / can still get (max 100 in total). */
     adminTrialTokens: (entity: string) => call('AdminTrialTokens', { entity }),
+    /** WaziPOS admins: every business's token purchases. */
+    adminTokenPayments: (params: { status?: string; q?: string; days?: number; page?: number; page_size?: number } = {}) => call('AdminTokenPayments', params),
+    /** WaziPOS admins: ask JamboPay about a pending token payment now (credits it if paid). */
+    adminRecheckTokenPayment: (payment_id: string) => call('AdminRecheckTokenPayment', { payment_id }),
     adminSendTrialTokens: (entity: string, tokens: number, note?: string) => call('AdminSendTrialTokens', { entity, tokens, note }),
 };

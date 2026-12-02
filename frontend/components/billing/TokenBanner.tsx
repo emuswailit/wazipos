@@ -6,6 +6,7 @@
 
 import billingApi, { type BillingStatus } from '@/api/billingApi';
 import { useAuth } from '@/context/AuthContext';
+import { displayName } from '@/utils/displayName';
 import { isServerOk } from '@/utils/serverResponse';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
@@ -52,7 +53,10 @@ export function TokenBanner() {
     if (!applies) return null;
     // Billing status for another business (cached from before a switch) is ignored.
     const status = s && s.entity?.id === String(user?.entity ?? s.entity?.id) ? s : null;
-    const shopTitle: string = user?.entity_title || status?.entity?.title || '';
+    const rawTitle: string = user?.entity_title || status?.entity?.title || '';
+    const shopTitle = displayName(rawTitle);
+    // Server messages quote the name as stored ("TEST BOUTIQUE has no tokens"); show it as in the chip.
+    const withShopName = (msg: string) => (rawTitle && rawTitle !== shopTitle ? msg.split(rawTitle).join(shopTitle) : msg);
     const shopType = typeLabel(entityType || status?.entity?.entity_type || '');
 
     let tone: 'info' | 'success' | 'warning' | 'danger' | null = null;
@@ -73,7 +77,7 @@ export function TokenBanner() {
         if (!status.can_operate) {
             tone = 'danger';
             Icon = AlertTriangle;
-            text = status.blocked_reason || 'Out of tokens — top up to keep selling';
+            text = withShopName(status.blocked_reason || 'Out of tokens — top up to keep selling');
         } else if (bal <= 0) {
             tone = 'danger';
             Icon = AlertTriangle;

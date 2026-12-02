@@ -1,5 +1,6 @@
 // context/InventorySyncContext.tsx
 
+import { trackSync } from '@/services/syncActivity';
 import { SaleUnit, takeLocal } from '@/utils/parts';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
@@ -1265,7 +1266,7 @@ export const InventorySyncProvider: React.FC<{
         try {
             await refreshLocal();
             await pushPending();
-            await runRemoteInventorySynchronizer();
+            await trackSync('Stock', runRemoteInventorySynchronizer, isOnlineRef.current);
         } catch (e) {
             warn('Manual refresh threw:', e);
         } finally {
@@ -1315,7 +1316,7 @@ export const InventorySyncProvider: React.FC<{
                 await actionsRef.current.pushPending();
                 if (cancelled) return;
 
-                await actionsRef.current.runRemoteInventorySynchronizer();
+                await trackSync('Stock', () => actionsRef.current.runRemoteInventorySynchronizer(), isOnlineRef.current);
                 if (cancelled) return;
 
                 actionsRef.current.establishLiveWebSocketSync(

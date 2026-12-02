@@ -5,6 +5,7 @@
 // it's listed for distributors. Receive a new lot or edit one (a count sets the
 // quantity in stock). Backend: manufacturers/staff GetStock / SaveStockLot.
 
+import ReceiveAsPicker from '@/components/common/units/ReceiveAsPicker';
 import { manufacturerStaffApi, type ManufacturerLot, type StockScope } from '@/api/manufacturersApi';
 import { AdminFormSheet, AdminListView, ChoiceChips, DetailsDock, ConfigDetailsSheet, formatDate, FormRow, FormSection, textOr, type AdminListConfig } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
@@ -141,6 +142,8 @@ function LotSheet({ lot, onClose, onSaved }: { lot: ManufacturerLot | 'new' | nu
     const existing = lot && lot !== 'new' ? lot : null;
     const [products, setProducts] = useState<{ id: string; title: string }[]>([]);
     const [searching, setSearching] = useState(false);
+    // Each product's unit ladder (backend products/ladder.py), for "Received as".
+    const [unitsById, setUnitsById] = useState<Record<string, any>>({});
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const draft = useRef(`lot-${Date.now()}`);
@@ -150,7 +153,11 @@ function LotSheet({ lot, onClose, onSaved }: { lot: ManufacturerLot | 'new' | nu
         setSearching(true);
         try {
             const res: any = await manufacturerStaffApi.searchProducts(q.trim());
-            if (ok(res)) setProducts((res.data.products ?? []).map((p: any) => ({ id: p.id, title: p.bar_code ? `${p.title} · ${p.bar_code}` : p.title })));
+            if (ok(res)) {
+                const found = res.data.products ?? [];
+                setProducts(found.map((p: any) => ({ id: p.id, title: p.bar_code ? `${p.title} · ${p.bar_code}` : p.title })));
+                setUnitsById((prev) => ({ ...prev, ...Object.fromEntries(found.map((p: any) => [p.id, p.units ?? null])) }));
+            }
         } finally {
             setSearching(false);
         }
@@ -161,6 +168,7 @@ function LotSheet({ lot, onClose, onSaved }: { lot: ManufacturerLot | 'new' | nu
             key={existing?.id ?? (lot ? 'new' : 'closed')}
             initialValues={{
                 product: existing?.product ?? '',
+                unit_code: '',
                 received: '',
                 current: existing ? String(existing.current_quantity) : '',
                 unit: existing?.unit_of_issue ?? 'Carton',
@@ -185,7 +193,7 @@ function LotSheet({ lot, onClose, onSaved }: { lot: ManufacturerLot | 'new' | nu
                 setError(null);
                 try {
                     const res: any = await manufacturerStaffApi.saveLot({
-                        ...(existing ? { lot: existing.id, current_quantity: v.current } : { product: v.product, produced_quantity: v.received, draft_id: draft.current }),
+                        ...(existing ? { lot: existing.id, current_quantity: v.current } : { product: v.product, ...(v.unit_code ? { unit_code: v.unit_code } : {}), produced_quantity: v.received, draft_id: draft.current }),
                         unit_of_issue: v.unit,
                         unit_cost: v.buying,
                         unit_price: v.selling,
@@ -210,15 +218,22 @@ function LotSheet({ lot, onClose, onSaved }: { lot: ManufacturerLot | 'new' | nu
                     {!existing ? (
                         <FormSection title="Product" zIndex={20}>
                             <LiveSearchAutocompletePicker name="product" label="Product" options={products} theme={theme} isDarkMode={isDarkMode} loading={searching} placeholder="Type the product name or barcode…" loadingPlaceholder="Searching…" noMatchText="No products found." emptyText="Type at least 2 letters." onSearch={(q) => void onSearch(q)} />
+                            <ReceiveAsPicker
+                                product={{ units: unitsById[f.values.product] }}
+                                value={f.values.unit_code}
+                                onChange={(code) => f.setFieldValue('unit_code', code)}
+                                quantity={f.values.received}
+                            />
                         </FormSection>
                     ) : null}
                     <FormSection title="Quantity">
                         <FormRow>
                             {existing ? <CustomTextField name="current" label="In stock now (count)" keyboardType="number-pad" /> : <CustomTextField name="received" label="Quantity produced" required keyboardType="number-pad" />}
                         </FormRow>
-                        <ChoiceChips<string> label="Sold by the" options={UNITS.map((u) => ({ value: u, label: u }))} value={f.values.unit} onChange={(u) => f.setFieldValue('unit', u)} />
+                        {/* Made in a unit of the product's ladder: the batch is sold by it (the server sets unit and packs). */}
+                        {f.values.unit_code && !existing ? null : <ChoiceChips<string> label="Sold by the" options={UNITS.map((u) => ({ value: u, label: u }))} value={f.values.unit} onChange={(u) => f.setFieldValue('unit', u)} />}
                         <FormRow>
-                            <CustomTextField name="packs" label={`Packs per ${String(f.values.unit).toLowerCase()}`} keyboardType="number-pad" hint="How many of the product's packs one unit holds (1 if sold by the pack)." />
+                            {f.values.unit_code && !existing ? null : <CustomTextField name="packs" label={`Packs per ${String(f.values.unit).toLowerCase()}`} keyboardType="number-pad" hint="How many of the product's packs one unit holds (1 if sold by the pack)." />}
                             <CustomTextField name="moq" label="Minimum order" keyboardType="number-pad" />
                         </FormRow>
                     </FormSection>

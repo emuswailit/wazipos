@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { dbInstance } from '@/databases/db';
 import { PaymentMethodItem } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
+import { trackSync } from '@/services/syncActivity';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, {
     createContext,
@@ -226,7 +227,7 @@ export const PaymentMethodsSyncProvider: React.FC<{
                 }
                 setPaymentMethodsList([]);
                 lastProcessedDataRef.current = null;
-                await runRemotePaymentMethodsSynchronizer();
+                await trackSync('Payment methods', runRemotePaymentMethodsSynchronizer);
             } catch (e) {
                 console.error(e);
             } finally {
@@ -289,7 +290,7 @@ export const PaymentMethodsSyncProvider: React.FC<{
 
             if (cancelled) return;
 
-            await actionsRef.current.runRemotePaymentMethodsSynchronizer();
+            await trackSync('Payment methods', () => actionsRef.current.runRemotePaymentMethodsSynchronizer(), !!tokenRef.current);
 
             if (cancelled) return;
 

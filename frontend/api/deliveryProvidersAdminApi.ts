@@ -31,6 +31,17 @@ export interface AdminDeliveryProvider {
     agents_live: number;
     vehicles: number;
     offices: number;
+    /** A bodaboda sacco onboarded whole: its riders come from its Sacco personnel. */
+    is_sacco?: boolean;
+    sacco_riders?: number | null;
+}
+
+export interface SaccoOnboarding {
+    provider: AdminDeliveryProvider;
+    linked: number;
+    not_ready: { name: string; phone: string | null; issues: string[] }[];
+    warnings: string[];
+    rate: { base_fee: string; rate_per_km: string; rate_per_kg: string; min_fee: string } | null;
 }
 
 export interface ProviderAgent {
@@ -58,4 +69,8 @@ export default {
     searchUsers: (q: string) => call('SearchUsers', { q }),
     getFleet: (provider: string) => call('GetProviderFleet', { provider }),
     saveVehicle: (provider: string, details: Record<string, any>) => call('SaveProviderVehicle', { provider, ...details }),
+    /** Bodaboda saccos, onboarded whole with their riders. */
+    searchSaccos: (q: string) => call('SearchSaccos', { q }),
+    onboardSacco: (details: { sacco: string; service_radius_km?: string; whitelist?: boolean; base_fee?: string; rate_per_km?: string; rate_per_kg?: string; min_fee?: string }) =>
+        call('OnboardSacco', details),
 };

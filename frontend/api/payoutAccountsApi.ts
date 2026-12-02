@@ -75,4 +75,87 @@ const getMyPayoutAccounts = (): Promise<ApiResponse<any>> =>
 const saveMyPayoutAccount = (details: Partial<PayoutAccountDetails>, id?: string): Promise<ApiResponse<any>> =>
     client.post(USER_ACCOUNTS_ENDPOINT, { action: 'SaveMyPayoutAccount', payout_account_id: id, payout_account_details: details });
 
-export default { getPayoutAccounts, createPayoutAccount, updatePayoutAccount, getMyPayoutAccounts, saveMyPayoutAccount };
+/* ---- The signed-in business's own payout accounts, for its super admin — /payments/entity-payout-accounts ---- */
+/* Backend: payments/utils/admin_payout_accounts.py (entity_*). One account per business is active. */
+
+const ENTITY_ACCOUNTS_ENDPOINT = '/payments/entity-payout-accounts';
+
+const getEntityPayoutAccounts = (): Promise<ApiResponse<any>> =>
+    client.post(ENTITY_ACCOUNTS_ENDPOINT, { action: 'GetEntityPayoutAccounts' });
+
+/** Create, or update with id. The server sets the business and never verifies here. */
+const saveEntityPayoutAccount = (details: Partial<PayoutAccountDetails>, id?: string): Promise<ApiResponse<any>> =>
+    client.post(ENTITY_ACCOUNTS_ENDPOINT, { action: 'SaveEntityPayoutAccount', payout_account_id: id, payout_account_details: details });
+
+/** Activating one switches the business's other accounts off. */
+const setEntityPayoutAccountActive = (id: string, active: boolean): Promise<ApiResponse<any>> =>
+    client.post(ENTITY_ACCOUNTS_ENDPOINT, { action: 'SetEntityPayoutAccountActive', payout_account_id: id, is_active: active });
+
+// WaziPOS admins (Profile): WaziPOS's own bank accounts and settling money from the
+// collection account to the active one (backend payments/utils/wazipos_settlement.py).
+const WAZIPOS_SETTLEMENT_ENDPOINT = '/payments/wazipos-settlement';
+
+export interface WaziposSettlement {
+    /** No WAZIPOS business yet: it is created with the first bank account. */
+    wazipos_missing?: boolean;
+    /** Collection account balance at JamboPay; null when it couldn't be read. */
+    collection_balance: string | null;
+    /** Payouts not yet paid (owed to businesses, people, and settlements in flight). */
+    owed: string;
+    /** What can be settled now: balance - owed; null when the balance is unknown. */
+    available: string | null;
+    min_amount: string;
+    active_account: { id: string; account_name: string; account_number: string; bank: string | null } | null;
+    payouts: {
+        id: string;
+        payee_kind: string;
+        payee_kind_label: string;
+        order_kind?: string;
+        order_reference: string;
+        amount: string;
+        status: string;
+        status_label: string;
+        note: string;
+        account: string | null;
+        due_at: string | null;
+        paid_at: string | null;
+    }[];
+    payout_accounts: PayoutAccount[];
+}
+
+const getWaziposSettlement = (): Promise<ApiResponse<any>> =>
+    client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'GetWaziposSettlement' });
+
+/** Bank only: account_entity (the bank), optional bank_branch, account_name, account_number. */
+const saveWaziposBankAccount = (
+    details: { account_entity: string; bank_branch?: string; account_name: string; account_number: string; is_active?: boolean },
+    id?: string,
+): Promise<ApiResponse<any>> =>
+    client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'SaveWaziposBankAccount', payout_account_id: id, payout_account_details: details });
+
+const setWaziposBankAccountActive = (id: string, active: boolean): Promise<ApiResponse<any>> =>
+    client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'SetWaziposBankAccountActive', payout_account_id: id, is_active: active });
+
+/** Whole shillings, from the collection account to the active bank account. */
+const settleToBank = (amount: number, note?: string): Promise<ApiResponse<any>> =>
+    client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'SettleToBank', amount, note });
+
+/** Check one payout to WaziPOS now: asks JamboPay (being paid), sends it (due) or retries it (failed). */
+const checkWaziposPayout = (payoutId: string): Promise<ApiResponse<any>> =>
+    client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'CheckWaziposPayout', payout_id: payoutId });
+
+export default {
+    checkWaziposPayout,
+    getWaziposSettlement,
+    saveWaziposBankAccount,
+    setWaziposBankAccountActive,
+    settleToBank,
+    getPayoutAccounts,
+    createPayoutAccount,
+    updatePayoutAccount,
+    getMyPayoutAccounts,
+    saveMyPayoutAccount,
+    getEntityPayoutAccounts,
+    saveEntityPayoutAccount,
+    setEntityPayoutAccountActive,
+};

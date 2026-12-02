@@ -224,7 +224,7 @@ export const manufacturerStaffApi = {
     /** Our own products, for a new batch. */
     searchProducts: async (q: string) => {
         const res: any = await staff('GetMyProducts', { q, scope: 'ACTIVE' });
-        if (res?.data?.products) res.data.products = res.data.products.map((p: ManufacturerProduct) => ({ id: p.id, title: p.title, bar_code: p.bar_code }));
+        if (res?.data?.products) res.data.products = res.data.products.map((p: ManufacturerProduct) => ({ id: p.id, title: p.title, bar_code: p.bar_code, units: (p as any).units ?? null }));
         return res;
     },
     // batches (stock)

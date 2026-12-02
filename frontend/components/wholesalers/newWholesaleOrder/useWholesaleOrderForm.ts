@@ -47,6 +47,10 @@ export interface WholesaleItemRow {
     available?: number;
     /** Whole units (default) or parts — purchased_quantity is then in parts (utils/parts.ts). */
     sale_unit?: SaleUnit;
+    /** Sold in a unit of the product's ladder (utils/units.ts): purchased_quantity and item_price
+     *  are per that unit; unit_ratio = stock units (FULL) or base units (PART) in one of it. */
+    unit_code?: string | null;
+    unit_ratio?: number;
 }
 
 /* =========================================================
@@ -339,8 +343,8 @@ export function useWholesaleOrderForm(
                 .filter((r) => r.selectedReceipt && Number(r.purchased_quantity) > 0)
                 .map((r) => ({
                     wholesaler_receipt: String(r.wholesaler_receipt_id || resolveReceiptId(r.selectedReceipt)),
-                    // A line in parts weighs at most one unit for delivery pricing.
-                    purchased_quantity: r.sale_unit === 'PART' ? 1 : Number(r.purchased_quantity) || 0,
+                    // A line in parts weighs at most one unit for delivery pricing; a carton = its stock units.
+                    purchased_quantity: r.sale_unit === 'PART' ? 1 : (Number(r.purchased_quantity) || 0) * (Number(r.unit_ratio) || 1),
                 })),
         [formRows, resolveReceiptId]
     );
@@ -373,9 +377,11 @@ export function useWholesaleOrderForm(
 
             const lines = formRows.filter((r) => r.selectedReceipt);
             const order_items = lines.map((r) => {
-                const qty = Number(r.purchased_quantity) || 0;
-                const price = Number(r.item_price) || 0;
-                const discount = Number(r.item_price_discount) || 0;
+                // A unit of the ladder (carton, kg…): quantities in stock terms, prices per stock / base unit.
+                const ratio = Number(r.unit_ratio) || 1;
+                const qty = (Number(r.purchased_quantity) || 0) * ratio;
+                const price = (Number(r.item_price) || 0) / ratio;
+                const discount = (Number(r.item_price_discount) || 0) / ratio;
                 const inParts = r.sale_unit === 'PART';
                 const sku = (r.selectedReceipt as any)?.sku;
                 return {

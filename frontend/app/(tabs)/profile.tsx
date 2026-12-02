@@ -9,6 +9,8 @@ import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
 import MenuSectionsCard from '@/components/common/MenuSectionsCard';
 import ProfileWalletCard from '@/components/wallet/ProfileWalletCard';
 import ProfileBusinessWalletCard from '@/components/wallet/ProfileBusinessWalletCard';
+import BusinessPayoutAccountsCard from '@/components/payouts/BusinessPayoutAccountsCard';
+import WaziposSettlementCard from '@/components/payouts/WaziposSettlementCard';
 import { useAuth, type UserRole } from '@/context/AuthContext';
 import { isTrueFlag } from '@/utils/flags';
 import { HIDEABLE_SECTIONS } from '@/utils/navigationData';
@@ -427,6 +429,15 @@ export default function ProfileScreen() {
 
     const left = (
         <>
+            {/* WaziPOS admins (first on their profile): its bank accounts and settling the collection account. */}
+            <WaziposSettlementCard
+                theme={theme}
+                render={(body) => (
+                    <Section title="WaziPOS settlement" subtitle="Collection account → bank" theme={theme} colors={colors}>
+                        {body}
+                    </Section>
+                )}
+            />
             {personalRows.length > 0 ? (
                 <Section title="Personal details" theme={theme} colors={colors}>
                     <RowList rows={personalRows} theme={theme} colors={colors} />
@@ -441,6 +452,15 @@ export default function ProfileScreen() {
                 theme={theme}
                 render={(body) => (
                     <Section title="Business wallet" subtitle="Collection account" theme={theme} colors={colors}>
+                        {body}
+                    </Section>
+                )}
+            />
+            {/* Super admins: where the business is paid out to (one active account). */}
+            <BusinessPayoutAccountsCard
+                theme={theme}
+                render={(body) => (
+                    <Section title="Payout accounts" subtitle="Where the business is paid out" theme={theme} colors={colors}>
                         {body}
                     </Section>
                 )}

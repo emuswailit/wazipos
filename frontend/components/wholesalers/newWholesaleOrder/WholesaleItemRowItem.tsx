@@ -13,6 +13,7 @@ import { Platform, Pressable, Text, View } from 'react-native';
 
 const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null;
 import { type SaleUnit, partLabel, plural, sellsInParts, stockLabel, totalParts } from '@/utils/parts';
+import { rungTerms, sellRungs, stockRung } from '@/utils/units';
 import type { WholesaleItemRow } from './useWholesaleOrderForm';
 
 interface WholesaleItemRowItemProps {
@@ -65,6 +66,35 @@ export default function WholesaleItemRowItem({
     const part = canPart ? partLabel(receipt) : 'part';
     const [partsNote, setPartsNote] = React.useState<string | null>(null);
 
+    // Every unit the product is sold in (utils/units.ts): bottle / carton, kg / bag…
+    const rungChoices = receipt ? sellRungs(receipt) : [];
+    const stockCode = receipt ? stockRung(receipt)?.code ?? null : null;
+    const setRung = (code: string) => {
+        if (!receipt) return;
+        if (code === stockCode) {
+            setSaleUnit('FULL');
+            return;
+        }
+        const { mode, ratio, rung } = rungTerms(receipt, code);
+        if (!rung) return;
+        const price = Number(rung.price ?? 0);
+        if (mode === 'PART' && !(price > 0)) {
+            setPartsNote(`Set a price per ${rung.name} in Items & prices first.`);
+            return;
+        }
+        setPartsNote(null);
+        const stockPrice = Number(receipt.final_unit_selling_price ?? receipt.unit_selling_price ?? 0);
+        onUpdateRow(row.id, {
+            sale_unit: mode,
+            unit_code: rung.code,
+            unit_ratio: ratio,
+            item_price: price > 0 ? price : stockPrice * ratio,
+            purchased_quantity: '1',
+            item_price_discount: '0.00',
+            available: Math.floor((mode === 'PART' ? totalParts(receipt) : Number(receipt.current_unit_quantity ?? 0)) / ratio),
+        } as any);
+    };
+
     const setSaleUnit = (unit: SaleUnit) => {
         if (!receipt) return;
         if (unit === 'PART') {
@@ -74,11 +104,13 @@ export default function WholesaleItemRowItem({
                 return;
             }
             setPartsNote(null);
-            onUpdateRow(row.id, { sale_unit: 'PART', item_price: partPrice, purchased_quantity: '1', item_price_discount: '0.00', available: totalParts(receipt) });
+            onUpdateRow(row.id, { sale_unit: 'PART', unit_code: null, unit_ratio: 1, item_price: partPrice, purchased_quantity: '1', item_price_discount: '0.00', available: totalParts(receipt) } as any);
         } else {
             setPartsNote(null);
             onUpdateRow(row.id, {
                 sale_unit: 'FULL',
+                unit_code: null,
+                unit_ratio: 1,
                 item_price: Number(receipt.final_unit_selling_price ?? receipt.unit_selling_price ?? 0),
                 purchased_quantity: '1',
                 item_price_discount: '0.00',
@@ -165,8 +197,21 @@ export default function WholesaleItemRowItem({
                 </Pressable>
             </View>
 
-            {/* Whole units or parts */}
-            {canPart ? (
+            {/* The unit it's sold in: every sellable unit of the product (bottle / carton, kg / bag) */}
+            {rungChoices.length > 1 ? (
+                <View style={{ gap: 6 }}>
+                    <Segmented<string>
+                        options={rungChoices.map((r) => [r.code, r.name] as [string, string])}
+                        value={((row as any).unit_code || (row.sale_unit === 'PART' ? rungChoices[0]?.code : stockCode) || stockCode || '') as string}
+                        onChange={setRung}
+                    />
+                    <Text style={{ color: partsNote ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        {partsNote ?? stockLabel(receipt)}
+                    </Text>
+                </View>
+            ) : null}
+            {/* Whole units or parts (products without a unit ladder) */}
+            {rungChoices.length <= 1 && canPart ? (
                 <View style={{ gap: 6 }}>
                     <Segmented<SaleUnit> options={[['FULL', 'Whole units'], ['PART', `By the ${part}`]]} value={(row.sale_unit || 'FULL') as SaleUnit} onChange={setSaleUnit} />
                     <Text style={{ color: partsNote ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>

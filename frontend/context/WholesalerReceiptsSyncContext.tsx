@@ -1,5 +1,6 @@
 // context/WholesalerReceiptsSyncContext.tsx
 
+import { useSyncLoad } from '@/services/syncActivity';
 import { SaleUnit, takeLocal } from '@/utils/parts';
 import wholesalersApi from '@/api/wholesalersApi';
 import { useAuth } from '@/context/AuthContext';
@@ -483,6 +484,8 @@ function normalizeReceipt(
         // SKU (products/skus.py) and size / colour: the order form shows one row per SKU.
         sku: item.sku ?? null,
         sku_code: item.sku_code ?? null,
+        // Unit ladder with this wholesaler's price per unit (products/ladder.py).
+        units: Array.isArray(item.units) ? item.units : null,
         variant: item.variant ?? null,
         variant_label: item.variant_label ?? null,
         batch: item.batch ?? null,
@@ -685,6 +688,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
     const [isManualRefreshing, setIsManualRefreshing] =
         useState(false);
     const [isLiveConnected, setIsLiveConnected] = useState(false);
+    const stockLoad = useSyncLoad('Wholesale stock');
     const [isPushSyncing, setIsPushSyncing] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const [lastSyncError, setLastSyncError] = useState<string | null>(null);
@@ -1413,6 +1417,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                         );
                     } finally {
                         setIsSyncing(false);
+                        stockLoad.finish();
                     }
                 };
 
@@ -1424,6 +1429,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                         return;
                     setIsLiveConnected(false);
                     wsRef.current = null;
+                    stockLoad.finish();
                     setSyncStatus(
                         isOnlineRef.current
                             ? 'idle'
@@ -1472,6 +1478,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
             await pushPending();
             if (token) {
                 reconnectAttemptRef.current = 0;
+                if (isOnlineRef.current) stockLoad.start();
                 establishLiveWebSocketSync(token);
             }
         } catch (e) {
@@ -1526,6 +1533,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                 await actionsRef.current.pushPending();
                 if (cancelled) return;
 
+                if (isOnlineRef.current) stockLoad.start();
                 actionsRef.current.establishLiveWebSocketSync(
                     token
                 );

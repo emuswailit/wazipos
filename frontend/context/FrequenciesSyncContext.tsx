@@ -1,11 +1,12 @@
 // context/FrequenciesSyncContext.tsx
 
 import drugsApi from '@/api/drugsApi'; // Ensure drugsApi has a `frequenciesAction`
-import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { db, dbInstance } from '@/databases/db';
 import { FrequencyItem } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
+import { trackSync } from '@/services/syncActivity';
 import * as SecureStore from 'expo-secure-store';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
@@ -51,7 +52,8 @@ function resolveArray(raw: any): any[] {
 }
 
 export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { token } = useAuth();
+    // Only businesses that open the pharmacy prescriptions screen (utils/syncPlan).
+    const { token } = useSyncAuth('prescriptions');
     const { isOnline } = useNetworkStatus();
     const [frequenciesList, setFrequenciesList] = useState<FrequencyItem[]>([]);
     const [isFrequenciesRefreshing, setIsFrequenciesRefreshing] = useState(false);
@@ -127,7 +129,7 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
     const forceFrequenciesRefresh = useCallback(async () => {
         setIsFrequenciesRefreshing(true);
         try {
-            await runSynchronizer();
+            await trackSync('Dosage frequencies', runSynchronizer, !!token && isOnlineRef.current);
         } finally {
             setIsFrequenciesRefreshing(false);
         }
@@ -141,11 +143,12 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
     useEffect(() => {
         let cancelled = false;
         const initSync = async () => {
+            if (!token) return; // this session doesn't use frequencies
             const cached = await loadCache();
             if (!cancelled && cached?.length) setFrequenciesList(cached);
             if (cancelled) return;
 
-            await actionsRef.current.runSynchronizer();
+            await trackSync('Dosage frequencies', () => actionsRef.current.runSynchronizer(), !!token && isOnlineRef.current);
             if (cancelled) return;
 
             if (intervalRef.current) clearInterval(intervalRef.current);

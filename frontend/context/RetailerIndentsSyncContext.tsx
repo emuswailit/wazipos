@@ -26,6 +26,7 @@
 //   A close from another device therefore shows up as a closed row
 //   in the list rather than vanishing.
 
+import { useSyncLoad } from '@/services/syncActivity';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncAuth } from '@/utils/syncPlan';
@@ -931,6 +932,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
     const [isManualRefreshing, setIsManualRefreshing] =
         useState(false);
     const [isLiveConnected, setIsLiveConnected] = useState(false);
+    const indentsLoad = useSyncLoad('Indents');
     const [dataSource, setDataSource] = useState<
         'server' | 'cache' | 'none'
     >('none');
@@ -2721,12 +2723,16 @@ export const RetailerIndentsSyncProvider: React.FC<{
                                 minute: '2-digit',
                             }),
                         );
-                    } catch { }
+                        indentsLoad.finish();
+                    } catch {
+                        indentsLoad.finish();
+                    }
                 };
 
                 ws.onclose = (ev: any) => {
                     if (generation !== wsGenerationRef.current)
                         return;
+                    indentsLoad.finish();
                     setIsLiveConnected(false);
                     wsRef.current = null;
 
@@ -2786,6 +2792,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
             if (cancelled) return;
 
             if (token) {
+                if (isOnlineRef.current) indentsLoad.start();
                 actionsRef.current.establishLiveWebSocketSync(
                     token,
                 );
@@ -2853,6 +2860,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
 
         setIsManualRefreshing(true);
         try {
+            if (isOnlineRef.current) indentsLoad.start();
             establishLiveWebSocketSync(token);
             await runDrain();
         } finally {

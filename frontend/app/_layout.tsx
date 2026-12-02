@@ -75,6 +75,7 @@ import '../global.css';
 import { SubscriptionSyncProvider } from '@/context/SubscriptionSyncContext';
 import { attachApiToasts, toast, ToastHost } from '@/components/common/Toast';
 import OfflinePill from '@/components/common/OfflinePill';
+import SyncProgressPill from '@/components/common/SyncProgressPill';
 import ScreenErrorBoundary from '@/components/common/ScreenErrorBoundary';
 import { usePendingJobRedirect } from '@/components/jobs/jobsShared';
 import apiClientForToasts from '@/api/client';
@@ -587,6 +588,7 @@ function GlobalAppShellLayout() {
       {/* Web: live order / payment / payout alerts (phones get local notifications). */}
       <LiveAlertsHost />
       <OfflinePill />
+      <SyncProgressPill />
       <ToastHost />
     </>
   );

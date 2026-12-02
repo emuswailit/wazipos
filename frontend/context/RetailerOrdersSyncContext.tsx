@@ -1,5 +1,6 @@
 // context/RetailerOrdersSyncContext.tsx
 
+import { useSyncLoad } from '@/services/syncActivity';
 import { toFlagString } from '@/utils/flags';
 import { useAuth, UserProfile } from '@/context/AuthContext';
 import { useSyncAuth } from '@/utils/syncPlan';
@@ -579,6 +580,7 @@ export const RetailerOrdersSyncProvider: React.FC<{
     const [isManualRefreshing, setIsManualRefreshing] =
         useState(false);
     const [isLiveConnected, setIsLiveConnected] = useState(false);
+    const ordersLoad = useSyncLoad('Retailer orders');
     const [isSyncing, setIsSyncing] = useState(false);
     const [syncStatus, setSyncStatus] = useState<
         'idle' | 'live' | 'offline' | 'error'
@@ -962,6 +964,7 @@ export const RetailerOrdersSyncProvider: React.FC<{
                         );
                     } finally {
                         setIsSyncing(false);
+                        ordersLoad.finish();
                     }
                 };
 
@@ -979,6 +982,7 @@ export const RetailerOrdersSyncProvider: React.FC<{
                     }
                     setIsLiveConnected(false);
                     wsRef.current = null;
+                    ordersLoad.finish();
                     setSyncStatus(
                         isOnlineRef.current
                             ? 'idle'
@@ -1063,6 +1067,7 @@ export const RetailerOrdersSyncProvider: React.FC<{
             await hydrateFromLocalDB();
             if (token) {
                 reconnectAttemptRef.current = 0;
+                if (isOnlineRef.current) ordersLoad.start();
                 establishLiveWebSocketSync(token);
             }
         } catch (e) {
@@ -1108,6 +1113,7 @@ export const RetailerOrdersSyncProvider: React.FC<{
             if (cancelled) return;
 
             if (token) {
+                if (isOnlineRef.current) ordersLoad.start();
                 actionsRef.current.establishLiveWebSocketSync(
                     token
                 );

@@ -15,16 +15,20 @@ export type SyncDataset =
     | 'business'          // staff, roles, subscription: any business, not the shopper profile
     | 'retail'            // retail inventory, customer orders, out-of-stocks
     | 'requisitions'      // indents and retailer <-> wholesaler orders (both sides)
-    | 'wholesale';        // wholesaler receipts
+    | 'wholesale'         // wholesaler receipts
+    | 'prescriptions';    // dosage frequencies and routes for the pharmacy prescriptions screen
 
-const RETAIL_LIKE = ['GeneralRetailer', 'PharmaceuticalRetailer', 'Grocery', 'Restaurant', 'Bar', 'Hotel', 'Hospital', 'Clinic', 'Dispensary'];
-const WHOLESALE = ['GeneralWholesaler', 'PharmaceuticalWholesaler'];
+const RETAILERS = ['GeneralRetailer', 'PharmaceuticalRetailer', 'AgrovetRetailer', 'Boutique', 'Grocery', 'Dispensary'];
+const RETAIL_LIKE = [...RETAILERS, 'Restaurant', 'Bar', 'Hotel', 'Hospital', 'Clinic'];
+const WHOLESALE = ['GeneralWholesaler', 'PharmaceuticalWholesaler', 'AgrovetWholesaler'];
 
 /** Entity types that use each dataset (datasets not listed: every type). */
 const PLAN: Partial<Record<SyncDataset, string[]>> = {
     retail: RETAIL_LIKE,
     requisitions: [...RETAIL_LIKE, ...WHOLESALE],
     wholesale: WHOLESALE,
+    // Shops whose menu has the prescriptions screen (utils/navigationData).
+    prescriptions: ['PharmaceuticalRetailer', 'Dispensary', 'AgrovetRetailer'],
 };
 
 /** Every entity type this file knows about; anything else is synced in full. */
@@ -33,6 +37,7 @@ const KNOWN = new Set([
     'Bank', 'Courier', 'Delivery', 'GeneralDistributor', 'PharmaceuticalDistributor', 'Farm', 'Facilitator',
     'InternetServiceProvider', 'Insurance', 'GeneralManufacturer', 'PharmaceuticalManufacturer', 'Park', 'Parking',
     'Publisher', 'Church', 'Charity', 'Realty', 'Sacco', 'TransportCompany', 'Telco',
+    'Salon', 'Barbershop', 'Garage', 'CarWash', 'AgrovetDistributor', 'AgrovetManufacturer',
 ]);
 
 export function entityTypeOf(user: any): string {

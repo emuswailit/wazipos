@@ -1,5 +1,6 @@
 // @/context/RetailerOutOfStocksSyncContext.tsx
 
+import { trackSync } from '@/services/syncActivity';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
 import { useSyncAuth } from '@/utils/syncPlan';
@@ -1432,7 +1433,7 @@ export const RetailerOutOfStocksSyncProvider: React.FC<{
         setIsManualRefreshing(true);
         try {
             if (token) {
-                await runRemoteOutOfStocksSynchronizer();
+                await trackSync('Out-of-stock items', runRemoteOutOfStocksSynchronizer, isOnline);
                 establishLiveWebSocketSync(token);
             }
         } catch (e) {
@@ -1442,6 +1443,7 @@ export const RetailerOutOfStocksSyncProvider: React.FC<{
         }
     }, [
         token,
+        isOnline,
         runRemoteOutOfStocksSynchronizer,
         establishLiveWebSocketSync,
     ]);
@@ -1477,7 +1479,7 @@ export const RetailerOutOfStocksSyncProvider: React.FC<{
             if (cancelled) return;
 
             if (token) {
-                await actionsRef.current.runRemoteOutOfStocksSynchronizer();
+                await trackSync('Out-of-stock items', () => actionsRef.current.runRemoteOutOfStocksSynchronizer(), isOnline);
                 if (cancelled) return;
 
                 actionsRef.current.establishLiveWebSocketSync(

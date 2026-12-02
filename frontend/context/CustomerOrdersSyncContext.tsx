@@ -1,5 +1,6 @@
 // @/context/CustomerOrdersSyncContext.tsx
 
+import { trackSync } from '@/services/syncActivity';
 import { isTrueFlag, toFlagString } from '@/utils/flags';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
@@ -907,7 +908,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
         log('Manual refresh starting…');
         try {
             await drainOutboundQueue();
-            await runRemoteOrdersSynchronizer();
+            await trackSync('Customer orders', runRemoteOrdersSynchronizer, !!token && isOnline);
 
             if (token) establishLiveWebSocketSync(token);
 
@@ -941,7 +942,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
 
             if (token) {
                 // Inbound: HTTP once (catch up any WS misses).
-                await runRemoteOrdersSynchronizer();
+                await trackSync('Customer orders', runRemoteOrdersSynchronizer, isOnline);
                 if (cancelled) return;
 
                 // Inbound: live WebSocket.

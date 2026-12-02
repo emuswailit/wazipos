@@ -3,7 +3,7 @@
 import countiesApi from '@/api/countiesApi';
 import countriesApi from '@/api/countriesApi';
 import entitiesApi from '@/api/entitiesApi';
-import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { db, dbInstance, withDb } from '@/databases/db';
 import {
@@ -14,6 +14,7 @@ import {
     SubCounty,
 } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
+import { trackSync, useSyncLoad } from '@/services/syncActivity';
 import * as SecureStore from 'expo-secure-store';
 import React, {
     createContext,
@@ -230,7 +231,8 @@ function buildLocationOptions<
 export const EntitiesSyncProvider: React.FC<{
     children: React.ReactNode;
 }> = ({ children }) => {
-    const { token } = useAuth();
+    // Business sessions only: shoppers never pick suppliers or couriers (utils/syncPlan).
+    const { token } = useSyncAuth('business');
     const { isOnline } = useNetworkStatus();
 
     /* ── Entity state ─────────────────────────────────────── */
@@ -244,6 +246,8 @@ export const EntitiesSyncProvider: React.FC<{
     const [isLocationsRefreshing, setIsLocationsRefreshing] = useState(false);
 
     const getEntitiesApi = useApi(entitiesApi.entitiesAction);
+    // Download + write to this device, reported as one "Businesses" row (services/syncActivity).
+    const entitiesLoad = useSyncLoad('Businesses');
 
     const lastProcessedDataRef = useRef<any>(null);
     const intervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -257,9 +261,10 @@ export const EntitiesSyncProvider: React.FC<{
      * Remote fetch — entities
      * ------------------------------------------------------- */
 
-    const runRemoteEntitiesSynchronizer = useCallback(async () => {
-        if (!token) return;
-        if (!isOnlineRef.current) return;
+    /** Resolves true when a list came back and the persist effect below will store it. */
+    const runRemoteEntitiesSynchronizer = useCallback(async (): Promise<boolean> => {
+        if (!token) return false;
+        if (!isOnlineRef.current) return false;
 
         try {
             const res = await getEntitiesApi.request({
@@ -268,9 +273,12 @@ export const EntitiesSyncProvider: React.FC<{
 
             if (!res?.ok) {
                 console.warn('[EntitiesSync] Fetch failed:', res?.problem, res?.status);
+                return false;
             }
+            return resolveEntityArray(res.data).length > 0;
         } catch (e) {
             console.warn('Remote entity sync request failed:', e);
+            return false;
         }
     }, [token, getEntitiesApi]);
 
@@ -324,7 +332,10 @@ export const EntitiesSyncProvider: React.FC<{
         const rawData = getEntitiesApi.data;
         const list = resolveEntityArray(rawData);
 
-        if (list.length === 0 || list === lastProcessedDataRef.current) return;
+        if (list.length === 0 || list === lastProcessedDataRef.current) {
+            if (rawData) entitiesLoad.finish();
+            return;
+        }
 
         lastProcessedDataRef.current = list;
 
@@ -332,7 +343,10 @@ export const EntitiesSyncProvider: React.FC<{
             .filter((item: any) => item?.id && item?.entity_type)
             .map(normalizeEntity);
 
-        if (!normalized.length) return;
+        if (!normalized.length) {
+            entitiesLoad.finish();
+            return;
+        }
 
         let cancelled = false;
 
@@ -362,6 +376,8 @@ export const EntitiesSyncProvider: React.FC<{
                 }
             } catch (error) {
                 console.error('Critical entity database storage commit failure:', error);
+            } finally {
+                entitiesLoad.finish();
             }
         })();
 
@@ -382,7 +398,8 @@ export const EntitiesSyncProvider: React.FC<{
             }
             setEntitiesList([]);
             lastProcessedDataRef.current = null;
-            await runRemoteEntitiesSynchronizer();
+            if (token && isOnlineRef.current) entitiesLoad.start();
+            if (!(await runRemoteEntitiesSynchronizer())) entitiesLoad.finish();
         } catch (error) {
             console.error('Force entity refresh error:', error);
         } finally {
@@ -397,7 +414,7 @@ export const EntitiesSyncProvider: React.FC<{
             await db.saveCounties([]);
             setCountriesRaw([]);
             setCountiesRaw([]);
-            await runRemoteLocationsSynchronizer();
+            await trackSync('Locations', runRemoteLocationsSynchronizer, !!token && isOnlineRef.current);
         } catch (error) {
             console.error('Force locations refresh error:', error);
         } finally {
@@ -475,14 +492,21 @@ export const EntitiesSyncProvider: React.FC<{
         let cancelled = false;
 
         const initSync = async () => {
+            if (!token) {
+                setEntitiesList([]);
+                return; // this session doesn't use entities: nothing to read or download
+            }
+
             // 1. Load entity cache
             try {
-                let cached: EntityItem[] = [];
-                if (isWeb && dbInstance?.entities) {
-                    cached = await withDb(() => dbInstance.entities.toArray());
-                } else if (db?.getEntities) {
-                    cached = await db.getEntities();
-                }
+                const cached: EntityItem[] = await trackSync('Saved businesses', async () => {
+                    if (isWeb && dbInstance?.entities) {
+                        return withDb(() => dbInstance.entities.toArray());
+                    } else if (db?.getEntities) {
+                        return db.getEntities();
+                    }
+                    return [];
+                });
                 if (!cancelled && cached?.length) {
                     setEntitiesList(cached);
                 }
@@ -507,9 +531,13 @@ export const EntitiesSyncProvider: React.FC<{
             if (cancelled) return;
 
             // 3. Initial remote fetches
+            const canSync = !!token && isOnlineRef.current;
             await Promise.all([
-                actionsRef.current.runRemoteEntitiesSynchronizer(),
-                actionsRef.current.runRemoteLocationsSynchronizer(),
+                (async () => {
+                    if (canSync) entitiesLoad.start();
+                    if (!(await actionsRef.current.runRemoteEntitiesSynchronizer())) entitiesLoad.finish();
+                })(),
+                trackSync('Locations', () => actionsRef.current.runRemoteLocationsSynchronizer(), canSync),
             ]);
 
             if (cancelled) return;
@@ -606,12 +634,16 @@ export const EntitiesSyncProvider: React.FC<{
      * Memoized context value
      * ------------------------------------------------------- */
 
+    const triggerEntitiesFetch = useCallback(async () => {
+        await runRemoteEntitiesSynchronizer();
+    }, [runRemoteEntitiesSynchronizer]);
+
     const value = useMemo<EntitiesContextType>(
         () => ({
             entitiesList,
             isEntitiesSyncing: getEntitiesApi.loading,
             isEntitiesRefreshing,
-            triggerEntitiesFetch: runRemoteEntitiesSynchronizer,
+            triggerEntitiesFetch,
             forceEntitiesRefresh,
 
             generalWholesalers,
@@ -649,7 +681,7 @@ export const EntitiesSyncProvider: React.FC<{
             entitiesList,
             getEntitiesApi.loading,
             isEntitiesRefreshing,
-            runRemoteEntitiesSynchronizer,
+            triggerEntitiesFetch,
             forceEntitiesRefresh,
             generalWholesalers,
             pharmaceuticalWholesalers,

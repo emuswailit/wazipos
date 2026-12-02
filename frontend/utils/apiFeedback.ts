@@ -96,6 +96,19 @@ export function describeResponse(res: any, fallback = 'Something went wrong. Ple
         return { ok: false, tone: 'warning', title: 'Slow connection', message: 'The server took too long to answer. Check your connection and try again.', fields, status, problem, retryable: true };
     }
 
+    // Payments provider (JamboPay) or another outside service is down / rate-limited: not the
+    // user's fault and not a WaziPOS bug. Show the server's plain wording; retrying later works.
+    const code = data && typeof data === 'object' ? data.error_code : undefined;
+    if (code === 'PAYMENTS_UNAVAILABLE' || code === 'UPSTREAM_UNAVAILABLE') {
+        const ref = data?.error_ref ? ` (ref ${data.error_ref})` : '';
+        return {
+            ok: false, tone: 'warning',
+            title: code === 'PAYMENTS_UNAVAILABLE' ? 'Payments unavailable' : 'Service unavailable',
+            message: (said || 'Please try again in a few minutes.') + ref,
+            fields: [], status, problem, retryable: true,
+        };
+    }
+
     const st = byStatus(status);
     // The backend sends a short headline in response_message ("Not saved", "Not allowed")
     // and the reason in `errors` — so headline → title, reasons → message.

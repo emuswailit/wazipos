@@ -3,7 +3,6 @@
 import { ApiResponse } from "apisauce";
 import client from "./client";
 import clientWithCache from "./clientWithCache";
-import mobiticketKYCClient from "./mobiticketKYCClient";
 import multipartClient from "./multipartClient";
 import multipartOpenClient from "./multipartOpenClient";
 
@@ -267,10 +266,6 @@ const getCadres = (data: any, onUploadProgress: ProgressCallback): Promise<ApiRe
   });
 };
 
-const kycCheck = (data: any): Promise<ApiResponse<any>> => {
-  return mobiticketKYCClient.post("/authentication/users", data);
-};
-
 const createCorporateClient = (data: any): Promise<ApiResponse<any>> => {
   return multipartClient.post("/authentication/register/corporate", data);
 };
@@ -298,7 +293,6 @@ const usersService = {
   addCadre,
   updateCadre,
   getCadres,
-  kycCheck,
   createCorporateClient,
   createUserByAgent,
   selfRegister,

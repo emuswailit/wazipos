@@ -1,7 +1,8 @@
 // context/ProductsSyncContext.tsx
 
+import { useSyncLoad } from '@/services/syncActivity';
 import productsApi from '@/api/drugs/productsApi';
-import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { db, dbInstance } from '@/databases/db';
 import {
@@ -462,12 +463,14 @@ function formatSyncTime(ms: number | null): string {
 export const ProductsSyncProvider: React.FC<{
     children: React.ReactNode;
 }> = ({ children }) => {
-    const { token } = useAuth();
+    // Retail and wholesale businesses only (utils/syncPlan).
+    const { token } = useSyncAuth('requisitions');
     const { isOnline } = useNetworkStatus();
 
     const [productsList, setProductsList] = useState<ProductItem[]>([]);
     const [isProductsRefreshing, setIsProductsRefreshing] = useState(false);
     const [isLiveConnected, setIsLiveConnected] = useState(false);
+    const productsLoad = useSyncLoad('Products');
     const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
     const getProductsApi = useApi(productsApi.productsAction);
@@ -651,10 +654,12 @@ export const ProductsSyncProvider: React.FC<{
                     await replaceProducts(products.map(normalizeProduct), 'socket');
                 } finally {
                     clearRefreshWait();
+                    productsLoad.finish();
                 }
             } else if (msg?.type === 'products.error') {
                 warn('Server could not build a snapshot:', msg.message);
                 clearRefreshWait();
+                productsLoad.finish();
             }
         };
 
@@ -662,6 +667,7 @@ export const ProductsSyncProvider: React.FC<{
             if (generation !== wsGenerationRef.current) return;
             wsRef.current = null;
             setIsLiveConnected(false);
+            productsLoad.finish();
             if (AUTH_CLOSE_CODES.has(event?.code)) {
                 // Don't hammer the server with a bad token; a new token reconnects.
                 authBlockedRef.current = true;
@@ -687,6 +693,7 @@ export const ProductsSyncProvider: React.FC<{
     /* ---------------- Manual refresh ---------------- */
     const forceProductsRefresh = useCallback(async () => {
         setIsProductsRefreshing(true);
+        productsLoad.start();
         const ws = wsRef.current;
         if (ws && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ action: 'refresh' }));
@@ -696,6 +703,7 @@ export const ProductsSyncProvider: React.FC<{
                 refreshTimeoutRef.current = null;
                 await runRemoteProductsSynchronizer();
                 setIsProductsRefreshing(false);
+                productsLoad.finish();
             }, REFRESH_TIMEOUT_MS);
             return;
         }
@@ -703,6 +711,7 @@ export const ProductsSyncProvider: React.FC<{
             await runRemoteProductsSynchronizer();
         } finally {
             setIsProductsRefreshing(false);
+            productsLoad.finish();
         }
         if (!wsRef.current) connectRef.current();
     }, [runRemoteProductsSynchronizer]);
@@ -714,6 +723,7 @@ export const ProductsSyncProvider: React.FC<{
         reconnectDelayRef.current = RECONNECT_MIN_MS;
 
         (async () => {
+            if (!token) return; // this session doesn't use the product catalogue
             try {
                 const [cached, last] = await Promise.all([readLocalProducts(), readLastSync()]);
                 if (cancelled) return;
@@ -724,6 +734,7 @@ export const ProductsSyncProvider: React.FC<{
                 always('Loading cached products failed', e);
             }
             if (cancelled || !token) return;
+            if (isOnlineRef.current) productsLoad.start();
             connectRef.current();
         })();
 

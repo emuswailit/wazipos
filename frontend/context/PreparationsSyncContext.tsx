@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { dbInstance } from '@/databases/db';
 import { useApi } from '@/hooks/useApi';
+import { trackSync } from '@/services/syncActivity';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import React, {
@@ -283,7 +284,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
         if (!isAllowedEntity) return;
         setIsPreparationsRefreshing(true);
         try {
-            await runRemotePreparationsSynchronizer();
+            await trackSync('Drug preparations', runRemotePreparationsSynchronizer, !!token && isOnlineRef.current);
         } finally {
             setIsPreparationsRefreshing(false);
         }
@@ -311,7 +312,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
             }
 
             if (cancelled) return;
-            await actionsRef.current.runRemotePreparationsSynchronizer();
+            await trackSync('Drug preparations', () => actionsRef.current.runRemotePreparationsSynchronizer(), !!token && isOnlineRef.current);
 
             if (cancelled) return;
             if (intervalRef.current) clearInterval(intervalRef.current);

@@ -1,11 +1,12 @@
 // context/RoutesSyncContext.tsx
 
 import drugsApi from '@/api/drugsApi'; // Ensure drugsApi has a `routesAction`
-import { useAuth } from '@/context/AuthContext';
+import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { db, dbInstance } from '@/databases/db';
 import { RouteItem } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
+import { trackSync } from '@/services/syncActivity';
 import * as SecureStore from 'expo-secure-store';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
@@ -50,7 +51,8 @@ function resolveArray(raw: any): any[] {
 }
 
 export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { token } = useAuth();
+    // Only businesses that open the pharmacy prescriptions screen (utils/syncPlan).
+    const { token } = useSyncAuth('prescriptions');
     const { isOnline } = useNetworkStatus();
     const [routesList, setRoutesList] = useState<RouteItem[]>([]);
     const [isRoutesRefreshing, setIsRoutesRefreshing] = useState(false);
@@ -126,7 +128,7 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const forceRoutesRefresh = useCallback(async () => {
         setIsRoutesRefreshing(true);
         try {
-            await runSynchronizer();
+            await trackSync('Delivery routes', runSynchronizer, !!token && isOnlineRef.current);
         } finally {
             setIsRoutesRefreshing(false);
         }
@@ -140,11 +142,12 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     useEffect(() => {
         let cancelled = false;
         const initSync = async () => {
+            if (!token) return; // this session doesn't use routes
             const cached = await loadCache();
             if (!cancelled && cached?.length) setRoutesList(cached);
             if (cancelled) return;
 
-            await actionsRef.current.runSynchronizer();
+            await trackSync('Delivery routes', () => actionsRef.current.runSynchronizer(), !!token && isOnlineRef.current);
             if (cancelled) return;
 
             if (intervalRef.current) clearInterval(intervalRef.current);

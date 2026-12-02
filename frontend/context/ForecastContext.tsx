@@ -17,6 +17,7 @@ import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { describeFailure, isAuthFailure } from '@/utils/authGuard';
 import { db } from '@/databases/db';
+import { trackSync } from '@/services/syncActivity';
 import {
     RequestDraftItem,
     RetailerForecastCampaign,
@@ -679,9 +680,11 @@ export function ForecastProvider({
 
             hasBootstrappedRef.current = true;
 
-            void fetchForecasts({
-                silent: forecastsRef.current.length > 0,
-            });
+            void trackSync(
+                'Stock forecasts',
+                () => fetchForecasts({ silent: forecastsRef.current.length > 0 }),
+                !!tokenRef.current
+            );
         };
 
         void bootstrap();
@@ -928,7 +931,7 @@ export function ForecastProvider({
     /* ---------------- Stable refresh ---------------- */
 
     const refresh = useCallback(async () => {
-        await fetchForecasts({ silent: false });
+        await trackSync('Stock forecasts', () => fetchForecasts({ silent: false }), !!tokenRef.current);
     }, [fetchForecasts]);
 
     /* ---------------- Context value ---------------- */
