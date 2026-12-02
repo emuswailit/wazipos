@@ -14,7 +14,7 @@ import { formatDateTime, useListTokens } from '@/components/common/listScreen';
 import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 
 type Filter = 'ALL' | 'LINKED' | 'UNLINKED' | 'INACTIVE';
@@ -28,6 +28,7 @@ const FILTERS: { key: Filter; label: string }[] = [
 const money = (v: unknown, currency = 'KES') =>
     `${currency} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+const STALL_MS = 20_000; // no report this long after a run was queued: fall back to HTTP
 const AMBER = '#f59e0b';
 const RED = '#f43f5e';
 const GREEN = '#10b981';
@@ -70,11 +71,26 @@ export default function JambopayAccountsList() {
         if (!live.refresh()) void loadOnce();
     }, [live, loadOnce]);
 
+    // Watchdog: the server queued a run (Celery) but no report came back in time — e.g. the
+    // Celery worker isn't running or doesn't know the task yet. Load once over HTTP instead.
+    const [stalled, setStalled] = useState(false);
+    useEffect(() => {
+        if (!live.refreshing) {
+            setStalled(false);
+            return;
+        }
+        const t = setTimeout(() => {
+            setStalled(true);
+            void loadOnce();
+        }, STALL_MS);
+        return () => clearTimeout(t);
+    }, [live.refreshing, loadOnce]);
+
     // The newer of the socket's report and a fallback HTTP one.
     const useHttp = !!httpReport && (!live.generatedAt || httpReport.at > live.generatedAt);
     const report = useHttp ? httpReport!.report : live.report;
     const updatedAt = useHttp ? httpReport!.at : live.generatedAt;
-    const loading = live.refreshing || httpLoading;
+    const loading = (live.refreshing && !stalled) || httpLoading;
 
     const shown = useMemo(() => {
         const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -136,6 +152,12 @@ export default function JambopayAccountsList() {
                 <Banner color={RED} text={`The last update failed${report ? ' (showing the previous one)' : ''}: ${live.runErrors.join(' ')}`} />
             ) : null}
             {live.notice ? <Banner color={theme.textDark} text={live.notice} /> : null}
+            {stalled ? (
+                <Banner
+                    color={AMBER}
+                    text="Live updates aren't arriving, so this was loaded directly. The server's background worker (Celery) may need a restart to pick up the 5-minute updates."
+                />
+            ) : null}
             {!report && !loading && live.status === 'live' && !live.runErrors.length ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Waiting for the first report…</Text>
             ) : null}
