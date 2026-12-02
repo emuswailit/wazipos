@@ -536,7 +536,14 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
                     {packs.map((p) => {
                         const on = code === p.code;
                         return (
-                            <Pressable key={p.code} disabled={busy} onPress={() => setCode(p.code)} style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, gap: 2 }}>
+                            <Pressable
+                                key={p.code}
+                                disabled={busy}
+                                onPress={() => {
+                                    setCode(p.code);
+                                    setAmount(''); // a pack, not the typed amount
+                                }}
+style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, gap: 2 }}>
                                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{p.label.toUpperCase()}</Text>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>
                                     KES {fmt(packPay(p))}
@@ -548,29 +555,48 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
                             </Pressable>
                         );
                     })}
-                    <Pressable disabled={busy} onPress={() => setCode('CUSTOM')} style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth: 1.5, borderColor: code === 'CUSTOM' ? theme.primary : theme.border, backgroundColor: code === 'CUSTOM' ? theme.primarySoft : theme.panel, gap: 4 }}>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>OTHER AMOUNT</Text>
+                </View>
+
+                {/* Or any amount (KES 20.00 and up): its own field, tokens worked out as you type. */}
+                <View style={{ gap: 6 }}>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>OR ENTER ANOTHER AMOUNT</Text>
+                    <View
+                        style={{
+                            height: 48,
+                            borderRadius: 12,
+                            paddingHorizontal: 14,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            backgroundColor: theme.surfaceAlt,
+                            borderWidth: 1.5,
+                            borderColor: code === 'CUSTOM' ? theme.primary : 'transparent',
+                        }}
+                    >
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 15 }}>KES</Text>
                         <TextInput
                             value={amount}
+                            onFocus={() => setCode('CUSTOM')}
                             onChangeText={(t) => {
                                 setCode('CUSTOM');
                                 setAmount(t.replace(/[^0-9]/g, ''));
                             }}
-                            placeholder={`KES ${minK.toFixed(2)} min`}
+                            placeholder={`${minK.toFixed(2)} or more`}
                             placeholderTextColor={theme.textMuted}
                             keyboardType="number-pad"
                             editable={!busy}
-                            accessibilityLabel="Other amount to pay, in shillings"
-                            style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17, paddingVertical: 2 }}
+                            accessibilityLabel="Another amount to pay, in shillings"
+                            style={{ flex: 1, height: '100%', color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}
                         />
-                        <Text style={{ color: customKes && customKes < minK ? theme.danger : custom.bonus ? theme.success : theme.textMuted, fontFamily: theme.font.bold, fontSize: 12 }}>
-                            {!customKes
-                                ? `Any amount from KES ${minK.toFixed(2)}`
-                                : customKes < minK
-                                  ? `Minimum KES ${minK.toFixed(2)}`
-                                  : `${fmt(custom.tokens)} tokens${custom.bonus ? ` · +${fmt(custom.bonus)} free` : ''}`}
-                        </Text>
-                    </Pressable>
+                        {customKes ? (
+                            <Text style={{ color: customKes < minK ? theme.danger : custom.bonus ? theme.success : theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                {customKes < minK ? `Min KES ${minK.toFixed(2)}` : `= ${fmt(custom.tokens)} tokens`}
+                            </Text>
+                        ) : null}
+                    </View>
+                    {customKes >= minK && custom.bonus ? (
+                        <Text style={{ color: theme.success, fontFamily: theme.font.semibold, fontSize: 12 }}>Includes +{fmt(custom.bonus)} free tokens</Text>
+                    ) : null}
                 </View>
 
                 <View style={{ gap: 6 }}>
