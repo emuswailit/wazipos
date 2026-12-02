@@ -9,8 +9,8 @@
 #        WALLET (another JamboPay wallet) -> POST /wallet/transaction/transfer
 #        always "verificationType": "PIN"; returns JamboPay's ref
 #   authorize(ref, pin, account_from, kind)
-#        POST /payout/authorize (or /wallet/transaction/authorize for WALLET transfers)
-#        {"otp": <PIN>, "ref": ref, "verificationType": "PIN"}
+#        POST /payout/authorize {"otp": <PIN>, "ref": ref}
+#        (WALLET transfers: /wallet/transaction/authorize {"otp", "ref", "verificationType": "PIN"})
 #   require_pin_set(phone)
 #        POST /pin/check: a profile with no wallet PIN can't release payouts -> PinNotSet
 #   till_pin() / till_pin_ready(): the system till's PIN (WAZIPOS_SYSTEM_TILL_PIN), checked once
@@ -162,7 +162,13 @@ def authorize(ref, pin=None, account_from=None, kind=None):
     pin = str(pin or "").strip()
     if not pin.isdigit():
         raise PayoutError("Enter your wallet PIN")
-    status, data = _call(authorize_path(kind), {"otp": pin, "ref": ref, "verificationType": "PIN"})
+    path = authorize_path(kind)
+    if path == PAYOUT_AUTHORIZE_PATH:
+        # JamboPay's /payout/authorize body is exactly {"otp", "ref"}: the PIN goes in "otp".
+        body = {"otp": pin, "ref": str(ref)}
+    else:
+        body = {"otp": pin, "ref": str(ref), "verificationType": "PIN"}
+    status, data = _call(path, body)
     refused = status >= 400 or ("statusCode" in data) or (data.get("message") and not data.get("ref") and not data.get("status"))
     if refused:
         raise PayoutError("Not authorised", reasons(data, "Wrong PIN, or JamboPay refused it"))
