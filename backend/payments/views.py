@@ -1277,6 +1277,19 @@ def adminsPaymentsAPIView(request):
         return custom_errors_response(
             1, f"Payout account not {'created' if creating else 'updated'}", errors
         )
+
+    # ---- System super user only: every JamboPay wallet account and its balance ----
+    elif request.data["action"] == "SuperuserGetJambopayAccounts":
+        # AdminsOnlyPermissions also admits entity super admins: check is_superuser here.
+        if not request.user.is_superuser:
+            return custom_errors_response(1, "Not allowed", ["Only the system super admin can see JamboPay accounts"])
+        from payments.utils.jambopay_accounts import jambopay_accounts_report
+
+        errors, report = jambopay_accounts_report()
+        if report is None:
+            return custom_errors_response(1, "JamboPay accounts not retrieved", errors)
+        report["errors"] = errors
+        return custom_success_message(0, "JamboPay accounts retrieved", report, "jambopay")
     elif request.data["action"] == "CheckJambopayProfileExistsByPhone":
         # exists = payment_utils.check_jambopay_profile_exists_by_phone( request.data)
         exists = check_user_jambopay_profile_by_phone(request.data["phone"])
