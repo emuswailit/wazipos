@@ -109,7 +109,9 @@ def vehicle_payout(data, user, channel):
     balance = uw.account_balance(account_from)
     if balance is not None and balance < amount:
         return [f"Insufficient balance: KES {balance:,.0f}"], None
-    reference = f"WZVP{uuid.uuid4().hex[:16].upper()}"
+    from payments.utils.payout_core import new_order_id
+
+    reference = new_order_id(vehicle.entity, user, fallback_prefix="WZVP")
     narration = str(data.get("narration") or f"{vehicle.registration} collections")[:60]
     try:
         psp_ref = uw.send_from_account(account_from, amount, kind, number, ref, reference, narration)
@@ -191,7 +193,9 @@ def pay_vehicle_subscription(data, user):
     balance = uw.account_balance(account_from)
     if balance is not None and balance < amount:
         return [f"Insufficient balance to pay KES {amount:,.0f}. Your wallet has KES {balance:,.0f}"], None
-    reference = f"WZVS{uuid.uuid4().hex[:16].upper()}"
+    from payments.utils.payout_core import new_order_id
+
+    reference = new_order_id(vehicle.entity, user, fallback_prefix="WZVS")
     try:
         psp_ref = uw.send_from_account(account_from, amount, "WALLET", sacco_wallet.entity_account_number, None, reference,
                                        f"{vehicle.registration} {subscription.title}"[:60])

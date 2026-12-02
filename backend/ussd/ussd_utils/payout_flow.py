@@ -138,7 +138,9 @@ def send(account_from, msisdn, amount, ch, number, extra, pin, narration):
     balance = uw.account_balance(account_from)
     if balance is not None and balance < amount:
         return f"END Insufficient balance. You have KES {balance:,.0f}."
-    reference = f"WZUS{uuid.uuid4().hex[:16].upper()}"
+    from payments.utils.payout_core import new_order_id
+
+    reference = new_order_id(fallback_prefix="WZUS")
     try:
         psp_ref = uw.send_from_account(account_from, amount, kind, dest, ref, reference, narration, holder_phone=msisdn)
     except uw.WalletError as e:

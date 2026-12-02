@@ -420,7 +420,9 @@ def start_payout(user, amount, kind, number, ref, name, narration="WaziPOS walle
         raise WalletError("That account can't be paid from a wallet")
     if kind == "WALLET" and str(number) == str(wallet.account_number):
         raise WalletError("That is your own wallet")
-    reference = _reference("WZWP")
+    from payments.utils.payout_core import new_order_id
+
+    reference = new_order_id(getattr(user, "entity", None), user, fallback_prefix="WZWP")
     try:
         # The user's own wallet: released with their PIN, so they must have set one.
         psp_ref = send_from_account(

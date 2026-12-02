@@ -448,7 +448,12 @@ def _send_due(token=None):
             # A new orderId for every new attempt (row id + random part, so JamboPay never sees the
             # same orderId twice, even after a refusal or an admin Retry). While an attempt is in
             # flight it is stored and reused, so an unknown outcome is checked, never paid twice.
-            row.reference_number = row.reference_number or f"WZPO{row.id.hex[:8].upper()}{uuid.uuid4().hex[:8].upper()}"
+            if not row.reference_number:
+                from authentication.utils.platform_entity import platform_entity
+                from payments.utils.payout_core import new_order_id
+
+                # Paid by WaziPOS from its till: an orderId from the reference register for the platform business.
+                row.reference_number = new_order_id(platform_entity())
             dest = _destination(row, account) if account else None
             if dest is None:
                 row.status = OrderPayouts.Status.FAILED if account else OrderPayouts.Status.NO_ACCOUNT

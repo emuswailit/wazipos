@@ -639,7 +639,9 @@ def request_payout(user, data):
     else:
         raise CharityError("Pay out to a mobile number, till, paybill, bank account or JamboPay wallet")
     appeal = CharityAppeals.objects.filter(charity=c, id=str(data.get("appeal") or "")).first() if data.get("appeal") else None
-    reference = _ref("WZCP")
+    from payments.utils.payout_core import new_order_id
+
+    reference = new_order_id(c, user, fallback_prefix="WZCP")  # the charity pays: its reference series
     try:
         holder = w.holder or c.owner  # released with the holder's wallet PIN: they must have set one
         psp_ref = uw.send_from_account(

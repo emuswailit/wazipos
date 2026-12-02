@@ -90,6 +90,35 @@ def reasons(body, fallback):
     return [str(msg)] if msg else [fallback]
 
 
+# ---------------------------------------------------------------- orderIds
+
+def new_order_id(entity=None, user=None, fallback_prefix="WZPO"):
+    """
+    A fresh orderId for ONE payout attempt, issued by the reference register
+    (authentication/utils/utils.generate_reference_number: the business's code + a number,
+    unique across WaziPOS and recorded in ReferenceNumbers) and marked used at once. So a payout
+    never reuses its order's reference (e.g. TES00007) or any other reference, and every retry
+    gets a new one. `entity` is the paying business (default: the user's, else the platform
+    business). Only if the register can't issue one is a random reference used instead.
+    """
+    try:
+        from authentication.utils.platform_entity import platform_entity
+        from authentication.utils.utils import generate_reference_number, use_reference_number
+
+        entity = entity or getattr(user, "entity", None) or platform_entity()
+        user = user or getattr(entity, "owner", None)
+        if entity is None or user is None:
+            raise ValueError("no business / user to issue the reference for")
+        ref = generate_reference_number(entity, user)
+        use_reference_number(ref)
+        return ref
+    except Exception as e:
+        import uuid
+
+        create_log("warning", f"Payout orderId not issued by the reference register ({type(e).__name__}: {e}); using a random one")
+        return f"{fallback_prefix}{uuid.uuid4().hex[:16].upper()}"
+
+
 # ---------------------------------------------------------------- create + authorise
 
 def _network(phone):
