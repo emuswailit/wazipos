@@ -10,6 +10,7 @@
 // screens and public pages, and anything the menu doesn't list.
 
 import { SIDEBAR_NAV_MANIFEST } from '@/utils/navigationData';
+import { isSuperUser } from '@/utils/platformAdmin';
 
 /** Tab screens and public pages: never blocked (Business holds Start selling for shoppers). */
 const ALWAYS_OPEN = new Set(['/', '/business', '/restaurants', '/hotels', '/profile', '/welcome', '/login', '/register', '/menu', '/verify-email', '/job', '/church', '/salons', '/myappointments']);
@@ -35,6 +36,16 @@ const ACCESS: Map<string, Set<string>> = (() => {
     return map;
 })();
 
+/** Paths of menu entries marked superuserOnly: only the system super user opens them. */
+const SUPERUSER_ONLY: Set<string> = (() => {
+    const set = new Set<string>();
+    for (const item of SIDEBAR_NAV_MANIFEST as any[]) {
+        if (item.superuserOnly) set.add(clean(item.route));
+        (item.subRoutes ?? []).forEach((s: any) => s.superuserOnly && set.add(clean(s.route)));
+    }
+    return set;
+})();
+
 /** The role values in the signed-in session (same as the menu; no roles = a shopper). */
 export function roleValues(user: any): string[] {
     const values = (user?.roles ?? []).map((r: any) => r?.value).filter(Boolean);
@@ -57,6 +68,7 @@ export function canOpen(pathname: string, user: any): boolean {
     if (ALWAYS_OPEN.has(p) || ALWAYS_OPEN.has('/' + p.split('/')[1])) return true;
     const key = governing(p);
     if (!key) return true;
+    if (SUPERUSER_ONLY.has(key)) return isSuperUser(user);
     const allowed = ACCESS.get(key)!;
     // 'Anyone': every signed-in person (e.g. the jobs board).
     return allowed.has('Anyone') || roleValues(user).some((r) => allowed.has(r));

@@ -3,6 +3,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { useHiddenMenus } from "@/utils/menuPrefs";
 import { businessTypeOf, menuForBusinessType } from "@/utils/navigationData";
+import { isSuperUser } from "@/utils/platformAdmin";
 import { usePathname, useRouter } from "expo-router";
 import {
     Activity, AlertTriangle, ArrowLeftRight, BadgePercent, BarChart3, BookOpen,
@@ -121,8 +122,11 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
         [user]
     );
 
-    const hasAccessPermission = (routeAllowedRoles: string[]) =>
-        routeAllowedRoles.includes('Anyone') || routeAllowedRoles.some((role) => userRolesArray.includes(role));
+    const superuser = isSuperUser(user);
+    const hasAccessPermission = (routeAllowedRoles: string[], superuserOnly?: boolean) =>
+        superuserOnly
+            ? superuser
+            : routeAllowedRoles.includes('Anyone') || routeAllowedRoles.some((role) => userRolesArray.includes(role));
 
     // Sections the person hid (e.g. Church) stay out of the menu; see utils/menuPrefs.
     const { hidden } = useHiddenMenus();
@@ -134,14 +138,14 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
     const authorizedRoutes = useMemo(
         () =>
             menuForBusinessType(businessType).filter(
-                (item) => item.showInSidebar && hasAccessPermission(item.allowedRoles) && !(item.hideKey && hidden.includes(item.hideKey))
+                (item) => item.showInSidebar && hasAccessPermission(item.allowedRoles, item.superuserOnly) && !(item.hideKey && hidden.includes(item.hideKey))
             ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [userRolesArray, hidden, businessType]
+        [userRolesArray, hidden, businessType, superuser]
     );
 
     const visibleSubs = (link: any): any[] =>
-        (link.subRoutes ?? []).filter((sub: any) => sub.showInSidebar && hasAccessPermission(sub.allowedRoles));
+        (link.subRoutes ?? []).filter((sub: any) => sub.showInSidebar && hasAccessPermission(sub.allowedRoles, sub.superuserOnly));
 
     /* While searching: a parent whose own title matches keeps all its items; otherwise it shows
        only the items that match (hidden when none do). Results are shown opened. */

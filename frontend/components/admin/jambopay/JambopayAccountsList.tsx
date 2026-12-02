@@ -1,0 +1,243 @@
+// components/admin/jambopay/JambopayAccountsList.tsx
+//
+// System super admin only: every wallet account WaziPOS holds at JamboPay with its
+// current and book balance, and what WaziPOS links to it (platform account, a user's
+// wallet, a business / charity / vehicle wallet). Accounts nothing links to are
+// flagged, and WaziPOS records whose account JamboPay didn't return are listed below.
+// Backend: payments/utils/jambopay_accounts.py.
+
+import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type JambopayReport } from '@/api/jambopayAccountsApi';
+import { formatDateTime, useListTokens } from '@/components/common/listScreen';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+
+type Filter = 'ALL' | 'LINKED' | 'UNLINKED' | 'INACTIVE';
+const FILTERS: { key: Filter; label: string }[] = [
+    { key: 'ALL', label: 'All' },
+    { key: 'LINKED', label: 'Linked' },
+    { key: 'UNLINKED', label: 'Not linked' },
+    { key: 'INACTIVE', label: 'Inactive' },
+];
+
+const money = (v: unknown, currency = 'KES') =>
+    `${currency} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const AMBER = '#f59e0b';
+const RED = '#f43f5e';
+const GREEN = '#10b981';
+
+export default function JambopayAccountsList() {
+    const { theme, border, chipBg, inputBg } = useListTokens();
+    const [report, setReport] = useState<JambopayReport | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [filter, setFilter] = useState<Filter>('ALL');
+    const [search, setSearch] = useState('');
+
+    const load = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const res: any = await jambopayAccountsApi.getAccounts();
+            if (isOk(res)) setReport(res.data.jambopay);
+            else setError(errorOf(res, 'Could not load JamboPay accounts.'));
+        } catch (e: any) {
+            setError(e?.message || 'Could not reach the server.');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useFocusEffect(
+        useCallback(() => {
+            void load();
+        }, [load]),
+    );
+
+    const shown = useMemo(() => {
+        const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        return (report?.accounts ?? []).filter((a) => {
+            if (filter === 'LINKED' && !a.linked_to.length) return false;
+            if (filter === 'UNLINKED' && a.linked_to.length) return false;
+            if (filter === 'INACTIVE' && a.is_active) return false;
+            if (!terms.length) return true;
+            const hay = [a.account_number, a.name, a.description, a.account_type, a.holder_name, a.holder_phone, ...a.linked_to.map((l) => `${l.kind} ${l.label ?? ''}`)]
+                .join(' ')
+                .toLowerCase();
+            return terms.every((t) => hay.includes(t));
+        });
+    }, [report, filter, search]);
+
+    const shownBalance = shown.reduce((s, a) => s + Number(a.current_balance || 0), 0);
+    const t = report?.totals;
+
+    return (
+        <ScrollView
+            style={{ flex: 1, backgroundColor: theme.background }}
+            contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 1080, width: '100%', alignSelf: 'center', paddingBottom: 60 }}
+            refreshControl={<RefreshControl refreshing={loading && !!report} onRefresh={load} tintColor={theme.primary} />}
+        >
+            <View className="flex-row items-end justify-between flex-wrap gap-2">
+                <View>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>JamboPay accounts</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        Every wallet account WaziPOS holds at JamboPay. System super admin only.
+                    </Text>
+                </View>
+                <Pressable onPress={load} disabled={loading} className="flex-row items-center gap-1.5 px-3 h-9 rounded-xl" style={{ backgroundColor: chipBg, opacity: loading ? 0.6 : 1 }}>
+                    {loading ? <ActivityIndicator size="small" color={theme.primary} /> : <Ionicons name="refresh" size={16} color={theme.text} />}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>Refresh</Text>
+                </Pressable>
+            </View>
+
+            {/* Totals */}
+            {t ? (
+                <View className="flex-row flex-wrap gap-2">
+                    <Stat label="Current balance" value={money(t.current_balance)} strong />
+                    <Stat label="Book balance" value={money(t.book_balance)} />
+                    <Stat label="Accounts" value={`${t.count} (${t.active} active)`} />
+                    <Stat label="Linked in WaziPOS" value={String(t.linked)} />
+                    <Stat label="Not linked" value={String(t.unlinked)} tone={t.unlinked ? AMBER : undefined} />
+                </View>
+            ) : null}
+
+            {error ? <Banner color={RED} text={error} /> : null}
+            {report?.partial ? <Banner color={AMBER} text={`Only part of the list arrived: ${report.errors.join(' ')}`} /> : null}
+
+            {/* Filters */}
+            {report ? (
+                <View className="flex-row flex-wrap items-center gap-2">
+                    <View className="flex-row rounded-xl p-1" style={{ backgroundColor: chipBg }}>
+                        {FILTERS.map((f) => (
+                            <Pressable key={f.key} onPress={() => setFilter(f.key)} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: filter === f.key ? theme.panel : 'transparent' }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{f.label}</Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                    <TextInput
+                        value={search}
+                        onChangeText={setSearch}
+                        placeholder="Search account no., name, phone, business…"
+                        placeholderTextColor={theme.textDark}
+                        className="flex-1 rounded-xl px-3"
+                        style={{ minWidth: 220, height: 40, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.medium }}
+                    />
+                </View>
+            ) : null}
+
+            {!report && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
+            {report && shown.length === 0 ? (
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>No accounts match.</Text>
+            ) : null}
+            {report && shown.length > 0 && (filter !== 'ALL' || search.trim()) ? (
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    {shown.length} shown · {money(shownBalance)}
+                </Text>
+            ) : null}
+
+            {shown.map((a) => (
+                <AccountCard key={a.id ?? a.account_number} account={a} />
+            ))}
+
+            {/* WaziPOS records JamboPay didn't return */}
+            {report && report.missing_at_jambopay.length ? (
+                <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: RED + '55', backgroundColor: theme.panel, gap: 6, marginTop: 8 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
+                        In WaziPOS but not returned by JamboPay ({report.missing_at_jambopay.length})
+                    </Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        These account numbers are saved in WaziPOS, but JamboPay's list doesn't include them. Check them with JamboPay.
+                    </Text>
+                    {report.missing_at_jambopay.map((m, i) => (
+                        <View key={`${m.account_number}-${i}`} className="flex-row items-center gap-2 rounded-xl px-2.5 py-2" style={{ backgroundColor: chipBg }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5, minWidth: 80 }}>{m.account_number}</Text>
+                            <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                {m.kind} · {m.label ?? '—'}
+                                {m.status ? ` · ${m.status}` : ''}
+                            </Text>
+                        </View>
+                    ))}
+                </View>
+            ) : null}
+        </ScrollView>
+    );
+}
+
+function AccountCard({ account: a }: { account: JambopayAccount }) {
+    const { theme, border, chipBg } = useListTokens();
+    const linked = a.linked_to.length > 0;
+    return (
+        <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 8, opacity: a.is_active ? 1 : 0.7 }}>
+            <View className="flex-row items-start gap-3">
+                <View className="flex-1 min-w-0" style={{ gap: 2 }}>
+                    <View className="flex-row items-center flex-wrap gap-1.5">
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>
+                            {a.name || a.description || 'Unnamed account'}
+                        </Text>
+                        {a.account_type ? <Pill text={a.account_type} color={theme.primary} /> : null}
+                        {a.is_default ? <Pill text="Default" color={theme.textDark} /> : null}
+                        {!a.is_active ? <Pill text="Inactive" color={RED} /> : null}
+                    </View>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} selectable>
+                        Acc {a.account_number}
+                        {a.holder_name ? ` · ${a.holder_name}` : ''}
+                        {a.holder_phone ? ` · ${a.holder_phone}` : ''}
+                        {a.created ? ` · opened ${formatDateTime(a.created)}` : ''}
+                    </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{money(a.current_balance, a.currency)}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>book {money(a.book_balance, a.currency)}</Text>
+                </View>
+            </View>
+            <View className="flex-row flex-wrap gap-1.5">
+                {linked ? (
+                    a.linked_to.map((l, i) => (
+                        <View key={i} className="flex-row items-center gap-1 rounded-lg px-2 py-1" style={{ backgroundColor: chipBg }}>
+                            <Ionicons name="link" size={12} color={GREEN} />
+                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                {l.kind}: {l.label ?? '—'}
+                                {l.status && l.status !== 'ACTIVE' ? ` (${l.status.toLowerCase()})` : ''}
+                            </Text>
+                        </View>
+                    ))
+                ) : (
+                    <View className="flex-row items-center gap-1 rounded-lg px-2 py-1" style={{ backgroundColor: AMBER + '22' }}>
+                        <Ionicons name="alert-circle-outline" size={12} color={AMBER} />
+                        <Text style={{ color: AMBER, fontFamily: theme.font.bold, fontSize: 11.5 }}>Not linked to anything in WaziPOS</Text>
+                    </View>
+                )}
+            </View>
+        </View>
+    );
+}
+
+function Stat({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: string }) {
+    const { theme, border } = useListTokens();
+    return (
+        <View className="rounded-2xl px-3 py-2.5" style={{ borderWidth: 1, borderColor: border, backgroundColor: theme.panel, minWidth: 150, flexGrow: 1 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{label}</Text>
+            <Text style={{ color: tone ?? theme.text, fontFamily: theme.font.bold, fontSize: strong ? 18 : 15 }}>{value}</Text>
+        </View>
+    );
+}
+
+function Pill({ text, color }: { text: string; color: string }) {
+    const { theme } = useListTokens();
+    return (
+        <View className="rounded-md px-1.5 py-0.5" style={{ backgroundColor: color + '22' }}>
+            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 10.5 }}>{text}</Text>
+        </View>
+    );
+}
+
+function Banner({ color, text }: { color: string; text: string }) {
+    const { theme } = useListTokens();
+    return (
+        <View className="rounded-xl px-3 py-2" style={{ backgroundColor: color + '1a' }}>
+            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 12.5 }}>{text}</Text>
+        </View>
+    );
+}

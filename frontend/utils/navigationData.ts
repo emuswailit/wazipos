@@ -38,6 +38,12 @@ interface SidebarRoute {
 
     /** The entry's title in a business of that type, e.g. { Boutique: 'Boutique' }. */
     titleFor?: Record<string, string>;
+
+    /**
+     * Only the system super user (backend Users.is_superuser) sees and opens it, whatever
+     * the roles (the Admin role and staff are not enough). SidebarNavigationList, routeAccess.
+     */
+    superuserOnly?: boolean;
 }
 
 /**
@@ -625,6 +631,18 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Truck',
+                tint: TINTS.violet,
+            },
+            {
+                // Every JamboPay wallet account with its balance, and what WaziPOS links to it.
+                // System super user only (backend payments/utils/jambopay_accounts.py).
+                id: 96,
+                title: 'Jambopay',
+                route: '/jambopay?tab=jambopay',
+                allowedRoles: ['Admin'],
+                superuserOnly: true,
+                showInSidebar: true,
+                icon: 'Wallet',
                 tint: TINTS.violet,
             },
             {
