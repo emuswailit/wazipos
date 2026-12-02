@@ -3,7 +3,7 @@
 # System super user only (Users.is_superuser): every wallet account WaziPOS holds at
 # JamboPay (GET /wallet/accounts, paged), with its balances, next to what WaziPOS has
 # linked to that account number:
-#   platform accounts from env (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT / _WHITELABEL_ACCOUNT),
+#   platform accounts from env (WAZIPOS_JAMBOPAY_COLLECTION / _PAYOUT / _WHITELABEL / _IPRS_ACCOUNT),
 #   user wallets (UserWallets), business collection wallets (EntityPSPCollectionAccount,
 #   type WALLET), charity wallets (CharityWallets), vehicle wallets (VehicleCollectionAccount).
 #
@@ -251,8 +251,14 @@ def _local_links():
         if number:
             links.setdefault(number, []).append({"kind": kind, "label": label, "status": status})
 
-    add(config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT", default=""), "Platform", "WaziPOS collection account", "ACTIVE")
-    add(config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT", default=""), "Platform", "WaziPOS white-label account", "ACTIVE")
+    # WaziPOS's own accounts on its JamboPay profile (backend/.env).
+    for key, label in (
+        ("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT", "WaziPOS collection account"),
+        ("WAZIPOS_JAMBOPAY_PAYOUT_ACCOUNT", "WaziPOS payout account"),
+        ("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT", "WaziPOS white-label account"),
+        ("WAZIPOS_JAMBOPAY_IPRS_ACCOUNT", "WaziPOS IPRS account"),
+    ):
+        add(config(key, default=""), "Platform", label, "ACTIVE")
 
     for name, read in _SOURCES:
         try:
