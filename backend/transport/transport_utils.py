@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 from authentication.validators.authentication_models_validators import validate_entity, validate_town,validate_user
 from intergrations.jambopay.jambopay_wallet import jambopay_authorize_transaction, jambopay_wallet_checkout, initiate_jambopay_settlement
@@ -811,7 +812,7 @@ def create_sacco_subscription_settlement(usp, account,reference_number):
         "callbackUrl": jambopay_callback_url(),
         "amount": str(usp.amount),
         "accountTo": account.account_number,
-        "accountFrom":config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+        "accountFrom":collection_account(),
         "orderId": reference_number
         
         })

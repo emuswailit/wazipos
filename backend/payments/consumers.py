@@ -90,3 +90,68 @@ class JambopayAccountsConsumer(AsyncJsonWebsocketConsumer):
 
     async def jambopay_accounts(self, event):
         await self.send_json(event.get("message") or {})
+
+
+# ws/payments/system-till-balance/?token=<jwt> — the WaziPOS system till's balance
+# (WAZIPOS_SYSTEM_TILL), system super user only: a reading at once on connect, then every
+# 2 minutes while open (payments/utils/system_till_live.py).
+#
+# Client -> server:  {"type": "ping"} · {"type": "refresh"} (a fresh reading; once per 30 s)
+# Server -> client:  {"event": "till.balance", "account_number", "balance", "currency",
+#                     "checked_at", "next_in", "error"} · {"event": "till.throttled", "retry_in"}
+# Close codes as above (4001-4003 sign-in, 4403 not the system super user).
+
+class SystemTillBalanceConsumer(AsyncJsonWebsocketConsumer):
+    REFRESH_GAP = 30
+
+    async def connect(self):
+        user = self.scope.get("user")
+        if not user or not user.is_authenticated:
+            await self.close(code=self.scope.get("close_code") or 4001)
+            return
+        if not user.is_superuser:
+            await self.close(code=4403)
+            return
+        await self.accept()
+        self.last_refresh = 0.0
+        self.loop = asyncio.ensure_future(self._every_interval())
+
+    async def disconnect(self, close_code):
+        loop = getattr(self, "loop", None)
+        if loop:
+            loop.cancel()
+
+    async def _push(self, max_age):
+        from payments.utils.system_till_live import read_balance
+
+        try:
+            data = await database_sync_to_async(read_balance)(max_age=max_age)
+        except Exception as e:
+            log.exception("System till balance: reading failed")
+            data = {"event": "till.balance", "balance": None, "error": f"{type(e).__name__}: {str(e)[:200]}"}
+        await self.send_json({k: v for k, v in data.items() if k != "checked_at_ts"})
+
+    async def _every_interval(self):
+        from payments.utils.system_till_live import INTERVAL
+
+        try:
+            await self._push(max_age=10)  # at once: a reading under 10 s old, else a fresh one
+            while True:
+                await asyncio.sleep(INTERVAL)
+                await self._push(max_age=INTERVAL - 10)
+        except asyncio.CancelledError:
+            pass
+
+    async def receive_json(self, content, **kwargs):
+        kind = (content or {}).get("type")
+        if kind == "ping":
+            await self.send_json({"event": "pong"})
+        elif kind == "refresh":
+            import time
+
+            wait = self.REFRESH_GAP - (time.time() - self.last_refresh)
+            if wait > 0:
+                await self.send_json({"event": "till.throttled", "retry_in": int(wait) + 1})
+                return
+            self.last_refresh = time.time()
+            await self._push(max_age=0)

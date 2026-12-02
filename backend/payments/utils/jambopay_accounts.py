@@ -253,7 +253,8 @@ def _local_links():
 
     # WaziPOS's own accounts on its JamboPay profile (backend/.env).
     for key, label in (
-        ("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT", "WaziPOS collection account"),
+        ("WAZIPOS_SYSTEM_TILL", "WaziPOS system till (all pay-ins, payouts leave from it)"),
+        ("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT", "WaziPOS former collection account (no longer used for pay-ins)"),
         ("WAZIPOS_JAMBOPAY_PAYOUT_ACCOUNT", "WaziPOS payout account"),
         ("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT", "WaziPOS white-label account"),
         ("WAZIPOS_JAMBOPAY_IPRS_ACCOUNT", "WaziPOS IPRS account"),

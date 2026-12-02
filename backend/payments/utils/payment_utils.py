@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from payments.validators import payments_models_validators
 from authentication.validators.authentication_models_validators import validate_entity_branch, validate_entity, validate_user
 from payments.models import PayoutAccounts, BranchCollectionAccount, PaymentServicesProvider,EntityPSPCollectionAccount,OfflinePayments
@@ -590,7 +591,7 @@ def create_entity_registration_fee_payment(user,data):
                 "orderId": reference_number,
                 "amount": int(user.entity.registration_fee),
                 "callBackUrl": "https://api.wazipos.com/api/v1/payments/payments/offline",
-                "accountTo":  config('WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT'),
+                "accountTo":  collection_account(),
                 "description": "Merchant payment",
                 "modeOfPayment": "MOBILE_MONEY",
                 "provider": "Mpesa",
@@ -605,7 +606,7 @@ def create_entity_registration_fee_payment(user,data):
                 "orderId": reference_number,
                 "amount": int(user.entity.registration_fee),
                 "callBackUrl": "https://api.wazipos.com/api/v1/payments/payments/offline",
-                "accountTo":config('WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT'),
+                "accountTo":collection_account(),
                 "currency":"KES",
                 "description": "TOPUP",
                 "modeOfPayment": "MOBILE_MONEY",

@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 
@@ -274,7 +275,7 @@ def payout_entity_amount(payment,entity,payout_amount,token,payout_account):
     if payout_account.account_type=="BANK":
         payload = {
             "amount": int(payout_amount),
-            "accountFrom": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+            "accountFrom": collection_account(),
             "orderId": reference_number,
             "provider": "BANK",
             "payTo": {
@@ -290,7 +291,7 @@ def payout_entity_amount(payment,entity,payout_amount,token,payout_account):
     elif payout_account.account_type=="MOBILE":
         payload = json.dumps({
             "amount": int(payout_amount),
-            "accountFrom": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+            "accountFrom": collection_account(),
             "orderId": reference_number,
             "provider": "MOMO_B2C",
             "payTo": {
@@ -306,7 +307,7 @@ def payout_entity_amount(payment,entity,payout_amount,token,payout_account):
     elif payout_account.account_type=="PAYBILL":
         payload = json.dumps({
             "amount": int(payout_amount),
-            "accountFrom": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+            "accountFrom": collection_account(),
             "orderId": reference_number,
             "provider": "MOMO_B2B",
             "payTo": {
@@ -321,7 +322,7 @@ def payout_entity_amount(payment,entity,payout_amount,token,payout_account):
     elif payout_account.account_type=="TILL":
         payload = json.dumps({
             "amount": int(payout_amount),
-            "accountFrom": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+            "accountFrom": collection_account(),
             "orderId": reference_number,
             "provider": "MOMO_B2B",
             "payTo": {
@@ -373,7 +374,7 @@ def payout_commission_amount(payment,entity,commission_amount,token):
     }
     payload = {
             "amount": int(commission_amount),
-            "accountFrom": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+            "accountFrom": collection_account(),
             "orderId": reference_number,
             "provider": "BANK",
             "payTo": {

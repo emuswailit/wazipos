@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 from celery import Celery
 
@@ -59,7 +60,7 @@ def process_collection_settlement(amount, account_number,reference_number):
         "callbackUrl": jambopay_callback_url(),
         "amount": str(amount),
         "accountTo": account_number,
-        "accountFrom":config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+        "accountFrom":collection_account(),
         "orderId": reference_number,
         
         })

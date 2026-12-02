@@ -2,7 +2,7 @@ from payments.utils.collection import jambopay_callback_url  # JamboPay callback
 # payments/utils/system_till.py
 #
 # Collect mobile money into the WaziPOS JamboPay collection account
-# (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT, payments/utils/collection.py) — every
+# (WAZIPOS_SYSTEM_TILL, payments/utils/collection.py) — every
 # pay-in on the platform lands there:
 #   1. STK push with accountTo = the collection account, orderId = our reference;
 #   2. a PENDING payment row is stored and the client follows it on a

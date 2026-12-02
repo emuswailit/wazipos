@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 # retailers/utils/retailer_utils.py
@@ -2802,7 +2803,7 @@ def process_retailer_order_payment(
                 "callBackUrl": (
                     jambopay_callback_url()
                 ),
-                "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                "accountTo": collection_account(),
                 "description": "Customer order payment",
                 "modeOfPayment": "WALLET_AS_SERVICE",
                 "provider": "JAMBOPAY",
@@ -3031,7 +3032,7 @@ def process_customer_order_payment(
         return errors, None
 
     # 🟢 FETCH FROM .ENV
-    jambopay_collection_account = config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT", default=None)
+    jambopay_collection_account = collection_account_or_none()
 
     if payment_method.title == "CASH":
         try:
@@ -3083,7 +3084,7 @@ def process_customer_order_payment(
             return errors, None
 
         if not jambopay_collection_account:
-            errors.append("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT is missing in .env")
+            errors.append("WAZIPOS_SYSTEM_TILL is missing in .env")
             return errors, None
         # The shop's own collection wallet when it has one (payments/utils/entity_wallets.py).
         from payments.utils.entity_wallets import collection_target
@@ -3206,7 +3207,7 @@ def process_customer_order_payment(
 
     elif payment_method.title == "JAMBOPAY WALLET":
         if not jambopay_collection_account:
-            errors.append("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT is missing in .env")
+            errors.append("WAZIPOS_SYSTEM_TILL is missing in .env")
             return errors, None
 
         errors, wallet = get_account_by_phone(mobile_money_phone)

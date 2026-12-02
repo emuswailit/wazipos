@@ -123,8 +123,8 @@ def start_subscription_payment(entity, payer, phone, months=1, amount=None, purp
     if not payment_method:
         return custom_error_response(1, "Mobile Money payment method not configured")
 
-    # Token / subscription / stock-take money is collected into the WaziPOS JamboPay collection
-    # account (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT in backend/.env, payments/utils/collection.py),
+    # Token / subscription / stock-take money is collected into the WaziPOS system till
+    # (WAZIPOS_SYSTEM_TILL in backend/.env, payments/utils/collection.py),
     # the same account the payout ledger pays it out of to the WAZIPOS business's active payout
     # account (read from the database: payments.PayoutAccounts). Never a separate till.
     from payments.utils.collection import collection_account
@@ -132,7 +132,7 @@ def start_subscription_payment(entity, payer, phone, months=1, amount=None, purp
     try:
         system_till = collection_account()
     except Exception:
-        create_log("error", "Subscription/token payment refused: WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT is not set")
+        create_log("error", "Subscription/token payment refused: WAZIPOS_SYSTEM_TILL is not set")
         return custom_error_response(1, "Payments are not set up yet. Nothing was charged.")
 
     try:

@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 from decouple import config
 
@@ -97,7 +98,7 @@ def rent_4(splitted,msisdn):
                     "orderId": reference_number,
                     "amount": int(amount_to_pay),
                     "callBackUrl": jambopay_callback_url(),
-                    "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                    "accountTo":  collection_account(),
                     "description": "Merchant payment",
                     "modeOfPayment": "MOBILE_MONEY",
                     "provider": "Mpesa",
@@ -111,7 +112,7 @@ def rent_4(splitted,msisdn):
                     "orderId": reference_number,
                     "amount": amount_to_pay,
                     "callBackUrl": jambopay_callback_url(),
-                    "accountTo":config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"), 
+                    "accountTo":collection_account(), 
                     "currency":"KES",
                     "description": "TOPUP",
                     "modeOfPayment": "MOBILE_MONEY",

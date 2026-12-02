@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 import datetime
@@ -180,7 +181,7 @@ def hotspot_login_view(request):
         reference_number = generate_reference_number(tariff_obj.entity, tariff_obj.owner)
 
         payload_data = {
-            "orderId": reference_number, "amount": int(tariff_obj.price), "accountTo": config('WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT'),
+            "orderId": reference_number, "amount": int(tariff_obj.price), "accountTo": collection_account(),
             "description": f"WiFi Sub - {mac}", "modeOfPayment": "MOBILE_MONEY",
             "provider": "Mpesa" if telco == "MPESA" else "AIRTELMONEY",
             "data": {"phoneNumber": formatted_phone_number, "serviceType": "TOPUP"}, "callBackUrl": jambopay_callback_url()

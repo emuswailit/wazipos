@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 from authentication.validators.authentication_models_validators import validate_user, validate_role
 from transport.transport_validators import validate_sacco_personnel, validate_vehicle, validate_sacco_subscription
@@ -309,7 +310,7 @@ def create_sacco_subscription_payment(data, user):
                         "orderId": reference_number,
                         "amount": str(int(sacco_subscription.amount)),
                         "callBackUrl": jambopay_callback_url(),
-                        "accountTo":config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"), 
+                        "accountTo":collection_account(), 
                         "currency":"KES",
                         "description": "TOPUP",
                         "modeOfPayment": "MOBILE_MONEY",
@@ -324,7 +325,7 @@ def create_sacco_subscription_payment(data, user):
                     "orderId": reference_number,
                     "amount": str(int(sacco_subscription.amount)),
                     "callBackUrl": jambopay_callback_url(),
-                    "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                    "accountTo":  collection_account(),
                     "description": "Merchant payment",
                     "modeOfPayment": "MOBILE_MONEY",
                     "provider": "Mpesa",
@@ -373,7 +374,7 @@ def create_sacco_subscription_payment(data, user):
                         data =  json.dumps({
                                 "callbackUrl": jambopay_callback_url(),
                                 "amount": str(sacco_subscription.amount),
-                                "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                                "accountTo": collection_account(),
                                 "accountFrom":administrato_wallet.account_number,
                                 "orderId": generate_reference_number(vehicle.entity,vehicle.administrator.user),
                                 
@@ -452,7 +453,7 @@ def create_sacco_subscription_payment(data, user):
                         "orderId": reference_number,
                         "amount": str(int(sacco_subscription.amount)),
                         "callBackUrl": jambopay_callback_url(),
-                        "accountTo":config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"), 
+                        "accountTo":collection_account(), 
                         "currency":"KES",
                         "description": "TOPUP",
                         "modeOfPayment": "MOBILE_MONEY",
@@ -467,7 +468,7 @@ def create_sacco_subscription_payment(data, user):
                     "orderId": reference_number,
                     "amount": str(int(sacco_subscription.amount)),
                     "callBackUrl": jambopay_callback_url(),
-                    "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                    "accountTo":  collection_account(),
                     "description": "Merchant payment",
                     "modeOfPayment": "MOBILE_MONEY",
                     "provider": "Mpesa",
@@ -516,7 +517,7 @@ def create_sacco_subscription_payment(data, user):
                         data =  json.dumps({
                                 "callbackUrl": jambopay_callback_url(),
                                 "amount": str(sacco_subscription.amount),
-                                "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                                "accountTo": collection_account(),
                                 "accountFrom":administrato_wallet.account_number,
                                 "orderId": generate_reference_number(vehicle.entity,vehicle.administrator.user),
                                 

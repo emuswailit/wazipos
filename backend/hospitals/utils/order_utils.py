@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 from decouple import config
 from rest_framework import exceptions
@@ -1178,7 +1179,7 @@ def process_prescription_order_payment(prescription_order, payment_method,user,m
                     "orderId": reference_number,
                     "amount": int(prescription_order.order_total_price),
                     "callBackUrl": jambopay_callback_url(),
-                    "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                    "accountTo":  collection_account(),
                     "description": "Merchant payment",
                     "modeOfPayment": "MOBILE_MONEY",
                     "provider": "Mpesa",
@@ -1194,7 +1195,7 @@ def process_prescription_order_payment(prescription_order, payment_method,user,m
                     "orderId": reference_number,
                     "amount":  int(amount),
                     "callBackUrl": jambopay_callback_url(),
-                    "accountTo":config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"), 
+                    "accountTo":collection_account(), 
                     "currency":"KES",
                     "description": "TOPUP",
                     "modeOfPayment": "MOBILE_MONEY",
@@ -1257,7 +1258,7 @@ def process_prescription_order_payment(prescription_order, payment_method,user,m
                         "orderId": reference_number,
                         "amount":  int(prescription_order.orde_total_aamount),
                         "callBackUrl": jambopay_callback_url(),
-                        "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                        "accountTo": collection_account(),
                         "description": "Customer order payment",
                         "modeOfPayment": "WALLET_AS_SERVICE",
                         "provider": "JAMBOPAY",

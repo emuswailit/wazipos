@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 from xml.dom.minidom import Entity
@@ -100,7 +101,7 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
                 "orderId": reference_number,
                 "amount": int(retailer_order.final_price_total + retailer_order.shipping_amount),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                "accountTo": collection_account(),
                 "description": "Merchant payment",
                 "modeOfPayment": "MOBILE_MONEY",
                 "provider": "Mpesa",
@@ -114,7 +115,7 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
                 "orderId": reference_number,
                 "amount": int(retailer_order.final_price_total + retailer_order.shipping_amount),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                "accountTo": collection_account(),
                 "currency": "KES",
                 "description": "TOPUP",
                 "modeOfPayment": "MOBILE_MONEY",
@@ -207,7 +208,7 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
                 "orderId": reference_number,
                 "amount": int(retailer_order.final_price_total),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                "accountTo": collection_account(),
                 "description": "Test_Wallet Checkout",
                 "modeOfPayment": "WALLET_AS_SERVICE",
                 "provider": "JAMBOPAY",

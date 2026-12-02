@@ -25,6 +25,7 @@
 #   RemoveWifiDevice {id} · ChargeWifiDevice {id, tariff, phone} · RefreshWifiDevicePayment {reference}
 #   GrantWifiDevice {id, tariff? | hours?, reason} · DisconnectWifiDevice {id}
 
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 import datetime
 import json
@@ -170,7 +171,7 @@ def start_stk(entity, router, tariff, phone, mac):
         return ["Use an M-Pesa or Airtel Money number"], None
     reference = generate_reference_number(entity, tariff.owner)
     payload = {
-        "orderId": reference, "amount": int(tariff.price), "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+        "orderId": reference, "amount": int(tariff.price), "accountTo": collection_account(),
         "description": f"WiFi TV - {mac}", "modeOfPayment": "MOBILE_MONEY",
         "provider": "Mpesa" if telco == "MPESA" else "AIRTELMONEY",
         "data": {"phoneNumber": formatted, "serviceType": "TOPUP"}, "callBackUrl": jambopay_callback_url(),

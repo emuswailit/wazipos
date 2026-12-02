@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 # payments/utils/order_payouts.py
@@ -236,7 +237,7 @@ def _payload(account, amount, reference, narration):
     kind = str(account.account_type or "").upper()
     base = {
         "amount": int(amount),
-        "accountFrom": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+        "accountFrom": collection_account(),
         "orderId": reference,
         "callBackUrl": jambopay_callback_url(),
         "narration": narration[:60],
@@ -392,8 +393,37 @@ def _poll_processing(token):
             create_log("error", f"Payout status check {row.reference_number}: {e}")
 
 
+def _till_pin():
+    """
+    PIN of the paying account (the WaziPOS system till, payments/utils/collection.py):
+    JamboPay holds every payout until it is authorised with it. Only ever read from
+    backend/.env (JAMBOPAY_COLLECTION_PIN) — never logged, stored or hard-coded.
+    """
+    return str(config("JAMBOPAY_COLLECTION_PIN", default="") or "").strip()
+
+
+def _authorize(ref, pin, token):
+    """
+    POST /wallet/transaction/authorize {"otp": <PIN>, "ref": <JamboPay ref>, "verificationType": "PIN"}.
+    Returns (ok, reason). Raises on network errors (outcome unknown).
+    """
+    res = jambopay.post(
+        config("JAMBOPAY_BASE_URL") + "/wallet/transaction/authorize",
+        data=json.dumps({"otp": pin, "ref": ref, "verificationType": "PIN"}),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}", "Accept": "*/*"}, timeout=30,
+    )
+    try:
+        body = res.json() if res.content else {}
+    except ValueError:
+        body = {}
+    if res.status_code >= 400:
+        return False, _jambopay_reason(body) if body else f"HTTP {res.status_code}"
+    return True, ""
+
+
 def _send_due(token):
     sent = 0
+    pin = _till_pin()
     for row_id in list(OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE, amount__gte=MIN_PAYOUT).values_list("id", flat=True)[:100]):
         with transaction.atomic():
             row = OrderPayouts.objects.select_for_update(skip_locked=True).filter(id=row_id, status=OrderPayouts.Status.DUE).first()
@@ -411,6 +441,13 @@ def _send_due(token):
             if payload is None:
                 row.status = OrderPayouts.Status.FAILED if account else OrderPayouts.Status.NO_ACCOUNT
                 row.note = f"{account.account_type} accounts are paid manually" if account else "Waiting for a payout account"
+                row.save(update_fields=["status", "note", "reference_number", "updated"])
+                continue
+            if not pin and not to_wallet:
+                # Without the till's PIN JamboPay would hold the payout unauthorised: don't start it.
+                row.status = OrderPayouts.Status.FAILED
+                row.note = "Payouts from the system till need its PIN: set JAMBOPAY_COLLECTION_PIN in backend/.env, then press Retry"
+                row.reference_number = None
                 row.save(update_fields=["status", "note", "reference_number", "updated"])
                 continue
             row.status = OrderPayouts.Status.PROCESSING
@@ -442,6 +479,31 @@ def _send_due(token):
                 # the next run asks JamboPay before ever sending again.
                 create_log("error", f"Order payout {row.reference_number}: {e}")
                 continue
+            if body.get("ref"):
+                # JamboPay holds the payout until the paying account's PIN authorises it.
+                ref = str(body["ref"])
+                OrderPayouts.objects.filter(id=row_id).update(psp_reference=ref[:120], updated=timezone.now())
+                try:
+                    ok, reason = _authorize(ref, pin, token)
+                except Exception as e:
+                    # Unknown outcome: stays PROCESSING; the next run asks JamboPay how it ended.
+                    create_log("error", f"Order payout {row.reference_number}: authorise ref {ref} failed ({type(e).__name__})")
+                    continue
+                if not ok:
+                    # A wrong PIN must not be tried again and again (JamboPay may lock the till): stop here.
+                    create_log("error", f"Order payout {row.reference_number}: JamboPay refused to authorise ref {ref}: {reason}")
+                    OrderPayouts.objects.filter(id=row_id).update(
+                        status=OrderPayouts.Status.FAILED,
+                        note=f"JamboPay didn't authorise the payout (ref {ref}): {reason}. Check JAMBOPAY_COLLECTION_PIN, then press Retry."[:300],
+                        updated=timezone.now(),
+                    )
+                    try:
+                        from notifications.signals import notify_payout
+
+                        notify_payout(OrderPayouts.objects.get(id=row_id))
+                    except Exception as e:
+                        create_log("error", f"Payout failure notice for {row_id} failed: {e}")
+                    continue
         if body.get("ref"):
             OrderPayouts.objects.filter(id=row_id).update(psp_reference=str(body["ref"])[:120], updated=timezone.now())
             sent += 1

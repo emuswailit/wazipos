@@ -8,10 +8,15 @@
 // Live: a websocket (hooks/useJambopayAccountsSocket) brings a new report every 5 minutes
 // while the screen is open. Refresh asks for one now; if the socket is down it falls back
 // to a one-off HTTP request. Backend: payments/consumers.py, payments/utils/jambopay_accounts*.py.
+//
+// The WaziPOS system till (WAZIPOS_SYSTEM_TILL: every pay-in lands there, every payout leaves
+// from it) has its own panel at the top, separate from the account list: its balance arrives
+// over its own socket (hooks/useSystemTillBalanceSocket) on connect and every 2 minutes.
 
 import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type JambopayReport } from '@/api/jambopayAccountsApi';
 import { formatDateTime, useListTokens } from '@/components/common/listScreen';
 import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
+import { useSystemTillBalanceSocket, type TillBalance } from '@/hooks/useSystemTillBalanceSocket';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -45,6 +50,7 @@ export default function JambopayAccountsList() {
         }, []),
     );
     const live = useJambopayAccountsSocket(focused);
+    const till = useSystemTillBalanceSocket(focused);
     const [httpReport, setHttpReport] = useState<{ report: JambopayReport; at: string } | null>(null);
     const [httpLoading, setHttpLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -68,8 +74,9 @@ export default function JambopayAccountsList() {
 
     const load = useCallback(() => {
         setError(null);
+        till.refresh();
         if (!live.refresh()) void loadOnce();
-    }, [live, loadOnce]);
+    }, [live, till, loadOnce]);
 
     // Watchdog: the server queued a run (Celery) but no report came back in time — e.g. the
     // Celery worker isn't running or doesn't know the task yet. Load once over HTTP instead.
@@ -134,6 +141,12 @@ export default function JambopayAccountsList() {
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>Refresh</Text>
                 </Pressable>
             </View>
+
+            {/* The system till: its own panel, apart from the account list below. */}
+            <SystemTillPanel till={till.till} live={till.live} checking={till.checking} notice={till.notice} />
+
+            {/* JamboPay wallet accounts */}
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginTop: 6 }}>JamboPay wallet accounts</Text>
 
             {/* Totals */}
             {t ? (
@@ -270,6 +283,38 @@ function AccountCard({ account: a }: { account: JambopayAccount }) {
                     </View>
                 )}
             </View>
+        </View>
+    );
+}
+
+function SystemTillPanel({ till, live, checking, notice }: { till: TillBalance | null; live: boolean; checking: boolean; notice: string | null }) {
+    const { theme } = useListTokens();
+    const tint = theme.primary;
+    return (
+        <View className="rounded-2xl p-4" style={{ borderWidth: 1.5, borderColor: tint, backgroundColor: tint + '12', gap: 6 }}>
+            <View className="flex-row items-center gap-2">
+                <Ionicons name="cash-outline" size={18} color={tint} />
+                <Text style={{ color: tint, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6 }}>WAZIPOS SYSTEM TILL</Text>
+                <View style={{ flex: 1 }} />
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: live ? GREEN : AMBER }} />
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{live ? 'Live · every 2 minutes' : 'Connecting…'}</Text>
+            </View>
+            <View className="flex-row items-end flex-wrap gap-x-3 gap-y-1">
+                {till?.balance != null ? (
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>{money(till.balance, till.currency)}</Text>
+                ) : checking || !till ? (
+                    <ActivityIndicator color={tint} style={{ marginVertical: 6 }} />
+                ) : (
+                    <Text style={{ color: RED, fontFamily: theme.font.bold, fontSize: 18 }}>Balance unavailable</Text>
+                )}
+                {checking && till?.balance != null ? <ActivityIndicator size="small" color={tint} /> : null}
+            </View>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} selectable>
+                {till?.account_number ? `Till ${till.account_number}` : 'Till'} · every pay-in lands here and every payout leaves from it
+                {till?.checked_at ? ` · checked ${formatDateTime(till.checked_at)}` : ''}
+            </Text>
+            {till?.error ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12 }}>{till.error}</Text> : null}
+            {notice ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{notice}</Text> : null}
         </View>
     );
 }

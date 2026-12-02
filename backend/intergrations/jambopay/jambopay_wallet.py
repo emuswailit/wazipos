@@ -1,3 +1,4 @@
+from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 import requests
@@ -532,7 +533,7 @@ def pay_entity_registration_fee(data, user):
                 "orderId": f"{reference_number}",
                 "amount": f"{float(entity.plan.registration_fee)}",
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+                "accountTo": collection_account(),
                 "description": "Merchant payment",
                 "modeOfPayment": "MOBILE_MONEY",
                 "provider": "Mpesa",
@@ -625,7 +626,7 @@ def customer_order_payment(data,user):
         "orderId": query_order.document_number,
         "amount": int(query_order.order_net_price_total),
         "callBackUrl": jambopay_callback_url(),
-        "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+        "accountTo":  collection_account(),
         "description": "Merchant payment",
         "modeOfPayment": "MOBILE_MONEY",
         "provider": "Mpesa",
@@ -809,7 +810,7 @@ def payout_commission(amount,account_from,user,pin):
     payload = json.dumps({
     "callbackUrl": config("PEER_TO_PEER_TRANSFER_CALLBACK"),
     "amount": commission_amount,
-    "accountTo": config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+    "accountTo": collection_account(),
     "accountFrom":account_from, 
     "orderId": reference_number,
     "verificationType":"PIN",
@@ -1293,7 +1294,7 @@ def mpesa_checkout(amount,phone_number, reference_number):
         "orderId": reference_number,
         "amount": amount,
         "callBackUrl": jambopay_callback_url(),
-        "accountTo":  config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"),
+        "accountTo":  collection_account(),
         "description": "Merchant payment",
         "modeOfPayment": "MOBILE_MONEY",
         "provider": "Mpesa",
