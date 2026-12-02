@@ -4,7 +4,8 @@
 # being paid. Every pay-in lands in the till (payments/utils/collection.py); the payout ledger
 # (payments.OrderPayouts, payments/utils/order_payouts.py) splits it into one row per payee and
 # their payout account, and the payout job sends each row from the till — checked with
-# /pin/validate and released with /wallet/transaction/authorize using WAZIPOS_SYSTEM_TILL_PIN.
+# /pin/validate and released with /payout/authorize {"otp": WAZIPOS_SYSTEM_TILL_PIN, "ref"}
+# (payments/utils/payout_core.py).
 #
 #   summary + rows      by status (due, being paid, failed, no payout account, paid)
 #   pay_out_now         run the payout job now (sweeps new pay-ins into rows, checks the ones
