@@ -483,6 +483,18 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
     const off = n(status.pricing.test_discount_pct ?? '0');
     const payOf = (kes: number) => (off ? Math.max(1, Math.round((kes * (100 - off)) / 100)) : kes);
     const packPay = (p: TokenPack) => (p.pay_kes ? n(p.pay_kes) : payOf(n(p.kes)));
+    // "Other amount" is what is PAID (backend billing/pricing.custom_pack_paid); the tokens follow:
+    // its value before the testing discount, plus the pro-rata bonus of the biggest pack it reaches.
+    const tokensForPaid = (paid: number) => {
+        if (!paid) return { tokens: 0, bonus: 0 };
+        const listKes = Math.round((off ? (paid * 100) / (100 - off) : paid) * 100) / 100;
+        let bonus = 0;
+        for (const p of [...packs].sort((a, b) => n(a.kes) - n(b.kes))) {
+            if (listKes >= n(p.kes) && n(p.kes) > 0) bonus = Math.round((listKes * n(p.bonus)) / n(p.kes));
+        }
+        return { tokens: Math.round((listKes / n(status.pricing.token_kes || '1') + bonus) * 100) / 100, bonus };
+    };
+    const custom = tokensForPaid(customKes);
 
     const poll = (id: string) => {
         timer.current = setTimeout(async () => {
@@ -502,7 +514,7 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
         setErr(null);
         const ph = phone.replace(/\s+/g, '');
         if (!KE_PHONE.test(ph)) return setErr('Enter the M-Pesa / Airtel Money number, e.g. 0712345678');
-        if (code === 'CUSTOM' && (customKes < minK || customKes > maxK)) return setErr(`Enter between KES ${fmt(minK)} and KES ${fmt(maxK)}`);
+        if (code === 'CUSTOM' && (customKes < minK || customKes > maxK)) return setErr(`Pay at least KES ${minK.toFixed(2)} (up to KES ${fmt(maxK)})`);
         setBusy(true);
         const res: any = await billingApi.buy({ ...(code === 'CUSTOM' ? { amount: customKes } : { pack: code }), phone: ph }).catch(() => null);
         if (isServerOk(res)) {
@@ -544,12 +556,20 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
                                 setCode('CUSTOM');
                                 setAmount(t.replace(/[^0-9]/g, ''));
                             }}
-                            placeholder={`KES ${fmt(minK)}+`}
+                            placeholder={`KES ${minK.toFixed(2)} min`}
                             placeholderTextColor={theme.textMuted}
                             keyboardType="number-pad"
                             editable={!busy}
+                            accessibilityLabel="Other amount to pay, in shillings"
                             style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17, paddingVertical: 2 }}
                         />
+                        <Text style={{ color: customKes && customKes < minK ? theme.danger : custom.bonus ? theme.success : theme.textMuted, fontFamily: theme.font.bold, fontSize: 12 }}>
+                            {!customKes
+                                ? `Any amount from KES ${minK.toFixed(2)}`
+                                : customKes < minK
+                                  ? `Minimum KES ${minK.toFixed(2)}`
+                                  : `${fmt(custom.tokens)} tokens${custom.bonus ? ` · +${fmt(custom.bonus)} free` : ''}`}
+                        </Text>
                     </Pressable>
                 </View>
 
@@ -571,10 +591,16 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
                 {stalled && topup ? <SoftButton label="Check again" onPress={() => void checkAgain()} /> : null}
 
                 <PrimaryCTA
-                    label={busy ? 'Waiting for payment…' : `Pay KES ${fmt(chosen ? packPay(chosen) : payOf(customKes))}`}
+                    label={
+                        busy
+                            ? 'Waiting for payment…'
+                            : chosen
+                              ? `Pay KES ${fmt(packPay(chosen))}`
+                              : `Pay KES ${fmt(customKes)}${customKes >= minK ? ` · ${fmt(custom.tokens)} tokens` : ''}`
+                    }
                     icon={Zap}
                     loading={busy}
-                    disabled={busy || (code === 'CUSTOM' && !customKes)}
+                    disabled={busy || (code === 'CUSTOM' && (!customKes || customKes < minK || customKes > maxK))}
                     onPress={() => void pay()}
                 />
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5, textAlign: 'center' }}>

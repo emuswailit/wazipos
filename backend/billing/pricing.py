@@ -109,7 +109,9 @@ PACKS = (
     ("JUMLA", "Jumla", Decimal("5000"), Decimal("600")),
     ("TAJIRI", "Tajiri", Decimal("10000"), Decimal("1500")),
 )
-MIN_CUSTOM_KES = Decimal("100")
+# "Other amount": what the buyer pays (M-Pesa / Airtel take whole shillings), and the
+# tokens it buys are worked out from it (custom_pack_paid).
+MIN_CUSTOM_KES = Decimal("20")
 
 
 def _test_discount_pct() -> Decimal:
@@ -172,14 +174,34 @@ def pack(code: str):
     return None
 
 
-def custom_pack(kes) -> dict:
-    """Any amount: bonus of the biggest pack it reaches."""
-    kes = q(kes)
+def _bonus_for(kes) -> Decimal:
+    """Bonus tokens of the biggest pack `kes` (list value) reaches, pro rata."""
     bonus = Decimal("0")
     for _, _, pk, pb in PACKS:
-        if kes >= pk:
-            bonus = (kes * pb / pk).quantize(Decimal("1")) if pk else Decimal("0")
+        if kes >= pk and pk:
+            bonus = (kes * pb / pk).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    return bonus
+
+
+def custom_pack(kes) -> dict:
+    """Any list amount: bonus of the biggest pack it reaches."""
+    kes = q(kes)
+    bonus = _bonus_for(kes)
     return {"code": "CUSTOM", "label": "Custom amount", "kes": kes, "pay_kes": charge_kes(kes), "bonus": bonus, "tokens": kes / TOKEN_KES + bonus}
+
+
+def custom_pack_paid(pay_kes) -> dict:
+    """
+    "Other amount": the buyer says what they pay (whole shillings, MIN_CUSTOM_KES and up);
+    the tokens are commensurate with it. Its list value is what that payment is worth before
+    the testing discount (= the payment when there is none), and it earns the same pro-rata
+    pack bonus as a list amount: tokens = list value / TOKEN_KES + bonus.
+    E.g. no discount: KES 20 -> 20 tokens; 90% off: KES 20 -> 200 tokens.
+    """
+    pay = Decimal(str(pay_kes)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    kes = q(pay * Decimal("100") / (Decimal("100") - TEST_DISCOUNT_PCT)) if TEST_DISCOUNT_PCT else q(pay)
+    bonus = _bonus_for(kes)
+    return {"code": "CUSTOM", "label": "Other amount", "kes": kes, "pay_kes": pay, "bonus": bonus, "tokens": q(kes / TOKEN_KES + bonus)}
 
 
 def catalogue(entity_type: str) -> dict:
@@ -202,7 +224,8 @@ def catalogue(entity_type: str) -> dict:
             {"code": c, "label": label, "kes": str(kes), "pay_kes": str(charge_kes(kes)), "bonus": str(bonus), "tokens": str(kes / TOKEN_KES + bonus)}
             for c, label, kes, bonus in PACKS
         ],
-        "custom": {"min": str(MIN_CUSTOM_KES), "max": str(MAX_CUSTOM_KES)},
+        # "Other amount": min / max of what is PAID (whole shillings); tokens follow from it.
+        "custom": {"min": str(MIN_CUSTOM_KES), "max": str(MAX_CUSTOM_KES), "basis": "paid"},
         # Testing only: % off every pack (0 = normal prices); pay_kes is what is charged.
         "test_discount_pct": str(TEST_DISCOUNT_PCT.normalize()) if TEST_DISCOUNT_PCT else "0",
     }

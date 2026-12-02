@@ -354,13 +354,18 @@ def buy(user, data):
         if not p:
             raise BillingError("Check the details", ["Pick a token pack"])
     else:
+        # "Other amount": what the buyer pays; the tokens are worked out from it (pricing.custom_pack_paid).
         try:
             kes = Decimal(str(data.get("amount")))
         except Exception:
-            raise BillingError("Check the details", ["Enter how much to top up"])
+            raise BillingError("Check the details", ["Enter how much to pay"])
+        if not kes.is_finite():
+            raise BillingError("Check the details", ["Enter how much to pay"])
+        if kes != kes.to_integral_value():
+            raise BillingError("Check the details", ["Enter whole shillings (M-Pesa and Airtel Money don't take cents)"])
         if kes < pricing.MIN_CUSTOM_KES or kes > pricing.MAX_CUSTOM_KES:
-            raise BillingError("Check the details", [f"Top up between KES {pricing.MIN_CUSTOM_KES:,.0f} and KES {pricing.MAX_CUSTOM_KES:,.0f}"])
-        p = pricing.custom_pack(kes.quantize(Decimal("1")))
+            raise BillingError("Check the details", [f"Pay between KES {pricing.MIN_CUSTOM_KES:,.2f} and KES {pricing.MAX_CUSTOM_KES:,.2f}"])
+        p = pricing.custom_pack_paid(kes)
     # Token payments are collected into the WaziPOS collection account and paid on to the WAZIPOS
     # business's payout account: without one, don't take the money.
     wazipos, account = platform_payout_account()
