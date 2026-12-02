@@ -325,6 +325,40 @@ def till_pin():
     return str(config("WAZIPOS_SYSTEM_TILL_PIN", default="") or "").strip()
 
 
+TILL_PIN_MISSING = (
+    "WAZIPOS_SYSTEM_TILL_PIN has no value in backend/.env: payouts from the system till are on hold. "
+    "Set it to the PIN of the till's JamboPay profile and restart gunicorn, Daphne and Celery."
+)
+
+
+def ensure_till_pin_set(where=""):
+    """
+    True when WAZIPOS_SYSTEM_TILL_PIN has a value. Otherwise log an error and SMS + email the
+    super admin (WAZIPOS_SUPER_ADMIN_PHONE / _EMAIL) — at most once an hour across every process,
+    so start-ups and the 2-minute payout runs remind without flooding. Returns False.
+    """
+    if till_pin():
+        return True
+    create_log("error", f"{TILL_PIN_MISSING}{f' ({where})' if where else ''}")
+    r = jambopay._redis()
+    if r is not None:
+        try:
+            if not r.set("wazipos:alert:till-pin-missing", 1, nx=True, ex=3600):
+                return False
+        except Exception:
+            pass
+    try:
+        jambopay._alert_admin(
+            "WaziPOS ALERT: WAZIPOS_SYSTEM_TILL_PIN is empty in .env - payouts from the system till are on hold.",
+            "WaziPOS ALERT: system till PIN not set — payouts on hold",
+            f"{TILL_PIN_MISSING}\n\nNoticed by: {where or 'WaziPOS'}. Payouts stay due (nothing is failed) and go out "
+            "automatically once the PIN is set. This alert repeats hourly until then.",
+        )
+    except Exception as e:
+        create_log("error", f"Till PIN alert not sent: {e}")
+    return False
+
+
 def till_pin_ready(pin=None):
     """
     Is WAZIPOS_SYSTEM_TILL_PIN right for the till's profile (WAZIPOS_SYSTEM_TILL_PHONE)?
@@ -335,6 +369,7 @@ def till_pin_ready(pin=None):
     """
     pin = pin if pin is not None else till_pin()
     if not pin:
+        ensure_till_pin_set("payout run")  # alerts the super admin (hourly)
         return False, "Payouts from the system till need its PIN: set WAZIPOS_SYSTEM_TILL_PIN in backend/.env"
     phone = str(config("WAZIPOS_SYSTEM_TILL_PHONE", default="") or "").strip()
     if not phone:

@@ -24,6 +24,8 @@ export interface TillBalance {
     checked_at: string | null;
     next_in: number | null;
     error: string | null;
+    /** WAZIPOS_SYSTEM_TILL_PIN has a value in backend/.env (false: payouts from the till are on hold). */
+    pin_set: boolean | null;
 }
 
 export function useSystemTillBalanceSocket(enabled = true) {
@@ -82,6 +84,7 @@ export function useSystemTillBalanceSocket(enabled = true) {
                         checked_at: data.checked_at ?? null,
                         next_in: data.next_in ?? null,
                         error: data.error ?? null,
+                        pin_set: typeof data.pin_set === 'boolean' ? data.pin_set : null,
                     });
                     setChecking(false);
                     setNotice(null);

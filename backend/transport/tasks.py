@@ -164,7 +164,8 @@ def process_vehicle_collection_account_settlement():
     """
     from payments.utils.order_payouts import run_payouts
 
-    return run_payouts()
+    # Retired: payouts run only from payments.tasks.process_order_payouts (every 2 minutes).
+    return "payouts run from payments.tasks.process_order_payouts"
 
 
 def _legacy_process_vehicle_collection_account_settlement():
@@ -196,7 +197,8 @@ def settle_cashless_ticket_payments():
     """
     from payments.utils.order_payouts import run_payouts
 
-    return run_payouts()
+    # Retired: payouts run only from payments.tasks.process_order_payouts (every 2 minutes).
+    return "payouts run from payments.tasks.process_order_payouts"
 
 
 def _legacy_settle_cashless_ticket_payments():
@@ -258,7 +260,8 @@ def settle_sacco_subscription_payments():
     """
     from payments.utils.order_payouts import run_payouts
 
-    return run_payouts()
+    # Retired: payouts run only from payments.tasks.process_order_payouts (every 2 minutes).
+    return "payouts run from payments.tasks.process_order_payouts"
 
 
 def _legacy_settle_sacco_subscription_payments():

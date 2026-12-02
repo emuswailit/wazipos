@@ -31,6 +31,13 @@ def _cache_key():
     return f"{_CACHE_BASE}:{jambopay.credentials_fingerprint()}:{collection_account_or_none() or '-'}"
 
 
+def _pin_set():
+    """Is WAZIPOS_SYSTEM_TILL_PIN set? Alerts the super admin (hourly at most) when it isn't."""
+    from payments.utils.payout_core import ensure_till_pin_set
+
+    return ensure_till_pin_set("JamboPay screen")
+
+
 def _cached(max_age):
     r = _r()
     if r is None:
@@ -53,7 +60,7 @@ def read_balance(max_age=INTERVAL - 10):
     """
     data = _cached(max_age)
     if data:
-        return data
+        return {**data, "pin_set": _pin_set()}  # .env may have changed since the reading
     r = _r()
     got_lock = True
     if r is not None:
@@ -92,6 +99,8 @@ def read_balance(max_age=INTERVAL - 10):
             "checked_at_ts": time.time(),
             "next_in": INTERVAL,
             "error": error,
+            # WAZIPOS_SYSTEM_TILL_PIN has a value in backend/.env (never the PIN itself).
+            "pin_set": _pin_set(),
         }
         if r is not None and balance is not None:
             try:

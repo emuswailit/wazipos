@@ -96,7 +96,7 @@ export default function TillPayoutsPanel() {
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                 Every pay-in is split into payouts to each payee's payout account, sent from till {data?.till ?? '—'} and released with the till's PIN.
-                The payout job runs every 2 minutes; use Pay out now to run it at once.
+                Payouts run every 2 minutes and whenever this screen opens; use Pay out now to run them at once.
             </Text>
 
             {/* Totals */}

@@ -145,7 +145,8 @@ def settle_cashless_bar_order_payments():
     """
     from payments.utils.order_payouts import run_payouts
 
-    return run_payouts()
+    # Retired: payouts run only from payments.tasks.process_order_payouts (every 2 minutes).
+    return "payouts run from payments.tasks.process_order_payouts"
 
 
 def _legacy_settle_cashless_bar_order_payments():
@@ -247,7 +248,8 @@ def settle_cashless_food_order_payments():
     """
     from payments.utils.order_payouts import run_payouts
 
-    return run_payouts()
+    # Retired: payouts run only from payments.tasks.process_order_payouts (every 2 minutes).
+    return "payouts run from payments.tasks.process_order_payouts"
 
 
 def _legacy_settle_cashless_food_order_payments():
@@ -340,7 +342,8 @@ def settle_cashless_accommodation_order_payments():
     """
     from payments.utils.order_payouts import run_payouts
 
-    return run_payouts()
+    # Retired: payouts run only from payments.tasks.process_order_payouts (every 2 minutes).
+    return "payouts run from payments.tasks.process_order_payouts"
 
 
 def _legacy_settle_cashless_accommodation_order_payments():

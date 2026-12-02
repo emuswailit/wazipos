@@ -321,6 +321,16 @@ function SystemTillPanel({ till, live, checking, notice }: { till: TillBalance |
                 {till?.account_number ? `Till ${till.account_number}` : 'Till'} · every pay-in lands here and every payout leaves from it
                 {till?.checked_at ? ` · checked ${formatDateTime(till.checked_at)}` : ''}
             </Text>
+            {till?.pin_set === false ? (
+                <View className="rounded-xl px-3 py-2" style={{ backgroundColor: RED + '1a' }}>
+                    <Text style={{ color: RED, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                        WAZIPOS_SYSTEM_TILL_PIN has no value in backend/.env — payouts from the till are on hold.
+                    </Text>
+                    <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        Set it to the PIN of the till's JamboPay profile and restart gunicorn, Daphne and Celery. The super admin has been alerted.
+                    </Text>
+                </View>
+            ) : null}
             {till?.error ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12 }}>{till.error}</Text> : null}
             {notice ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{notice}</Text> : null}
         </View>

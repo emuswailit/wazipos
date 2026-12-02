@@ -96,6 +96,23 @@ def _start_job(reason):
         return "Payout run started."
 
 
+def run_on_screen_open():
+    """
+    The JamboPay screen's socket connected (payments/consumers.JambopayAccountsConsumer): run the
+    payout job now, at most once a minute however many screens open or reconnect.
+    """
+    from intergrations.jambopay import client as jambopay
+
+    r = jambopay._redis()
+    if r is not None:
+        try:
+            if not r.set("wazipos:till-payouts:on-open", 1, nx=True, ex=60):
+                return None
+        except Exception:
+            pass
+    return _start_job("JamboPay screen opened")
+
+
 def pay_out_now(user, data):
     _require_superuser(user)
     who = getattr(user, "email", None) or user.pk

@@ -61,6 +61,15 @@ class JambopayAccountsConsumer(AsyncJsonWebsocketConsumer):
         await self.channel_layer.group_add(live.GROUP, self.channel_name)
         await self.accept()
 
+        # The screen opened: run payouts from the system till now (at most once a minute), as
+        # well as on the 2-minute payout schedule.
+        try:
+            from payments.utils.till_payouts_admin import run_on_screen_open
+
+            await database_sync_to_async(run_on_screen_open)()
+        except Exception:
+            log.exception("JamboPay screen: payout run on open not started")
+
         await database_sync_to_async(live.mark_watching)()
         # Instantly: the last stored report (if any), then a fresh one built now.
         snapshot = await database_sync_to_async(live.latest_snapshot)()

@@ -203,14 +203,10 @@ def check_entity_registration_fee_payment_status():
 @app.task
 def process_wifi_payments():
     """
-    Replaced by the payout ledger: every pay-in sits in the WaziPOS collection
-    account and is paid out by JamboPay payout to the payee's payout account
-    (payments/utils/order_payouts.py run_payouts, collection_payouts.py). Kept so
-    any schedule pointing here stays valid; never transfers wallet to wallet.
+    Retired: payouts run only from process_order_payouts (every 2 minutes, wazi/celery.py).
+    Kept so a stale schedule pointing here does nothing instead of failing.
     """
-    from payments.utils.order_payouts import run_payouts
-
-    return run_payouts()
+    return "payouts run from process_order_payouts"
 
 
 @app.task
@@ -224,11 +220,10 @@ def process_order_payouts():
 @app.task
 def process_retailer_order_payments():
     """
-    Replaced by process_order_payouts: retailer-order money is paid to the
-    wholesaler once the goods are released (and shipping to whoever delivers).
-    Kept so the existing beat entry stays valid.
+    Retired: payouts run only from process_order_payouts (every 2 minutes, wazi/celery.py).
+    Kept so a stale schedule pointing here does nothing instead of failing.
     """
-    return process_order_payouts()
+    return "payouts run from process_order_payouts"
 
 
 # ── JamboPay accounts screen (system super user): every 5 minutes while it is open ──

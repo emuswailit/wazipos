@@ -46,11 +46,6 @@ app.conf.beat_schedule = {
         "task": "employees.tasks.close_expired_job_adverts",
         "schedule": crontab(hour=0, minute=10),
     },
-    "process_wifi_payments": {
-        "task": "payments.tasks.process_wifi_payments",
-        "schedule": 30.0,
-        "args": None,
-    },
     # Buyers' order payments paid onward: vendors once goods are released, delivery
     # persons on delivery, couriers on receipt at their dispatch office.
     # Owner-away protection: idle-shop alerts, open shifts, employee commissions.
@@ -80,6 +75,8 @@ app.conf.beat_schedule = {
         "schedule": 30.0,
         "args": None,
     },
+    # The ONLY scheduled payout run (payments/utils/order_payouts.run_payouts): every 2 minutes.
+    # Also run when the JamboPay screen connects, and by Pay out now / Retry.
     "process_order_payouts": {
         "task": "payments.tasks.process_order_payouts",
         "schedule": 120.0,
