@@ -26,11 +26,32 @@ from decouple import config
 from utils.logging import create_log
 
 _PREFIX = "wazipos:jambopay:"
-_TOKEN_KEY = _PREFIX + "token"
 _BLOCK_KEY = _PREFIX + "blocked_until"
 _STRIKES_KEY = _PREFIX + "strikes"
-_SIGNIN_FAIL_KEY = _PREFIX + "signin_failed"
 _STATUS_KEY = _PREFIX + "tx:"
+
+# Settings that decide WHICH JamboPay client / profile we act as. The token and everything
+# cached from JamboPay is kept under a fingerprint of them, so changing the client id /
+# secret (or auth URL) in backend/.env and restarting means a fresh sign-in and fresh data:
+# nothing from the previous client is reused. Only a hash is used, never the secret.
+_IDENTITY_KEYS = ("JAMBOPAY_AUTH_URL1", "JAMBOPAY_CLIENT_ID", "JAMBOPAY_CLIENT_SECRET", "JAMBOPA_GRANT_TYPE", "JAMBOPAY_BASE_URL")
+
+
+def credentials_fingerprint():
+    """Short hash of the JamboPay client settings in backend/.env (changes when the client changes)."""
+    import hashlib
+
+    raw = "|".join(str(config(k, default="") or "") for k in _IDENTITY_KEYS)
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def _token_key():
+    return f"{_PREFIX}token:{credentials_fingerprint()}"
+
+
+def _signin_fail_key():
+    return f"{_PREFIX}signin_failed:{credentials_fingerprint()}"
+
 
 _TOKEN_UNKNOWN_TTL = 24 * 3600  # expiry unknown: keep the token until JamboPay rejects it (401)
 _SIGNIN_BACKOFF = 30           # after a failed sign-in, don't try again for this long
@@ -353,17 +374,18 @@ def _token_expiry(token, expires_in):
 def _cached_token():
     """The current token if it has not expired yet, else None."""
     now = time.time()
-    if _local["token"] and _local["token_until"] > now:
+    fp = credentials_fingerprint()
+    if _local["token"] and _local["token_until"] > now and _local.get("fp") == fp:
         return _local["token"]
     _local["token"], _local["token_until"] = None, 0.0
     r = _redis()
     if r is not None:
         try:
-            raw = r.get(_TOKEN_KEY)
-            ttl = r.pttl(_TOKEN_KEY)  # Redis drops the key exactly when the token expires
+            raw = r.get(_token_key())
+            ttl = r.pttl(_token_key())  # Redis drops the key exactly when the token expires
             if raw and ttl and ttl > 0:
                 token = raw.decode() if isinstance(raw, bytes) else str(raw)
-                _local["token"], _local["token_until"] = token, now + ttl / 1000.0
+                _local["token"], _local["token_until"], _local["fp"] = token, now + ttl / 1000.0, fp
                 return token
         except Exception:
             pass
@@ -386,7 +408,7 @@ def invalidate_token(rejected_token):
     r = _redis()
     if r is not None:
         try:
-            r.eval(_DELETE_IF_SAME, 1, _TOKEN_KEY, rejected_token)
+            r.eval(_DELETE_IF_SAME, 1, _token_key(), rejected_token)
         except Exception:
             pass
 
@@ -407,7 +429,7 @@ def get_token():
         if wait:
             _log("warning", f"no token: cooling down ({wait}s left)", key="token-cooldown", every=30)
             return PAYMENTS_UNAVAILABLE, None
-        if _local["signin_failed_until"] > time.time() or _rget(_SIGNIN_FAIL_KEY):
+        if _local["signin_failed_until"] > time.time() or _rget(_signin_fail_key()):
             _log("warning", "no token: last sign-in failed moments ago", key="token-backoff", every=30)
             return PAYMENTS_UNAVAILABLE, None
         if not _take_slot(wait_up_to=5):
@@ -445,18 +467,18 @@ def get_token():
         if not token:
             _log("error", problem)
             _local["signin_failed_until"] = time.time() + _SIGNIN_BACKOFF
-            _rset(_SIGNIN_FAIL_KEY, 1, _SIGNIN_BACKOFF)
+            _rset(_signin_fail_key(), 1, _SIGNIN_BACKOFF)
             return PAYMENTS_UNAVAILABLE, None
         expires_at = _token_expiry(token, body.get("expires_in"))
         life = (expires_at - time.time()) if expires_at else _TOKEN_UNKNOWN_TTL
         if life <= 0:
             _log("error", "sign-in returned an already-expired token")
             return PAYMENTS_UNAVAILABLE, None
-        _local["token"], _local["token_until"] = token, time.time() + life
+        _local["token"], _local["token_until"], _local["fp"] = token, time.time() + life, credentials_fingerprint()
         r = _redis()
         if r is not None:
             try:
-                r.set(_TOKEN_KEY, token, px=max(1, int(life * 1000)))
+                r.set(_token_key(), token, px=max(1, int(life * 1000)))
             except Exception:
                 pass
         _log("info", f"new token, valid for {int(life)}s")

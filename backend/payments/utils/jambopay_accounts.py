@@ -59,7 +59,11 @@ PAGING_STYLES = {
     "pageNo": lambda page, size: {"pageNo": page, "pageSize": size},
     "skip-take": lambda page, size: {"skip": (page - 1) * size, "take": size},
 }
-_STYLE_KEY = "wazipos:jambopay-accounts:paging-style"
+_STYLE_BASE = "wazipos:jambopay-accounts:paging-style"
+
+
+def _style_key():
+    return f"{_STYLE_BASE}:{jambopay.credentials_fingerprint()}"  # per JamboPay client
 _STYLE_TTL = 24 * 3600
 
 
@@ -68,7 +72,7 @@ def _remembered_style():
     if r is None:
         return None
     try:
-        raw = r.get(_STYLE_KEY)
+        raw = r.get(_style_key())
         return (raw.decode() if isinstance(raw, bytes) else raw) or None
     except Exception:
         return None
@@ -78,7 +82,7 @@ def _remember_style(style):
     r = jambopay._redis()
     if r is not None:
         try:
-            r.set(_STYLE_KEY, style, ex=_STYLE_TTL)
+            r.set(_style_key(), style, ex=_STYLE_TTL)
         except Exception:
             pass
 
@@ -256,6 +260,7 @@ def _local_links():
         ("WAZIPOS_SYSTEM_TILL", "WaziPOS system till (all pay-ins, payouts leave from it)"),
         ("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT", "WaziPOS former collection account (no longer used for pay-ins)"),
         ("WAZIPOS_JAMBOPAY_PAYOUT_ACCOUNT", "WaziPOS payout account"),
+        ("WAZIPOS_JAMBOPAY_DEFAULT_ACCOUNT", "WaziPOS profile default account"),
         ("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT", "WaziPOS white-label account"),
         ("WAZIPOS_JAMBOPAY_IPRS_ACCOUNT", "WaziPOS IPRS account"),
     ):

@@ -30,7 +30,7 @@ WATCH_TTL = 2 * INTERVAL + 60  # a screen counts as open this long after its las
 REFRESH_GAP = 30               # "Refresh" at most this often
 LOCK_TTL = 240                 # a run that dies doesn't block the next one for longer than this
 
-_SNAPSHOT_KEY = "wazipos:jambopay-accounts:snapshot"
+_SNAPSHOT_BASE = "wazipos:jambopay-accounts:snapshot"
 _WATCH_KEY = "wazipos:jambopay-accounts:watching"
 _LOCK_KEY = "wazipos:jambopay-accounts:running"
 _REFRESH_KEY = "wazipos:jambopay-accounts:refresh-asked"
@@ -38,6 +38,11 @@ _REFRESH_KEY = "wazipos:jambopay-accounts:refresh-asked"
 
 def _r():
     return jambopay._redis()  # the Redis already shared by Celery / Channels / the JamboPay client
+
+
+def _snapshot_key():
+    """Per JamboPay client (client.credentials_fingerprint): new credentials never show the old client's report."""
+    return f"{_SNAPSHOT_BASE}:{jambopay.credentials_fingerprint()}"
 
 
 def mark_watching():
@@ -65,7 +70,7 @@ def latest_snapshot():
     if r is None:
         return None
     try:
-        raw = r.get(_SNAPSHOT_KEY)
+        raw = r.get(_snapshot_key())
         return json.loads(raw) if raw else None
     except Exception:
         return None
@@ -147,7 +152,7 @@ def run_refresh(force=False):
         }
         if r is not None:
             try:
-                r.set(_SNAPSHOT_KEY, json.dumps(snapshot, default=str), ex=24 * 3600)
+                r.set(_snapshot_key(), json.dumps(snapshot, default=str), ex=24 * 3600)
             except Exception:
                 pass
         _broadcast(snapshot)

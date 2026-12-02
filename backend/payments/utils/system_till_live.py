@@ -16,7 +16,7 @@ from django.utils import timezone
 from intergrations.jambopay import client as jambopay
 
 INTERVAL = 120        # seconds between readings pushed to an open screen
-_CACHE_KEY = "wazipos:system-till:balance"
+_CACHE_BASE = "wazipos:system-till:balance"
 _LOCK_KEY = "wazipos:system-till:reading"
 
 
@@ -24,12 +24,19 @@ def _r():
     return jambopay._redis()
 
 
+def _cache_key():
+    """Per JamboPay client and till: new credentials or a new till never show an old reading."""
+    from payments.utils.collection import collection_account_or_none
+
+    return f"{_CACHE_BASE}:{jambopay.credentials_fingerprint()}:{collection_account_or_none() or '-'}"
+
+
 def _cached(max_age):
     r = _r()
     if r is None:
         return None
     try:
-        raw = r.get(_CACHE_KEY)
+        raw = r.get(_cache_key())
         data = json.loads(raw) if raw else None
     except Exception:
         return None
@@ -88,7 +95,7 @@ def read_balance(max_age=INTERVAL - 10):
         }
         if r is not None and balance is not None:
             try:
-                r.set(_CACHE_KEY, json.dumps(data), ex=INTERVAL * 2)
+                r.set(_cache_key(), json.dumps(data), ex=INTERVAL * 2)
             except Exception:
                 pass
         return data
