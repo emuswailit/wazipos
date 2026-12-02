@@ -28,7 +28,7 @@ const FILTERS: { key: Filter; label: string }[] = [
 const money = (v: unknown, currency = 'KES') =>
     `${currency} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const STALL_MS = 20_000; // no report this long after a run was queued: fall back to HTTP
+const STALL_MS = 45_000; // no report this long after a run started: fall back to HTTP
 const AMBER = '#f59e0b';
 const RED = '#f43f5e';
 const GREEN = '#10b981';
@@ -155,7 +155,7 @@ export default function JambopayAccountsList() {
             {stalled ? (
                 <Banner
                     color={AMBER}
-                    text="Live updates aren't arriving, so this was loaded directly. The server's background worker (Celery) may need a restart to pick up the 5-minute updates."
+                    text="Live updates aren't arriving, so this was loaded directly. Restart the server's socket service (Daphne) and Celery to pick up the latest code."
                 />
             ) : null}
             {!report && !loading && live.status === 'live' && !live.runErrors.length ? (

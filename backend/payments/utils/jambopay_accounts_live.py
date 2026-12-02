@@ -8,9 +8,10 @@
 #     calls JamboPay while someone has the screen open (a "watching" key in Redis that the
 #     socket keeps alive), so an unwatched report never spends the shared JamboPay rate limit.
 #   * Each run stores the latest snapshot in Redis and sends it to every open socket.
-#   * A socket that opens gets the stored snapshot at once, and a fresh run when the
-#     snapshot is older than 5 minutes (or there is none).
-#   * "Refresh" on the screen asks for a run now, at most once every 30 seconds.
+#   * A socket that opens gets the stored snapshot at once and a fresh run started right
+#     away in the socket server (not queued behind Celery), unless the snapshot is under
+#     10 seconds old (a quick reconnect).
+#   * "Refresh" on the screen starts a run the same way, at most once every 30 seconds.
 #   * One run at a time (a Redis lock), however many screens are open.
 
 import json
@@ -70,8 +71,15 @@ def latest_snapshot():
         return None
 
 
+FRESH_FOR = 10  # a report this young is current: a (re)connect doesn't build another
+
+
 def snapshot_is_stale(snapshot):
     return not snapshot or time.time() - float(snapshot.get("generated_at_ts") or 0) >= INTERVAL
+
+
+def snapshot_is_fresh(snapshot):
+    return bool(snapshot) and time.time() - float(snapshot.get("generated_at_ts") or 0) < FRESH_FOR
 
 
 def may_refresh_now():
