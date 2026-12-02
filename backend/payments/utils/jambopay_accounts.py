@@ -48,53 +48,144 @@ def _int(value):
         return None
 
 
-def _fetch_all():
-    """
-    Returns (error, accounts): every page of GET /wallet/accounts.
+# Query-string names JamboPay might use for paging, tried in this order. The first one
+# whose page 2 brings accounts page 1 didn't is remembered in Redis for a day ("none"
+# when JamboPay ignores them all), so the probing costs a few calls once, not every run.
+PAGING_STYLES = {
+    "pageIndex": lambda page, size: {"pageIndex": page, "pageSize": size},
+    "pageNumber": lambda page, size: {"pageNumber": page, "pageSize": size},
+    "page": lambda page, size: {"page": page, "pageSize": size},
+    "page-size": lambda page, size: {"page": page, "size": size},
+    "pageNo": lambda page, size: {"pageNo": page, "pageSize": size},
+    "skip-take": lambda page, size: {"skip": (page - 1) * size, "take": size},
+}
+_STYLE_KEY = "wazipos:jambopay-accounts:paging-style"
+_STYLE_TTL = 24 * 3600
 
-    The response says {"pageIndex", "pageSize", "count", "data"}. A page is the last one
-    when it holds fewer rows than the page size JamboPay itself reports (not the size we
-    asked for: JamboPay may ignore it and send 10), when it is empty, or when it only
-    repeats accounts already seen (JamboPay ignoring pageIndex).
-    """
-    accounts, seen = [], set()
-    for page in range(1, MAX_PAGES + 1):
+
+def _remembered_style():
+    r = jambopay._redis()
+    if r is None:
+        return None
+    try:
+        raw = r.get(_STYLE_KEY)
+        return (raw.decode() if isinstance(raw, bytes) else raw) or None
+    except Exception:
+        return None
+
+
+def _remember_style(style):
+    r = jambopay._redis()
+    if r is not None:
         try:
-            # Generous slot wait: this is a read paging through many pages under the shared rate limit.
-            res = jambopay.get("/wallet/accounts", params={"pageIndex": page, "pageSize": PAGE_SIZE}, wait_up_to=10)
-        except Exception as e:
-            return f"JamboPay could not be reached ({type(e).__name__}).", accounts
-        if res.status_code != 200:
-            try:
-                body = res.json() or {}
-                message = body.get("response_message") or body.get("message") or res.reason
-            except ValueError:
-                message = res.reason
-            if isinstance(message, list):
-                message = "; ".join(str(m) for m in message)
-            return f"JamboPay answered HTTP {res.status_code}: {message}", accounts
+            r.set(_STYLE_KEY, style, ex=_STYLE_TTL)
+        except Exception:
+            pass
+
+
+def _get_page(style, page, size):
+    """Returns (error, body, rows) for one page."""
+    try:
+        # Generous slot wait: a read paging through many pages under the shared rate limit.
+        res = jambopay.get("/wallet/accounts", params=PAGING_STYLES[style](page, size), wait_up_to=10)
+    except Exception as e:
+        return f"JamboPay could not be reached ({type(e).__name__}).", None, []
+    if res.status_code != 200:
         try:
             body = res.json() or {}
+            message = body.get("response_message") or body.get("message") or res.reason
         except ValueError:
-            return "JamboPay returned something that is not JSON.", accounts
-        rows = body.get("data") if isinstance(body, dict) else body
-        rows = rows if isinstance(rows, list) else []
-        new = []
-        for r in rows:
-            if not isinstance(r, dict):
-                continue
-            key = r.get("id") or r.get("accountNo")
-            if key in seen:
-                continue
-            seen.add(key)
-            new.append(r)
-        accounts.extend(new)
-        page_size = (_int(body.get("pageSize")) if isinstance(body, dict) else None) or PAGE_SIZE
+            message = res.reason
+        if isinstance(message, list):
+            message = "; ".join(str(m) for m in message)
+        return f"JamboPay answered HTTP {res.status_code}: {message}", None, []
+    try:
+        body = res.json() or {}
+    except ValueError:
+        return "JamboPay returned something that is not JSON.", None, []
+    rows = body.get("data") if isinstance(body, dict) else body
+    rows = [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+    return None, (body if isinstance(body, dict) else {}), rows
+
+
+def _key(row):
+    return row.get("id") or row.get("accountNo")
+
+
+def _fetch_all():
+    """
+    Returns (error, accounts): every account GET /wallet/accounts gives.
+
+    The response says {"pageIndex", "pageSize", "count", "data"}. A page is the last one
+    when it holds fewer rows than the page size JamboPay itself reports (it may ignore the
+    size we ask for and send 10) or is empty. When page 2 only repeats page 1, JamboPay
+    ignored our paging names: the other PAGING_STYLES are tried once. When it ignores them
+    all, its one answer is the whole list (it then returns every account on the profile).
+    """
+    remembered = _remembered_style()
+    if remembered in PAGING_STYLES:
+        return _page_through(remembered)
+    if remembered == "none":
+        error, body, rows = _get_page("pageIndex", 1, PAGE_SIZE)
+        if error:
+            return error, []
+        return _full_page_note(body, rows), _unique(rows)
+
+    # Not known yet: page 1 tells us the page size JamboPay really uses.
+    error, body, first = _get_page("pageIndex", 1, PAGE_SIZE)
+    if error:
+        return error, []
+    size = _int(body.get("pageSize")) or PAGE_SIZE
+    if len(first) < size:
+        return None, _unique(first)  # everything fits on one page; nothing to learn yet
+    first_keys = {_key(r) for r in first}
+    # Which paging names bring different accounts on page 2 (asked at JamboPay's own size)?
+    for style in PAGING_STYLES:
+        error, _body, rows = _get_page(style, 2, size)
+        if error:
+            return error, _unique(first)
+        if any(_key(r) not in first_keys for r in rows):
+            _remember_style(style)
+            log.info("JamboPay /wallet/accounts pages with %s", style)
+            return _page_through(style)
+    _remember_style("none")
+    log.info("JamboPay /wallet/accounts ignores paging: one answer is the whole list")
+    return _full_page_note(body, first), _unique(first)
+
+
+def _full_page_note(body, rows):
+    """JamboPay doesn't page this list. A full page may mean there are more we can't reach."""
+    size = _int(body.get("pageSize")) or PAGE_SIZE
+    if len(rows) < size:
+        return None
+    return (f"Note: JamboPay returned exactly {len(rows)} accounts (one full page) and doesn't page this list, "
+            f"so if the profile has more than {len(rows)} accounts the rest aren't shown.")
+
+
+def _unique(rows):
+    seen, out = set(), []
+    for r in rows:
+        if _key(r) not in seen:
+            seen.add(_key(r))
+            out.append(r)
+    return out
+
+
+def _page_through(style):
+    """Every page with known-good paging names. Returns (error, accounts)."""
+    accounts, seen = [], set()
+    for page in range(1, MAX_PAGES + 1):
+        error, body, rows = _get_page(style, page, PAGE_SIZE)
+        if error:
+            return error, accounts
+        new = [r for r in rows if _key(r) not in seen]
         if rows and not new:
-            # A full page that only repeats earlier accounts: JamboPay ignored pageIndex.
-            return (f"JamboPay sent page {page - 1} again instead of page {page}; only the first "
+            return (f"JamboPay sent an earlier page again instead of page {page}; only the first "
                     f"{len(accounts)} accounts are shown."), accounts
-        if not rows or len(rows) < page_size:
+        for r in new:
+            seen.add(_key(r))
+        accounts.extend(new)
+        if not rows or len(rows) < (_int(body.get("pageSize")) or PAGE_SIZE):
             return None, accounts
     return f"Stopped after {MAX_PAGES} pages; there may be more accounts.", accounts
 
@@ -169,7 +260,15 @@ def _local_links():
                 read(add)
         except Exception as e:
             log.exception("JamboPay accounts report: could not read %s", name)
-            problems.append(f"Could not read {name} ({type(e).__name__}: {str(e)[:160]})")
+            text = str(e)
+            if type(e).__name__ == "ProgrammingError" and "does not exist" in text:
+                # e.g. relation "charities_charitywallets" does not exist: that app's migrations haven't run.
+                table = text.split('"')[1] if text.count('"') >= 2 else "its table"
+                problems.append(
+                    f"Skipped {name}: {table} isn't in the database yet (run that app's migrations on the server)."
+                )
+            else:
+                problems.append(f"Could not read {name} ({type(e).__name__}: {text[:160]})")
     return links, problems
 
 
@@ -227,6 +326,7 @@ def jambopay_accounts_report():
             "current_balance": str(total_current),
             "book_balance": str(total_book),
         },
-        "partial": bool(error),
+        # A "Note:" is information (the list may be capped by JamboPay), not a failed page.
+        "partial": bool(error) and not str(error).startswith("Note:"),
     }
     return ([error] if error else []) + problems, report
