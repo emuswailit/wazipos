@@ -1307,11 +1307,14 @@ def adminsPaymentsAPIView(request):
     # ---- System super user only: payouts from the system till (payments/utils/till_payouts_admin.py) ----
     elif request.data["action"] in (
         "SuperuserGetTillPayouts", "SuperuserPayOutNow", "SuperuserRetryTillPayout", "SuperuserRetryAllFailedPayouts",
+        "SuperuserCheckTillSetup",
     ):
         from payments.utils import till_payouts_admin as tpa
 
         action = request.data["action"]
         try:
+            if action == "SuperuserCheckTillSetup":
+                return custom_success_message(0, "Till setup checked", tpa.check_till_setup(request.user, request.data), "till_setup")
             if action == "SuperuserGetTillPayouts":
                 return custom_success_message(0, "Payouts", tpa.overview(request.user, request.data), "till_payouts")
             handler = {

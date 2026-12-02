@@ -96,6 +96,117 @@ def _start_job(reason):
         return "Payout run started."
 
 
+def check_till_setup(user, data):
+    """
+    "Check till setup" (JamboPay screen): is everything payouts from the system till need in place,
+    and if JamboPay still says "invalid otp code", why? Never returns the PIN.
+    Returns {"checks": [{key, label, ok (True/False/None), detail}], "verdict": str, "holder": {...}}.
+    """
+    _require_superuser(user)
+    from decouple import config
+
+    from payments.utils import payout_core
+    from payments.utils.collection import collection_account_or_none
+    from payments.utils.wallet_pin_admin import PinError, _count_validate_try, normalise_phone
+
+    checks = []
+    state = {"holder": None}
+
+    def add(key, label, ok, detail=""):
+        checks.append({"key": key, "label": label, "ok": ok, "detail": detail})
+        return ok
+
+    def verdict(text):
+        return {"checks": checks, "verdict": text, "holder": state["holder"]}
+
+    till = collection_account_or_none()
+    pin = payout_core.till_pin()
+    env_phone = normalise_phone(config("WAZIPOS_SYSTEM_TILL_PHONE", default=""))
+
+    if not add("till", "WAZIPOS_SYSTEM_TILL is set", bool(till), till or "Not set in backend/.env"):
+        return verdict("Set WAZIPOS_SYSTEM_TILL in backend/.env to the account every payment lands in, then restart.")
+    if not add("pin", "WAZIPOS_SYSTEM_TILL_PIN has a value", bool(pin), "Set" if pin else "Empty in backend/.env"):
+        return verdict("Set WAZIPOS_SYSTEM_TILL_PIN in backend/.env to the till holder's PIN, then restart gunicorn and Celery.")
+
+    # Which JamboPay profile holds the till? (the accounts our API credentials can see)
+    from payments.utils.jambopay_accounts import _fetch_all
+
+    error, accounts = _fetch_all()
+    row = next((a for a in accounts if str(a.get("accountNo") or "").strip() == till), None)
+    if row is None:
+        add("on_profile", "The till is on our JamboPay profile", False,
+            f"JamboPay's account list ({len(accounts)} accounts) doesn't include {till}" + (f" — {error}" if error else ""))
+        return verdict(
+            f"Till {till} isn't among the accounts of the JamboPay profile our API credentials sign in as, so we can't "
+            "pay out from it. Use an account from that profile (the JamboPay accounts list below), or the credentials of "
+            "the profile that owns the till."
+        )
+    profile = row.get("profile") or {}
+    holder_phone = normalise_phone(profile.get("phoneNumber"))
+    holder = {
+        "name": f"{profile.get('firstName') or ''} {profile.get('lastName') or ''}".strip() or None,
+        "phone": holder_phone or profile.get("phoneNumber"),
+        "account_name": row.get("name"),
+        "account_type": row.get("accountType"),
+        "active": bool(row.get("isActive")),
+    }
+    state["holder"] = holder
+    add("on_profile", "The till is on our JamboPay profile", True,
+        f"{row.get('name') or till} · {row.get('accountType') or ''} · holder {holder['name'] or '?'} ({holder['phone'] or '?'})")
+    if not row.get("isActive"):
+        add("active", "The till account is active", False, "JamboPay shows it inactive")
+        return verdict(f"Till {till} is inactive at JamboPay: ask JamboPay to activate it.")
+
+    if env_phone:
+        add("phone", "WAZIPOS_SYSTEM_TILL_PHONE is the till holder's phone", env_phone == holder_phone,
+            f".env: {env_phone} · JamboPay holder: {holder_phone or '?'}")
+    else:
+        add("phone", "WAZIPOS_SYSTEM_TILL_PHONE is set", None,
+            f"Not set — set it to {holder_phone or 'the holder phone'} so each payout run checks the PIN first")
+    if not holder_phone:
+        return verdict("JamboPay didn't return the till holder's phone, so the PIN can't be checked. Ask JamboPay which profile owns the till.")
+
+    has_pin = payout_core.pin_is_set(holder_phone)
+    add("has_pin", "The till holder has a wallet PIN", has_pin,
+        "Yes" if has_pin else ("No PIN set on that profile" if has_pin is False else "JamboPay didn't say clearly"))
+    if has_pin is False:
+        return verdict(f"The till holder ({holder_phone}) has no wallet PIN. Set one (Wallet PINs → Set PIN) and put it in WAZIPOS_SYSTEM_TILL_PIN.")
+
+    try:
+        _count_validate_try(holder_phone)  # max 3 PIN checks per phone per 15 minutes: never lock the till
+    except PinError as e:
+        add("pin_valid", "WAZIPOS_SYSTEM_TILL_PIN is the holder's PIN", None, e.errors[0])
+        return verdict("Too many PIN checks for the till just now; try again in 15 minutes.")
+    try:
+        status, body = payout_core._call("/pin/validate", {"phoneNumber": holder_phone, "pin": pin})
+    except payout_core.PayoutUnreachable as e:
+        add("pin_valid", "WAZIPOS_SYSTEM_TILL_PIN is the holder's PIN", None, str(e))
+        return verdict("JamboPay couldn't be reached to check the PIN; try again shortly.")
+    if status in (401, 403):
+        add("pin_valid", "WAZIPOS_SYSTEM_TILL_PIN is the holder's PIN", None,
+            f"JamboPay refused the PIN check itself (HTTP {status})")
+        return verdict(
+            "JamboPay won't let WaziPOS's API credentials use its PIN API (/pin/check, /pin/validate), so the till's "
+            f"PIN can't be checked from here (HTTP {status}). Ask JamboPay to enable the PIN API for our client, and to "
+            f"confirm payouts from account {till} are released with the wallet PIN (verificationType PIN)."
+        )
+    pin_ok = status < 400 and "statusCode" not in body
+    add("pin_valid", "WAZIPOS_SYSTEM_TILL_PIN is the holder's PIN", pin_ok,
+        "JamboPay accepted it" if pin_ok else "; ".join(payout_core.reasons(body, f"HTTP {status}")))
+    if not pin_ok:
+        return verdict(
+            f"WAZIPOS_SYSTEM_TILL_PIN is not the PIN of the till holder ({holder['name'] or holder_phone}). "
+            "Put that profile's PIN in backend/.env (or change it with Wallet PINs → Change PIN) and restart."
+        )
+    if env_phone and env_phone != holder_phone:
+        return verdict(f"The PIN is right, but WAZIPOS_SYSTEM_TILL_PHONE ({env_phone}) isn't the till holder's phone: set it to {holder_phone}.")
+    return verdict(
+        "Everything WaziPOS controls is right: the till is on our profile and WAZIPOS_SYSTEM_TILL_PIN is its holder's PIN. "
+        f"If JamboPay still answers \"invalid otp code\", it is releasing payouts from account {till} with an SMS code, not "
+        "the wallet PIN: ask JamboPay to enable PIN verification (verificationType PIN) for payouts from it."
+    )
+
+
 def run_on_screen_open():
     """
     The JamboPay screen's socket connected (payments/consumers.JambopayAccountsConsumer): run the

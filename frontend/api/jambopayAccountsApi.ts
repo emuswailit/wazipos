@@ -91,12 +91,21 @@ export interface TillPayouts {
 
 const ADMIN = '/payments/admin';
 
+/** "Check till setup" (backend payments/utils/till_payouts_admin.check_till_setup). */
+export interface TillSetupCheck {
+    checks: { key: string; label: string; ok: boolean | null; detail: string }[];
+    verdict: string;
+    holder: { name: string | null; phone: string | null; account_name: string | null; account_type: string | null; active: boolean } | null;
+}
+
 export default {
     /** status: 'OPEN' (due, being paid, failed, no account) | a single status. */
     getTillPayouts: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserGetTillPayouts', status }),
     payOutNow: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserPayOutNow', status }),
     retryTillPayout: (payout: string, status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserRetryTillPayout', payout, status }),
     retryAllFailed: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserRetryAllFailedPayouts', status }),
+    /** Till, its JamboPay holder, phone and PIN checked (never returns the PIN). */
+    checkTillSetup: () => client.post(ADMIN, { action: 'SuperuserCheckTillSetup' }, { timeout: 90000 }),
     getAccounts: () => client.post('/payments/admin', { action: 'SuperuserGetJambopayAccounts' }, { timeout: 120000 }),
     /** The PIN is sent to JamboPay through our server and never stored or returned. */
     walletPin: (action: WalletPinAction, phone_number: string, pin?: string) =>

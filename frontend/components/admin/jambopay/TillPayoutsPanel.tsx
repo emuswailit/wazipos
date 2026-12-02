@@ -9,7 +9,7 @@
 //   * Retry all failed   every failed payout is sent again.
 // Backend: payments/utils/till_payouts_admin.py (superuser only).
 
-import jambopayAccountsApi, { errorOf, isOk, type TillPayout, type TillPayouts } from '@/api/jambopayAccountsApi';
+import jambopayAccountsApi, { errorOf, isOk, type TillPayout, type TillPayouts, type TillSetupCheck } from '@/api/jambopayAccountsApi';
 import { formatDateTime, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
@@ -39,6 +39,22 @@ export default function TillPayoutsPanel() {
     const [loading, setLoading] = useState(false);
     const [busy, setBusy] = useState<string | null>(null); // 'NOW' | 'ALL' | row id
     const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+    const [setup, setSetup] = useState<TillSetupCheck | null>(null);
+
+    const checkSetup = async () => {
+        setBusy('SETUP');
+        setSetup(null);
+        setMessage(null);
+        try {
+            const res: any = await jambopayAccountsApi.checkTillSetup();
+            if (isOk(res)) setSetup(res.data.till_setup);
+            else setMessage({ ok: false, text: errorOf(res, 'Could not check the till setup.') });
+        } catch (e: any) {
+            setMessage({ ok: false, text: e?.message || 'Could not reach the server.' });
+        } finally {
+            setBusy(null);
+        }
+    };
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -122,7 +138,9 @@ export default function TillPayoutsPanel() {
                     outline
                 />
             </View>
+            <Button label="Check till setup" icon="medkit-outline" busy={busy === 'SETUP'} disabled={!!busy} onPress={checkSetup} color={theme.textDark} theme={theme} outline />
             {message ? <Text style={{ color: message.ok ? GREEN : RED, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{message.text}</Text> : null}
+            {setup ? <SetupResult setup={setup} /> : null}
 
             {/* Filter */}
             <View className="flex-row flex-wrap rounded-xl p-1" style={{ backgroundColor: chipBg, alignSelf: 'flex-start' }}>
@@ -183,6 +201,37 @@ function PayoutRow({ row, busy, disabled, onRetry }: { row: TillPayout; busy: bo
                     </Pressable>
                 ) : null}
             </View>
+        </View>
+    );
+}
+
+function SetupResult({ setup }: { setup: TillSetupCheck }) {
+    const { theme, chipBg } = useListTokens();
+    const failed = setup.checks.some((c) => c.ok === false);
+    return (
+        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg, gap: 6 }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Till setup</Text>
+            {setup.checks.map((c) => (
+                <View key={c.key} className="flex-row items-start gap-2">
+                    <Ionicons
+                        name={c.ok === true ? 'checkmark-circle' : c.ok === false ? 'close-circle' : 'help-circle'}
+                        size={16}
+                        color={c.ok === true ? GREEN : c.ok === false ? RED : AMBER}
+                        style={{ marginTop: 1 }}
+                    />
+                    <View className="flex-1">
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{c.label}</Text>
+                        {c.detail ? (
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} selectable>
+                                {c.detail}
+                            </Text>
+                        ) : null}
+                    </View>
+                </View>
+            ))}
+            <Text style={{ color: failed ? RED : theme.text, fontFamily: theme.font.bold, fontSize: 12.5, marginTop: 2 }} selectable>
+                {setup.verdict}
+            </Text>
         </View>
     );
 }
