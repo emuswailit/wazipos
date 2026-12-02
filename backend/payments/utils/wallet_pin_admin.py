@@ -81,6 +81,23 @@ def _count_validate_try(phone):
         ], status=429)
 
 
+def _explain_status(res):
+    """A plain reason when JamboPay refuses without a message."""
+    text = (res.text or "")[:3000].lower()
+    blocked_by_firewall = "cloudflare" in text or "<html" in text or "access denied" in text
+    if res.status_code == 403 and blocked_by_firewall:
+        return ("JamboPay's firewall blocked the request (HTTP 403). Ask JamboPay to allow this server's IP "
+                "for the PIN API.")
+    if res.status_code == 403:
+        return ("JamboPay refused: WaziPOS's API credentials aren't allowed to manage wallet PINs (HTTP 403). "
+                "Ask JamboPay to enable the PIN API (/pin/check, /pin/set, /pin/validate, /pin/update) for the WAZI POS client.")
+    if res.status_code == 401:
+        return "JamboPay rejected WaziPOS's sign-in for this request (HTTP 401). Try again shortly."
+    if res.status_code == 404:
+        return "JamboPay doesn't know this wallet profile (HTTP 404): open the wallet first."
+    return f"JamboPay answered HTTP {res.status_code}"
+
+
 def _messages(body):
     msg = body.get("message") if isinstance(body, dict) else None
     if isinstance(msg, (list, tuple)):
@@ -192,8 +209,12 @@ def _pin_call(action, phone, pin, who):
     # JamboPay answers errors with an HTTP error and/or {"statusCode", "message": [...]}.
     failed = res.status_code >= 400 or (isinstance(body, dict) and "statusCode" in body and action != "CheckWalletPin")
     if failed:
-        reasons = _messages(body) or [f"JamboPay answered HTTP {res.status_code}"]
-        create_log("warning", f"Wallet PIN {action} for {phone} by {who}: refused ({'; '.join(reasons)[:200]})")
+        reasons = _messages(body) or [_explain_status(res)]
+        snippet = (res.text or "")[:300].replace("\n", " ")
+        create_log(
+            "warning",
+            f"Wallet PIN {action} for {phone} by {who}: refused, HTTP {res.status_code} ({'; '.join(reasons)[:200]}) body: {snippet}",
+        )
         raise PinError(reasons, status=400 if res.status_code < 500 else 502)
 
     create_log("info", f"Wallet PIN {action} for {phone} by {who}: OK")
