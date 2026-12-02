@@ -471,7 +471,7 @@ def _send_due(token=None):
 
         OrderPayouts.objects.filter(id=row_id).update(psp_reference=psp_ref[:120], updated=timezone.now())
         try:
-            payout_core.authorize(psp_ref, account_from=collection_account())  # the till: WAZIPOS_SYSTEM_TILL_PIN
+            payout_core.authorize(psp_ref, account_from=collection_account(), kind=kind)  # the till: WAZIPOS_SYSTEM_TILL_PIN
         except payout_core.PayoutUnreachable as e:
             # Unknown outcome: stays PROCESSING; the next run asks JamboPay how it ended.
             create_log("error", f"Order payout {row.reference_number}: authorise ref {psp_ref} failed ({e})")

@@ -307,7 +307,7 @@ def authorize_send(kind, psp_reference, pin):
     from payments.utils import payout_core
 
     try:
-        return payout_core.authorize(psp_reference, pin)
+        return payout_core.authorize(psp_reference, pin, kind=kind)
     except payout_core.PayoutError as e:
         raise WalletError(str(e), e.errors)
     except payout_core.PayoutUnreachable:
@@ -569,7 +569,7 @@ def transfer_into_wallet(account_to, amount, reference, narration):
     except payout_core.PayoutError as e:
         return {"message": e.errors[0]}
     try:
-        payout_core.authorize(ref, account_from=collection_account())  # the till: WAZIPOS_SYSTEM_TILL_PIN
+        payout_core.authorize(ref, account_from=collection_account(), kind="WALLET")  # the till: WAZIPOS_SYSTEM_TILL_PIN
     except payout_core.PayoutError as e:
         return {"message": e.errors[0], "ref_not_authorised": ref}
     return {"ref": ref}
