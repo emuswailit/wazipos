@@ -86,6 +86,12 @@ urlpatterns = [
         views.adminsPaymentsAPIView,
         name="payment-providers-apiview",
     ),
+    # System super admin: check / set / validate / update any JamboPay wallet profile's PIN.
+    path(
+        "admin/wallet-pin",
+        views.walletPinAdminAPIView,
+        name="wallet-pin-admin-apiview",
+    ),
     path(
         "accounts",
         views.accountPaymentsAPIView,

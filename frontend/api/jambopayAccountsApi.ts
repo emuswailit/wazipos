@@ -49,6 +49,20 @@ export const errorOf = (res: any, fallback: string) => {
     return res?.data?.response_message || res?.problem || fallback;
 };
 
+/** System super admin: a JamboPay wallet profile's PIN, by phone (backend payments/utils/wallet_pin_admin.py). */
+export type WalletPinAction = 'CheckWalletPin' | 'ValidateWalletPin' | 'SetWalletPin' | 'UpdateWalletPin';
+
+export interface WalletPinResult {
+    phone_number: string;
+    /** JamboPay's reply, PIN values removed. */
+    jambopay: Record<string, any> | null;
+    /** Set when the profile is the system till's: JAMBOPAY_COLLECTION_PIN must be updated too. */
+    note?: string;
+}
+
 export default {
     getAccounts: () => client.post('/payments/admin', { action: 'SuperuserGetJambopayAccounts' }, { timeout: 120000 }),
+    /** The PIN is sent to JamboPay through our server and never stored or returned. */
+    walletPin: (action: WalletPinAction, phone_number: string, pin?: string) =>
+        client.post('/payments/admin/wallet-pin', { action, phone_number, ...(pin ? { pin } : {}) }, { timeout: 60000 }),
 };

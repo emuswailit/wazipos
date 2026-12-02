@@ -421,9 +421,90 @@ def _authorize(ref, pin, token):
     return True, ""
 
 
+_PIN_OK_KEY = "wazipos:till-pin:ok:"
+_PIN_BAD_KEY = "wazipos:till-pin:bad:"
+_PIN_OK_TTL = 6 * 3600
+
+
+def _pin_fingerprint(phone, pin):
+    import hashlib
+
+    return hashlib.sha256(f"{phone}:{pin}".encode()).hexdigest()[:24]  # never the PIN itself
+
+
+def _pin_ready(token, pin):
+    """
+    Is JAMBOPAY_COLLECTION_PIN right for the till's JamboPay profile (WAZIPOS_SYSTEM_TILL_PHONE)?
+    Asked of JamboPay with POST /pin/validate {"phoneNumber", "pin"} before any payout is sent,
+    so a wrong PIN stops the run once instead of failing every payout. Returns (ok, reason).
+
+    A good answer is remembered for 6 hours. A wrong PIN is remembered until the PIN (or phone)
+    in .env changes, so it is never tried again by itself (JamboPay may lock the profile after
+    repeated wrong PINs). Without WAZIPOS_SYSTEM_TILL_PHONE the check is skipped and the PIN is
+    only tested by /wallet/transaction/authorize.
+    """
+    phone = str(config("WAZIPOS_SYSTEM_TILL_PHONE", default="") or "").strip()
+    if not phone:
+        return True, ""
+    r = jambopay._redis()
+    fp = _pin_fingerprint(phone, pin)
+    if r is not None:
+        try:
+            if r.get(_PIN_OK_KEY + fp):
+                return True, ""
+            bad = r.get(_PIN_BAD_KEY + fp)
+            if bad:
+                return False, bad.decode() if isinstance(bad, bytes) else str(bad)
+        except Exception:
+            pass
+    try:
+        res = jambopay.post(
+            config("JAMBOPAY_BASE_URL") + "/pin/validate",
+            data=json.dumps({"phoneNumber": phone, "pin": pin}),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}", "Accept": "*/*"}, timeout=30,
+        )
+        body = res.json() if res.content else {}
+    except Exception as e:
+        # Couldn't ask (JamboPay down / busy): don't send payouts this run; try again next run.
+        return False, f"the PIN check couldn't reach JamboPay ({type(e).__name__})"
+    if res.status_code in (429, 503) and isinstance(body, dict) and body.get("error_code"):
+        return False, "JamboPay is busy; payouts wait for the next run"
+    if res.status_code >= 400 or (isinstance(body, dict) and "statusCode" in body):
+        reason = f"JamboPay says the till's PIN is wrong ({_jambopay_reason(body)})"
+        if r is not None:
+            try:
+                r.set(_PIN_BAD_KEY + fp, reason, ex=30 * 24 * 3600)
+            except Exception:
+                pass
+        create_log("error", f"Order payouts stopped: {reason}. Fix JAMBOPAY_COLLECTION_PIN in backend/.env.")
+        try:
+            jambopay._alert_admin(
+                "WaziPOS ALERT: payouts stopped - the system till's PIN (JAMBOPAY_COLLECTION_PIN) was refused by JamboPay. Fix it in .env.",
+                "WaziPOS ALERT: payouts stopped — till PIN refused",
+                f"Payouts from the system till have stopped: {reason}.\n\n"
+                "Set the right PIN in backend/.env (JAMBOPAY_COLLECTION_PIN) and restart Celery. "
+                "The wrong PIN is not tried again, so the till is not locked.",
+            )
+        except Exception:
+            pass
+        return False, reason
+    if r is not None:
+        try:
+            r.set(_PIN_OK_KEY + fp, 1, ex=_PIN_OK_TTL)
+        except Exception:
+            pass
+    return True, ""
+
+
 def _send_due(token):
     sent = 0
     pin = _till_pin()
+    if pin:
+        ok, reason = _pin_ready(token, pin)
+        if not ok:
+            # Payouts stay DUE (nothing is failed or sent) until the PIN is right.
+            create_log("error", f"Order payouts not sent this run: {reason}")
+            return 0
     for row_id in list(OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE, amount__gte=MIN_PAYOUT).values_list("id", flat=True)[:100]):
         with transaction.atomic():
             row = OrderPayouts.objects.select_for_update(skip_locked=True).filter(id=row_id, status=OrderPayouts.Status.DUE).first()

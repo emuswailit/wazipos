@@ -17,6 +17,7 @@ import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type Jambopay
 import { formatDateTime, useListTokens } from '@/components/common/listScreen';
 import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
 import { useSystemTillBalanceSocket, type TillBalance } from '@/hooks/useSystemTillBalanceSocket';
+import WalletPinPanel from './WalletPinPanel';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -144,6 +145,9 @@ export default function JambopayAccountsList() {
 
             {/* The system till: its own panel, apart from the account list below. */}
             <SystemTillPanel till={till.till} live={till.live} checking={till.checking} notice={till.notice} />
+
+            {/* Wallet PINs: check / validate / set / change a profile's PIN by phone. */}
+            <WalletPinPanel />
 
             {/* JamboPay wallet accounts */}
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginTop: 6 }}>JamboPay wallet accounts</Text>

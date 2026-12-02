@@ -13,6 +13,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
+import MyWalletPin from './MyWalletPin';
+
 const money = (v: string | null) => (v === null ? 'Unavailable' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`);
 
 export default function ProfileWalletCard({ theme }: { theme: any }) {
@@ -77,6 +79,7 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                     <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error} Tap to retry.</Text>
                 </Pressable>
             ) : active ? (
+                <>
                 <Pressable onPress={openMyWallet} className="flex-row items-center" style={{ gap: 12 }}>
                     <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
                         <Ionicons name="wallet-outline" size={20} color={theme.primary} />
@@ -94,6 +97,9 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                     </Pressable>
                     <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                 </Pressable>
+                {/* Their own wallet's PIN (the phone comes from their account, server side). */}
+                <MyWalletPin theme={theme} />
+                </>
             ) : (
                 <>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>

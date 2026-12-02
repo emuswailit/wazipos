@@ -80,6 +80,11 @@ export default {
     authorizePayout: (transaction: string, pin: string) => call('AuthorizeWalletPayout', { transaction, pin }),
     cancelPayout: (transaction: string) => call('CancelWalletPayout', { transaction }),
     refresh: (transaction: string) => call('RefreshWalletTransaction', { transaction }),
+    // The PIN of the caller's OWN wallet: the server always uses their account's phone
+    // (backend payments/utils/wallet_pin_admin.manage_my_pin). PINs are never stored or returned.
+    checkPin: () => call('CheckMyWalletPin'),
+    setPin: (pin: string) => call('SetMyWalletPin', { pin }),
+    changePin: (current_pin: string, pin: string) => call('ChangeMyWalletPin', { current_pin, pin }),
     // The signed-in business's own collection wallet (backend payments/utils/entity_wallets.py).
     businessWallet: () => call('GetMyCollectionWallet'),
     openBusinessWallet: () => call('OpenMyCollectionWallet'),

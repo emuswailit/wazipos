@@ -1073,6 +1073,16 @@ def accountPaymentsAPIView(request):
             return custom_success_message(0, "Collection wallet open", entity_wallets.open_for_user(request.data, request.user), "collection_wallet")
         except entity_wallets.EntityWalletError as e:
             return custom_errors_response(1, e.message, e.errors)
+    elif request.data["action"] in ("CheckMyWalletPin", "SetMyWalletPin", "ChangeMyWalletPin"):
+        # The caller's own wallet PIN; the phone always comes from their account
+        # (payments/utils/wallet_pin_admin.manage_my_pin). PINs are never logged or returned.
+        from payments.utils.wallet_pin_admin import PinError, manage_my_pin
+
+        try:
+            message, result = manage_my_pin(request.user, request.data)
+        except PinError as e:
+            return custom_errors_response(1, e.errors[0] if e.errors else "Not done", e.errors)
+        return custom_success_message(0, message, result, "wallet_pin")
     elif request.data["action"] in WALLET_ACTIONS:
         # The caller's own JamboPay wallet (payments/utils/user_wallets.py). Open to every user.
         from payments.utils import user_wallets
@@ -1155,6 +1165,22 @@ def accountPaymentsAPIView(request):
 
     else:
         raise exceptions.ValidationError(f'Action { request.data["action"]} is unknown')
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAuthenticated])
+def walletPinAdminAPIView(request):
+    """
+    System super admin only: check / set / validate / update the PIN of any JamboPay wallet
+    profile by phone (payments/utils/wallet_pin_admin.py). PINs are never logged or returned.
+    """
+    from payments.utils.wallet_pin_admin import PinError, manage_pin
+
+    try:
+        message, result = manage_pin(request.user, request.data)
+    except PinError as e:
+        return Response({"response_code": 1, "response_message": "Not done", "errors": e.errors}, status=e.status)
+    return custom_success_message(0, message, result, "wallet_pin")
+
 
 @api_view(["POST"])
 @permission_classes([AdminsOnlyPermissions])
