@@ -29,11 +29,24 @@ const hasPinFrom = (body: Record<string, any> | null | undefined): boolean | nul
     return null;
 };
 
-export default function MyWalletPin({ theme }: { theme: any }) {
-    const [open, setOpen] = useState(false);
+export default function MyWalletPin({
+    theme,
+    startOpen = false,
+    initialMode,
+    onDone,
+}: {
+    theme: any;
+    /** Open at once (e.g. My Wallet after a payout was refused for having no PIN). */
+    startOpen?: boolean;
+    /** 'SET' when the server already said there is no PIN (no need to ask JamboPay). */
+    initialMode?: Mode;
+    /** Called after the PIN was set / changed. */
+    onDone?: () => void;
+}) {
+    const [open, setOpen] = useState(startOpen);
     const [checking, setChecking] = useState(false);
-    const [hasPin, setHasPin] = useState<boolean | null>(null);
-    const [mode, setMode] = useState<Mode>('CHANGE');
+    const [hasPin, setHasPin] = useState<boolean | null>(initialMode === 'SET' ? false : null);
+    const [mode, setMode] = useState<Mode>(initialMode ?? 'CHANGE');
     const [current, setCurrent] = useState('');
     const [pin, setPin] = useState('');
     const [confirm, setConfirm] = useState('');
@@ -81,6 +94,7 @@ export default function MyWalletPin({ theme }: { theme: any }) {
                 setResult({ ok: true, text: mode === 'SET' ? 'Your wallet PIN is set.' : 'Your wallet PIN was changed.' });
                 setHasPin(true);
                 setMode('CHANGE');
+                onDone?.();
             } else setResult({ ok: false, text: errorOf(res, 'Your PIN was not changed.') });
         } catch (e: any) {
             setResult({ ok: false, text: e?.message || 'Could not reach the server.' });

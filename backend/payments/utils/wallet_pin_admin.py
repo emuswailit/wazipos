@@ -19,7 +19,7 @@
 # written to the log (who, which action, which phone, the outcome — never the PIN). Validating
 # is limited to 3 tries per phone per 15 minutes (shared through Redis), so nobody can lock a
 # profile by guessing. Changing the system till's PIN (WAZIPOS_SYSTEM_TILL_PHONE) reminds the
-# admin to update JAMBOPAY_COLLECTION_PIN in backend/.env, which payouts use.
+# admin to update WAZIPOS_SYSTEM_TILL_PIN in backend/.env, which payouts use.
 
 import re
 
@@ -218,6 +218,10 @@ def _pin_call(action, phone, pin, who):
         raise PinError(reasons, status=400 if res.status_code < 500 else 502)
 
     create_log("info", f"Wallet PIN {action} for {phone} by {who}: OK")
+    if action in ("SetWalletPin", "UpdateWalletPin"):
+        from payments.utils.payout_core import remember_pin_set
+
+        remember_pin_set(phone)  # payouts from this profile no longer ask "set your PIN first"
     if action == "ValidateWalletPin":
         r = jambopay._redis()
         if r is not None:
@@ -230,7 +234,7 @@ def _pin_call(action, phone, pin, who):
     till_phone = normalise_phone(config("WAZIPOS_SYSTEM_TILL_PHONE", default=""))
     if till_phone == phone and action in ("SetWalletPin", "UpdateWalletPin"):
         result["note"] = (
-            "This is the system till's profile: put the new PIN in backend/.env as JAMBOPAY_COLLECTION_PIN "
+            "This is the system till's profile: put the new PIN in backend/.env as WAZIPOS_SYSTEM_TILL_PIN "
             "and restart Celery, or payouts will stop."
         )
     messages = {

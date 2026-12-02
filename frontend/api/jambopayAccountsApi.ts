@@ -56,7 +56,7 @@ export interface WalletPinResult {
     phone_number: string;
     /** JamboPay's reply, PIN values removed. */
     jambopay: Record<string, any> | null;
-    /** Set when the profile is the system till's: JAMBOPAY_COLLECTION_PIN must be updated too. */
+    /** Set when the profile is the system till's: WAZIPOS_SYSTEM_TILL_PIN must be updated too. */
     note?: string;
 }
 

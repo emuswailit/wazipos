@@ -28,23 +28,18 @@ from intergrations.jambopay.get_jp_token import get_auth_token  # the one cached
 
 def legacy_money_token(fn_name):
     """
-    Token for the OLD wallet-to-wallet / direct payout helpers in this module.
-    They were inactive (their token was None) and money now moves only through the
-    payout ledger (payments/utils/order_payouts.py). Turning them back on would pay
-    people twice, so they stay off unless JAMBOPAY_LEGACY_MONEY_MOVES=true in .env.
+    The OLD wallet-to-wallet / direct payout helpers in this module never move money: every
+    payout goes through the one payout core (payments/utils/payout_core.py — the payout ledger
+    for the system till, user_wallets.py for people's own wallets). There is no switch to turn
+    them back on; they always refuse.
     """
-    from decouple import config as _config
+    try:
+        from utils.logging import create_log
 
-    if not _config("JAMBOPAY_LEGACY_MONEY_MOVES", default=False, cast=bool):
-        try:
-            from utils.logging import create_log
-
-            create_log("warning", f"Legacy JamboPay money move {fn_name}() refused: payouts go through the payout ledger "
-                                  "(set JAMBOPAY_LEGACY_MONEY_MOVES=true only if you really need it)")
-        except Exception:
-            pass
-        raise RuntimeError(f"{fn_name}: legacy JamboPay money moves are disabled; use the payout ledger")
-    return get_auth_token()
+        create_log("warning", f"Legacy JamboPay money move {fn_name}() refused: payouts go through payments/utils/payout_core.py")
+    except Exception:
+        pass
+    raise RuntimeError(f"{fn_name}: legacy JamboPay money moves are disabled; payouts go through payments/utils/payout_core.py")
 
 
 

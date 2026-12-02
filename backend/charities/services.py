@@ -641,8 +641,14 @@ def request_payout(user, data):
     appeal = CharityAppeals.objects.filter(charity=c, id=str(data.get("appeal") or "")).first() if data.get("appeal") else None
     reference = _ref("WZCP")
     try:
-        psp_ref = uw.send_from_account(w.account_number, amount, kind, number, None if kind == "MOBILE" else ref, reference, f"{c.title} payout")
+        holder = w.holder or c.owner  # released with the holder's wallet PIN: they must have set one
+        psp_ref = uw.send_from_account(
+            w.account_number, amount, kind, number, None if kind == "MOBILE" else ref, reference, f"{c.title} payout",
+            holder_phone=uw._msisdn(getattr(holder, "phone", None))[1] or None,
+        )
     except uw.WalletError as e:
+        if "PIN_NOT_SET" in e.errors:
+            raise CharityError("The wallet holder must set their wallet PIN first", e.errors)
         raise CharityError("The payout was not started", e.errors)
     p = CharityPayouts.objects.create(
         charity=c, amount=amount, destination_type=kind, destination_number=number, destination_ref=ref,

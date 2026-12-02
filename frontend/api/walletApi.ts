@@ -67,10 +67,16 @@ const call = (action: string, data: Record<string, any> = {}, token?: string): P
     token ? clientOpen.post(PATH, { action, ...data }, { headers: { Authorization: `Bearer ${token}` } }) : client.post(PATH, { action, ...data });
 
 export const isOk = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
+/** Codes the server puts among the errors for the app to act on (not shown as text). */
+const ERROR_CODES = new Set(['PIN_NOT_SET']);
+
 export const errorOf = (res: any, fallback: string) => {
-    const e = res?.data?.errors;
-    return (Array.isArray(e) && e.length ? e.join(' ') : null) || res?.data?.response_message || res?.problem || fallback;
+    const e = (Array.isArray(res?.data?.errors) ? res.data.errors : []).filter((x: any) => !ERROR_CODES.has(String(x)));
+    return (e.length ? e.join(' ') : null) || res?.data?.response_message || res?.problem || fallback;
 };
+
+/** The payout was refused because the wallet has no PIN yet (backend payments/utils/payout_core.PinNotSet). */
+export const pinNotSet = (res: any) => Array.isArray(res?.data?.errors) && res.data.errors.includes('PIN_NOT_SET');
 
 export default {
     get: (token?: string) => call('GetMyWallet', {}, token),

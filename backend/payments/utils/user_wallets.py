@@ -280,58 +280,38 @@ def account_balance(account_no):
 SEND_TYPES = {"MOBILE", "TILL", "PAYBILL", "BANK", "WALLET"}
 
 
-def send_from_account(account_from, amount, kind, number, ref, reference, narration):
+def send_from_account(account_from, amount, kind, number, ref, reference, narration, holder_phone=None):
     """
-    Ask JamboPay to move money out of `account_from` (a wallet): MOBILE / TILL /
-    PAYBILL / BANK through /payout, WALLET (another JamboPay wallet) through a
-    wallet transfer. Both wait for the account holder's PIN (authorize_send).
+    Ask JamboPay to move money out of `account_from` (a wallet); it waits for the account
+    holder's PIN (authorize_send). Built by the one payout core (payments/utils/payout_core.py).
+    With `holder_phone`, a profile that has no wallet PIN yet is told to set one first.
     Returns JamboPay's ref.
     """
-    from payments.utils.collection import jambopay_callback_url
+    from payments.utils import payout_core
 
-    if kind == "WALLET":
-        status, body = _jambopay("POST", "/wallet/transaction/transfer", json_body={
-            "amount": int(amount),
-            "accountFrom": account_from,
-            "accountTo": number,
-            "orderId": reference,
-            "callbackUrl": jambopay_callback_url(),
-            "narration": narration[:60],
-            "verificationType": "PIN",
-        })
-    else:
-        pay_to = {
-            "MOBILE": ("MOMO_B2C", {"accountRef": number, "accountNumber": number}),
-            "TILL": ("MOMO_B2B", {"accountNumber": number}),
-            # Same shape as the payout ledger (payments/utils/order_payouts._payload).
-            "PAYBILL": ("MOMO_B2B", {"accountRef": ref or number, "accountNumber": number}),
-            "BANK": ("BANK", {"accountRef": number, "accountNumber": number, "bankCode": ref}),
-        }[kind]
-        status, body = _jambopay("POST", "/payout", json_body={
-            "amount": int(amount),
-            "accountFrom": account_from,
-            "orderId": reference,
-            "provider": pay_to[0],
-            "payTo": pay_to[1],
-            "callBackUrl": jambopay_callback_url(),
-            "narration": narration[:60],
-            "verificationType": "PIN",
-        })
-    if not (isinstance(body, dict) and body.get("ref")):
-        raise WalletError("Not started", _messages(body, "JamboPay did not accept it"))
-    return str(body["ref"])
+    try:
+        if holder_phone:
+            payout_core.require_pin_set(holder_phone)
+        return payout_core.create(account_from, amount, kind, number, ref, reference, narration)
+    except payout_core.PayoutError as e:
+        raise WalletError(str(e), e.errors)
+    except payout_core.PayoutUnreachable:
+        raise WalletError("Could not reach JamboPay. Try again shortly.")
 
 
 def authorize_send(kind, psp_reference, pin):
-    """Release a send with the account holder's JamboPay PIN."""
-    pin = str(pin or "").strip()
-    if not pin.isdigit():
-        raise WalletError("Enter the wallet PIN")
-    path = "/wallet/transaction/authorize" if kind == "WALLET" else "/payout/authorize"
-    status, body = _jambopay("POST", path, json_body={"otp": pin, "ref": psp_reference, "verificationType": "PIN"})
-    if status >= 400 or (isinstance(body, dict) and body.get("message") and not body.get("ref") and not body.get("status")):
-        raise WalletError("Not authorised", _messages(body, "Wrong PIN, or JamboPay refused it"))
-    return body
+    """
+    Release a send from a person's / charity's / vehicle's wallet with the PIN the holder typed
+    (payments/utils/payout_core.authorize). Never the system till's PIN.
+    """
+    from payments.utils import payout_core
+
+    try:
+        return payout_core.authorize(psp_reference, pin)
+    except payout_core.PayoutError as e:
+        raise WalletError(str(e), e.errors)
+    except payout_core.PayoutUnreachable:
+        raise WalletError("Could not reach JamboPay. Try again shortly.")
 
 
 def check_wallet_number(number):
@@ -442,8 +422,14 @@ def start_payout(user, amount, kind, number, ref, name, narration="WaziPOS walle
         raise WalletError("That is your own wallet")
     reference = _reference("WZWP")
     try:
-        psp_ref = send_from_account(wallet.account_number, amount, kind, number, ref, reference, narration)
+        # The user's own wallet: released with their PIN, so they must have set one.
+        psp_ref = send_from_account(
+            wallet.account_number, amount, kind, number, ref, reference, narration,
+            holder_phone=_msisdn(user.phone)[1] or None,
+        )
     except WalletError as e:
+        if "PIN_NOT_SET" in e.errors:
+            raise
         raise WalletError("Payout not started", e.errors)
     return UserWalletTransactions.objects.create(
         wallet=wallet, kind=UserWalletTransactions.Kind.PAYOUT, amount=amount,
@@ -568,27 +554,22 @@ def transfer_into_wallet(account_to, amount, reference, narration):
     """
     Wallet-to-wallet transfer from the WaziPOS collection account into a user's
     wallet (their payout account is their wallet). JamboPay asks for the paying
-    account's PIN, so this runs only when JAMBOPAY_COLLECTION_PIN is set;
+    account's PIN, so this runs only when WAZIPOS_SYSTEM_TILL_PIN is set;
     otherwise returns None and the payout stays for a person to pay.
     Returns JamboPay's body (with "ref" when accepted) or None.
     """
-    pin = str(config("JAMBOPAY_COLLECTION_PIN", default="") or "").strip()
+    from payments.utils import payout_core
+    from payments.utils.collection import collection_account
+
+    pin = payout_core.till_pin()
     if not pin:
         return None
-    from payments.utils.collection import collection_account, jambopay_callback_url
-
-    status, body = _jambopay("POST", "/wallet/transaction/transfer", json_body={
-        "amount": int(amount),
-        "accountFrom": collection_account(),
-        "accountTo": account_to,
-        "orderId": reference,
-        "callbackUrl": jambopay_callback_url(),
-        "narration": narration[:60],
-        "verificationType": "PIN",
-    })
-    if not (isinstance(body, dict) and body.get("ref")):
-        return body if isinstance(body, dict) else {"message": "Transfer not accepted"}
-    status, auth = _jambopay("POST", "/wallet/transaction/authorize", json_body={"otp": pin, "ref": body["ref"], "verificationType": "PIN"})
-    if status >= 400:
-        return {"message": _messages(auth, "Transfer not authorised")[0]}
-    return body
+    try:
+        ref = payout_core.create(collection_account(), amount, "WALLET", account_to, None, reference, narration)
+    except payout_core.PayoutError as e:
+        return {"message": e.errors[0]}
+    try:
+        payout_core.authorize(ref, account_from=collection_account())  # the till: WAZIPOS_SYSTEM_TILL_PIN
+    except payout_core.PayoutError as e:
+        return {"message": e.errors[0], "ref_not_authorised": ref}
+    return {"ref": ref}

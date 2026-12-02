@@ -3,7 +3,7 @@
 // System super admin (JamboPay screen): what the WaziPOS system till owes and how it is being
 // paid. Every pay-in lands in the till; the payout ledger splits it into one payout per payee
 // (to their payout account), sent from the till by the payout job and released with the
-// till's PIN (JAMBOPAY_COLLECTION_PIN). Here the admin can:
+// till's PIN (WAZIPOS_SYSTEM_TILL_PIN). Here the admin can:
 //   * Pay out now        run the payout job at once (instead of waiting up to 2 minutes);
 //   * Retry / Check      a failed payout is sent again; one being paid is checked with JamboPay;
 //   * Retry all failed   every failed payout is sent again.

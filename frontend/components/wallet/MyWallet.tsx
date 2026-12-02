@@ -9,7 +9,8 @@
 //     "Use as my payout account", and the history.
 
 import payoutAccountsApi, { type PayoutAccount } from '@/api/payoutAccountsApi';
-import walletApi, { errorOf, isOk, type MyWallet as MyWalletData, type PayoutDestination, type WalletTransaction } from '@/api/walletApi';
+import walletApi, { errorOf, isOk, pinNotSet, type MyWallet as MyWalletData, type PayoutDestination, type WalletTransaction } from '@/api/walletApi';
+import MyWalletPin from '@/components/wallet/MyWalletPin';
 import { destinationOf } from '@/components/admin/payoutAccounts/payoutAccountsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
 import IdentityVerify from '@/components/identity/IdentityVerify';
@@ -281,6 +282,8 @@ function MoveMoney({ data, onChanged }: { data: MyWalletData; onChanged: () => v
     const [err, setErr] = useState<string | null>(null);
     const [awaiting, setAwaiting] = useState<WalletTransaction | null>(null);
     const [pin, setPin] = useState('');
+    // The last payout was refused because the wallet has no PIN yet: show the PIN form here.
+    const [needPin, setNeedPin] = useState(false);
     const poll = useRef<ReturnType<typeof setInterval> | null>(null);
 
     useEffect(() => {
@@ -331,7 +334,12 @@ function MoveMoney({ data, onChanged }: { data: MyWalletData; onChanged: () => v
                 else if (dest === 'WALLET') d = { account_type: 'WALLET', account_number: number.trim() };
                 else d = { account_type: 'PAYBILL', business_number: paybill.trim(), account_number: number.trim() };
                 const res: any = await walletApi.requestPayout(amountNum, d);
-                if (!isOk(res)) return setErr(errorOf(res, 'The payout could not be started.'));
+                if (!isOk(res)) {
+                    // No wallet PIN yet: offer to set it right here, then they press Pay out again.
+                    setNeedPin(pinNotSet(res));
+                    return setErr(errorOf(res, 'The payout could not be started.'));
+                }
+                setNeedPin(false);
                 setAwaiting(res.data.transaction);
                 setPin('');
             }
@@ -434,6 +442,17 @@ function MoveMoney({ data, onChanged }: { data: MyWalletData; onChanged: () => v
                 </>
             )}
             {err ? <Banner text={err} tone="error" /> : null}
+            {needPin && mode === 'PAYOUT' ? (
+                <MyWalletPin
+                    theme={theme}
+                    startOpen
+                    initialMode="SET"
+                    onDone={() => {
+                        setNeedPin(false);
+                        setErr(null);
+                    }}
+                />
+            ) : null}
             <SheetButton
                 label={mode === 'TOPUP' ? 'Load wallet' : 'Continue'}
                 icon={mode === 'TOPUP' ? 'arrow-down-circle-outline' : 'arrow-forward'}

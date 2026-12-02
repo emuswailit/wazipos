@@ -139,8 +139,10 @@ def send(account_from, msisdn, amount, ch, number, extra, pin, narration):
         return f"END Insufficient balance. You have KES {balance:,.0f}."
     reference = f"WZUS{uuid.uuid4().hex[:16].upper()}"
     try:
-        psp_ref = uw.send_from_account(account_from, amount, kind, dest, ref, reference, narration)
+        psp_ref = uw.send_from_account(account_from, amount, kind, dest, ref, reference, narration, holder_phone=msisdn)
     except uw.WalletError as e:
+        if "PIN_NOT_SET" in e.errors:
+            return "END Set your wallet PIN first (WaziPOS app: Profile > Wallet > Wallet PIN), then try again."
         create_log("error", f"USSD payout {reference} not started: {e.errors}")
         return f"END Payout not started: {e.errors[0] if e.errors else e}"
     try:

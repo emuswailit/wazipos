@@ -487,6 +487,31 @@ def get_token():
 
 # ------------------------------------------------------------------ requests
 
+# Every payout out of a wallet (to M-Pesa / Airtel / bank / till / paybill, or wallet to wallet)
+# is released with the paying account holder's wallet PIN, never an SMS OTP: whatever code built
+# the request, it goes to JamboPay with "verificationType": "PIN".
+_PIN_PATHS = ("/payout", "/wallet/transaction/transfer")
+
+
+def _force_pin_verification(path, kwargs):
+    if path.split("?")[0].rstrip("/") not in _PIN_PATHS:
+        return
+    if isinstance(kwargs.get("json"), dict):
+        kwargs["json"] = {**kwargs["json"], "verificationType": "PIN"}
+        return
+    data = kwargs.get("data")
+    if isinstance(data, dict):
+        kwargs["data"] = {**data, "verificationType": "PIN"}
+    elif isinstance(data, (str, bytes)):
+        try:
+            body = _json.loads(data)
+        except ValueError:
+            return
+        if isinstance(body, dict):
+            body["verificationType"] = "PIN"
+            kwargs["data"] = _json.dumps(body)
+
+
 def request(method, url, *, auth=True, wait_up_to=None, **kwargs):
     """
     requests.request() for JamboPay: shared token, rate limit and cool-down.
@@ -499,6 +524,8 @@ def request(method, url, *, auth=True, wait_up_to=None, **kwargs):
     kwargs.setdefault("timeout", _DEFAULT_TIMEOUT)
 
     path = _path(url)
+    if method == "POST":
+        _force_pin_verification(path, kwargs)
     wait = blocked_for()
     if wait:
         _log("warning", f"{method} {path} not sent: cooling down ({wait}s left)", key=f"cool:{method}:{path}", every=30)

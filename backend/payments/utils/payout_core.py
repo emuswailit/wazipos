@@ -1,0 +1,291 @@
+# payments/utils/payout_core.py
+#
+# THE single source of truth for moving money OUT of any JamboPay wallet / till. Every payout —
+# the payout ledger paying from the WaziPOS system till (order_payouts.py), a person paying out
+# of their own wallet (user_wallets.py), charity, vehicle, sacco and USSD payouts — goes through:
+#
+#   create(account_from, amount, kind, number, ref, reference, narration)
+#        MOBILE / TILL / PAYBILL / BANK -> POST /payout
+#        WALLET (another JamboPay wallet) -> POST /wallet/transaction/transfer
+#        always "verificationType": "PIN"; returns JamboPay's ref
+#   authorize(ref, pin)
+#        POST /wallet/transaction/authorize {"otp": <PIN>, "ref": ref, "verificationType": "PIN"}
+#   require_pin_set(phone)
+#        POST /pin/check: a profile with no wallet PIN can't release payouts -> PinNotSet
+#   till_pin() / till_pin_ready(): the system till's PIN (WAZIPOS_SYSTEM_TILL_PIN), checked once
+#        with /pin/validate before payouts are sent.
+#
+# Requests go through intergrations/jambopay/client.py, the one door to JamboPay: it holds the
+# single shared bearer token (client.get_token, keyed by the client credentials), the rate limit
+# and the cool-down. Nothing here signs in to JamboPay by itself.
+
+import hashlib
+import json
+
+from decouple import config
+
+from intergrations.jambopay import client as jambopay
+from utils.logging import create_log
+
+SEND_TYPES = {"MOBILE", "TILL", "PAYBILL", "BANK", "WALLET"}
+AUTHORIZE_PATH = "/wallet/transaction/authorize"
+PIN_NOT_SET = "PIN_NOT_SET"  # error code the apps use to offer "Set your PIN"
+
+
+class PayoutError(Exception):
+    """JamboPay refused (nothing was moved). `code` is set for errors the apps act on."""
+
+    def __init__(self, message, errors=None, code=None):
+        super().__init__(message)
+        self.errors = errors or [message]
+        self.code = code
+
+
+class PayoutUnreachable(Exception):
+    """JamboPay could not be reached: the outcome is UNKNOWN (never treat it as failed and resend)."""
+
+
+class PinNotSet(PayoutError):
+    def __init__(self):
+        super().__init__(
+            "Set your wallet PIN first",
+            ["Set your wallet PIN first: Profile → Wallet → Wallet PIN. Payouts from a wallet are released with its PIN.", PIN_NOT_SET],
+            code=PIN_NOT_SET,
+        )
+
+
+# ---------------------------------------------------------------- JamboPay
+
+def _call(path, body):
+    """POST through the shared client. Returns (status, body). Raises PayoutUnreachable on network errors."""
+    try:
+        res = jambopay.request(
+            "POST", path, data=json.dumps(body),
+            headers={"Content-Type": "application/json", "Accept": "*/*"}, timeout=30,
+        )
+    except Exception as e:
+        create_log("error", f"Payout {path}: JamboPay unreachable ({type(e).__name__})")
+        raise PayoutUnreachable(f"JamboPay could not be reached ({type(e).__name__})")
+    try:
+        data = res.json() if res.content else {}
+    except ValueError:
+        data = {"message": (res.text or "")[:200]}
+    return res.status_code, data if isinstance(data, dict) else {"message": str(data)[:200]}
+
+
+def reasons(body, fallback):
+    """JamboPay's message(s) as a list of plain strings."""
+    msg = (body or {}).get("message") or (body or {}).get("error") if isinstance(body, dict) else None
+    if isinstance(msg, (list, tuple)):
+        return [str(m) for m in msg if m] or [fallback]
+    return [str(msg)] if msg else [fallback]
+
+
+# ---------------------------------------------------------------- create + authorise
+
+def create(account_from, amount, kind, number, ref, reference, narration):
+    """
+    Ask JamboPay to move `amount` out of `account_from`. Held until authorize(ref, pin).
+    `ref`: the paybill number for PAYBILL, the bank code for BANK, else unused.
+    Returns JamboPay's ref. Raises PayoutError (refused) or PayoutUnreachable (unknown outcome).
+    """
+    from payments.utils.collection import jambopay_callback_url
+
+    kind = str(kind or "").upper()
+    if kind not in SEND_TYPES:
+        raise PayoutError("That account can't be paid from a wallet")
+    if kind == "WALLET":
+        path, body = "/wallet/transaction/transfer", {
+            "amount": int(amount),
+            "accountFrom": account_from,
+            "accountTo": number,
+            "orderId": reference,
+            "callbackUrl": jambopay_callback_url(),
+            "narration": str(narration or "")[:60],
+            "verificationType": "PIN",
+        }
+    else:
+        provider, pay_to = {
+            "MOBILE": ("MOMO_B2C", {"accountRef": number, "accountNumber": number}),
+            "TILL": ("MOMO_B2B", {"accountNumber": number}),
+            "PAYBILL": ("MOMO_B2B", {"accountRef": ref or number, "accountNumber": number}),
+            "BANK": ("BANK", {"accountRef": number, "accountNumber": number, "bankCode": ref}),
+        }[kind]
+        path, body = "/payout", {
+            "amount": int(amount),
+            "accountFrom": account_from,
+            "orderId": reference,
+            "provider": provider,
+            "payTo": pay_to,
+            "callBackUrl": jambopay_callback_url(),
+            "narration": str(narration or "")[:60],
+            "verificationType": "PIN",
+        }
+    status, data = _call(path, body)
+    if not data.get("ref"):
+        raise PayoutError("Not started", reasons(data, "JamboPay did not accept the payout"))
+    return str(data["ref"])
+
+
+def _is_till(account_from):
+    from payments.utils.collection import collection_account_or_none
+
+    till = collection_account_or_none()
+    return bool(till) and str(account_from or "").strip() == till
+
+
+def authorize(ref, pin=None, account_from=None):
+    """
+    Release a payout with the paying account holder's PIN. Raises PayoutError / PayoutUnreachable.
+
+    Whose PIN:
+      * from the WaziPOS system till (account_from == WAZIPOS_SYSTEM_TILL): always the till's
+        PIN from backend/.env (WAZIPOS_SYSTEM_TILL_PIN); a PIN passed in is ignored;
+      * from anyone else's wallet: only the PIN the person typed (`pin`). It never falls back
+        to the till's PIN.
+    """
+    if account_from is not None and _is_till(account_from):
+        pin = till_pin()
+        if not pin:
+            raise PayoutError("Payouts from the system till need its PIN: set WAZIPOS_SYSTEM_TILL_PIN in backend/.env")
+    pin = str(pin or "").strip()
+    if not pin.isdigit():
+        raise PayoutError("Enter your wallet PIN")
+    status, data = _call(AUTHORIZE_PATH, {"otp": pin, "ref": ref, "verificationType": "PIN"})
+    refused = status >= 400 or ("statusCode" in data) or (data.get("message") and not data.get("ref") and not data.get("status"))
+    if refused:
+        raise PayoutError("Not authorised", reasons(data, "Wrong PIN, or JamboPay refused it"))
+    return data
+
+
+# ---------------------------------------------------------------- is a PIN set?
+
+_HAS_PIN_KEY = "wazipos:wallet-pin:set:"
+_HAS_PIN_TTL = 24 * 3600
+
+
+def _has_pin_from(body):
+    """JamboPay's /pin/check reply -> True / False, or None when it doesn't say clearly."""
+    if not isinstance(body, dict):
+        return None
+    for k, v in body.items():
+        key = str(k).lower()
+        if isinstance(v, bool) and ("pin" in key or key in ("exists", "isset", "status", "set")):
+            return v
+    text = " ".join(reasons(body, "")).lower()
+    if any(s in text for s in ("no pin", "not set", "pin not found", "does not have a pin", "has not set")):
+        return False
+    if any(s in text for s in ("pin exists", "pin is set", "pin set", "has a pin", "pin already")):
+        return True
+    return None
+
+
+def pin_is_set(phone):
+    """True / False / None (couldn't tell). A known PIN is remembered for a day."""
+    phone = str(phone or "").strip()
+    if not phone:
+        return None
+    r = jambopay._redis()
+    if r is not None:
+        try:
+            if r.get(_HAS_PIN_KEY + phone):
+                return True
+        except Exception:
+            pass
+    try:
+        status, data = _call("/pin/check", {"phoneNumber": phone})
+    except PayoutUnreachable:
+        return None
+    known = _has_pin_from(data) if status < 400 else None
+    if known and r is not None:
+        try:
+            r.set(_HAS_PIN_KEY + phone, 1, ex=_HAS_PIN_TTL)
+        except Exception:
+            pass
+    return known
+
+
+def remember_pin_set(phone):
+    """A PIN was just set / changed for `phone` (wallet_pin_admin): no need to ask JamboPay again."""
+    r = jambopay._redis()
+    if r is not None and phone:
+        try:
+            r.set(_HAS_PIN_KEY + str(phone), 1, ex=_HAS_PIN_TTL)
+        except Exception:
+            pass
+
+
+def require_pin_set(phone):
+    """Raise PinNotSet when JamboPay says the profile has no wallet PIN (unknown -> let it through)."""
+    if pin_is_set(phone) is False:
+        raise PinNotSet()
+
+
+# ---------------------------------------------------------------- the system till's PIN
+
+_PIN_OK_KEY = "wazipos:till-pin:ok:"
+_PIN_BAD_KEY = "wazipos:till-pin:bad:"
+_PIN_OK_TTL = 6 * 3600
+
+
+def till_pin():
+    """The system till's PIN, only ever from backend/.env (WAZIPOS_SYSTEM_TILL_PIN). Never logged or stored."""
+    return str(config("WAZIPOS_SYSTEM_TILL_PIN", default="") or "").strip()
+
+
+def till_pin_ready(pin=None):
+    """
+    Is WAZIPOS_SYSTEM_TILL_PIN right for the till's profile (WAZIPOS_SYSTEM_TILL_PHONE)?
+    Asked once with /pin/validate; a good answer is remembered for 6 hours, a wrong PIN until the
+    PIN or phone in .env changes, so it is never retried by itself (that could lock the till).
+    Without WAZIPOS_SYSTEM_TILL_PHONE the check is skipped (authorize() still tests the PIN).
+    Returns (ok, reason).
+    """
+    pin = pin if pin is not None else till_pin()
+    if not pin:
+        return False, "Payouts from the system till need its PIN: set WAZIPOS_SYSTEM_TILL_PIN in backend/.env"
+    phone = str(config("WAZIPOS_SYSTEM_TILL_PHONE", default="") or "").strip()
+    if not phone:
+        return True, ""
+    fp = hashlib.sha256(f"{phone}:{pin}".encode()).hexdigest()[:24]  # never the PIN itself
+    r = jambopay._redis()
+    if r is not None:
+        try:
+            if r.get(_PIN_OK_KEY + fp):
+                return True, ""
+            bad = r.get(_PIN_BAD_KEY + fp)
+            if bad:
+                return False, bad.decode() if isinstance(bad, bytes) else str(bad)
+        except Exception:
+            pass
+    try:
+        status, data = _call("/pin/validate", {"phoneNumber": phone, "pin": pin})
+    except PayoutUnreachable as e:
+        return False, f"the PIN check couldn't reach JamboPay ({e})"
+    if status in (429, 503) and data.get("error_code"):
+        return False, "JamboPay is busy; payouts wait for the next run"
+    if status >= 400 or "statusCode" in data:
+        reason = f"JamboPay says the till's PIN is wrong ({'; '.join(reasons(data, f'HTTP {status}'))})"
+        if r is not None:
+            try:
+                r.set(_PIN_BAD_KEY + fp, reason, ex=30 * 24 * 3600)
+            except Exception:
+                pass
+        create_log("error", f"Payouts stopped: {reason}. Fix WAZIPOS_SYSTEM_TILL_PIN in backend/.env.")
+        try:
+            jambopay._alert_admin(
+                "WaziPOS ALERT: payouts stopped - the system till's PIN (WAZIPOS_SYSTEM_TILL_PIN) was refused by JamboPay. Fix it in .env.",
+                "WaziPOS ALERT: payouts stopped — till PIN refused",
+                f"Payouts from the system till have stopped: {reason}.\n\n"
+                "Set the right PIN in backend/.env (WAZIPOS_SYSTEM_TILL_PIN) and restart Celery. "
+                "The wrong PIN is not tried again, so the till is not locked.",
+            )
+        except Exception:
+            pass
+        return False, reason
+    if r is not None:
+        try:
+            r.set(_PIN_OK_KEY + fp, 1, ex=_PIN_OK_TTL)
+        except Exception:
+            pass
+    return True, ""
