@@ -523,3 +523,14 @@ def _legacy_process_retailer_order_payments():
             else:
                 create_log("error",f"Process Retailer Order Payments Task: {payment.entity.title} commission payout failed")
                 return None
+
+# ── JamboPay accounts screen (system super user): every 5 minutes while it is open ──
+from celery import shared_task  # noqa: E402
+
+
+@shared_task
+def refresh_jambopay_accounts(force=False):
+    """Build the JamboPay accounts report and send it to open screens (payments/utils/jambopay_accounts_live.py)."""
+    from payments.utils.jambopay_accounts_live import run_refresh
+
+    return run_refresh(force=force)

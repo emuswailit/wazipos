@@ -4,12 +4,16 @@
 // current and book balance, and what WaziPOS links to it (platform account, a user's
 // wallet, a business / charity / vehicle wallet). Accounts nothing links to are
 // flagged, and WaziPOS records whose account JamboPay didn't return are listed below.
-// Backend: payments/utils/jambopay_accounts.py.
+//
+// Live: a websocket (hooks/useJambopayAccountsSocket) brings a new report every 5 minutes
+// while the screen is open. Refresh asks for one now; if the socket is down it falls back
+// to a one-off HTTP request. Backend: payments/consumers.py, payments/utils/jambopay_accounts*.py.
 
 import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type JambopayReport } from '@/api/jambopayAccountsApi';
 import { formatDateTime, useListTokens } from '@/components/common/listScreen';
+import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -30,31 +34,41 @@ const GREEN = '#10b981';
 
 export default function JambopayAccountsList() {
     const { theme, border, chipBg, inputBg } = useListTokens();
-    const [report, setReport] = useState<JambopayReport | null>(null);
-    const [loading, setLoading] = useState(false);
+    // The socket is open only while this screen is in front (the server stops calling
+    // JamboPay a few minutes after the last screen closes).
+    const focused = useIsFocused();
+    const live = useJambopayAccountsSocket(focused);
+    const [httpReport, setHttpReport] = useState<{ report: JambopayReport; at: string } | null>(null);
+    const [httpLoading, setHttpLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [filter, setFilter] = useState<Filter>('ALL');
     const [search, setSearch] = useState('');
 
-    const load = useCallback(async () => {
-        setLoading(true);
+    // Fallback when the socket isn't open: one HTTP request.
+    const loadOnce = useCallback(async () => {
+        setHttpLoading(true);
         setError(null);
         try {
             const res: any = await jambopayAccountsApi.getAccounts();
-            if (isOk(res)) setReport(res.data.jambopay);
+            if (isOk(res)) setHttpReport({ report: res.data.jambopay, at: new Date().toISOString() });
             else setError(errorOf(res, 'Could not load JamboPay accounts.'));
         } catch (e: any) {
             setError(e?.message || 'Could not reach the server.');
         } finally {
-            setLoading(false);
+            setHttpLoading(false);
         }
     }, []);
 
-    useFocusEffect(
-        useCallback(() => {
-            void load();
-        }, [load]),
-    );
+    const load = useCallback(() => {
+        setError(null);
+        if (!live.refresh()) void loadOnce();
+    }, [live, loadOnce]);
+
+    // The newer of the socket's report and a fallback HTTP one.
+    const useHttp = !!httpReport && (!live.generatedAt || httpReport.at > live.generatedAt);
+    const report = useHttp ? httpReport!.report : live.report;
+    const updatedAt = useHttp ? httpReport!.at : live.generatedAt;
+    const loading = live.refreshing || httpLoading;
 
     const shown = useMemo(() => {
         const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -85,6 +99,13 @@ export default function JambopayAccountsList() {
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                         Every wallet account WaziPOS holds at JamboPay. System super admin only.
                     </Text>
+                    <View className="flex-row items-center gap-1.5" style={{ marginTop: 4 }}>
+                        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: live.status === 'live' ? GREEN : live.status === 'stopped' ? RED : AMBER }} />
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                            {live.status === 'live' ? 'Live · updates every 5 minutes' : live.status === 'stopped' ? 'Not live' : 'Connecting…'}
+                            {updatedAt ? ` · updated ${formatDateTime(updatedAt)}` : ''}
+                        </Text>
+                    </View>
                 </View>
                 <Pressable onPress={load} disabled={loading} className="flex-row items-center gap-1.5 px-3 h-9 rounded-xl" style={{ backgroundColor: chipBg, opacity: loading ? 0.6 : 1 }}>
                     {loading ? <ActivityIndicator size="small" color={theme.primary} /> : <Ionicons name="refresh" size={16} color={theme.text} />}
@@ -103,8 +124,19 @@ export default function JambopayAccountsList() {
                 </View>
             ) : null}
 
+            {live.stopReason ? <Banner color={RED} text={live.stopReason} /> : null}
             {error ? <Banner color={RED} text={error} /> : null}
-            {report?.partial ? <Banner color={AMBER} text={`Only part of the list arrived: ${report.errors.join(' ')}`} /> : null}
+            {live.runErrors.length ? (
+                <Banner color={RED} text={`The last update failed${report ? ' (showing the previous one)' : ''}: ${live.runErrors.join(' ')}`} />
+            ) : null}
+            {live.notice ? <Banner color={theme.textDark} text={live.notice} /> : null}
+            {!report && !loading && live.status === 'live' && !live.runErrors.length ? (
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Waiting for the first report…</Text>
+            ) : null}
+            {report?.partial ? <Banner color={AMBER} text="Only part of JamboPay's list arrived; balances below may be incomplete." /> : null}
+            {(report?.errors ?? []).map((e, i) => (
+                <Banner key={i} color={AMBER} text={e} />
+            ))}
 
             {/* Filters */}
             {report ? (

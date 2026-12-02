@@ -27,6 +27,8 @@ def debug_task(self):
 
 
 app.conf.beat_schedule = {
+    # JamboPay accounts screen (system super user): new balances every 5 minutes, only while it is open.
+    "refresh_jambopay_accounts": {"task": "payments.tasks.refresh_jambopay_accounts", "schedule": 300.0},
     # Charities: donations into charity wallets and payouts out of them followed to done / failed.
     "reconcile_charity_money": {"task": "charities.tasks.reconcile_charity_money", "schedule": 120.0},
     # Saccos: due contributions prepared for members on scheduled payments (07:00); pending payments followed.

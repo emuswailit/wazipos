@@ -1285,7 +1285,15 @@ def adminsPaymentsAPIView(request):
             return custom_errors_response(1, "Not allowed", ["Only the system super admin can see JamboPay accounts"])
         from payments.utils.jambopay_accounts import jambopay_accounts_report
 
-        errors, report = jambopay_accounts_report()
+        try:
+            errors, report = jambopay_accounts_report()
+        except Exception as e:
+            # Super admin only: show the cause on screen instead of a bare "ref" (full trace in the log).
+            create_log("error", f"SuperuserGetJambopayAccounts failed: {type(e).__name__}: {e}")
+            import logging
+
+            logging.getLogger("wazipos.api").exception("SuperuserGetJambopayAccounts failed")
+            return custom_errors_response(1, "JamboPay accounts not retrieved", [f"{type(e).__name__}: {str(e)[:300]}"])
         if report is None:
             return custom_errors_response(1, "JamboPay accounts not retrieved", errors)
         report["errors"] = errors

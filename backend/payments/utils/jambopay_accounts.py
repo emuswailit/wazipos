@@ -13,14 +13,18 @@
 #
 # Called by payments/views.adminsPaymentsAPIView action "SuperuserGetJambopayAccounts".
 
+import logging
 from decimal import Decimal, InvalidOperation
 
 from decouple import config
+from django.db import transaction
 
 from intergrations.jambopay import client as jambopay
 
-PAGE_SIZE = 100
-MAX_PAGES = 100  # 10,000 accounts; stops a paging bug from looping for ever
+log = logging.getLogger(__name__)
+
+PAGE_SIZE = 100   # asked for; JamboPay may use its own (10 by default) and says so in "pageSize"
+MAX_PAGES = 300   # stops a paging bug from looping for ever (the list is then marked partial)
 
 
 def _dec(value):
@@ -37,12 +41,27 @@ def _person(user):
     return name or getattr(user, "phone_number", None) or getattr(user, "email", None) or str(user)
 
 
+def _int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _fetch_all():
-    """Returns (error, accounts): every page of GET /wallet/accounts."""
+    """
+    Returns (error, accounts): every page of GET /wallet/accounts.
+
+    The response says {"pageIndex", "pageSize", "count", "data"}. A page is the last one
+    when it holds fewer rows than the page size JamboPay itself reports (not the size we
+    asked for: JamboPay may ignore it and send 10), when it is empty, or when it only
+    repeats accounts already seen (JamboPay ignoring pageIndex).
+    """
     accounts, seen = [], set()
     for page in range(1, MAX_PAGES + 1):
         try:
-            res = jambopay.get("/wallet/accounts", params={"pageIndex": page, "pageSize": PAGE_SIZE})
+            # Generous slot wait: this is a read paging through many pages under the shared rate limit.
+            res = jambopay.get("/wallet/accounts", params={"pageIndex": page, "pageSize": PAGE_SIZE}, wait_up_to=10)
         except Exception as e:
             return f"JamboPay could not be reached ({type(e).__name__}).", accounts
         if res.status_code != 200:
@@ -60,34 +79,35 @@ def _fetch_all():
             return "JamboPay returned something that is not JSON.", accounts
         rows = body.get("data") if isinstance(body, dict) else body
         rows = rows if isinstance(rows, list) else []
-        new = [r for r in rows if isinstance(r, dict) and r.get("id") not in seen]
-        for r in new:
-            seen.add(r.get("id"))
+        new = []
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            key = r.get("id") or r.get("accountNo")
+            if key in seen:
+                continue
+            seen.add(key)
+            new.append(r)
         accounts.extend(new)
-        # A short or repeated page is the last one.
-        if len(rows) < PAGE_SIZE or not new:
+        page_size = (_int(body.get("pageSize")) if isinstance(body, dict) else None) or PAGE_SIZE
+        if rows and not new:
+            # A full page that only repeats earlier accounts: JamboPay ignored pageIndex.
+            return (f"JamboPay sent page {page - 1} again instead of page {page}; only the first "
+                    f"{len(accounts)} accounts are shown."), accounts
+        if not rows or len(rows) < page_size:
             return None, accounts
-    return None, accounts
+    return f"Stopped after {MAX_PAGES} pages; there may be more accounts.", accounts
 
 
-def _local_links():
-    """account number -> [{"kind", "label", "status"}] for everything WaziPOS has linked."""
-    from charities.models import CharityWallets
-    from payments.models import EntityPSPCollectionAccount, UserWallets
-    from transport.models import VehicleCollectionAccount
-
-    links = {}
-
-    def add(number, kind, label, status=None):
-        number = str(number or "").strip()
-        if number:
-            links.setdefault(number, []).append({"kind": kind, "label": label, "status": status})
-
-    add(config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT", default=""), "Platform", "WaziPOS collection account", "ACTIVE")
-    add(config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT", default=""), "Platform", "WaziPOS white-label account", "ACTIVE")
+def _user_wallets(add):
+    from payments.models import UserWallets
 
     for w in UserWallets.objects.select_related("user").exclude(account_number=None).exclude(account_number=""):
         add(w.account_number, "User wallet", _person(w.user), w.status)
+
+
+def _business_wallets(add):
+    from payments.models import EntityPSPCollectionAccount
 
     for a in (
         EntityPSPCollectionAccount.objects.select_related("entity")
@@ -99,8 +119,16 @@ def _local_links():
             "ACTIVE" if str(a.is_active).lower() == "true" else "INACTIVE",
         )
 
+
+def _charity_wallets(add):
+    from charities.models import CharityWallets
+
     for c in CharityWallets.objects.select_related("charity").exclude(account_number=None).exclude(account_number=""):
         add(c.account_number, "Charity wallet", getattr(c.charity, "title", None), c.status)
+
+
+def _vehicle_wallets(add):
+    from transport.models import VehicleCollectionAccount
 
     for v in (
         VehicleCollectionAccount.objects.select_related("vehicle", "entity")
@@ -110,7 +138,39 @@ def _local_links():
         owner = getattr(getattr(v, "entity", None), "title", None)
         add(v.account_number, "Vehicle wallet", " · ".join(x for x in (reg, owner) if x) or v.account_name, v.status)
 
-    return links
+
+_SOURCES = (
+    ("user wallets", _user_wallets),
+    ("business wallets", _business_wallets),
+    ("charity wallets", _charity_wallets),
+    ("vehicle wallets", _vehicle_wallets),
+)
+
+
+def _local_links():
+    """
+    Returns (links, problems): account number -> [{"kind", "label", "status"}] for
+    everything WaziPOS has linked, and a line per source that could not be read (one
+    failing table, e.g. a migration not yet run, never hides the JamboPay balances).
+    """
+    links, problems = {}, []
+
+    def add(number, kind, label, status=None):
+        number = str(number or "").strip()
+        if number:
+            links.setdefault(number, []).append({"kind": kind, "label": label, "status": status})
+
+    add(config("WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT", default=""), "Platform", "WaziPOS collection account", "ACTIVE")
+    add(config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT", default=""), "Platform", "WaziPOS white-label account", "ACTIVE")
+
+    for name, read in _SOURCES:
+        try:
+            with transaction.atomic():  # a failed query must not poison the request's transaction
+                read(add)
+        except Exception as e:
+            log.exception("JamboPay accounts report: could not read %s", name)
+            problems.append(f"Could not read {name} ({type(e).__name__}: {str(e)[:160]})")
+    return links, problems
 
 
 def jambopay_accounts_report():
@@ -119,10 +179,12 @@ def jambopay_accounts_report():
     if error and not raw:
         return [error], None
 
-    links = _local_links()
+    links, problems = _local_links()
     accounts, total_current, total_book = [], Decimal("0"), Decimal("0")
     returned = set()
     for r in raw:
+        if not isinstance(r, dict):
+            continue
         number = str(r.get("accountNo") or "").strip()
         returned.add(number)
         profile = r.get("profile") or {}
@@ -167,4 +229,4 @@ def jambopay_accounts_report():
         },
         "partial": bool(error),
     }
-    return ([error] if error else []), report
+    return ([error] if error else []) + problems, report
