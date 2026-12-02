@@ -92,11 +92,52 @@ def reasons(body, fallback):
 
 # ---------------------------------------------------------------- create + authorise
 
-def create(account_from, amount, kind, number, ref, reference, narration):
+def _network(phone):
+    """'MPESA' / 'AIRTELMONEY' / None for a Kenyan mobile number (core/phone_number_utils.py)."""
+    try:
+        from core.phone_number_utils import get_telco_by_phone_number
+
+        telco, _msisdn = get_telco_by_phone_number(str(phone or "").replace(" ", "").lstrip("+")) or (None, "")
+        return telco
+    except Exception:
+        return None
+
+
+def _payout_amount(kind, amount, number=None):
+    """
+    As in JamboPay's examples:
+      M-Pesa  20      (a number)        Airtel Money  "10"  (a string)
+      bank    "10"    till  "10"        paybill       10.0
+    """
+    whole = int(amount)
+    if kind == "PAYBILL":
+        return float(whole)
+    if kind == "MOBILE" and _network(number) == "MPESA":
+        return whole
+    return str(whole)
+
+
+def create(account_from, amount, kind, number, ref, reference, narration, name=None):
     """
     Ask JamboPay to move `amount` out of `account_from`. Held until authorize(ref, pin).
     `ref`: the paybill number for PAYBILL, the bank code for BANK, else unused.
+    `name`: the receiving account holder's name — for BANK it is JamboPay's payTo.accountRef
+    (falls back to the account number when unknown).
     Returns JamboPay's ref. Raises PayoutError (refused) or PayoutUnreachable (unknown outcome).
+
+    /payout bodies, as JamboPay documents them (amount as a string):
+      BANK {"amount": "10", "accountFrom": <paying account>, "orderId": ..., "provider": "BANK",
+            "payTo": {"accountRef": <holder name>, "accountNumber": <bank account>, "bankCode": "11"},
+            "callBackUrl": ..., "narration": ..., "verificationType": "PIN"}
+      TILL {"amount": "10", "accountFrom": ..., "orderId": ..., "provider": "MOMO_B2B",
+            "payTo": {"accountNumber": <till no.>}, "callBackUrl": ..., "narration": ..., "verificationType": "PIN"}
+      PAYBILL {"amount": 10.0, "accountFrom": ..., "orderId": ..., "provider": "MOMO_B2B",
+            "payTo": {"accountRef": <account at the paybill>, "accountNumber": <paybill no.>},
+            "callBackUrl": ..., "narration": ..., "verificationType": "PIN"}
+      MOBILE (M-Pesa / Airtel Money) {"amount": 20 (M-Pesa) | "10" (Airtel), "accountFrom": ..., "orderId": ...,
+            "provider": "MOMO_B2C", "payTo": {"accountRef": <recipient's name>, "accountNumber": <phone>},
+            "callBackUrl": ..., "narration": ..., "verificationType": "PIN"}
+    Callers pass `number` = the account at the paybill and `ref` = the paybill number.
     """
     from payments.utils.collection import jambopay_callback_url
 
@@ -114,14 +155,19 @@ def create(account_from, amount, kind, number, ref, reference, narration):
             "verificationType": "PIN",
         }
     else:
+        # The receiving account holder's name (JamboPay's accountRef for bank and mobile).
+        holder = str(name).strip()[:60] if name and str(name).strip() else number
         provider, pay_to = {
-            "MOBILE": ("MOMO_B2C", {"accountRef": number, "accountNumber": number}),
+            # M-Pesa / Airtel Money: accountRef = the recipient's name (their number when unknown).
+            "MOBILE": ("MOMO_B2C", {"accountRef": holder, "accountNumber": number}),
             "TILL": ("MOMO_B2B", {"accountNumber": number}),
-            "PAYBILL": ("MOMO_B2B", {"accountRef": ref or number, "accountNumber": number}),
-            "BANK": ("BANK", {"accountRef": number, "accountNumber": number, "bankCode": ref}),
+            # accountNumber = the PAYBILL (business) number, accountRef = the account at that paybill.
+            "PAYBILL": ("MOMO_B2B", {"accountRef": number, "accountNumber": str(ref or "")}),
+            "BANK": ("BANK", {"accountRef": holder, "accountNumber": number, "bankCode": str(ref or "")}),
         }[kind]
         path, body = "/payout", {
-            "amount": int(amount),
+            # Amount as in JamboPay's /payout examples (see _payout_amount).
+            "amount": _payout_amount(kind, amount, number),
             "accountFrom": account_from,
             "orderId": reference,
             "provider": provider,

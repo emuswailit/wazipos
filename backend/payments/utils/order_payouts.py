@@ -23,6 +23,7 @@ from payments.utils.collection import jambopay_callback_url  # JamboPay callback
 # soon as one is added.
 
 import json
+import uuid
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -429,7 +430,10 @@ def _send_due(token=None):
             account = row.entity_account or row.user_account
             narration = f"WaziPOS {row.get_payee_kind_display().lower()} {row.order_reference}"
             # One stable orderId per payout row: a retry never creates a second payout.
-            row.reference_number = row.reference_number or f"WZPO{row.id.hex[:16].upper()}"
+            # A new orderId for every new attempt (row id + random part, so JamboPay never sees the
+            # same orderId twice, even after a refusal or an admin Retry). While an attempt is in
+            # flight it is stored and reused, so an unknown outcome is checked, never paid twice.
+            row.reference_number = row.reference_number or f"WZPO{row.id.hex[:8].upper()}{uuid.uuid4().hex[:8].upper()}"
             dest = _destination(row, account) if account else None
             if dest is None:
                 row.status = OrderPayouts.Status.FAILED if account else OrderPayouts.Status.NO_ACCOUNT
@@ -442,7 +446,10 @@ def _send_due(token=None):
 
         kind, number, ref = dest
         try:
-            psp_ref = payout_core.create(collection_account(), row.amount, kind, number, ref, row.reference_number, narration)
+            psp_ref = payout_core.create(
+                collection_account(), row.amount, kind, number, ref, row.reference_number, narration,
+                name=getattr(account, "account_name", None),  # BANK: payTo.accountRef is the holder's name
+            )
         except payout_core.PayoutUnreachable as e:
             # Unknown outcome: stays PROCESSING under the same reference; the next run asks
             # JamboPay before ever sending again.

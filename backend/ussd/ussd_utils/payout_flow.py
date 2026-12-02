@@ -112,7 +112,8 @@ def _destination(ch, number, extra):
         account = str(extra or "").strip()
         if not account:
             raise ValueError("Enter the paybill account number")
-        # JamboPay: accountRef = paybill, accountNumber = account at the paybill.
+        # (number, ref) = (account at the paybill, paybill number); payout_core puts the paybill in
+        # payTo.accountNumber and the account in payTo.accountRef.
         return kind, account, number
     if kind == "BANK":
         code = str(extra or "").strip()

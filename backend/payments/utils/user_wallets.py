@@ -280,7 +280,7 @@ def account_balance(account_no):
 SEND_TYPES = {"MOBILE", "TILL", "PAYBILL", "BANK", "WALLET"}
 
 
-def send_from_account(account_from, amount, kind, number, ref, reference, narration, holder_phone=None):
+def send_from_account(account_from, amount, kind, number, ref, reference, narration, holder_phone=None, name=None):
     """
     Ask JamboPay to move money out of `account_from` (a wallet); it waits for the account
     holder's PIN (authorize_send). Built by the one payout core (payments/utils/payout_core.py).
@@ -292,7 +292,7 @@ def send_from_account(account_from, amount, kind, number, ref, reference, narrat
     try:
         if holder_phone:
             payout_core.require_pin_set(holder_phone)
-        return payout_core.create(account_from, amount, kind, number, ref, reference, narration)
+        return payout_core.create(account_from, amount, kind, number, ref, reference, narration, name=name)
     except payout_core.PayoutError as e:
         raise WalletError(str(e), e.errors)
     except payout_core.PayoutUnreachable:
@@ -425,7 +425,7 @@ def start_payout(user, amount, kind, number, ref, name, narration="WaziPOS walle
         # The user's own wallet: released with their PIN, so they must have set one.
         psp_ref = send_from_account(
             wallet.account_number, amount, kind, number, ref, reference, narration,
-            holder_phone=_msisdn(user.phone)[1] or None,
+            holder_phone=_msisdn(user.phone)[1] or None, name=name,
         )
     except WalletError as e:
         if "PIN_NOT_SET" in e.errors:
