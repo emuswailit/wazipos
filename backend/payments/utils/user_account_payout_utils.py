@@ -9,117 +9,9 @@ from utils.logging import create_log
 from payments.utils.jambopay_tariff import get_tariff
 
 
-def user_account_to_airtel(data,user):
-    create_log("info",data)
-    errors = []
-    # vehicle_registration = None
-    administrator = None
-    pin = None
-    total_amount=None
-    comm_amount=None
-    amount = 0.00
-    airtel_account_reference = ""
-    narration = "Send to Airtel Money"
-    reference_number = None
-    user_account = None
-    payout_channel=None
-
-    if not "pin" in data:
-        errors.append("Pin is required")
-        return errors, None
-    else:
-        pin = data["pin"]
-        
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
-
-    # Validate airtel phone number
-    if "account_number" in data and not data["account_number"]=="":
-        account_number = data["account_number"]
-        telco, validated_airtel_account_number = get_telco_by_phone_number(account_number)
-        if telco =="AIRTELMONEY":
-            pass
-        else:
-            errors.append(f"{account_number} is not a valid Airtel Money number")
-            return errors, None
-        if validated_airtel_account_number:
-            user_has_account = jambopay_wallet.check_user_jambopay_profile_by_phone(validated_airtel_account_number)
-            if user_has_account==True:
-                payout_channel="JambopayWalletUser"
-            elif user_has_account==False:
-                payout_channel="UnregisteredUser"
-            else:
-                errors.append("User registration status not determined")
-                return errors,None
-    else:
-        errors.append("Airtel account number is required")
-        return errors, None
-
-    if "amount" in data:
-        amount= int(data['amount'])
-        if amount<10:
-            errors.append("You can only send amounts from KES 10.00")
-            return errors,None
-        total_amount = getTotalAmount(amount,payout_channel)
-        comm_amount = getCommisionAmount(amount)
-        print("Amount", amount)
-    else:
-        errors.append("Amount is required")
-        return errors, None
-    
-    if UserAccounts.objects.filter(owner=user).exists():
-        user_account = UserAccounts.objects.filter(owner=user).first()
-
-    
-    if user_account:
-
-        result = jambopay_wallet.validate_wallet_pin(user_account.account_phone,pin)
-        if "statusCode" in result:
-            errors.append("Invalid wallet pin")
-            return errors,None
-        
-        payload = { "account_number": user_account.account_number
-                        }
-        errors, balance_json = jambopay_wallet.get_wallet_balance(payload)
-        print("balance errors", errors)
-        print("balance json", balance_json)
-        # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-        if balance_json and float(balance_json['balance'])> float(total_amount):
-            reference_number = generate_reference_number(user.entity, user)
-            if reference_number:
-                payload = json.dumps({
-                            "amount": amount,
-                            "accountFrom": user_account.account_number, 
-                            "orderId": reference_number,
-                            "provider": "MOMO_B2C",
-                            "payTo": {
-                                "accountRef": f"{user.first_name} {user.last_name}",
-                                "accountNumber":validated_airtel_account_number
-                            },
-                            "callBackUrl": jambopay_callback_url(),
-                            "narration": narration,
-                             "verificationType":"PIN"
-                            })
-                errors, collection_to_mpesa = jambopay_wallet.payout_from_wallet_to_airtel(payload)
-                print("collection_to_mpesa errors", errors)
-                print("collection_to_mpesa json", balance_json)
-                if collection_to_mpesa:
-                    use_reference_number(reference_number)
-                    if "ref" in collection_to_mpesa:
-                        result = jambopay_wallet.jambopay_authorize_wallet_payout(pin,collection_to_mpesa['ref'])
-                        print("authorize", result)
-                        # result= jambopay_wallet.payout_commission(amount,user_account.account_number,user,pin)
-
-                    
-                        return None, collection_to_mpesa
-                else:
-                    return errors, None
-        else:
-            errors.append(f"Insufficient funds. You should be able to pay {float(total_amount)-float(amount)} transcation charge")
-            return errors, None
-    else:
-        errors.append(f"No wallet exists for  {user.entity}")
-        return errors, None
+def user_account_to_airtel(data, user):
+    """Legacy action: a payout from the user's own wallet (AIRTEL), through the one payout core."""
+    return _wallet_payout(data, user, "AIRTEL")
 
 def getTotalAmount(amount,payout_channel):
     import math
@@ -135,439 +27,24 @@ def getCommisionAmount(amount):
     comm = math.ceil(float(amount) * 0.005)
     return comm
     
-def user_account_to_mpesa_payout(data,user):
-    create_log("info",data)
-    user_account = None
-    account_ref = None
-    errors = []
-    employee = None
-    amount = 0.00
-    total_amount=None
-    comm_amount=None
-    account_number = None
-    narration = "Send to Mpesa"
-    pin =None
-    payout_channel=None
-    
-
-    # Validate mpesa phone number
-    if "account_number" in data and not data["account_number"]=="":
-        account_number = data["account_number"]
-        telco, validated_mpesa_account_number = get_telco_by_phone_number(account_number)
-        if telco =="MPESA":
-            pass
-        else:
-            errors.append(f"{account_number} is not a valid mpesa number")
-            return errors, None
-        if validated_mpesa_account_number:
-            user_has_account = jambopay_wallet.check_user_jambopay_profile_by_phone(validated_mpesa_account_number)
-            if user_has_account==True:
-                payout_channel="JambopayWalletUser"
-            elif user_has_account==False:
-                payout_channel="UnregisteredUser"
-            else:
-                errors.append("User registration status not determined")
-                return errors,None
-        
-    else:
-        errors.append("Mpesa account number is required")
-        return errors, None
-
-    
-    if "amount" in data:
-        amount= int(data['amount'])
-        if amount<10:
-            errors.append("You can only send amounts from KES 10.00")
-            return errors,None
-        total_amount = getTotalAmount(amount,payout_channel)
-        comm_amount = getCommisionAmount(amount)
-        print("Amount", amount)
-    else:
-        errors.append("Amount is required")
-        return errors, None
-    
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
-
-    if "pin" in data and not data["pin"]=="":
-        pin = data["pin"]
-       
-    else:
-        errors.append("Pin is required")
-
-
-    
-    if UserAccounts.objects.filter(owner=user).exists():
-        user_account = UserAccounts.objects.filter(owner=user).first()
-
-    if user_account:
-        result = jambopay_wallet.validate_wallet_pin(user_account.account_phone,pin)
-        if "statusCode" in result:
-            errors.append("Invalid wallet pin")
-            return errors,None
-
-        payload = { "account_number": user_account.account_number
-                        }
-        errors, balance_json = jambopay_wallet.get_wallet_balance(payload)
-
-
-        # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-        if balance_json and float(balance_json['balance'])>total_amount:
-            reference_number = generate_reference_number(user.entity, user)
-            payload = json.dumps({
-                        "amount": amount,                
-                        "accountFrom": user_account.account_number, 
-                        "orderId": reference_number,
-                        "provider": "MOMO_B2C",
-                        "payTo": {
-                            "accountRef": f"{user.first_name} {user.last_name}",
-                            "accountNumber":validated_mpesa_account_number
-                        },
-                        "callBackUrl": jambopay_callback_url(),
-                        "narration": narration,
-                         "verificationType":"PIN"
-
-                        })
-            errors, collection_to_mpesa = jambopay_wallet.payout_from_wallet_to_mpesa_2(payload)
-            print("collection_to_mpesa",collection_to_mpesa)
-            print("collection_to_mpesa errors",errors)
-            use_reference_number(reference_number)
-            if collection_to_mpesa:
-                if "ref" in collection_to_mpesa:
-                    result = jambopay_wallet.jambopay_authorize_wallet_payout(pin,collection_to_mpesa['ref'])
-                    if result:
-                        print("AT authorize MPESA PAYOUT", result)
-                        if result=="OK":
-                            pass
-                            # result= jambopay_wallet.payout_commission(amount,user_account.account_number,user,pin)
-                        else:
-                            errors.append("Authorization failed")
-                            return errors,None
-
-                        
-                    else:
-                        print("No authorization result")
-                    
-                    
-
-                
-                    return [], collection_to_mpesa
-            else:
-                return errors, None
-            
-        else:
-            errors.append(f"Insufficient funds. You should be able to pay {float(total_amount)-float(amount)} transcation charge")
-            return errors, None
-    else:
-        errors.append(f"No wallet exists for user")
-        return errors, None
+def user_account_to_mpesa_payout(data, user):
+    """Legacy action: a payout from the user's own wallet (MPESA), through the one payout core."""
+    return _wallet_payout(data, user, "MPESA")
 
 
 def user_account_to_bank(data, user):
-    errors = []
-    user_account=None
-    bank_account = None
-    bank_code = None
-    amount = 0.00
-    vehicle_registration = None
-    employee= None
-    administrator = None
-    reference_number = None
-    narration = "Wallet account withdrawal to bank"
-    account_reference= ""
-    pin=None
-    payout_channel="TransferToBank"
-
-
-    if "account_number" in data and not data["account_number"]=="":
-        account_number = data["account_number"]
-    else:
-        errors.append("Bank account is required")
-        return errors, None
-    
-    if "bank_code" in data and not data["bank_code"]=="":
-        bank_code = data["bank_code"]
-    else:
-        errors.append("Bank account is required")
-        return errors, None
-    
-    if "amount" in data:
-        amount= int(data['amount'])
-        if amount<10:
-            errors.append("You can only send amounts from KES 10.00")
-            return errors,None
-        total_amount = getTotalAmount(amount,payout_channel)
-        comm_amount = getCommisionAmount(amount)
-        print("Amount", amount)
-    else:
-        errors.append("Amount is required")
-        return errors, None
-    
-    if "pin" in data:
-        pin = data["pin"]
-    else:
-        errors.append("Pin  is required")
-        return errors, None
-    
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
-
-    if "account_reference" in data and not data["account_reference"]=="":
-        account_reference = data["account_reference"]
-
-    if UserAccounts.objects.filter(owner=user).exists():
-        user_account = UserAccounts.objects.filter(owner=user).first()
-
-
-
-    if user_account:
-        result = jambopay_wallet.validate_wallet_pin(user_account.account_phone,pin)
-        if "statusCode" in result:
-            errors.append("Invalid wallet pin")
-            return errors,None
-
-        payload = { "account_number": user_account.account_number
-                        }
-        errors, balance_json = jambopay_wallet.get_wallet_balance(payload)
-
-        # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-        if balance_json and float(balance_json['balance'])> total_amount:
-            reference_number = generate_reference_number(user.entity, user)
-            if reference_number:
-                payload = json.dumps({
-                    "amount": amount,
-                    "accountFrom": user_account.account_number,
-                    "orderId": reference_number,
-                    "provider": "BANK",
-                    "payTo": {
-                        "accountRef": account_reference,
-                        "accountNumber": account_number,
-                        "bankCode": bank_code
-                    },
-                    "callBackUrl": jambopay_callback_url(),
-                    "narration": f"{narration}",
-                    "verificationType":"PIN"
-                })
-
-                errors, collection_to_mpesa = jambopay_wallet.payout_from_wallet_to_bank_2(payload)
-                use_reference_number(reference_number)
-                if collection_to_mpesa:
-                    if "ref" in collection_to_mpesa:
-                        result = jambopay_wallet.jambopay_authorize_wallet_payout(pin,collection_to_mpesa['ref'])
-                        print("authorize", result)
-                        # result= jambopay_wallet.payout_commission(amount,user_account.account_number,user,pin)
-                
-                    return None, collection_to_mpesa
-                else:
-                    return errors, None
-                
-        else:
-            errors.append(f"Insufficient funds. You should be able to pay {float(total_amount)-float(amount)} transcation charge")
-            return errors, None
-    else:
-        errors.append("No collection account for this administrator")
-        return errors, None
+    """Legacy action: a payout from the user's own wallet (BANK), through the one payout core."""
+    return _wallet_payout(data, user, "BANK")
 
     
 def user_account_to_till(data, user):
-    errors = []
-    till_number = None
-    amount = 0.00
-    total_amount=None
-    comm_amount=0.00
-    user_account = None
-    employee= None
-    reference_number = None
-    narration = "Wallet to MPesa Till NO."
-    user_account = None
-    pin =None
-    payout_channel="TillBusinessPayments"
-   
-
-    if "account_number" in data and not data["account_number"]=="":
-        account_number = data["account_number"]
-    else:
-        errors.append("Till number is required")
-        return errors, None
-    
-    
-    if "amount" in data:
-        amount= int(data['amount'])
-        if amount<10:
-            errors.append("You can only send amounts from KES 10.00")
-            return errors,None
-        total_amount = getTotalAmount(amount,payout_channel)
-        comm_amount = getCommisionAmount(amount)
-        print("Amount", amount)
-    else:
-        errors.append("Amount is required")
-        return errors, None
-    
-    if "pin" in data:
-        pin = data["pin"]
-    else:
-        errors.append("Pin  is required")
-        return errors, None
-    
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
-
-    if UserAccounts.objects.filter(owner=user).exists():
-        user_account = UserAccounts.objects.filter(owner=user).first()
-
-    if user_account:
-
-        result = jambopay_wallet.validate_wallet_pin(user_account.account_phone,pin)
-        if "statusCode" in result:
-            errors.append("Invalid wallet pin")
-            return errors,None
-        payload = { "account_number": user_account.account_number
-                        }
-        errors, balance_json = jambopay_wallet.get_wallet_balance(payload)
-        print("errors balance", errors)
-        print("balance_json balance", balance_json)
-        # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-        if balance_json and float(balance_json['balance'])> total_amount:
-            print("BALANE", balance_json)
-            reference_number = generate_reference_number(user.entity, user)
-            print("leff ", reference_number)
-            if reference_number:
-                payload = json.dumps({
-                    "amount": amount,
-                    "accountFrom": user_account.account_number,
-                    "orderId": reference_number,
-                    "provider": "MOMO_B2B",
-                    "payTo": {
-                        "accountNumber": account_number 
-                    },
-                    "callBackUrl": jambopay_callback_url(),
-                    "narration": narration,
-                     "verificationType":"PIN"
-                    })
-
-                errors, collection_to_mpesa = jambopay_wallet.payout_from_wallet_to_till(payload)
-                use_reference_number(reference_number)
-                if collection_to_mpesa:
-                    if "ref" in collection_to_mpesa:
-                        result = jambopay_wallet.jambopay_authorize_wallet_payout(pin,collection_to_mpesa['ref'])
-                        print("authorize", result)
-                        # result= jambopay_wallet.payout_commission(amount,user_account.account_number,user,pin)
-                
-                    return None, collection_to_mpesa
-                else:
-                    return errors, None
-                
-        else:
-            errors.append(f"Insufficient funds. You should be able to pay {float(total_amount)-float(amount)} transcation charge")
-            return errors, None
-    else:
-        errors.append("No collection account for this administrator")
-        return errors, None
+    """Legacy action: a payout from the user's own wallet (TILL), through the one payout core."""
+    return _wallet_payout(data, user, "TILL")
 
 
 def user_account_to_paybill(data, user):
-    errors = []
-    paybill_number = None
-    account_number = None
-    amount = 0.00
-    total_amount=0.00
-    comm_amount=0.00
-    vehicle_registration = None
-    sacco_personnel= None
-    vehicle = None
-    reference_number = None
-    narration = "Wallet to MPesa Paybill NO."
-    user_account =None
-    pin =None
-    payout_channel="TillBusinessPayments"
-   
-
-    if "paybill_number" in data and not data["paybill_number"]=="":
-        paybill_number = data["paybill_number"]
-    else:
-        errors.append("Paybill number is required")
-        return errors, None
-    
-    if "account_number" in data and not data["account_number"]=="":
-        account_number = data["account_number"]
-    else:
-        errors.append("Account number is required")
-        return errors, None
-    
-    if "pin" in data and not data["pin"]=="":
-        pin = data["pin"]
-    else:
-        errors.append("Pin is required")
-        return errors, None
-    
-    
-    if "amount" in data:
-        amount= int(data['amount'])
-        if amount<10:
-            errors.append("You can only send amounts from KES 10.00")
-            return errors,None
-        total_amount = getTotalAmount(amount,payout_channel)
-        comm_amount = getCommisionAmount(amount)
-        print("Amount", amount)
-    else:
-        errors.append("Amount is required")
-        return errors, None
-
-    
-    if "narration" in data and not data["narration"]=="":
-        narration = data["narration"]
-    
-    if UserAccounts.objects.filter(owner=user).exists():
-        user_account = UserAccounts.objects.filter(owner=user).first()
-
-    if user_account:
-
-        result = jambopay_wallet.validate_wallet_pin(user_account.account_phone,pin)
-        if "statusCode" in result:
-            errors.append("Invalid wallet pin")
-            return errors,None
-
-        payload = { "account_number": user_account.account_number
-                        }
-        errors, balance_json = jambopay_wallet.get_wallet_balance(payload)
-  
-
-        # Add ttarrif amount to this check, balance should be gretaer than amount to send plus tariff charge: 
-        if balance_json and float(balance_json['balance'])> float(total_amount):
-            reference_number = generate_reference_number(user.entity, user)
-            if reference_number:
-                payload = json.dumps({
-                    "amount": amount,
-                    "accountFrom": user_account.account_number,
-                    "orderId": reference_number,
-                    "provider": "MOMO_B2B",
-                    "payTo": {
-                        "accountRef": account_number,
-                        "accountNumber": paybill_number,
-                    },
-                    "callBackUrl": jambopay_callback_url(),
-                    "narration": narration,
-                     "verificationType":"PIN"
-                })
-
-                errors, collection_to_mpesa = jambopay_wallet.payout_from_wallet_to_paybill(payload)
-                use_reference_number(reference_number)
-                if collection_to_mpesa:
-                    if "ref" in collection_to_mpesa:
-                        result = jambopay_wallet.jambopay_authorize_wallet_payout(pin,collection_to_mpesa['ref'])
-                        print("authorize", result)
-                        # result= jambopay_wallet.payout_commission(amount,user_account.account_number,user,pin)
-                
-                        return None, collection_to_mpesa
-                else:
-                    return errors, None
-                
-        else:
-            errors.append(f"Insufficient funds. You should be able to pay {float(total_amount)-float(amount)} transcation charge")
-            return errors, None
-    else:
-        errors.append("No collection account for this administrator")
-        return errors, None
+    """Legacy action: a payout from the user's own wallet (PAYBILL), through the one payout core."""
+    return _wallet_payout(data, user, "PAYBILL")
 
 
 def check_user_account_pin_status(user):
@@ -652,3 +129,77 @@ def change_user_account_pin(user,data):
     else:
         errors.append("User has no wallet account")
         return errors, None
+
+
+# ---------------------------------------------------------------- the one way these legacy actions pay out
+#
+# UserAccountToMpesa / ToAirtel / ToBank / ToTill / ToPaybill (payments/views.adminsPaymentsAPIView) keep
+# their request fields, but now pay out exactly like a wallet payout: the user's PIN must be set, the
+# orderId comes from the reference register, the body is built by payments/utils/payout_core.py and the
+# payout is released at /payout/authorize with the PIN the user typed. Never the system till's PIN.
+
+def _wallet_payout(data, user, channel):
+    """Returns (errors, result) like the old functions."""
+    from payments.models import UserWallets
+    from payments.utils import payout_core, user_wallets
+
+    data = data or {}
+    try:
+        amount = int(str(data.get("amount") or "0").split(".")[0])
+    except (TypeError, ValueError):
+        return ["Enter an amount"], None
+    if amount < 10:
+        return ["You can only send amounts from KES 10.00"], None
+    pin = str(data.get("pin") or "").strip()
+    if not pin:
+        return ["Enter your wallet PIN"], None
+    narration = str(data.get("narration") or f"Payout to {channel.title()}")[:60]
+    number = str(data.get("account_number") or "").strip()
+    name, ref = f"{getattr(user, 'first_name', '') or ''} {getattr(user, 'last_name', '') or ''}".strip() or None, None
+
+    if channel in ("MPESA", "AIRTEL"):
+        telco, number = get_telco_by_phone_number(number.replace(" ", "").lstrip("+")) or (None, "")
+        want = "MPESA" if channel == "MPESA" else "AIRTELMONEY"
+        if telco != want:
+            return [f"Enter a valid {'M-Pesa' if channel == 'MPESA' else 'Airtel Money'} number"], None
+        kind = "MOBILE"
+    elif channel == "BANK":
+        ref = str(data.get("bank_code") or "").strip()
+        if not number or not ref:
+            return ["Enter the bank account number and bank code"], None
+        name = str(data.get("account_reference") or "").strip() or name
+        kind = "BANK"
+    elif channel == "TILL":
+        if not number.isdigit():
+            return ["Enter a valid till number"], None
+        kind = "TILL"
+    else:  # PAYBILL: number = the account at the paybill, ref = the paybill number
+        ref = str(data.get("paybill_number") or "").strip()
+        if not ref.isdigit() or not number:
+            return ["Enter the paybill number and the account number"], None
+        kind = "PAYBILL"
+
+    # The user's WaziPOS wallet: the normal two-step wallet payout (recorded in their history).
+    if UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).exists():
+        try:
+            tx = user_wallets.start_payout(user, amount, kind, number, ref, name, narration=narration)
+            tx = user_wallets.authorize_payout({"transaction": str(tx.id), "pin": pin}, user)
+        except user_wallets.WalletError as e:
+            return [m for m in e.errors if m != payout_core.PIN_NOT_SET] or [str(e)], None
+        return [], user_wallets.transaction_json(tx)
+
+    # An older wallet (UserAccounts) with no WaziPOS wallet yet: the same core, directly.
+    account = UserAccounts.objects.filter(owner=user).first()
+    if account is None or not account.account_number:
+        return ["Open your WaziPOS wallet first"], None
+    try:
+        payout_core.require_pin_set(account.account_phone or user.phone)
+        reference = payout_core.new_order_id(getattr(user, "entity", None), user, fallback_prefix="WZUA")
+        psp_ref = payout_core.create(account.account_number, amount, kind, number, ref, reference, narration, name=name)
+        payout_core.authorize(psp_ref, pin, kind=kind)
+    except payout_core.PayoutError as e:
+        return [m for m in e.errors if m != payout_core.PIN_NOT_SET] or [str(e)], None
+    except payout_core.PayoutUnreachable:
+        return ["Could not reach JamboPay. Try again shortly."], None
+    create_log("info", f"Wallet payout {reference}: KES {amount} {kind} from {account.account_number} by {user.pk}")
+    return [], {"ref": psp_ref, "reference_number": reference, "status": "PENDING", "amount": amount}
