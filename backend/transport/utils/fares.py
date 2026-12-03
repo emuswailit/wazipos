@@ -12,6 +12,7 @@
 #                       ledger (payments/utils/collection_payouts.py) skips fares that have a
 #                       collection account: they are already in the vehicle wallet.
 
+from transport.utils.fare_wallet_fields import fare_kwargs  # wallet links only once the fields exist
 from decimal import Decimal
 
 from transport import models
@@ -99,8 +100,7 @@ def record_fare(*, vehicle, trip, amount, reference, payment_method, status, own
         vehicle=vehicle,
         telco=telco,
         msisdn=msisdn,
-        collection_account=vehicle_row,
-        entity_collection_account=sacco_row,
+        **fare_kwargs(collection_account=vehicle_row, entity_collection_account=sacco_row),
         # A boda fare paid into the rider's own wallet: marked so the payout ledger skips it.
         description=f"{RIDER_WALLET_MARK} {rider_wallet.account_number}" if rider_wallet is not None else "",
         # Not marked settled: the status tasks follow unsettled PENDING fares to SUCCESS.

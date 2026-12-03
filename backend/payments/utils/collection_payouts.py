@@ -270,11 +270,20 @@ def sweep_collections():
             person = holder_of(v) if v else None
             return (v.entity, person) if person is not None else (None, None)
 
-        # Fares paid into a vehicle's own collection wallet are already there: never paid again.
-        add("fares", lambda: _per_payment(TicketPayment, "fare_payment", since, fare_payee, user_payee=True,
-                                          payee_kind=OrderPayouts.PayeeKind.FARE, note="Fares collected",
-                                          exclude=[{"collection_account__isnull": False}, {"entity_collection_account__isnull": False},
-                                                   {"description__startswith": "Rider wallet"}]))
+        # Fares paid into a vehicle's own collection wallet are already there: never paid again. That needs
+        # TicketPayment's wallet-link fields (model + migration); until then fare payouts pause safely.
+        def _fares():
+            from transport.utils import fare_wallet_fields
+
+            if not fare_wallet_fields.ready():
+                fare_wallet_fields.warn_not_ready("Collection payouts sweep (fares)")
+                return 0
+            return _per_payment(TicketPayment, "fare_payment", since, fare_payee, user_payee=True,
+                                payee_kind=OrderPayouts.PayeeKind.FARE, note="Fares collected",
+                                exclude=[{"collection_account__isnull": False}, {"entity_collection_account__isnull": False},
+                                         {"description__startswith": "Rider wallet"}])
+
+        add("fares", _fares)
         add("sacco", lambda: _per_payment(SaccoSubscriptionPayment, "sacco_payment", since,
                                           lambda p: (p.sacco_subscription.entity, p.sacco_subscription.entity) if p.sacco_subscription_id else (None, None),
                                           note="Sacco subscription paid"))
