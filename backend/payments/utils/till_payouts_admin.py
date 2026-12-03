@@ -130,6 +130,15 @@ def check_till_setup(user, data):
     if not add("pin", "WAZIPOS_SYSTEM_TILL_PIN has a value", bool(pin), pin_info.replace("WAZIPOS_SYSTEM_TILL_PIN loaded: ", "") if pin else "Empty in backend/.env"):
         return verdict("Set WAZIPOS_SYSTEM_TILL_PIN in backend/.env to the till holder's PIN, then restart gunicorn and Celery.")
 
+    # Who in WaziPOS owns the till account? It should belong to WaziPOS, not be a person's own wallet.
+    owners = _till_owners(till)
+    if owners:
+        add("owner", "WaziPOS owner of the till account", None,
+            "; ".join(owners) + " — a person's wallet record points at the system till. It is never shown as their "
+            "wallet or PIN (so they can't pay out WaziPOS's money), but the till is better kept on a WaziPOS account.")
+    else:
+        add("owner", "WaziPOS owner of the till account", True, "No person's wallet record uses it")
+
     # Which JamboPay profile holds the till? (the accounts our API credentials can see)
     from payments.utils.jambopay_accounts import _fetch_all
 
@@ -273,3 +282,21 @@ def retry_all_failed(user, data):
     create_log("info", f"Till payouts: {n} failed payout(s) retried by {getattr(user, 'email', None) or user.pk}")
     started = _start_job("retry all failed")
     return f"{n} payout(s) will be sent again. {started}"
+
+
+def _till_owners(till):
+    """People whose wallet records (UserAccounts / UserWallets) point at the till account."""
+    from payments.models import UserAccounts, UserWallets
+
+    def who(u):
+        if u is None:
+            return "unknown user"
+        name = f"{getattr(u, 'first_name', '') or ''} {getattr(u, 'last_name', '') or ''}".strip()
+        return f"{name or getattr(u, 'email', None) or u.pk} ({getattr(u, 'phone', None) or 'no phone'})"
+
+    found = []
+    for a in UserAccounts.objects.filter(account_number=till).select_related("owner")[:5]:
+        found.append(f"older wallet account owned by {who(a.owner)}")
+    for w in UserWallets.objects.filter(account_number=till).select_related("user")[:5]:
+        found.append(f"WaziPOS wallet of {who(w.user)}")
+    return found

@@ -27,7 +27,7 @@ from decouple import config
 from django.utils import timezone
 
 from core.phone_number_utils import get_telco_by_phone_number
-from payments.models import UserPayoutAccounts, UserWallets, UserWalletTransactions
+from payments.models import UserAccounts, UserPayoutAccounts, UserWallets, UserWalletTransactions
 from utils.logging import create_log
 
 MIN_TOPUP = Decimal("10")
@@ -104,7 +104,42 @@ def _reference(prefix):
 # ---------------------------------------------------------------- opening
 
 def wallet_of(user):
-    return UserWallets.objects.filter(user=user).first()
+    """
+    The user's WaziPOS wallet. A user who only has an older wallet account (payments.UserAccounts,
+    type WALLET, the same JamboPay wallet) gets it adopted once as their WaziPOS wallet, so balance,
+    top-ups, payouts and PIN all work from one record. The WaziPOS system till is never adopted as a
+    person's wallet (that would let them pay out WaziPOS's money with their own PIN).
+    """
+    wallet = UserWallets.objects.filter(user=user).first()
+    if wallet is not None or not getattr(user, "pk", None):
+        return wallet
+    legacy = _legacy_wallet_account(user)
+    if legacy is None:
+        return None
+    from django.db import IntegrityError
+
+    try:
+        wallet, _created = UserWallets.objects.get_or_create(user=user, defaults={
+            "account_number": legacy.account_number,
+            "currency": getattr(legacy, "currency", None) or "KES",
+            "status": UserWallets.Status.ACTIVE,
+            "note": "Adopted from the older wallet account",
+        })
+        create_log("info", f"Wallet {legacy.account_number} adopted from the older wallet account of user {user.pk}")
+        return wallet
+    except IntegrityError:
+        return UserWallets.objects.filter(user=user).first()
+
+
+def _legacy_wallet_account(user):
+    """The user's older JamboPay wallet account (UserAccounts, WALLET), never the system till."""
+    from payments.utils.collection import collection_account_or_none
+
+    till = collection_account_or_none()
+    qs = UserAccounts.objects.filter(owner=user, account_type="WALLET").exclude(account_number="").exclude(account_number=None)
+    if till:
+        qs = qs.exclude(account_number=till)
+    return qs.order_by("-created").first() if hasattr(UserAccounts, "created") else qs.first()
 
 
 def active_wallet(user):

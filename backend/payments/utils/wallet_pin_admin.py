@@ -150,7 +150,11 @@ def my_wallet_phone(user):
         if not phone:
             raise PinError(["Your account has no valid phone number; add one to your profile first"])
         return phone
-    account = UserAccounts.objects.filter(owner=user).exclude(account_number="").first()
+    from payments.utils.collection import collection_account_or_none
+
+    # Never the system till: its PIN (WAZIPOS_SYSTEM_TILL_PIN) is managed by the super admin, not from a profile.
+    account = UserAccounts.objects.filter(owner=user).exclude(account_number="").exclude(
+        account_number=collection_account_or_none() or "-").first()
     phone = normalise_phone(getattr(account, "account_phone", None)) if account else None
     if phone:
         return phone
