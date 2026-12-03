@@ -49,6 +49,23 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
     const active = data?.wallet?.status === 'ACTIVE';
     const openMyWallet = () => router.push('/myWallet' as any);
 
+    // Pay out to M-Pesa, Airtel Money, a bank, a till or a paybill (My Wallet → Pay out). Without a
+    // wallet yet, the person is asked to create one first.
+    const payOut = () => {
+        if (active) {
+            router.push('/myWallet?mode=payout' as any);
+            return;
+        }
+        alert(
+            'Create your wallet first',
+            'Payouts are sent from your own WaziPOS wallet. Create it now — it is free — then load it and pay out to M-Pesa, Airtel Money, a bank, a till or a paybill.',
+            [
+                { text: 'Not now', style: 'cancel' },
+                { text: 'Create my wallet', onPress: () => void create() },
+            ],
+        );
+    };
+
     const create = async () => {
         // Missing details or an unconfirmed phone: My Wallet asks for them.
         // (Google / Facebook sign-ups verify their phone + national ID there first.)
@@ -97,6 +114,7 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                     </Pressable>
                     <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                 </Pressable>
+                <PayOutButton theme={theme} onPress={payOut} />
                 {/* Their own wallet's PIN (the phone comes from their account, server side). */}
                 <MyWalletPin theme={theme} />
                 </>
@@ -118,8 +136,29 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                             <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{creating ? 'Creating…' : 'Create my wallet'}</Text>
                         </Pressable>
                     ) : null}
+                    {data?.wallet?.status !== 'SUSPENDED' ? <PayOutButton theme={theme} onPress={payOut} /> : null}
+                    {/* An older wallet account (no WaziPOS wallet yet): its PIN is still managed here. */}
+                    {data?.pin_wallet && data?.wallet?.status !== 'SUSPENDED' ? <MyWalletPin theme={theme} /> : null}
                 </>
             )}
         </View>
+    );
+}
+
+function PayOutButton({ theme, onPress }: { theme: any; onPress: () => void }) {
+    return (
+        <Pressable
+            onPress={onPress}
+            className="flex-row items-center rounded-xl h-11 px-3"
+            style={{ gap: 10, borderWidth: 1, borderColor: theme.border }}
+            accessibilityRole="button"
+        >
+            <Ionicons name="arrow-up-circle-outline" size={18} color={theme.primary} />
+            <View style={{ flex: 1 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Pay out</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>M-Pesa · Airtel Money · Bank · Till · Paybill</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
+        </Pressable>
     );
 }

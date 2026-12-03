@@ -136,17 +136,34 @@ MY_PIN_ACTIONS = {"CheckMyWalletPin", "SetMyWalletPin", "ChangeMyWalletPin"}
 
 
 def my_wallet_phone(user):
-    """The phone of the user's own JamboPay wallet profile: always their account's phone, never one they send."""
-    from payments.models import UserWallets
+    """
+    The phone of the user's own JamboPay wallet profile — never one they send:
+      * a WaziPOS wallet (UserWallets, active): the phone on their account;
+      * else an older wallet account (payments.UserAccounts they own): its account phone.
+    """
+    from payments.models import UserAccounts, UserWallets
     from payments.utils.user_wallets import _msisdn
 
     wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
-    if wallet is None:
-        raise PinError(["Open your WaziPOS wallet first (Shopping -> My Wallet)"])
-    phone = normalise_phone(_msisdn(getattr(user, "phone", None))[1])
-    if not phone:
-        raise PinError(["Your account has no valid phone number; add one to your profile first"])
-    return phone
+    if wallet is not None:
+        phone = normalise_phone(_msisdn(getattr(user, "phone", None))[1])
+        if not phone:
+            raise PinError(["Your account has no valid phone number; add one to your profile first"])
+        return phone
+    account = UserAccounts.objects.filter(owner=user).exclude(account_number="").first()
+    phone = normalise_phone(getattr(account, "account_phone", None)) if account else None
+    if phone:
+        return phone
+    raise PinError(["Open your WaziPOS wallet first (Shopping -> My Wallet)"])
+
+
+def has_pin_wallet(user):
+    """Does the user have a wallet whose PIN they can manage (WaziPOS wallet or older wallet account)?"""
+    try:
+        my_wallet_phone(user)
+        return True
+    except PinError:
+        return False
 
 
 def manage_my_pin(user, data):

@@ -384,6 +384,10 @@ def _destination(data, user):
         telco, msisdn = _msisdn(number or user.phone)
         if not telco:
             raise WalletError("Enter a Safaricom or Airtel number")
+        # "network": MPESA / AIRTELMONEY when the person picked one: the number must be on it.
+        network = str(data.get("network") or "").strip().upper()
+        if network in ("MPESA", "AIRTELMONEY") and telco != network:
+            raise WalletError(f"That number is not {'an M-Pesa' if network == 'MPESA' else 'an Airtel Money'} number")
         return kind, msisdn, None, str(data.get("account_name") or "").strip() or None
     if kind == "TILL":
         if not number.isdigit():
@@ -397,7 +401,21 @@ def _destination(data, user):
     if kind == "WALLET":
         return kind, check_wallet_number(number), None, str(data.get("account_name") or "").strip() or None
     if kind == "BANK":
-        raise WalletError("Add the bank account to your payout accounts first, then pick it")
+        # The bank is picked (an Entities row of type "Bank"); its bank_code comes from the database,
+        # never typed. JamboPay's payTo.accountRef for a bank is the account holder's name.
+        from authentication.models import Entities
+
+        bank = Entities.objects.filter(id=str(data.get("account_entity") or "").strip() or None, entity_type="Bank").first()
+        if bank is None:
+            raise WalletError("Pick the bank")
+        if not bank.bank_code:
+            raise WalletError(f"{bank.title} has no bank code set yet; contact WaziPOS")
+        if not number:
+            raise WalletError("Enter the bank account number")
+        holder = str(data.get("account_name") or "").strip() or f"{user.first_name or ''} {user.last_name or ''}".strip()
+        if not holder:
+            raise WalletError("Enter the account holder's name")
+        return kind, number, str(bank.bank_code), holder
     raise WalletError("Pick a mobile number, till, paybill, bank account or JamboPay wallet")
 
 
@@ -518,7 +536,15 @@ def my_wallet(user, with_balance=True):
         "balance": None,
         "transactions": [],
         "uses_as_payout_account": False,
+        # A wallet whose PIN the user can manage on their profile (WaziPOS wallet or older wallet account).
+        "pin_wallet": False,
     }
+    try:
+        from payments.utils.wallet_pin_admin import has_pin_wallet
+
+        out["pin_wallet"] = has_pin_wallet(user)
+    except Exception:
+        pass
     if not wallet:
         return out
     out["wallet"] = {

@@ -46,6 +46,8 @@ export interface MyWallet {
     transactions: WalletTransaction[];
     /** The wallet is their active payout account. */
     uses_as_payout_account: boolean;
+    /** Has a wallet whose PIN they can manage on their profile (WaziPOS wallet or an older wallet account). */
+    pin_wallet?: boolean;
 }
 
 export interface OpenWalletInput {
@@ -57,7 +59,9 @@ export interface OpenWalletInput {
 
 export type PayoutDestination =
     | { payout_account: string }
-    | { account_type: 'MOBILE'; account_number?: string; account_name?: string }
+    | { account_type: 'MOBILE'; network?: 'MPESA' | 'AIRTELMONEY'; account_number?: string; account_name?: string }
+    /** account_entity: the bank (an entity of type Bank; the server reads its bank code). account_name: the holder. */
+    | { account_type: 'BANK'; account_entity: string; account_number: string; account_name: string }
     | { account_type: 'TILL'; account_number: string; account_name?: string }
     | { account_type: 'PAYBILL'; business_number: string; account_number: string; account_name?: string }
     | { account_type: 'WALLET'; account_number: string; account_name?: string };

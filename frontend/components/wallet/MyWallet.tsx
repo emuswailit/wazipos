@@ -19,7 +19,8 @@ import { DateField } from '@/components/common/DateField';
 import { ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import entitiesApi from '@/api/entitiesApi';
 import { Formik } from 'formik';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -38,6 +39,8 @@ const STATUS_META: Record<WalletTransaction['status'], { label: string; color: s
 export default function MyWallet() {
     const t = useListTokens();
     const { theme } = t;
+    // /myWallet?mode=payout (Profile → Wallet → Pay out) opens straight on "Pay out".
+    const { mode: startMode } = useLocalSearchParams<{ mode?: string }>();
     const [data, setData] = useState<MyWalletData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -92,7 +95,7 @@ export default function MyWallet() {
             {data && active ? (
                 <>
                     <BalanceCard data={data} onRefresh={load} refreshing={loading} />
-                    <MoveMoney data={data} onChanged={load} />
+                    <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : 'TOPUP'} />
                     <History items={data.transactions} onChanged={load} />
                 </>
             ) : null}
@@ -264,18 +267,42 @@ function BalanceCard({ data, onRefresh, refreshing }: { data: MyWalletData; onRe
 
 /* ------------------------------------------------------------------ load / pay out */
 
-type DestKind = 'MOBILE' | 'TILL' | 'PAYBILL' | 'WALLET' | 'SAVED';
+type DestKind = 'MPESA' | 'AIRTEL' | 'BANK' | 'TILL' | 'PAYBILL' | 'WALLET' | 'SAVED';
 
-function MoveMoney({ data, onChanged }: { data: MyWalletData; onChanged: () => void }) {
+interface Bank {
+    id: string;
+    title: string;
+    bank_code?: string | null;
+}
+
+function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletData; onChanged: () => void; initialMode?: 'TOPUP' | 'PAYOUT' }) {
     const { theme } = useListTokens();
     const { user } = useAuth() as any;
     const alert = useAlert();
-    const [mode, setMode] = useState<'TOPUP' | 'PAYOUT'>('TOPUP');
+    const [mode, setMode] = useState<'TOPUP' | 'PAYOUT'>(initialMode);
     const [amount, setAmount] = useState('');
     const [phone, setPhone] = useState<string>(user?.phone || '');
-    const [dest, setDest] = useState<DestKind>('MOBILE');
+    const [dest, setDest] = useState<DestKind>('MPESA');
     const [number, setNumber] = useState('');
     const [paybill, setPaybill] = useState('');
+    // Bank payouts: the bank is picked from WaziPOS's list (the server reads its bank code).
+    const [banks, setBanks] = useState<Bank[] | null>(null);
+    const [bankQuery, setBankQuery] = useState('');
+    const [bankId, setBankId] = useState('');
+    const [holder, setHolder] = useState<string>(`${user?.first_name || ''} ${user?.last_name || ''}`.trim());
+    useEffect(() => {
+        if (dest !== 'BANK' || banks) return;
+        entitiesApi
+            .getBanks()
+            .then((res: any) => {
+                const list = res?.data?.results ?? (Array.isArray(res?.data) ? res.data : []);
+                setBanks((list as any[]).map((b) => ({ id: String(b.id), title: String(b.title || 'Bank'), bank_code: b.bank_code ?? null })));
+            })
+            .catch(() => setBanks([]));
+    }, [dest, banks]);
+    const bankMatches = (banks ?? [])
+        .filter((b) => !bankQuery.trim() || b.title.toLowerCase().includes(bankQuery.trim().toLowerCase()))
+        .slice(0, 8);
     const [saved, setSaved] = useState<PayoutAccount[]>([]);
     const [savedId, setSavedId] = useState('');
     const [busy, setBusy] = useState(false);
@@ -329,8 +356,18 @@ function MoveMoney({ data, onChanged }: { data: MyWalletData; onChanged: () => v
                 if (dest === 'SAVED') {
                     if (!savedId) return setErr('Pick one of your payout accounts.');
                     d = { payout_account: savedId };
-                } else if (dest === 'MOBILE') d = { account_type: 'MOBILE', account_number: number.replace(/\s+/g, '') || undefined };
-                else if (dest === 'TILL') d = { account_type: 'TILL', account_number: number.trim() };
+                } else if (dest === 'MPESA' || dest === 'AIRTEL') {
+                    d = {
+                        account_type: 'MOBILE',
+                        network: dest === 'MPESA' ? 'MPESA' : 'AIRTELMONEY',
+                        account_number: number.replace(/\s+/g, '') || undefined,
+                    };
+                } else if (dest === 'BANK') {
+                    if (!bankId) return setErr('Pick the bank.');
+                    if (!number.trim()) return setErr('Enter the bank account number.');
+                    if (!holder.trim()) return setErr("Enter the account holder's name.");
+                    d = { account_type: 'BANK', account_entity: bankId, account_number: number.trim(), account_name: holder.trim() };
+                } else if (dest === 'TILL') d = { account_type: 'TILL', account_number: number.trim() };
                 else if (dest === 'WALLET') d = { account_type: 'WALLET', account_number: number.trim() };
                 else d = { account_type: 'PAYBILL', business_number: paybill.trim(), account_number: number.trim() };
                 const res: any = await walletApi.requestPayout(amountNum, d);
@@ -412,7 +449,9 @@ function MoveMoney({ data, onChanged }: { data: MyWalletData; onChanged: () => v
                     <ChoiceChips<DestKind>
                         label="Pay to"
                         options={[
-                            { value: 'MOBILE', label: 'Mobile number', icon: 'phone-portrait-outline' },
+                            { value: 'MPESA', label: 'M-Pesa', icon: 'phone-portrait-outline' },
+                            { value: 'AIRTEL', label: 'Airtel Money', icon: 'phone-portrait-outline' },
+                            { value: 'BANK', label: 'Bank', icon: 'business-outline' },
                             { value: 'TILL', label: 'Till', icon: 'storefront-outline' },
                             { value: 'PAYBILL', label: 'Paybill', icon: 'receipt-outline' },
                             { value: 'WALLET', label: 'JamboPay wallet', icon: 'wallet-outline' },
@@ -430,12 +469,44 @@ function MoveMoney({ data, onChanged }: { data: MyWalletData; onChanged: () => v
                     ) : (
                         <>
                             {dest === 'PAYBILL' ? <CustomTextField label="Paybill number" value={paybill} onChangeText={setPaybill} keyboardType="number-pad" placeholder="e.g. 247247" /> : null}
+                            {dest === 'BANK' ? (
+                                <>
+                                    <CustomTextField label="Bank" value={bankQuery} onChangeText={setBankQuery} placeholder="Search banks, e.g. Co-operative" />
+                                    {banks === null ? (
+                                        <ActivityIndicator color={theme.primary} />
+                                    ) : banks.length === 0 ? (
+                                        <Banner text="The bank list couldn't be loaded. Try again shortly." tone="error" />
+                                    ) : (
+                                        <ChoiceChips<string>
+                                            options={bankMatches.map((b) => ({ value: b.id, label: b.title }))}
+                                            value={bankId}
+                                            onChange={(id) => {
+                                                setBankId(id);
+                                                setBankQuery(banks.find((b) => b.id === id)?.title ?? '');
+                                            }}
+                                        />
+                                    )}
+                                    <CustomTextField label="Account holder's name" value={holder} onChangeText={setHolder} placeholder="As registered at the bank" />
+                                </>
+                            ) : null}
                             <CustomTextField
-                                label={dest === 'MOBILE' ? 'Mobile number' : dest === 'TILL' ? 'Till number' : dest === 'WALLET' ? 'JamboPay wallet account number' : 'Account number'}
+                                label={
+                                    dest === 'MPESA'
+                                        ? 'M-Pesa number'
+                                        : dest === 'AIRTEL'
+                                          ? 'Airtel Money number'
+                                          : dest === 'BANK'
+                                            ? 'Bank account number'
+                                            : dest === 'TILL'
+                                              ? 'Till number'
+                                              : dest === 'WALLET'
+                                                ? 'JamboPay wallet account number'
+                                                : 'Account number'
+                                }
                                 value={number}
                                 onChangeText={setNumber}
-                                keyboardType={dest === 'PAYBILL' ? 'default' : 'phone-pad'}
-                                placeholder={dest === 'MOBILE' ? `Leave blank for your own (${user?.phone || 'your phone'})` : undefined}
+                                keyboardType={dest === 'PAYBILL' || dest === 'BANK' ? 'default' : 'phone-pad'}
+                                placeholder={dest === 'MPESA' || dest === 'AIRTEL' ? `Leave blank for your own (${user?.phone || 'your phone'})` : undefined}
                             />
                         </>
                     )}

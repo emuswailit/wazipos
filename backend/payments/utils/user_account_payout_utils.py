@@ -179,14 +179,7 @@ def _wallet_payout(data, user, channel):
 
 
 def _user_pin_phone(user):
-    """The phone of the user's own wallet profile: their WaziPOS wallet's, else their older UserAccounts one."""
-    from payments.utils.wallet_pin_admin import PinError, my_wallet_phone, normalise_phone
+    """The phone of the user's own wallet profile (wallet_pin_admin.my_wallet_phone: WaziPOS wallet, else older account)."""
+    from payments.utils.wallet_pin_admin import my_wallet_phone
 
-    try:
-        return my_wallet_phone(user)
-    except PinError:
-        account = UserAccounts.objects.filter(owner=user).first()
-        phone = normalise_phone(getattr(account, "account_phone", None)) if account else None
-        if not phone:
-            raise PinError(["User has no wallet account"])
-        return phone
+    return my_wallet_phone(user)
