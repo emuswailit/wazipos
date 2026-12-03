@@ -270,11 +270,11 @@ def sweep_collections():
             person = holder_of(v) if v else None
             return (v.entity, person) if person is not None else (None, None)
 
-        # Fares paid into a vehicle's own collection wallet are already there: never paid again.
+        # Fares paid into a vehicle's / sacco's / rider's own wallet are recorded settled (is_settled=True,
+        # transport/utils/fare_payments.py) and so never swept; TicketPayment has no collection-account fields.
         add("fares", lambda: _per_payment(TicketPayment, "fare_payment", since, fare_payee, user_payee=True,
                                           payee_kind=OrderPayouts.PayeeKind.FARE, note="Fares collected",
-                                          exclude=[{"collection_account__isnull": False}, {"entity_collection_account__isnull": False},
-                                                   {"description__startswith": "Rider wallet"}]))
+                                          exclude=[{"description__startswith": "Rider wallet"}]))
         add("sacco", lambda: _per_payment(SaccoSubscriptionPayment, "sacco_payment", since,
                                           lambda p: (p.sacco_subscription.entity, p.sacco_subscription.entity) if p.sacco_subscription_id else (None, None),
                                           note="Sacco subscription paid"))
