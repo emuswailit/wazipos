@@ -9,7 +9,7 @@ def check_wallet_balance(data):
     token = get_auth_token()
 
     headers = {
-                "Authorization": "Bearer " + token,
+                "Authorization": "Bearer " + (token or ""),
             }
            
     result = jambopay.post(

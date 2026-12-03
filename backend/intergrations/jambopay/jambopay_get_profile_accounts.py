@@ -12,7 +12,7 @@ def get_jambopay_profile_accounts(phoneNUmber):
     token =None
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     query_params = json.dumps({"phoneNumber": phoneNUmber, "key2": "value2"})
     result = jambopay.get(
@@ -51,7 +51,7 @@ def get_jambopay_main_profile_accounts(phoneNUmber):
     token = get_auth_token()
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     query_params = {"phoneNumber": phoneNUmber, "key2": "value2"}
     result = jambopay.get(
@@ -89,7 +89,7 @@ def get_jambopay_main_profile(phoneNUmber):
     token = get_auth_token()
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     query_params = {"phoneNumber": phoneNUmber, "key2": "value2"}
     result = jambopay.get(

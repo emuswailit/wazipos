@@ -48,7 +48,7 @@ def legacy_money_token(fn_name):
 def get_currencies():
     token =None
     headers = {
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     result = jambopay.get(
         config(f"JAMBOPAY_BASE_URL") + f"/settings/currencies",
@@ -79,7 +79,7 @@ def create_own_jambopay_user_profile(user):
 
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=payload, headers=headers
@@ -142,7 +142,7 @@ def create_jambopay_user_profile(data, admin):
 
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=payload, headers=headers
@@ -169,7 +169,7 @@ def check_user_jambopay_profile_by_phone(phone):
     errors =[]
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     query_params = {"phoneNumber": phone, "key2": "value2"}
     result = jambopay.get(
@@ -198,7 +198,7 @@ def get_user_jambopay_profile_admin(data, user):
     query_user = validate_user(data["user"])
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     query_params = {"phoneNumber": query_user.phone, "key2": "value2"}
     result = jambopay.get(
@@ -255,7 +255,7 @@ def get_wallet_balance(data):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
     data=json.dumps({
@@ -281,7 +281,7 @@ def get_user_jambopay_profile_self(user,psp):
     errors = []
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     query_params = {"phoneNumber": user.phone, "key2": "value2"}
     result = jambopay.get(
@@ -370,7 +370,7 @@ def create_user_jambopay_profile_account(data, user):
     
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     data=json.dumps({
         "currency": "KES",
@@ -446,7 +446,7 @@ def create_whitelabel_profile(user):
 
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=data, headers=headers
@@ -472,7 +472,7 @@ def create_whitelabel_account(user,psp):
     
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     data=json.dumps({
         "currency": "KES",
@@ -520,7 +520,7 @@ def pay_entity_registration_fee(data, user):
     token = get_auth_token()
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     if reference_number:
         data = json.dumps(
@@ -614,7 +614,7 @@ def customer_order_payment(data,user):
     token = get_auth_token()
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     print("Order total",int(query_order.order_net_price_total))
     data = json.dumps({
@@ -655,7 +655,7 @@ def initiate_jambopay_settlement(data):
     token = legacy_money_token("initiate_jambopay_settlement")
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
 
     result = jambopay.post(
@@ -685,7 +685,7 @@ def initiate_jambopay_settlement(data):
 def get_account_by_phone(phone_number):
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     query_params = {"phoneNumber": phone_number, "key2": "value2"}
     result = jambopay.get(
@@ -716,7 +716,7 @@ def jambopay_wallet_checkout(data):
 
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     data=json.dumps(data)
    
@@ -739,7 +739,7 @@ def jambopay_authorize_transaction(otp, ref):
 
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     data=json.dumps(data)
    
@@ -765,7 +765,7 @@ def jambopay_authorize_wallet_payout(otp, ref):
 
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
 
     try:
@@ -815,7 +815,7 @@ def payout_commission(amount,account_from,user,pin):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
 
@@ -854,7 +854,7 @@ def jambopay_check_wallet_payment_status(psp_reference_number):
     errors = []
     description = "NA"
     headers = {
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     result = jambopay.get(
         config(f"JAMBOPAY_BASE_URL") + f"/wallet/transaction/{psp_reference_number}",
@@ -871,7 +871,7 @@ def get_user_jambopay_wallet_by_phone(phoneNUmber):
     token = get_auth_token()
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     query_params = {"phoneNumber": phoneNUmber, "key2": "value2"}
     result = jambopay.get(
@@ -903,7 +903,7 @@ def payout_from_wallet_to_mpesa(account_from, account_ref, account_number, amoun
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
     payload = json.dumps({
@@ -944,7 +944,7 @@ def payout_from_wallet_to_mpesa_2(data):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
 
@@ -986,7 +986,7 @@ def payout_from_wallet_to_bank(account_from, account_number, account_ref, amount
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
 
@@ -1011,7 +1011,7 @@ def payout_from_wallet_to_bank_2(payload):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
 
@@ -1036,7 +1036,7 @@ def payout_from_wallet_to_till(account_from, account_number, amount, reference_n
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
 
@@ -1089,7 +1089,7 @@ def payout_from_wallet_to_paybill(payload):
     # errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
 
@@ -1128,7 +1128,7 @@ def payout_from_wallet_to_airtel(payload):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
 
@@ -1154,7 +1154,7 @@ def check_wallet_pin(phoneNumber):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
     data=json.dumps({
@@ -1179,7 +1179,7 @@ def set_wallet_pin(phoneNumber, pin):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
     data=json.dumps({
@@ -1204,7 +1204,7 @@ def validate_wallet_pin(phoneNumber, pin):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
     data=json.dumps({
@@ -1231,7 +1231,7 @@ def change_wallet_pin(phoneNumber, pin):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
     data=json.dumps({
@@ -1257,7 +1257,7 @@ def iprs_verify(idNumber):
     errors=[]
     headers = {
         "Content-Type": "application/json",
-         "Authorization": "Bearer " + token,
+         "Authorization": "Bearer " + (token or ""),
         
     }
     data=json.dumps({
@@ -1282,7 +1282,7 @@ def mpesa_checkout(amount,phone_number, reference_number):
     token = get_auth_token()
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     
     data = json.dumps({
@@ -1328,7 +1328,7 @@ def create_white_label_account(account_name,account_type, description, phone):
                 })
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
 
     result = jambopay.post(

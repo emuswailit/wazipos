@@ -200,7 +200,7 @@ def start_subscription_payment(entity, payer, phone, months=1, amount=None, purp
         return custom_error_response(1, "Token not generated from JamboPay")
 
     # 7. Make the Checkout Call
-    headers = {"Content-Type": "application/json", "Authorization": "Bearer " + token, "Accept": "*/*"}
+    headers = {"Content-Type": "application/json", "Authorization": "Bearer " + (token or ""), "Accept": "*/*"}
     
     try:
         result = jambopay.post(config("JAMBOPAY_BASE_URL") + "/checkout/express", data=payload, headers=headers)

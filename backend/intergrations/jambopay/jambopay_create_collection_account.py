@@ -8,7 +8,7 @@ def jambopay_create_collection_account(data,user):
     token = get_auth_token()
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     query_params = {"phoneNumber": user.phone, "key2": "value2"}
     result = jambopay.get(

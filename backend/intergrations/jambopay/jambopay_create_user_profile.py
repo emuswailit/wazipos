@@ -9,7 +9,7 @@ def create_jambopay_profile(profile_data):
     token = get_auth_token()
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=profile_data, headers=headers

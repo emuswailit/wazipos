@@ -3144,7 +3144,7 @@ def process_customer_order_payment(
 
         headers = {
             "Content-Type": "application/json",
-            "Authorization": "Bearer " + token,
+            "Authorization": "Bearer " + (token or ""),
             "Accept": "*/*",
         }
         

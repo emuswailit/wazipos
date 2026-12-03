@@ -106,7 +106,7 @@ def send_swift_sms(contact, message, callback=None):
             res = requests.post(
                 config("JAMBOPAY_SWIFT_SMS_URL"),
                 data=payload,
-                headers={"Authorization": "Bearer " + token},
+                headers={"Authorization": "Bearer " + (token or "")},
                 timeout=SWIFT_TIMEOUT_SECONDS,
             )
         except Exception as e:

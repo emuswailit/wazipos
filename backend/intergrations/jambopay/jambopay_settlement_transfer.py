@@ -11,7 +11,7 @@ def jambopay_settlement_wallet_transfer(data):
     token = legacy_money_token("jambopay_settlement_wallet_transfer")
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
     result = jambopay.post(
             config("JAMBOPAY_BASE_URL") + "/wallet/transaction/transfer",

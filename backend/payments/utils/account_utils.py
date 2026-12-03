@@ -31,7 +31,7 @@ def retrieve_user_account_status(data,user):
         if token:
             headers = {
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + token,
+                "Authorization": "Bearer " + (token or ""),
                 
             }
             result = jambopay.post(

@@ -10,7 +10,7 @@ def create_white_label_account(data):
     
     headers = {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + (token or ""),
     }
 
     result = jambopay.post(

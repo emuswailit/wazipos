@@ -174,7 +174,7 @@ def check_entity_registration_fee_payment_status():
         for payment in entity_registration_fee_payments:
             
             headers = {
-                "Authorization": "Bearer " + token,
+                "Authorization": "Bearer " + (token or ""),
             }
             print("REF", payment.psp_reference_number)
             result = jambopay.get(

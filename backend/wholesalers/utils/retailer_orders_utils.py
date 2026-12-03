@@ -137,7 +137,7 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
         if token:
             headers = {
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + token,
+                "Authorization": "Bearer " + (token or ""),
                 "Accept": "*/*",
             }
             try:
@@ -716,7 +716,7 @@ def poll_external_transaction_status(payment, token):
         attempt += 1
         try:
             headers = {
-                "Authorization": "Bearer " + token,
+                "Authorization": "Bearer " + (token or ""),
             }
             
             result = jambopay.get(
