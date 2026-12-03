@@ -26,6 +26,24 @@ token =None
 from intergrations.jambopay.get_jp_token import get_auth_token  # the one cached JamboPay token
 
 
+def _safe_json(res):
+    """
+    JamboPay's reply as a dict. An empty or non-JSON reply (e.g. a 403 with no body, an HTML error
+    page) becomes {"statusCode": <HTTP status>, "message": [reason]} so callers' usual
+    `"message" in result` / `"statusCode" in result` checks treat it as an error instead of crashing.
+    """
+    try:
+        data = res.json()
+        if isinstance(data, dict):
+            return data
+        return {"data": data}
+    except ValueError:
+        status = getattr(res, "status_code", 0)
+        reason = ("JamboPay refused the request (HTTP 403): this API isn't enabled for WaziPOS's credentials"
+                  if status == 403 else f"JamboPay answered HTTP {status} without details")
+        return {"statusCode": status, "message": [reason]}
+
+
 def legacy_money_token(fn_name):
     """
     The OLD wallet-to-wallet / direct payout helpers in this module never move money: every
@@ -54,7 +72,7 @@ def get_currencies():
         config(f"JAMBOPAY_BASE_URL") + f"/settings/currencies",
         headers=headers,
     )
-    result_json = result.json()
+    result_json = _safe_json(result)
 
     return [], result_json
 
@@ -84,7 +102,7 @@ def create_own_jambopay_user_profile(user):
     result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=payload, headers=headers
     )
-    profile = result.json()
+    profile = _safe_json(result)
     if "firstName" in profile and "lastName" in profile and "identityNumber" in profile:
         user.is_jp_profile_updated = True
         user.save()
@@ -147,7 +165,7 @@ def create_jambopay_user_profile(data, admin):
     result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=payload, headers=headers
     )
-    profile = result.json()
+    profile = _safe_json(result)
     if "firstName" in profile and "lastName" in profile and "identityNumber" in profile:
         user.is_jp_profile_updated = True
         user.save()
@@ -178,7 +196,7 @@ def check_user_jambopay_profile_by_phone(phone):
         headers=headers,
     )
 
-    profile = result.json()
+    profile = _safe_json(result)
     print("Profile resp", profile)
 
     if "data" in profile and len(profile["data"])>0:
@@ -207,7 +225,7 @@ def get_user_jambopay_profile_admin(data, user):
         headers=headers,
     )
 
-    profile = result.json()
+    profile = _safe_json(result)
     print("Profile resp", profile)
     if "count" in profile and "data" in profile:
         tenant_accounts=[]
@@ -266,7 +284,7 @@ def get_wallet_balance(data):
             data=data,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     if "message" in result_json:
         for i in result_json["message"]:
             errors.append(i)
@@ -289,7 +307,7 @@ def get_user_jambopay_profile_self(user,psp):
         params=query_params,
         headers=headers,
     )
-    profile = result.json()
+    profile = _safe_json(result)
     # print("Profile resp", profile)
     if "count" in profile and "data" in profile:
 
@@ -385,7 +403,7 @@ def create_user_jambopay_profile_account(data, user):
             data=data,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     if "accountNo" in result_json:
         created=EntityPSPCollectionAccount.objects.create(
             entity=query_entity,
@@ -451,7 +469,7 @@ def create_whitelabel_profile(user):
     result = jambopay.post(
         config("JAMBOPAY_BASE_URL") + "/wallet/profile", data=data, headers=headers
     )
-    profile = result.json()
+    profile = _safe_json(result)
     if "firstName" in profile and "lastName" in profile and "identityNumber" in profile:
         # User profile succesfully created
         created = JambopayUserProfiles.objects.create(
@@ -487,7 +505,7 @@ def create_whitelabel_account(user,psp):
             data=data,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     if "accountNo" in result_json:
         created=EntityPSPCollectionAccount.objects.create(
             entity=user.entity,
@@ -544,7 +562,7 @@ def pay_entity_registration_fee(data, user):
             data=data,
             headers=headers,
         )
-        result_json = result.json()
+        result_json = _safe_json(result)
         print("RESULT JSON", result_json)
         payment_method = PaymentMethods.objects.filter(title="MPESA").first()
         default_entity = Entities.objects.filter(entity_type="DEFAULT").first()
@@ -637,7 +655,7 @@ def customer_order_payment(data,user):
         )
 
 
-    result_json=result.json()
+    result_json=_safe_json(result)
     if "ref" in result_json:
         return [], result_json
     else:
@@ -665,7 +683,7 @@ def initiate_jambopay_settlement(data):
         )
 
 
-    result_json=result.json()
+    result_json=_safe_json(result)
     print("settlement result",result_json)
     if "ref" in result_json:
         settlement=result_json
@@ -694,7 +712,7 @@ def get_account_by_phone(phone_number):
         headers=headers,
     )
 
-    result_json = result.json()
+    result_json = _safe_json(result)
 
     print("At get acc by phone",result_json)
     if "statusCode" in result_json and result_json["statusCode"]==400:
@@ -726,7 +744,7 @@ def jambopay_wallet_checkout(data):
             headers=headers,
         )
     print("res", result)
-    result_json=result.json()
+    result_json=_safe_json(result)
     return result_json
   
 def jambopay_authorize_transaction(otp, ref):
@@ -749,7 +767,7 @@ def jambopay_authorize_transaction(otp, ref):
             headers=headers,
         )
    
-    result_json=result.json()
+    result_json=_safe_json(result)
     print("res", result_json)
     return result_json
 
@@ -780,7 +798,7 @@ def jambopay_authorize_wallet_payout(otp, ref):
         print("Error", str(e))
         return "ERROR"
     # return result
-    # result_json=result.json()
+    # result_json=_safe_json(result)
     # print("rs", result)
     # if "message" in result_json:
     #     for i in result_json["message"]:
@@ -791,7 +809,7 @@ def jambopay_authorize_wallet_payout(otp, ref):
 
 
    
-#     result_json=result.json()
+#     result_json=_safe_json(result)
 #     print("res", result_json)
 #     return result_json
 
@@ -824,7 +842,7 @@ def payout_commission(amount,account_from,user,pin):
             data=payload,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     print("payout comm", result_json)
 
     if result_json and "ref" in result_json:
@@ -860,7 +878,7 @@ def jambopay_check_wallet_payment_status(psp_reference_number):
         config(f"JAMBOPAY_BASE_URL") + f"/wallet/transaction/{psp_reference_number}",
         headers=headers,
     )
-    result_json = result.json()
+    result_json = _safe_json(result)
 
       
     return result_json
@@ -880,7 +898,7 @@ def get_user_jambopay_wallet_by_phone(phoneNUmber):
         headers=headers,
     )
 
-    profile = result.json()
+    profile = _safe_json(result)
     if "count" in profile and "data" in profile:
         tenant_accounts=[]
         # print("DATA",profile["data"])
@@ -925,7 +943,7 @@ def payout_from_wallet_to_mpesa(account_from, account_ref, account_number, amoun
             data=payload,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
 
     print("waalet to mpesa result", result_json)
     if "message" in result_json:
@@ -954,7 +972,7 @@ def payout_from_wallet_to_mpesa_2(data):
             data=data,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
 
     print("waalet to mpesa result", result_json)
     if "message" in result_json:
@@ -995,7 +1013,7 @@ def payout_from_wallet_to_bank(account_from, account_number, account_ref, amount
             data=payload,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
 
     print("waalet to bank result", result_json)
     if "message" in result_json:
@@ -1020,7 +1038,7 @@ def payout_from_wallet_to_bank_2(payload):
             data=payload,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
 
     print("waalet to bank result", result_json)
     if "message" in result_json:
@@ -1058,7 +1076,7 @@ def payout_from_wallet_to_till(account_from, account_number, amount, reference_n
             data=payload,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
 
     print("waalet to bank result", result_json)
     if "message" in result_json:
@@ -1098,7 +1116,7 @@ def payout_from_wallet_to_paybill(payload):
             data=payload,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     print("result at paybill", result_json)
 
     if "message" in result_json:
@@ -1137,7 +1155,7 @@ def payout_from_wallet_to_airtel(payload):
             data=payload,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
 
     print("waalet to airtel result", result_json)
     if "message" in result_json:
@@ -1165,7 +1183,7 @@ def check_wallet_pin(phoneNumber):
             data=data,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     print("rs", result_json)
     if "message" in result_json:
         for i in result_json["message"]:
@@ -1191,7 +1209,7 @@ def set_wallet_pin(phoneNumber, pin):
             data=data,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     if "message" in result_json:
         for i in result_json["message"]:
             errors.append(i)
@@ -1216,7 +1234,7 @@ def validate_wallet_pin(phoneNumber, pin):
             data=data,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     if "statusCode" in result_json:
         for i in result_json["message"]:
             errors.append(i)
@@ -1243,7 +1261,7 @@ def change_wallet_pin(phoneNumber, pin):
             data=data,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     create_log("error",result_json)
     if "statusCode" in result_json:
         for i in result_json["message"]:
@@ -1268,7 +1286,7 @@ def iprs_verify(idNumber):
             data=data,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     print("rj at iprs", result_json)
     if 'statusCode' in result_json and "message" in result_json:
         errors=result_json["message"]
@@ -1305,7 +1323,7 @@ def mpesa_checkout(amount,phone_number, reference_number):
         )
 
 
-    result_json=result.json()
+    result_json=_safe_json(result)
     if "ref" in result_json:
         return [], result_json
     else:
@@ -1336,7 +1354,7 @@ def create_white_label_account(account_name,account_type, description, phone):
             data=payload,
             headers=headers,
         )
-    result_json=result.json()
+    result_json=_safe_json(result)
     if "accountNo" in result_json:
         
         return [], result_json

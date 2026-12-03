@@ -48,87 +48,60 @@ def user_account_to_paybill(data, user):
 
 
 def check_user_account_pin_status(user):
-    errors = []
-    if UserAccounts.objects.filter(owner=user).exists():
-        user_account = UserAccounts.objects.filter(owner=user).first()
-        errors, result = jambopay_wallet.check_wallet_pin(user_account.account_phone)
-        print("result", result)
-        if result and "status" in result:
-            if result["status"]==True:
-                return [], "Pin is set"
-            else:
-                return [], "Pin is not set"
-        elif result["status"]==False:
-            return [], "Pin is not set"
-            
-        else:
-            errors.append("Pin status no established. Please try again")
-            return errors, None
-    else:
-        errors.append("User has no wallet account")
-        return errors, None
-    
-def set_user_account_pin(user,data):
-    
-    errors = []
-    if not "pin" in data:
-        errors.append("Pin is required")
-        return errors, None
-    else:
-        pin = data['pin']
+    """Legacy action CheckUserAccountPin: does the user's wallet profile have a PIN? (shared PIN code)"""
+    from payments.utils.payout_core import _has_pin_from
+    from payments.utils.wallet_pin_admin import PinError, _pin_call
 
-    if UserAccounts.objects.filter(owner=user).exists():
-        user_account = UserAccounts.objects.filter(owner=user).first()
-        errors, result = jambopay_wallet.set_wallet_pin(user_account.account_phone, pin)
-        print("result", result)
-        if result and "status" in result:
-            if result["status"]==True:
-                return [], "Pin is set successfully"
-            else:
-                return errors, "Pin is not set"
-            
-        else:
-            return errors, None
-    else:
-        errors.append("User has no wallet account")
-        return errors, None
+    try:
+        phone = _user_pin_phone(user)
+        _message, result = _pin_call("CheckWalletPin", phone, None, f"{getattr(user, 'email', None) or user.pk} (own wallet)")
+    except PinError as e:
+        return e.errors, None
+    known = _has_pin_from((result or {}).get("jambopay"))
+    if known is None:
+        return ["Pin status not established. Please try again"], None
+    return [], "Pin is set" if known else "Pin is not set"
+    
+def set_user_account_pin(user, data):
+    """Legacy action SetUserAccountPin {pin}: the user's first wallet PIN (shared PIN code)."""
+    from payments.utils.wallet_pin_admin import PinError, _clean_pin, _pin_call
+
+    try:
+        phone = _user_pin_phone(user)
+        _pin_call("SetWalletPin", phone, _clean_pin((data or {}).get("pin")), f"{getattr(user, 'email', None) or user.pk} (own wallet)")
+    except PinError as e:
+        return e.errors, None
+    return [], "Pin is set successfully"
     
 
-def change_user_account_pin(user,data):
-    current_pin=None
-    new_pin=None
-    
-    errors = []
-    if not "current_pin" in data:
-        errors.append("Current pin is required")
-        return errors, None
-    else:
-        current_pin = data['current_pin']
-       
+def change_user_account_pin(user, data):
+    """
+    Legacy action ChangeUserAccountPin {current_pin, new_pin}: the current PIN is checked first
+    (/pin/validate, rate limited), then changed (/pin/update). Shared PIN code.
+    """
+    from payments.utils.wallet_pin_admin import PinError, _clean_pin, _pin_call
 
-    if not "new_pin" in data:
-        errors.append("New pin is required")
-        return errors, None
-    else:
-        new_pin = data['new_pin']
-
-    if UserAccounts.objects.filter(owner=user).exists():
-        user_account = UserAccounts.objects.filter(owner=user).first()
-        errors, result= jambopay_wallet.validate_wallet_pin(user_account.account_phone, current_pin)
-        if errors:
-            return errors, None
-        else:
-            pass
-        
-        errors, result = jambopay_wallet.change_wallet_pin(user_account.account_phone, new_pin)
-        create_log("error", result)
-        if errors:
-            return errors, None
-        else:
-            return [], "Pin is changed successfully"
-    else:
-        errors.append("User has no wallet account")
-        return errors, None
+    data = data or {}
+    if not str(data.get("current_pin") or "").strip():
+        return ["Current pin is required"], None
+    if not str(data.get("new_pin") or "").strip():
+        return ["New pin is required"], None
+    who = f"{getattr(user, 'email', None) or user.pk} (own wallet)"
+    try:
+        phone = _user_pin_phone(user)
+        current, new_pin = _clean_pin(data.get("current_pin")), _clean_pin(data.get("new_pin"))
+        if current == new_pin:
+            return ["The new PIN must be different from the current one"], None
+        try:
+            _pin_call("ValidateWalletPin", phone, current, who)
+        except PinError as e:
+            if e.status == 429:
+                raise
+            return ["Your current PIN is not right"] + [m for m in e.errors if m], None
+        _pin_call("UpdateWalletPin", phone, new_pin, who)
+    except PinError as e:
+        return e.errors, None
+    return [], "Pin is changed successfully"
 
 
 # ---------------------------------------------------------------- the one way these legacy actions pay out
@@ -203,3 +176,17 @@ def _wallet_payout(data, user, channel):
         return ["Could not reach JamboPay. Try again shortly."], None
     create_log("info", f"Wallet payout {reference}: KES {amount} {kind} from {account.account_number} by {user.pk}")
     return [], {"ref": psp_ref, "reference_number": reference, "status": "PENDING", "amount": amount}
+
+
+def _user_pin_phone(user):
+    """The phone of the user's own wallet profile: their WaziPOS wallet's, else their older UserAccounts one."""
+    from payments.utils.wallet_pin_admin import PinError, my_wallet_phone, normalise_phone
+
+    try:
+        return my_wallet_phone(user)
+    except PinError:
+        account = UserAccounts.objects.filter(owner=user).first()
+        phone = normalise_phone(getattr(account, "account_phone", None)) if account else None
+        if not phone:
+            raise PinError(["User has no wallet account"])
+        return phone
