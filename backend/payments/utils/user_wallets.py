@@ -107,8 +107,8 @@ def wallet_of(user):
     """
     The user's WaziPOS wallet. A user who only has an older wallet account (payments.UserAccounts,
     type WALLET, the same JamboPay wallet) gets it adopted once as their WaziPOS wallet, so balance,
-    top-ups, payouts and PIN all work from one record. The WaziPOS system till is never adopted as a
-    person's wallet (that would let them pay out WaziPOS's money with their own PIN).
+    top-ups, payouts and PIN all work from one record. (Whatever .env says: an older wallet account that
+    is also WAZIPOS_SYSTEM_TILL is still its owner's wallet — "Check till setup" flags that case.)
     """
     wallet = UserWallets.objects.filter(user=user).first()
     if wallet is not None or not getattr(user, "pk", None):
@@ -132,13 +132,8 @@ def wallet_of(user):
 
 
 def _legacy_wallet_account(user):
-    """The user's older JamboPay wallet account (UserAccounts, WALLET), never the system till."""
-    from payments.utils.collection import collection_account_or_none
-
-    till = collection_account_or_none()
+    """The user's older JamboPay wallet account (UserAccounts, WALLET)."""
     qs = UserAccounts.objects.filter(owner=user, account_type="WALLET").exclude(account_number="").exclude(account_number=None)
-    if till:
-        qs = qs.exclude(account_number=till)
     return qs.order_by("-created").first() if hasattr(UserAccounts, "created") else qs.first()
 
 

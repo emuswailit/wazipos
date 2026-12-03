@@ -134,8 +134,8 @@ def check_till_setup(user, data):
     owners = _till_owners(till)
     if owners:
         add("owner", "WaziPOS owner of the till account", None,
-            "; ".join(owners) + " — a person's wallet record points at the system till. It is never shown as their "
-            "wallet or PIN (so they can't pay out WaziPOS's money), but the till is better kept on a WaziPOS account.")
+            "; ".join(owners) + " — the system till is a person's wallet: they see its balance and can pay out of it "
+            "(and change its PIN) with their own PIN. Keep the till on a WaziPOS account instead.")
     else:
         add("owner", "WaziPOS owner of the till account", True, "No person's wallet record uses it")
 
