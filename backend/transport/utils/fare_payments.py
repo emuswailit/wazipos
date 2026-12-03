@@ -221,6 +221,7 @@ def capture_paybill_payment(data):
             owner=vehicle.owner,
             trip=current_trip(vehicle),
             vehicle=vehicle,
+            collection_account=row,
             # Offline: paid to the paybill for the vehicle wallet; never paid out by the ledger.
             is_settled=True,
         )
@@ -262,7 +263,7 @@ def _capture_sacco(data, trans_id, account, shortcode, amount, sacco_row):
             msisdn=str(data.get("MSISDN") or "")[:50],
             description=f"Paybill {shortcode or paybill_number()} acc {account} (sacco wallet)"[:256],
             currency="KES", amount=amount, status="SUCCESS", entity=sacco_row.entity, owner=sacco_row.owner,
-            vehicle=None, is_settled=True,
+            vehicle=None, entity_collection_account=sacco_row, is_settled=True,
         )
     create_log("info", f"Paybill fare {trans_id}: KES {amount} to {sacco_row.entity.title}'s collection wallet")
     return payment
@@ -290,7 +291,7 @@ def _capture_unmatched(data, trans_id, account, shortcode, amount):
         msisdn=str(data.get("MSISDN") or "")[:50],
         description=f"UNMATCHED paybill {shortcode or paybill_number()} acc {account}"[:256],
         currency="KES", amount=amount, status="SUCCESS", entity=entity, owner=owner,
-        vehicle=None, is_settled=True,
+        vehicle=None, collection_account=None, is_settled=True,
     )
     create_log("warning", f"Paybill payment {trans_id}: KES {amount}, account {account} matches no vehicle wallet")
     return payment

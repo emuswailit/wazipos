@@ -918,14 +918,6 @@ class TransferBookingPayments(EntityRelatedModel):
     )
     narrative =models.TextField(null=True,blank=True)
     is_settled = models.BooleanField(default=False)
-    # The vehicle's own wallet this fare belongs to (paid into it, or cash attributed to it).
-    collection_account = models.ForeignKey(
-        "VehicleCollectionAccount", related_name="fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
-    )
-    # Intercity vehicles without their own wallet: the sacco's collection wallet it went to.
-    entity_collection_account = models.ForeignKey(
-        "payments.EntityPSPCollectionAccount", related_name="fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
-    )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
     owner = models.ForeignKey(
@@ -1325,6 +1317,14 @@ class TicketPayment(EntityRelatedModel):
     )
     narrative =models.TextField(null=True,blank=True)
     is_settled = models.BooleanField(default=False)
+    # The vehicle's own wallet this fare belongs to (paid into it, or cash attributed to it).
+    collection_account = models.ForeignKey(
+        "VehicleCollectionAccount", related_name="fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
+    )
+    # Intercity vehicles without their own wallet: the sacco's collection wallet it went to.
+    entity_collection_account = models.ForeignKey(
+        "payments.EntityPSPCollectionAccount", related_name="fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
+    )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
     owner = models.ForeignKey(
