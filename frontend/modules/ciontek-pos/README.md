@@ -4,9 +4,10 @@ Built-in **thermal printer** and **scanner** of Ciontek hand-helds: CS30 / CS30P
 eTIMS SmartPOS hand-held **CS30G**. Used by the event check-in desk to print QR coupons
 (`components/events/printCoupon.ts`); reusable for any 58 mm slip (`printSlip`).
 
-## Add the vendor SDK (once)
+## Vendor SDK
 
-The SDK zip from the supplier ("ciontek-cs30Pro-SDK-v*.zip") is not committed. Copy:
+**Included:** CS30Pro SDK v1.0.2 (2021-06-25) — `PosApiHelper.java` and `ICiontekPosService.aidl`
+are in place. To update to a newer SDK zip ("ciontek-sdk-cs30Pro-sdk-v*.zip"), replace:
 
 | From the zip | To |
 |---|---|
@@ -17,7 +18,9 @@ The SDK zip from the supplier ("ciontek-cs30Pro-SDK-v*.zip") is not committed. C
 Keep the package paths exactly as above (SDK manual 1.3.1). Then rebuild the app:
 `npx expo prebuild --clean` and `npx expo run:android` (or an EAS build).
 
-Without the SDK the app still builds and runs; `available()` is `false` and printing
+The SDK talks to the hand-held's own "posmanager" system service. On any other phone that
+service is missing, so `available()` is `false` there (the module checks the connection, not
+just the class). Without the SDK files the app also builds and runs; `available()` is `false` and printing
 falls back to the Android print dialog.
 
 ## Device requirements (SDK manual)

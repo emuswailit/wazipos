@@ -30,9 +30,16 @@ class PrinterException(message: String) : CodedException("ERR_CIONTEK_PRINT", me
 class CiontekPosModule : Module() {
   private val lock = Any()
 
+  /**
+   * The SDK instance, only when it is connected to the device's "posmanager" service.
+   * getInstance() succeeds on any phone (the SDK is compiled in), but its service is null off a
+   * Ciontek hand-held, where every call would return -5555.
+   */
   private fun sdk(): Any? = try {
     val cls = Class.forName(SDK_CLASS)
-    cls.getMethod("getInstance").invoke(null)
+    val instance = cls.getMethod("getInstance").invoke(null)
+    val service = cls.getDeclaredField("mPosService").apply { isAccessible = true }.get(instance)
+    if (service != null) instance else null
   } catch (e: Throwable) {
     null
   }
@@ -71,6 +78,7 @@ class CiontekPosModule : Module() {
     -4004 -> "The printer reported a fault. Restart the device and try again."
     -4007, -4009, -4010 -> "The printer fonts could not be loaded ($code)."
     -4008 -> "The slip is too long for the printer buffer."
+    -5555 -> "The printer service is not running on this device. Restart it and try again."
     -1007, -1008, -1009, -1010, -1011, -1012 -> "The printer has reached its print limit ($code)."
     else -> "Printing failed at $step (code $code)."
   }
@@ -103,6 +111,8 @@ class CiontekPosModule : Module() {
         val status = call(target, "PrintCheckStatus")
         if (status != 0) throw PrinterException(describe(status, "status"))
         check(call(target, "PrintInit", (gray ?: 2).coerceIn(1, 3), 24, 24, 0x00), "PrintInit")
+        // Centre the slip (SDK v1.0.2 PrintSetAlign: 0 left, 1 centre); older SDKs print left-aligned.
+        if (method(target, "PrintSetAlign", 1) != null) call(target, "PrintSetAlign", 1)
         for (item in items) {
           when (item["kind"] as? String) {
             "text" -> {
