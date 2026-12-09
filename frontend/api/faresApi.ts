@@ -3,7 +3,9 @@
 // Shopping → Pay fare: matatu and boda / tuktuk fares from the app, the same as USSD
 // (*1 matatu, *3 boda). POST /transport/ticketing — backend transport/utils/app_fares.py:
 //   FareLookup {code}   the vehicle's pay number (shown inside it) or its registration
-//   PayFare    {code, method, pin | phone, destination + seats | amount}
+//   PayFare    {code, method, phone, destination + seats | amount}; wallet fares in two steps:
+//              1. reply status AWAITING_OTP + wallet_transaction (JamboPay SMSed an OTP),
+//              2. the same request with {wallet_transaction, otp}
 //   MyFares             the passenger's recent fares
 
 import { ApiResponse } from 'apisauce';
@@ -11,7 +13,7 @@ import { ApiResponse } from 'apisauce';
 import client from './client';
 
 export type FareMethod = 'WALLET' | 'MOBILE';
-export type FareStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | string;
+export type FareStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'AWAITING_OTP' | string;
 
 export interface FareVehicle {
     code: string;
@@ -35,12 +37,16 @@ export interface FarePayment {
     seats?: number;
     created?: string | null;
     message?: string;
+    /** Wallet fares, step 1: send it back with the OTP. */
+    wallet_transaction?: string;
 }
 
 export interface PayFareInput {
     code: string;
     method: FareMethod;
-    pin?: string;
+    /** Wallet fares, step 2. */
+    otp?: string;
+    wallet_transaction?: string;
     phone?: string;
     destination?: string;
     seats?: number;

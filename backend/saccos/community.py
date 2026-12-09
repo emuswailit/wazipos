@@ -531,7 +531,7 @@ def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, 
     try:
         tx = user_wallets.start_payout(
             member.user, amount, kind_, acct.account_number, ref, sacco.title,
-            narration=narration, note=f"Enter your wallet PIN to pay {sacco.title} ({ContributionKind(narrative).label})",
+            narration=narration, note=f"Enter the OTP sent to your phone to pay {sacco.title} ({ContributionKind(narrative).label})",
         )
     except user_wallets.WalletError as e:
         raise SaccoError(str(e), e.errors)
@@ -545,7 +545,7 @@ def pay(user, data):
     """
     SCHEDULED {sacco, plan, cycle?, amount?}: what a cycle still needs (default: all of it).
     IMPROMPTU {sacco, plan?, amount, purpose?}: any amount, to a plan or as a general payment.
-    Prepares the wallet payout; the member then authorises it with their PIN.
+    Prepares the wallet payout; the member then authorises it with the OTP JamboPay SMSes them.
     """
     sacco, member = _member_ctx(user, data)
     kind = str(data.get("kind") or "SCHEDULED").upper()
@@ -601,13 +601,27 @@ def authorize(user, data):
 
     c = _own(user, data)
     if c.status != SaccoContributions.Status.AWAITING_PIN or not c.wallet_transaction_id:
-        raise SaccoError("This payment is not waiting for your PIN")
+        raise SaccoError("This payment is not waiting for your OTP")
     try:
-        user_wallets.authorize_payout({"transaction": str(c.wallet_transaction_id), "pin": data.get("pin")}, user)
+        user_wallets.authorize_payout({"transaction": str(c.wallet_transaction_id), "otp": user_wallets.otp_value(data)}, user)
     except user_wallets.WalletError as e:
         raise SaccoError(str(e), e.errors)
     c.status = SaccoContributions.Status.PENDING
     c.save(update_fields=["status", "updated"])
+    return _contribution_json(c)
+
+
+def resend_otp(user, data):
+    """ResendSaccoPaymentOtp {contribution}: a fresh OTP for a payment still waiting for one."""
+    from payments.utils import user_wallets
+
+    c = _own(user, data)
+    if c.status != SaccoContributions.Status.AWAITING_PIN or not c.wallet_transaction_id:
+        raise SaccoError("This payment is not waiting for an OTP")
+    try:
+        user_wallets.resend_payout_otp({"transaction": str(c.wallet_transaction_id)}, user)
+    except user_wallets.WalletError as e:
+        raise SaccoError(str(e), e.errors)
     return _contribution_json(c)
 
 
@@ -616,7 +630,7 @@ def cancel(user, data):
 
     c = _own(user, data)
     if c.status != SaccoContributions.Status.AWAITING_PIN:
-        raise SaccoError("Only a payment still waiting for your PIN can be cancelled")
+        raise SaccoError("Only a payment still waiting for its OTP can be cancelled")
     if c.wallet_transaction_id:
         try:
             user_wallets.cancel_payout({"transaction": str(c.wallet_transaction_id)}, user)
@@ -1043,7 +1057,7 @@ def send_scheduled_requests(today=None):
                 _sms(e.member.user, f"WaziPOS: your {plan.sacco.title} {plan.title} payment of KES {owed:,.0f} could not be prepared ({err.message}). Pay it in Community > My saccos.")
                 continue
             made += 1
-            _sms(e.member.user, f"WaziPOS: KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Open Community > My saccos and enter your wallet PIN to pay.")
+            _sms(e.member.user, f"WaziPOS: KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Open Community > My saccos, ask for the OTP and enter it to pay.")
     return made
 
 

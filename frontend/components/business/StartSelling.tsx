@@ -11,7 +11,7 @@
 // here and can add more (branches / new ventures) at any time.
 
 import { locationRequired } from '@/utils/entityLocation';
-import CollectionWalletField, { COLLECTION_WALLET_INITIAL } from '@/components/payouts/CollectionWalletField';
+import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } from '@/components/payouts/CollectionWalletField';
 import EntityPayoutFields, { PAYOUT_INITIAL_VALUES, PAYOUT_REQUIRED_TYPES, payoutSchema, toPayoutAccount } from '@/components/payouts/EntityPayoutFields';
 import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
 import { ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -446,7 +446,7 @@ export function BusinessStep({ readiness, onEditProfile, onCreated }: { readines
                         latitude: pin?.latitude ?? null,
                         longitude: pin?.longitude ?? null,
                         payout_account: toPayoutAccount(v),
-                        collection_wallet: !!v.collection_wallet,
+                        ...toCollectionWallet(v),
                     });
                     const token = res.data?.business?.tokens?.access;
                     if (res.ok && String(res.data?.response_code) === '0' && token) await onCreated(token);
@@ -481,7 +481,7 @@ export function BusinessStep({ readiness, onEditProfile, onCreated }: { readines
                     { k: 'Kind', v: typeLabel(f.values.entity_type), go: 0 },
                     { k: 'Address', v: [f.values.building, f.values.road, f.values.town].filter(Boolean).join(', '), go: 1 },
                     { k: 'Map pin', v: pin ? `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}` : 'Not set', go: 1 },
-                    { k: 'Own wallet', v: f.values.collection_wallet ? 'Yes: open a collection wallet' : 'No: WaziPOS collects for you', go: 2 },
+                    { k: 'Own wallet', v: f.values.collection_wallet ? `Yes: confirm ${f.values.collection_wallet_phone || 'your phone'} with the SMS code on Profile → Business wallet` : 'No: WaziPOS collects for you (open one later)', go: 2 },
                     { k: 'Paid to', v: payoutLabel, go: 2 },
                 ];
                 return (

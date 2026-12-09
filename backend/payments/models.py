@@ -141,6 +141,26 @@ class EntityPSPCollectionAccount(EntityRelatedModel):
     # Opened by the onboarding flow (payments/utils/entity_wallets.py): customer pay-ins are
     # routed here. Older wallet rows are never used for routing.
     is_collection_wallet = models.BooleanField(default=False)
+    # Collection wallets (is_collection_wallet): the JamboPay wallet is opened on the
+    # ADMINISTRATOR's profile (their IPRS-verified national ID + mobile-money number,
+    # entity_account_phone), so JamboPay sends payout OTPs to that number. The owner is the
+    # administrator unless they appoint an employee. Maker and checker are optional: when set,
+    # both must consent before the administrator generates the OTP that releases a payout.
+    administrator = models.ForeignKey(
+        Users, related_name="collection_wallets_administered", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    maker = models.ForeignKey(Users, related_name="collection_wallets_maker", on_delete=models.SET_NULL, null=True, blank=True)
+    checker = models.ForeignKey(Users, related_name="collection_wallets_checker", on_delete=models.SET_NULL, null=True, blank=True)
+    # Opening: AWAITING_ADMIN (an appointed employee must give their ID + number), PENDING
+    # (sent to JamboPay), FAILED (setup_note says why; retried from Profile), OPEN.
+    setup_status = models.CharField(max_length=20, default="OPEN")
+    setup_note = models.CharField(max_length=300, null=True, blank=True)
+    # AWAITING_PHONE_CODE: the administrator's ID passed IPRS and a code was SMSed to the
+    # mobile-money number (entity_account_phone); the wallet is opened once it is entered.
+    # Only a hash of the code is kept.
+    phone_code_hash = models.CharField(max_length=256, null=True, blank=True)
+    phone_code_expires = models.DateTimeField(null=True, blank=True)
+    phone_code_attempts = models.PositiveSmallIntegerField(default=0)
     is_verified = models.BooleanField(default=False)
     verified_by = models.ForeignKey(
         Users,
@@ -1276,7 +1296,9 @@ class UserWalletTransactions(models.Model):
         PAYOUT = "PAYOUT", _("Payout")
 
     class Status(models.TextChoices):
-        AWAITING_PIN = "AWAITING_PIN", _("Awaiting PIN")  # payout asked for; the owner must authorise it
+        # Payout asked for; the owner authorises it with the OTP JamboPay SMSed them
+        # (value kept as AWAITING_PIN so existing rows and apps keep working).
+        AWAITING_PIN = "AWAITING_PIN", _("Awaiting OTP")
         PENDING = "PENDING", _("Pending")
         SUCCESS = "SUCCESS", _("Success")
         FAILED = "FAILED", _("Failed")
@@ -1323,3 +1345,60 @@ class WalletCollections(models.Model):
 
     class Meta:
         verbose_name_plural = "Wallet Collections"
+
+
+class EntityWalletPayouts(models.Model):
+    """
+    Money out of a business's own collection wallet (EntityPSPCollectionAccount,
+    is_collection_wallet). Service: payments/utils/entity_wallets.py.
+
+        maker (optional) consents -> checker (optional) consents -> the administrator generates
+        a JamboPay OTP (sent to the wallet's mobile-money number) -> enters it -> PROCESSING ->
+        SUCCESS / FAILED.  No PINs: every payout from these wallets is released with an OTP.
+    """
+
+    class Status(models.TextChoices):
+        PENDING_MAKER = "PENDING_MAKER", _("Waiting for the maker")
+        PENDING_CHECKER = "PENDING_CHECKER", _("Waiting for the checker")
+        PENDING_ADMIN = "PENDING_ADMIN", _("Waiting for the administrator")
+        OTP_SENT = "OTP_SENT", _("OTP sent")
+        PROCESSING = "PROCESSING", _("Processing")
+        SUCCESS = "SUCCESS", _("Paid")
+        FAILED = "FAILED", _("Failed")
+        REJECTED = "REJECTED", _("Rejected")
+        CANCELLED = "CANCELLED", _("Cancelled")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    wallet = models.ForeignKey(EntityPSPCollectionAccount, related_name="wallet_payouts", on_delete=models.CASCADE)
+    entity = models.ForeignKey(Entities, related_name="wallet_payouts", on_delete=models.CASCADE)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_ADMIN)
+    destination_type = models.CharField(max_length=20)  # MOBILE / TILL / PAYBILL / BANK / WALLET
+    destination_number = models.CharField(max_length=140)
+    destination_ref = models.CharField(max_length=140, null=True, blank=True)  # paybill number / bank code
+    destination_name = models.CharField(max_length=140, null=True, blank=True)
+    payout_account = models.ForeignKey(PayoutAccounts, related_name="wallet_payouts", on_delete=models.SET_NULL, null=True, blank=True)
+    narration = models.CharField(max_length=60, null=True, blank=True)
+    requested_by = models.ForeignKey(Users, related_name="wallet_payouts_requested", on_delete=models.SET_NULL, null=True)
+    maker_approved_by = models.ForeignKey(Users, related_name="wallet_payouts_made", on_delete=models.SET_NULL, null=True, blank=True)
+    maker_approved_at = models.DateTimeField(null=True, blank=True)
+    checker_approved_by = models.ForeignKey(Users, related_name="wallet_payouts_checked", on_delete=models.SET_NULL, null=True, blank=True)
+    checker_approved_at = models.DateTimeField(null=True, blank=True)
+    authorized_by = models.ForeignKey(Users, related_name="wallet_payouts_authorized", on_delete=models.SET_NULL, null=True, blank=True)
+    authorized_at = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey(Users, related_name="wallet_payouts_closed", on_delete=models.SET_NULL, null=True, blank=True)
+    # The orderId of the current JamboPay attempt (a new one each time an OTP is generated)
+    # and JamboPay's ref for it.
+    reference_number = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    psp_reference = models.CharField(max_length=120, null=True, blank=True)
+    otp_sent_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Entity Wallet Payouts"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.entity} {self.amount} ({self.status})"

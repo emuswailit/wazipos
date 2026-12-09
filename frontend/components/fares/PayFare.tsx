@@ -4,7 +4,8 @@
 // its registration), then:
 //   matatu on a route   pick where they're going and how many seats (fares come from the route)
 //   boda / tuktuk       enter the amount agreed with the rider
-// and pays from their WaziPOS wallet (wallet PIN) or by an M-Pesa / Airtel prompt. The
+// and pays from their WaziPOS wallet (two steps: JamboPay SMSes an OTP, they enter it) or by
+// an M-Pesa / Airtel prompt. The
 // money goes straight into the vehicle's wallet. Recent fares below; tap one to pay that
 // vehicle again.
 
@@ -37,7 +38,9 @@ export default function PayFare() {
     const [seats, setSeats] = useState(1);
     const [amount, setAmount] = useState('');
     const [method, setMethod] = useState<FareMethod>('WALLET');
-    const [pin, setPin] = useState('');
+    // Wallet fares: step 1 returns the transaction waiting for the OTP JamboPay SMSed.
+    const [walletTx, setWalletTx] = useState<string | null>(null);
+    const [otp, setOtp] = useState('');
     const [phone, setPhone] = useState('');
     const [paying, setPaying] = useState(false);
     const [err, setErr] = useState<string | null>(null);
@@ -76,7 +79,8 @@ export default function PayFare() {
             setDestination(null);
             setSeats(1);
             setAmount('');
-            setPin('');
+            setWalletTx(null);
+            setOtp('');
             setMethod(v.has_wallet ? 'WALLET' : 'MOBILE');
             setPhone((p) => p || v.phone || '');
         } finally {
@@ -86,7 +90,12 @@ export default function PayFare() {
 
     const fareEach = vehicle?.mode === 'ROUTE' ? Number(vehicle.destinations.find((d) => d.id === destination)?.fare ?? 0) : 0;
     const total = vehicle?.mode === 'ROUTE' ? fareEach * seats : Number(amount) || 0;
-    const ready = !!vehicle && total > 0 && (method === 'WALLET' ? pin.trim().length >= 4 : phone.trim().length >= 9);
+    const ready = !!vehicle && total > 0 && (method === 'WALLET' ? !walletTx || otp.trim().length >= 4 : phone.trim().length >= 9);
+    // A different fare needs a fresh OTP.
+    useEffect(() => {
+        setWalletTx(null);
+        setOtp('');
+    }, [total, method, vehicle?.code]);
 
     const pay = async () => {
         if (!vehicle) return;
@@ -96,15 +105,20 @@ export default function PayFare() {
             const res: any = await faresApi.pay({
                 code: vehicle.code,
                 method,
-                pin: method === 'WALLET' ? pin.trim() : undefined,
+                ...(method === 'WALLET' && walletTx ? { wallet_transaction: walletTx, otp: otp.trim() } : {}),
                 phone: method === 'MOBILE' ? phone.replace(/\s+/g, '') : undefined,
                 ...(vehicle.mode === 'ROUTE' ? { destination: destination ?? undefined, seats } : { amount: total }),
             });
-            if (isOk(res)) {
+            if (isOk(res) && res.data.payment?.status === 'AWAITING_OTP') {
+                // Step 1 done: JamboPay SMSed an OTP; the same button sends it.
+                setWalletTx(res.data.payment.wallet_transaction ?? null);
+                setOtp('');
+            } else if (isOk(res)) {
                 setDone({ ...res.data.payment, message: res.data.response_message });
                 setVehicle(null);
                 setCode('');
-                setPin('');
+                setWalletTx(null);
+                setOtp('');
                 void loadFares();
             } else setErr(errorOf(res, 'The fare was not paid.'));
         } finally {
@@ -188,7 +202,11 @@ export default function PayFare() {
                     />
                     {method === 'WALLET' ? (
                         vehicle.has_wallet ? (
-                            <CustomTextField label="Wallet PIN" value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={6} />
+                            walletTx ? (
+                                <CustomTextField label="OTP" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={8} hint="Enter the OTP we sent to your phone by SMS" />
+                            ) : (
+                                <Banner tone="info" text="We'll send an OTP to your phone by SMS to confirm the payment." />
+                            )
                         ) : (
                             <Banner tone="warning" text="You don't have a WaziPOS wallet yet. Open one (it's free), or pay with M-Pesa / Airtel." action={{ label: 'Open My Wallet', onPress: () => router.push('/myWallet' as any) }} />
                         )
@@ -198,7 +216,7 @@ export default function PayFare() {
 
                     {err ? <Banner tone="danger" text={err} /> : null}
                     <SheetButton
-                        label={total > 0 ? `Pay ${money(total)}` : vehicle.mode === 'ROUTE' ? 'Choose where you are going' : 'Enter the amount'}
+                        label={total > 0 ? (method === 'WALLET' && !walletTx ? `Get OTP to pay ${money(total)}` : `Pay ${money(total)}`) : vehicle.mode === 'ROUTE' ? 'Choose where you are going' : 'Enter the amount'}
                         icon="checkmark-circle"
                         loading={paying}
                         loadingLabel={method === 'MOBILE' ? 'Sending prompt…' : 'Paying…'}

@@ -10,11 +10,11 @@
 #   Campaigns    each charity runs donation campaigns (appeals) with a minimum amount,
 #                optional target, suggested amounts and end date.
 #   Donating     from the donor's WaziPOS wallet (wallet-to-wallet transfer, released
-#                with the donor's PIN) or by M-Pesa / Airtel prompt straight into the
+#                with the OTP JamboPay SMSes the donor) or by M-Pesa / Airtel prompt straight into the
 #                charity wallet. A campaign donation must reach the campaign minimum.
 #   Paying out   from the charity wallet to any JamboPay destination: mobile money,
 #                till, paybill, bank or another JamboPay wallet; released with the wallet
-#                holder's PIN. Officials prepare payouts; the holder approves them.
+#                OTP SMSed to the holder. Officials prepare payouts; the holder approves them.
 #   Officials    the owner, its CharitySuperAdmin role holders and CharityOfficers.
 #
 # WaziPOS never holds charity money: it sits in the charity's own JamboPay wallet.
@@ -335,7 +335,7 @@ def donate(user, data):
 
     if method == CharityDonations.Method.WALLET:
         try:
-            tx = uw.start_payout(user, amount, "WALLET", w.account_number, None, c.title, narration=f"Donation {what}", note=f"Enter your wallet PIN to give to {c.title}")
+            tx = uw.start_payout(user, amount, "WALLET", w.account_number, None, c.title, narration=f"Donation {what}", note=f"Enter the OTP sent to your phone to give to {c.title}")
         except uw.WalletError as e:
             raise CharityError(str(e), e.errors)
         d = CharityDonations.objects.create(
@@ -374,10 +374,10 @@ def _own_donation(user, data):
 def authorize_donation(user, data):
     d = _own_donation(user, data)
     if d.status != CharityDonations.Status.AWAITING_PIN or not d.wallet_transaction_id:
-        raise CharityError("This donation is not waiting for your PIN")
+        raise CharityError("This donation is not waiting for your OTP")
     uw = _wallets()
     try:
-        uw.authorize_payout({"transaction": str(d.wallet_transaction_id), "pin": data.get("pin")}, user)
+        uw.authorize_payout({"transaction": str(d.wallet_transaction_id), "otp": uw.otp_value(data)}, user)
     except uw.WalletError as e:
         raise CharityError(str(e), e.errors)
     d.status = CharityDonations.Status.PENDING
@@ -385,10 +385,23 @@ def authorize_donation(user, data):
     return _donation_json(d)
 
 
+def resend_donation_otp(user, data):
+    """ResendDonationOtp {donation}: a fresh OTP for a wallet donation still waiting for one."""
+    d = _own_donation(user, data)
+    if d.status != CharityDonations.Status.AWAITING_PIN or not d.wallet_transaction_id:
+        raise CharityError("This donation is not waiting for an OTP")
+    uw = _wallets()
+    try:
+        uw.resend_payout_otp({"transaction": str(d.wallet_transaction_id)}, user)
+    except uw.WalletError as e:
+        raise CharityError(str(e), e.errors)
+    return _donation_json(d)
+
+
 def cancel_donation(user, data):
     d = _own_donation(user, data)
     if d.status != CharityDonations.Status.AWAITING_PIN:
-        raise CharityError("Only a donation still waiting for your PIN can be cancelled")
+        raise CharityError("Only a donation still waiting for your OTP can be cancelled")
     if d.wallet_transaction_id:
         try:
             _wallets().cancel_payout({"transaction": str(d.wallet_transaction_id)}, user)
@@ -599,7 +612,7 @@ def request_payout(user, data):
     """
     {charity, amount, destination_type, destination_number, business_number? (PAYBILL),
      bank? | bank_code? (BANK), destination_name?, purpose?, appeal?}
-    Prepares the payout; the wallet holder releases it with their PIN.
+    Prepares the payout; JamboPay SMSes the wallet holder an OTP that releases it.
     """
     c = _admin_ctx(user, data)
     w = wallet_of(c)
@@ -643,27 +656,24 @@ def request_payout(user, data):
 
     reference = new_order_id(c, user, fallback_prefix="WZCP")  # the charity pays: its reference series
     try:
-        holder = w.holder or c.owner  # released with the holder's wallet PIN: they must have set one
+        # JamboPay SMSes the wallet holder the OTP that releases it.
         psp_ref = uw.send_from_account(
             w.account_number, amount, kind, number, None if kind == "MOBILE" else ref, reference, f"{c.title} payout",
-            holder_phone=uw._msisdn(getattr(holder, "phone", None))[1] or None,
         )
     except uw.WalletError as e:
-        if "PIN_NOT_SET" in e.errors:
-            raise CharityError("The wallet holder must set their wallet PIN first", e.errors)
         raise CharityError("The payout was not started", e.errors)
     p = CharityPayouts.objects.create(
         charity=c, amount=amount, destination_type=kind, destination_number=number, destination_ref=ref,
         destination_name=(str(data.get("destination_name") or "").strip()[:140] or None),
         purpose=(str(data.get("purpose") or "").strip()[:200] or None), appeal=appeal,
         status=CharityPayouts.Status.AWAITING_PIN, reference_number=reference, psp_reference=psp_ref[:120], requested_by=user,
-        note=f"Waiting for {_name(w.holder)} to approve with the wallet PIN" if w.holder_id != user.pk else "Enter the wallet PIN to send it",
+        note=f"Waiting for {_name(w.holder)} to approve with the OTP sent to their phone" if w.holder_id != user.pk else "Enter the OTP sent to your phone to send it",
     )
     if w.holder_id and w.holder_id != user.pk:
         try:
             from core.notify import money, notify_users
 
-            text = f"WaziPOS: {_name(user)} prepared a {money(amount)} payout from {c.title}'s wallet. Open Community > Charity console to approve it with your wallet PIN."
+            text = f"WaziPOS: {_name(user)} prepared a {money(amount)} payout from {c.title}'s wallet. Open Community > Charity console and enter the OTP sent to you (or ask for a new one)."
             notify_users([w.holder], f"{c.title}: payout to approve", [text], sms=True, sms_text=text)
         except Exception:  # noqa: BLE001
             pass
@@ -684,10 +694,10 @@ def authorize_payout(user, data):
     if w.holder_id != user.pk:
         raise CharityError(f"Only {_name(w.holder)} can approve: the wallet is on their JamboPay profile")
     if p.status != CharityPayouts.Status.AWAITING_PIN:
-        raise CharityError("This payout is not waiting for a PIN")
+        raise CharityError("This payout is not waiting for an OTP")
     uw = _wallets()
     try:
-        uw.authorize_send(p.destination_type, p.psp_reference, data.get("pin"))
+        uw.authorize_send(p.destination_type, p.psp_reference, uw.otp_value(data))
     except uw.WalletError as e:
         raise CharityError(str(e), e.errors)
     p.status, p.authorized_by, p.note = CharityPayouts.Status.PENDING, user, "Sent - waiting for confirmation"
@@ -695,10 +705,35 @@ def authorize_payout(user, data):
     return _payout_json(p)
 
 
+def resend_payout_otp(user, data):
+    """ResendCharityPayoutOtp {payout}: the wallet holder asks for a fresh OTP (a new JamboPay attempt)."""
+    from payments.utils.payout_core import new_order_id
+
+    c, p = _payout_ctx(user, data)
+    w = wallet_of(c)
+    if w.holder_id != user.pk:
+        raise CharityError(f"Only {_name(w.holder)} can ask for the OTP: it is sent to their phone")
+    if p.status != CharityPayouts.Status.AWAITING_PIN:
+        raise CharityError("This payout is not waiting for an OTP")
+    if (timezone.now() - p.updated).total_seconds() < 60:
+        raise CharityError("An OTP was just sent. Wait a minute before asking for another.")
+    uw = _wallets()
+    reference = new_order_id(c, user, fallback_prefix="WZCP")
+    ref = p.destination_ref
+    try:
+        psp_ref = uw.send_from_account(w.account_number, p.amount, p.destination_type, p.destination_number,
+                                       None if p.destination_type == "MOBILE" else ref, reference, f"{c.title} payout")
+    except uw.WalletError as e:
+        raise CharityError("OTP not sent", e.errors)
+    p.reference_number, p.psp_reference, p.note = reference, psp_ref[:120], "Enter the OTP sent to your phone to send it"
+    p.save(update_fields=["reference_number", "psp_reference", "note", "updated"])
+    return _payout_json(p)
+
+
 def cancel_payout(user, data):
     c, p = _payout_ctx(user, data)
     if p.status != CharityPayouts.Status.AWAITING_PIN:
-        raise CharityError("Only a payout still waiting for its PIN can be cancelled")
+        raise CharityError("Only a payout still waiting for its OTP can be cancelled")
     p.status, p.note = CharityPayouts.Status.FAILED, f"Cancelled by {_name(user)}"
     p.save(update_fields=["status", "note", "updated"])
     return _payout_json(p)

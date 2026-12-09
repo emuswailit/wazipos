@@ -5,7 +5,7 @@
 //   CharityPage    a charity: its story, campaigns (raised vs target, minimum gift),
 //                  recent supporters; give to a campaign or to the charity
 //   DonateSheet    amount (campaign minimum and quick picks), from your WaziPOS wallet
-//                  (approve with your wallet PIN) or by M-Pesa / Airtel prompt; anonymous
+//                  (approve with the OTP JamboPay SMSes you) or by M-Pesa / Airtel prompt; anonymous
 //                  and a message optional. Money goes straight to the charity's own wallet.
 //   MyGiving       your donations and total given
 
@@ -22,7 +22,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Switch, Text, View } from 'react-native';
 
 const STATUS: Record<Donation['status'], { label: string; tone: 'warning' | 'info' | 'success' | 'danger' }> = {
-    AWAITING_PIN: { label: 'Needs PIN', tone: 'warning' },
+    AWAITING_PIN: { label: 'Needs OTP', tone: 'warning' },
     PENDING: { label: 'Pending', tone: 'info' },
     SUCCESS: { label: 'Received', tone: 'success' },
     FAILED: { label: 'Failed', tone: 'danger' },
@@ -277,7 +277,7 @@ function DonateSheet({ charity, campaign, visible, onClose, onStarted }: { chari
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Give anonymously</Text>
                 <Switch value={anon} onValueChange={setAnon} trackColor={{ true: theme.primary, false: undefined }} />
             </View>
-            <Banner text={method === 'WALLET' ? "From your WaziPOS wallet straight to the charity's wallet. You'll approve it with your wallet PIN." : "You'll get a prompt on your phone. Enter your mobile money PIN and it lands in the charity's wallet."} tone="info" />
+            <Banner text={method === 'WALLET' ? "From your WaziPOS wallet straight to the charity's wallet. You'll approve it with the OTP we send to your phone." : "You'll get a prompt on your phone. Enter your mobile money PIN and it lands in the charity's wallet."} tone="info" />
             {err ? <Banner text={err} tone="danger" action={/wallet/i.test(err) && method === 'WALLET' ? { label: 'Open My Wallet', onPress: () => router.push('/myWallet' as any) } : undefined} /> : null}
         </Sheet>
     );
@@ -311,6 +311,13 @@ function DonationPin({ donation, onDone }: { donation: Donation; onDone: () => v
         if (donation.status === 'PENDING') follow();
     }, [donation.status, follow]);
 
+    const resend = async () => {
+        setErr(null);
+        const res: any = await charitiesApi.resendDonationOtp(donation.id).catch(() => null);
+        if (isOk(res)) alert('OTP sent', 'Check your phone for the new OTP.', undefined, 'success');
+        else setErr(errorOf(res, 'A new OTP could not be sent.'));
+    };
+
     const send = async () => {
         setBusy(true);
         setErr(null);
@@ -330,16 +337,17 @@ function DonationPin({ donation, onDone }: { donation: Donation; onDone: () => v
             <View className="flex-row items-center" style={{ gap: 10 }}>
                 <Ionicons name={sent ? 'hourglass-outline' : 'lock-closed-outline'} size={19} color="#ec4899" />
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
-                    {sent ? (donation.method === 'MOBILE' ? 'Check your phone…' : 'Sending your gift…') : 'Approve with your wallet PIN'}
+                    {sent ? (donation.method === 'MOBILE' ? 'Check your phone…' : 'Sending your gift…') : 'Approve with the OTP sent to your phone'}
                 </Text>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{money(donation.amount)}</Text>
             </View>
             {!sent ? (
                 <>
-                    <CustomTextField label="Wallet PIN" value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={6} />
+                    <CustomTextField label="OTP" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={8} hint="Enter the OTP we sent to your phone by SMS" />
                     {err ? <Banner text={err} tone="danger" /> : null}
                     <View className="flex-row" style={{ gap: 8 }}>
                         <SheetButton label="Cancel" variant="secondary" grow onPress={async () => { await charitiesApi.cancelDonation(donation.id).catch(() => null); onDone(); }} />
+                        <SheetButton label="New OTP" variant="secondary" grow onPress={resend} />
                         <SheetButton label="Give now" icon="heart" grow loading={busy} disabled={!pin.trim()} onPress={send} />
                     </View>
                 </>

@@ -10,7 +10,7 @@
 #     SetPlanAutoRequest {sacco, plan, on}  scheduled payments: prepared on each due date, approved by PIN
 #     PaySacco {sacco, kind: SCHEDULED, plan, cycle?, amount?} | {sacco, kind: IMPROMPTU, plan? | narrative, amount, purpose?}
 #               narrative (every payment has one): REGISTRATION | SHARES | WELFARE | LOAN_REPAYMENT | OTHER
-#     AuthorizeSaccoPayment {contribution, pin} · CancelSaccoPayment {contribution}
+#     AuthorizeSaccoPayment {contribution, otp} · ResendSaccoPaymentOtp {contribution} · CancelSaccoPayment {contribution}
 #     RefreshSaccoPayment {contribution}
 #   Officials (owner, SaccoSuperAdmin, sacco officers), every action takes {sacco}:
 #     MySaccoConsoles · SaccoConsole · SaveSaccoProfile {about?, registration_number?, is_listed?, accepts_join_requests?}
@@ -50,9 +50,10 @@ ROUTES = {
     "JoinPlan": (sc.join_plan, "You joined the plan", "enrollment"),
     "LeavePlan": (sc.leave_plan, "You left the plan", "result"),
     "SetPlanAutoRequest": (sc.set_auto_request, "Scheduled payments updated", "enrollment"),
-    "PaySacco": (sc.pay, "Enter your wallet PIN to pay", "contribution"),
+    "PaySacco": (sc.pay, "Enter the OTP sent to your phone to pay", "contribution"),
     "AuthorizeSaccoPayment": (sc.authorize, "Payment sent", "contribution"),
     "CancelSaccoPayment": (sc.cancel, "Payment cancelled", "contribution"),
+    "ResendSaccoPaymentOtp": (sc.resend_otp, "OTP sent", "contribution"),
     "RefreshSaccoPayment": (sc.refresh, "Payment", "contribution"),
     "MySaccoConsoles": (sc.my_consoles, "Saccos you run", "result"),
     "SaccoConsole": (sc.console, "Sacco", "console"),

@@ -13,7 +13,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import MyWalletPin from './MyWalletPin';
 
 const money = (v: string | null) => (v === null ? 'Unavailable' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`);
 
@@ -115,8 +114,7 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                     <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                 </Pressable>
                 <PayOutButton theme={theme} onPress={payOut} />
-                {/* Their own wallet's PIN (the phone comes from their account, server side). */}
-                <MyWalletPin theme={theme} />
+                {/* No wallet PIN any more: payouts are released with an OTP JamboPay SMSes the owner. */}
                 </>
             ) : (
                 <>
@@ -137,8 +135,6 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                         </Pressable>
                     ) : null}
                     {data?.wallet?.status !== 'SUSPENDED' ? <PayOutButton theme={theme} onPress={payOut} /> : null}
-                    {/* An older wallet account (no WaziPOS wallet yet): its PIN is still managed here. */}
-                    {data?.pin_wallet && data?.wallet?.status !== 'SUSPENDED' ? <MyWalletPin theme={theme} /> : null}
                 </>
             )}
         </View>

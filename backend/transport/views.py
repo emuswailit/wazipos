@@ -410,6 +410,9 @@ def transportAPIView(request):
             return custom_errors_response(1, "Ticket could not be created", errors)
     elif request.data["action"] == "CreateBatchedTickets":
         errors, tickets, reference = transport_utils.create_batched_tickets(request.data, request.user)
+        if errors and "OTP_REQUIRED" in errors:
+            # Wallet fare, step 1: send the same request again with wallet_transaction + otp.
+            return custom_success_message(0, errors[0], {"status": "AWAITING_OTP", "wallet_transaction": reference}, "otp")
         if tickets:
             return custom_plain_response(
                 0,
@@ -548,6 +551,9 @@ def transportAPIView(request):
             return custom_errors_response(1, "No subscriptions retrieved", [])
     elif request.data["action"] == "CreateVehicleSubscriptionPayment":
         errors, subscription_payment = vehicle_utils.create_vehicle_subscription_payment(request.data,request.user)
+        if isinstance(subscription_payment, dict):
+            # Step 1: JamboPay SMSed an OTP; send it back with otp_ref (transport/utils/vehicle_money.py).
+            return custom_success_message(0, subscription_payment.get("message") or "Enter the OTP", subscription_payment, "otp")
         if subscription_payment:
             serializer =serializers.SaccoSubscriptionPaymentSerializer(subscription_payment,many=False).data
             return custom_success_message(0, "Sacco subscription payment sucessfully updated",serializer,"subscription")

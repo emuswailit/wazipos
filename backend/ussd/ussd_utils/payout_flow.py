@@ -8,14 +8,14 @@
 # Steps after the amount (n = position of the amount):
 #   [n]           amount           -> channel menu
 #   [n+1]         channel          -> ask for the number
-#   [n+2]         number           -> PIN (Airtel, M-Pesa, Till, JamboPay wallet)
-#                                     or bank code (Bank) / account number (Paybill)
-#   [n+3]         PIN | extra      -> send (PIN) or ask for the PIN (Bank, Paybill)
-#   [n+4]         PIN              -> send (Bank, Paybill)
+#   [n+2]         number           -> payout asked for, OTP SMSed (Airtel, M-Pesa, Till,
+#                                     JamboPay wallet) or bank code (Bank) / account (Paybill)
+#   [n+3]         OTP | extra      -> released (OTP), or asked for + OTP SMSed (Bank, Paybill)
+#   [n+4]         OTP              -> released (Bank, Paybill)
 #
-# Money moves through payments/utils/user_wallets.send_from_account + authorize_send
-# (the JamboPay wallet PIN releases it). Failed PINs are counted per phone and lock
-# payouts for a while; PINs are never logged or stored.
+# Money moves through payments/utils/user_wallets.send_from_account + authorize_send:
+# JamboPay SMSes the holder an OTP that releases it (no PINs). Wrong OTPs are counted per
+# phone and lock payouts for a while; OTPs are never logged or stored.
 
 import uuid
 from decimal import Decimal, InvalidOperation
@@ -126,11 +126,18 @@ def _destination(ch, number, extra):
         raise ValueError(str(e))
 
 
-def send(account_from, msisdn, amount, ch, number, extra, pin, narration):
-    """Prepare and release the payout. Always returns an END response."""
+def _pending_key(msisdn):
+    return f"ussd:payout:{msisdn}"
+
+
+def prepare(account_from, msisdn, amount, ch, number, extra, narration):
+    """
+    Ask JamboPay for the payout; it SMSes the wallet holder an OTP. Returns the CON asking
+    for it (or an END on a problem). The payout is parked for confirm().
+    """
     uw = _wallets()
     if pin_locked(msisdn):
-        return "END Too many wrong PINs. Payouts are locked for 30 minutes."
+        return "END Too many wrong OTPs. Payouts are locked for 30 minutes."
     try:
         kind, dest, ref = _destination(ch, number, extra)
     except ValueError as e:
@@ -142,22 +149,35 @@ def send(account_from, msisdn, amount, ch, number, extra, pin, narration):
 
     reference = new_order_id(fallback_prefix="WZUS")
     try:
-        psp_ref = uw.send_from_account(account_from, amount, kind, dest, ref, reference, narration, holder_phone=msisdn)
+        psp_ref = uw.send_from_account(account_from, amount, kind, dest, ref, reference, narration)
     except uw.WalletError as e:
-        if "PIN_NOT_SET" in e.errors:
-            return "END Set your wallet PIN first (WaziPOS app: Profile > Wallet > Wallet PIN), then try again."
         create_log("error", f"USSD payout {reference} not started: {e.errors}")
         return f"END Payout not started: {e.errors[0] if e.errors else e}"
+    shown = f"{CHANNELS[ch][1]} {number}" + (f" acc {extra}" if CHANNELS[ch][0] == "PAYBILL" else "")
+    uw.park_send(psp_ref, None, {"what": "ussd_payout", "kind": kind, "reference": reference, "amount": str(amount),
+                                 "account_from": account_from, "shown": shown})
+    cache.set(_pending_key(msisdn), psp_ref, uw.PENDING_OTP_TTL)
+    return f"CON Pay KES {amount:,.0f} to {shown}\nEnter the OTP sent to you by SMS:"
+
+
+def confirm(msisdn, otp):
+    """Release the payout prepare() parked for this phone with the OTP. Always returns an END response."""
+    uw = _wallets()
+    if pin_locked(msisdn):
+        return "END Too many wrong OTPs. Payouts are locked for 30 minutes."
+    psp_ref = cache.get(_pending_key(msisdn))
+    if not psp_ref:
+        return "END This payout has expired. Start again."
     try:
-        uw.authorize_send(kind, psp_ref, pin)
+        parked = uw.finish_send(psp_ref, otp, None, kind_check="ussd_payout")
     except uw.WalletError as e:
         _pin_failed(msisdn)
-        create_log("warning", f"USSD payout {reference} not authorised: {e.errors}")
-        return "END Payout not approved. Check your wallet PIN and try again."
+        create_log("warning", f"USSD payout {psp_ref} not authorised: {e.errors}")
+        return "END Payout not approved. Check the OTP and try again."
     _pin_ok(msisdn)
-    create_log("info", f"USSD payout {reference}: KES {amount} {kind} from {account_from}")
-    shown = f"{CHANNELS[ch][1]} {number}" + (f" acc {extra}" if CHANNELS[ch][0] == "PAYBILL" else "")
-    return f"END KES {amount:,.0f} to {shown} is on its way.\nRef {reference}. You will get an SMS when it is done."
+    cache.delete(_pending_key(msisdn))
+    create_log("info", f"USSD payout {parked['reference']}: KES {parked['amount']} {parked['kind']} from {parked['account_from']}")
+    return f"END KES {Decimal(parked['amount']):,.0f} to {parked['shown']} is on its way.\nRef {parked['reference']}. You will get an SMS when it is done."
 
 
 def step(splitted, n, account_from, msisdn, header, narration, available=None, retained=Decimal("0")):
@@ -195,16 +215,21 @@ def step(splitted, n, account_from, msisdn, header, narration, available=None, r
             return "CON Enter the bank code:"
         if kind == "PAYBILL":
             return f"CON Paybill {number}\nEnter the account number:"
-        return f"CON Pay KES {amount:,.0f} to {CHANNELS[ch][1]} {number}\nEnter your wallet PIN:"
+        return prepare(account_from, msisdn, amount, ch, number, None, narration)
     if kind in ("BANK", "PAYBILL"):
         if len(rest) == 4:
-            return f"CON Pay KES {amount:,.0f} to {CHANNELS[ch][1]} {number}\nEnter your wallet PIN:"
-        return send(account_from, msisdn, amount, ch, number, rest[3], rest[4], narration)
-    return send(account_from, msisdn, amount, ch, number, None, rest[3], narration)
+            return prepare(account_from, msisdn, amount, ch, number, rest[3], narration)
+        return confirm(msisdn, rest[4])
+    return confirm(msisdn, rest[3])
 
 
-def send_subscription_payout(account_from, msisdn, subscription, account_number, pin):
-    """Pay a matured subscription out to its configured account (6*3*2*s*4*...)."""
+def send_subscription_payout(account_from, msisdn, otp):
+    """Step 2 of a subscription payout: the OTP releases it."""
+    return confirm(msisdn, otp)
+
+
+def prepare_subscription_payout(account_from, msisdn, subscription, account_number):
+    """Step 1: pay a matured subscription out to its configured account (6*3*2*s*4*...): OTP SMSed."""
     kind_map = {"AIRTELMONEY": 1, "MPESA": 3, "TILL": 5, "PAYBILL": 4}
     ch = kind_map.get(str(subscription.payout_account_type or "").upper())
     if not ch:
@@ -212,4 +237,4 @@ def send_subscription_payout(account_from, msisdn, subscription, account_number,
     amount = _amount(subscription.principal_amount)
     if amount is None:
         return "END Nothing to pay out."
-    return send(account_from, msisdn, amount, ch, subscription.payout_account_number, account_number, pin, f"Subscription {subscription}")
+    return prepare(account_from, msisdn, amount, ch, subscription.payout_account_number, account_number, f"Subscription {subscription}")

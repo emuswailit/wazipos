@@ -4,8 +4,10 @@
 # Collection Account):
 #
 #   Has a WaziPOS wallet   -> pay_from_wallet(): wallet-to-wallet transfer from the
-#                             passenger's wallet straight into the vehicle wallet,
-#                             released with the passenger's wallet PIN.
+#                             passenger's wallet straight into the vehicle wallet, in
+#                             two steps: start_wallet_fare() (JamboPay SMSes the
+#                             passenger an OTP), then pay_from_wallet(..., otp,
+#                             transaction=...) releases it and records the fare.
 #   No wallet              -> paybill_instructions(): pay by Lipa na M-Pesa to the WaziPOS
 #                             paybill (.env WAZIPOS_MPESA_PAYBILL) with the vehicle wallet
 #                             account number as the account number.
@@ -144,22 +146,68 @@ def paybill_instructions(vehicle, amount=None):
             "Or open a WaziPOS wallet to pay faster.")
 
 
-def pay_from_wallet(payer, vehicle, amount, pin, reference, tickets=(), trip=None):
-    """Passenger wallet -> vehicle wallet (approved with the passenger's PIN). Returns the TicketPayment."""
-    from payments.utils import user_wallets
-
+def _fare_amount(amount):
     try:
         amount = Decimal(str(amount)).quantize(Decimal("1"))
     except (InvalidOperation, TypeError, ValueError):
         raise FareError("Enter a valid amount")
     if amount < 1:
         raise FareError("Enter a valid amount")
+    return amount
+
+
+def start_wallet_fare(payer, vehicle, amount):
+    """Step 1: ask JamboPay for the passenger wallet -> vehicle wallet transfer; it SMSes them an OTP. Returns the transaction."""
+    from payments.utils import user_wallets
+
+    amount = _fare_amount(amount)
+    account_to, row = fare_destination(vehicle)
+    if not account_to:
+        raise FareError(f"{vehicle.registration} can't take wallet payments yet")
+    try:
+        return user_wallets.start_payout(payer, amount, "WALLET", account_to, None, vehicle.registration or str(vehicle),
+                                         narration=f"Fare {vehicle.registration}", note=f"Enter the OTP sent to your phone to pay {vehicle.registration}")
+    except user_wallets.WalletError as e:
+        raise FareError(str(e), e.errors)
+
+
+USSD_FARE_TTL = 10 * 60
+
+
+def remember_ussd_fare(msisdn, tx):
+    """USSD: the fare transaction waiting for the OTP typed in the next step."""
+    from django.core.cache import cache
+
+    cache.set(f"wazipos:ussd-fare:{msisdn}", str(tx.id), USSD_FARE_TTL)
+
+
+def ussd_fare_transaction(msisdn):
+    from django.core.cache import cache
+
+    return cache.get(f"wazipos:ussd-fare:{msisdn}")
+
+
+def pay_from_wallet(payer, vehicle, amount, otp, reference, tickets=(), trip=None, transaction=None):
+    """
+    Step 2: the OTP releases the fare started by start_wallet_fare (`transaction`), then the fare
+    is recorded. Returns the TicketPayment.
+    """
+    from payments.models import UserWalletTransactions
+    from payments.utils import user_wallets
+
+    amount = _fare_amount(amount)
     account_to, row = fare_destination(vehicle)
     method = _payment_method(WALLET_METHOD, offline=False)
+    tx = UserWalletTransactions.objects.filter(
+        id=str(transaction or "") or None, wallet__user=payer, kind=UserWalletTransactions.Kind.PAYOUT,
+        status=UserWalletTransactions.Status.AWAITING_PIN,
+    ).first() if transaction else None
+    if tx is None:
+        raise FareError("Ask for the OTP first, then enter it to pay")
+    if tx.amount != amount or str(tx.destination_number) != str(account_to):
+        raise FareError("This OTP is for a different fare. Start again.")
     try:
-        tx = user_wallets.start_payout(payer, amount, "WALLET", account_to, None, vehicle.registration or str(vehicle),
-                                       narration=f"Fare {vehicle.registration}", note=f"Fare to {vehicle.registration}")
-        user_wallets.authorize_payout({"transaction": str(tx.id), "pin": pin}, payer)
+        user_wallets.authorize_payout({"transaction": str(tx.id), "otp": otp}, payer)
     except user_wallets.WalletError as e:
         raise FareError(str(e), e.errors)
     tx.refresh_from_db()

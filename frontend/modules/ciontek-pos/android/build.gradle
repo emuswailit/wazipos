@@ -1,0 +1,29 @@
+// Ciontek CS30 / CS30Pro / CS30G hand-held (eTIMS SmartPOS): built-in thermal printer and scanner.
+// The vendor SDK is NOT committed by default: drop its files in (see ../README.md):
+//   src/main/java/com/ctk/sdk/PosApiHelper.java
+//   src/main/aidl/com/ciontek/ciontekposservice/ICiontekPosService.aidl
+//   libs/*.jar (if the SDK zip has any)
+// The module finds PosApiHelper at runtime, so the app builds and runs without them
+// (printing then falls back to the Android print dialog).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.wazipos'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.ciontekpos"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  buildFeatures {
+    aidl true
+  }
+}
+
+dependencies {
+  implementation fileTree(dir: 'libs', include: ['*.jar'])
+}

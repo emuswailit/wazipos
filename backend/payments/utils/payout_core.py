@@ -7,8 +7,11 @@
 #   create(account_from, amount, kind, number, ref, reference, narration)
 #        MOBILE / TILL / PAYBILL / BANK -> POST /payout
 #        WALLET (another JamboPay wallet) -> POST /wallet/transaction/transfer
-#        always "verificationType": "PIN"; returns JamboPay's ref
-#   authorize(ref, pin, account_from, kind)
+#        "verificationType": "OTP" for every wallet a PERSON releases (users, businesses,
+#        charities, vehicles, saccos: JamboPay SMSes an OTP to the account holder's phone), and
+#        "PIN" only for the WaziPOS system till, which the payout ledger releases automatically
+#        with WAZIPOS_SYSTEM_TILL_PIN (no person is there to type an OTP). Returns JamboPay's ref
+#   authorize(ref, pin, account_from, kind, verification)
 #        POST /payout/authorize {"otp": <PIN>, "ref": ref}
 #        (WALLET transfers: /wallet/transaction/authorize {"otp", "ref", "verificationType": "PIN"})
 #   require_pin_set(phone)
@@ -146,13 +149,28 @@ def _payout_amount(kind, amount, number=None):
     return str(whole)
 
 
-def create(account_from, amount, kind, number, ref, reference, narration, name=None):
+VERIFICATIONS = {"PIN", "OTP"}
+
+
+def _verification(value, account_from=None):
+    """Explicit "PIN" / "OTP", else: the system till -> PIN (automatic ledger), everyone else -> OTP."""
+    if value is None:
+        return "PIN" if (account_from is not None and _is_till(account_from)) else "OTP"
+    v = str(value).upper()
+    if v not in VERIFICATIONS:
+        raise PayoutError("Unknown verification type")
+    return v
+
+
+def create(account_from, amount, kind, number, ref, reference, narration, name=None, verification=None):
     """
     Ask JamboPay to move `amount` out of `account_from`. Held until authorize(ref, pin).
     `ref`: the paybill number for PAYBILL, the bank code for BANK, else unused.
     `name`: the receiving account holder's name — for BANK it is JamboPay's payTo.accountRef
     (falls back to the account number when unknown).
     Returns JamboPay's ref. Raises PayoutError (refused) or PayoutUnreachable (unknown outcome).
+    `verification`: default OTP (JamboPay SMSes an OTP to the paying account holder's phone,
+    authorize(ref, otp) takes it); the system till always uses PIN (WAZIPOS_SYSTEM_TILL_PIN).
 
     /payout bodies, as JamboPay documents them (amount as a string):
       BANK {"amount": "10", "accountFrom": <paying account>, "orderId": ..., "provider": "BANK",
@@ -171,6 +189,7 @@ def create(account_from, amount, kind, number, ref, reference, narration, name=N
     from payments.utils.collection import jambopay_callback_url
 
     kind = str(kind or "").upper()
+    verification = _verification(verification, account_from)
     if kind not in SEND_TYPES:
         raise PayoutError("That account can't be paid from a wallet")
     if kind == "WALLET":
@@ -181,7 +200,7 @@ def create(account_from, amount, kind, number, ref, reference, narration, name=N
             "orderId": reference,
             "callbackUrl": jambopay_callback_url(),
             "narration": str(narration or "")[:60],
-            "verificationType": "PIN",
+            "verificationType": verification,
         }
     else:
         # The receiving account holder's name (JamboPay's accountRef for bank and mobile).
@@ -203,7 +222,7 @@ def create(account_from, amount, kind, number, ref, reference, narration, name=N
             "payTo": pay_to,
             "callBackUrl": jambopay_callback_url(),
             "narration": str(narration or "")[:60],
-            "verificationType": "PIN",
+            "verificationType": verification,
         }
     status, data = _call(path, body)
     if not data.get("ref"):
@@ -218,7 +237,7 @@ def _is_till(account_from):
     return bool(till) and str(account_from or "").strip() == till
 
 
-def authorize(ref, pin=None, account_from=None, kind=None):
+def authorize(ref, pin=None, account_from=None, kind=None, verification=None):
     """
     Release a payout with the paying account holder's PIN. Raises PayoutError / PayoutUnreachable.
     `kind` as given to create(): WALLET transfers are released at /wallet/transaction/authorize,
@@ -229,7 +248,24 @@ def authorize(ref, pin=None, account_from=None, kind=None):
         PIN from backend/.env (WAZIPOS_SYSTEM_TILL_PIN); a PIN passed in is ignored;
       * from anyone else's wallet: only the PIN the person typed (`pin`). It never falls back
         to the till's PIN.
+    verification="OTP" (business collection wallets): `pin` is the OTP JamboPay sent to the
+    wallet's phone when the payout was created with verification="OTP".
     """
+    # The till is released with its .env PIN; every other account with the OTP JamboPay sent
+    # (`pin` carries the OTP for those).
+    if account_from is not None and _is_till(account_from):
+        verification = "PIN"
+    verification = _verification(verification, account_from) if verification is not None else "OTP"
+    if verification == "OTP":
+        otp = str(pin or "").strip()
+        if not otp.isdigit():
+            raise PayoutError("Enter the OTP sent to the wallet's phone")
+        path = authorize_path(kind)
+        body = {"otp": otp, "ref": str(ref)} if path == PAYOUT_AUTHORIZE_PATH else {"otp": otp, "ref": str(ref), "verificationType": "OTP"}
+        status, data = _call(path, body)
+        if status >= 400 or ("statusCode" in data) or (data.get("message") and not data.get("ref") and not data.get("status")):
+            raise PayoutError("Not authorised", reasons(data, "Wrong or expired OTP, or JamboPay refused it"))
+        return data
     if account_from is not None and _is_till(account_from):
         pin = till_pin()
         if not pin:

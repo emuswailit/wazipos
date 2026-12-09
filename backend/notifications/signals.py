@@ -23,6 +23,9 @@
 #   PAYOUTS (payments.OrderPayouts)
 #     paid      business: email          person: SMS + email
 #     failed / waiting for a payout account    payee: SMS + email (they must act)
+#   COLLECTION WALLET PAYOUTS (payments.EntityWalletPayouts)
+#     waiting for maker / checker / administrator (OTP)   that person: SMS + email + push
+#     paid / failed / rejected      business admins + wallet roles: email + push
 
 from django.db.models.signals import post_save, pre_save
 from django.db.models import Q as models_q
@@ -417,6 +420,52 @@ def _payout_saved(sender, instance, created, **kwargs):
         later(lambda: (lambda r: notify_payout(r) if r else None)(_fresh(sender, pk)))
 
 
+def notify_wallet_payout(p):
+    """
+    A payout from a business's collection wallet (payments.EntityWalletPayouts) moved on:
+    whoever must act next (maker / checker / administrator) gets SMS + push + email; the
+    outcome (paid / failed / rejected) is emailed to the business admins and the wallet's roles.
+    """
+    from payments.models import EntityWalletPayouts as W
+    from payments.utils.entity_wallets import administrator_of
+
+    w = p.wallet
+    title = p.entity.title
+    what = f"{money(p.amount)} to {p.destination_name or p.destination_number}"
+    data = {"type": "collection_wallet_payout", "payout": str(p.pk)}
+    nxt = {W.Status.PENDING_MAKER: (w.maker, "consent to"), W.Status.PENDING_CHECKER: (w.checker, "check"),
+           W.Status.PENDING_ADMIN: (administrator_of(w), "generate the OTP for")}.get(p.status)
+    if nxt:
+        if nxt[0] is None or nxt[0].pk == p.requested_by_id:
+            return  # they are already looking at it
+        subject = f"{title}: payout waiting for you"
+        lines = [f"Please {nxt[1]} the payout of {what} from {title}'s collection wallet.",
+                 "Open WaziPOS → Profile → Business wallet."]
+        deliver_to_users([nxt[0]], subject, lines, email=True, sms=True, push=True, sms_text=f"{subject}. {lines[0]}", data=data)
+        return
+    if p.status not in (W.Status.SUCCESS, W.Status.FAILED, W.Status.REJECTED):
+        return
+    subject = {W.Status.SUCCESS: f"{title}: paid out {money(p.amount)}",
+               W.Status.FAILED: f"{title}: payout of {money(p.amount)} failed",
+               W.Status.REJECTED: f"{title}: payout of {money(p.amount)} rejected"}[p.status]
+    lines = [f"Payout of {what} from the collection wallet: {p.get_status_display().lower()}."]
+    if p.note:
+        lines.append(_payee_safe(p.note))
+    from core.notify import entity_admins
+
+    people = {u.pk: u for u in entity_admins(p.entity)}
+    for u in (p.requested_by, w.maker, w.checker, administrator_of(w)):
+        if u is not None:
+            people.setdefault(u.pk, u)
+    deliver_to_users(list(people.values()), subject, lines, email=True, sms=False, push=True, data=data)
+
+
+def _wallet_payout_saved(sender, instance, created, **kwargs):
+    if created or instance._old_status != instance.status:
+        pk = instance.pk
+        later(lambda: (lambda r: notify_wallet_payout(r) if r else None)(_fresh(sender, pk)))
+
+
 # ---------------------------------------------------------------- wiring
 
 def connect():
@@ -445,6 +494,7 @@ def connect():
         ("subscriptions.SubscriptionPayment", _subscription_payment_success),
         ("properties.PropertyUnitPayments", _rent_payment_success),
         ("payments.OrderPayouts", _payout_saved),
+        ("payments.EntityWalletPayouts", _wallet_payout_saved),
     ]
     for label, handler in watched:
         m = model(label)

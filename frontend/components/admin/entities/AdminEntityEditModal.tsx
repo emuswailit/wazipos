@@ -15,7 +15,7 @@ import { CustomTextField } from '@/components/common/CustomTextField';
 import LiveSearchAutocompletePicker from '@/components/common/LiveSearchAutocompletePicker';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { locationRequired } from '@/utils/entityLocation';
-import CollectionWalletField, { COLLECTION_WALLET_INITIAL } from '@/components/payouts/CollectionWalletField';
+import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } from '@/components/payouts/CollectionWalletField';
 import EntityPayoutFields, { PAYOUT_INITIAL_VALUES, PAYOUT_REQUIRED_TYPES, payoutSchema, toPayoutAccount } from '@/components/payouts/EntityPayoutFields';
 import { useListTokens, webPointer } from '@/components/common/listScreen/tokens';
 import { useAuth } from '@/context/AuthContext';
@@ -72,14 +72,14 @@ export function toEntityDetails(values: any, editingRemoteId?: string | null) {
         // New entities: optional payout account (mobile / till / paybill / bank).
         ...(!editingRemoteId && toPayoutAccount(values) ? { payout_account: toPayoutAccount(values) } : {}),
         // New entities: their own collection wallet (optional or required by type).
-        ...(!editingRemoteId ? { collection_wallet: !!values.collection_wallet } : {}),
+        ...(!editingRemoteId ? toCollectionWallet(values) : {}),
         ...(values.owner ? { owner: values.owner } : {}),
         ...(editingRemoteId ? { id: editingRemoteId } : {}),
     };
 }
 
 const RAW_ENTITY_TYPES = [
-    'AgrovetRetailer', 'AgrovetWholesaler', 'AgrovetDistributor', 'AgrovetManufacturer', 'Bar', 'Bank', 'Barbershop', 'Boutique', 'Charity', 'Church', 'Clinic', 'Courier', 'Default', 'Delivery', 'Dispensary', 'Facilitator',
+    'AgrovetRetailer', 'AgrovetWholesaler', 'AgrovetDistributor', 'AgrovetManufacturer', 'Bar', 'Bank', 'Barbershop', 'Boutique', 'Charity', 'Church', 'Clinic', 'Courier', 'Default', 'Delivery', 'Dispensary', 'EventOrganizer', 'Facilitator',
     'GeneralDistributor', 'PharmaceuticalDistributor', 'Farm', 'Grocery',
     'Hospital', 'Hotel', 'InternetServiceProvider', 'Insurance',
     'GeneralManufacturer', 'PharmaceuticalManufacturer', 'Park', 'Parking',

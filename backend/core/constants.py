@@ -58,6 +58,9 @@ class EntityType(Enum):
     DEFAULT = "Default"
     DELIVERY = "Delivery"
     DISPENSARY = "Dispensary"
+    # Events organisers: events, participants (Excel / CSV), QR check-in / check-out and
+    # stipends paid from their collection wallet (events app).
+    EVENT_ORGANIZER = "EventOrganizer"
     GENERAL_DISTRIBUTOR = "GeneralDistributor"
     PHARMACEUTICAL_DISTRIBUTOR = "PharmaceuticalDistributor"
     FARM = "Farm"

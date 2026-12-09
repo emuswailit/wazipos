@@ -44,8 +44,8 @@ def pay_boda_fare_2(splitted, msisdn):
 
 
 def pay_boda_fare_3(splitted, msisdn):
-    """Wallet holders: ask for the PIN. Others: paybill to the vehicle wallet (or an M-Pesa prompt)."""
-    from transport.utils.fare_payments import payer_wallet, paybill_instructions
+    """Wallet holders: JamboPay SMSes an OTP, asked for next. Others: paybill to the vehicle wallet (or an M-Pesa prompt)."""
+    from transport.utils.fare_payments import FareError, payer_wallet, paybill_instructions, remember_ussd_fare, start_wallet_fare
     from transport.utils.fares import charge_fare, record_fare
 
     vehicle = _boda(splitted)
@@ -56,7 +56,11 @@ def pay_boda_fare_3(splitted, msisdn):
         return "END Enter a valid amount"
     payer, wallet = payer_wallet(msisdn)
     if wallet:
-        return f"CON Pay KES {amount:,.0f} to {vehicle.registration} from your WaziPOS wallet\nEnter your wallet PIN:"
+        try:
+            remember_ussd_fare(msisdn, start_wallet_fare(payer, vehicle, amount))
+        except FareError as e:
+            return f"END Not started: {e.errors[0]}"
+        return f"CON Pay KES {amount:,.0f} to {vehicle.registration} from your WaziPOS wallet\nEnter the OTP sent to you by SMS:"
     instructions = paybill_instructions(vehicle, amount)
     if instructions:
         return instructions
@@ -76,8 +80,8 @@ def pay_boda_fare_3(splitted, msisdn):
 
 
 def pay_boda_fare_4(splitted, msisdn):
-    """3*code*amount*pin: the passenger's wallet pays the vehicle wallet."""
-    from transport.utils.fare_payments import FareError, pay_from_wallet, payer_wallet
+    """3*code*amount*otp: the passenger's wallet pays the vehicle wallet."""
+    from transport.utils.fare_payments import FareError, pay_from_wallet, payer_wallet, ussd_fare_transaction
 
     vehicle = _boda(splitted)
     amount = _boda_amount(splitted[2])
@@ -86,7 +90,7 @@ def pay_boda_fare_4(splitted, msisdn):
         return "END Invalid choice"
     reference_number = generate_reference_number(vehicle.entity, vehicle.owner)
     try:
-        pay_from_wallet(payer, vehicle, amount, splitted[3], reference_number)
+        pay_from_wallet(payer, vehicle, amount, splitted[3], reference_number, transaction=ussd_fare_transaction(msisdn))
     except FareError as e:
         return f"END Not paid: {e.errors[0]}"
     return f"END KES {amount:,.0f} paid to {vehicle.registration}. Thank you!"

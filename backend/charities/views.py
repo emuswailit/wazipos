@@ -4,7 +4,7 @@
 #   Donors (Community -> Charities):
 #     FindCharities {q?, category?} · OpenCampaigns · CharityPage {charity}
 #     Donate {charity, amount, method: WALLET | MOBILE, appeal?, phone?, is_anonymous?, message?}
-#     AuthorizeDonation {donation, pin} · CancelDonation {donation} · RefreshDonation {donation}
+#     AuthorizeDonation {donation, otp} · ResendDonationOtp {donation} · CancelDonation {donation} · RefreshDonation {donation}
 #     MyDonations
 #   Charity officials (owner, CharitySuperAdmin, officers), every action takes {charity}:
 #     MyCharityConsoles · CharityConsole · OpenCharityWallet (owner)
@@ -13,7 +13,7 @@
 #     CampaignDetail {appeal} · CharityDonationsList {appeal?, status?}
 #     RequestCharityPayout {amount, destination_type: MOBILE | TILL | PAYBILL | BANK | WALLET,
 #                           destination_number, business_number?, bank? | bank_code?, destination_name?, purpose?, appeal?}
-#     AuthorizeCharityPayout {payout, pin} (wallet holder) · CancelCharityPayout {payout} · CharityPayoutsList
+#     AuthorizeCharityPayout {payout, otp} (wallet holder) · ResendCharityPayoutOtp {payout} · CancelCharityPayout {payout} · CharityPayoutsList
 #     CharityOfficers · SaveCharityOfficer {phone, role} · RemoveCharityOfficer {officer}
 #   WaziPOS admins: CharityDesk {verification?} · DecideCharity {charity, decision: VERIFY | REJECT, note?}
 
@@ -41,6 +41,7 @@ ROUTES = {
     "CharityPage": (ch.charity_page, "Charity", "page"),
     "Donate": (ch.donate, "Donation started", "donation"),
     "AuthorizeDonation": (ch.authorize_donation, "Donation sent", "donation"),
+    "ResendDonationOtp": (ch.resend_donation_otp, "OTP sent", "donation"),
     "CancelDonation": (ch.cancel_donation, "Donation cancelled", "donation"),
     "RefreshDonation": (ch.refresh_donation, "Donation", "donation"),
     "MyDonations": (ch.my_donations, "My donations", "result"),
@@ -54,6 +55,7 @@ ROUTES = {
     "RequestCharityPayout": (ch.request_payout, "Payout prepared", "payout"),
     "AuthorizeCharityPayout": (ch.authorize_payout, "Payout sent", "payout"),
     "CancelCharityPayout": (ch.cancel_payout, "Payout cancelled", "payout"),
+    "ResendCharityPayoutOtp": (ch.resend_payout_otp, "OTP sent", "payout"),
     "CharityPayoutsList": (ch.payouts, "Payouts", "result"),
     "CharityOfficers": (ch.officers, "Officers", "result"),
     "SaveCharityOfficer": (ch.save_officer, "Officer saved. They see the Charity console after signing in again.", "officer"),

@@ -569,9 +569,8 @@ def my_subscription_pay_out_1(splitted,msisdn):
        
        
         if selected_subscription.payout_account_type =="AIRTELMONEY" or selected_subscription.payout_account_type =="MPESA" or selected_subscription.payout_account_type =="TILL": 
-            response = f"CON Payout KES {amount_to_payout} for {selected_subscription}. Transaction fee of {service_charge} shall apply  \n"
-            response +="Enter pin to confirm"
-            return response
+            # JamboPay SMSes the OTP that confirms it (next step).
+            return payout_flow.prepare_subscription_payout(account.account_number, msisdn, selected_subscription, None)
         elif selected_subscription.payout_account_type =="PAYBILL":
             response =f"CON Pay KES {amount_to_payout} for {selected_subscription} to Paybill {selected_subscription.payout_account_number} \n"
             response +="Enter your account number (National ID)"
@@ -594,7 +593,7 @@ def _selected_subscription(account, splitted):
 
 
 def my_subscription_pay_out_2(splitted, msisdn):
-    """6*3*2*s*4*x: x is the PIN (mobile / till) or the paybill account number."""
+    """6*3*2*s*4*x: x is the OTP (mobile / till) or the paybill account number."""
     account = get_wallet_by_msisdn(msisdn)
     if not account:
         return "END You have no wallet on this number."
@@ -602,8 +601,8 @@ def my_subscription_pay_out_2(splitted, msisdn):
     if not subscription:
         return "END Invalid option."
     if str(subscription.payout_account_type or "").upper() == "PAYBILL":
-        return "CON Enter your wallet PIN:"
-    return payout_flow.send_subscription_payout(account.account_number, msisdn, subscription, None, splitted[5])
+        return payout_flow.prepare_subscription_payout(account.account_number, msisdn, subscription, splitted[5])
+    return payout_flow.send_subscription_payout(account.account_number, msisdn, splitted[5])
 
 
 def create_user_account_payout(account,reference_number,result,payout_account_number,payout_account_type,narrative,selected_subscription):
@@ -623,11 +622,11 @@ def create_user_account_payout(account,reference_number,result,payout_account_nu
     return created
 
 def my_subscription_pay_out_paybill(splitted, msisdn):
-    """6*3*2*s*4*account*pin: paybill subscription payouts."""
+    """6*3*2*s*4*account*otp: paybill subscription payouts."""
     account = get_wallet_by_msisdn(msisdn)
     if not account:
         return "END You have no wallet on this number."
     subscription = _selected_subscription(account, splitted)
     if not subscription:
         return "END Invalid option."
-    return payout_flow.send_subscription_payout(account.account_number, msisdn, subscription, splitted[5], splitted[6])
+    return payout_flow.send_subscription_payout(account.account_number, msisdn, splitted[6])

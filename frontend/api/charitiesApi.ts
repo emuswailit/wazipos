@@ -2,10 +2,10 @@
 //
 // Charities — POST /api/v1/charities/ (backend charities/services.py).
 //   A charity collects donations in its OWN JamboPay wallet. Donors give from their
-//   WaziPOS wallet (approved with their wallet PIN) or by M-Pesa / Airtel prompt,
+//   WaziPOS wallet (approved with the OTP JamboPay SMSes them) or by M-Pesa / Airtel prompt,
 //   to the charity or to one of its donation campaigns (each with a minimum amount).
 //   The charity pays out from its wallet to any JamboPay destination (mobile money,
-//   till, paybill, bank, another wallet); the wallet holder approves with their PIN.
+//   till, paybill, bank, another wallet); the wallet holder approves with the OTP sent to them.
 //   WaziPOS admins verify a charity before donors can find it.
 
 import { ApiResponse } from 'apisauce';
@@ -171,7 +171,8 @@ export default {
     openCampaigns: () => call('OpenCampaigns'),
     page: (charity: string) => call('CharityPage', { charity }),
     donate: (input: { charity: string; amount: number; method: 'WALLET' | 'MOBILE'; appeal?: string; phone?: string; is_anonymous?: boolean; message?: string }) => call('Donate', input),
-    authorizeDonation: (donation: string, pin: string) => call('AuthorizeDonation', { donation, pin }),
+    authorizeDonation: (donation: string, otp: string) => call('AuthorizeDonation', { donation, otp }),
+    resendDonationOtp: (donation: string) => call('ResendDonationOtp', { donation }),
     cancelDonation: (donation: string) => call('CancelDonation', { donation }),
     refreshDonation: (donation: string) => call('RefreshDonation', { donation }),
     myDonations: () => call('MyDonations'),
@@ -184,7 +185,8 @@ export default {
     campaign: (charity: string, appeal: string) => call('CampaignDetail', { charity, appeal }),
     donations: (charity: string, filters: { appeal?: string; status?: string } = {}) => call('CharityDonationsList', { charity, ...filters }),
     requestPayout: (charity: string, input: PayoutInput) => call('RequestCharityPayout', { charity, ...input }),
-    authorizePayout: (charity: string, payout: string, pin: string) => call('AuthorizeCharityPayout', { charity, payout, pin }),
+    authorizePayout: (charity: string, payout: string, otp: string) => call('AuthorizeCharityPayout', { charity, payout, otp }),
+    resendPayoutOtp: (charity: string, payout: string) => call('ResendCharityPayoutOtp', { charity, payout }),
     cancelPayout: (charity: string, payout: string) => call('CancelCharityPayout', { charity, payout }),
     payouts: (charity: string) => call('CharityPayoutsList', { charity }),
     officers: (charity: string) => call('CharityOfficers', { charity }),

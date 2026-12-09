@@ -7,7 +7,7 @@
 //   A sacco       its plans (shares, savings, welfare, subscription, loan repayment…)
 //                 with this cycle's due, arrears, the rotation ahead, scheduled
 //                 payments on / off; pay a plan or make another payment from your
-//                 WaziPOS wallet straight to the sacco (approved with your wallet PIN).
+//                 WaziPOS wallet straight to the sacco (approved with the OTP JamboPay SMSes you).
 
 import saccoApi, {
     errorOf,
@@ -35,7 +35,7 @@ import { Switch, Text, View } from 'react-native';
 type Tab = 'MINE' | 'FIND' | 'REQUESTS' | 'CHARITIES' | 'GIVING';
 
 export const PAY_STATUS: Record<SaccoPayment['status'], { label: string; tone: 'warning' | 'info' | 'success' | 'danger' }> = {
-    AWAITING_PIN: { label: 'Needs PIN', tone: 'warning' },
+    AWAITING_PIN: { label: 'Needs OTP', tone: 'warning' },
     PENDING: { label: 'Pending', tone: 'info' },
     SUCCESS: { label: 'Paid', tone: 'success' },
     FAILED: { label: 'Failed', tone: 'danger' },
@@ -310,7 +310,7 @@ function SaccoDetail({ id, onBack }: { id: string; onBack: () => void }) {
     useEffect(() => {
         void load();
     }, [load]);
-    // A payment prepared by "scheduled payments" waiting for the member's PIN.
+    // A payment prepared by "scheduled payments" waiting for the member's OTP.
     useEffect(() => {
         const p = page?.payments.find((x) => x.status === 'AWAITING_PIN');
         if (p && !awaiting && !intent) setAwaiting(p);
@@ -489,7 +489,7 @@ function PlanCard({
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>Scheduled payments</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, lineHeight: 16 }}>
-                                    On each due date we prepare it from your wallet and text you to approve with your PIN.
+                                    On each due date we prepare it from your wallet and text you to approve it with an OTP.
                                 </Text>
                             </View>
                             <Switch value={!!plan.enrollment?.auto_request} onValueChange={onAuto} trackColor={{ true: theme.primary, false: undefined }} />
@@ -620,7 +620,7 @@ function PaySheet({ sacco, intent, onClose, onPrepared }: { sacco: SaccoPage | n
             ) : intent?.mode === 'IMPROMPTU' ? (
                 <CustomTextField label="Note (optional)" value={purpose} onChangeText={setPurpose} placeholder="e.g. Extra savings" />
             ) : null}
-            <Banner text={`Paid from your WaziPOS wallet straight to ${sacco.pays_to ?? 'the sacco'}. You'll approve it with your wallet PIN.`} tone="info" />
+            <Banner text={`Paid from your WaziPOS wallet straight to ${sacco.pays_to ?? 'the sacco'}. You'll approve it with the OTP we send to your phone.`} tone="info" />
             {err ? <Banner text={err} tone="danger" action={/wallet/i.test(err) ? { label: 'Open My Wallet', onPress: () => router.push('/myWallet' as any) } : undefined} /> : null}
         </Sheet>
     );
@@ -651,6 +651,13 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
         }, 5000);
     };
 
+    const resend = async () => {
+        setErr(null);
+        const res: any = await saccoApi.resendOtp(payment.id).catch(() => null);
+        if (isOk(res)) alert('OTP sent', 'Check your phone for the new OTP.', undefined, 'success');
+        else setErr(errorOf(res, 'A new OTP could not be sent.'));
+    };
+
     const send = async () => {
         setErr(null);
         setBusy(true);
@@ -672,7 +679,7 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
                     <Ionicons name={sent ? 'hourglass-outline' : 'lock-closed-outline'} size={19} color="#f59e0b" />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{sent ? 'Sending your payment…' : 'Approve with your wallet PIN'}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{sent ? 'Sending your payment…' : 'Approve with the OTP sent to your phone'}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                         {money(payment.amount)} · {payment.plan_title ?? payment.purpose ?? 'payment'}
                         {payment.auto_requested ? ' · prepared by scheduled payments' : ''}
@@ -681,7 +688,7 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
             </View>
             {!sent ? (
                 <>
-                    <CustomTextField label="Wallet PIN" value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={6} />
+                    <CustomTextField label="OTP" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={8} hint="Enter the OTP we sent to your phone by SMS" />
                     {err ? <Banner text={err} tone="danger" /> : null}
                     <View className="flex-row" style={{ gap: 8 }}>
                         <SheetButton
@@ -693,6 +700,7 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
                                 onDone();
                             }}
                         />
+                        <SheetButton label="New OTP" variant="secondary" grow onPress={resend} />
                         <SheetButton label="Pay now" icon="send-outline" grow loading={busy} loadingLabel="Sending…" disabled={!pin.trim()} onPress={send} />
                     </View>
                 </>

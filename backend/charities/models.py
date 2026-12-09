@@ -135,7 +135,7 @@ class CharityDonations(models.Model):
         MOBILE = "MOBILE", "M-Pesa / Airtel Money"
 
     class Status(models.TextChoices):
-        AWAITING_PIN = "AWAITING_PIN", "Awaiting PIN"
+        AWAITING_PIN = "AWAITING_PIN", "Awaiting OTP"
         PENDING = "PENDING", "Pending"
         SUCCESS = "SUCCESS", "Received"
         FAILED = "FAILED", "Failed"
@@ -169,7 +169,7 @@ class CharityPayouts(models.Model):
     """Money the charity sends out of its wallet to any JamboPay-supported account."""
 
     class Status(models.TextChoices):
-        AWAITING_PIN = "AWAITING_PIN", "Awaiting PIN"
+        AWAITING_PIN = "AWAITING_PIN", "Awaiting OTP"
         PENDING = "PENDING", "Pending"
         SUCCESS = "SUCCESS", "Paid"
         FAILED = "FAILED", "Failed"

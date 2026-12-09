@@ -1,36 +1,72 @@
 # payments/utils/entity_wallets.py
 #
 # A business's own collection wallet (payments.EntityPSPCollectionAccount, type WALLET,
-# is_collection_wallet=True, "<BUSINESS> - collection account"), opened on the owner's
-# JamboPay profile. Which businesses get one depends on the entity type:
+# is_collection_wallet=True, named "<BUSINESS TITLE> - collection account").
 #
-#   OPTIONAL   shops, pharmacies, wholesalers, groceries, restaurants, hotels: asked for
-#              when the business is created (entity_details.collection_wallet = true) or
-#              later (OpenMyCollectionWallet). With it, their customers' mobile-money
-#              payments land in their own wallet; without it, WaziPOS collects them in
-#              the main collection account and the payout ledger pays the business's
-#              payout account.
-#   REQUIRED   transport companies (intercity operators: buses, shuttles, ticketing and
-#              bookings): every payment terminates in the company wallet; each ticket
-#              still records its vehicle.
-#   (Charities have their own wallet (charities app); intracity vehicles and bodabodas
-#    have Vehicle Collection Accounts (transport app).)
+# WHO GETS ONE (wallet_rule)
+#   OPTIONAL   every business type except manufacturers (and the platform business, banks
+#              and charities, which have their own wallet in the charities app) — transport
+#              companies included. Asked for when the business is created
+#              (entity_details.collection_wallet = true) or any time later from
+#              Profile -> Business wallet (OpenMyCollectionWallet).
+#   With a wallet, customers' mobile-money payments land in it; without one, WaziPOS
+#   collects them in its collection account and the payout ledger pays the business's
+#   payout account. Orders being delivered always go through WaziPOS (riders are paid there).
+#
+# OPENING
+#   The wallet is opened on the JamboPay profile of its ADMINISTRATOR: the owner (the
+#   default — whoever creates a business administers its wallet) or an employee the owner
+#   appoints. Two checks, always:
+#     1. national ID  -> verified with IPRS;
+#     2. mobile-money number (Safaricom / Airtel) -> a code is SMSed to it
+#        (setup AWAITING_PHONE_CODE) and must be entered back.
+#   Only then is JamboPay asked to open the wallet. JamboPay sends payout OTPs to that number.
+#     * at creation (optional): the owner, with their IPRS-verified ID and
+#       entity_details.collection_wallet_phone (default: their phone); the code is SMSed after
+#       the commit and entered on Profile -> Business wallet;
+#     * later: the owner starts it for themselves, or appoints an employee
+#       (setup AWAITING_ADMIN), who then gives their own ID and number.
+#   Internal callers (sacco / company wallets opened for vehicles) open without the code only
+#   when the number is the administrator's own phone, already confirmed by SMS code.
+#
+# PAYOUTS (EntityWalletPayouts) — no PINs, every payout is released with a JamboPay OTP:
+#   maker (optional) -> checker (optional) -> administrator generates the OTP -> enters it.
+#   Where a maker / checker is set, their consent is required before the OTP can be generated.
+#   Requested by the maker, or the administrator when there is no maker (the maker must still
+#   consent when the administrator requests it). Maker, checker and administrator are three
+#   different people.
 #
 # Routing: collection_target(entity, reference) is the account a pay-in goes to. When it
 # is the business's own wallet the reference is recorded in WalletCollections, and the
 # payout ledger leaves those payments out: they are already with the business.
 
 import logging
+from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
+from django.utils import timezone
 
 log = logging.getLogger(__name__)
 
-WALLET_OPTIONAL_TYPES = {
-    "GeneralRetailer", "PharmaceuticalRetailer", "GeneralWholesaler", "PharmaceuticalWholesaler",
-    "Grocery", "Restaurant", "Hotel", "AgrovetRetailer", "AgrovetWholesaler", "Boutique",
+NO_WALLET_TYPES = {
+    "GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer",
+    "Default", "Bank", "Charity",
 }
-WALLET_REQUIRED_TYPES = {"TransportCompany"}
+# None any more: every wallet is optional (transport companies included).
+WALLET_REQUIRED_TYPES = set()
+
+SETUP_OPEN = "OPEN"
+SETUP_PENDING = "PENDING"
+SETUP_FAILED = "FAILED"
+SETUP_AWAITING_ADMIN = "AWAITING_ADMIN"
+SETUP_AWAITING_PHONE_CODE = "AWAITING_PHONE_CODE"
+
+PHONE_CODE_TTL_MINUTES = 15
+PHONE_CODE_MAX_ATTEMPTS = 5
+PHONE_CODE_RESEND_SECONDS = 60
+
+MIN_PAYOUT = Decimal("10")
+OTP_RESEND_SECONDS = 60
 
 
 class EntityWalletError(Exception):
@@ -43,11 +79,15 @@ class EntityWalletError(Exception):
 def wallet_rule(entity_type):
     """'REQUIRED' | 'OPTIONAL' | None for an entity type."""
     t = str(entity_type or "")
+    if not t or t in NO_WALLET_TYPES:
+        return None
     if t in WALLET_REQUIRED_TYPES:
         return "REQUIRED"
-    if t in WALLET_OPTIONAL_TYPES:
-        return "OPTIONAL"
-    return None
+    return "OPTIONAL"
+
+
+def wallet_name(entity):
+    return f"{entity.title} - collection account"
 
 
 def collection_wallet(entity):
@@ -62,31 +102,194 @@ def collection_wallet(entity):
     )
 
 
+def setup_row(entity):
+    """The open wallet, else the row of a wallet being set up (pending / failed / awaiting its administrator)."""
+    if not entity:
+        return None
+    from payments.models import EntityPSPCollectionAccount
+
+    return collection_wallet(entity) or (
+        EntityPSPCollectionAccount.objects.filter(entity=entity, account_type="WALLET", is_collection_wallet=True)
+        .order_by("-created").first()
+    )
+
+
+def administrator_of(row):
+    """The wallet's administrator: the appointed one, else the business owner."""
+    if row is None:
+        return None
+    return row.administrator if row.administrator_id else row.entity.owner
+
+
 def _psp():
     from payments.models import PaymentServicesProvider
 
     return PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").first()
 
 
-def open_collection_wallet(entity):
-    """Open the business's own JamboPay collection wallet on its owner's profile (idempotent)."""
-    from payments.models import EntityPSPCollectionAccount, UserWallets
+# ---------------------------------------------------------------- people
+
+def _member_ids(entity):
+    """User ids of the owner and the business's active employees."""
+    from employees.models import Employees
+
+    ids = set(Employees.objects.filter(entity=entity, is_active="true").values_list("user_id", flat=True))
+    if entity.owner_id:
+        ids.add(entity.owner_id)
+    return ids
+
+
+def _member(entity, user_id, label):
+    """The user `user_id` if they are the owner or an active employee of the business."""
+    from authentication.models import Users
+
+    user = Users.objects.filter(pk=str(user_id or "").strip() or None).first()
+    if user is None or user.pk not in _member_ids(entity):
+        raise EntityWalletError(f"The {label} must be the owner or an active employee of {entity.title}")
+    return user
+
+
+def _person(user):
+    if user is None:
+        return None
+    name = " ".join(x for x in (user.first_name, user.middle_name, user.last_name) if x) or user.email or str(user.pk)
+    return {"id": str(user.pk), "name": name, "phone": user.phone}
+
+
+def _roles_of(row, user):
+    """The caller's roles on this wallet: ADMINISTRATOR / MAKER / CHECKER / OWNER."""
+    roles = []
+    if row is None or user is None:
+        return roles
+    admin = administrator_of(row)
+    if admin is not None and admin.pk == user.pk:
+        roles.append("ADMINISTRATOR")
+    if row.maker_id and row.maker_id == user.pk:
+        roles.append("MAKER")
+    if row.checker_id and row.checker_id == user.pk:
+        roles.append("CHECKER")
+    if row.entity.owner_id == user.pk:
+        roles.append("OWNER")
+    return roles
+
+
+def _can_manage(row_or_entity, user):
+    """Owner, administrator or WaziPOS staff: open the wallet, appoint roles."""
+    entity = getattr(row_or_entity, "entity", row_or_entity)
+    if user.is_staff or entity.owner_id == user.pk:
+        return True
+    row = row_or_entity if hasattr(row_or_entity, "entity_account_number") else setup_row(entity)
+    admin = administrator_of(row)
+    return bool(admin is not None and admin.pk == user.pk)
+
+
+def _notify(users, subject, lines, sms=False, data=None):
+    try:
+        from core.notify import notify_users
+
+        notify_users([u for u in users if u is not None], subject, lines, email=True, sms=sms, push=True,
+                     sms_text=f"{subject}. {lines[0]}" if lines else subject, data=data or {"type": "collection_wallet"})
+    except Exception as e:  # noqa: BLE001 - a message never blocks the money flow
+        log.warning("Collection wallet notice not sent: %s", e)
+
+
+# ---------------------------------------------------------------- the administrator's identity
+
+def _verify_administrator(admin, id_number, acting_user=None, override=False):
+    """The administrator's national ID, checked with IPRS (once; a verified ID is reused)."""
+    from authentication.utils.iprs import IdentityError, is_verified, verify_identity
+
+    id_number = str(id_number or "").strip().replace(" ", "")
+    if not id_number and str(admin.identifier_type or "") == "NationalId":
+        id_number = str(admin.identifier_number or "").strip()
+    if not id_number:
+        raise EntityWalletError("Enter the administrator's national ID number")
+    if is_verified(admin) and str(admin.identifier_number or "") == id_number:
+        return
+    try:
+        verify_identity(admin, id_number)
+    except IdentityError as e:
+        if override and acting_user is not None and acting_user.is_staff:
+            log.warning("Collection wallet IPRS override by staff %s for %s: %s", acting_user.pk, admin.pk, e.message)
+            return
+        raise EntityWalletError(f"National ID not verified: {e.message}", e.errors)
+
+
+def _mobile_money(phone):
+    from payments.utils.user_wallets import _msisdn
+
+    telco, msisdn = _msisdn(phone)
+    if not telco or not msisdn:
+        raise EntityWalletError("Enter the administrator's Safaricom or Airtel mobile-money number")
+    return msisdn
+
+
+# ---------------------------------------------------------------- opening
+
+def _pending_row(entity, admin, msisdn, status, note=None):
+    """Create / update the setup row of a wallet that is not open yet."""
+    from payments.models import EntityPSPCollectionAccount
+
+    psp = _psp()
+    if not psp:
+        raise EntityWalletError("JamboPay is not set up as a payment provider")
+    row = setup_row(entity)
+    if row is None or row.entity_account_number:
+        row = EntityPSPCollectionAccount(
+            entity=entity, psp=psp, currency="KES", entity_account_number="", account_type="WALLET",
+            owner=entity.owner, is_active="false", is_collection_wallet=True,
+        )
+    row.entity_account_name = wallet_name(entity)
+    row.administrator = admin
+    if msisdn:
+        row.entity_account_phone = msisdn
+    row.setup_status = status
+    row.setup_note = (note or "")[:300] or None
+    row.save()
+    return row
+
+
+def _own_confirmed_phone(admin, msisdn):
+    """The number is the administrator's own phone, already confirmed with an SMS code."""
+    from payments.utils.user_wallets import _msisdn
+
+    return bool(getattr(admin, "phone_verified_at", None)) and _msisdn(admin.phone)[1] == msisdn
+
+
+def open_collection_wallet(entity, administrator=None, id_number=None, phone=None, acting_user=None, override=False, phone_confirmed=False):
+    """
+    Open the business's own JamboPay collection wallet on its administrator's profile
+    (idempotent). Defaults: the administrator already appointed, else the owner; their
+    verified national ID; the number given before, else the administrator's phone.
+    The number must be confirmed: `phone_confirmed` (the code SMSed by start_setup was entered),
+    or it is the administrator's own phone, already confirmed.
+    """
+    from payments.models import UserWallets
     from payments.utils import user_wallets
 
     existing = collection_wallet(entity)
     if existing:
         return existing
-    holder = entity.owner
-    if not holder:
-        raise EntityWalletError(f"{entity.title} has no owner to hold its collection wallet")
-    psp = _psp()
-    if not psp:
-        raise EntityWalletError("JamboPay is not set up as a payment provider")
-    name = f"{entity.title} - collection account"
+    if not wallet_rule(entity.entity_type):
+        raise EntityWalletError(f"{entity.title} collects through WaziPOS: no collection wallet for this type of business")
+    row = setup_row(entity)
+    admin = administrator or (row.administrator if row is not None and row.administrator_id else None) or entity.owner
+    if admin is None:
+        raise EntityWalletError(f"{entity.title} has no owner to administer its collection wallet")
+    if admin.pk not in _member_ids(entity):
+        raise EntityWalletError(f"The administrator must be the owner or an active employee of {entity.title}")
+    msisdn = _mobile_money(phone or (row.entity_account_phone if row is not None and row.administrator_id == admin.pk else None) or admin.phone)
+    _verify_administrator(admin, id_number, acting_user=acting_user, override=override)
+    if not (phone_confirmed or _own_confirmed_phone(admin, msisdn)):
+        raise EntityWalletError(f"Confirm {msisdn} with the code we SMS to it first (Profile → Business wallet)")
+
+    row = _pending_row(entity, admin, msisdn, SETUP_PENDING)
+    name = wallet_name(entity)
     try:
-        msisdn, _profile, accounts = user_wallets.ensure_profile(holder)
+        msisdn, _profile, accounts = user_wallets.ensure_profile(admin, msisdn=msisdn)
         number = user_wallets.open_account(msisdn, name, "WaziPOS business collection account", accounts)
     except user_wallets.WalletError as e:
+        _pending_row(entity, admin, msisdn, SETUP_FAILED, "; ".join(e.errors))
         raise EntityWalletError(f"{entity.title}'s collection wallet could not be opened", e.errors)
     try:
         from transport.models import VehicleCollectionAccount
@@ -95,15 +298,104 @@ def open_collection_wallet(entity):
     except Exception:  # noqa: BLE001
         vehicle_clash = False
     if UserWallets.objects.filter(account_number=number).exists() or vehicle_clash:
-        raise EntityWalletError("JamboPay returned a wallet already in use; check the business name and retry")
-    return EntityPSPCollectionAccount.objects.create(
-        entity=entity, psp=psp, currency="KES", entity_account_number=number, entity_account_name=name,
-        entity_account_phone=msisdn, account_type="WALLET", owner=holder, is_active="true", is_collection_wallet=True,
+        msg = "JamboPay returned a wallet already in use; check the business name and retry"
+        _pending_row(entity, admin, msisdn, SETUP_FAILED, msg)
+        raise EntityWalletError(msg)
+    row.entity_account_number = number
+    row.entity_account_name = name
+    row.entity_account_phone = msisdn
+    row.administrator = admin
+    row.owner = entity.owner
+    row.is_active = "true"
+    row.setup_status = SETUP_OPEN
+    row.setup_note = None
+    row.phone_code_hash, row.phone_code_expires, row.phone_code_attempts = None, None, 0
+    # The administrator can't also be the maker or checker.
+    if row.maker_id == admin.pk:
+        row.maker = None
+    if row.checker_id == admin.pk:
+        row.checker = None
+    row.save()
+    _notify([admin, entity.owner], f"{entity.title} collection wallet open",
+            [f"Wallet {number} is open. Customer payments now land in it.",
+             f"Payouts from it are released with an OTP sent to {msisdn}."])
+    return row
+
+
+def send_phone_code(row):
+    """SMS a fresh 6-digit code to the wallet's mobile-money number; only its hash is kept."""
+    import secrets
+
+    from django.contrib.auth.hashers import make_password
+
+    from core.utils import send_sms
+
+    if not row.entity_account_phone:
+        raise EntityWalletError("Enter the administrator's mobile-money number")
+    if row.phone_code_expires and row.setup_status == SETUP_AWAITING_PHONE_CODE:
+        sent_at = row.phone_code_expires - timezone.timedelta(minutes=PHONE_CODE_TTL_MINUTES)
+        if (timezone.now() - sent_at).total_seconds() < PHONE_CODE_RESEND_SECONDS:
+            raise EntityWalletError("A code was just sent. Wait a minute before asking for another.")
+    code = f"{secrets.randbelow(10**6):06d}"
+    row.phone_code_hash = make_password(code)
+    row.phone_code_expires = timezone.now() + timezone.timedelta(minutes=PHONE_CODE_TTL_MINUTES)
+    row.phone_code_attempts = 0
+    row.setup_status = SETUP_AWAITING_PHONE_CODE
+    row.setup_note = f"Enter the code sent to {row.entity_account_phone}"
+    row.save()
+    errors, _ = send_sms(
+        row.entity_account_phone,
+        f"WaziPOS: {code} is your code to open {row.entity.title}'s collection wallet on this number. "
+        f"It expires in {PHONE_CODE_TTL_MINUTES} minutes. Do not share it.",
     )
+    if errors:
+        row.setup_note = f"The code could not be sent: {errors[0]}"[:300]
+        row.save(update_fields=["setup_note", "updated"])
+        raise EntityWalletError("The code could not be sent", errors)
+    return row
 
 
-def schedule_collection_wallet(entity):
-    """Open the wallet after the commit (a JamboPay outage never blocks creating the business)."""
+def start_setup(entity, admin, id_number=None, phone=None, acting_user=None, override=False):
+    """Step 1: the administrator's national ID passes IPRS, then a code is SMSed to their mobile-money number."""
+    if admin.pk not in _member_ids(entity):
+        raise EntityWalletError(f"The administrator must be the owner or an active employee of {entity.title}")
+    msisdn = _mobile_money(phone or admin.phone)
+    _verify_administrator(admin, id_number, acting_user=acting_user, override=override)
+    row = _pending_row(entity, admin, msisdn, SETUP_AWAITING_PHONE_CODE)
+    return send_phone_code(row)
+
+
+def confirm_phone_code(entity, user, code, acting_user=None):
+    """Step 2: the code from the SMS -> the wallet is opened."""
+    from django.contrib.auth.hashers import check_password
+
+    row = setup_row(entity)
+    if row is None or row.setup_status != SETUP_AWAITING_PHONE_CODE or not row.phone_code_hash:
+        raise EntityWalletError("Start by giving the administrator's national ID and mobile-money number")
+    admin = administrator_of(row)
+    if not (admin is not None and (admin.pk == user.pk or user.is_staff)):
+        raise EntityWalletError("Only the wallet's administrator can enter the code")
+    if row.phone_code_expires and row.phone_code_expires < timezone.now():
+        raise EntityWalletError("The code has expired. Ask for a new one.")
+    if row.phone_code_attempts >= PHONE_CODE_MAX_ATTEMPTS:
+        raise EntityWalletError("Too many wrong codes. Ask for a new one.")
+    code = str(code or "").strip()
+    if not (code.isdigit() and check_password(code, row.phone_code_hash)):
+        row.phone_code_attempts += 1
+        row.save(update_fields=["phone_code_attempts", "updated"])
+        raise EntityWalletError("That code is not right")
+    row.phone_code_hash = None
+    row.save(update_fields=["phone_code_hash", "updated"])
+    return open_collection_wallet(entity, administrator=admin, phone=row.entity_account_phone,
+                                  acting_user=acting_user or user, phone_confirmed=True)
+
+
+def schedule_collection_wallet(entity, phone=None):
+    """
+    Internal callers (vehicles' sacco / company wallet): open after the commit. Without a code it
+    only opens when the number is the administrator's own confirmed phone; otherwise the
+    administrator finishes it on Profile -> Business wallet.
+    """
     if collection_wallet(entity):
         return
     entity_id = entity.pk
@@ -112,20 +404,58 @@ def schedule_collection_wallet(entity):
         from authentication.models import Entities
 
         try:
-            open_collection_wallet(Entities.objects.get(pk=entity_id))
-        except Exception as e:  # noqa: BLE001 - retried with OpenMyCollectionWallet
+            open_collection_wallet(Entities.objects.get(pk=entity_id), phone=phone)
+        except Exception as e:  # noqa: BLE001 - kept on the setup row; finished from Profile
             log.warning("Entity %s collection wallet not opened: %s", entity_id, e)
+            try:
+                row = setup_row(Entities.objects.get(pk=entity_id))
+                if row is not None and row.setup_status == SETUP_PENDING:
+                    row.setup_status, row.setup_note = SETUP_FAILED, str(getattr(e, "message", e))[:300]
+                    row.save(update_fields=["setup_status", "setup_note", "updated"])
+            except Exception:  # noqa: BLE001
+                pass
 
     transaction.on_commit(_open)
 
 
 def on_entity_created(entity, details):
-    """Called by create_local_entity: open the collection wallet the type requires or the owner asked for."""
-    rule = wallet_rule(entity.entity_type)
-    asked = str((details or {}).get("collection_wallet", "")).lower() in ("true", "1", "yes", "on")
-    if rule == "REQUIRED" or (rule == "OPTIONAL" and asked):
-        schedule_collection_wallet(entity)
+    """
+    Called by create_local_entity. OPTIONAL for every type: only when the creator asked
+    (entity_details.collection_wallet). The owner administers it; their ID was verified with
+    IPRS to create the business. After the commit a code is SMSed to the mobile-money number
+    (entity_details.collection_wallet_phone, default the owner's phone); the wallet opens once
+    the code is entered (Profile -> Business wallet). Not asked: it can be opened any time later.
+    """
+    details = details or {}
+    asked = str(details.get("collection_wallet", "")).lower() in ("true", "1", "yes", "on")
+    if not (asked and wallet_rule(entity.entity_type) and entity.owner_id):
+        return
+    phone = str(details.get("collection_wallet_phone") or "").strip() or None
+    try:
+        msisdn = _mobile_money(phone or entity.owner.phone)
+        row = _pending_row(entity, entity.owner, msisdn, SETUP_PENDING, "Sending the code to confirm the mobile-money number")
+    except EntityWalletError as e:
+        log.warning("Entity %s collection wallet not set up: %s", entity.pk, e.message)
+        return
+    row_id = row.pk
 
+    def _send():
+        from payments.models import EntityPSPCollectionAccount
+
+        r = EntityPSPCollectionAccount.objects.filter(pk=row_id).select_related("entity").first()
+        if r is None:
+            return
+        try:
+            send_phone_code(r)
+        except EntityWalletError as e:
+            log.warning("Entity %s wallet code not sent: %s", entity.pk, e.message)
+            r.setup_status, r.setup_note = SETUP_FAILED, f"{e.message}. Try again from Profile → Business wallet."[:300]
+            r.save(update_fields=["setup_status", "setup_note", "updated"])
+
+    transaction.on_commit(_send)
+
+
+# ---------------------------------------------------------------- routing pay-ins
 
 def _has_shipment(order):
     """The order is being delivered (riders are paid from the WaziPOS collection account)."""
@@ -167,25 +497,503 @@ def wallet_collected_refs():
     return WalletCollections.objects.values("reference")
 
 
-def status_for(entity):
-    """For the business screens: the rule for this type and the wallet, if any."""
+# ---------------------------------------------------------------- payouts
+
+def _amount(value):
+    try:
+        amount = Decimal(str(value)).quantize(Decimal("1"))
+    except (InvalidOperation, TypeError, ValueError):
+        raise EntityWalletError("Enter an amount")
+    if amount < MIN_PAYOUT:
+        raise EntityWalletError(f"The least you can pay out is KES {MIN_PAYOUT:,.0f}")
+    return amount
+
+
+def _destination(entity, data, user):
+    """(kind, number, ref, name, payout_account) from one of the business's payout accounts, or typed in."""
+    from payments.models import PayoutAccounts
+
+    saved_id = str(data.get("payout_account") or "").strip()
+    if saved_id:
+        acct = PayoutAccounts.objects.filter(id=saved_id, entity=entity, is_active="true").select_related("account_entity").first()
+        if acct is None:
+            raise EntityWalletError("Payout account does not exist")
+        kind = str(acct.account_type or "").upper()
+        if kind == "MOBILE":
+            return kind, acct.account_number, None, acct.account_name, acct
+        if kind == "TILL":
+            return kind, acct.account_number, None, acct.account_name, acct
+        if kind == "PAYBILL":
+            return kind, acct.account_number, acct.business_number or acct.account_number, acct.account_name, acct
+        if kind == "BANK":
+            code = acct.account_code or getattr(acct.account_entity, "bank_code", None)
+            if not code:
+                raise EntityWalletError("That bank account has no bank code; edit it first")
+            return kind, acct.account_number, code, acct.account_name, acct
+        if kind == "WALLET":
+            return kind, acct.account_number, None, acct.account_name, acct
+        raise EntityWalletError("That payout account can't be paid from a wallet")
+
+    from payments.utils import user_wallets
+
+    try:
+        kind, number, ref, name = user_wallets._destination({**data, "payout_account": None}, user)
+    except user_wallets.WalletError as e:
+        raise EntityWalletError(e.errors[0], e.errors)
+    return kind, number, ref, name, None
+
+
+def _advance(p, save=True):
+    """Move a payout to the step its wallet's current maker / checker require."""
+    P = type(p).Status
+    if p.status not in (P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_ADMIN, P.OTP_SENT):
+        return p
+    w = p.wallet
+    if w.maker_id and not p.maker_approved_by_id:
+        p.status = P.PENDING_MAKER
+    elif w.checker_id and not p.checker_approved_by_id:
+        p.status = P.PENDING_CHECKER
+    elif p.status != P.OTP_SENT:
+        p.status = P.PENDING_ADMIN
+    if save:
+        p.save()
+    return p
+
+
+def _open_wallet_for(user, data=None):
+    entity = user.entity
+    if user.is_staff and (data or {}).get("entity"):
+        from authentication.models import Entities
+
+        entity = Entities.objects.filter(id=str(data.get("entity"))).first()
+    if not entity:
+        raise EntityWalletError("Sign in to a business first")
     w = collection_wallet(entity)
+    if w is None:
+        raise EntityWalletError(f"{entity.title} has no open collection wallet")
+    return entity, w
+
+
+def _payout(data, user):
+    from payments.models import EntityWalletPayouts
+
+    entity, w = _open_wallet_for(user, data)
+    p = EntityWalletPayouts.objects.select_related("wallet", "wallet__entity").filter(id=str(data.get("payout") or ""), entity=entity).first()
+    if p is None:
+        raise EntityWalletError("Payout does not exist")
+    return p
+
+
+def request_payout(data, user):
+    """RequestCollectionWalletPayout {amount, payout_account | account_type + details, narration?}."""
+    from payments.models import EntityWalletPayouts
+    from payments.utils.user_wallets import account_balance
+
+    entity, w = _open_wallet_for(user, data)
+    roles = _roles_of(w, user)
+    if not ({"MAKER", "ADMINISTRATOR"} & set(roles)):
+        raise EntityWalletError("Only the wallet's maker or administrator can request a payout")
+    amount = _amount(data.get("amount"))
+    kind, number, ref, name, acct = _destination(entity, data, user)
+    if kind == "WALLET" and str(number) == str(w.entity_account_number):
+        raise EntityWalletError("That is this wallet")
+    available = account_balance(w.entity_account_number)
+    if available is not None and available < amount:
+        raise EntityWalletError(f"The wallet holds KES {available:,.0f}: not enough for KES {amount:,.0f}")
+    p = EntityWalletPayouts(
+        wallet=w, entity=entity, amount=amount, destination_type=kind, destination_number=number,
+        destination_ref=ref, destination_name=name, payout_account=acct, requested_by=user,
+        narration=(str(data.get("narration") or "").strip() or f"{entity.title} payout")[:60],
+    )
+    if "MAKER" in roles:
+        p.maker_approved_by, p.maker_approved_at = user, timezone.now()
+    p.status = EntityWalletPayouts.Status.PENDING_ADMIN
+    _advance(p, save=False)
+    p.save()
+    return p
+
+
+IN_FLIGHT = ("PENDING_MAKER", "PENDING_CHECKER", "PENDING_ADMIN", "OTP_SENT", "PROCESSING")
+
+
+def committed_amount(wallet):
+    """Money already promised out of the wallet: payouts asked for but not finished."""
+    from django.db.models import Sum
+
+    from payments.models import EntityWalletPayouts
+
+    total = EntityWalletPayouts.objects.filter(wallet=wallet, status__in=IN_FLIGHT).aggregate(t=Sum("amount"))["t"]
+    return total or Decimal("0")
+
+
+def available_amount(wallet):
+    """Balance minus payouts in flight, or None when JamboPay can't be asked."""
+    from payments.utils.user_wallets import account_balance
+
+    bal = account_balance(wallet.entity_account_number)
+    return None if bal is None else bal - committed_amount(wallet)
+
+
+def system_payout(entity, amount, kind, number, name, narration, requested_by=None):
+    """
+    A payout WaziPOS files for the business (e.g. an event stipend at check-out). It joins the
+    same approval flow as any other: maker / checker consent where set, then the
+    administrator's OTP. Raises EntityWalletError when there is no open wallet.
+    """
+    from payments.models import EntityWalletPayouts
+
+    w = collection_wallet(entity)
+    if w is None:
+        raise EntityWalletError(f"{entity.title} has no open collection wallet")
+    p = EntityWalletPayouts(
+        wallet=w, entity=entity, amount=_amount(amount), destination_type=kind, destination_number=number,
+        destination_name=name, narration=str(narration or f"{entity.title} payout")[:60], requested_by=requested_by,
+        status=EntityWalletPayouts.Status.PENDING_ADMIN,
+    )
+    _advance(p, save=False)
+    p.save()
+    return p
+
+
+def approve_payout(data, user):
+    """ApproveCollectionWalletPayout {payout}: the maker's or checker's consent."""
+    p = _payout(data, user)
+    P = type(p).Status
+    now = timezone.now()
+    _advance(p)
+    if p.status == P.PENDING_MAKER and p.wallet.maker_id == user.pk:
+        p.maker_approved_by, p.maker_approved_at = user, now
+    elif p.status == P.PENDING_CHECKER and p.wallet.checker_id == user.pk:
+        p.checker_approved_by, p.checker_approved_at = user, now
+    else:
+        raise EntityWalletError("This payout is not waiting for your consent")
+    p.note = None
+    _advance(p)
+    return p
+
+
+def reject_payout(data, user):
+    """RejectCollectionWalletPayout {payout, reason?}: the maker, checker or administrator."""
+    p = _payout(data, user)
+    P = type(p).Status
+    if p.status not in (P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_ADMIN, P.OTP_SENT):
+        raise EntityWalletError("This payout can no longer be rejected")
+    if not ({"MAKER", "CHECKER", "ADMINISTRATOR"} & set(_roles_of(p.wallet, user))):
+        raise EntityWalletError("Only the wallet's maker, checker or administrator can reject a payout")
+    reason = str(data.get("reason") or "").strip()
+    p.status, p.closed_by = P.REJECTED, user
+    p.note = f"Rejected: {reason}"[:300] if reason else "Rejected"
+    p.save()
+    return p
+
+
+def cancel_payout(data, user):
+    """CancelCollectionWalletPayout {payout}: whoever asked for it, or the administrator."""
+    p = _payout(data, user)
+    P = type(p).Status
+    if p.status not in (P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_ADMIN, P.OTP_SENT):
+        raise EntityWalletError("This payout can no longer be cancelled")
+    if not (p.requested_by_id == user.pk or "ADMINISTRATOR" in _roles_of(p.wallet, user)):
+        raise EntityWalletError("Only whoever asked for it, or the administrator, can cancel this payout")
+    p.status, p.closed_by, p.note = P.CANCELLED, user, "Cancelled"
+    p.save()
+    return p
+
+
+def send_payout_otp(data, user):
+    """
+    SendCollectionWalletPayoutOtp {payout}: the administrator, once the maker and checker (where
+    set) have consented. JamboPay holds the payout and SMSes an OTP to the wallet's number.
+    Sending again starts a fresh JamboPay attempt (the earlier one is never authorised).
+    """
+    from payments.utils import payout_core
+
+    p = _payout(data, user)
+    P = type(p).Status
+    if "ADMINISTRATOR" not in _roles_of(p.wallet, user):
+        raise EntityWalletError("Only the wallet's administrator can generate the OTP")
+    _advance(p)
+    if p.status == P.PENDING_MAKER:
+        raise EntityWalletError("The maker has not consented to this payout yet")
+    if p.status == P.PENDING_CHECKER:
+        raise EntityWalletError("The checker has not consented to this payout yet")
+    if p.status not in (P.PENDING_ADMIN, P.OTP_SENT):
+        raise EntityWalletError("This payout is not waiting for an OTP")
+    if p.status == P.OTP_SENT and p.otp_sent_at and (timezone.now() - p.otp_sent_at).total_seconds() < OTP_RESEND_SECONDS:
+        raise EntityWalletError("An OTP was just sent. Wait a minute before asking for another.")
+    w = p.wallet
+    reference = payout_core.new_order_id(p.entity, user, fallback_prefix="WZEW")
+    try:
+        psp_ref = payout_core.create(
+            w.entity_account_number, p.amount, p.destination_type, p.destination_number, p.destination_ref,
+            reference, p.narration, name=p.destination_name, verification="OTP",
+        )
+    except payout_core.PayoutError as e:
+        p.note = "; ".join(e.errors)[:300]
+        p.save(update_fields=["note", "updated"])
+        raise EntityWalletError("OTP not sent", e.errors)
+    except payout_core.PayoutUnreachable:
+        raise EntityWalletError("Could not reach JamboPay. Try again shortly.")
+    p.status, p.reference_number, p.psp_reference = P.OTP_SENT, reference, psp_ref[:120]
+    p.otp_sent_at = timezone.now()
+    p.note = f"OTP sent to {w.entity_account_phone or 'the wallet phone'}"
+    p.save()
+    return p
+
+
+def authorize_payout(data, user):
+    """AuthorizeCollectionWalletPayout {payout, otp}: the administrator releases the payout."""
+    from payments.utils import payout_core
+
+    p = _payout(data, user)
+    P = type(p).Status
+    if "ADMINISTRATOR" not in _roles_of(p.wallet, user):
+        raise EntityWalletError("Only the wallet's administrator can authorise payouts")
+    if p.status != P.OTP_SENT or not p.psp_reference:
+        raise EntityWalletError("Generate the OTP first")
+    try:
+        payout_core.authorize(p.psp_reference, str(data.get("otp") or ""), kind=p.destination_type, verification="OTP")
+    except payout_core.PayoutError as e:
+        raise EntityWalletError("Payout not authorised", e.errors)
+    except payout_core.PayoutUnreachable:
+        p.note = "JamboPay could not be reached while authorising; checking how it ended"
+        p.save(update_fields=["note", "updated"])
+        raise EntityWalletError("Could not reach JamboPay. Refresh the payout to see whether it went through.")
+    p.status, p.authorized_by, p.authorized_at = P.PROCESSING, user, timezone.now()
+    p.note = "Sent — waiting for confirmation"
+    p.save()
+    return p
+
+
+def refresh(p):
+    """Ask JamboPay how a payout in flight ended (OTP_SENT covers an authorisation that timed out)."""
+    P = type(p).Status
+    if p.status not in (P.PROCESSING, P.OTP_SENT) or not p.reference_number:
+        return p
+    from payments.utils.system_till import fetch_transaction
+    from payments.utils.user_wallets import DONE, FAILED
+
+    state = fetch_transaction(p.reference_number)
+    status = str((state or {}).get("status") or "").upper()
+    if status in DONE:
+        p.status, p.note = P.SUCCESS, None
+    elif status in FAILED and p.status == P.PROCESSING:
+        p.status, p.note = P.FAILED, str((state or {}).get("description") or status.title())[:300]
+    else:
+        return p
+    p.save()
+    return p
+
+
+def refresh_payout(data, user):
+    return refresh(_payout(data, user))
+
+
+def payout_json(p):
+    def at(v):
+        return v.isoformat() if v else None
+
     return {
-        "rule": wallet_rule(entity.entity_type),
-        "wallet": {"account_number": w.entity_account_number, "account_name": w.entity_account_name} if w else None,
+        "id": str(p.id), "amount": str(p.amount), "status": p.status, "status_label": p.get_status_display(),
+        "destination_type": p.destination_type, "destination_number": p.destination_number,
+        "destination_ref": p.destination_ref, "destination_name": p.destination_name,
+        "narration": p.narration, "note": p.note, "reference_number": p.reference_number,
+        "requested_by": _person(p.requested_by), "maker_approved_by": _person(p.maker_approved_by),
+        "maker_approved_at": at(p.maker_approved_at), "checker_approved_by": _person(p.checker_approved_by),
+        "checker_approved_at": at(p.checker_approved_at), "authorized_by": _person(p.authorized_by),
+        "authorized_at": at(p.authorized_at), "otp_sent_at": at(p.otp_sent_at),
+        "created": at(p.created), "updated": at(p.updated),
     }
 
 
-def open_for_user(data, user):
-    """API: OpenMyCollectionWallet {entity?} — the business owner (or WaziPOS staff)."""
+# ---------------------------------------------------------------- roles
+
+def set_roles(data, user):
+    """
+    SetCollectionWalletRoles {maker?, checker?} (user ids; "" clears): the owner or the
+    administrator. Maker, checker and administrator must be three different people, each the
+    owner or an active employee. The administrator is fixed once the wallet is open (the
+    JamboPay account is on their profile): to change it, contact WaziPOS.
+    """
+    entity = user.entity
+    if user.is_staff and data.get("entity"):
+        from authentication.models import Entities
+
+        entity = Entities.objects.filter(id=str(data.get("entity"))).first()
+    row = setup_row(entity) if entity else None
+    if row is None:
+        raise EntityWalletError("Open the collection wallet first")
+    if not _can_manage(row, user):
+        raise EntityWalletError("Only the owner or the wallet's administrator can set its maker and checker")
+    admin = administrator_of(row)
+    fields = []
+    picked = {}
+    for role in ("maker", "checker"):
+        if role not in data:
+            continue
+        value = str(data.get(role) or "").strip()
+        picked[role] = _member(entity, value, role) if value else None
+    maker = picked.get("maker", row.maker) if "maker" in picked else row.maker
+    checker = picked.get("checker", row.checker) if "checker" in picked else row.checker
+    if admin is not None and ((maker and maker.pk == admin.pk) or (checker and checker.pk == admin.pk)):
+        raise EntityWalletError("The administrator can't also be the maker or checker")
+    if maker and checker and maker.pk == checker.pk:
+        raise EntityWalletError("The maker and the checker must be different people")
+    for role, person in picked.items():
+        setattr(row, role, person)
+        fields.append(role)
+    if fields:
+        row.save(update_fields=fields + ["updated"])
+        _notify([p for p in (maker, checker) if p is not None], f"{entity.title} collection wallet roles",
+                [f"Maker: {_person(maker)['name'] if maker else 'none'}. Checker: {_person(checker)['name'] if checker else 'none'}.",
+                 "Payouts from the wallet need the consent of the maker and checker before the administrator releases them with an OTP."])
+    return status_for(entity, user)
+
+
+# ---------------------------------------------------------------- the screens
+
+def status_for(entity, user=None):
+    """For Profile -> Business wallet: the rule, the wallet or its setup, roles and (role holders) payouts."""
+    from payments.models import EntityWalletPayouts, PayoutAccounts
+    from payments.utils.user_wallets import account_balance
+
+    row = setup_row(entity)
+    w = collection_wallet(entity)
+    roles = _roles_of(row, user) if user is not None else []
+    can_manage = bool(user is not None and _can_manage(entity, user))
+    out = {
+        "rule": wallet_rule(entity.entity_type),
+        "entity": {"id": str(entity.id), "title": entity.title},
+        "wallet": {"account_number": w.entity_account_number, "account_name": w.entity_account_name, "phone": w.entity_account_phone} if w else None,
+        "setup": None if (w or row is None) else {
+            "status": row.setup_status, "note": row.setup_note, "phone": row.entity_account_phone,
+            "administrator": _person(administrator_of(row)),
+        },
+        "roles": {
+            "administrator": _person(administrator_of(row)) if row else _person(entity.owner),
+            "maker": _person(row.maker) if row else None,
+            "checker": _person(row.checker) if row else None,
+        },
+        "my_roles": roles,
+        "me": str(user.pk) if user is not None else None,
+        "can_manage": can_manage,
+        "candidates": [],
+        "balance": None,
+        "payouts": [],
+        "payout_accounts": [],
+    }
+    if can_manage:
+        from authentication.models import Users
+
+        out["candidates"] = [_person(u) for u in Users.objects.filter(pk__in=_member_ids(entity)).order_by("first_name")]
+    if w is not None and (roles or (user is not None and user.is_staff)):
+        bal = account_balance(w.entity_account_number)
+        out["balance"] = str(bal) if bal is not None else None
+        payouts = list(EntityWalletPayouts.objects.filter(wallet=w).select_related(
+            "wallet", "requested_by", "maker_approved_by", "checker_approved_by", "authorized_by")[:50])
+        for p in [x for x in payouts if x.status in (EntityWalletPayouts.Status.PROCESSING,)][:5]:
+            refresh(p)
+        out["payouts"] = [payout_json(p) for p in payouts]
+        out["payout_accounts"] = [
+            {"id": str(a.id), "account_type": a.account_type, "account_name": a.account_name, "account_number": a.account_number,
+             "business_number": a.business_number}
+            for a in PayoutAccounts.objects.filter(entity=entity, is_active="true").order_by("-created")[:20]
+        ]
+    return out
+
+
+def open_for_user(data, user, files=None):
+    """
+    OpenMyCollectionWallet {entity? (staff), administrator?, id_number?, phone?, code?, resend?,
+    iprs_override? (staff)}
+
+      * the owner appointing an employee: administrator = that employee -> AWAITING_ADMIN, the
+        employee is told (SMS) to give their own ID and number;
+      * the administrator (the owner by default, or the appointed employee):
+          1. {id_number, phone}  -> IPRS checks the ID, a code is SMSed to the number;
+          2. {code}              -> the wallet is opened;
+          {resend: true}         -> a new code to the same number.
+    """
     from authentication.models import Entities
 
-    entity = Entities.objects.filter(id=str(data.get("entity") or "")).first() if data.get("entity") else user.entity
+    entity = Entities.objects.filter(id=str(data.get("entity") or "")).first() if (user.is_staff and data.get("entity")) else user.entity
     if not entity:
         raise EntityWalletError("No business")
-    if not (user.is_staff or entity.owner_id == user.pk):
-        raise EntityWalletError("Only the business owner can open its collection wallet")
     if not wallet_rule(entity.entity_type):
         raise EntityWalletError(f"{entity.title} collects through WaziPOS: no collection wallet for this type of business")
-    open_collection_wallet(entity)
-    return status_for(entity)
+    if collection_wallet(entity):
+        return status_for(entity, user)
+    row = setup_row(entity)
+    appointed = row.administrator if (row is not None and row.administrator_id) else None
+    is_owner = user.is_staff or entity.owner_id == user.pk
+    override = bool(user.is_staff and str(data.get("iprs_override", "")).lower() in ("true", "1", "yes"))
+
+    # Step 2 / resend.
+    if str(data.get("code") or "").strip():
+        confirm_phone_code(entity, user, data.get("code"))
+        return status_for(entity, user)
+    if str(data.get("resend", "")).lower() in ("true", "1", "yes"):
+        admin = administrator_of(row) if row is not None else None
+        if row is None or row.setup_status not in (SETUP_AWAITING_PHONE_CODE, SETUP_FAILED) or not row.entity_account_phone:
+            raise EntityWalletError("Start by giving the administrator's national ID and mobile-money number")
+        if not (admin is not None and (admin.pk == user.pk or user.is_staff)):
+            raise EntityWalletError("Only the wallet's administrator can ask for a new code")
+        send_phone_code(row)
+        return status_for(entity, user)
+
+    wanted = str(data.get("administrator") or "").strip()
+    if is_owner and wanted and wanted != str(user.pk) and not (user.is_staff and data.get("id_number")):
+        admin = _member(entity, wanted, "administrator")
+        _pending_row(entity, admin, None, SETUP_AWAITING_ADMIN, f"Waiting for {_person(admin)['name']} to give their national ID and mobile-money number")
+        _notify([admin], f"You administer {entity.title}'s wallet",
+                [f"{entity.title} appointed you administrator of its collection wallet.",
+                 "Open WaziPOS → Profile → Business wallet and give your national ID and mobile-money number to open it."], sms=True)
+        return status_for(entity, user)
+
+    # Step 1.
+    if is_owner:
+        admin = _member(entity, wanted, "administrator") if wanted else (entity.owner if user.is_staff else user)
+    elif appointed is not None and appointed.pk == user.pk:
+        admin = user
+    else:
+        raise EntityWalletError("Only the business owner, or the administrator they appointed, can open its collection wallet")
+    start_setup(entity, admin, id_number=data.get("id_number"), phone=data.get("phone"), acting_user=user, override=override)
+    return status_for(entity, user)
+
+
+ACTIONS = {
+    "GetMyCollectionWallet", "OpenMyCollectionWallet", "SetCollectionWalletRoles",
+    "RequestCollectionWalletPayout", "ApproveCollectionWalletPayout", "RejectCollectionWalletPayout",
+    "CancelCollectionWalletPayout", "SendCollectionWalletPayoutOtp", "AuthorizeCollectionWalletPayout",
+    "RefreshCollectionWalletPayout",
+}
+
+
+def handle(action, data, user):
+    """API dispatcher (payments.views.accountPaymentsAPIView). Returns (message, payload, key)."""
+    if action == "GetMyCollectionWallet":
+        entity = user.entity
+        if user.is_staff and data.get("entity"):
+            from authentication.models import Entities
+
+            entity = Entities.objects.filter(id=str(data.get("entity"))).first()
+        if not entity:
+            raise EntityWalletError("Sign in to a business first")
+        return "Collection wallet", status_for(entity, user), "collection_wallet"
+    if action == "OpenMyCollectionWallet":
+        return "Collection wallet", open_for_user(data, user), "collection_wallet"
+    if action == "SetCollectionWalletRoles":
+        return "Roles saved", set_roles(data, user), "collection_wallet"
+    handler = {
+        "RequestCollectionWalletPayout": (request_payout, "Payout requested"),
+        "ApproveCollectionWalletPayout": (approve_payout, "Consent recorded"),
+        "RejectCollectionWalletPayout": (reject_payout, "Payout rejected"),
+        "CancelCollectionWalletPayout": (cancel_payout, "Payout cancelled"),
+        "SendCollectionWalletPayoutOtp": (send_payout_otp, "OTP sent"),
+        "AuthorizeCollectionWalletPayout": (authorize_payout, "Payout authorised"),
+        "RefreshCollectionWalletPayout": (refresh_payout, "Payout refreshed"),
+    }.get(action)
+    if handler is None:
+        raise EntityWalletError(f"Action {action} is unknown")
+    fn, message = handler
+    return message, payout_json(fn(data, user)), "payout"

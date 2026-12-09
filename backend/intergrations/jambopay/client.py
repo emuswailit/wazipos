@@ -488,8 +488,10 @@ def get_token():
 # ------------------------------------------------------------------ requests
 
 # Every payout out of a wallet (to M-Pesa / Airtel / bank / till / paybill, or wallet to wallet)
-# is released with the paying account holder's wallet PIN, never an SMS OTP: whatever code built
-# the request, it goes to JamboPay with "verificationType": "PIN".
+# is released with the paying account holder's wallet PIN: whatever code built the request, it
+# goes to JamboPay with "verificationType": "PIN" — except an explicit "OTP", which only
+# payments/utils/payout_core.create(verification="OTP") sends, for business collection wallets
+# (payments/utils/entity_wallets.py).
 _PIN_PATHS = ("/payout", "/wallet/transaction/transfer")
 
 
@@ -497,17 +499,19 @@ def _force_pin_verification(path, kwargs):
     if path.split("?")[0].rstrip("/") not in _PIN_PATHS:
         return
     if isinstance(kwargs.get("json"), dict):
-        kwargs["json"] = {**kwargs["json"], "verificationType": "PIN"}
+        if kwargs["json"].get("verificationType") != "OTP":
+            kwargs["json"] = {**kwargs["json"], "verificationType": "PIN"}
         return
     data = kwargs.get("data")
     if isinstance(data, dict):
-        kwargs["data"] = {**data, "verificationType": "PIN"}
+        if data.get("verificationType") != "OTP":
+            kwargs["data"] = {**data, "verificationType": "PIN"}
     elif isinstance(data, (str, bytes)):
         try:
             body = _json.loads(data)
         except ValueError:
             return
-        if isinstance(body, dict):
+        if isinstance(body, dict) and body.get("verificationType") != "OTP":
             body["verificationType"] = "PIN"
             kwargs["data"] = _json.dumps(body)
 

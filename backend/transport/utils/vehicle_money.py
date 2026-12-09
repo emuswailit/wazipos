@@ -5,13 +5,16 @@
 #                               API actions (same request fields as before)
 #   pay_vehicle_subscription()  CreateVehicleSubscriptionPayment: the vehicle wallet pays
 #                               the sacco's subscription account
-# Both go through payments/utils/user_wallets.send_from_account + authorize_send and
-# need the wallet holder's PIN ("pin"). A vehicle has ONE account for collecting and
-# paying out (its Vehicle Collection Account); only its holder can move money. PINs are
-# never logged.
+# Both go through payments/utils/user_wallets.send_from_account + authorize_send, in two
+# steps (no PINs):
+#   1. the request without "otp": JamboPay SMSes an OTP to the wallet holder; the reply is
+#      {"status": "AWAITING_OTP", "otp_ref": ...};
+#   2. the same action with {"otp_ref", "otp"}: the payout / payment is released.
+# A vehicle has ONE account for collecting and paying out (its Vehicle Collection Account);
+# only its holder can move money. OTPs are never logged.
 
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.utils import timezone
@@ -81,9 +84,24 @@ PAYOUT_FIELDS = {
 }
 
 
+def _otp_step(data):
+    return str(data.get("otp_ref") or "").strip(), str(data.get("otp") or "").strip()
+
+
 def vehicle_payout(data, user, channel):
-    """Returns (errors, result) like the old vehicle_collection_to_* helpers."""
+    """Returns (errors, result) like the old vehicle_collection_to_* helpers (two steps: see the top)."""
     uw = _uw()
+    otp_ref, otp = _otp_step(data)
+    if otp_ref:
+        if not otp:
+            return ["Enter the OTP sent to your phone"], None
+        try:
+            parked = uw.finish_send(otp_ref, otp, user, kind_check="vehicle_payout")
+        except uw.WalletError as e:
+            return list(e.errors), None
+        create_log("info", f"Vehicle payout {parked['reference']}: KES {parked['amount']} {parked['kind']} from {parked['account_from']}")
+        return [], {"ref": otp_ref, "reference_number": parked["reference"], "amount": parked["amount"],
+                    "account_from": parked["account_from"], "status": "PENDING"}
     vehicle = _vehicle_by_registration(data)
     if not vehicle:
         return ["No vehicle exists with this registration number"], None
@@ -103,9 +121,6 @@ def vehicle_payout(data, user, channel):
             return [f"Enter a valid {'Airtel Money' if channel == 'AIRTEL' else 'M-Pesa'} number"], None
     elif not number or (kind in ("TILL", "PAYBILL") and not (ref or number).isdigit()):
         return ["Check the account details"], None
-    pin = data.get("pin") or data.get("wallet_pin")
-    if not pin:
-        return ["Enter the wallet PIN"], None
     balance = uw.account_balance(account_from)
     if balance is not None and balance < amount:
         return [f"Insufficient balance: KES {balance:,.0f}"], None
@@ -115,12 +130,13 @@ def vehicle_payout(data, user, channel):
     narration = str(data.get("narration") or f"{vehicle.registration} collections")[:60]
     try:
         psp_ref = uw.send_from_account(account_from, amount, kind, number, ref, reference, narration)
-        uw.authorize_send(kind, psp_ref, pin)
     except uw.WalletError as e:
-        create_log("warning", f"Vehicle payout {reference} for {vehicle.registration} failed: {e.errors}")
+        create_log("warning", f"Vehicle payout {reference} for {vehicle.registration} not started: {e.errors}")
         return list(e.errors), None
-    create_log("info", f"Vehicle payout {reference}: KES {amount} {kind} from {account_from} ({vehicle.registration})")
-    return [], {"ref": psp_ref, "reference_number": reference, "amount": str(amount), "account_from": account_from, "status": "PENDING"}
+    uw.park_send(psp_ref, user, {"what": "vehicle_payout", "kind": kind, "reference": reference,
+                                 "amount": str(amount), "account_from": account_from})
+    return [], {"status": "AWAITING_OTP", "otp_ref": psp_ref, "reference_number": reference, "amount": str(amount),
+                "account_from": account_from, "message": "Enter the OTP sent to the wallet holder's phone"}
 
 
 def subscription_amount(subscription, vehicle):
@@ -149,8 +165,9 @@ def _paid_until(vehicle, subscription):
 
 def pay_vehicle_subscription(data, user):
     """
-    {subscription, vehicle, pin}: the sacco subscription for one period, paid into the sacco's
-    collection wallet (a JamboPay wallet transfer released with the payer's PIN) from
+    {subscription, vehicle} then {otp_ref, otp}: the sacco subscription for one period, paid into
+    the sacco's collection wallet (a JamboPay wallet transfer released with the OTP SMSed to the
+    payer) from
       - a boda: its RIDER's own WaziPOS wallet (only the rider can pay);
       - other vehicles: the vehicle's collection wallet (only its holder can pay).
     The period starts the day after the last one paid (else today). Paid straight to the
@@ -160,6 +177,29 @@ def pay_vehicle_subscription(data, user):
     from transport.utils.collection_accounts import entity_collection_account, schedule_entity_collection_account
 
     uw = _uw()
+    otp_ref, otp = _otp_step(data)
+    if otp_ref:
+        if not otp:
+            return ["Enter the OTP sent to your phone"], None
+        try:
+            parked = uw.finish_send(otp_ref, otp, user, kind_check="vehicle_subscription")
+        except uw.WalletError as e:
+            return list(e.errors), None
+        vehicle = models.Vehicles.objects.select_related("entity").get(pk=parked["vehicle"])
+        subscription = models.SaccoSubscription.objects.get(pk=parked["subscription"])
+        valid_from = date.fromisoformat(parked["valid_from"])
+        days = int(parked["days"])
+        payment = models.SaccoSubscriptionPayment.objects.create(
+            vehicle=vehicle, sacco_subscription=subscription, amount=Decimal(parked["amount"]), owner=user,
+            reference_number=parked["reference"], psp_reference_number=otp_ref[:50], currency="KES", status="PENDING",
+            narrative=f"From {parked['account_from']} to {vehicle.entity.title}'s collection wallet",
+            validity_days=days, valid_from=valid_from, valid_to=valid_from + timedelta(days=days - 1), entity=vehicle.entity,
+            # Paid straight into the sacco's wallet: the payout ledger must not pay it again.
+            is_settled=True,
+        )
+        create_log("info", f"Sacco subscription {parked['reference']}: KES {parked['amount']} from {parked['account_from']} for {vehicle.registration}")
+        return [], payment
+
     vehicle = models.Vehicles.objects.select_related("entity", "driver__user", "administrator__user", "owner", "collector").filter(
         id=str(data.get("vehicle") or "")
     ).first() if data.get("vehicle") else None
@@ -187,9 +227,6 @@ def pay_vehicle_subscription(data, user):
     account_from, problem = vehicle_wallet(vehicle, user)
     if problem:
         return [problem], None
-    pin = data.get("pin") or data.get("wallet_pin")
-    if not pin:
-        return ["Enter the wallet PIN"], None
     balance = uw.account_balance(account_from)
     if balance is not None and balance < amount:
         return [f"Insufficient balance to pay KES {amount:,.0f}. Your wallet has KES {balance:,.0f}"], None
@@ -199,20 +236,17 @@ def pay_vehicle_subscription(data, user):
     try:
         psp_ref = uw.send_from_account(account_from, amount, "WALLET", sacco_wallet.entity_account_number, None, reference,
                                        f"{vehicle.registration} {subscription.title}"[:60])
-        uw.authorize_send("WALLET", psp_ref, pin)
     except uw.WalletError as e:
         return list(e.errors), None
     valid_from = (paid_to + timedelta(days=1)) if paid_to and paid_to >= today else today
-    payment = models.SaccoSubscriptionPayment.objects.create(
-        vehicle=vehicle, sacco_subscription=subscription, amount=amount, owner=user,
-        reference_number=reference, psp_reference_number=str(psp_ref)[:50], currency="KES", status="PENDING",
-        narrative=f"From {account_from} to {vehicle.entity.title}'s collection wallet",
-        validity_days=days, valid_from=valid_from, valid_to=valid_from + timedelta(days=days - 1), entity=vehicle.entity,
-        # Paid straight into the sacco's wallet: the payout ledger must not pay it again.
-        is_settled=True,
-    )
-    create_log("info", f"Sacco subscription {reference}: KES {amount} from {account_from} for {vehicle.registration}")
-    return [], payment
+    # The payment row is written once the OTP releases it (step 2).
+    uw.park_send(psp_ref, user, {
+        "what": "vehicle_subscription", "kind": "WALLET", "reference": reference, "amount": str(amount),
+        "account_from": account_from, "vehicle": str(vehicle.pk), "subscription": str(subscription.pk),
+        "valid_from": valid_from.isoformat(), "days": days,
+    })
+    return [], {"status": "AWAITING_OTP", "otp_ref": psp_ref, "reference_number": reference, "amount": str(amount),
+                "message": "Enter the OTP sent to your phone to pay"}
 
 
 def rider_dues(user):

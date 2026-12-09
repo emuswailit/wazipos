@@ -73,6 +73,8 @@ export interface MyBusinessInput {
     payout_account?: Record<string, string>;
     /** Open the business's own collection wallet (optional for shops, restaurants, hotels…). */
     collection_wallet?: boolean;
+    /** The owner's mobile-money number for it (payout OTPs go there); default: their phone. */
+    collection_wallet_phone?: string;
     title: string;
     entity_type: string;
     town: string;

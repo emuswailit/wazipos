@@ -106,6 +106,8 @@ INSTALLED_APPS = [
     "charities",
     # Barbershops & salons: services with durations, bookable slots, consumables, one bill (salons/models.py)
     "salons",
+    # Events organisers: events, participants, QR check-in / check-out, stipends (events/models.py)
+    "events",
     "onboarding",
     # Email / SMS / push on orders, pay-ins and payouts (notifications/signals.py)
     "notifications",

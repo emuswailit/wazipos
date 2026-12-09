@@ -956,10 +956,12 @@ def paymentProvidersAPIView(request):
 
 WALLET_ACTIONS = {
     "GetMyWallet", "OpenMyWallet", "TopUpMyWallet", "RequestWalletPayout",
-    "AuthorizeWalletPayout", "CancelWalletPayout", "RefreshWalletTransaction",
+    "AuthorizeWalletPayout", "CancelWalletPayout", "RefreshWalletTransaction", "ResendWalletPayoutOtp",
 }
 # The signed-in business's own collection wallet (payments/utils/entity_wallets.py).
-ENTITY_WALLET_ACTIONS = {"GetMyCollectionWallet", "OpenMyCollectionWallet"}
+# Opening (administrator's IPRS-verified ID + mobile-money number), maker / checker, and
+# payouts released by the administrator with a JamboPay OTP.
+from payments.utils.entity_wallets import ACTIONS as ENTITY_WALLET_ACTIONS  # noqa: E402
 
 
 @api_view(["POST"])
@@ -1066,11 +1068,8 @@ def accountPaymentsAPIView(request):
         from payments.utils import entity_wallets
 
         try:
-            if request.data["action"] == "GetMyCollectionWallet":
-                if not request.user.entity:
-                    return custom_errors_response(1, "No business", ["Sign in to a business first"])
-                return custom_success_message(0, "Collection wallet", entity_wallets.status_for(request.user.entity), "collection_wallet")
-            return custom_success_message(0, "Collection wallet open", entity_wallets.open_for_user(request.data, request.user), "collection_wallet")
+            message, payload, key = entity_wallets.handle(request.data["action"], request.data, request.user)
+            return custom_success_message(0, message, payload, key)
         except entity_wallets.EntityWalletError as e:
             return custom_errors_response(1, e.message, e.errors)
     elif request.data["action"] in ("CheckMyWalletPin", "SetMyWalletPin", "ChangeMyWalletPin"):
@@ -1099,6 +1098,7 @@ def accountPaymentsAPIView(request):
                 "RequestWalletPayout": user_wallets.request_payout,
                 "AuthorizeWalletPayout": user_wallets.authorize_payout,
                 "CancelWalletPayout": user_wallets.cancel_payout,
+                "ResendWalletPayoutOtp": user_wallets.resend_payout_otp,
                 "RefreshWalletTransaction": user_wallets.refresh_transaction,
             }[action]
             tx = handler(request.data, request.user)

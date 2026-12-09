@@ -36,7 +36,7 @@ const KNOWN = new Set([
     ...RETAIL_LIKE, ...WHOLESALE, 'Default',
     'Bank', 'Courier', 'Delivery', 'GeneralDistributor', 'PharmaceuticalDistributor', 'Farm', 'Facilitator',
     'InternetServiceProvider', 'Insurance', 'GeneralManufacturer', 'PharmaceuticalManufacturer', 'Park', 'Parking',
-    'Publisher', 'Church', 'Charity', 'Realty', 'Sacco', 'TransportCompany', 'Telco',
+    'Publisher', 'Church', 'Charity', 'EventOrganizer', 'Realty', 'Sacco', 'TransportCompany', 'Telco',
     'Salon', 'Barbershop', 'Garage', 'CarWash', 'AgrovetDistributor', 'AgrovetManufacturer',
 ]);
 

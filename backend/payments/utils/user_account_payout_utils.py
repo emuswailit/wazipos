@@ -107,9 +107,11 @@ def change_user_account_pin(user, data):
 # ---------------------------------------------------------------- the one way these legacy actions pay out
 #
 # UserAccountToMpesa / ToAirtel / ToBank / ToTill / ToPaybill (payments/views.adminsPaymentsAPIView) keep
-# their request fields, but now pay out exactly like a wallet payout: the user's PIN must be set, the
-# orderId comes from the reference register, the body is built by payments/utils/payout_core.py and the
-# payout is released at /payout/authorize with the PIN the user typed. Never the system till's PIN.
+# their request fields, but now pay out exactly like a wallet payout, in two steps (no PINs):
+#   1. the request: JamboPay SMSes the user an OTP. Reply: the wallet transaction (status AWAITING_PIN,
+#      i.e. awaiting the OTP) or, for an older wallet account, {"status": "AWAITING_OTP", "otp_ref"};
+#   2. {"otp", "transaction"} or {"otp", "otp_ref"}: released at /payout/authorize.
+# The orderId comes from the reference register and the body is built by payments/utils/payout_core.py.
 
 def _wallet_payout(data, user, channel):
     """Returns (errors, result) like the old functions."""
@@ -117,15 +119,26 @@ def _wallet_payout(data, user, channel):
     from payments.utils import payout_core, user_wallets
 
     data = data or {}
+    otp = user_wallets.otp_value(data)
+    # Step 2: the OTP releases what step 1 asked for.
+    if otp and data.get("transaction"):
+        try:
+            tx = user_wallets.authorize_payout({"transaction": str(data.get("transaction")), "otp": otp}, user)
+        except user_wallets.WalletError as e:
+            return list(e.errors) or [str(e)], None
+        return [], user_wallets.transaction_json(tx)
+    if otp and data.get("otp_ref"):
+        try:
+            parked = user_wallets.finish_send(data.get("otp_ref"), otp, user, kind_check="account_payout")
+        except user_wallets.WalletError as e:
+            return list(e.errors) or [str(e)], None
+        return [], {"ref": str(data.get("otp_ref")), "reference_number": parked["reference"], "status": "PENDING", "amount": parked["amount"]}
     try:
         amount = int(str(data.get("amount") or "0").split(".")[0])
     except (TypeError, ValueError):
         return ["Enter an amount"], None
     if amount < 10:
         return ["You can only send amounts from KES 10.00"], None
-    pin = str(data.get("pin") or "").strip()
-    if not pin:
-        return ["Enter your wallet PIN"], None
     narration = str(data.get("narration") or f"Payout to {channel.title()}")[:60]
     number = str(data.get("account_number") or "").strip()
     name, ref = f"{getattr(user, 'first_name', '') or ''} {getattr(user, 'last_name', '') or ''}".strip() or None, None
@@ -156,26 +169,25 @@ def _wallet_payout(data, user, channel):
     if UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).exists():
         try:
             tx = user_wallets.start_payout(user, amount, kind, number, ref, name, narration=narration)
-            tx = user_wallets.authorize_payout({"transaction": str(tx.id), "pin": pin}, user)
         except user_wallets.WalletError as e:
-            return [m for m in e.errors if m != payout_core.PIN_NOT_SET] or [str(e)], None
-        return [], user_wallets.transaction_json(tx)
+            return list(e.errors) or [str(e)], None
+        return [], user_wallets.transaction_json(tx)  # AWAITING_PIN = awaiting the OTP
 
     # An older wallet (UserAccounts) with no WaziPOS wallet yet: the same core, directly.
     account = UserAccounts.objects.filter(owner=user).first()
     if account is None or not account.account_number:
         return ["Open your WaziPOS wallet first"], None
     try:
-        payout_core.require_pin_set(account.account_phone or user.phone)
         reference = payout_core.new_order_id(getattr(user, "entity", None), user, fallback_prefix="WZUA")
         psp_ref = payout_core.create(account.account_number, amount, kind, number, ref, reference, narration, name=name)
-        payout_core.authorize(psp_ref, pin, kind=kind)
     except payout_core.PayoutError as e:
-        return [m for m in e.errors if m != payout_core.PIN_NOT_SET] or [str(e)], None
+        return list(e.errors) or [str(e)], None
     except payout_core.PayoutUnreachable:
         return ["Could not reach JamboPay. Try again shortly."], None
-    create_log("info", f"Wallet payout {reference}: KES {amount} {kind} from {account.account_number} by {user.pk}")
-    return [], {"ref": psp_ref, "reference_number": reference, "status": "PENDING", "amount": amount}
+    user_wallets.park_send(psp_ref, user, {"what": "account_payout", "kind": kind, "reference": reference, "amount": str(amount)})
+    create_log("info", f"Wallet payout {reference}: KES {amount} {kind} from {account.account_number} by {user.pk} (awaiting OTP)")
+    return [], {"status": "AWAITING_OTP", "otp_ref": psp_ref, "reference_number": reference, "amount": amount,
+                "message": "Enter the OTP sent to your phone"}
 
 
 def _user_pin_phone(user):

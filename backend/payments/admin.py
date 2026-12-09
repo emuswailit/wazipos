@@ -276,3 +276,11 @@ class UserWalletTransactionsAdmin(admin.ModelAdmin):
     list_display = ("reference_number", "wallet", "kind", "amount", "status", "created")
     list_filter = ("kind", "status")
     search_fields = ("reference_number", "psp_reference", "wallet__user__email")
+
+
+@admin.register(models.EntityWalletPayouts)
+class EntityWalletPayoutsAdmin(admin.ModelAdmin):
+    list_display = ("entity", "amount", "destination_type", "destination_number", "status", "created")
+    list_filter = ("status", "destination_type")
+    search_fields = ("entity__title", "reference_number", "psp_reference", "destination_number")
+    raw_id_fields = ("wallet", "entity", "payout_account", "requested_by", "maker_approved_by", "checker_approved_by", "authorized_by", "closed_by")

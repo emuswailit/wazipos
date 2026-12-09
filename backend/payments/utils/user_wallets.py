@@ -240,17 +240,24 @@ def open_wallet(data, user):
 
 # ---------------------------------------------------------------- JamboPay accounts (people and charities)
 
-def ensure_profile(user):
+def ensure_profile(user, msisdn=None):
     """
     The user's JamboPay profile on their confirmed phone, created from their KYC if
     missing. Returns (msisdn, new_profile_id | None, existing accounts listing).
+    `msisdn`: open / reuse the profile on this mobile-money number instead (a business
+    collection wallet's administrator, already verified with IPRS — entity_wallets.py).
     """
-    missing = wallet_missing(user)
+    missing = [m for m in wallet_missing(user) if not (msisdn and m == "phone")]
     if missing:
         raise WalletError("Complete the account holder's details first", [f"Missing: {', '.join(m.replace('_', ' ') for m in missing)}"])
-    if not getattr(user, "phone_verified_at", None):
-        raise WalletError("Confirm the phone number first: JamboPay accounts are opened on it")
-    telco, msisdn = _msisdn(user.phone)
+    if msisdn:
+        telco, msisdn = _msisdn(msisdn)
+        if not telco:
+            raise WalletError("Enter a Safaricom or Airtel mobile-money number")
+    else:
+        if not getattr(user, "phone_verified_at", None):
+            raise WalletError("Confirm the phone number first: JamboPay accounts are opened on it")
+        telco, msisdn = _msisdn(user.phone)
     if not msisdn:
         raise WalletError("The phone number is not a valid Kenyan number")
     status, accounts = _jambopay("GET", "/wallet/account", params={"phoneNumber": msisdn})
@@ -312,16 +319,14 @@ SEND_TYPES = {"MOBILE", "TILL", "PAYBILL", "BANK", "WALLET"}
 
 def send_from_account(account_from, amount, kind, number, ref, reference, narration, holder_phone=None, name=None):
     """
-    Ask JamboPay to move money out of `account_from` (a wallet); it waits for the account
-    holder's PIN (authorize_send). Built by the one payout core (payments/utils/payout_core.py).
-    With `holder_phone`, a profile that has no wallet PIN yet is told to set one first.
-    Returns JamboPay's ref.
+    Ask JamboPay to move money out of `account_from` (a wallet). JamboPay SMSes an OTP to the
+    account holder's phone and holds the money until authorize_send(kind, ref, otp). Built by the
+    one payout core (payments/utils/payout_core.py). `holder_phone` is kept for callers; no PIN
+    is needed any more. Returns JamboPay's ref.
     """
     from payments.utils import payout_core
 
     try:
-        if holder_phone:
-            payout_core.require_pin_set(holder_phone)
         return payout_core.create(account_from, amount, kind, number, ref, reference, narration, name=name)
     except payout_core.PayoutError as e:
         raise WalletError(str(e), e.errors)
@@ -329,15 +334,15 @@ def send_from_account(account_from, amount, kind, number, ref, reference, narrat
         raise WalletError("Could not reach JamboPay. Try again shortly.")
 
 
-def authorize_send(kind, psp_reference, pin):
+def authorize_send(kind, psp_reference, otp):
     """
-    Release a send from a person's / charity's / vehicle's wallet with the PIN the holder typed
-    (payments/utils/payout_core.authorize). Never the system till's PIN.
+    Release a send from a person's / charity's / vehicle's wallet with the OTP JamboPay SMSed to
+    the holder (payments/utils/payout_core.authorize, verification OTP). Never the till's PIN.
     """
     from payments.utils import payout_core
 
     try:
-        return payout_core.authorize(psp_reference, pin, kind=kind)
+        return payout_core.authorize(psp_reference, otp, kind=kind, verification="OTP")
     except payout_core.PayoutError as e:
         raise WalletError(str(e), e.errors)
     except payout_core.PayoutUnreachable:
@@ -450,17 +455,25 @@ def _destination(data, user):
 
 
 def request_payout(data, user):
-    """Step 1: ask JamboPay to pay out of the wallet. The owner then authorises it with their PIN."""
+    """Step 1: ask JamboPay to pay out of the wallet. JamboPay SMSes the owner an OTP that authorises it."""
     amount = _amount(data.get("amount"), MIN_PAYOUT)
     kind, number, ref, name = _destination(data, user)
     return start_payout(user, amount, kind, number, ref, name)
 
 
-def start_payout(user, amount, kind, number, ref, name, narration="WaziPOS wallet payout", note="Enter your wallet PIN to send it"):
+OTP_NOTE = "Enter the OTP sent to your phone by SMS to send it"
+
+
+def otp_value(data):
+    """The OTP the person typed ("otp"; "pin" still accepted from older apps)."""
+    return str((data or {}).get("otp") or (data or {}).get("pin") or "").strip()
+
+
+def start_payout(user, amount, kind, number, ref, name, narration="WaziPOS wallet payout", note=OTP_NOTE):
     """
     Ask JamboPay to pay `amount` out of the user's wallet to a fixed destination
     (also used for member payments to a sacco: its own payout account). Returns
-    the AWAITING_PIN transaction; AuthorizeWalletPayout releases it.
+    the AWAITING_PIN (awaiting OTP) transaction; AuthorizeWalletPayout releases it with the OTP.
     """
     wallet = active_wallet(user)
     amount = _amount(amount, MIN_PAYOUT)
@@ -472,14 +485,9 @@ def start_payout(user, amount, kind, number, ref, name, narration="WaziPOS walle
 
     reference = new_order_id(getattr(user, "entity", None), user, fallback_prefix="WZWP")
     try:
-        # The user's own wallet: released with their PIN, so they must have set one.
-        psp_ref = send_from_account(
-            wallet.account_number, amount, kind, number, ref, reference, narration,
-            holder_phone=_msisdn(user.phone)[1] or None, name=name,
-        )
+        # The user's own wallet: JamboPay SMSes them the OTP that releases it.
+        psp_ref = send_from_account(wallet.account_number, amount, kind, number, ref, reference, narration, name=name)
     except WalletError as e:
-        if "PIN_NOT_SET" in e.errors:
-            raise
         raise WalletError("Payout not started", e.errors)
     return UserWalletTransactions.objects.create(
         wallet=wallet, kind=UserWalletTransactions.Kind.PAYOUT, amount=amount,
@@ -490,12 +498,12 @@ def start_payout(user, amount, kind, number, ref, name, narration="WaziPOS walle
 
 
 def authorize_payout(data, user):
-    """Step 2: the owner's JamboPay wallet PIN releases the payout."""
+    """Step 2: the OTP JamboPay SMSed to the owner releases the payout."""
     tx = _own_transaction(data, user)
     if tx.kind != UserWalletTransactions.Kind.PAYOUT or tx.status != UserWalletTransactions.Status.AWAITING_PIN:
-        raise WalletError("This payout is not waiting for a PIN")
+        raise WalletError("This payout is not waiting for an OTP")
     try:
-        authorize_send(tx.destination_type, tx.psp_reference, data.get("pin"))
+        authorize_send(tx.destination_type, tx.psp_reference, otp_value(data))
     except WalletError as e:
         raise WalletError("Payout not authorised", e.errors)
     tx.status = UserWalletTransactions.Status.PENDING
@@ -504,11 +512,73 @@ def authorize_payout(data, user):
     return tx
 
 
+def resend_payout_otp(data, user):
+    """
+    ResendWalletPayoutOtp {transaction}: the OTP expired or never came. A fresh JamboPay attempt
+    (new orderId) for the same payout; the earlier one is never authorised, so nothing moves twice.
+    """
+    from payments.utils.payout_core import new_order_id
+
+    tx = _own_transaction(data, user)
+    if tx.kind != UserWalletTransactions.Kind.PAYOUT or tx.status != UserWalletTransactions.Status.AWAITING_PIN:
+        raise WalletError("This payout is not waiting for an OTP")
+    if (timezone.now() - tx.updated).total_seconds() < 60:
+        raise WalletError("An OTP was just sent. Wait a minute before asking for another.")
+    reference = new_order_id(getattr(user, "entity", None), user, fallback_prefix="WZWP")
+    try:
+        psp_ref = send_from_account(tx.wallet.account_number, tx.amount, tx.destination_type, tx.destination_number,
+                                    tx.destination_ref, reference, "WaziPOS wallet payout", name=tx.destination_name)
+    except WalletError as e:
+        raise WalletError("OTP not sent", e.errors)
+    tx.reference_number, tx.psp_reference, tx.note = reference, psp_ref[:120], OTP_NOTE
+    tx.save(update_fields=["reference_number", "psp_reference", "note", "updated"])
+    return tx
+
+
+# ---------------------------------------------------------------- two-step sends without their own row
+#
+# Flows that used to take a PIN with the request (vehicle payouts and subscriptions, USSD,
+# older wallet accounts) now: step 1 asks JamboPay (OTP SMSed to the holder) and parks what is
+# needed to finish here for 15 minutes, keyed by JamboPay's ref; step 2 takes the OTP.
+
+PENDING_OTP_TTL = 15 * 60
+
+
+def _pending_key(psp_ref):
+    return f"wazipos:otp-send:{psp_ref}"
+
+
+def park_send(psp_ref, user, payload):
+    from django.core.cache import cache
+
+    cache.set(_pending_key(psp_ref), {"user": str(getattr(user, "pk", "") or ""), **payload}, PENDING_OTP_TTL)
+
+
+def finish_send(psp_ref, otp, user=None, kind_check=None):
+    """
+    Step 2: release a parked send with the OTP. Returns its payload. The send stays parked when
+    the OTP is wrong, so the person can try again until it expires.
+    """
+    from django.core.cache import cache
+
+    psp_ref = str(psp_ref or "").strip()
+    payload = cache.get(_pending_key(psp_ref)) if psp_ref else None
+    if not payload:
+        raise WalletError("This payout has expired or was already sent. Start again.")
+    if user is not None and payload.get("user") and payload["user"] != str(user.pk):
+        raise WalletError("This payout was started by someone else")
+    if kind_check and payload.get("what") != kind_check:
+        raise WalletError("This OTP is for a different payment")
+    authorize_send(payload.get("kind"), psp_ref, otp)
+    cache.delete(_pending_key(psp_ref))
+    return payload
+
+
 def cancel_payout(data, user):
     """Drop a payout the owner never authorised (no money moved)."""
     tx = _own_transaction(data, user)
     if tx.status != UserWalletTransactions.Status.AWAITING_PIN:
-        raise WalletError("Only a payout still waiting for your PIN can be cancelled")
+        raise WalletError("Only a payout still waiting for its OTP can be cancelled")
     tx.status = UserWalletTransactions.Status.FAILED
     tx.note = "Cancelled before it was authorised"
     tx.save(update_fields=["status", "note", "updated"])

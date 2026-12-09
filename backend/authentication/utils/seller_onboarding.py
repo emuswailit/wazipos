@@ -43,6 +43,7 @@ SELF_SERVICE_TYPES = {
     "Church": "Church / place of worship",
     "Sacco": "Sacco (savings and credit co-operative)",
     "Charity": "Charity / NGO / foundation",
+    "EventOrganizer": "Events organiser (conferences, trainings, workshops: check-in and stipends)",
     "Courier": "Courier / delivery company",
     "Facilitator": "Lender / credit facilitator (licensed)",
 }

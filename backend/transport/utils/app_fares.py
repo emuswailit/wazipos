@@ -10,7 +10,7 @@
 #       AMOUNT mode: anything else -> enter the amount (boda / tuktuk, or no trip).
 #   PayFare     {code, method: WALLET | MOBILE, pin? | phone?,
 #                destination? + seats? (ROUTE) | amount? (AMOUNT)}
-#       WALLET: the passenger's WaziPOS wallet pays the vehicle wallet (wallet PIN).
+#       WALLET: the passenger's WaziPOS wallet pays the vehicle wallet (two steps: OTP SMSed, then entered).
 #       MOBILE: an M-Pesa / Airtel prompt to `phone`, straight into the vehicle wallet.
 #   MyFares     the passenger's recent fares (by their phone), newest first.
 
@@ -126,6 +126,12 @@ def _latest(vehicle, msisdns):
             .select_related("vehicle", "vehicle__entity", "payment_method").order_by("-created").first())
 
 
+def _awaiting_otp(vehicle, wallet_transaction):
+    """Wallet fare, step 1 done: JamboPay SMSed an OTP. The app sends the same request with it."""
+    return {"status": "AWAITING_OTP", "wallet_transaction": wallet_transaction, "registration": vehicle.registration,
+            "method": "WALLET", "message": f"Enter the OTP sent to your phone to pay {vehicle.registration}."}
+
+
 def pay(user, data):
     from payments.models import PaymentMethods
 
@@ -136,12 +142,15 @@ def pay(user, data):
     trip = current_trip(vehicle)
     destinations = _destinations(trip)
 
-    pin = str(data.get("pin") or "").strip()
+    # Wallet: step 1 (no wallet_transaction) -> JamboPay SMSes an OTP, reply status AWAITING_OTP;
+    # step 2: the same request with {wallet_transaction, otp}.
+    otp = str(data.get("otp") or "").strip()
+    wallet_tx = str(data.get("wallet_transaction") or "").strip()
     if method == "WALLET":
         if not _wallet(user):
             raise AppFareError("Open your WaziPOS wallet first, or pay with M-Pesa / Airtel", ["NO_WALLET"])
-        if not pin:
-            raise AppFareError("Enter your wallet PIN")
+        if wallet_tx and not otp:
+            raise AppFareError("Enter the OTP sent to your phone")
         msisdn = None
     else:
         msisdn = _mobile_phone(data, user)
@@ -166,11 +175,13 @@ def pay(user, data):
             for _ in range(seats)
         ]
         if method == "WALLET":
-            payload = {"payment_method": _payment_method(WALLET_METHOD, offline=False).id, "payer": user, "wallet_pin": pin,
-                       "mobile_money_phone": "", "tickets": tickets}
+            payload = {"payment_method": _payment_method(WALLET_METHOD, offline=False).id, "payer": user,
+                       "wallet_transaction": wallet_tx, "otp": otp, "mobile_money_phone": "", "tickets": tickets}
         else:
             payload = {"payment_method": mobile_method.id, "mobile_money_phone": msisdn, "tickets": tickets}
         errors, created, _ref = create_batched_tickets(payload, vehicle.owner)
+        if errors and "OTP_REQUIRED" in errors:
+            return _awaiting_otp(vehicle, _ref)
         if errors:
             raise AppFareError(str(errors[0]), [str(e) for e in errors])
     else:
@@ -180,10 +191,12 @@ def pay(user, data):
         amount = _amount(data.get("amount"))
         reference = generate_reference_number(vehicle.entity, vehicle.owner)
         if method == "WALLET":
-            from transport.utils.fare_payments import FareError, pay_from_wallet
+            from transport.utils.fare_payments import FareError, pay_from_wallet, start_wallet_fare
 
             try:
-                pay_from_wallet(user, vehicle, amount, pin, reference)
+                if not wallet_tx:
+                    return _awaiting_otp(vehicle, str(start_wallet_fare(user, vehicle, amount).id))
+                pay_from_wallet(user, vehicle, amount, otp, reference, transaction=wallet_tx)
             except FareError as e:
                 raise AppFareError(e.errors[0], e.errors)
         else:

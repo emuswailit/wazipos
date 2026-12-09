@@ -2359,7 +2359,7 @@ class SaccoContributions(models.Model):
         IMPROMPTU = "IMPROMPTU", _("Impromptu")
 
     class Status(models.TextChoices):
-        AWAITING_PIN = "AWAITING_PIN", _("Awaiting PIN")
+        AWAITING_PIN = "AWAITING_PIN", _("Awaiting OTP")
         PENDING = "PENDING", _("Pending")
         SUCCESS = "SUCCESS", _("Paid")
         FAILED = "FAILED", _("Failed")

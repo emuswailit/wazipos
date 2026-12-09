@@ -416,18 +416,28 @@ def create_batched_tickets(data, user):
                 return [], created_tickets, result_json.get("ref")
 
             if payment_method.title=="JAMBOPAY WALLET":
-                # The passenger's WaziPOS wallet pays the vehicle wallet ("wallet_pin" approves it).
-                from transport.utils.fare_payments import FareError, pay_from_wallet
+                # The passenger's WaziPOS wallet pays the vehicle wallet, in two steps:
+                #   no "wallet_transaction": JamboPay SMSes the passenger an OTP; the tickets are not
+                #     kept and the reply is (["...", "OTP_REQUIRED"], [], <wallet_transaction id>);
+                #   with {"wallet_transaction", "otp"}: released, tickets kept, fare recorded.
+                from transport.utils.fare_payments import FareError, pay_from_wallet, start_wallet_fare
 
                 payer = data.get("payer") or user
-                pin = data.get("wallet_pin") or data.get("pin")
-                if not pin:
+                otp = str(data.get("otp") or data.get("wallet_otp") or "").strip()
+                tx_id = str(data.get("wallet_transaction") or "").strip()
+                if not tx_id or not otp:
                     for t in created_tickets:
                         t.delete()
-                    return ["Enter your wallet PIN"], [], None
+                    if tx_id:
+                        return ["Enter the OTP sent to your phone"], [], None
+                    try:
+                        tx = start_wallet_fare(payer, vehicle, ticket_total_fare)
+                    except FareError as e:
+                        return e.errors, [], None
+                    return ["Enter the OTP sent to your phone to pay", "OTP_REQUIRED"], [], str(tx.id)
                 reference_number = generate_reference_number(vehicle.entity, user)
                 try:
-                    ticket_payment = pay_from_wallet(payer, vehicle, ticket_total_fare, pin, reference_number, tickets=created_tickets, trip=trip)
+                    ticket_payment = pay_from_wallet(payer, vehicle, ticket_total_fare, otp, reference_number, tickets=created_tickets, trip=trip, transaction=tx_id)
                 except FareError as e:
                     for t in created_tickets:
                         t.delete()
@@ -947,35 +957,35 @@ def get_vehicle_driver(data,user):
         return errors, None
 
 def vehicle_collection_to_airtel(data, user):
-    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py): step 1, then {otp_ref, otp}."""
     from transport.utils.vehicle_money import vehicle_payout
 
     return vehicle_payout(data, user, "AIRTEL")
 
 
 def vehicle_collection_to_mpesa(data, user):
-    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py): step 1, then {otp_ref, otp}."""
     from transport.utils.vehicle_money import vehicle_payout
 
     return vehicle_payout(data, user, "MPESA")
 
 
 def vehicle_collection_to_bank(data, user):
-    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py): step 1, then {otp_ref, otp}."""
     from transport.utils.vehicle_money import vehicle_payout
 
     return vehicle_payout(data, user, "BANK")
 
 
 def vehicle_collection_to_till(data, user):
-    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py): step 1, then {otp_ref, otp}."""
     from transport.utils.vehicle_money import vehicle_payout
 
     return vehicle_payout(data, user, "TILL")
 
 
 def vehicle_collection_to_paybill(data, user):
-    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py); needs "pin"."""
+    """Pay out of the vehicle's collection wallet (transport/utils/vehicle_money.py): step 1, then {otp_ref, otp}."""
     from transport.utils.vehicle_money import vehicle_payout
 
     return vehicle_payout(data, user, "PAYBILL")

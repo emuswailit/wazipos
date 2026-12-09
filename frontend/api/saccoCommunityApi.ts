@@ -3,7 +3,7 @@
 // Saccos on WaziPOS — POST /api/v1/saccos/community (backend saccos/community.py).
 //   Community → Saccos: find a sacco, ask to join, and as a member pay its plans
 //   (shares, savings, welfare, subscription, loan repayment…) from your WaziPOS
-//   wallet straight to the sacco's payout account, released with your wallet PIN.
+//   wallet straight to the sacco's payout account, released with the OTP JamboPay SMSes you.
 //   Sacco console: officials run members, requests, plans (schedules, rotation),
 //   collections and officers. One user can be a member of many saccos.
 
@@ -220,7 +220,8 @@ export default {
         call('PaySacco', { sacco, kind: 'SCHEDULED', plan, ...(cycle ? { cycle } : {}), ...(amount ? { amount } : {}) }),
     payImpromptu: (sacco: string, amount: number, plan?: string, purpose?: string, narrative?: PlanKind) =>
         call('PaySacco', { sacco, kind: 'IMPROMPTU', amount, ...(plan ? { plan } : {}), ...(narrative ? { narrative } : {}), purpose }),
-    authorize: (contribution: string, pin: string) => call('AuthorizeSaccoPayment', { contribution, pin }),
+    authorize: (contribution: string, otp: string) => call('AuthorizeSaccoPayment', { contribution, otp }),
+    resendOtp: (contribution: string) => call('ResendSaccoPaymentOtp', { contribution }),
     cancel: (contribution: string) => call('CancelSaccoPayment', { contribution }),
     refresh: (contribution: string) => call('RefreshSaccoPayment', { contribution }),
     // officials

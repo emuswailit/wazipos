@@ -7,7 +7,7 @@
 //                target, end date, open / closed; a campaign's donations and payouts
 //   Donations    every donation (scheduled reconciling happens on the server)
 //   Payouts      send from the wallet to mobile money, till, paybill, bank or another
-//                JamboPay wallet; the wallet holder approves each with their PIN
+//                JamboPay wallet; the wallet holder approves each with the OTP SMSed to them
 //   Officers     chair, treasurer, secretary, officer
 //   Settings     category, registration number (for verification), tagline, about, listing
 // Also: CharityDesk — WaziPOS admins verify / reject charities.
@@ -40,7 +40,7 @@ import { Switch, Text, View } from 'react-native';
 type Tab = 'OVERVIEW' | 'CAMPAIGNS' | 'DONATIONS' | 'PAYOUTS' | 'OFFICERS' | 'SETTINGS';
 
 const MONEY_STATUS: Record<string, { label: string; tone: 'warning' | 'info' | 'success' | 'danger' }> = {
-    AWAITING_PIN: { label: 'Needs PIN', tone: 'warning' },
+    AWAITING_PIN: { label: 'Needs OTP', tone: 'warning' },
     PENDING: { label: 'Pending', tone: 'info' },
     SUCCESS: { label: 'Done', tone: 'success' },
     FAILED: { label: 'Failed', tone: 'danger' },
@@ -358,6 +358,11 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
             setBusy(false);
         }
     };
+    const resend = async (p: Payout) => {
+        const res: any = await charitiesApi.resendPayoutOtp(data.id, p.id);
+        if (isOk(res)) alert('OTP sent', 'Check your phone for the new OTP.', undefined, 'success');
+        else alert('Not sent', errorOf(res, 'Try again.'));
+    };
     const cancel = async (p: Payout) => {
         const res: any = await charitiesApi.cancelPayout(data.id, p.id);
         if (isOk(res)) void load();
@@ -368,7 +373,7 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
     return (
         <>
             {!active ? <Banner text="Open the charity wallet first." tone="warning" /> : <SheetButton label="New payout" icon="send-outline" onPress={() => setCreating(true)} />}
-            {!data.is_holder && active ? <Banner text={`Payouts you prepare are approved by ${data.wallet.holder ?? 'the wallet holder'} with their wallet PIN. They get a text.`} tone="info" /> : null}
+            {!data.is_holder && active ? <Banner text={`Payouts you prepare are approved by ${data.wallet.holder ?? 'the wallet holder'} with the OTP JamboPay texts them.`} tone="info" /> : null}
             {!list ? <Loading /> : null}
             {list && !list.length ? <Empty icon="send-outline" title="No payouts yet" text="Send money from the charity wallet to mobile money, a till, paybill, bank or another JamboPay wallet." /> : null}
             {list?.map((p) => {
@@ -394,7 +399,8 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
                         {p.status === 'AWAITING_PIN' ? (
                             <View className="flex-row" style={{ gap: 8 }}>
                                 <SheetButton label="Cancel" variant="secondary" grow onPress={() => cancel(p)} />
-                                {data.is_holder ? <SheetButton label="Approve with PIN" icon="lock-closed-outline" grow onPress={() => { setApproving(p); setPin(''); }} /> : null}
+                                {data.is_holder ? <SheetButton label="New OTP" variant="secondary" grow onPress={() => resend(p)} /> : null}
+                                {data.is_holder ? <SheetButton label="Approve with OTP" icon="lock-closed-outline" grow onPress={() => { setApproving(p); setPin(''); }} /> : null}
                             </View>
                         ) : null}
                     </Card>
@@ -402,7 +408,7 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
             })}
             <PayoutSheet data={data} visible={creating} onClose={() => setCreating(false)} onPrepared={(p) => { setCreating(false); void load(); onChanged(); if (data.is_holder) setApproving(p); }} />
             <Sheet visible={!!approving} onClose={() => setApproving(null)} title="Approve payout" subtitle={approving ? `${money(approving.amount)} to ${approving.destination_name || approving.destination_number}` : undefined} footer={<SheetButton label="Send" icon="send-outline" loading={busy} disabled={!pin.trim()} onPress={approve} />}>
-                <CustomTextField label="Wallet PIN" value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={6} />
+                <CustomTextField label="OTP" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={8} hint="Enter the OTP we sent to your phone by SMS" />
             </Sheet>
         </>
     );
@@ -481,7 +487,7 @@ function PayoutSheet({ data, visible, onClose, onPrepared }: { data: Console; vi
             <CustomTextField label="Paid to (name)" value={name} onChangeText={setName} placeholder="e.g. St Mary's School" />
             <CustomTextField label="Purpose" value={purpose} onChangeText={setPurpose} placeholder="e.g. Term 1 fees" />
             {data.campaigns_list.length ? <ChoiceChips<string> label="From campaign (optional)" options={[{ value: '', label: 'General' }, ...data.campaigns_list.map((c) => ({ value: c.id, label: c.title }))]} value={appeal} onChange={setAppeal} /> : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>The wallet holder approves every payout with their JamboPay wallet PIN.</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>The wallet holder approves every payout with an OTP JamboPay sends to their phone.</Text>
             {err ? <Banner text={err} tone="danger" /> : null}
         </Sheet>
     );

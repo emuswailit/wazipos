@@ -5,12 +5,11 @@
 // with or without a business, and separate from any entity's payout accounts.
 //   - not open yet: the ID, date of birth and gender JamboPay needs, then Open
 //   - open: balance, Load funds (STK push), Pay out (to a mobile number, till,
-//     paybill or one of their payout accounts; their wallet PIN releases it),
+//     paybill or one of their payout accounts; the OTP JamboPay SMSes them releases it),
 //     "Use as my payout account", and the history.
 
 import payoutAccountsApi, { type PayoutAccount } from '@/api/payoutAccountsApi';
-import walletApi, { errorOf, isOk, pinNotSet, type MyWallet as MyWalletData, type PayoutDestination, type WalletTransaction } from '@/api/walletApi';
-import MyWalletPin from '@/components/wallet/MyWalletPin';
+import walletApi, { errorOf, isOk, type MyWallet as MyWalletData, type PayoutDestination, type WalletTransaction } from '@/api/walletApi';
 import { destinationOf } from '@/components/admin/payoutAccounts/payoutAccountsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
 import IdentityVerify from '@/components/identity/IdentityVerify';
@@ -30,7 +29,7 @@ const money = (v: string | number | null | undefined) =>
     v === null || v === undefined || v === '' ? '—' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
 
 const STATUS_META: Record<WalletTransaction['status'], { label: string; color: string }> = {
-    AWAITING_PIN: { label: 'Needs your PIN', color: '#f59e0b' },
+    AWAITING_PIN: { label: 'Needs your OTP', color: '#f59e0b' },
     PENDING: { label: 'Pending', color: '#0ea5e9' },
     SUCCESS: { label: 'Done', color: '#10b981' },
     FAILED: { label: 'Failed', color: '#f43f5e' },
@@ -308,9 +307,7 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState<string | null>(null);
     const [awaiting, setAwaiting] = useState<WalletTransaction | null>(null);
-    const [pin, setPin] = useState('');
-    // The last payout was refused because the wallet has no PIN yet: show the PIN form here.
-    const [needPin, setNeedPin] = useState(false);
+    const [otp, setOtp] = useState('');
     const poll = useRef<ReturnType<typeof setInterval> | null>(null);
 
     useEffect(() => {
@@ -371,14 +368,10 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                 else if (dest === 'WALLET') d = { account_type: 'WALLET', account_number: number.trim() };
                 else d = { account_type: 'PAYBILL', business_number: paybill.trim(), account_number: number.trim() };
                 const res: any = await walletApi.requestPayout(amountNum, d);
-                if (!isOk(res)) {
-                    // No wallet PIN yet: offer to set it right here, then they press Pay out again.
-                    setNeedPin(pinNotSet(res));
-                    return setErr(errorOf(res, 'The payout could not be started.'));
-                }
-                setNeedPin(false);
+                if (!isOk(res)) return setErr(errorOf(res, 'The payout could not be started.'));
+                // JamboPay SMSed an OTP to the owner: it releases the payout.
                 setAwaiting(res.data.transaction);
-                setPin('');
+                setOtp('');
             }
         } catch (e: any) {
             setErr(e?.message || 'Could not reach the server.');
@@ -392,13 +385,28 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
         setErr(null);
         setBusy(true);
         try {
-            const res: any = await walletApi.authorizePayout(awaiting.id, pin.trim());
+            const res: any = await walletApi.authorizePayout(awaiting.id, otp.trim());
             if (!isOk(res)) return setErr(errorOf(res, 'The payout was not authorised.'));
             setAwaiting(null);
             setAmount('');
             setNumber('');
             follow(res.data.transaction);
             onChanged();
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const resend = async () => {
+        if (!awaiting) return;
+        setErr(null);
+        setBusy(true);
+        try {
+            const res: any = await walletApi.resendPayoutOtp(awaiting.id);
+            if (!isOk(res)) return setErr(errorOf(res, 'A new OTP could not be sent.'));
+            setAwaiting(res.data.transaction);
+            setOtp('');
+            alert('OTP sent', 'Check your phone for the new OTP.', undefined, 'success');
         } finally {
             setBusy(false);
         }
@@ -416,13 +424,14 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
             <Card title="Authorise the payout" icon="lock-closed-outline">
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {money(awaiting.amount)} to {awaiting.destination_name || awaiting.destination_number}
-                    {awaiting.destination_ref ? ` (${awaiting.destination_type === 'PAYBILL' ? 'paybill ' : ''}${awaiting.destination_ref})` : ''}. Enter your wallet PIN to send it.
+                    {awaiting.destination_ref ? ` (${awaiting.destination_type === 'PAYBILL' ? 'paybill ' : ''}${awaiting.destination_ref})` : ''}. Enter the OTP we sent to your phone by SMS to send it.
                 </Text>
-                <CustomTextField label="Wallet PIN" value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={6} />
+                <CustomTextField label="OTP" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={8} />
                 {err ? <Banner text={err} tone="error" /> : null}
                 <FormRow>
                     <SheetButton label="Cancel" variant="secondary" onPress={cancel} grow />
-                    <SheetButton label="Send" icon="send-outline" loading={busy} loadingLabel="Sending…" onPress={authorize} disabled={!pin.trim()} grow />
+                    <SheetButton label="New OTP" variant="secondary" onPress={resend} grow />
+                    <SheetButton label="Send" icon="send-outline" loading={busy} loadingLabel="Sending…" onPress={authorize} disabled={!otp.trim()} grow />
                 </FormRow>
             </Card>
         );
@@ -513,17 +522,6 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                 </>
             )}
             {err ? <Banner text={err} tone="error" /> : null}
-            {needPin && mode === 'PAYOUT' ? (
-                <MyWalletPin
-                    theme={theme}
-                    startOpen
-                    initialMode="SET"
-                    onDone={() => {
-                        setNeedPin(false);
-                        setErr(null);
-                    }}
-                />
-            ) : null}
             <SheetButton
                 label={mode === 'TOPUP' ? 'Load wallet' : 'Continue'}
                 icon={mode === 'TOPUP' ? 'arrow-down-circle-outline' : 'arrow-forward'}

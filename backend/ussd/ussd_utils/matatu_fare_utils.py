@@ -299,8 +299,8 @@ def _count(raw):
 
 
 def pay_matatu_fare2_4(splitted, msisdn):
-    """Wallet holders: ask for the PIN. Others: paybill to the vehicle wallet (or an M-Pesa prompt)."""
-    from transport.utils.fare_payments import payer_wallet, paybill_instructions
+    """Wallet holders: JamboPay SMSes an OTP, asked for next. Others: paybill to the vehicle wallet (or an M-Pesa prompt)."""
+    from transport.utils.fare_payments import FareError, payer_wallet, paybill_instructions, remember_ussd_fare, start_wallet_fare
 
     vehicle, trip, destinations = _matatu_context(splitted)
     if not vehicle or not trip:
@@ -312,7 +312,11 @@ def pay_matatu_fare2_4(splitted, msisdn):
     total = _fare(destination) * count
     payer, wallet = payer_wallet(msisdn)
     if wallet:
-        return f"CON Pay KES {total:,.0f} to {vehicle.registration} from your WaziPOS wallet\nEnter your wallet PIN:"
+        try:
+            remember_ussd_fare(msisdn, start_wallet_fare(payer, vehicle, total))
+        except FareError as e:
+            return f"END Not started: {e.errors[0]}"
+        return f"CON Pay KES {total:,.0f} to {vehicle.registration} from your WaziPOS wallet\nEnter the OTP sent to you by SMS:"
     instructions = paybill_instructions(vehicle, total)
     if instructions:
         return instructions
@@ -330,8 +334,8 @@ def pay_matatu_fare2_4(splitted, msisdn):
 
 
 def pay_matatu_fare2_5(splitted, msisdn):
-    """1*code*destination*tickets*pin: the passenger's wallet pays the vehicle wallet."""
-    from transport.utils.fare_payments import WALLET_METHOD, _payment_method, payer_wallet
+    """1*code*destination*tickets*otp: the passenger's wallet pays the vehicle wallet."""
+    from transport.utils.fare_payments import WALLET_METHOD, _payment_method, payer_wallet, ussd_fare_transaction
 
     vehicle, trip, destinations = _matatu_context(splitted)
     if not vehicle or not trip:
@@ -343,7 +347,8 @@ def pay_matatu_fare2_5(splitted, msisdn):
         return "END Invalid choice"
     method = _payment_method(WALLET_METHOD, offline=False)
     errors, tickets, ref = create_batched_tickets(
-        {"payment_method": method.id, "payer": payer, "wallet_pin": splitted[4], "mobile_money_phone": "",
+        {"payment_method": method.id, "payer": payer, "otp": splitted[4], "wallet_transaction": ussd_fare_transaction(msisdn) or "",
+         "mobile_money_phone": "",
          "tickets": _tickets_for(vehicle, trip, destination, count, msisdn)},
         vehicle.owner,
     )

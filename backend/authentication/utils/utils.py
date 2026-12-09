@@ -1063,6 +1063,17 @@ def create_local_entity(data, user):
             payout_errors, payout_fields = validate_new_entity_payout_account(payout_details)
             errors.extend(f"Payout account: {e}" for e in payout_errors)
 
+    # 6c. OPTIONAL COLLECTION WALLET (payments/utils/entity_wallets.py): the owner administers
+    #     it; its mobile-money number (JamboPay sends payout OTPs there) is checked now.
+    wallet_phone = str(entity_details.get("collection_wallet_phone") or "").strip()
+    if wallet_phone and str(entity_details.get("collection_wallet", "")).lower() in ("true", "1", "yes", "on"):
+        from payments.utils.entity_wallets import EntityWalletError, _mobile_money
+
+        try:
+            _mobile_money(wallet_phone)
+        except EntityWalletError as e:
+            errors.append(f"Collection wallet: {e.message}")
+
     # ---------------------------------------------------------
     # 7. THROW ERRORS BEFORE CREATING ANYTHING
     # ---------------------------------------------------------
@@ -1129,7 +1140,8 @@ def create_local_entity(data, user):
         )
 
     # Collection wallet by type (payments/utils/entity_wallets.py): required for transport
-    # companies, optional (entity_details.collection_wallet) for shops, wholesalers,
+    # companies, optional (entity_details.collection_wallet + collection_wallet_phone) for every
+    # other type except manufacturers; the owner is its administrator. Formerly: shops, wholesalers,
     # groceries, restaurants and hotels.
     from payments.utils.entity_wallets import on_entity_created
 

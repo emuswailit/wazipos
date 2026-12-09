@@ -100,12 +100,14 @@ const HOSPITAL_STAFF: string[] = ['HospitalSuperAdmin', 'ClinicSuperAdmin', 'Adm
 /* Community: every signed-in user (member of any number of saccos); sacco owners and officers run theirs. */
 const COMMUNITY_EVERYONE: string[] = ['Client', 'Admin', 'Agent', 'Onboarder', 'SaccoSuperAdmin', 'SaccoOfficial', 'CharitySuperAdmin', 'CharityOfficial'];
 const CHARITY_RUNNERS: string[] = ['CharitySuperAdmin', 'CharityOfficial'];
+/** Events organisers: their admins and desk staff (EventStaff is a system role from the login token). */
+const EVENT_RUNNERS: string[] = ['EventOrganizerSuperAdmin', 'EventStaff'];
 const SACCO_RUNNERS: string[] = ['SaccoSuperAdmin', 'SaccoOfficial'];
 /* Denomination head office (overseer, admins, communications); WaziPOS admins can open any. */
 const DENOMINATION_ADMINS: string[] = ['DenominationAdmin', 'RegionAdmin', 'Admin'];
 
 /** Super admins of every business type except manufacturers, plus WaziPOS admins (Team → Add a person). */
-const TEAM_ADMINS = ['Admin', 'BankSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'CharitySuperAdmin', 'ChurchSuperAdmin', 'ClinicSuperAdmin', 'CourierSuperAdmin', 'DeliverySuperAdmin', 'DispensarySuperAdmin', 'FacilitatorSuperAdmin', 'FarmSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GrocerySuperAdmin', 'HospitalSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin', 'InsuranceSuperAdmin', 'ParkSuperAdmin', 'ParkingSuperAdmin', 'PublisherSuperAdmin', 'RealtySuperAdmin', 'RestaurantSuperAdmin', 'SaccoSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'TransportCompanySuperAdmin', 'TelcoSuperAdmin'];
+const TEAM_ADMINS = ['Admin', 'BankSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'CharitySuperAdmin', 'ChurchSuperAdmin', 'ClinicSuperAdmin', 'CourierSuperAdmin', 'DeliverySuperAdmin', 'DispensarySuperAdmin', 'EventOrganizerSuperAdmin', 'FacilitatorSuperAdmin', 'FarmSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GrocerySuperAdmin', 'HospitalSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin', 'InsuranceSuperAdmin', 'ParkSuperAdmin', 'ParkingSuperAdmin', 'PublisherSuperAdmin', 'RealtySuperAdmin', 'RestaurantSuperAdmin', 'SaccoSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'TransportCompanySuperAdmin', 'TelcoSuperAdmin'];
 /** Every business's own admins may post job adverts (manufacturers included; the server checks the role is for that business). */
 const JOB_EMPLOYERS: string[] = Array.from(new Set([...BUSINESS_ADMINS_BILLED, ...TEAM_ADMINS.filter((r) => r !== 'Admin'), 'GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin']));
 
@@ -275,6 +277,21 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 4, title: 'Pharmacy', route: '/hospital?tab=pharmacy', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Pill', tint: TINTS.red },
             { id: 5, title: 'Wards', route: '/hospital?tab=wards', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'BedDouble', tint: TINTS.red },
             { id: 6, title: 'Visitors', route: '/hospital?tab=visitors', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'UserCircle', tint: TINTS.red },
+        ],
+    },
+    {
+        // Events organisers: events, participants (Excel / CSV import), QR check-in / check-out
+        // and stipends from the business wallet (backend events app).
+        id: 120,
+        title: 'Events',
+        route: '/events',
+        allowedRoles: EVENT_RUNNERS,
+        showInSidebar: true,
+        icon: 'CalendarDays',
+        tint: TINTS.indigo,
+        subRoutes: [
+            { id: 1, title: 'My events', route: '/events', allowedRoles: EVENT_RUNNERS, showInSidebar: true, icon: 'CalendarDays', tint: TINTS.indigo },
+            { id: 2, title: 'Check-in desk', route: '/checkIn', allowedRoles: ['EventStaff'], showInSidebar: true, icon: 'CalendarCheck', tint: TINTS.indigo },
         ],
     },
     {

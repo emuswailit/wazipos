@@ -892,7 +892,7 @@ def update_vehicle_sacco_subscription(data,user):
 
 @transaction.atomic
 def create_vehicle_subscription_payment(data,user):
-    """The vehicle's collection wallet pays the sacco subscription (transport/utils/vehicle_money.py); needs "pin"."""
+    """The vehicle's collection wallet pays the sacco subscription (transport/utils/vehicle_money.py): step 1, then {otp_ref, otp}."""
     from transport.utils.vehicle_money import pay_vehicle_subscription
 
     return pay_vehicle_subscription(data, user)
