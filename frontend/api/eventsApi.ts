@@ -62,6 +62,10 @@ export interface Participant {
     check_in_distance_m: number | null;
     check_out_distance_m: number | null;
     coupon_code: string | null;
+    /** What the QR holds: the coupon code and the masked phone, e.g. "EV-7KQ2M9XA|0712***678". */
+    coupon_qr: string | null;
+    /** Phone with digits hidden, e.g. 0712***678 (for slips). */
+    phone_masked: string | null;
     stipend_status: StipendStatus;
     stipend_label: string;
     stipend_note: string | null;

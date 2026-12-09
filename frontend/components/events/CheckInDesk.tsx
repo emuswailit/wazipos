@@ -39,7 +39,8 @@ const STIPEND_TONE: Record<Participant['stipend_status'], Tone> = {
     NO_PHONE: 'warning',
 };
 
-const COUPON = /^EV-[A-Z0-9]{8}$/;
+// A scanned coupon: the code, optionally with the masked phone the QR also carries.
+const COUPON = /^EV-[A-Z0-9]{8}(\|[0-9*]+)?$/;
 const FLASH = { ok: '#10b981', warn: '#f59e0b', bad: '#f43f5e' };
 
 const buzz = (kind: 'ok' | 'warn' | 'bad') => {
@@ -74,6 +75,7 @@ export default function CheckInDesk() {
     const [printing, setPrinting] = useState(false);
     const inRef = useRef<TextInput>(null);
     const outRef = useRef<TextInput>(null);
+    const autoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         void (async () => {
@@ -198,6 +200,7 @@ export default function CheckInDesk() {
 
     const submitOut = useCallback(
         async (value?: string) => {
+            if (autoTimer.current) clearTimeout(autoTimer.current);
             const v = (value ?? code).trim();
             if (!v || busy) return;
             setBusy(true);
@@ -332,8 +335,10 @@ export default function CheckInDesk() {
                         onChangeText={(v) => {
                             const up = v.toUpperCase();
                             setCode(up);
-                            // Built-in scanners that don't press Enter: a full coupon checks out at once.
-                            if (COUPON.test(up.trim())) void submitOut(up);
+                            // Built-in scanners that don't press Enter: a full coupon checks out once the
+                            // scanner stops typing (the QR carries "|0712***678" after the code).
+                            if (autoTimer.current) clearTimeout(autoTimer.current);
+                            if (COUPON.test(up.trim())) autoTimer.current = setTimeout(() => void submitOut(up), 350);
                         }}
                         placeholder={keyboard ? 'EV-XXXXXXXX, 12345678 or 0712…' : 'Press the scan button, or use the camera'}
                         keyboardType="default"

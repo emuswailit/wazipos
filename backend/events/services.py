@@ -275,6 +275,26 @@ def _clean_participant(row):
 
 # ---------------------------------------------------------------- output
 
+COUPON_RE = re.compile(r"EV-[A-Z0-9]{8}")
+
+
+def masked_phone(phone):
+    """2547XXXXXXXX -> 0712***678: enough for the desk to recognise the holder, not to call them."""
+    digits = re.sub(r"\D", "", str(phone or ""))
+    if not digits:
+        return None
+    local = "0" + digits[3:] if digits.startswith("254") and len(digits) == 12 else digits
+    return local[:4] + "***" + local[-3:] if len(local) >= 8 else "***" + local[-2:]
+
+
+def coupon_payload(p):
+    """What the QR holds: the coupon code, then the participant's masked phone ("EV-XXXXXXXX|0712***678")."""
+    if not p.coupon_code:
+        return None
+    m = masked_phone(p.phone)
+    return f"{p.coupon_code}|{m}" if m else p.coupon_code
+
+
 def _qr_data_uri(text):
     import qrcode
 
@@ -322,11 +342,12 @@ def participant_json(p, with_qr=False):
         "gender": p.gender, "id_type": p.id_type, "id_number": p.id_number, "phone": p.phone, "email": p.email,
         "checked_in_at": _at(p.checked_in_at), "checked_out_at": _at(p.checked_out_at),
         "check_in_distance_m": p.check_in_distance_m, "check_out_distance_m": p.check_out_distance_m,
-        "coupon_code": p.coupon_code, "stipend_status": p.stipend_status,
+        "coupon_code": p.coupon_code, "coupon_qr": coupon_payload(p), "phone_masked": masked_phone(p.phone),
+        "stipend_status": p.stipend_status,
         "stipend_label": p.get_stipend_status_display(), "stipend_note": p.stipend_note,
     }
     if with_qr and p.coupon_code:
-        out["qr"] = _qr_data_uri(p.coupon_code)
+        out["qr"] = _qr_data_uri(coupon_payload(p))
     return out
 
 
@@ -627,6 +648,9 @@ def check_out(user, data):
     entity = _entity(user, data, attendant=True)
     raw = str(data.get("code") or "").strip()
     code = raw.upper().replace(" ", "")
+    found = COUPON_RE.search(code)  # the QR also carries the masked phone: "EV-XXXXXXXX|0712***678"
+    if found:
+        code = found.group(0)
     if not code:
         raise EventError("Scan the participant's QR coupon, or enter the code, ID or phone")
     base = EventParticipant.objects.select_related("event", "event__entity").filter(event__entity=entity)
