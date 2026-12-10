@@ -300,7 +300,9 @@ export default function RecordPaymentModal({
                     </View>
 
                     {/* 🟢 Body (Scrollable) */}
-                    <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+                    {/* Sized by its content and shrinks only at the card's maxHeight: the card has
+                        no fixed height, so flex: 1 here collapses to 0 on Android (empty dialog). */}
+                    <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
                         {success ? (
                             <View className="flex-1 items-center justify-center py-8">
                                 <CheckCircle2 size={52} color="#10b981" />

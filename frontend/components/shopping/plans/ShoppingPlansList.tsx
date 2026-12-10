@@ -10,7 +10,7 @@
 // the plan as you go.
 
 import { useAlert } from '@/components/common/AlertProvider';
-import { AdminDetailsSheet, AdminListView, DetailsDock, SheetButton, formatDate, useListTokens, webPointer, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
+import { AdminAvatarTile, AdminDetailsSheet, AdminListView, DetailsDock, SheetButton, formatDate, useListTokens, webPointer, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
 import { usePaged } from '@/hooks/useCachedList';
 import { PlanLineFlag } from '@/components/shoppers/RetailerCartPanel';
@@ -313,13 +313,21 @@ function CheckNote({ text }: { text: string }) {
     return <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{text}</Text>;
 }
 
+/** The line's product photo (thumbnail first), as the cart shows it. */
+const lineImage = (it: ShoppingPlan['items'][number]): string | undefined => {
+    const pics: any[] = [...((it as any).images ?? []), ...((it.receipt_details as any)?.images ?? [])];
+    const p = pics.find((x) => x?.thumbnail || x?.image);
+    return p?.thumbnail || p?.image || undefined;
+};
+
 function PlanLines({ plan }: { plan: ShoppingPlan }) {
     const { theme, divider } = useListTokens();
     if (!plan.items.length) return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Nothing yet. Open the plan in its shop and add products.</Text>;
     return (
         <View style={{ gap: 8 }}>
             {plan.items.map((it, i) => (
-                <View key={`${it.retailer_receipt}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: i ? 8 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: divider }}>
+                <View key={`${it.retailer_receipt}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: i ? 8 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: divider }}>
+                    <AdminAvatarTile avatar={{ uri: lineImage(it), icon: 'cube-outline' }} title={it.title || it.receipt_details?.product_title || 'Product'} size={40} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                         <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {it.title || it.receipt_details?.product_title || 'Product'}
