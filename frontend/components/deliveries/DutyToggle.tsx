@@ -1,101 +1,119 @@
 // components/deliveries/DutyToggle.tsx
 //
-// A rider / driver goes on or off duty. While on duty (and this screen is open) the
-// app shares where they are every couple of minutes, so sellers dispatching nearby
-// can find them (SetMyAvailability; sellers see people within the company's
-// service radius, measured from a location seen in the last 30 minutes).
+// A rider / driver's working day: CHECK IN (location required) and CHECK OUT every
+// day; shifts close themselves at midnight. While checked in (and this screen is
+// open) the app shares where they are every couple of minutes, so the platform can
+// offer them deliveries near them — vendor to buyer, or vendor to a courier's
+// dispatch office (backend logistics/utils/duty.py). Companies with active, verified
+// riders who check in rate higher and are offered first.
 
-import deliveriesApi, { isOk } from '@/api/deliveriesApi';
+import deliveriesApi, { apiError, isOk } from '@/api/deliveriesApi';
+import { Button } from '@/components/common/Button';
+import LocationNotice from '@/components/common/LocationNotice';
 import { useListTokens } from '@/components/common/listScreen';
+import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 const SHARE_EVERY_MS = 2 * 60 * 1000;
+
+type Duty = { is_delivery_person: boolean; checked_in: boolean; since: string | null; minutes_today: number; companies: string[] };
+
+function hm(minutes: number) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return h ? `${h} h ${m} min` : `${m} min`;
+}
 
 export default function DutyToggle() {
     const { theme, border } = useListTokens();
     // null: not a delivery person (or not loaded yet) -> hidden.
-    const [onDuty, setOnDuty] = useState<boolean | null>(null);
+    const [duty, setDuty] = useState<Duty | null>(null);
     const [busy, setBusy] = useState(false);
-    const [note, setNote] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [problem, setProblem] = useState<Extract<LocationResult, { ok: false }> | null>(null);
     const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const position = async (): Promise<{ latitude: number; longitude: number } | null> => {
-        try {
-            const { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== 'granted') {
-                setNote('Allow location so sellers near you can find you.');
-                return null;
-            }
-            const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-            setNote(null);
-            return { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
-        } catch {
-            setNote('Could not read your location.');
+        const r = await getDeviceLocation({ purpose: 'check in and get deliveries near you', accuracy: 'balanced', maxAgeMs: 60 * 1000 });
+        if (!r.ok) {
+            setProblem(r);
             return null;
         }
+        setProblem(null);
+        return { latitude: r.coords.latitude, longitude: r.coords.longitude };
     };
 
     const share = useCallback(async () => {
         const at = await position();
-        if (at) await deliveriesApi.setMyAvailability(at);
+        if (at) await deliveriesApi.setMyAvailability(at); // a location alone = the periodic share
     }, []);
 
-    useFocusEffect(
-        useCallback(() => {
-            let alive = true;
-            deliveriesApi.setMyAvailability({}).then((res: any) => {
-                if (alive) setOnDuty(isOk(res) ? !!res.data?.data?.available : null);
-            });
-            return () => {
-                alive = false;
-            };
-        }, []),
-    );
+    const load = useCallback(async () => {
+        const res: any = await deliveriesApi.getMyDuty();
+        const d: Duty | undefined = isOk(res) ? res.data?.duty : undefined;
+        setDuty(d && d.is_delivery_person ? d : null);
+    }, []);
+
+    useFocusEffect(useCallback(() => { void load(); }, [load]));
 
     useFocusEffect(
         useCallback(() => {
-            if (!onDuty) return;
+            if (!duty?.checked_in) return;
             void share();
             timer.current = setInterval(() => void share(), SHARE_EVERY_MS);
             return () => {
                 if (timer.current) clearInterval(timer.current);
                 timer.current = null;
             };
-        }, [onDuty, share]),
+        }, [duty?.checked_in, share]),
     );
 
-    if (onDuty === null) return null;
+    if (!duty) return null;
 
-    const toggle = async () => {
+    const act = async () => {
         setBusy(true);
+        setError(null);
         try {
-            const next = !onDuty;
-            const at = next ? await position() : null;
-            const res: any = await deliveriesApi.setMyAvailability({ available: next, ...(at ?? {}) });
-            if (isOk(res)) setOnDuty(!!res.data?.data?.available);
+            const at = await position();
+            if (!duty.checked_in && !at) return; // location is required to check in
+            const res: any = duty.checked_in ? await deliveriesApi.checkOut(at ?? {}) : await deliveriesApi.checkIn(at!);
+            if (isOk(res)) setDuty(res.data?.duty ?? null);
+            else setError(apiError(res, duty.checked_in ? 'Could not check out.' : 'Could not check in.'));
         } finally {
             setBusy(false);
         }
     };
 
-    const color = onDuty ? '#10b981' : theme.textDark;
+    const color = duty.checked_in ? '#10b981' : theme.textDark;
+    const since = duty.since ? new Date(duty.since).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
     return (
-        <Pressable
-            onPress={toggle}
-            disabled={busy}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: onDuty ? color : border, backgroundColor: onDuty ? `${color}14` : 'transparent', opacity: busy ? 0.6 : 1 }}
-        >
-            <Ionicons name={onDuty ? 'radio-button-on' : 'radio-button-off'} size={22} color={color} />
-            <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{onDuty ? 'On duty' : 'Off duty'}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    {note ?? (onDuty ? 'Sellers near you can send you deliveries. Tap to go off duty.' : 'Tap to go on duty and get deliveries from sellers near you.')}
-                </Text>
+        <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: duty.checked_in ? color : border, backgroundColor: duty.checked_in ? `${color}14` : 'transparent' }}>
+                <Ionicons name={duty.checked_in ? 'radio-button-on' : 'radio-button-off'} size={22} color={color} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
+                        {duty.checked_in ? `Checked in${since ? ` since ${since}` : ''}` : 'Checked out'}
+                    </Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        {duty.checked_in
+                            ? `Your location is shared while you work; deliveries near you are offered to you. ${hm(duty.minutes_today)} today.`
+                            : 'Check in each day to get deliveries near you. Location must be on.'}
+                    </Text>
+                    {duty.companies.length ? (
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2 }} numberOfLines={1}>
+                            For {duty.companies.join(', ')}
+                        </Text>
+                    ) : null}
+                </View>
+                <Button variant={duty.checked_in ? 'outline' : 'primary'} size="sm" fullWidth={false} icon={duty.checked_in ? 'log-out-outline' : 'log-in-outline'} loading={busy} onPress={() => void act()}>
+                    {duty.checked_in ? 'Check out' : 'Check in'}
+                </Button>
             </View>
-        </Pressable>
+            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {problem ? <LocationNotice compact failure={problem} onRetry={() => void share()} /> : null}
+        </View>
     );
 }

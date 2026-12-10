@@ -8,6 +8,10 @@ class PaymentsConfig(AppConfig):
     name = "payments"
 
     def ready(self):
+        # Buyer payments into the till are held in escrow per payee (payments/utils/escrow.py).
+        from payments.utils.escrow import connect_signals
+
+        connect_signals()
         # Every process that can pay out (gunicorn, Daphne, Celery) checks at start that the
         # system till's PIN is in backend/.env; if not, the super admin is alerted (hourly at most).
         # Skipped for management commands that don't serve or pay (migrate, shell, tests...).

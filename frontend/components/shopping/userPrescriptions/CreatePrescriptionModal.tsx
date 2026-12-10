@@ -14,7 +14,8 @@ import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import * as Location from 'expo-location';
+import LocationNotice from '@/components/common/LocationNotice';
+import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 import { Formik, FormikHelpers } from 'formik';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -87,42 +88,22 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
     // The uploader's location is required: the pharmacy prices delivery
     // (intracity shipping) from it. No location → no upload.
     const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
-    const [locationProblem, setLocationProblem] = useState<string | null>(null);
+    const [locationProblem, setLocationProblem] = useState<Extract<LocationResult, { ok: false }> | null>(null);
 
     /** Ask for permission, make sure location services are on, and read the position. */
     const captureLocation = useCallback(async () => {
         setLocationProblem(null);
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') {
+        // Web, desktops and phones without GPS are told to use a phone with
+        // location on; a phone with location off or not yet allowed is asked.
+        const result = await getDeviceLocation({ purpose: 'upload a prescription', accuracy: 'balanced' });
+        if (!result.ok) {
             setCoords(null);
-            setLocationProblem('Allow location access for this app to upload a prescription.');
+            setLocationProblem(result);
             return null;
         }
-        let servicesOn = await Location.hasServicesEnabledAsync();
-        if (!servicesOn && Platform.OS === 'android') {
-            // Shows the system dialog asking the user to turn location on.
-            try {
-                await Location.enableNetworkProviderAsync();
-                servicesOn = await Location.hasServicesEnabledAsync();
-            } catch {
-                servicesOn = false;
-            }
-        }
-        if (!servicesOn) {
-            setCoords(null);
-            setLocationProblem('Turn on location services on your phone to upload a prescription.');
-            return null;
-        }
-        try {
-            const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-            const next = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-            setCoords(next);
-            return next;
-        } catch {
-            setCoords(null);
-            setLocationProblem("Couldn't read your location. Move to an open area and try again.");
-            return null;
-        }
+        const next = { latitude: result.coords.latitude, longitude: result.coords.longitude };
+        setCoords(next);
+        return next;
     }, []);
 
     const fetchNearbyEntities = useCallback(async () => {
@@ -395,22 +376,21 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                     </ScrollView>
 
                                     {/* Location: required to upload (prices delivery) */}
-                                    <View
-                                        className="flex-row items-center gap-2 mx-4 mt-3 p-3 rounded-xl"
-                                        style={{ backgroundColor: coords ? 'rgba(16,185,129,0.10)' : 'rgba(244,63,94,0.08)' }}
-                                    >
-                                        <Ionicons name={coords ? 'location' : 'location-outline'} size={16} color={coords ? '#059669' : theme.danger} />
-                                        <Text className="flex-1" style={{ color: coords ? '#059669' : theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                            {coords
-                                                ? 'Your location is attached so the pharmacy can price delivery.'
-                                                : locationProblem || 'Getting your location…'}
-                                        </Text>
-                                        {!coords && locationProblem ? (
-                                            <Pressable onPress={() => void fetchNearbyEntities()} hitSlop={8} className="px-3 py-1.5 rounded-lg border" style={{ borderColor: theme.danger }}>
-                                                <Text style={{ color: theme.danger, fontFamily: theme.font.bold, fontSize: 11 }}>RETRY</Text>
-                                            </Pressable>
-                                        ) : null}
-                                    </View>
+                                    {!coords && locationProblem ? (
+                                        <View className="mx-4 mt-3">
+                                            <LocationNotice compact failure={locationProblem} onRetry={() => void fetchNearbyEntities()} />
+                                        </View>
+                                    ) : (
+                                        <View
+                                            className="flex-row items-center gap-2 mx-4 mt-3 p-3 rounded-xl"
+                                            style={{ backgroundColor: coords ? 'rgba(16,185,129,0.10)' : 'rgba(244,63,94,0.08)' }}
+                                        >
+                                            <Ionicons name={coords ? 'location' : 'location-outline'} size={16} color={coords ? '#059669' : theme.danger} />
+                                            <Text className="flex-1" style={{ color: coords ? '#059669' : theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                                {coords ? 'Your location is attached so the pharmacy can price delivery.' : 'Getting your location…'}
+                                            </Text>
+                                        </View>
+                                    )}
 
                                     {/* Footer */}
                                     <View className="flex-row justify-end gap-2 p-4 border-t" style={{ borderTopColor: theme.border }}>

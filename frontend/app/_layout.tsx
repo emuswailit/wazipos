@@ -6,6 +6,7 @@ import LiveAlertsHost from '@/components/common/LiveAlertsHost';
 import { TokenBanner } from '@/components/billing/TokenBanner';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ContentWidthProvider } from '@/context/ContentWidthContext';
+import { captureCampaignSource } from '@/utils/campaignSource';
 import { registerBackgroundSyncTask } from '@/context/backgroundSyncTask';
 import { CadresSyncProvider } from '@/context/CadresSyncContext';
 import { ClustersSyncProvider } from '@/context/ClustersSyncContext';
@@ -107,8 +108,15 @@ const MOBILE_TABS = [
   { title: 'Profile', route: '/(tabs)/profile', icon: User },
 ] as const;
 
+/** Public legal pages (app/privacy.tsx, terms.tsx, data-deletion.tsx). */
+const LEGAL_SEGMENTS = ['privacy', 'terms', 'data-deletion'];
+
 function GlobalAppShellLayout() {
   useOfflineOrderSync();
+  // Web: remember the marketing link (utm_* / ref) of the first visit, before any redirect.
+  useEffect(() => {
+    void captureCampaignSource();
+  }, []);
   useTrackClientRoute(); // the screen each API request is sent from (admin access log)
 
   const {
@@ -177,6 +185,8 @@ function GlobalAppShellLayout() {
       return;
     }
     if (segments[0] === 'menu' || segments[0] === 'verify-email' || segments[0] === 'job' || segments[0] === 'church') return;
+    // Privacy, terms and data deletion: public, for everyone (Facebook / Google / stores link here).
+    if (LEGAL_SEGMENTS.includes(segments[0])) return;
 
     if (!user && !inAuthGroup && !inWelcome) {
       router.replace('/welcome');
@@ -203,8 +213,9 @@ function GlobalAppShellLayout() {
   const inPublicJob = segments[0] === 'job';
   const inPublicChurch = CHURCH_MODULE_ENABLED && segments[0] === 'church';
   const inVerifyEmail = segments[0] === 'verify-email';
+  const inLegal = LEGAL_SEGMENTS.includes(segments[0]);
 
-  if (inAuthGroup || inWelcome || inPublicMenu || inVerifyEmail || inPublicJob || inPublicChurch) {
+  if (inAuthGroup || inWelcome || inPublicMenu || inVerifyEmail || inPublicJob || inPublicChurch || inLegal) {
     // Login / register / password reset / welcome: keep content clear of the status bar
     // and the system navigation bar (Android draws edge-to-edge).
     return (
@@ -230,6 +241,7 @@ function GlobalAppShellLayout() {
           {inPublicJob && <Stack.Screen name="job/[code]" />}
           {inPublicChurch && <Stack.Screen name="church/[code]" />}
           {inVerifyEmail && <Stack.Screen name="verify-email/index" />}
+          {inLegal && <Stack.Screen name={segments[0]} />}
         </Stack>
       </View>
     );

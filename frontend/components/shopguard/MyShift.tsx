@@ -10,20 +10,28 @@ import shopGuardApi, { type CommissionStatement, type Shift } from '@/api/shopGu
 import { SheetButton, useListTokens } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
+import { getDeviceLocation, openLocationSettings } from '@/utils/deviceLocation';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 
-async function here(): Promise<{ latitude: number; longitude: number } | null> {
-    try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') return null;
-        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-        return { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
-    } catch {
-        return null;
-    }
+/**
+ * Where the till is, for the shift record. Location off / refused / on a computer: explain how
+ * to fix it (Open settings on phones, use a phone on web) and ask whether to go on without it —
+ * the owner is alerted when someone clocks in or out without sharing their location.
+ */
+async function here(what: 'clock in' | 'clock out'): Promise<{ latitude: number; longitude: number } | null | 'cancel'> {
+    const r = await getDeviceLocation({ purpose: `${what} at the shop`, accuracy: 'high' });
+    if (r.ok) return { latitude: r.coords.latitude, longitude: r.coords.longitude };
+    const question = `${r.message}\n\n${what === 'clock in' ? 'Clock in' : 'Clock out'} without your location? The owner will be told.`;
+    if (Platform.OS === 'web') return typeof window !== 'undefined' && window.confirm(question) ? null : 'cancel';
+    return new Promise((resolve) =>
+        Alert.alert('Location needed', question, [
+            ...(r.canOpenSettings ? [{ text: 'Open settings', onPress: () => { openLocationSettings(); resolve('cancel' as const); } }] : []),
+            { text: 'Cancel', style: 'cancel' as const, onPress: () => resolve('cancel' as const) },
+            { text: `${what === 'clock in' ? 'Clock in' : 'Clock out'} anyway`, style: 'destructive' as const, onPress: () => resolve(null) },
+        ]),
+    );
 }
 
 const since = (iso: string) => {
@@ -65,7 +73,8 @@ export default function MyShift() {
         setBusy(true);
         setError(null);
         try {
-            const at = await here();
+            const at = await here('clock in');
+            if (at === 'cancel') return;
             const res: any = await shopGuardApi.clockIn({ ...(at ?? {}), ...(float_.trim() ? { opening_float: float_.trim() } : {}) });
             if (isOk(res)) {
                 setShift(res.data.shift);
@@ -82,7 +91,8 @@ export default function MyShift() {
         setBusy(true);
         setError(null);
         try {
-            const at = await here();
+            const at = await here('clock out');
+            if (at === 'cancel') return;
             const res: any = await shopGuardApi.clockOut({ ...(at ?? {}), ...(counted.trim() ? { counted_cash: counted.trim() } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
             if (isOk(res)) {
                 setClosed(res.data.shift);

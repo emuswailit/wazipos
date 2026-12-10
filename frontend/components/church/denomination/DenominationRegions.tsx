@@ -5,6 +5,7 @@
 // Region admins approve parishes joining their region and appoint parish officials.
 // A region admin sees their own region here, read-only.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import type { Region } from '@/api/churchesApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -65,7 +66,7 @@ function Body({ state, canManage }: { state: DenominationState; canManage: boole
                 {!canManage ? <InlineNotice tone="info" message="Regions and their admins are set by head office." /> : null}
                 {list.items.length > 1 ? (
                     <>
-                        <CustomTextField value={q} onChangeText={setQ} placeholder="Search regions or their admins" />
+                        <SearchBar value={q} onChangeText={setQ} placeholder="Search regions or their admins" grow={false} />
                         <Segmented
                             options={[
                                 ['ACTIVE', 'Active'],

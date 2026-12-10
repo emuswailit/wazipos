@@ -23,12 +23,12 @@ import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import useApi from '@/hooks/useApi';
 import { useCategories } from '@/hooks/useCategories';
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
 import { Formik, type FormikProps } from 'formik';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
 import * as Yup from 'yup';
+import { getLocationOrExplain } from '@/utils/deviceLocation';
 
 interface Props {
     visible: boolean;
@@ -188,19 +188,13 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
         const warning =
             'Make sure you are physically at the business premises before capturing its location — it is used for deliveries and "near me".\n\nCapture now?';
 
-        const nativeCapture = async () => {
+        const capture = async () => {
             setIsFetchingLocation(true);
             try {
-                const { status } = await Location.requestForegroundPermissionsAsync();
-                if (status !== 'granted') {
-                    Alert.alert('Location permission needed', 'Allow location access to set the business location.');
-                    return;
-                }
-                const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-                setFieldValue('latitude', loc.coords.latitude);
-                setFieldValue('longitude', loc.coords.longitude);
-            } catch {
-                Alert.alert('Could not get location', 'Make sure GPS is turned on and try again.');
+                const c = await getLocationOrExplain({ purpose: 'set the business location', accuracy: 'high' }, 'Set business location');
+                if (!c) return;
+                setFieldValue('latitude', c.latitude);
+                setFieldValue('longitude', c.longitude);
             } finally {
                 setIsFetchingLocation(false);
             }
@@ -208,23 +202,11 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
 
         if (Platform.OS === 'web') {
             if (!window.confirm(warning)) return;
-            setIsFetchingLocation(true);
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    setFieldValue('latitude', pos.coords.latitude);
-                    setFieldValue('longitude', pos.coords.longitude);
-                    setIsFetchingLocation(false);
-                },
-                (err) => {
-                    window.alert(`Could not get location: ${err.message}`);
-                    setIsFetchingLocation(false);
-                },
-                { enableHighAccuracy: true }
-            );
+            void capture();
         } else {
             Alert.alert('Set business location', warning, [
                 { text: 'Cancel', style: 'cancel' },
-                { text: 'Capture', onPress: nativeCapture },
+                { text: 'Capture', onPress: () => void capture() },
             ]);
         }
     };

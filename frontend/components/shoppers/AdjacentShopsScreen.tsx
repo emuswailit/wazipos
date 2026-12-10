@@ -25,7 +25,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
 
+import { Button } from '@/components/common/Button';
 import { CustomMapView } from './CustomMapView';
+import { openLocationSettings } from '@/utils/deviceLocation';
 
 type View_ = 'LIST' | 'MAP';
 
@@ -127,7 +129,17 @@ function ShopCard({ shop, onOpen }: { shop: NearbyShop; onOpen: () => void }) {
                     </View>
                 ) : null}
             </View>
-            {hint ? (
+            {!shop.openToday ? (
+                <View className="flex-row items-center self-start rounded-full px-2.5 py-1" style={{ gap: 5, backgroundColor: '#f59e0b1f' }}>
+                    <Ionicons name="moon-outline" size={13} color="#b45309" />
+                    <Text style={{ color: '#b45309', fontFamily: theme.font.bold, fontSize: 11.5 }}>Closed today{shop.closedNote ? ` · ${shop.closedNote}` : ''}</Text>
+                </View>
+            ) : !shop.takesDelivery ? (
+                <View className="flex-row items-center self-start rounded-full px-2.5 py-1" style={{ gap: 5, backgroundColor: chipBg }}>
+                    <Ionicons name="bag-handle-outline" size={13} color={theme.textDark} />
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>Pickup only</Text>
+                </View>
+            ) : hint ? (
                 <View className="flex-row items-center self-start rounded-full px-2.5 py-1" style={{ gap: 5, backgroundColor: chipBg }}>
                     <Ionicons name={shop.distanceKm !== null && shop.distanceKm < 5 ? 'walk-outline' : shop.distanceKm !== null && shop.distanceKm > 20 ? 'airplane-outline' : 'bicycle-outline'} size={13} color={theme.textDark} />
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{hint}</Text>
@@ -137,7 +149,7 @@ function ShopCard({ shop, onOpen }: { shop: NearbyShop; onOpen: () => void }) {
     );
 }
 
-export default function AdjacentShopsScreen() {
+export default function AdjacentShopsScreen({ showDashboardButton = false }: { showDashboardButton?: boolean } = {}) {
     const { theme, border, chipBg } = useListTokens();
     const { isDarkMode, user } = useAuth() as any;
     const router = useRouter();
@@ -202,7 +214,7 @@ export default function AdjacentShopsScreen() {
                 </View>
                 <View style={{ flex: 1, gap: 3 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
-                        {asking ? 'Finding where you are…' : nearby.locationState === 'denied' ? 'Allow location to see shops near you' : 'Turn on location to see shops near you'}
+                        {asking ? 'Finding where you are…' : nearby.locationFailure?.usePhone ? 'Use your phone to see shops near you' : nearby.locationState === 'denied' ? 'Allow location to see shops near you' : 'Turn on location to see shops near you'}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                         {asking ? 'Allow location when asked. We use it to show the nearest shops and price delivery.' : nearby.locationMessage}
@@ -211,7 +223,8 @@ export default function AdjacentShopsScreen() {
             </View>
             {!asking ? (
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <Btn label="Turn on location" icon="navigate" onPress={() => void nearby.requestLocation()} grow />
+                    {nearby.locationFailure?.canOpenSettings ? <Btn label="Open settings" icon="settings-outline" onPress={openLocationSettings} grow /> : null}
+                    <Btn label={nearby.locationFailure?.usePhone || nearby.locationFailure?.canOpenSettings ? 'Try again' : 'Turn on location'} icon="navigate" variant={nearby.locationFailure?.canOpenSettings ? 'secondary' : undefined} onPress={() => void nearby.requestLocation()} grow />
                     {nearby.mode !== 'COUNTY' ? <Btn label="Browse by county" icon="map-outline" variant="secondary" onPress={() => nearby.setMode('COUNTY')} grow /> : null}
                 </View>
             ) : null}
@@ -234,6 +247,12 @@ export default function AdjacentShopsScreen() {
                         <Ionicons name="navigate" size={12} color="#10b981" />
                         <Text style={{ color: '#047857', fontFamily: theme.font.bold, fontSize: 11 }}>Location on</Text>
                     </View>
+                ) : null}
+                {showDashboardButton ? (
+                    // The shopper's orders, prescriptions and spend (app/(accounts)/myDashboard).
+                    <Button variant="soft" size="sm" icon="stats-chart-outline" collapse fullWidth={false} accessibilityLabel="My dashboard" onPress={() => router.push('/myDashboard' as any)}>
+                        My dashboard
+                    </Button>
                 ) : null}
             </View>
             {locationCard}

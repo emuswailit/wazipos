@@ -18,3 +18,13 @@ class ProductsConfig(AppConfig):
         from .movements import connect_signals as connect_movements
 
         connect_movements()
+
+        # The demo sandbox: demo data never mixes with real businesses (core/demo.py).
+        from core.demo import connect_signals as connect_demo_fence
+
+        connect_demo_fence()
+
+        # A vendor closed for the day takes no orders from buyers (core/shop_status.py).
+        from core.shop_status import connect_signals as connect_shop_status
+
+        connect_shop_status()

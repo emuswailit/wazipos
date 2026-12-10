@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { SearchBar } from '../SearchBar';
 import { isWeb, useListTokens, webNoOutline, webPointer } from './tokens';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -36,45 +37,20 @@ export function SearchField({
     value: string;
     onChangeText: (q: string) => void;
     placeholder?: string;
-    /** 'web' = compact bordered field for table toolbars; 'mobile' = large rounded field. */
+    /** 'web' = toolbar size beside a table; 'mobile' = full phone size. */
     variant?: 'web' | 'mobile';
     maxWidth?: number;
 }) {
-    const { theme, border, inputBg } = useListTokens();
-    const isMobile = variant === 'mobile';
+    // One search bar app-wide: see components/common/SearchBar.
     return (
-        <View
-            className={`flex-row items-center ${isMobile ? 'h-11 rounded-2xl px-3.5' : 'h-9 rounded-xl border px-3 flex-1 min-w-[220px]'}`}
-            style={{
-                backgroundColor: isMobile ? inputBg : theme.background === '#ffffff' ? '#f8fafc' : inputBg,
-                borderColor: border,
-                ...(maxWidth ? { maxWidth } : {}),
-            }}
-        >
-            <Ionicons name="search" size={isMobile ? 17 : 16} color={theme.textDark} />
-            <TextInput
-                value={value}
-                onChangeText={onChangeText}
-                placeholder={placeholder}
-                placeholderTextColor="#94a3b8"
-                autoCorrect={false}
-                autoCapitalize="none"
-                returnKeyType="search"
-                className="flex-1 h-full ml-2"
-                style={{
-                    color: theme.text,
-                    fontFamily: theme.font.medium,
-                    // >= 16 on phones so iOS Safari doesn't zoom on focus
-                    fontSize: isMobile ? 16 : 13,
-                    ...webNoOutline,
-                }}
-            />
-            {value ? (
-                <Pressable onPress={() => onChangeText('')} hitSlop={10} accessibilityLabel="Clear search" style={webPointer}>
-                    <Ionicons name="close-circle" size={isMobile ? 17 : 16} color={theme.textDark} />
-                </Pressable>
-            ) : null}
-        </View>
+        <SearchBar
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            size={variant === 'web' ? 'sm' : 'auto'}
+            maxWidth={maxWidth}
+            style={variant === 'web' ? { minWidth: 220 } : undefined}
+        />
     );
 }
 

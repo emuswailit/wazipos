@@ -61,11 +61,10 @@ def group_checkout_items_by_wholesaler(items_data):
 
         OutOfStock.objects.filter(product=receipt.product, owner=request_user, is_ordered="false").update(is_ordered="true")
 
-    parent_order.order_gross_price_total = gross_total
-    parent_order.order_discount_total = discount_total
-    parent_order.final_price = final_total
-    parent_order.final_price_total = final_total
-    parent_order.save(update_fields=['order_gross_price_total', 'order_discount_total', 'final_price', 'final_price_total'])
+    # Totals from the lines: net of discounts + VAT (wholesalers.RetailerOrders.recalculate, core/tax.py).
+    parent_order.recalculate(save=True)
+    parent_order.final_price = parent_order.final_price_total
+    parent_order.save(update_fields=['final_price'])
 
     return {
         "retailer_order_id": parent_order.id,

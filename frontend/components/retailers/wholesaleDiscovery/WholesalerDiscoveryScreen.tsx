@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlacePickerSheet } from './PlacePickerSheet';
 import { RADIUS_OPTIONS, useWholesalerDiscovery, type SearchBy } from './useWholesalerDiscovery';
 import { formatDistance, WholesalerCard } from './WholesalerCard';
+import LocationNotice from '@/components/common/LocationNotice';
 
 const MAX_WIDTH = 1200;
 
@@ -202,16 +203,15 @@ export default function WholesalerDiscoveryScreen() {
     const empty = (() => {
         if (locating || d.loading) return null;
         if (locationBlocked) {
-            const message =
-                d.locationState === 'denied'
-                    ? 'Allow location access to see wholesalers near you.'
-                    : d.locationState === 'off'
-                        ? 'Turn on location on your device to see wholesalers near you.'
-                        : "We couldn't read your location.";
             return (
-                <View>
-                    <EmptyState icon="navigate-outline" title="Location needed" message={message} actionLabel="Try again" onAction={() => void d.locate()} />
-                    <Pressable onPress={() => d.setMode('kenya')} className="self-center -mt-10 px-4 py-2" style={webPointer}>
+                <View style={{ gap: 12, paddingVertical: 24, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>Location needed to see wholesalers near you</Text>
+                    {d.locationFailure ? (
+                        <LocationNotice failure={d.locationFailure} onRetry={() => void d.locate()} />
+                    ) : (
+                        <EmptyState icon="navigate-outline" title="Location needed" message="We couldn't read your location." actionLabel="Try again" onAction={() => void d.locate()} />
+                    )}
+                    <Pressable onPress={() => d.setMode('kenya')} className="self-center px-4 py-2" style={webPointer}>
                         <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Browse all of Kenya instead</Text>
                     </Pressable>
                 </View>

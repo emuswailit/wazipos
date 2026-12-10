@@ -15,6 +15,15 @@ def custom_exception_handler(exc, context):
     response = exception_handler(exc, context)
 
     if response is None:
+        # A model-level rule refused the save (Django's ValidationError, e.g. the demo
+        # fence in core/demo.py or a shop closed for the day in core/shop_status.py):
+        # a plain 400 with the rule's words, like any other validation error.
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        if isinstance(exc, DjangoValidationError):
+            set_rollback()
+            return Response({"errors": [str(m) for m in exc.messages]}, status=status.HTTP_400_BAD_REQUEST)
+    if response is None:
         # Anything DRF doesn't know about (IntegrityError, KeyError, AttributeError,
         # ...) used to escape as Django's 500 page — with a full traceback when
         # DEBUG is on. Answer with the app's usual JSON error shape instead and keep

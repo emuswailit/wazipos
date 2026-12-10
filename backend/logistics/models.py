@@ -244,6 +244,12 @@ class PlatformDeliveryProvider(models.Model):
     # are now, else the company's base).
     service_radius_km = models.DecimalField(max_digits=7, decimal_places=2, default=15)
     notes = models.CharField(max_length=300, blank=True, default="")
+    # Delivery companies (incl. bodaboda saccos): 0-5, recomputed hourly from its ACTIVE,
+    # REAL riders (ID- and phone-verified, checking in), reliability and offer acceptance
+    # (logistics/utils/duty.py). Higher-rated companies are offered first.
+    rating = models.DecimalField(max_digits=3, decimal_places=2, default=0)
+    rating_details = models.JSONField(default=dict, blank=True)
+    rated_at = models.DateTimeField(null=True, blank=True)
     status_changed_by = models.ForeignKey(User, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
     status_changed_at = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -456,7 +462,10 @@ class CourierRateCard(EntityRelatedModel):
     A courier's published rate chart (entity = the courier). Its lines price the
     courier's own leg — from its dispatch office to the buyer's collection office —
     by where from, where to and how heavy. value_percent of the cargo value is
-    added (insurance). Without a matching line the courier's DeliveryRate applies.
+    added (insurance). Its office charges add each office's fee for taking parcels
+    in (dispatch) and handing them to buyers (pickup). A courier is offered on a
+    route only when its price list is COMPLETE for it: a line for the route and
+    weight, and charges for both offices (deliveries.courier_quote). No fallback rate.
     """
 
     title = models.CharField(max_length=120)
@@ -501,6 +510,29 @@ class CourierRateCardLine(models.Model):
 
     def __str__(self):
         return f"{self.card}: {self.min_kg}-{self.max_kg or '+'} kg = {self.price}"
+
+
+class CourierOfficeCharge(models.Model):
+    """
+    What one courier office charges on a rate card: dispatch_fee for taking a parcel
+    in from a seller (the "from" office), pickup_fee for handing it to the buyer
+    (the "to" office). Every office the courier uses needs a row (0 is allowed, but
+    must be entered), or routes through it are not offered.
+    """
+
+    card = models.ForeignKey(CourierRateCard, related_name="office_charges", on_delete=models.CASCADE)
+    office = models.ForeignKey("authentication.CollectionPoints", related_name="courier_charges", on_delete=models.CASCADE)
+    dispatch_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    pickup_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Courier office charges"
+        constraints = [models.UniqueConstraint(fields=["card", "office"], name="uniq_courier_office_charge")]
+
+    def __str__(self):
+        return f"{self.card}: {self.office_id} dispatch {self.dispatch_fee} / pickup {self.pickup_fee}"
 
 
 class ShipmentStatus(models.TextChoices):
@@ -633,6 +665,9 @@ class ShipmentLeg(EntityRelatedModel):
 
     distance_km = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # What the buyer paid for this leg when the order was priced. Fixed: the carrier is paid
+    # exactly this from WaziPOS escrow (payments.EscrowEntries), whoever carries it.
+    quoted_cost = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     # Payout once the leg is done (snapshot of where the money goes): the
     # seller's own agent -> payout_user_account; outsourced -> payout_entity_account.
@@ -734,3 +769,72 @@ class Fulfilment(EntityRelatedModel):
 
     def __str__(self):
         return f"Fulfilment {self.pk} ({self.stage})"
+
+
+class DeliveryOffer(models.Model):
+    """
+    A delivery job offered to one delivery person from the platform pool (or the
+    seller's own) once the seller marks a paid delivery order ready. The platform
+    picks who can carry it (mode by the order's chargeable weight: actual or
+    packaging volume, vehicle capacity, distance, the leg's quote) and offers it to
+    a few at once; the first to accept is dispatched, the rest are withdrawn.
+    Unanswered offers expire and the next people are asked
+    (logistics/utils/dispatch_offers.py).
+    """
+
+    class Status(models.TextChoices):
+        OFFERED = "OFFERED", _("Offered")
+        ACCEPTED = "ACCEPTED", _("Accepted")
+        DECLINED = "DECLINED", _("Declined")
+        EXPIRED = "EXPIRED", _("Expired")
+        WITHDRAWN = "WITHDRAWN", _("Taken by someone else")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    leg = models.ForeignKey(ShipmentLeg, related_name="offers", on_delete=models.CASCADE)
+    agent = models.ForeignKey(DeliveryAgent, related_name="offers", on_delete=models.CASCADE)
+    vehicle = models.ForeignKey(FleetVehicle, related_name="offers", on_delete=models.SET_NULL, null=True, blank=True)
+    offered_by = models.ForeignKey(User, related_name="delivery_offers_made", on_delete=models.SET_NULL, null=True, blank=True)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)  # the leg's quote: what they will be paid
+    km_away = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    round = models.PositiveSmallIntegerField(default=1)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OFFERED, db_index=True)
+    expires_at = models.DateTimeField()
+    responded_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"Offer {self.leg_id} -> {self.agent_id} ({self.status})"
+
+
+class DutyShift(models.Model):
+    """
+    A delivery person's working day: they CHECK IN (location required) and CHECK OUT
+    every day; an open shift is closed automatically at midnight, so each day starts
+    off duty. While checked in, the app shares their location (last_point) and the
+    platform can offer them deliveries (vendor -> buyer, or vendor -> a courier's
+    dispatch office). One row per delivery profile (DeliveryAgent) per check-in.
+    Service: logistics/utils/duty.py.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    agent = models.ForeignKey(DeliveryAgent, related_name="shifts", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="duty_shifts", on_delete=models.CASCADE)
+    day = models.DateField(db_index=True)
+    checked_in_at = models.DateTimeField()
+    checked_out_at = models.DateTimeField(null=True, blank=True)
+    check_in_point = geomodels.PointField(srid=4326, null=True, blank=True)
+    check_out_point = geomodels.PointField(srid=4326, null=True, blank=True)
+    last_point = geomodels.PointField(srid=4326, null=True, blank=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+    pings = models.PositiveIntegerField(default=0)
+    auto_closed = models.BooleanField(default=False)  # closed at midnight, not by the person
+
+    class Meta:
+        ordering = ["-checked_in_at"]
+        indexes = [models.Index(fields=["agent", "checked_out_at"])]
+
+    def __str__(self):
+        return f"Shift {self.agent_id} {self.day} ({'open' if not self.checked_out_at else 'closed'})"

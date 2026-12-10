@@ -59,6 +59,16 @@ const shadow = (strength = 0.1, color = '11,23,51'): any =>
         ? { boxShadow: `0 18px 50px rgba(${color},${strength})` }
         : { shadowColor: '#0b1733', shadowOpacity: strength, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 5 };
 
+/** JamboPay logo on a white chip (readable on light and dark backgrounds). */
+function JamboPayBadge({ size = 'md' }: { size?: 'md' | 'lg' }) {
+    const w = size === 'lg' ? 124 : 96;
+    return (
+        <View style={{ backgroundColor: '#ffffff', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#e2e8f0' }}>
+            <Image source={require('@/assets/images/jambopay_logo.png')} style={{ width: w, height: Math.round(w * 0.27) }} resizeMode="contain" accessibilityLabel="JamboPay" />
+        </View>
+    );
+}
+
 /* ------------------------------------------------------------------ content */
 
 const CHAIN: { icon: IconName; title: string; text: string }[] = [
@@ -114,12 +124,13 @@ const STAKEHOLDERS: Stakeholder[] = [
         cta: 'Grow your wholesale',
     },
     {
-        key: 'retailers', label: 'Shops & pharmacies', icon: 'storefront', image: PHOTOS.duka,
+        key: 'retailers', label: 'Shops, pharmacies & agrovets', icon: 'storefront', image: PHOTOS.duka,
         headline: 'Your duka, now an online shop — without changing how you work.',
         points: [
             'A point of sale that keeps selling offline and syncs later',
             'Your stock listed online for buyers nearby, with delivery or pickup',
-            'Prescriptions, quotes and medicine batches handled for pharmacies',
+            'Prescriptions, quotes and medicine batches for pharmacies; dispensing register for agrovets',
+            'Boutiques sell by size and colour, from one product',
             'Restock from wholesalers in a few taps; shop guard while you’re away',
         ],
         cta: 'Open your shop online',
@@ -180,6 +191,50 @@ const STAKEHOLDERS: Stakeholder[] = [
         cta: 'Lend on WaziPOS',
     },
     {
+        key: 'salons', label: 'Salons, barbers & car washes', icon: 'cut', image: PHOTOS.happyBuyer,
+        headline: 'A full diary, no double bookings, paid before they leave.',
+        points: [
+            'Clients book a time slot online; you confirm or reschedule in a tap',
+            'Timed services per stylist, with the products used counted from stock',
+            'One invoice per visit, paid by M-Pesa or Airtel Money',
+            'Takings paid out to your account — see every chair from your phone',
+        ],
+        cta: 'Fill your diary',
+    },
+    {
+        key: 'events', label: 'Events organisers', icon: 'calendar', image: PHOTOS.market,
+        headline: 'Check-in, check-out and stipends — without the clipboard.',
+        points: [
+            'Load participants from Excel or CSV in seconds',
+            'Check-in by ID or phone at the venue; a QR coupon for each person',
+            'QR check-out, both locked to the venue location so nobody signs in from home',
+            'Pay stipends straight to participants\' phones, each one confirmed with a code',
+        ],
+        cta: 'Run your next event',
+    },
+    {
+        key: 'transport', label: 'Matatus, saccos & boda bodas', icon: 'bus', image: PHOTOS.boda,
+        headline: 'Cashless fares and contributions, counted to the shilling.',
+        points: [
+            'Passengers pay fares by phone, straight into each vehicle\'s own wallet',
+            'Owners and saccos see every vehicle\'s takings live',
+            'Boda saccos: riders become delivery riders and earn into their own wallets',
+            'Members pay contributions on a schedule; the sacco sees who has paid',
+        ],
+        cta: 'Go cashless',
+    },
+    {
+        key: 'community', label: 'Charities & groups', icon: 'heart', image: PHOTOS.vendorPhone,
+        headline: 'Raise and collect money in the open.',
+        points: [
+            'Verified charities run campaigns and receive donations by wallet or M-Pesa prompt',
+            'Saccos and groups collect member payments from their wallets',
+            'Every shilling lands in your own JamboPay wallet, visible to your admins',
+            'Payouts need your approval and a one-time code',
+        ],
+        cta: 'Start collecting',
+    },
+    {
         key: 'agents', label: 'Agents & stocktakers', icon: 'people', image: PHOTOS.butcher,
         headline: 'Build a business onboarding businesses.',
         points: [
@@ -195,7 +250,7 @@ const STAKEHOLDERS: Stakeholder[] = [
 const PILLARS: { icon: IconName; title: string; text: string; color: string }[] = [
     { icon: 'git-network', title: 'Manufacturer to client', text: 'Products, prices and discounts flow down the chain; orders and payments flow back up — one platform, no re-typing.', color: G1 },
     { icon: 'globe', title: 'Offline to online', text: 'Every shop’s stock becomes an online catalogue for buyers nearby — pickup or delivery, paid by mobile money.', color: '#8b5cf6' },
-    { icon: 'shield-checkmark', title: 'Secure payments', text: 'Buyers pay into the WaziPOS till. Sellers are paid when goods leave; riders and couriers when they deliver.', color: PALETTE.success },
+    { icon: 'shield-checkmark', title: 'Secure payments', text: 'Powered by JamboPay. Buyers pay into the WaziPOS till; sellers are paid when goods leave, riders and couriers when they deliver.', color: PALETTE.success },
     { icon: 'navigate', title: 'Deliveries countrywide', text: 'Walk, boda, van or courier: own fleet, WaziPOS riders and partner couriers, priced by distance, weight and value.', color: G2 },
     { icon: 'layers', title: 'Inventory that adds up', text: 'Batches and expiry, offline sales, independent stock takes and owner-away protection keep every count honest.', color: PALETTE.warning },
     { icon: 'people-circle', title: 'Agents everywhere', text: 'A network of agents onboards businesses, sets up payouts and books stock takes in every town.', color: '#ec4899' },
@@ -206,6 +261,24 @@ const PAYMENT_FLOW: { icon: IconName; title: string; text: string }[] = [
     { icon: 'lock-closed', title: 'Held safely', text: 'Nobody touches the money until each party has done their part.' },
     { icon: 'cube', title: 'Seller paid on release', text: 'The goods amount goes to the seller once goods leave with the rider.' },
     { icon: 'bicycle', title: 'Riders paid on delivery', text: 'Riders on delivery, couriers when parcels reach their office.' },
+];
+
+/** Why money on WaziPOS is safe (payments section). */
+const PAYMENT_SAFETY: { icon: IconName; title: string; text: string }[] = [
+    { icon: 'ribbon', title: 'Powered by JamboPay', text: 'Every payment, wallet and payout runs on JamboPay, Kenya\'s leading fintech and payments platform.' },
+    { icon: 'lock-closed', title: 'Held until hand-over', text: 'Money waits safely in the WaziPOS till and moves only when each party has done their part.' },
+    { icon: 'key', title: 'Code on every payout', text: 'No payout leaves without a one-time code to the account holder, or their wallet PIN.' },
+    { icon: 'finger-print', title: 'Verified accounts', text: 'Business collection accounts are opened only after a national ID check, on a confirmed phone.' },
+    { icon: 'people', title: 'Maker & checker', text: 'Businesses can require a second and third person to approve every payout.' },
+    { icon: 'phone-portrait', title: 'Pay your way', text: 'M-Pesa, Airtel Money, bank, till and paybill — straight to your account, no cash to strangers.' },
+];
+
+/** Everyone the platform serves, at a glance (chain band). */
+const EVERYONE: string[] = [
+    'Manufacturers', 'Distributors', 'Wholesalers', 'Retailers', 'Pharmacies', 'Agrovets', 'Boutiques', 'Supermarkets',
+    'Restaurants', 'Bars', 'Hotels', 'Salons & barbers', 'Car washes', 'Hospitals & clinics', 'Shoppers & patients',
+    'Riders', 'Courier companies', 'Boda saccos', 'Matatus & saccos', 'Agents', 'Stocktakers', 'Banks & lenders',
+    'Insurers', 'Employers & job seekers', 'Events organisers', 'Charities', 'Landlords & tenants', 'WiFi hotspots',
 ];
 
 const DELIVERY_MODES: { icon: IconName; title: string; text: string }[] = [
@@ -305,10 +378,10 @@ const EVERYTHING: { icon: IconName; title: string; color: string; items: string[
     { icon: 'storefront', title: 'Sell', color: '#2a6ff3', items: ['Point of sale (works offline)', 'Online shop & marketplace', 'Live discounts & campaigns', 'Receipts, returns & quotes', 'Pickup or delivery', 'Boutiques: sizes & colours', 'Agrovets: vet medicines & register'] },
     { icon: 'cube', title: 'Buy & stock', color: '#8b5cf6', items: ['Compare suppliers & deals', 'Order from wholesalers & distributors', 'Batches, expiry & barcodes', 'Independent stock takes', 'AI restock forecasts'] },
     { icon: 'eye', title: 'Run it remotely', color: '#10b981', items: ['Live sales on your phone', 'Shifts & blind cash counts', 'Shop guard alerts', 'Reports, expenses & analytics', 'Staff roles & access'] },
-    { icon: 'wallet', title: 'Money', color: '#f97316', items: ['M-Pesa & Airtel Money', 'Paid out on release', 'Personal wallet', 'Lipa Baadaye credit', 'WaziPOS Cover insurance'] },
+    { icon: 'wallet', title: 'Money', color: '#f97316', items: ['Secure payments by JamboPay', 'M-Pesa, Airtel Money & bank', 'Paid out on release', 'Personal & business wallets', 'Lipa Baadaye credit', 'WaziPOS Cover insurance'] },
     { icon: 'bicycle', title: 'Deliver', color: '#22b8f0', items: ['Own riders & fleet', 'On-duty WaziPOS riders', 'Courier partners countrywide', 'Live tracking & codes'] },
     { icon: 'restaurant', title: 'Hospitality & health', color: '#ec4899', items: ['Bars: drinks, tabs & bar items', 'Restaurants: menu, tables, kitchen', 'Hotels: rooms, laundry & one bill', 'Barbers, salons, garages & car washes: book a slot', 'Pharmacies, hospitals & clinics'] },
-    { icon: 'people', title: 'Community', color: '#6366f1', items: ['Sacco & group payments', 'Charities & donations', 'Jobs: permanent & locum', 'WiFi billing & matatu fares'] },
+    { icon: 'people', title: 'Community', color: '#6366f1', items: ['Sacco & group payments', 'Charities & donations', 'Jobs: permanent & locum', 'Events: check-in & stipends', 'WiFi billing & matatu fares'] },
     { icon: 'git-network', title: 'Supply chain', color: '#14b8a6', items: ['Manufacturers', 'Distributors', 'Wholesalers', 'Retailers', 'Agents & stocktakers'] },
 ];
 
@@ -496,13 +569,13 @@ export default function WelcomeScreen() {
         { key: 'online', label: 'Get online', top: true },
         { key: 'remote', label: 'Side hustle', top: true },
         { key: 'suppliers', label: 'Suppliers', top: true },
-        { key: 'inventory', label: 'Inventory', top: true },
+        { key: 'inventory', label: 'Inventory' },
         { key: 'clients', label: 'Shoppers', top: true },
         { key: 'delivery', label: 'Delivery', top: true },
         { key: 'chain', label: 'Supply chain' },
         { key: 'industries', label: 'Industries' },
         { key: 'stakeholders', label: 'For businesses' },
-        { key: 'payments', label: 'Payments' },
+        { key: 'payments', label: 'Payments', top: true },
         { key: 'credit', label: 'Credit' },
         { key: 'cover', label: 'Insurance' },
         { key: 'jobs', label: 'Jobs' },
@@ -562,7 +635,7 @@ export default function WelcomeScreen() {
                                 {' '}— even with a full-time job.
                             </Text>
                             <Text style={[muted, { fontSize: 17.5, lineHeight: 28, maxWidth: 590, textAlign: wide ? 'left' : 'center' }]}>
-                                Sign up free and your shop, pharmacy, wholesale, restaurant or hotel becomes an online store the same day. Watch every sale, shift and shilling from your phone, catch expiries and dead stock early, shop for better suppliers and deals, get paid securely by mobile money and deliver anywhere — from the manufacturer to your client.
+                                Sign up free and your shop, pharmacy, wholesale, restaurant or hotel becomes an online store the same day. Watch every sale, shift and shilling from your phone, catch expiries and dead stock early, shop for better suppliers and deals, get paid securely by mobile money through JamboPay and deliver anywhere — from the manufacturer to your client, and everyone in between.
                             </Text>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: wide ? 'flex-start' : 'center' }}>
                                 {isAuthed ? (
@@ -587,6 +660,11 @@ export default function WelcomeScreen() {
                                     </View>
                                 ))}
                             </View>
+                            <Pressable onPress={() => goTo('payments')} accessibilityRole="button" style={[{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, borderWidth: 1, borderColor: `${PALETTE.success}44` }, glass(isDarkMode)]}>
+                                <Ionicons name="shield-checkmark" size={18} color={PALETTE.success} />
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Secure payments powered by</Text>
+                                <JamboPayBadge />
+                            </Pressable>
                         </View>
 
                         {/* photo with live cards */}
@@ -885,6 +963,17 @@ export default function WelcomeScreen() {
                                 </View>
                             ))}
                         </View>
+                        <View style={{ marginTop: 34, gap: 14 }}>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 18 }}>Everyone in the chain is covered</Text>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                {EVERYONE.map((e) => (
+                                    <View key={e} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+                                        <Ionicons name="checkmark-circle" size={14} color="#7cc4ff" />
+                                        <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13 }}>{e}</Text>
+                                    </View>
+                                ))}
+                            </View>
+                        </View>
                     </View>
                 </View>
 
@@ -961,7 +1050,11 @@ export default function WelcomeScreen() {
                             <FloatCard icon="lock-closed" color={PALETTE.success} sub="Held securely" title="Released on hand-over" style={{ bottom: 20, left: wide ? -26 : 10 }} />
                         </View>
                         <View style={{ flex: 1.1, gap: 8 }}>
-                            <Title center={false} eyebrow="Secure payments" title="Everyone paid," accent="nobody exposed." sub="Buyers pay once by mobile money. WaziPOS holds it and pays each party when they've done their part — straight into their verified payout account." />
+                            <Title center={false} eyebrow="Safe & secure payments" title="Everyone paid," accent="nobody exposed." sub="Powered by JamboPay, Kenya's leading fintech. Buyers pay once by mobile money; WaziPOS holds it and pays each party when they've done their part — straight into their verified payout account." />
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -18, marginBottom: 22 }}>
+                                <Text style={[muted, { fontSize: 13 }]}>Payments powered by</Text>
+                                <JamboPayBadge size="lg" />
+                            </View>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: -12 }}>
                                 {PAYMENT_FLOW.map((p, i) => (
                                     <View key={p.title} style={{ flexGrow: 1, flexBasis: 230, padding: 16, gap: 8, borderRadius: 20, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
@@ -977,6 +1070,19 @@ export default function WelcomeScreen() {
                                 ))}
                             </View>
                         </View>
+                    </View>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: wide ? 40 : 26 }}>
+                        {PAYMENT_SAFETY.map((p) => (
+                            <View key={p.title} style={[{ flexGrow: 1, flexBasis: wide ? 330 : 260, flexDirection: 'row', gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.04)]}>
+                                <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: `${PALETTE.success}1f` }}>
+                                    <Ionicons name={p.icon} size={19} color={PALETTE.success} />
+                                </View>
+                                <View style={{ flex: 1, gap: 3 }}>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{p.title}</Text>
+                                    <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{p.text}</Text>
+                                </View>
+                            </View>
+                        ))}
                     </View>
                 </View>
 
@@ -1318,10 +1424,19 @@ export default function WelcomeScreen() {
                         </View>
                         <View style={{ gap: 8, alignItems: wide ? 'flex-end' : 'flex-start' }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                                <Text style={{ color: '#9fb0d6', fontFamily: theme.font.medium, fontSize: 12.5 }}>Payments powered by</Text>
-                                <View style={{ backgroundColor: '#ffffff', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
-                                    <Image source={require('@/assets/images/jambopay_logo.png')} style={{ width: 96, height: 26 }} resizeMode="contain" accessibilityLabel="JamboPay" />
-                                </View>
+                                <Text style={{ color: '#9fb0d6', fontFamily: theme.font.medium, fontSize: 12.5 }}>Secure payments powered by</Text>
+                                <JamboPayBadge />
+                            </View>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+                                {[
+                                    { label: 'Privacy', path: '/privacy' },
+                                    { label: 'Terms', path: '/terms' },
+                                    { label: 'Data deletion', path: '/data-deletion' },
+                                ].map((l) => (
+                                    <Pressable key={l.path} onPress={() => router.push(l.path as any)} accessibilityRole="link" hitSlop={6}>
+                                        <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 12.5 }}>{l.label}</Text>
+                                    </Pressable>
+                                ))}
                             </View>
                             <Text style={{ color: '#7584a8', fontFamily: theme.font.medium, fontSize: 12 }}>© {new Date().getFullYear()} WaziPOS · Photos: Unsplash</Text>
                         </View>

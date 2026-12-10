@@ -15,6 +15,7 @@
 // The cart panel is toggleable from a pill in the top bar. When the
 // cart is closed, the grid expands into the freed width.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import { useAuth } from '@/context/AuthContext';
 import type { RetailerIndentItem } from '@/databases/types';
 import { confirmCloseIndent, useIndentBridge } from '@/hooks/useIndentBridge';
@@ -435,57 +436,13 @@ export default function WholesalerMarketplaceWeb({
                     }}
                 >
                     {/* Search */}
-                    <View
-                        style={{
-                            flex: 1,
-                            minWidth: 200,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            borderRadius: 10,
-                            borderWidth: 1,
-                            borderColor,
-                            backgroundColor: subtleBg,
-                            paddingHorizontal: 10,
-                            height: 38,
-                            marginRight: 10,
-                            marginBottom: 6,
-                        }}
-                    >
-                        <View style={{ marginRight: 8 }}>
-                            <Search
-                                size={15}
-                                color={theme.textDark}
-                            />
-                        </View>
-                        <TextInput
-                            placeholder="Search products, SKU, category..."
-                            placeholderTextColor={theme.textDark}
-                            value={search}
-                            onChangeText={setSearch}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            style={{
-                                flex: 1,
-                                height: '100%',
-                                fontFamily: theme.font.regular,
-                                fontSize: theme.fontSize.sm,
-                                color: theme.text,
-                                ...webNoOutline,
-                            }}
-                        />
-                        {search.length > 0 && (
-                            <TouchableOpacity
-                                onPress={() => setSearch('')}
-                                activeOpacity={0.7}
-                                style={webPointer}
-                            >
-                                <X
-                                    size={14}
-                                    color={theme.textDark}
-                                />
-                            </TouchableOpacity>
-                        )}
-                    </View>
+                    <SearchBar
+                        value={search}
+                        onChangeText={setSearch}
+                        placeholder="Search products, SKU, category…"
+                        size="sm"
+                        style={{ minWidth: 200, marginRight: 10, marginBottom: 6 }}
+                    />
 
                     {/* Sort */}
                     <View

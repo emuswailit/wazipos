@@ -8,6 +8,7 @@
 //   PatientPicker  search patients (name, ID, phone) and register a new one
 //   small helpers  names, ages, gender badges
 
+import { SearchBar } from '@/components/common/SearchBar';
 import hospitalApi, { errorOf, isOk, rows, type Department, type DepartmentType, type Patient } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -268,7 +269,7 @@ export function PatientSearch({ onPick, actionLabel = 'Open' }: { onPick: (p: Pa
         <View style={{ gap: 10 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField value={q} onChangeText={setQ} placeholder="Search patient: name, ID or phone" returnKeyType="search" />
+                    <SearchBar value={q} onChangeText={setQ} placeholder="Search patient: name, ID or phone" grow={false} />
                 </View>
                 <SheetButton label="New" icon="person-add-outline" variant="secondary" onPress={() => setRegistering(true)} />
             </View>

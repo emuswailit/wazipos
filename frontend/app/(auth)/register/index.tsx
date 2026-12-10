@@ -372,7 +372,10 @@ export default function RegisterScreen() {
                                                 {f.values.accepted_terms ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
                                             </View>
                                             <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                                                I accept the WaziPOS terms and privacy policy.
+                                                I accept the WaziPOS{' '}
+                                                <Text onPress={() => router.push('/terms' as any)} style={{ color: theme.primary, fontFamily: theme.font.bold }}>terms</Text>
+                                                {' '}and{' '}
+                                                <Text onPress={() => router.push('/privacy' as any)} style={{ color: theme.primary, fontFamily: theme.font.bold }}>privacy policy</Text>.
                                             </Text>
                                         </Pressable>
                                         {(f.submitCount > 0 || f.touched.accepted_terms) && f.errors.accepted_terms ? (

@@ -6,6 +6,9 @@
 // Empty fields are left out rather than shown as "—".
 
 import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
+import DeleteAccountCard from '@/components/account/DeleteAccountCard';
+import DemoModeCard from '@/components/account/DemoModeCard';
+import ShopStatusCard from '@/components/account/ShopStatusCard';
 import MenuSectionsCard from '@/components/common/MenuSectionsCard';
 import ProfileWalletCard from '@/components/wallet/ProfileWalletCard';
 import ProfileBusinessWalletCard from '@/components/wallet/ProfileBusinessWalletCard';
@@ -536,6 +539,10 @@ export default function ProfileScreen() {
                     <LogOut size={16} color="#ef4444" />
                     <Text style={{ marginLeft: 8, fontFamily: theme.font.bold, fontSize: 14, letterSpacing: 0.2, color: '#ef4444' }}>Sign out</Text>
                 </Pressable>
+                {/* Business: open or closed today, deliveries on or off (hidden without a business). */}
+                <ShopStatusCard />
+                <DemoModeCard />
+                <DeleteAccountCard />
             </View>
         </ScrollView>
     );

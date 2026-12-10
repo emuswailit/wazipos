@@ -1,4 +1,7 @@
-// components/common/ClientDashboard.tsx
+// components/shoppers/ClientDashboard.tsx
+//
+// A shopper's dashboard (orders, prescriptions, spend). Opened from the Shopping tab's
+// "My dashboard" button (app/(accounts)/myDashboard); the tab itself opens on nearby businesses.
 
 import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
 import retailersApi from '@/api/retailersApi';

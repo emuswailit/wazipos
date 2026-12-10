@@ -21,7 +21,7 @@ import {
     type DiscoveryMode,
     type PlaceOption,
 } from '@/api/wholesaleDiscoveryApi';
-import * as Location from 'expo-location';
+import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
@@ -37,26 +37,14 @@ export interface Coords {
     longitude: number;
 }
 
-/** Ask for permission, make sure location is on, and read the position. */
-async function readDeviceLocation(): Promise<{ coords: Coords | null; state: LocationState }> {
-    try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') return { coords: null, state: 'denied' };
-        let on = await Location.hasServicesEnabledAsync();
-        if (!on && Platform.OS === 'android') {
-            try {
-                await Location.enableNetworkProviderAsync(); // system "turn on location" prompt
-                on = await Location.hasServicesEnabledAsync();
-            } catch {
-                on = false;
-            }
-        }
-        if (!on) return { coords: null, state: 'off' };
-        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-        return { coords: { latitude: pos.coords.latitude, longitude: pos.coords.longitude }, state: 'ready' };
-    } catch {
-        return { coords: null, state: 'error' };
-    }
+type LocationFailure = Extract<LocationResult, { ok: false }>;
+
+/** Shared device location (utils/deviceLocation): turn-on / permission prompts; web advises a phone. */
+async function readDeviceLocation(): Promise<{ coords: Coords | null; state: LocationState; failure: LocationFailure | null }> {
+    const r = await getDeviceLocation({ purpose: 'show wholesalers near you', accuracy: 'balanced', maxAgeMs: 5 * 60 * 1000 });
+    if (r.ok) return { coords: { latitude: r.coords.latitude, longitude: r.coords.longitude }, state: 'ready', failure: null };
+    const state: LocationState = r.problem === 'off' ? 'off' : r.problem === 'denied' || r.problem === 'blocked' ? 'denied' : 'error';
+    return { coords: null, state, failure: r };
 }
 
 export function useWholesalerDiscovery() {
@@ -69,6 +57,7 @@ export function useWholesalerDiscovery() {
 
     const [coords, setCoords] = useState<Coords | null>(null);
     const [locationState, setLocationState] = useState<LocationState>('idle');
+    const [locationFailure, setLocationFailure] = useState<LocationFailure | null>(null);
 
     const [counties, setCounties] = useState<CountyOption[]>([]);
     const [subCounties, setSubCounties] = useState<PlaceOption[]>([]);
@@ -91,7 +80,8 @@ export function useWholesalerDiscovery() {
     /* ---------------- device location ---------------- */
     const locate = useCallback(async () => {
         setLocationState('locating');
-        const { coords: next, state } = await readDeviceLocation();
+        const { coords: next, state, failure } = await readDeviceLocation();
+        setLocationFailure(failure);
         setCoords(next);
         setLocationState(state);
         return next;
@@ -253,6 +243,8 @@ export function useWholesalerDiscovery() {
         // location
         coords,
         locationState,
+        /** For <LocationNotice>: the message plus Open settings / use-a-phone advice. */
+        locationFailure,
         locate,
         // places
         counties,

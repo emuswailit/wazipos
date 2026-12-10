@@ -41,6 +41,7 @@ from core.constants import EntityType
 from entitylocations.models import Locations
 
 from .models import WholesalerReceipts
+from core.demo import acting_is_demo, can_see, viewer_is_demo
 
 WHOLESALERS_FOR_RETAILER = {
     EntityType.PHARMACEUTICAL_RETAILER.value: [
@@ -135,7 +136,7 @@ def discover_wholesalers(data, user, request):
         return None, ["Your location is needed to find wholesalers near you"]
 
     qs = (
-        Entities.objects.filter(entity_type__in=allowed)
+        Entities.objects.filter(entity_type__in=allowed, is_demo=acting_is_demo(user))
         .select_related("county", "sub_county")
         .prefetch_related("images")
     )

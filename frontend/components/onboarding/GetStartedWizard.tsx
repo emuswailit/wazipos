@@ -14,6 +14,7 @@
 //                 builds the email from its own records (verifyApi.completeSignup).
 
 import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
+import { getCampaignSource } from '@/utils/campaignSource';
 import verifyApi, { type MyVerification } from '@/api/verifyApi';
 import walletApi, { errorOf, isOk, type BusinessWallet } from '@/api/walletApi';
 import { BusinessStep } from '@/components/business/StartSelling';
@@ -706,8 +707,8 @@ function DoneStep({
     useEffect(() => {
         if (told.current) return;
         told.current = true;
-        verifyApi
-            .completeSignup()
+        getCampaignSource()
+            .then((source) => verifyApi.completeSignup(source as Record<string, string> | null))
             .then((res: any) => {
                 const s = res?.data?.signup;
                 setNotice(s ? { text: s.sent ? 'WaziPOS has been told about your sign-up.' : s.note, ok: !!s.sent } : null);

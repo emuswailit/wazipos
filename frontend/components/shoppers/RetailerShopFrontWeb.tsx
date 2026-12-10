@@ -1,4 +1,7 @@
 // components/shoppers/RetailerShopFrontWeb.tsx
+import { Button } from '@/components/common/Button';
+import { ScreenTitle } from '@/components/common/ScreenTitle';
+import { SearchBar } from '@/components/common/SearchBar';
 import type { DeliveryMethod } from "@/components/common/DeliveryMethodSelector";
 import RecordPaymentModal from "@/components/common/RecordPaymentModal";
 import { useAlert } from "@/components/common/AlertProvider";
@@ -863,35 +866,11 @@ export default function RetailerShopFrontWeb({
     );
 
     const SearchBox = (
-        <View
-            className="flex-1 min-w-0 flex-row items-center rounded-[10px] border px-3 h-[38px]"
-            style={{ borderColor: subtleBorder, backgroundColor: subtleBg }}
-        >
-            <Search size={14} color={theme.textDark} />
-            <TextInput
-                placeholder="Search products, SKU…"
-                placeholderTextColor={theme.textDark}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                autoCapitalize="none"
-                autoCorrect={false}
-                className="flex-1 min-w-0 h-full ml-2 text-[13px]"
-                style={{
-                    fontFamily: theme.font.regular,
-                    color: theme.text,
-                    ...webNoOutline,
-                }}
-            />
-            {searchQuery.length > 0 && (
-                <TouchableOpacity
-                    onPress={() => setSearchQuery("")}
-                    hitSlop={8}
-                    className="cursor-pointer"
-                >
-                    <X size={14} color={theme.textDark} />
-                </TouchableOpacity>
-            )}
-        </View>
+        <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search products, SKU…"
+        />
     );
 
     const toolbar = (
@@ -900,113 +879,35 @@ export default function RetailerShopFrontWeb({
             style={{ backgroundColor: theme.panel, borderBottomColor: borderColor }}
         >
             <View className="px-6 pb-3" style={{ paddingTop: topPad }}>
-                <View className="flex-row items-center mb-3">
-                    <TouchableOpacity
-                        onPress={onBack}
-                        activeOpacity={0.8}
-                        className="w-[34px] h-[34px] rounded-full items-center justify-center shrink-0 cursor-pointer"
-                        style={{ backgroundColor: subtleBg }}
-                    >
-                        <ArrowLeft size={16} color={theme.text} />
-                    </TouchableOpacity>
-                    <View className="flex-1 min-w-0 mx-3">
-                        <Text
-                            className="text-[17px] font-bold"
-                            style={{ fontFamily: theme.font.bold, color: theme.text }}
-                            numberOfLines={1}
-                        >
-                            {retailerName ?? "Retailer"}
-                        </Text>
-                        <View className="flex-row items-center mt-0.5">
-                            <Building2
-                                size={11}
-                                color={theme.textDark}
-                                className="opacity-70 shrink-0"
-                            />
-                            <Text
-                                className="ml-1 text-[11px] opacity-85 shrink"
-                                style={{
-                                    fontFamily: theme.font.regular,
-                                    color: theme.textDark,
-                                }}
-                                numberOfLines={1}
-                            >
-                                {retailerType ?? "Retailer"}
-                                {retailerLocation ? ` · ${retailerLocation}` : ""}
-                            </Text>
-                        </View>
-                    </View>
-                    <View
-                        className="px-2.5 py-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: subtleBg }}
-                    >
-                        <Text
-                            className="text-[11px] font-semibold"
-                            style={{
-                                fontFamily: theme.font.semibold,
-                                color: theme.textDark,
-                            }}
-                        >
-                            {filtered.length}
-                            {filtered.length !== products.length
-                                ? ` / ${products.length}`
-                                : ""}{" "}
-                            items
-                        </Text>
-                    </View>
+                <View style={{ marginBottom: 12 }}>
+                    <ScreenTitle
+                        title={retailerName ?? "Retailer"}
+                        onBack={onBack}
+                        subtitle={`${retailerType ?? "Retailer"}${retailerLocation ? ` · ${retailerLocation}` : ""}`}
+                        right={
+                            <View className="px-3 py-1.5 rounded-full" style={{ backgroundColor: subtleBg }}>
+                                <Text style={{ fontFamily: theme.font.semibold, color: theme.textDark, fontSize: 12 }}>
+                                    {filtered.length}
+                                    {filtered.length !== products.length ? ` / ${products.length}` : ""} items
+                                </Text>
+                            </View>
+                        }
+                    />
                 </View>
-                <View className="flex-row items-center gap-2">
+                <View className="flex-row items-center gap-2.5">
                     {SearchBox}
                     {!showThreeColumn && (
-                        <TouchableOpacity
+                        <Button
+                            variant={activeFilterCount > 0 ? "soft" : "outline"}
+                            icon="options-outline"
                             onPress={() => setFiltersSheetOpen(true)}
-                            activeOpacity={0.8}
-                            className="flex-row items-center px-3 h-[38px] rounded-[10px] border shrink-0 cursor-pointer"
-                            style={{
-                                borderColor:
-                                    activeFilterCount > 0
-                                        ? theme.primary
-                                        : subtleBorder,
-                                backgroundColor:
-                                    activeFilterCount > 0
-                                        ? `${theme.primary}15`
-                                        : "transparent",
-                            }}
+                            fullWidth={false}
+                            collapse
+                            badge={activeFilterCount || undefined}
+                            accessibilityLabel="Filters"
                         >
-                            <SlidersHorizontal
-                                size={14}
-                                color={
-                                    activeFilterCount > 0
-                                        ? theme.primary
-                                        : theme.textDark
-                                }
-                            />
-                            <Text
-                                className="ml-1.5 text-[12px] font-semibold"
-                                style={{
-                                    fontFamily: theme.font.semibold,
-                                    color:
-                                        activeFilterCount > 0
-                                            ? theme.primary
-                                            : theme.textDark,
-                                }}
-                            >
-                                Filters
-                            </Text>
-                            {activeFilterCount > 0 && (
-                                <View
-                                    className="ml-1.5 min-w-[18px] h-[18px] rounded-full px-1 items-center justify-center"
-                                    style={{ backgroundColor: theme.primary }}
-                                >
-                                    <Text
-                                        className="text-[10px] font-bold text-white leading-3"
-                                        style={{ fontFamily: theme.font.bold }}
-                                    >
-                                        {activeFilterCount}
-                                    </Text>
-                                </View>
-                            )}
-                        </TouchableOpacity>
+                            Filters
+                        </Button>
                     )}
                 </View>
                 {showThreeColumn && (

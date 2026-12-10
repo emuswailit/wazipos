@@ -13,6 +13,7 @@
 // from it) has its own panel at the top, separate from the account list: its balance arrives
 // over its own socket (hooks/useSystemTillBalanceSocket) on connect and every 2 minutes.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type JambopayReport } from '@/api/jambopayAccountsApi';
 import { CellText, formatDateTime, ResponsiveRecords, useListTokens, type RecordColumn } from '@/components/common/listScreen';
 import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
@@ -197,14 +198,7 @@ export default function JambopayAccountsList() {
                             </Pressable>
                         ))}
                     </View>
-                    <TextInput
-                        value={search}
-                        onChangeText={setSearch}
-                        placeholder="Search account no., name, phone, business…"
-                        placeholderTextColor={theme.textDark}
-                        className="flex-1 rounded-xl px-3"
-                        style={{ minWidth: 220, height: 40, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.medium }}
-                    />
+                    <SearchBar value={search} onChangeText={setSearch} placeholder="Search account no., name, phone, business…" size="sm" style={{ minWidth: 220 }} />
                 </View>
             ) : null}
 

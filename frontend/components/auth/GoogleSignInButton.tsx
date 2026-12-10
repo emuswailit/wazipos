@@ -91,6 +91,13 @@ export default function GoogleSignInButton({ onIdToken, onError, loading, disabl
                         onError("Google Play Services is unavailable or out of date on this device.");
                         return;
                 }
+                // 10 / DEVELOPER_ERROR: Google Cloud has no Android OAuth client for this
+                // package name + the SHA-1 of the key this build was signed with.
+                if (String(error.code) === "10" || String(error.code) === "DEVELOPER_ERROR") {
+                    console.error("Google Sign-In DEVELOPER_ERROR: add an Android OAuth client for this package and signing-key SHA-1.", error);
+                    onError("Google sign-in isn't set up for this app build yet (code 10). Please sign in with your email or phone for now.");
+                    return;
+                }
             }
             console.error("Google Sign-In failed:", error);
             onError("Google sign-in failed. Please try again.");

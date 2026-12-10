@@ -4,6 +4,7 @@
 // (added one by one or imported from Excel / CSV), check-in progress and stipends.
 // Backend: events/services.py via api/eventsApi.ts. The check-in desk is components/events/CheckInDesk.tsx.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
@@ -438,7 +439,7 @@ function EventScreen({ id, onBack }: { id: string; onBack: () => void }) {
             {stipend ? <WalletStrip wallet={data.wallet} owed={owed} waiting={ev.stipends_waiting} isAdmin={data.is_admin} retrying={retrying} onRetry={retry} /> : null}
 
             <Section title="Participants" hint={`${data.participants.length} shown`}>
-                <CustomTextField value={q} onChangeText={setQ} placeholder="Search by name, ID or phone" returnKeyType="search" />
+                <SearchBar value={q} onChangeText={setQ} placeholder="Search by name, ID or phone" grow={false} />
                 <Tabs
                     value={state}
                     onChange={setState}

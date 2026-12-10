@@ -23,6 +23,7 @@
 // All indent mutations route through `useIndentBridge`, so an item
 // added here is visible on any other device once the WS frame lands.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import { useAuth } from '@/context/AuthContext';
 import type { RetailerIndentItem } from '@/databases/types';
 import { confirmCloseIndent, useIndentBridge } from '@/hooks/useIndentBridge';
@@ -439,54 +440,13 @@ export default function WholesalerMarketplaceMobile({
                     </TouchableOpacity>
                 </View>
 
-                {/* Row 2 — search */}
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        borderRadius: 10,
-                        borderWidth: 1,
-                        borderColor,
-                        backgroundColor: subtleBg,
-                        paddingHorizontal: 10,
-                        height: 36,
-                        marginBottom: 8,
-                    }}
-                >
-                    <View style={{ marginRight: 8 }}>
-                        <Search
-                            size={14}
-                            color={theme.textDark}
-                        />
-                    </View>
-                    <TextInput
-                        placeholder="Search products, SKU..."
-                        placeholderTextColor={theme.textDark}
-                        value={search}
-                        onChangeText={setSearch}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        style={{
-                            flex: 1,
-                            height: '100%',
-                            fontFamily: theme.font.regular,
-                            fontSize: theme.fontSize.sm,
-                            color: theme.text,
-                            ...webNoOutline,
-                        }}
-                    />
-                    {search.length > 0 && (
-                        <TouchableOpacity
-                            onPress={() => setSearch('')}
-                            activeOpacity={0.7}
-                        >
-                            <X
-                                size={14}
-                                color={theme.textDark}
-                            />
-                        </TouchableOpacity>
-                    )}
-                </View>
+                <SearchBar
+                    value={search}
+                    onChangeText={setSearch}
+                    placeholder="Search products, SKU…"
+                    grow={false}
+                    style={{ marginBottom: 8 }}
+                />
 
                 {/* Row 3 — category chips + More */}
                 {categories.length > 1 && (

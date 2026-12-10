@@ -275,26 +275,33 @@ def place_order(user, data, *, wholesaler=None, distributor=None):
         if plan_errors:
             return plan_errors, None
 
+    # VAT on each line's price paid (core/tax.py): the goods total the buyer pays includes it.
+    from core.tax import line_vat
+
+    vat = {id(ln): line_vat(ln[4], ln[0].product) for ln in lines}
+    tax = sum(vat.values(), Decimal("0"))
+
     with transaction.atomic():
         order = WholesalerOrders.objects.create(
             entity=wholesaler, owner=user, distributor=distributor, wholesaler=wholesaler,
             employee=employee_of(user, distributor if staff else wholesaler),
             reference_number=_ref(), draft_id=draft, order_terms=terms, delivery_method=method,
             order_origin="STAFF" if staff else "WHOLESALER", status="SUBMITTED",
-            gross_price_total=_money(gross), discount_total=_money(discount), final_price_total=_money(gross - discount),
-            items_price_total=_money(gross), net_price_total=_money(gross - discount),
-            final_amount_total=_money(gross - discount), shipping_amount=Decimal("0"),
+            gross_price_total=_money(gross), discount_total=_money(discount), final_price_total=_money(gross - discount + tax),
+            items_price_total=_money(gross), net_price_total=_money(gross - discount), tax_total=_money(tax),
+            final_amount_total=_money(gross - discount + tax), shipping_amount=Decimal("0"),
             notes=str(data.get("notes") or "")[:300],
             is_paid="false", is_delivered="false", is_processed="false", is_packed="false", is_received="false", is_approved="false",
         )
-        for lot, qty, free, list_price, total in lines:
+        for ln in lines:
+            lot, qty, free, list_price, total = ln
             WholesalerOrderItems.objects.create(
                 entity=wholesaler, owner=user, wholesaler_order=order, distributor_receipt=lot,
                 purchased_quantity=qty, discount_quantity=free, total_quantity=qty + free,
                 unit_of_issue=lot.unit_of_receipt, item_price=_money(list_price),
                 item_final_price=_money(total / qty), item_price_discount_total=_money(list_price * qty - total),
                 item_final_price_total=_money(total), item_gross_price=_money(list_price * qty), item_net_price=_money(total),
-                item_pending_amount=_money(total),
+                item_pending_amount=_money(total), item_tax=_money(vat[id(ln)] / qty) if qty else Decimal("0"),
             )
         if chosen:
             from logistics.utils import deliveries as dl
@@ -428,6 +435,11 @@ def fulfil(distributor, user, data):
         if stage == "PACKED":
             order.is_packed, order.packed_at, order.packed_by = "true", now, user
         order.save()
+        if stage == "READY":
+            # Delivery orders: the platform finds the delivery person (logistics/utils/dispatch_offers.py).
+            from logistics.utils.dispatch_offers import on_ready
+
+            on_ready(order, "wholesaler", user)
     return [], order
 
 

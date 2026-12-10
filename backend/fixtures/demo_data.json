@@ -1,0 +1,230 @@
+{
+  "_about": "Demo / test data for demo businesses only (Entities.is_demo; core/demo.py fences it from real data). Categories are only matched to existing ones by name, never created. Loaded by: python manage.py load_demo_data. Catalogue products are shared (Products); each business's stock is real stock lines (ManufacturerBatches -> DistributorReceipts -> WholesalerReceipts -> RetailerReceipts) so SKUs, unit ladders and the movement log are built by the normal save path. retail = the shelf price per piece in KES; carton = pieces per carton.",
+
+  "price_ladder": {
+    "manufacturer_cost": 0.45,
+    "manufacturer_price": 0.55,
+    "distributor_price": 0.66,
+    "wholesaler_price": 0.80,
+    "retail": 1.0
+  },
+
+  "stock_cartons": {
+    "manufacturer": 400,
+    "distributor": 120,
+    "wholesaler": 40,
+    "retailer": 4
+  },
+
+  "categories": [
+    {"title": "FOODSTUFFS", "match": ["Foodstuffs", "Food", "Groceries", "Foods", "Food items", "Cereals"]},
+    {"title": "BEVERAGES", "match": ["Beverages", "Drinks", "Soft drinks", "Non-alcoholic drinks"]},
+    {"title": "HOUSEHOLD", "match": ["Household", "Household items", "Detergents", "Cleaning"]},
+    {"title": "PERSONAL CARE", "match": ["Personal care", "Toiletries", "Hygiene", "Cosmetics"]},
+    {"title": "ALCOHOLIC DRINKS", "match": ["Alcoholic drinks", "Alcohol", "Spirits", "Beers", "Wines and spirits"]},
+    {"title": "MEDICINES", "match": ["Medicines", "Pharmaceuticals", "Drugs", "Medicine"]},
+    {"title": "MEDICAL SUPPLIES", "match": ["Medical supplies", "Medical devices", "Non pharmaceuticals", "Nonpharmaceuticals"]},
+    {"title": "VETERINARY MEDICINES", "match": ["Veterinary medicines", "Veterinary"]},
+    {"title": "AGROCHEMICALS", "match": ["Agrochemicals", "Fertilisers", "Fertilizers", "Pesticides"]},
+    {"title": "SEEDS AND FEEDS", "match": ["Seeds and planting", "Animal feeds and supplements", "Seeds", "Animal feeds"]},
+    {"title": "CLOTHING AND SHOES", "match": ["Clothing", "Footwear", "Bags and accessories", "Fashion"]}
+  ],
+
+  "chains": {
+    "general": {
+      "manufacturer": ["GeneralManufacturer"],
+      "distributor": ["GeneralDistributor"],
+      "wholesaler": ["GeneralWholesaler"],
+      "retailer": ["GeneralRetailer", "Grocery"],
+      "products": [
+        {"title": "Maize flour 2kg", "category": "FOODSTUFFS", "retail": 175, "carton": 12, "weight_kg": 2.0, "bar_code": "6009900000011"},
+        {"title": "Wheat flour 2kg", "category": "FOODSTUFFS", "retail": 190, "carton": 12, "weight_kg": 2.0, "bar_code": "6009900000028"},
+        {"title": "Long grain rice 1kg", "category": "FOODSTUFFS", "retail": 210, "carton": 20, "weight_kg": 1.0, "bar_code": "6009900000035"},
+        {"title": "White sugar 1kg", "category": "FOODSTUFFS", "retail": 165, "carton": 20, "weight_kg": 1.0, "bar_code": "6009900000042"},
+        {"title": "Cooking oil 1L", "category": "FOODSTUFFS", "retail": 320, "carton": 12, "weight_kg": 0.95, "bar_code": "6009900000059"},
+        {"title": "Fresh milk 500ml", "category": "FOODSTUFFS", "retail": 65, "carton": 24, "weight_kg": 0.52, "bar_code": "6009900000066", "expires_days": 7},
+        {"title": "Bread white sliced 400g", "category": "FOODSTUFFS", "retail": 65, "carton": 10, "weight_kg": 0.4, "bar_code": "6009900000073", "expires_days": 5},
+        {"title": "Eggs tray of 30", "category": "FOODSTUFFS", "retail": 450, "carton": 6, "weight_kg": 1.8, "bar_code": "6009900000080", "expires_days": 21},
+        {"title": "Tea leaves 250g", "category": "BEVERAGES", "retail": 160, "carton": 24, "weight_kg": 0.25, "bar_code": "6009900000097"},
+        {"title": "Drinking chocolate 200g", "category": "BEVERAGES", "retail": 280, "carton": 24, "weight_kg": 0.2, "bar_code": "6009900000103"},
+        {"title": "Soda 500ml", "category": "BEVERAGES", "retail": 70, "carton": 24, "weight_kg": 0.53, "bar_code": "6009900000110"},
+        {"title": "Mineral water 1L", "category": "BEVERAGES", "retail": 60, "carton": 12, "weight_kg": 1.03, "bar_code": "6009900000127"},
+        {"title": "Mango juice 1L", "category": "BEVERAGES", "retail": 180, "carton": 12, "weight_kg": 1.05, "bar_code": "6009900000134", "expires_days": 120},
+        {"title": "Bar soap 800g", "category": "HOUSEHOLD", "retail": 230, "carton": 20, "weight_kg": 0.8, "bar_code": "6009900000141"},
+        {"title": "Washing powder 1kg", "category": "HOUSEHOLD", "retail": 260, "carton": 18, "weight_kg": 1.0, "bar_code": "6009900000158"},
+        {"title": "Dishwashing liquid 750ml", "category": "HOUSEHOLD", "retail": 195, "carton": 12, "weight_kg": 0.8, "bar_code": "6009900000165"},
+        {"title": "Toilet paper 10 rolls", "category": "HOUSEHOLD", "retail": 420, "carton": 6, "weight_kg": 1.1, "bar_code": "6009900000172"},
+        {"title": "Matchboxes pack of 10", "category": "HOUSEHOLD", "retail": 50, "carton": 50, "weight_kg": 0.1, "bar_code": "6009900000189"},
+        {"title": "Toothpaste 100ml", "category": "PERSONAL CARE", "retail": 150, "carton": 48, "weight_kg": 0.13, "bar_code": "6009900000196"},
+        {"title": "Body lotion 400ml", "category": "PERSONAL CARE", "retail": 350, "carton": 12, "weight_kg": 0.43, "bar_code": "6009900000202"},
+        {"title": "Sanitary pads pack of 8", "category": "PERSONAL CARE", "retail": 110, "carton": 48, "weight_kg": 0.1, "bar_code": "6009900000219"},
+        {"title": "Petroleum jelly 250ml", "category": "PERSONAL CARE", "retail": 180, "carton": 24, "weight_kg": 0.26, "bar_code": "6009900000226"}
+      ]
+    },
+
+    "drinks": {
+      "manufacturer": ["GeneralManufacturer"],
+      "distributor": ["GeneralDistributor"],
+      "wholesaler": ["GeneralWholesaler"],
+      "retailer": ["GeneralRetailer"],
+      "products": [
+        {"title": "Lager beer 500ml", "category": "ALCOHOLIC DRINKS", "retail": 250, "carton": 24, "weight_kg": 0.85, "bar_code": "6009900001018", "volume_ml": 500},
+        {"title": "Stout beer 500ml", "category": "ALCOHOLIC DRINKS", "retail": 270, "carton": 24, "weight_kg": 0.85, "bar_code": "6009900001025", "volume_ml": 500},
+        {"title": "Cider 330ml", "category": "ALCOHOLIC DRINKS", "retail": 230, "carton": 24, "weight_kg": 0.55, "bar_code": "6009900001032", "volume_ml": 330},
+        {"title": "Whisky 750ml", "category": "ALCOHOLIC DRINKS", "retail": 2400, "carton": 12, "weight_kg": 1.3, "bar_code": "6009900001049", "volume_ml": 750, "tots": 30, "tot_price": 150},
+        {"title": "Vodka 750ml", "category": "ALCOHOLIC DRINKS", "retail": 1500, "carton": 12, "weight_kg": 1.3, "bar_code": "6009900001056", "volume_ml": 750, "tots": 30, "tot_price": 100},
+        {"title": "Gin 750ml", "category": "ALCOHOLIC DRINKS", "retail": 1800, "carton": 12, "weight_kg": 1.3, "bar_code": "6009900001063", "volume_ml": 750, "tots": 30, "tot_price": 120},
+        {"title": "Red wine 750ml", "category": "ALCOHOLIC DRINKS", "retail": 1600, "carton": 6, "weight_kg": 1.3, "bar_code": "6009900001070", "volume_ml": 750, "tots": 5, "tot_price": 400}
+      ]
+    },
+
+    "pharma": {
+      "manufacturer": ["PharmaceuticalManufacturer"],
+      "distributor": ["PharmaceuticalDistributor"],
+      "wholesaler": ["PharmaceuticalWholesaler"],
+      "retailer": ["PharmaceuticalRetailer"],
+      "products": [
+        {"title": "Paracetamol 500mg tablets x100", "category": "MEDICINES", "retail": 150, "carton": 50, "weight_kg": 0.08, "supply_class": "OTC", "preparation": "Paracetamol 500mg", "bar_code": "6009900002015", "expires_days": 900},
+        {"title": "Ibuprofen 400mg tablets x100", "category": "MEDICINES", "retail": 250, "carton": 50, "weight_kg": 0.08, "supply_class": "OTC", "preparation": "Ibuprofen 400mg", "bar_code": "6009900002022", "expires_days": 900},
+        {"title": "Amoxicillin 500mg capsules x100", "category": "MEDICINES", "retail": 600, "carton": 40, "weight_kg": 0.09, "supply_class": "POM", "preparation": "Amoxicillin 500mg", "bar_code": "6009900002039", "expires_days": 700},
+        {"title": "Metformin 500mg tablets x100", "category": "MEDICINES", "retail": 450, "carton": 40, "weight_kg": 0.09, "supply_class": "POM", "preparation": "Metformin 500mg", "bar_code": "6009900002046", "expires_days": 800},
+        {"title": "Amlodipine 5mg tablets x30", "category": "MEDICINES", "retail": 300, "carton": 60, "weight_kg": 0.04, "supply_class": "POM", "preparation": "Amlodipine 5mg", "bar_code": "6009900002053", "expires_days": 800},
+        {"title": "Cetirizine 10mg tablets x10", "category": "MEDICINES", "retail": 80, "carton": 100, "weight_kg": 0.02, "supply_class": "OTC", "preparation": "Cetirizine 10mg", "bar_code": "6009900002060", "expires_days": 900},
+        {"title": "Oral rehydration salts sachet", "category": "MEDICINES", "retail": 40, "carton": 100, "weight_kg": 0.03, "supply_class": "OTC", "preparation": "Oral rehydration salts", "bar_code": "6009900002077", "expires_days": 900},
+        {"title": "Cough syrup 100ml", "category": "MEDICINES", "retail": 350, "carton": 24, "weight_kg": 0.15, "supply_class": "OTC", "bar_code": "6009900002084", "expires_days": 600},
+        {"title": "Artemether-lumefantrine 20/120mg x24", "category": "MEDICINES", "retail": 550, "carton": 50, "weight_kg": 0.04, "supply_class": "POM", "preparation": "Artemether", "bar_code": "6009900002091", "expires_days": 700},
+        {"title": "Multivitamin tablets x30", "category": "MEDICINES", "retail": 500, "carton": 48, "weight_kg": 0.06, "supply_class": "OTC", "bar_code": "6009900002107", "expires_days": 700},
+        {"title": "Surgical face masks x50", "category": "MEDICAL SUPPLIES", "retail": 300, "carton": 40, "weight_kg": 0.2, "supply_class": "OTC", "use_domain": "GENERAL", "bar_code": "6009900002114"},
+        {"title": "Digital thermometer", "category": "MEDICAL SUPPLIES", "retail": 650, "carton": 50, "weight_kg": 0.05, "supply_class": "OTC", "use_domain": "GENERAL", "bar_code": "6009900002121"}
+      ]
+    },
+
+    "agrovet": {
+      "manufacturer": ["AgrovetManufacturer"],
+      "distributor": ["AgrovetDistributor"],
+      "wholesaler": ["AgrovetWholesaler"],
+      "retailer": ["AgrovetRetailer"],
+      "products": [
+        {"title": "Dairy meal 70kg", "category": "SEEDS AND FEEDS", "retail": 3200, "carton": 1, "weight_kg": 70, "use_domain": "GENERAL", "bar_code": "6009900003012"},
+        {"title": "Layers mash 50kg", "category": "SEEDS AND FEEDS", "retail": 3600, "carton": 1, "weight_kg": 50, "use_domain": "GENERAL", "bar_code": "6009900003029"},
+        {"title": "Hybrid maize seed 2kg", "category": "SEEDS AND FEEDS", "retail": 650, "carton": 10, "weight_kg": 2, "use_domain": "GENERAL", "bar_code": "6009900003036", "expires_days": 365},
+        {"title": "Tomato seed 10g", "category": "SEEDS AND FEEDS", "retail": 450, "carton": 50, "weight_kg": 0.02, "use_domain": "GENERAL", "bar_code": "6009900003043", "expires_days": 365},
+        {"title": "DAP fertiliser 50kg", "category": "AGROCHEMICALS", "retail": 3500, "carton": 1, "weight_kg": 50, "use_domain": "AGROCHEMICAL", "supply_class": "OTC", "bar_code": "6009900003050"},
+        {"title": "Herbicide 1L", "category": "AGROCHEMICALS", "retail": 950, "carton": 12, "weight_kg": 1.1, "use_domain": "AGROCHEMICAL", "supply_class": "OTC", "bar_code": "6009900003067", "expires_days": 720},
+        {"title": "Acaricide cattle dip 1L", "category": "AGROCHEMICALS", "retail": 1400, "carton": 12, "weight_kg": 1.1, "use_domain": "AGROCHEMICAL", "supply_class": "OTC", "target_species": "Cattle, goats, sheep", "bar_code": "6009900003074", "expires_days": 720},
+        {"title": "Albendazole dewormer 1L", "category": "VETERINARY MEDICINES", "retail": 1800, "carton": 12, "weight_kg": 1.1, "use_domain": "VETERINARY", "supply_class": "OTC", "target_species": "Cattle, sheep, goats", "withdrawal_meat_days": 14, "withdrawal_milk_days": 3, "bar_code": "6009900003081", "expires_days": 720},
+        {"title": "Oxytetracycline 20% injection 100ml", "category": "VETERINARY MEDICINES", "retail": 1200, "carton": 24, "weight_kg": 0.15, "use_domain": "VETERINARY", "supply_class": "POM", "target_species": "Cattle, sheep, goats, pigs", "withdrawal_meat_days": 28, "withdrawal_milk_days": 7, "bar_code": "6009900003098", "expires_days": 600},
+        {"title": "Poultry vitamins 100g", "category": "VETERINARY MEDICINES", "retail": 250, "carton": 50, "weight_kg": 0.1, "use_domain": "VETERINARY", "supply_class": "OTC", "target_species": "Poultry", "withdrawal_eggs_days": 0, "bar_code": "6009900003104", "expires_days": 600}
+      ]
+    },
+
+    "boutique": {
+      "manufacturer": ["GeneralManufacturer"],
+      "distributor": [],
+      "wholesaler": ["GeneralWholesaler"],
+      "retailer": ["Boutique"],
+      "products": [
+        {"title": "Men's slim-fit chinos", "category": "CLOTHING AND SHOES", "retail": 2200, "carton": 1, "weight_kg": 0.5, "size_scale": "WAIST", "sizes": ["30", "32", "34", "36"], "colors": [["Khaki", "#C3B091"], ["Navy", "#1F2A44"]]},
+        {"title": "Ladies' cotton dress", "category": "CLOTHING AND SHOES", "retail": 2800, "carton": 1, "weight_kg": 0.4, "size_scale": "CLOTHING", "sizes": ["S", "M", "L", "XL"], "colors": [["Red", "#C0392B"], ["Black", "#111111"]]},
+        {"title": "Unisex canvas sneakers", "category": "CLOTHING AND SHOES", "retail": 3200, "carton": 1, "weight_kg": 0.9, "size_scale": "SHOES_EU", "sizes": ["38", "40", "42", "44"], "colors": [["White", "#FFFFFF"], ["Black", "#111111"]]},
+        {"title": "Kids' school sweater", "category": "CLOTHING AND SHOES", "retail": 1200, "carton": 1, "weight_kg": 0.35, "size_scale": "KIDS", "sizes": ["5-6Y", "7-8Y", "9-10Y"], "colors": [["Maroon", "#800000"], ["Green", "#1E7B34"]]},
+        {"title": "Leather handbag", "category": "CLOTHING AND SHOES", "retail": 4500, "carton": 1, "weight_kg": 0.8, "size_scale": "ONE_SIZE", "sizes": ["One size"], "colors": [["Brown", "#6B3E26"], ["Black", "#111111"]]}
+      ]
+    }
+  },
+
+  "hospitality": {
+    "tables": [["Table 1", 4], ["Table 2", 4], ["Table 3", 2], ["Table 4", 6], ["Counter 1", 1], ["Terrace 1", 4]],
+    "menus": [
+      {"title": "Breakfast", "served_from": "06:30", "served_to": "10:30", "items": [
+        ["Full breakfast", "Eggs, sausage, toast, beans and tea or coffee", 650, "Breakfast", 15],
+        ["Spanish omelette", "Three eggs with onions, tomatoes and peppers", 350, "Breakfast", 10],
+        ["Pancakes with honey", "Three pancakes, honey and fruit", 400, "Breakfast", 12],
+        ["Mandazi and tea", "Two mandazi and a cup of tea", 150, "Breakfast", 5]
+      ]},
+      {"title": "Lunch and dinner", "served_from": "11:30", "served_to": "22:00", "items": [
+        ["Beef stew with ugali", "Slow-cooked beef with ugali and greens", 550, "Mains", 20],
+        ["Chicken biryani", "Spiced rice with chicken and kachumbari", 750, "Mains", 25],
+        ["Grilled tilapia", "Whole fish, ugali or chips, kachumbari", 950, "Mains", 30],
+        ["Nyama choma 500g", "Grilled goat meat with kachumbari", 900, "Grill", 35],
+        ["Pilau beef", "Spiced rice with beef", 500, "Mains", 20],
+        ["Vegetable curry with chapati", "Mixed vegetables in coconut curry", 450, "Vegetarian", 15],
+        ["Chips masala", "Fries tossed in masala sauce", 300, "Sides", 10],
+        ["Fresh juice", "Passion, mango or orange", 200, "Drinks", 5]
+      ]},
+      {"title": "Desserts", "served_from": "11:30", "served_to": "22:00", "items": [
+        ["Fruit salad", "Seasonal fruit", 250, "Desserts", 5],
+        ["Chocolate cake slice", "With cream", 350, "Desserts", 5]
+      ]}
+    ],
+    "kitchen_stock": [
+      ["Beef", "FOOD", "kg", 25, 650],
+      ["Chicken", "FOOD", "kg", 20, 550],
+      ["Tilapia", "FOOD", "piece", 30, 350],
+      ["Rice", "FOOD", "kg", 50, 180],
+      ["Maize flour", "FOOD", "kg", 60, 85],
+      ["Cooking oil", "FOOD", "litre", 20, 300],
+      ["Tomatoes", "FOOD", "kg", 15, 100],
+      ["Onions", "FOOD", "kg", 15, 90],
+      ["Dish soap", "CLEANING", "litre", 10, 250],
+      ["Takeaway boxes", "PACKAGING", "piece", 200, 15]
+    ],
+    "bar_drinks_from": "drinks",
+    "bar_stock_bottles": 24,
+    "rooms": [
+      {"title": "Room 101", "room_type": "Single", "occupancy": 1, "max_guests": 1, "price": 3500, "stars": 3, "about": "Single bed, work desk, en-suite shower"},
+      {"title": "Room 102", "room_type": "Double", "occupancy": 2, "max_guests": 2, "price": 5000, "stars": 3, "about": "Queen bed, balcony, en-suite shower"},
+      {"title": "Room 103", "room_type": "Twin", "occupancy": 2, "max_guests": 2, "price": 5500, "stars": 3, "about": "Two single beds, en-suite shower"},
+      {"title": "Room 201", "room_type": "Deluxe", "occupancy": 2, "max_guests": 3, "price": 7500, "stars": 4, "about": "King bed, sitting area, city view"},
+      {"title": "Room 202", "room_type": "Family", "occupancy": 2, "max_guests": 4, "price": 9000, "stars": 4, "about": "King bed plus two singles, bathtub"},
+      {"title": "Suite 301", "room_type": "Suite", "occupancy": 2, "max_guests": 2, "price": 14000, "stars": 5, "about": "Separate lounge, kitchenette, bathtub"}
+    ],
+    "hotel_services": [
+      ["Laundry", "Laundry", "per kg", 250, "Washed, dried and folded the same day"],
+      ["Ironing", "Laundry", "per piece", 80, null],
+      ["Airport transfer", "Transport", "per trip", 3500, "JKIA or Wilson to the hotel"],
+      ["Massage 60 min", "Spa", "each", 3000, null],
+      ["Late checkout", "Front office", "each", 1500, "Until 4 pm"],
+      ["Conference room half day", "Conferencing", "each", 8000, "Projector and Wi-Fi included"]
+    ]
+  },
+
+  "services": {
+    "Barbershop": {
+      "chairs": 3,
+      "staff": [["Kevin Barber", "Fades, shaves"], ["Brian Barber", "Kids cuts, beard trims"]],
+      "services": [
+        ["Haircut", "Haircut", 300, 30], ["Fade with design", "Haircut", 500, 45], ["Kids haircut", "Haircut", 200, 20],
+        ["Beard trim", "Shave", 200, 15], ["Clean shave", "Shave", 250, 20], ["Hair dye", "Colour", 800, 45]
+      ],
+      "consumables": [["Aftershave 200ml", "bottle", 400, 650, 12], ["Hair dye kit", "piece", 300, 500, 20], ["Disposable blades x10", "pack", 150, 250, 15]]
+    },
+    "Salon": {
+      "chairs": 4,
+      "staff": [["Faith Stylist", "Braids, weaves"], ["Grace Stylist", "Nails, make-up"], ["Mercy Stylist", "Natural hair"]],
+      "services": [
+        ["Box braids", "Braids", 2500, 240], ["Cornrows", "Braids", 800, 90], ["Weave fixing", "Weaves", 1500, 120],
+        ["Wash and blow-dry", "Styling", 600, 45], ["Manicure", "Nails", 500, 40], ["Pedicure", "Nails", 700, 50], ["Gel polish", "Nails", 1000, 60]
+      ],
+      "consumables": [["Braiding hair pack", "pack", 250, 400, 40], ["Shampoo 1L", "bottle", 600, 950, 10], ["Gel polish 15ml", "bottle", 500, 800, 12]]
+    },
+    "Garage": {
+      "chairs": 3,
+      "staff": [["Peter Mechanic", "Engines, diagnostics"], ["James Mechanic", "Brakes, suspension"]],
+      "services": [
+        ["Oil and filter change", "Service", 2500, 60], ["Full service", "Service", 8000, 180], ["Brake pads replacement", "Brakes", 3000, 90],
+        ["Computer diagnostics", "Diagnostics", 1500, 30], ["Wheel alignment", "Tyres", 1500, 45], ["Wheel balancing", "Tyres", 1000, 30]
+      ],
+      "consumables": [["Engine oil 5L", "bottle", 3200, 4200, 20], ["Oil filter", "piece", 600, 950, 25], ["Brake pads set", "set", 1800, 2800, 10]]
+    },
+    "CarWash": {
+      "chairs": 2,
+      "staff": [["Sam Washer", "Exterior, engine"], ["John Washer", "Interior, buffing"]],
+      "services": [
+        ["Exterior wash", "Wash", 300, 20], ["Full wash (in and out)", "Wash", 600, 40], ["Engine wash", "Wash", 500, 30],
+        ["Interior vacuum", "Interior", 300, 20], ["Buffing and waxing", "Detailing", 2000, 90], ["Carpet shampoo", "Interior", 1500, 120]
+      ],
+      "consumables": [["Car shampoo 5L", "bottle", 900, 1500, 10], ["Tyre shine 500ml", "bottle", 350, 600, 12], ["Car wax 500g", "piece", 800, 1300, 8]]
+    }
+  }
+}

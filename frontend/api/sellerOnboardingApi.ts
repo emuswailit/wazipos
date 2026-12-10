@@ -47,7 +47,20 @@ export interface MyIdentity {
     note?: string | null;
 }
 
+/** What a person's profile still lacks (sketch profiles: email-only Google / Facebook sign-ups). */
+export interface ProfileGaps {
+    sketch: boolean;
+    complete: boolean;
+    gaps: { key: 'names' | 'phone' | 'phone_confirmed' | 'email' | 'email_confirmed'; label: string }[];
+    first_name: string;
+    middle_name: string;
+    last_name: string;
+    /** Names came from the verified ID (IPRS): not editable. */
+    names_locked: boolean;
+}
+
 export interface SellerReadiness {
+    profile?: ProfileGaps;
     ready: boolean;
     identity?: MyIdentity;
     missing: SellerRequirement[];
@@ -90,6 +103,9 @@ const ENDPOINT = '/authentication/users';
 
 export default {
     getReadiness: (): Promise<ApiResponse<any>> => client.post(ENDPOINT, { action: 'GetSellerReadiness' }),
+    /** Sketch profiles: replace the placeholder name (not once the ID is verified). */
+    updateMyNames: (names: { first_name: string; middle_name?: string; last_name: string }): Promise<ApiResponse<any>> =>
+        client.post(ENDPOINT, { action: 'UpdateMyNames', ...names }),
     completeProfile: (input: SellerProfileInput, document: PickedImage | null): Promise<ApiResponse<any>> => {
         if (!document) return client.post(ENDPOINT, { action: 'CompleteSellerProfile', ...input });
         const form = new FormData();

@@ -8,13 +8,14 @@ import React from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { CoordinatesInput, type LatLng, type LocationPinPickerProps } from './locationPinShared';
+import { GOOGLE_MAPS_API_KEY } from '@/utils/mapsKeys';
 
 const LIBRARIES: any[] = [];
 
 export default function LocationPinPicker({ value, onChange, center, height = 220 }: LocationPinPickerProps) {
     const { isLoaded, loadError } = useJsApiLoader({
         id: 'google-map-script',
-        googleMapsApiKey: 'AIzaSyABuQtL8qzxto4rY8DAtSOdPLXOaesiyvo',
+        googleMapsApiKey: GOOGLE_MAPS_API_KEY,
         libraries: LIBRARIES,
         preventGoogleFontsLoading: true,
     });

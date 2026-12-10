@@ -34,9 +34,9 @@ const STAGES: { key: ParcelStage; label: string; hint: string }[] = [
 ];
 
 const RIDER_STATE: Record<Rider['state'], { label: string; color: string }> = {
-    ON_DUTY: { label: 'On duty', color: '#10b981' },
+    ON_DUTY: { label: 'Checked in', color: '#10b981' },
     BUSY: { label: 'On a delivery', color: '#3b82f6' },
-    OFF_DUTY: { label: 'Off duty', color: '#94a3b8' },
+    OFF_DUTY: { label: 'Checked out', color: '#94a3b8' },
     INACTIVE: { label: 'Inactive', color: '#64748b' },
 };
 

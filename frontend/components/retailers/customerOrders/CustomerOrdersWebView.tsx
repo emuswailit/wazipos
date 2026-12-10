@@ -1,5 +1,6 @@
 // components/retailers/customerOrders/CustomerOrdersWebView.tsx
 
+import { SearchBar } from '@/components/common/SearchBar';
 import { isTrueFlag } from '@/utils/flags';
 import { PaginationBar, type PageSize } from '@/components/common/PaginationBar';
 import type { CustomerOrder } from '@/databases/types';
@@ -496,32 +497,7 @@ export function CustomerOrdersWebView({
                 >
                     {/* Toolbar */}
                     <View className="flex-row flex-wrap items-center gap-3 px-4 py-3 border-b" style={{ borderBottomColor: borderColor }}>
-                        <View
-                            className="flex-row items-center flex-1 min-w-[220px] max-w-[360px] h-9 rounded-xl border px-3"
-                            style={{ borderColor, backgroundColor: inputBg }}
-                        >
-                            <Ionicons name="search" size={16} color={theme.textDark} />
-                            <TextInput
-                                value={query}
-                                onChangeText={onQueryChange}
-                                placeholder="Search order #, customer, phone, method…"
-                                placeholderTextColor="#94a3b8"
-                                autoCorrect={false}
-                                autoCapitalize="none"
-                                className="flex-1 h-full ml-2"
-                                style={{
-                                    color: theme.text,
-                                    fontFamily: theme.font.medium,
-                                    fontSize: 13,
-                                    ...(isWeb ? ({ outlineStyle: 'none' } as any) : {}),
-                                }}
-                            />
-                            {query ? (
-                                <Pressable onPress={() => onQueryChange('')} hitSlop={8} style={webPointer}>
-                                    <Ionicons name="close-circle" size={16} color={theme.textDark} />
-                                </Pressable>
-                            ) : null}
-                        </View>
+                        <SearchBar value={query} onChangeText={onQueryChange} placeholder="Search order #, customer, phone, method…" size="sm" maxWidth={360} style={{ minWidth: 220 }} />
 
                         <SegmentedFilter onlyUnpaid={onlyUnpaid} onToggle={onToggleOnlyUnpaid} unpaid={counts.unpaid} />
 

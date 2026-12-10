@@ -35,6 +35,7 @@ from django.utils.dateparse import parse_date, parse_datetime
 
 from authentication.models import Entities
 from salons import models as sm
+from core.demo import acting_is_demo, can_see, viewer_is_demo
 
 SALON_TYPES = ("Barbershop", "Salon", "Garage", "CarWash")
 # Bookings for these are for a vehicle: its registration is required.
@@ -425,7 +426,7 @@ def find_salons(data, user):
 
     kind = str(data.get("kind") or "").upper()
     types = KIND_TYPES.get(kind) or list(SALON_TYPES)
-    qs = Entities.objects.filter(entity_type__in=types).order_by("title")
+    qs = Entities.objects.filter(entity_type__in=types, is_demo=viewer_is_demo(user)).order_by("title")
     q = str(data.get("q") or "").strip()
     if q:
         qs = qs.filter(title__icontains=q)
@@ -503,6 +504,8 @@ def book(data, user):
     if not entity:
         return ["Business not found"], None
     staff = getattr(user, "entity_id", None) == entity.id
+    if not staff and not can_see(entity, user):
+        return ["Business not found"], None  # demo businesses only in Demo mode (core/demo.py)
     s = settings_for(entity)
     if not staff and not s.accepts_online_booking:
         return [f"{entity.title} isn't taking bookings in the app — call them"], None

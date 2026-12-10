@@ -6,6 +6,7 @@
 //   - PaymentsFilterSheet: bottom sheet holding what used to be the header — title and
 //     live status, filtered totals, status + payment-method filters, refresh.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
@@ -85,25 +86,7 @@ export function PaymentsCompactBar({
     return (
         <View className="mb-3">
             <View className="flex-row items-center gap-2">
-                <View className="flex-1 flex-row items-center h-11 rounded-2xl px-3.5" style={{ backgroundColor: searchBg }}>
-                    <Ionicons name="search" size={17} color={theme.textDark} />
-                    <TextInput
-                        value={query}
-                        onChangeText={setQuery}
-                        placeholder="Search payments…"
-                        placeholderTextColor="#94a3b8"
-                        autoCorrect={false}
-                        autoCapitalize="none"
-                        returnKeyType="search"
-                        className="flex-1 h-full ml-2"
-                        style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, ...(isWeb ? ({ outlineStyle: 'none' } as any) : {}) }}
-                    />
-                    {query ? (
-                        <Pressable onPress={() => setQuery('')} hitSlop={10}>
-                            <Ionicons name="close-circle" size={17} color={theme.textDark} />
-                        </Pressable>
-                    ) : null}
-                </View>
+                <SearchBar value={query} onChangeText={setQuery} placeholder="Search payments…" />
 
                 <Pressable
                     onPress={onOpenFilters}

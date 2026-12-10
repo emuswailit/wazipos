@@ -12,6 +12,7 @@
 //      IPRS names, the person is placed, and a password is SMSed. A link is emailed;
 //      opening it sends a NEW password by SMS and email.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import expressStaffApi, {
     errorText, isOk, jobLabel, showPhone,
     type ExpressCategory, type ExpressOnboarding, type ExpressOptions, type ExpressPhotos,
@@ -135,7 +136,7 @@ function EntityPicker({ value, onChange }: { value: { id: string; title: string 
             </Text>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField placeholder="Search businesses" value={q} onChangeText={setQ} returnKeyType="search" onSubmitEditing={search} />
+                    <SearchBar value={q} onChangeText={setQ} onSubmit={() => search()} placeholder="Search businesses" grow={false} />
                 </View>
                 <SheetButton label="Find" icon="search" onPress={search} loading={busy} loadingLabel="…" />
             </View>

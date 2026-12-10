@@ -207,7 +207,11 @@ class ProductsWolesalerReceiptsSerializer(serializers.ModelSerializer):
 
     def get_wholesaler_receipts(self, obj):
         wholesaler_receipts = None
-        wholesaler_receipts = WholesalerReceipts.objects.filter(product=obj)
+        from core.demo import acting_is_demo
+
+        request = self.context.get("request")
+        user = getattr(request, "user", None) or self.context.get("user")
+        wholesaler_receipts = WholesalerReceipts.objects.filter(product=obj, entity__is_demo=acting_is_demo(user))
         return ProductsWolesalerReceiptsDisplaySerializer(
             wholesaler_receipts, context=self.context, many=True
         ).data

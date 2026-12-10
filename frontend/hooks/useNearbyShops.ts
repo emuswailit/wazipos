@@ -16,12 +16,7 @@ import { apiError } from '@/api/deliveriesApi';
 import type { Coords } from '@/types/shop';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-
-// expo-location must not be pulled into the web bundle.
-let Location: any = null;
-if (Platform.OS !== 'web') {
-    Location = require('expo-location');
-}
+import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 
 export type LocationState = 'asking' | 'granted' | 'denied' | 'off' | 'unavailable';
 export type ShopsMode = 'NEARBY' | 'COUNTY';
@@ -44,6 +39,10 @@ export interface NearbyShop {
     subCountyTitle: string;
     countyTitle: string;
     subCountyId: string | null;
+    /** The vendor's switches: closed for today, and whether it takes delivery orders now. */
+    openToday: boolean;
+    takesDelivery: boolean;
+    closedNote?: string;
 }
 
 /** How the shop can get an order to the shopper at this distance (backend logistics tiers). */
@@ -85,48 +84,31 @@ function normalize(x: any): NearbyShop {
         subCountyTitle: x.constituency_title || '',
         countyTitle: x.county_title || '',
         subCountyId: x.constituency != null ? String(x.constituency) : null,
+        openToday: x.open_today !== false,
+        takesDelivery: x.takes_delivery !== false,
+        closedNote: x.closed_note || undefined,
     };
 }
 
 /* ---------------------------------------------------------------- location */
 
-export type Fix = { ok: true; coords: Coords } | { ok: false; state: LocationState; message: string };
+export type Fix = { ok: true; coords: Coords } | { ok: false; state: LocationState; message: string; failure: LocationFailure };
+type LocationFailure = Extract<LocationResult, { ok: false }>;
 
-async function webLocation(): Promise<Fix> {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-        return { ok: false, state: 'unavailable', message: 'This browser can’t share your location.' };
-    }
-    const get = (o: PositionOptions) => new Promise<GeolocationPosition>((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, o));
-    try {
-        const p = await get({ enableHighAccuracy: false, timeout: 8000, maximumAge: 5 * 60 * 1000 }).catch(async (e) => {
-            if (e?.code === 1) throw e;
-            return get({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-        });
-        return { ok: true, coords: { latitude: p.coords.latitude, longitude: p.coords.longitude } };
-    } catch (e: any) {
-        if (e?.code === 1) return { ok: false, state: 'denied', message: 'Location is blocked for this site. Allow it in your browser’s site settings, then try again.' };
-        return { ok: false, state: 'off', message: 'Your location isn’t available. Turn on location (GPS / Wi-Fi) and try again.' };
-    }
-}
+const STATE: Record<LocationFailure['problem'], LocationState> = {
+    off: 'off',
+    denied: 'denied',
+    blocked: 'denied',
+    unsupported: 'unavailable',
+    unavailable: 'unavailable',
+    error: 'unavailable',
+};
 
-async function nativeLocation(): Promise<Fix> {
-    if (!Location) return { ok: false, state: 'unavailable', message: 'Location isn’t available on this device.' };
-    try {
-        // Location switched off: ask Android to turn it on (shows the system dialog).
-        const servicesOn = await Location.hasServicesEnabledAsync().catch(() => true);
-        if (!servicesOn) {
-            if (Platform.OS === 'android') await Location.enableNetworkProviderAsync().catch(() => undefined);
-            const nowOn = await Location.hasServicesEnabledAsync().catch(() => false);
-            if (!nowOn) return { ok: false, state: 'off', message: 'Location is turned off. Turn it on to see shops near you.' };
-        }
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') return { ok: false, state: 'denied', message: 'Allow location access so we can show shops near you.' };
-        const last = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000, requiredAccuracy: 3000 }).catch(() => null);
-        const fix = last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-        return { ok: true, coords: { latitude: fix.coords.latitude, longitude: fix.coords.longitude } };
-    } catch (e: any) {
-        return { ok: false, state: 'off', message: e?.message || 'We couldn’t read your location.' };
-    }
+/** Shared device location (utils/deviceLocation): asks to turn location on / allow it; web advises a phone. */
+async function locate(): Promise<Fix> {
+    const r = await getDeviceLocation({ purpose: 'show shops near you', accuracy: 'balanced', maxAgeMs: 5 * 60 * 1000 });
+    if (r.ok) return { ok: true, coords: { latitude: r.coords.latitude, longitude: r.coords.longitude } };
+    return { ok: false, state: STATE[r.problem], message: r.message, failure: r };
 }
 
 /* ---------------------------------------------------------------- hook */
@@ -134,6 +116,7 @@ async function nativeLocation(): Promise<Fix> {
 export function useNearbyShops() {
     const [locationState, setLocationState] = useState<LocationState>('asking');
     const [locationMessage, setLocationMessage] = useState<string | null>(null);
+    const [locationFailure, setLocationFailure] = useState<LocationFailure | null>(null);
     const [coords, setCoords] = useState<Coords | null>(null);
     const [mode, setMode] = useState<ShopsMode>('NEARBY');
     const [county, setCounty] = useState('');
@@ -149,7 +132,8 @@ export function useNearbyShops() {
     const requestLocation = useCallback(async () => {
         setLocationState('asking');
         setLocationMessage(null);
-        const fix = Platform.OS === 'web' ? await webLocation() : await nativeLocation();
+        setLocationFailure(null);
+        const fix = await locate();
         if (fix.ok) {
             setCoords(fix.coords);
             setLocationState('granted');
@@ -158,6 +142,7 @@ export function useNearbyShops() {
             setCoords(null);
             setLocationState(fix.state);
             setLocationMessage(fix.message);
+            setLocationFailure(fix.failure);
             // No location: browse by county instead.
             setMode('COUNTY');
         }
@@ -210,13 +195,16 @@ export function useNearbyShops() {
 
     const visible = useMemo(() => {
         const list = mode === 'COUNTY' && subCounty ? shops.filter((s) => s.subCountyId === subCounty || s.subCountyTitle === subCounty) : shops;
-        return [...list].sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) || a.name.localeCompare(b.name));
+        // Nearest first; shops closed today go after the open ones.
+        return [...list].sort((a, b) => Number(!a.openToday) - Number(!b.openToday) || (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) || a.name.localeCompare(b.name));
     }, [shops, mode, subCounty]);
 
     return {
         // location
         locationState,
         locationMessage,
+        /** For <LocationNotice>: the message plus Open settings / use-a-phone advice. */
+        locationFailure,
         coords,
         requestLocation,
         // what's listed
@@ -240,5 +228,5 @@ export function useNearbyShops() {
 
 /** The device's location (asks permission; web uses the browser). Used by "Find a church". */
 export function readDeviceLocation(): Promise<Fix> {
-    return Platform.OS === 'web' ? webLocation() : nativeLocation();
+    return locate();
 }

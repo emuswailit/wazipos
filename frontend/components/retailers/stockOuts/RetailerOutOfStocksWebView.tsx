@@ -4,6 +4,7 @@
 // Orders: compact header line, one table card with a toolbar, shared PaginationBar.
 // Pills, formatters and filter helpers are exported for the mobile view.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
 import { PaginationBar, type PageSize } from '@/components/common/PaginationBar';
 import { useAuth } from '@/context/AuthContext';
@@ -363,24 +364,7 @@ export function RetailerOutOfStocksWebView({
                 >
                     {/* Toolbar */}
                     <View className="flex-row flex-wrap items-center gap-3 px-4 py-3 border-b" style={{ borderBottomColor: borderColor }}>
-                        <View className="flex-row items-center flex-1 min-w-[220px] max-w-[360px] h-9 rounded-xl border px-3" style={{ borderColor, backgroundColor: inputBg }}>
-                            <Ionicons name="search" size={16} color={theme.textDark} />
-                            <TextInput
-                                value={query}
-                                onChangeText={setQuery}
-                                placeholder="Search product, customer, wholesaler…"
-                                placeholderTextColor="#94a3b8"
-                                autoCorrect={false}
-                                autoCapitalize="none"
-                                className="flex-1 h-full ml-2"
-                                style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, ...(isWeb ? ({ outlineStyle: 'none' } as any) : {}) }}
-                            />
-                            {query ? (
-                                <Pressable onPress={() => setQuery('')} hitSlop={8} style={webPointer}>
-                                    <Ionicons name="close-circle" size={16} color={theme.textDark} />
-                                </Pressable>
-                            ) : null}
-                        </View>
+                        <SearchBar value={query} onChangeText={setQuery} placeholder="Search product, customer, wholesaler…" size="sm" maxWidth={360} style={{ minWidth: 220 }} />
 
                         <StockOutFilterChips value={activeFilter} onChange={setActiveFilter} counts={counts.byFilter} />
 

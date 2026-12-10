@@ -111,6 +111,7 @@ def seller_readiness(user, request=None):
 
     identity_out = _identity_out(user)
     return {
+        "profile": profile_gaps(user),
         "ready": not missing,
         "identity": identity_out,
         "missing": missing,
@@ -122,6 +123,72 @@ def seller_readiness(user, request=None):
         "businesses": businesses,
         "business_types": [{"value": k, "label": v} for k, v in SELF_SERVICE_TYPES.items()],
     }
+
+
+def _names_sketchy(user):
+    """A social sign-up's placeholder name: the email's local part, or no surname."""
+    first, last = (user.first_name or "").strip(), (user.last_name or "").strip()
+    local = (user.email or "").split("@")[0].strip().lower()
+    return not first or not last or (local and first.lower() == local)
+
+
+def profile_gaps(user):
+    """
+    What a person's profile still lacks, especially SKETCH profiles (Google / Facebook
+    sign-ups made from just an email, Client role on the default WAZIPOS entity):
+      names            a full name (IPRS fills it when they verify their ID, then it is locked)
+      phone            a phone number
+      phone_confirmed  the SMS code on that phone
+      email            a real email (phone sign-ups get a placeholder)
+      email_confirmed  the emailed link opened
+    """
+    from authentication.utils.admin_users import has_real_email
+    from authentication.utils.iprs import is_social
+
+    iprs_ok = str(getattr(user, "iprs_verified", "")).lower() == "true"
+    default_entity = getattr(user.entity, "entity_type", "") == "Default" if user.entity_id else True
+    gaps = []
+    if _names_sketchy(user) and not iprs_ok:
+        gaps.append({"key": "names", "label": "Add your full name"})
+    if not user.phone:
+        gaps.append({"key": "phone", "label": "Add your phone number"})
+    elif str(user.phone_otp_verified).lower() != "true":
+        gaps.append({"key": "phone_confirmed", "label": "Confirm your phone with the SMS code"})
+    if not has_real_email(user):
+        gaps.append({"key": "email", "label": "Add your email"})
+    elif str(user.is_email_verified).lower() != "true":
+        gaps.append({"key": "email_confirmed", "label": "Confirm your email from the link we sent"})
+    return {
+        "sketch": is_social(user) and default_entity,
+        "complete": not gaps,
+        "gaps": gaps,
+        "first_name": user.first_name or "",
+        "middle_name": getattr(user, "middle_name", None) or "",
+        "last_name": user.last_name or "",
+        "names_locked": iprs_ok,  # IPRS names can't be edited
+    }
+
+
+def update_my_names(data, user):
+    """UpdateMyNames {first_name, middle_name?, last_name}: not once IPRS has set them."""
+    if str(getattr(user, "iprs_verified", "")).lower() == "true":
+        return ["Your names come from your verified ID and can't be changed here"]
+    first = str(data.get("first_name") or "").strip()
+    last = str(data.get("last_name") or "").strip()
+    errors = []
+    if len(first) < 2:
+        errors.append("Enter your first name")
+    if len(last) < 2:
+        errors.append("Enter your last name")
+    if errors:
+        return errors
+    user.first_name, user.last_name = first[:150].title(), last[:150].title()
+    fields = ["first_name", "last_name"]
+    if hasattr(user, "middle_name"):
+        user.middle_name = (str(data.get("middle_name") or "").strip()[:120].title()) or None
+        fields.append("middle_name")
+    user.save(update_fields=fields)
+    return []
 
 
 def complete_seller_profile(data, files, user):

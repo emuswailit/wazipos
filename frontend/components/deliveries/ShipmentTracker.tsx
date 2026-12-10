@@ -254,7 +254,7 @@ function AgentPicker({
 }) {
     const { theme, border } = useListTokens();
     const [rows, setRows] = useState<{ key: string; agent: string; vehicle?: string; name: string; note?: string; ok: boolean; own?: boolean }[] | null>(null);
-    const [offices, setOffices] = useState<{ id: string; title: string; distance_km: string; current: boolean }[]>([]);
+    const [offices, setOffices] = useState<{ id: string; title: string; distance_km: string; current: boolean; recommended?: boolean }[]>([]);
     const [office, setOffice] = useState<string | undefined>(undefined);
     // The person named when the order was made (if any) is preselected.
     const [pick, setPick] = useState<string | null>(leg.agent ? `${leg.agent}|` : null);
@@ -333,7 +333,7 @@ function AgentPicker({
                 <>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>DROP AT THE COURIER'S OFFICE</Text>
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                        {offices.map((o) => chip(o.id, office ? office === o.id : o.current, o.title, `${Number(o.distance_km).toLocaleString()} km from you`, () => setOffice(o.id)))}
+                        {offices.map((o) => chip(o.id, office ? office === o.id : o.current, o.title, `${Number(o.distance_km).toLocaleString()} km from you${o.recommended ? ' · recommended' : ''}`, () => setOffice(o.id)))}
                     </View>
                 </>
             ) : null}

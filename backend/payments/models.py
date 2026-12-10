@@ -1231,6 +1231,9 @@ class OrderPayouts(models.Model):
     payee_user = models.ForeignKey(get_user_model(), related_name="order_payouts_received", on_delete=models.CASCADE, null=True, blank=True)
     entity_account = models.ForeignKey(PayoutAccounts, related_name="order_payouts", on_delete=models.SET_NULL, null=True, blank=True)
     user_account = models.ForeignKey(UserPayoutAccounts, related_name="order_payouts", on_delete=models.SET_NULL, null=True, blank=True)
+    # Order money goes wallet-to-wallet from the WaziPOS till: the vendor's / courier's entity
+    # collection wallet, or the rider's own user wallet. Empty -> the payout account above.
+    wallet_number = models.CharField(max_length=64, blank=True, default="")
     gross_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -1252,6 +1255,59 @@ class OrderPayouts(models.Model):
                 fields=["order_kind", "order_id"], condition=models.Q(payee_kind="VENDOR"), name="uniq_vendor_payout_per_order",
             ),
         ]
+
+    def __str__(self):
+        return f"{self.payee_kind} {self.amount} ({self.status}) {self.order_kind}:{self.order_reference or self.order_id}"
+
+
+class EscrowEntries(models.Model):
+    """
+    WaziPOS escrow, kept as a ledger inside the WaziPOS collection account (no separate
+    JamboPay account). The buyer pays once (goods + VAT + every shipping leg); the money is
+    HELD here per payee and RELEASED as each one earns it:
+      VENDOR           goods + VAT, released when the goods leave the vendor's premises
+                       (first leg picked up) or the buyer collects them;
+      DELIVERY_PERSON  an intracity leg's quoted price, released when that leg is done;
+      COURIER          a long-haul leg's quoted price (dispatch + transit + pickup office,
+                       from its price list), released when the courier receives the goods;
+      UNALLOCATED      shipping the buyer paid that no leg claims (should stay 0).
+    Carriers are paid the quote exactly, so a delivery's escrow always ends at 0.
+    Service: payments/utils/escrow.py.
+    """
+
+    class PayeeKind(models.TextChoices):
+        VENDOR = "VENDOR", _("Vendor (goods + VAT)")
+        DELIVERY_PERSON = "DELIVERY_PERSON", _("Intracity delivery")
+        COURIER = "COURIER", _("Long-haul courier")
+        UNALLOCATED = "UNALLOCATED", _("Shipping not on any leg")
+
+    class Status(models.TextChoices):
+        HELD = "HELD", _("Held")
+        RELEASED = "RELEASED", _("Released")
+        REFUNDED = "REFUNDED", _("Refunded")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    key = models.CharField(max_length=140, unique=True)  # kind:order:vendor | kind:order:leg:<id> | kind:order:unallocated
+    order_kind = models.CharField(max_length=20)
+    order_id = models.CharField(max_length=64, db_index=True)
+    order_reference = models.CharField(max_length=64, blank=True, default="")
+    seller = models.ForeignKey(Entities, related_name="escrow_entries", on_delete=models.CASCADE)
+    shipment = models.ForeignKey("logistics.Shipment", related_name="escrow_entries", on_delete=models.SET_NULL, null=True, blank=True)
+    leg = models.OneToOneField("logistics.ShipmentLeg", related_name="escrow", on_delete=models.SET_NULL, null=True, blank=True)
+    payee_kind = models.CharField(max_length=20, choices=PayeeKind.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # held
+    released_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # paid onward to the payee
+    retained_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # kept by WaziPOS (commission)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.HELD, db_index=True)
+    payout = models.ForeignKey(OrderPayouts, related_name="escrow_entries", on_delete=models.SET_NULL, null=True, blank=True)
+    note = models.CharField(max_length=300, blank=True, default="")
+    held_at = models.DateTimeField(auto_now_add=True)
+    released_at = models.DateTimeField(null=True, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Escrow entries"
+        ordering = ["-held_at"]
 
     def __str__(self):
         return f"{self.payee_kind} {self.amount} ({self.status}) {self.order_kind}:{self.order_reference or self.order_id}"

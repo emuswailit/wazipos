@@ -42,11 +42,14 @@ class LocationsSerializer(serializers.ModelSerializer):
     entity_type = serializers.SerializerMethodField(read_only=True)
     is_pharmacy = serializers.SerializerMethodField(read_only=True)
     rating = serializers.SerializerMethodField(read_only=True)
+    # The vendor's switches (core/shop_status.py): buyers see "Closed today" / "Pickup only".
+    open_today = serializers.SerializerMethodField(read_only=True)
+    takes_delivery = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = models.Locations
         fields = ('point', 'rating', 'farness', 'is_pharmacy','categories','followers','images','licences',
-                  'entity','entity_title','entity_type')
+                  'entity','entity_title','entity_type','open_today','takes_delivery')
         read_only_fields = ('id', 'farness', 'is_pharmacy','entty_title','entity_type')
 
     # def get_entity_details(self, obj):
@@ -109,6 +112,14 @@ class LocationsSerializer(serializers.ModelSerializer):
             return obj.entity.title
         else:
             return ""
+    def get_open_today(self, obj):
+        from core.shop_status import is_open
+
+        return is_open(obj.entity)
+    def get_takes_delivery(self, obj):
+        from core.shop_status import takes_delivery
+
+        return takes_delivery(obj.entity) if obj.entity else False
     def get_entity_type(self,obj):
         if obj.entity:
             return obj.entity.entity_type

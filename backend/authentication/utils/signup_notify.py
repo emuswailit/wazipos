@@ -81,12 +81,32 @@ def summary(user):
     return subject, lines, fingerprint
 
 
-def notify_admin(user):
+SOURCE_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "ref", "landing")
+
+
+def clean_source(raw):
+    """The marketing link the person arrived from (app: utils/campaignSource), trimmed to known keys."""
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    for k in SOURCE_KEYS:
+        v = str(raw.get(k) or "").strip()
+        if v:
+            out[k] = v[:80]
+    return out
+
+
+def notify_admin(user, source=None):
     """Email WaziPOS the summary (once per distinct summary). Returns {"sent": bool, "to": str, "note": str}."""
     from core.utils import send_email
 
     to = str(config("WAZIPOS_SIGNUP_NOTIFY_EMAIL", default=DEFAULT_NOTIFY) or DEFAULT_NOTIFY).strip()
     subject, lines, fingerprint = summary(user)
+    source = clean_source(source)
+    came_from = ", ".join(f"{k}={v}" for k, v in source.items()) if source else "no campaign link (direct, search or app store)"
+    lines = lines + ["", f"CAME FROM: {came_from}"]
+    if source:
+        create_log("info", f"Sign-up source for user {user.pk}: {source}")
     key = f"wazipos:signup-notified:{user.pk}:{fingerprint}"
     try:
         from intergrations.jambopay import client as jambopay

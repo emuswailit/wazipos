@@ -29,6 +29,8 @@ import { Formik } from 'formik';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Yup from 'yup';
+import LocationNotice from '@/components/common/LocationNotice';
+import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
 
@@ -357,27 +359,25 @@ const RETAIL_TYPES = new Set(['GeneralRetailer', 'PharmaceuticalRetailer']);
  * Required business location. Best taken on the premises with the device's
  * GPS ("Use my current location"); otherwise a pin on the map.
  */
+type LocationFailure = Extract<LocationResult, { ok: false }>;
+
 function BusinessLocation({ pin, onChange, retail, required = true }: { pin: LatLng | null; onChange: (p: LatLng) => void; retail: boolean; required?: boolean }) {
     const { theme } = useListTokens();
     const [locating, setLocating] = useState(false);
     const [accuracy, setAccuracy] = useState<number | null>(null);
-    const [locError, setLocError] = useState<string | null>(null);
+    const [locError, setLocError] = useState<LocationFailure | null>(null);
 
     const useHere = async () => {
         setLocating(true);
         setLocError(null);
         try {
-            const Location = await import('expo-location');
-            const { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== 'granted') {
-                setLocError('Location permission was declined — drop a pin on the map instead.');
+            const r = await getDeviceLocation({ purpose: 'pin your business', accuracy: 'high' });
+            if (!r.ok) {
+                setLocError(r);
                 return;
             }
-            const here = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-            onChange({ latitude: here.coords.latitude, longitude: here.coords.longitude });
-            setAccuracy(here.coords.accuracy ?? null);
-        } catch (e: any) {
-            setLocError(e?.message ? `Couldn't get your location: ${e.message}` : "Couldn't get your location — drop a pin on the map instead.");
+            onChange({ latitude: r.coords.latitude, longitude: r.coords.longitude });
+            setAccuracy(r.coords.accuracy);
         } finally {
             setLocating(false);
         }
@@ -402,7 +402,7 @@ function BusinessLocation({ pin, onChange, retail, required = true }: { pin: Lat
                         : `Located to within about ${Math.round(accuracy)} m.`}
                 </Text>
             ) : null}
-            {locError ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 11.5 }}>{locError}</Text> : null}
+            {locError ? <LocationNotice compact failure={{ ...locError, message: `${locError.message} You can also drop a pin on the map instead.` }} onRetry={() => void useHere()} /> : null}
             <LocationPinPicker value={pin} onChange={(p) => { setAccuracy(null); onChange(p); }} height={200} />
         </View>
     );

@@ -34,6 +34,7 @@ from distributors.services import catalogue as cat
 from distributors.services import orders as od
 from distributors.services import payments as pay
 from distributors.services.access import WHOLESALER_TYPES, DistributorStaff, WholesalerBuyer
+from core.demo import is_demo_entity
 
 
 def _action(request):
@@ -97,7 +98,7 @@ def distributorStaffAPIView(request):
         return custom_success_message(0, "Orders", [od.order_out(o, "seller") for o in rows], "orders")
     if action == "SearchWholesalers":
         q = str(data.get("q") or "").strip()
-        qs = Entities.objects.filter(entity_type__in=WHOLESALER_TYPES)
+        qs = Entities.objects.filter(entity_type__in=WHOLESALER_TYPES, is_demo=is_demo_entity(getattr(request.user, "entity", None)))
         if q:
             qs = qs.filter(Q(title__icontains=q) | Q(town__icontains=q))
         return custom_success_message(0, "Wholesalers", [{"id": str(e.id), "title": e.title, "town": e.town, "entity_type": e.entity_type} for e in qs.order_by("title")[:30]], "wholesalers")

@@ -17,8 +17,18 @@ import { Pressable, Text, View } from 'react-native';
 import CourierOfficePicker from './CourierOfficePicker';
 
 /** What a delivery price is based on: chargeable weight (actual or packaging volume), goods' value, courier days. */
-export function priceBasis(opt: { chargeable_weight_kg?: string; cargo_value?: string; lead_time_days?: number }): string {
+export function priceBasis(opt: {
+    chargeable_weight_kg?: string;
+    cargo_value?: string;
+    lead_time_days?: number;
+    courier_charges?: { dispatch_fee: string; transit: string; pickup_fee: string; insurance: string };
+}): string {
     const parts: string[] = [];
+    const c = opt.courier_charges;
+    if (c) {
+        const kes = (v: string) => `KES ${Number(v).toLocaleString()}`;
+        parts.push(`dispatch ${kes(c.dispatch_fee)} + transit ${kes(c.transit)} + pickup ${kes(c.pickup_fee)}${Number(c.insurance) ? ` + cover ${kes(c.insurance)}` : ''}`);
+    }
     if (opt.chargeable_weight_kg) parts.push(`${Number(opt.chargeable_weight_kg).toLocaleString()} kg`);
     if (opt.cargo_value && Number(opt.cargo_value) > 0) parts.push(`goods KES ${Number(opt.cargo_value).toLocaleString()}`);
     if (opt.lead_time_days != null) parts.push(`${opt.lead_time_days} day${opt.lead_time_days === 1 ? '' : 's'}`);

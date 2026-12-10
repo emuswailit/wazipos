@@ -20,7 +20,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from authentication.models import CollectionPoints, Entities
-from logistics.models import DeliveryAgent, DeliveryMode, FleetVehicle, PlatformDeliveryProvider
+from logistics.models import DeliveryAgent, DeliveryMode, DutyShift, FleetVehicle, PlatformDeliveryProvider
 from logistics.utils.deliveries import AGENT_FRESH_MINUTES, LOCAL_MODES, entity_point
 
 PROVIDER_TYPES = {
@@ -77,6 +77,11 @@ def provider_out(entity, row):
         "agents": agents.filter(is_active=True).count(),
         "agents_on_duty": agents.filter(is_active=True, is_available=True).count(),
         "agents_live": agents.filter(is_active=True, last_seen_at__gte=fresh).count(),
+        "agents_checked_in": DutyShift.objects.filter(agent__entity=entity, checked_out_at__isnull=True, day=timezone.localdate()).values("agent_id").distinct().count(),
+        # 0-5 from active, ID- and phone-verified riders, reliability, acceptance (logistics/utils/duty.py).
+        "rating": str(row.rating),
+        "rating_details": row.rating_details or {},
+        "rated_at": row.rated_at.isoformat() if row.rated_at else None,
         "vehicles": FleetVehicle.objects.filter(entity=entity).exclude(status=FleetVehicle.Status.RETIRED).count(),
         "offices": CollectionPoints.objects.filter(entity=entity, is_active=True).count(),
         # A bodaboda sacco onboarded whole: its riders come from its Sacco personnel.

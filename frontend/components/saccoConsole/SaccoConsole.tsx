@@ -11,6 +11,7 @@
 //   Officers   chair, treasurer, secretary, officer
 //   Settings   listing in Find a sacco, join requests, about, registration number
 
+import { SearchBar } from '@/components/common/SearchBar';
 import saccoApi, {
     errorOf,
     FREQUENCY_LABEL,
@@ -243,7 +244,7 @@ function Members({ sacco, onChanged }: { sacco: string; onChanged: () => void })
         <>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField value={q} onChangeText={setQ} placeholder="Search members" returnKeyType="search" />
+                    <SearchBar value={q} onChangeText={setQ} placeholder="Search members" grow={false} />
                 </View>
                 <SheetButton label="Add" icon="person-add-outline" onPress={() => setAdding(true)} />
             </View>

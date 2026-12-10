@@ -944,6 +944,15 @@ class Entities(models.Model):
     commission_percentage = models.DecimalField(max_digits=10, decimal_places=2, default=3.00)
     monthly_subscription = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     is_active = models.BooleanField(default=True)
+    # Demo / test business (core/demo.py): holds demo data only, seen only in Demo mode,
+    # never trades with real businesses and never takes real money. Set by WaziPOS admins.
+    is_demo = models.BooleanField(default=False, db_index=True)
+    # The vendor's own switches (core/shop_status.py): take delivery orders or not, and
+    # closed for a day (closed_on = that date; open again the next day by itself).
+    # Closed: buyers can't place orders; the vendor's own staff still can.
+    delivery_enabled = models.BooleanField(default=True)
+    closed_on = models.DateField(null=True, blank=True)
+    closed_note = models.CharField(max_length=200, blank=True, default="")
     trial_from = models.DateField(blank=True,null=True)
     trial_to = models.DateField(blank=True,null=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -1854,6 +1863,9 @@ class Users(AbstractBaseUser, PermissionsMixin):
         max_length=50, choices=TRUE_FALSE_OPTIONS, default="false"
     )
     is_staff = models.BooleanField(default=False)
+    # Demo mode (core/demo.py): browse and order from demo businesses (and only them),
+    # with no real money. Off by default; the user switches it on, or an admin grants it.
+    demo_mode = models.BooleanField(default=False)
     is_agent = models.BooleanField(default=False)
     # Menu sections this person chose to hide (keys such as "church"); see utils/navigationData.ts.
     hidden_menus = models.JSONField(default=list, blank=True)
@@ -2089,6 +2101,12 @@ class Users(AbstractBaseUser, PermissionsMixin):
         decodeJTW["iprs_verified"] = f"{self.iprs_verified}"
         decodeJTW["phone_otp_verified"] = f"{self.phone_otp_verified}"
         decodeJTW["is_verified"] = f"{self.is_verified}"
+        # Everything the app needs to judge the profile from the login token alone
+        # (sketch profiles: email-only Google / Facebook sign-ups; Business tab).
+        decodeJTW["middle_name"] = f"{self.middle_name or ''}"
+        decodeJTW["registration_method"] = f"{self.registration_method or ''}"
+        decodeJTW["is_email_verified"] = f"{self.is_email_verified}"
+        decodeJTW["owned_entities"] = Entities.objects.filter(owner=self).exclude(entity_type__in=["Default", "Bank"]).count()
         decodeJTW["notification_token"] = f"{self.notification_token}"
         decodeJTW["documents_uploaded"] = f"{has_uploaded_documents}"
         decodeJTW["entity_registration_fee"] = f"{self.entity.registration_fee}"

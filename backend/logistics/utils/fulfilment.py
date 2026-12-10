@@ -235,6 +235,10 @@ def mark_ready(data, user):
         )
     else:
         notify_buyer(order, kind, "Order packed", f"Your order {ref} from {seller} is packed and will be dispatched shortly.")
+        # The platform finds the delivery person (logistics/utils/dispatch_offers.py).
+        from logistics.utils.dispatch_offers import on_ready
+
+        on_ready(order, kind, user)
     return [], f
 
 

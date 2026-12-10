@@ -93,6 +93,12 @@ def request_contact_consent(user, requested_by=None):
     phone = normalize_phone(user.phone or "")
     if not phone:
         return ["The user has no valid phone number"], None
+    # Paid SMS: per number 1/minute, 5/hour, 10/day, plus the platform's daily budget.
+    from core.rate_limits import daily_budget, hit
+
+    limited = hit("otp-phone", phone, [(60, 1), (3600, 5), (86400, 10)]) or daily_budget("otp-sms")
+    if limited:
+        return [limited], None
     code = f"{secrets.randbelow(10**6):06d}"
     with transaction.atomic():
         models.ContactConsent.objects.filter(user=user, status=models.ContactConsent.Status.PENDING).update(

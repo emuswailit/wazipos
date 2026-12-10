@@ -181,6 +181,9 @@ def receive_parcel(entity, user, data):
         transit.save()
         shipment.status = ShipmentStatus.IN_TRANSIT
         shipment.save()
+    from logistics.utils.leg_notices import notify_step
+
+    notify_step(shipment, "COURIER_RECEIVED", transit)
     return [], parcel_out(transit, "IN_TRANSIT")
 
 
@@ -205,9 +208,13 @@ def collect_parcel(entity, user, data):
 
 # ---------------------------------------------------------------- riders
 
-def rider_out(a, busy):
+def rider_out(a, busy, on_duty=None):
     u = a.user
     job = busy.get(a.id)
+    if on_duty is None:
+        from logistics.utils.duty import checked_in_ids
+
+        on_duty = checked_in_ids([a.id])
     live = bool(a.last_seen_at and a.last_seen_at >= _fresh())
     return {
         "id": str(a.id),
@@ -220,17 +227,22 @@ def rider_out(a, busy):
         "vehicle_registration": a.vehicle_registration,
         "is_active": a.is_active,
         "is_available": a.is_available,
+        "checked_in": a.id in on_duty,  # checked in today (logistics/utils/duty.py)
+        "verified": str(getattr(u, "iprs_verified", "")).lower() == "true" and getattr(u, "phone_verified_at", None) is not None,
         "live": live,
         "last_seen_at": a.last_seen_at.isoformat() if a.last_seen_at else None,
-        "state": "INACTIVE" if not a.is_active else "BUSY" if job else "ON_DUTY" if a.is_available else "OFF_DUTY",
+        "state": "INACTIVE" if not a.is_active else "BUSY" if job else "ON_DUTY" if (a.is_available and a.id in on_duty) else "OFF_DUTY",
         "current_job": {"leg": str(job.id), "kind": job.kind, "status": job.status, "seller": job.shipment.entity.title if job.shipment.entity_id else None} if job else None,
     }
 
 
 def list_riders(entity):
     busy = _busy(entity)
-    qs = DeliveryAgent.objects.filter(entity=entity).select_related("user").order_by("-is_active", "-is_available", "mode")
-    return [rider_out(a, busy) for a in qs]
+    qs = list(DeliveryAgent.objects.filter(entity=entity).select_related("user").order_by("-is_active", "-is_available", "mode"))
+    from logistics.utils.duty import checked_in_ids
+
+    on_duty = checked_in_ids([a.id for a in qs])
+    return [rider_out(a, busy, on_duty) for a in qs]
 
 
 def set_rider_availability(entity, data):

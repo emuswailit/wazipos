@@ -1,4 +1,6 @@
 // components/shoppers/RetailerCartPanel.tsx
+import LocationNotice from '@/components/common/LocationNotice';
+import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 import {
     DeliveryMethodSelector,
     type DeliveryMethod,
@@ -299,7 +301,7 @@ export default function RetailerCartPanel({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [deliveryAvailability.loading, deliveryAvailability.available, deliveryMethod]);
 
-    const [locationError, setLocationError] = useState<string | null>(null);
+    const [locationError, setLocationError] = useState<Extract<LocationResult, { ok: false }> | null>(null);
     const [isLocating, setIsLocating] = useState(false);
 
     const borderColor = isDarkMode ? "#1e293b" : "#e8edf2";
@@ -322,34 +324,21 @@ export default function RetailerCartPanel({
         onRequestCloseOrder(order);
     };
 
-    const requestLocation = useCallback(() => {
-        if (!isWeb || typeof navigator === "undefined" || !navigator.geolocation) {
-            setLocationError("Location is not supported on this device or browser.");
-            return;
-        }
-
+    // Phone app and web alike (utils/deviceLocation): turn-on / permission prompts; web advises a phone.
+    const requestLocation = useCallback(async () => {
         setIsLocating(true);
         setLocationError(null);
-
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                setIsLocating(false);
-                onCustomerAddressChange?.({
-                    ...(customerAddress || emptyCustomerAddress),
-                    latitude: position.coords.latitude,
-                    longitude: position.coords.longitude,
-                });
-            },
-            (error) => {
-                setIsLocating(false);
-                let msg = "Could not retrieve location.";
-                if (error.code === 1) msg = "Location permission denied. Allow it to get deliveries.";
-                else if (error.code === 2) msg = "Location information is unavailable on your device.";
-                else if (error.code === 3) msg = "Location request timed out. Please try again.";
-                setLocationError(msg);
-            },
-            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-        );
+        const r = await getDeviceLocation({ purpose: "deliver your order to the right place", accuracy: "high" });
+        setIsLocating(false);
+        if (!r.ok) {
+            setLocationError(r);
+            return;
+        }
+        onCustomerAddressChange?.({
+            ...(customerAddress || emptyCustomerAddress),
+            latitude: r.coords.latitude,
+            longitude: r.coords.longitude,
+        });
     }, [customerAddress, onCustomerAddressChange]);
 
     useEffect(() => {
@@ -585,30 +574,7 @@ export default function RetailerCartPanel({
                                         Delivery to you
                                     </Text>
 
-                                    {locationError && (
-                                        <View style={{
-                                            backgroundColor: isDarkMode ? "rgba(220,38,38,0.1)" : "#fef2f2",
-                                            borderWidth: 1,
-                                            borderColor: isDarkMode ? "rgba(220,38,38,0.3)" : "#fecaca",
-                                            borderRadius: 8,
-                                            padding: 12,
-                                            flexDirection: "row",
-                                            alignItems: "flex-start",
-                                            gap: 8,
-                                        }}>
-                                            <AlertCircle size={16} color={isDarkMode ? "#fca5a5" : "#dc2626"} style={{ marginTop: 1 }} />
-                                            <View style={{ flex: 1 }}>
-                                                <Text style={{ fontFamily: theme.font.medium, fontSize: 12, color: isDarkMode ? "#fca5a5" : "#991b1b", lineHeight: 16 }}>
-                                                    {locationError}
-                                                </Text>
-                                                <TouchableOpacity onPress={requestLocation} style={{ marginTop: 6 }}>
-                                                    <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: isDarkMode ? "#f87171" : "#dc2626" }}>
-                                                        Try again
-                                                    </Text>
-                                                </TouchableOpacity>
-                                            </View>
-                                        </View>
-                                    )}
+                                    {locationError ? <LocationNotice compact failure={locationError} onRetry={() => void requestLocation()} /> : null}
 
                                     {isLocating ? (
                                         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -625,13 +591,13 @@ export default function RetailerCartPanel({
                                                 <Text style={{ fontFamily: theme.font.semibold, color: theme.text }}>{retailerName || "the shop"}</Text>
                                                 {retailerLocation ? ` (${retailerLocation})` : ""}
                                             </Text>
-                                            <TouchableOpacity onPress={requestLocation}>
+                                            <TouchableOpacity onPress={() => void requestLocation()}>
                                                 <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: theme.primary }}>Update</Text>
                                             </TouchableOpacity>
                                         </View>
                                     ) : (
                                         !locationError && (
-                                            <TouchableOpacity onPress={requestLocation}>
+                                            <TouchableOpacity onPress={() => void requestLocation()}>
                                                 <Text style={{ fontFamily: theme.font.bold, fontSize: 12.5, color: theme.primary }}>Share my location</Text>
                                             </TouchableOpacity>
                                         )

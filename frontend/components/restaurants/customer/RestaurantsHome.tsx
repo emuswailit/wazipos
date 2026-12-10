@@ -22,6 +22,7 @@ import { MyCustomRecipes } from './MyCustomRecipes';
 import { RestaurantMenuView } from './RestaurantMenuView';
 import { HotelStayView } from '@/components/hotels/HotelStayView';
 import { MyStays } from '@/components/hotels/MyStays';
+import { getLocationOrExplain } from '@/utils/deviceLocation';
 
 type View_ = 'DISCOVER' | 'ORDERS' | 'STAYS';
 export type DiningPlaceKind = 'restaurant' | 'hotel';
@@ -131,12 +132,8 @@ function Discover({ kind, onOpen }: { kind: DiningPlaceKind; onOpen: (r: Restaur
     const nearMe = async () => {
         setLocating(true);
         try {
-            const Location = await import('expo-location');
-            const { status } = await Location.requestForegroundPermissionsAsync();
-            if (status === 'granted') {
-                const p = await Location.getCurrentPositionAsync({});
-                setHere({ latitude: p.coords.latitude, longitude: p.coords.longitude });
-            }
+            const c = await getLocationOrExplain({ purpose: 'show restaurants near you', accuracy: 'balanced', maxAgeMs: 5 * 60 * 1000 }, 'Restaurants near you');
+            if (c) setHere({ latitude: c.latitude, longitude: c.longitude });
         } catch {
             /* keep the alphabetical list */
         } finally {

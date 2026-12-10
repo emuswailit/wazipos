@@ -6,6 +6,7 @@
 // what it would have cost). The last copy is kept on the device, so the screen
 // opens offline. WaziPOS admins also get the All wallets and Token payments tabs.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import billingApi, { type BillingStatus, type LedgerEntry, type TokenPack, type TokenPaymentRow, type TokenPaymentsPage, type TopUp, type WalletRow } from '@/api/billingApi';
 import { AdminSheet } from '@/components/common/listScreen';
 import PaymentStatusModal from '@/components/common/PaymentStatusModal';
@@ -742,17 +743,7 @@ function AdminTokenPayments() {
                     <Stat label="Failed / cancelled" value={fmt(t.failed_count)} />
                 </View>
             ) : null}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.surfaceAlt, borderRadius: 12, paddingHorizontal: 12, height: 46 }}>
-                <Search size={16} color={theme.textMuted} />
-                <TextInput
-                    value={q}
-                    onChangeText={setQ}
-                    placeholder="Search business, reference, payer phone or name"
-                    placeholderTextColor={theme.textMuted}
-                    style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 15 }}
-                />
-                <ClearInputButton value={q} onClear={() => setQ('')} />
-            </View>
+            <SearchBar value={q} onChangeText={setQ} placeholder="Search business, reference, payer phone or name" grow={false} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {STATUS_FILTERS.map(([v, label]) => (
                     <Pressable key={`s-${v}`} onPress={() => setStatus(v)} style={chip(status === v)} accessibilityRole="button" accessibilityState={{ selected: status === v }}>
@@ -872,11 +863,7 @@ function AdminWallets() {
                     <Stat label="Empty" value={fmt(data.totals.empty)} />
                 </View>
             ) : null}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.surfaceAlt, borderRadius: 12, paddingHorizontal: 12, height: 46 }}>
-                <Search size={16} color={theme.textMuted} />
-                <TextInput value={q} onChangeText={setQ} placeholder="Search businesses" placeholderTextColor={theme.textMuted} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 15 }} />
-                <ClearInputButton value={q} onClear={() => setQ('')} />
-            </View>
+            <SearchBar value={q} onChangeText={setQ} placeholder="Search businesses" grow={false} />
             {error ? <InlineNotice message={error} /> : null}
             {!data && !error ? <ActivityIndicator color={theme.primary} /> : null}
             {data?.wallets.map((w) => (

@@ -11,6 +11,7 @@
 // driver of a whitelisted company near them, or use their own people and fleet.
 // Backend: logistics/utils/platform_providers.py.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import { apiError, isOk, MODE_LABELS, type DeliveryMode, type FleetVehicle } from '@/api/deliveriesApi';
 import adminApi, { type AdminDeliveryProvider, type ProviderAgent, type ProviderKind, type ProviderStatus, type SaccoOnboarding } from '@/api/deliveryProvidersAdminApi';
 import { AdminFormSheet, AdminSheet, ChoiceChips, FormRow, FormSection, SegmentedControl, SheetButton, useListTokens } from '@/components/admin/kit';
@@ -105,15 +106,7 @@ export default function AdminDeliveryProviders() {
                         value={status}
                         onChange={setStatus}
                     />
-                    <TextInput
-                        value={search}
-                        onChangeText={setSearch}
-                        onSubmitEditing={() => void load()}
-                        placeholder="Search by name…"
-                        placeholderTextColor={theme.textDark}
-                        style={{ flexGrow: 1, minWidth: 180, height: 38, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium }}
-                    />
-                    <ClearInputButton value={search} onClear={() => setSearch('')} />
+                    <SearchBar value={search} onChangeText={setSearch} onSubmit={() => void load()} placeholder="Search by name…" size="sm" style={{ minWidth: 180 }} />
                 </View>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                     Add a company first as a business of type Delivery or Courier (Admin Panel → Entities), with its location; it then appears here as pending. Bodaboda saccos are onboarded whole with “Onboard a sacco”: all their riders come along.
@@ -134,9 +127,15 @@ export default function AdminDeliveryProviders() {
                                         {p.town ? ` · ${p.town}` : ''}
                                         {courier
                                             ? ` · ${p.offices} office${p.offices === 1 ? '' : 's'}`
-                                            : ` · ${p.agents} rider${p.agents === 1 ? '' : 's'} / driver${p.agents === 1 ? '' : 's'} (${p.agents_on_duty} on duty, ${p.agents_live} live) · ${p.vehicles} vehicle${p.vehicles === 1 ? '' : 's'} · within ${Number(p.service_radius_km)} km`}
+                                            : ` · ${p.agents} rider${p.agents === 1 ? '' : 's'} / driver${p.agents === 1 ? '' : 's'} (${p.agents_checked_in ?? p.agents_on_duty} checked in, ${p.agents_live} live) · ${p.vehicles} vehicle${p.vehicles === 1 ? '' : 's'} · within ${Number(p.service_radius_km)} km`}
                                         {p.has_location ? '' : ' · no location'}
                                     </Text>
+                                    {!courier && p.rating != null ? (
+                                        <Text style={{ color: Number(p.rating) >= 3.5 ? '#10b981' : Number(p.rating) > 0 ? '#f59e0b' : '#f43f5e', fontFamily: theme.font.bold, fontSize: 12 }}>
+                                            ★ {Number(p.rating).toFixed(1)} · {p.rating_details?.active_verified_riders ?? 0} active verified rider{p.rating_details?.active_verified_riders === 1 ? '' : 's'}
+                                            {p.rating_details?.note ? ` · ${p.rating_details.note}` : ''}
+                                        </Text>
+                                    ) : null}
                                 </View>
                                 <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: `${st.color}22` }}>
                                     <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 11 }}>{st.label}</Text>

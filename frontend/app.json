@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "frontend",
+    "name": "WaziPOS",
     "slug": "frontend",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "frontend",
+    "scheme": "wazipos",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
@@ -28,10 +28,10 @@
         }
       },
       "adaptiveIcon": {
-        "backgroundColor": "#EEF3FD",
-        "foregroundImage": "./assets/images/icon.png",
-        "backgroundImage": "./assets/images/icon.png",
-        "monochromeImage": "./assets/images/icon.png"
+        "backgroundColor": "#2A72F3",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "navigationBar": {
@@ -57,11 +57,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/icon.png",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 160,
           "resizeMode": "contain",
           "backgroundColor": "#F5F8FF",
           "dark": {
-            "image": "./assets/images/icon.png",
+            "image": "./assets/images/splash-icon.png",
             "backgroundColor": "#08122B"
           }
         }
@@ -71,6 +72,12 @@
         "expo-camera",
         {
           "cameraPermission": "Allow this app to access the camera to continuously batch scan commercial item barcodes."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "WaziPOS uses your location to show shops and delivery options near you and, when you check in as a rider, to offer you deliveries nearby."
         }
       ],
       "expo-sharing",

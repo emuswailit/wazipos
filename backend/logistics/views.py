@@ -321,6 +321,9 @@ def _option_out(option):
         out["cargo_value"] = str(option["cargo_value"])
     if option.get("lead_time_days") is not None:
         out["lead_time_days"] = option["lead_time_days"]
+    # The courier's charges in full: dispatch office fee, transit, pickup office fee, insurance.
+    if option.get("courier_charges"):
+        out["courier_charges"] = {k: str(v) for k, v in option["courier_charges"].items()}
     if option.get("collection_point") is not None:
         cp = option["collection_point"]
         out["collection_point"] = {"id": str(cp.id), "title": cp.title}
@@ -441,32 +444,50 @@ def deliveriesAPIView(request):
             return custom_errors_response(1, "Not allowed", ["That company isn't a whitelisted WaziPOS delivery provider"])
         qs = models.DeliveryAgent.objects.filter(entity_id=owner_id).select_related("user", "entity").order_by("-is_active", "mode")
         return custom_success_message(0, "Delivery persons", serializers.DeliveryAgentSerializer(qs, many=True).data, "agents")
+    if action in ("CheckIn", "CheckOut", "GetMyDuty"):
+        # A rider / driver's working day (logistics/utils/duty.py): check in with location
+        # every day, check out when done; shifts close themselves at midnight.
+        from .utils import duty
+
+        try:
+            if action == "CheckIn":
+                data = duty.check_in(request.user, request.data)
+            elif action == "CheckOut":
+                data = duty.check_out(request.user, request.data)
+            else:
+                data = duty.state(request.user)
+        except duty.DutyError as e:
+            return custom_errors_response(1, "Not done", [str(e)])
+        return custom_success_message(0, {"CheckIn": "Checked in", "CheckOut": "Checked out"}.get(action, "Duty"), data, "duty")
+    if action == "GetLiveRiders":
+        # WaziPOS admin: every delivery person checked in now, where they are and whether busy.
+        if not _is_platform_admin(request.user):
+            return custom_errors_response(1, "Not allowed", ["Only WaziPOS admins see all riders"])
+        from .utils.duty import live_riders
+
+        return custom_success_message(0, "Riders on duty", live_riders(), "riders")
     if action == "SetMyAvailability":
-        # A rider / driver: go on or off duty and share where they are now
-        # {available?, latitude?, longitude?} — sellers searching nearby see them.
-        from django.contrib.gis.geos import Point
+        # Older app versions: available true = check in, false = check out; a location
+        # alone is the periodic share while checked in (logistics/utils/duty.py).
+        from .utils import duty
 
         profiles = models.DeliveryAgent.objects.filter(user=request.user, is_active=True)
         if not profiles.exists():
             return custom_errors_response(1, "Not a delivery person", ["You aren't registered as a rider or driver"])
-        updates = {}
-        if "available" in request.data:
-            updates["is_available"] = str(request.data.get("available")).lower() in ("true", "1", "yes")
-        lat, lng = request.data.get("latitude"), request.data.get("longitude")
-        if lat not in (None, "") and lng not in (None, ""):
-            try:
-                updates["last_point"] = Point(float(lng), float(lat), srid=4326)
-                updates["last_seen_at"] = timezone.now()
-            except (TypeError, ValueError):
-                return custom_errors_response(1, "Not saved", ["Invalid location"])
-        if updates:
-            profiles.update(**updates)
-            if "last_point" in updates:
-                # A sacco's boda rider: the older boda location follows (transport/utils/people_links.py).
-                from transport.utils.people_links import sync_location
-
-                sync_location(request.user, updates["last_point"], from_delivery=True)
+        try:
+            if "available" in request.data:
+                if str(request.data.get("available")).lower() in ("true", "1", "yes"):
+                    duty.check_in(request.user, request.data)
+                else:
+                    duty.check_out(request.user, request.data)
+            else:
+                point = duty._point(request.data)
+                if point is not None:
+                    duty.ping(request.user, point)
+        except duty.DutyError as e:
+            return custom_errors_response(1, "Not saved", [str(e)])
         return custom_success_message(0, "Updated", {
+            "checked_in": duty.open_shifts(user=request.user).exists(),
             "available": profiles.filter(is_available=True).exists(),
             "profiles": serializers.DeliveryAgentSerializer(profiles.select_related("user", "entity"), many=True).data,
         }, "data")
@@ -545,11 +566,14 @@ def deliveriesAPIView(request):
         if err:
             return custom_errors_response(1, "No delivery options", [err])
         errors, options, kg = deliveries.retailer_order_delivery_options(order, request.data.get("collection_point") or None)
-        if errors:
+        unavailable = deliveries.pickup_only(errors)
+        if errors and not unavailable:
             return custom_errors_response(1, "No delivery options", errors)
         current = models.Shipment.objects.filter(retailer_order=order).first()
         return custom_success_message(0, "Delivery options", {
             "options": [_option_out(o) for o in options],
+            # Delivery disabled (no delivery person visible or expected): pickup only.
+            "unavailable_reason": unavailable,
             "chargeable_weight_kg": str(kg),
             "chosen_method": "PICKUP" if not deliveries.delivery_requested(order) else (current.method if current else None),
             "shipping_amount": str(order.shipping_amount or 0),
@@ -666,11 +690,23 @@ def deliveriesAPIView(request):
         return _shipment_response(deliveries.confirm_collected(request.data, request.user), request, "Collection confirmed")
     # ---- offices (a courier's collection points, where parcels are handed over / collected) ----
     # ---- couriers: published rate charts (logistics/utils/rate_charts.py) ----
-    if action in ("GetRateCards", "SaveRateCard", "SaveRateCardLine", "DeleteRateCardLine"):
+    if action in ("GetRateCards", "SaveRateCard", "SaveRateCardLine", "DeleteRateCardLine", "SaveOfficeCharge", "DeleteOfficeCharge", "GetPriceListGaps"):
         from logistics.utils import rate_charts as rc
 
         if action == "GetRateCards":
             return custom_success_message(0, "Rate charts", rc.list_cards(entity), "cards")
+        if action == "SaveOfficeCharge":
+            errors, charge = rc.save_office_charge(entity, request.data)
+            if errors:
+                return custom_errors_response(1, "Office charge not saved", errors)
+            return custom_success_message(0, "Office charge saved", rc.charge_out(charge), "charge")
+        if action == "DeleteOfficeCharge":
+            errors = rc.delete_office_charge(entity, request.data)
+            if errors:
+                return custom_errors_response(1, "Office charge not deleted", errors)
+            return custom_success_message(0, "Office charge deleted", {}, "data")
+        if action == "GetPriceListGaps":
+            return custom_success_message(0, "Price list gaps", rc.gaps(entity), "gaps")
         if action == "SaveRateCard":
             errors, card = rc.save_card(entity, request.user, request.data)
             if errors:
@@ -733,6 +769,17 @@ def deliveriesAPIView(request):
         admin = _is_platform_admin(request.user) and str(request.data.get("scope") or "") == "ALL"
         rows = list_payouts(request.data, entity=entity, user=request.user, admin=admin)
         return custom_success_message(0, "Payouts", rows, "payouts")
+    if action == "GetEscrow":
+        # What WaziPOS holds in escrow from buyers' payments (vendor goods + VAT until the goods
+        # leave the premises; each carrier's quote until it receives the goods). Admin with
+        # scope ALL: everything; others: their own business's orders.
+        from payments.utils import escrow
+
+        admin = _is_platform_admin(request.user) and str(request.data.get("scope") or "") == "ALL"
+        if not admin and entity is None:
+            return custom_errors_response(1, "Not allowed", ["Pick your business first"])
+        scope = None if admin else entity
+        return custom_success_message(0, "Escrow", {"balance": escrow.balance(scope), "entries": escrow.entries(request.data, scope)}, "escrow")
     if action == "RetryOrderPayout":
         if not _is_platform_admin(request.user):
             return custom_errors_response(1, "Not allowed", ["Only WaziPOS admins retry payouts"])
@@ -743,6 +790,26 @@ def deliveriesAPIView(request):
             return custom_errors_response(1, "Not retried", errors)
         return custom_success_message(0, "Payout will be retried", {}, "data")
 
+    if action == "GetMyDeliveryOffers":
+        # Delivery jobs the platform is offering the caller (as a rider / driver) right now.
+        from .utils.dispatch_offers import my_offers
+
+        return custom_success_message(0, "Delivery offers", my_offers(request.user), "offers")
+    if action == "AcceptDeliveryOffer":
+        from .utils.dispatch_offers import accept
+
+        errors, shipment = accept(request.data, request.user)
+        if errors:
+            return custom_errors_response(1, "Not accepted", errors)
+        leg = shipment.legs.filter(agent__user=request.user).order_by("sequence").first()
+        return custom_success_message(0, "Delivery is yours", serializers.ShipmentLegSerializer(leg).data if leg else {}, "leg")
+    if action == "DeclineDeliveryOffer":
+        from .utils.dispatch_offers import decline
+
+        errors, _ = decline(request.data, request.user)
+        if errors:
+            return custom_errors_response(1, "Not declined", errors)
+        return custom_success_message(0, "Offer declined", {}, "data")
     if action == "GetMyDeliveries":
         # The caller's open legs as a delivery person (any employer).
         legs = (

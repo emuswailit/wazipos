@@ -82,6 +82,24 @@ app.conf.beat_schedule = {
         "schedule": 120.0,
         "args": None,
     },
+    # Delivery jobs offered to riders / drivers: expire unanswered offers, ask the next people.
+    "sweep_delivery_offers": {
+        "task": "logistics.tasks.sweep_delivery_offers",
+        "schedule": 60.0,
+        "args": None,
+    },
+    # Riders check in every day: yesterday's open shifts close, platform riders go off duty.
+    "close_duty_day": {
+        "task": "logistics.tasks.close_duty_day",
+        "schedule": 900.0,
+        "args": None,
+    },
+    # Delivery companies' ratings (active, verified riders; reliability; acceptance).
+    "rate_delivery_companies": {
+        "task": "logistics.tasks.rate_delivery_companies",
+        "schedule": 3600.0,
+        "args": None,
+    },
     "deactivate_expired_price_discounts": {
         "task": "wholesalers.tasks.deactivate_expired_price_discounts",
         "schedule": 60.0,

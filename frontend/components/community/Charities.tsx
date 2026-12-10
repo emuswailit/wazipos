@@ -9,6 +9,7 @@
 //                  and a message optional. Money goes straight to the charity's own wallet.
 //   MyGiving       your donations and total given
 
+import { SearchBar } from '@/components/common/SearchBar';
 import charitiesApi, { CATEGORY_META, errorOf, isOk, type Campaign, type Charity, type CharityCategory, type CharityPage as Page, type Donation } from '@/api/charitiesApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -65,7 +66,7 @@ export function CharitiesHome({ onOpen }: { onOpen: (id: string) => void }) {
                 </Section>
             ) : null}
             <Section title="Find a charity">
-                <CustomTextField value={q} onChangeText={setQ} placeholder="Search charities" returnKeyType="search" />
+                <SearchBar value={q} onChangeText={setQ} placeholder="Search charities" grow={false} />
                 <Tabs<string>
                     value={cat}
                     onChange={setCat}

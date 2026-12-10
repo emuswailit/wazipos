@@ -799,9 +799,12 @@ def get_wholesale_sources(data, user):
         if in_stock and (required < 1 or best_batch >= required):
             continue  # one of the pharmacy's own batches covers it
 
+        from core.demo import acting_is_demo
+
         offers = WholesalerReceipts.objects.filter(
             unexpired,
             entity__entity_type=EntityType.PHARMACEUTICAL_WHOLESALER.value,
+            entity__is_demo=acting_is_demo(user),  # demo sandbox (core/demo.py)
             current_unit_quantity__gte=1,
         ).exclude(in_placement="false").select_related("entity", "product")
         if item.product_id:

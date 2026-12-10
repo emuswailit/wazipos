@@ -76,8 +76,11 @@ def push_to_seller(entity, order_id, amount, phone, description="TOPUP", order=N
     (payments/utils/entity_wallets.py), else into the WaziPOS collection account.
     Same return shape as push_to_system_till.
     """
+    from core.demo import DEMO_PAYMENT_MESSAGE, refuses_money
     from payments.utils.entity_wallets import collection_target
 
+    if refuses_money(entity):
+        return [DEMO_PAYMENT_MESSAGE], None, None
     try:
         account_to = collection_target(entity, order_id, order=order)
     except Exception as e:  # noqa: BLE001 - e.g. the collection account is not configured

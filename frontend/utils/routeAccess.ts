@@ -13,7 +13,7 @@ import { SIDEBAR_NAV_MANIFEST } from '@/utils/navigationData';
 import { isSuperUser } from '@/utils/platformAdmin';
 
 /** Tab screens and public pages: never blocked (Business holds Start selling for shoppers). */
-const ALWAYS_OPEN = new Set(['/', '/business', '/restaurants', '/hotels', '/profile', '/welcome', '/login', '/register', '/menu', '/verify-email', '/job', '/church', '/salons', '/myappointments']);
+const ALWAYS_OPEN = new Set(['/', '/business', '/restaurants', '/hotels', '/profile', '/welcome', '/login', '/register', '/menu', '/verify-email', '/job', '/church', '/salons', '/myappointments', '/privacy', '/terms', '/data-deletion']);
 
 const clean = (route: string) => (route.split('?')[0].replace(/\/\([^)]+\)/g, '').replace(/\/+$/, '') || '/').toLowerCase();
 

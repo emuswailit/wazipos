@@ -212,7 +212,7 @@ export function DeliveryOptionsPicker({ order, editable }: Props) {
             ) : data && data.options.length === 0 ? (
                 <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg }}>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        No delivery to your location yet. You can collect the order.
+                        {data.unavailable_reason || 'No delivery to your location yet. You can collect the order.'}
                     </Text>
                 </View>
             ) : (

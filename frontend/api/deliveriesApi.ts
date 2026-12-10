@@ -45,6 +45,8 @@ export interface DeliveryOption {
     cargo_value?: string;
     /** Courier: days office to office (from its rate chart). */
     lead_time_days?: number;
+    /** Courier: every charge of its part, from its price list. */
+    courier_charges?: CourierCharges;
     /** Long-haul: the courier, the office the buyer collects from, and other offices near them. */
     courier?: string;
     courier_title?: string;
@@ -145,6 +147,8 @@ export interface DeliveryOptionsResult {
     /** "PICKUP", "LOCAL", "COURIER" or null when not chosen yet. */
     chosen_method: string | null;
     shipping_amount: string;
+    /** Delivery disabled: no delivery person visible or expected near the seller (pickup only). */
+    unavailable_reason?: string | null;
 }
 
 export interface ShipmentLeg {
@@ -231,6 +235,33 @@ export interface DeliveryRate {
     is_active: boolean;
 }
 
+/** A courier's charges on one route: dispatch office fee + transit + pickup office fee + insurance. */
+export interface CourierCharges {
+    dispatch_fee: string;
+    transit: string;
+    pickup_fee: string;
+    insurance: string;
+}
+
+/** One office's charges on a rate card (needed for every office the courier uses). */
+export interface OfficeCharge {
+    id: string;
+    office: string;
+    office_title: string;
+    dispatch_fee: string;
+    pickup_fee: string;
+}
+
+/** What a courier's price list still misses (routes there aren't offered to buyers). */
+export interface PriceListGaps {
+    complete: boolean;
+    summary: string;
+    offices_without_charges: string[];
+    missing_routes: { from: string; to: string }[];
+    missing_routes_count: number;
+    no_open_band: string[];
+}
+
 /** A courier's published rate chart (logistics.CourierRateCard). */
 export interface RateCardLine {
     id: string;
@@ -257,6 +288,7 @@ export interface RateCard {
     value_percent: string;
     notes: string;
     lines: RateCardLine[];
+    office_charges: OfficeCharge[];
 }
 
 /** A courier's office / collection point. */
@@ -307,6 +339,25 @@ export interface OrderPayout {
     psp_reference: string | null;
     due_at: string | null;
     paid_at: string | null;
+}
+
+/** A delivery job the platform is offering the caller (GetMyDeliveryOffers): first to accept gets it. */
+export interface DeliveryOffer {
+    id: string;
+    leg: string;
+    order_reference: string;
+    seller: string | null;
+    pickup_map: string;
+    drop_off: string;
+    drop_off_map: string;
+    distance_km: string;
+    km_away: string | null;
+    weight_kg: string;
+    mode: DeliveryMode;
+    vehicle: string | null;
+    /** What they are paid from escrow to their WaziPOS wallet on delivery. */
+    amount: string;
+    expires_at: string;
 }
 
 /** A delivery person's open leg (GetMyDeliveries). */
@@ -389,11 +440,21 @@ export default {
     saveDeliveryRate: (details: Record<string, any>) => call('SaveDeliveryRate', { details }),
     // delivery persons / couriers
     getMyDeliveries: () => call('GetMyDeliveries'),
+    /** Delivery jobs offered to me now (orders marked ready near me that fit my mode). */
+    getMyDeliveryOffers: () => call('GetMyDeliveryOffers'),
+    acceptDeliveryOffer: (offer: string) => call('AcceptDeliveryOffer', { offer }),
+    declineDeliveryOffer: (offer: string) => call('DeclineDeliveryOffer', { offer }),
     /** What buyers' payments owe onward (goods to vendors, legs to riders / couriers). scope ALL: admin, everyone's. */
     getOrderPayouts: (filters: { scope?: 'ALL'; status?: string; payee_kind?: string } = {}) => call('GetOrderPayouts', filters),
     retryOrderPayout: (payout: string) => call('RetryOrderPayout', { payout }),
     /** Rider / driver: on or off duty, and where they are now (sellers search nearby). */
     setMyAvailability: (data: { available?: boolean; latitude?: number; longitude?: number }) => call('SetMyAvailability', data),
+    /** Rider / driver's working day: check in (location required) and out every day. */
+    getMyDuty: () => call('GetMyDuty'),
+    checkIn: (at: { latitude: number; longitude: number }) => call('CheckIn', at),
+    checkOut: (at: { latitude?: number; longitude?: number } = {}) => call('CheckOut', at),
+    /** WaziPOS admin: everyone checked in now, with location. */
+    getLiveRiders: () => call('GetLiveRiders'),
     updateShipmentLeg: (leg: string, status: LegStatus, extra: { delivery_code?: string; waybill_number?: string } = {}) =>
         call('UpdateShipmentLeg', { leg, status, ...extra }),
     confirmShipmentCollected: (shipment: string, delivery_code: string) => call('ConfirmShipmentCollected', { shipment, delivery_code }),
@@ -404,6 +465,9 @@ export default {
     saveRateCard: (details: Record<string, any>) => call('SaveRateCard', details),
     saveRateCardLine: (details: Record<string, any>) => call('SaveRateCardLine', details),
     deleteRateCardLine: (line: string) => call('DeleteRateCardLine', { line }),
+    saveOfficeCharge: (details: { card: string; office: string; dispatch_fee: string; pickup_fee: string }) => call('SaveOfficeCharge', details),
+    deleteOfficeCharge: (charge: string) => call('DeleteOfficeCharge', { charge }),
+    getPriceListGaps: () => call('GetPriceListGaps'),
     saveOffice: (details: Record<string, any>) => call('SaveOffice', { details }),
     // platform admins: delivery payouts
     getDeliveryPayouts: (settled = false) => call('GetDeliveryPayouts', { settled }),

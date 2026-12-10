@@ -4,6 +4,7 @@
 // filtered by status / group / gender. Group leaders see only their group's members.
 // Opens the member sheet (details, history, edit, promote on marriage, status).
 
+import { SearchBar } from '@/components/common/SearchBar';
 import type { Group, MemberBrief, MemberStatus } from '@/api/churchesApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
@@ -64,7 +65,7 @@ function MembersBody({ state, canEdit }: { state: ChurchAdminState; canEdit: boo
             >
                 <ChurchSwitcher state={state} />
                 <PosHeader icon={Users} title="Members" subtitle={`${rows.length} shown · ${list.sourceLabel}`} />
-                <CustomTextField value={q} onChangeText={setQ} placeholder="Search by name, phone or family" />
+                <SearchBar value={q} onChangeText={setQ} placeholder="Search by name, phone or family" grow={false} />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     <View style={{ flexGrow: 1, minWidth: 160 }}>
                         <SelectDropdown

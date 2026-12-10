@@ -26,6 +26,7 @@ from django.utils.dateparse import parse_datetime
 
 from authentication.models import Entities
 from restaurants import models as rm
+from core.demo import acting_is_demo, can_see, viewer_is_demo
 
 # A hotel is a restaurant with rooms: it gets everything here, plus
 # accommodation (services/accommodation.py), which restaurants never get.
@@ -93,7 +94,7 @@ def list_restaurants(data, user):
     # absent, for app versions that still show them together.
     kind = str(data.get("kind") or "").upper()
     types = ["Restaurant"] if kind == "RESTAURANT" else ["Hotel"] if kind == "HOTEL" else RESTAURANT_TYPES
-    qs = Entities.objects.filter(entity_type__in=types).order_by("title")
+    qs = Entities.objects.filter(entity_type__in=types, is_demo=viewer_is_demo(user)).order_by("title")
     q = str(data.get("q") or "").strip()
     if q:
         qs = qs.filter(title__icontains=q)
@@ -152,7 +153,8 @@ def menu_item_out(item, request=None):
 
 def restaurant_menu(entity_id, request=None, staff=False):
     entity = Entities.objects.filter(id=entity_id, entity_type__in=RESTAURANT_TYPES).first()
-    if not entity:
+    viewer = getattr(request, "user", None) if request is not None else None
+    if not entity or (not staff and request is not None and not can_see(entity, viewer)):
         return ["Restaurant not found"], None
     items = rm.MenuItem.objects.filter(entity=entity).select_related("menu").prefetch_related("images").order_by("category", "title")
     if not staff:
@@ -232,7 +234,7 @@ def place_order(data, user):
     from logistics.utils.deliveries import _create_quoted_shipment, entity_point
 
     entity = Entities.objects.filter(id=data.get("entity"), entity_type__in=RESTAURANT_TYPES).first()
-    if not entity:
+    if not entity or not (getattr(user, "entity_id", None) == entity.id or can_see(entity, user)):
         return ["Restaurant not found"], None
     draft = str(data.get("draft_id") or "").strip()
     if draft:
@@ -571,6 +573,11 @@ def update_status(data, user):
     if new == "SERVED":
         order.is_served = "true"
     order.save()
+    if new == "READY" and order.service_type == "DELIVERY":
+        # The platform finds the rider (logistics/utils/dispatch_offers.py).
+        from logistics.utils.dispatch_offers import on_ready
+
+        on_ready(order, "food", user)
     _notify_customer(order)
     return [], order
 

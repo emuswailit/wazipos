@@ -42,12 +42,12 @@ import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import { useFocusEffect } from 'expo-router';
 import { Formik } from 'formik';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import * as Location from 'expo-location';
 import { Alert, Platform, View } from 'react-native';
 import { SheetButton } from '@/components/common/listScreen';
 import * as Yup from 'yup';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { getLocationOrExplain } from '@/utils/deviceLocation';
 type Tab = 'AGENTS' | 'RATES' | 'PARTNERS' | 'OFFICES';
 
 const LOCAL_MODES: DeliveryMode[] = ['FOOT', 'BICYCLE', 'MOTORBIKE', 'CAR', 'VAN', 'TRUCK'];
@@ -561,33 +561,11 @@ function OfficeForm({ visible, onClose, initial, saving, error, onSave }: FormPr
                 const useHere = async () => {
                     setLocating(true);
                     try {
-                        if (Platform.OS === 'web') {
-                            await new Promise<void>((resolve) =>
-                                navigator.geolocation.getCurrentPosition(
-                                    (pos) => {
-                                        f.setFieldValue('latitude', String(pos.coords.latitude));
-                                        f.setFieldValue('longitude', String(pos.coords.longitude));
-                                        resolve();
-                                    },
-                                    () => {
-                                        window.alert('Could not get your location. Allow location access and try again.');
-                                        resolve();
-                                    },
-                                    { enableHighAccuracy: true, timeout: 15000 },
-                                ),
-                            );
-                        } else {
-                            const { status } = await Location.requestForegroundPermissionsAsync();
-                            if (status !== 'granted') {
-                                Alert.alert('Location permission needed', 'Allow location access to set the office location.');
-                                return;
-                            }
-                            const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-                            f.setFieldValue('latitude', String(loc.coords.latitude));
-                            f.setFieldValue('longitude', String(loc.coords.longitude));
+                        const c = await getLocationOrExplain({ purpose: 'set the office location', accuracy: 'high' }, 'Set office location');
+                        if (c) {
+                            f.setFieldValue('latitude', String(c.latitude));
+                            f.setFieldValue('longitude', String(c.longitude));
                         }
-                    } catch {
-                        Alert.alert('Could not get location', 'Make sure location is turned on and try again.');
                     } finally {
                         setLocating(false);
                     }

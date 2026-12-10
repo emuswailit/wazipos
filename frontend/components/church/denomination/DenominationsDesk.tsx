@@ -4,6 +4,7 @@
 // fellowships (e.g. Free Pentecostal Fellowship in Kenya), rename them, and appoint
 // each one's head by phone. Shows how many parishes each has and requests waiting.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import churchesApi, { type Denomination } from '@/api/churchesApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminFormSheet, FormSection } from '@/components/common/listScreen';
@@ -55,7 +56,7 @@ export default function DenominationsDesk() {
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 980, width: '100%', alignSelf: 'center', gap: 10 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={theme.primary} />} keyboardShouldPersistTaps="handled">
                 <PosHeader icon={Landmark} title="Denominations" subtitle="Church bodies above parishes" right={<SoftButton label="Add" icon={Plus} tone="navy" onPress={() => setEditing('new')} />} />
-                <CustomTextField value={q} onChangeText={setQ} placeholder="Search denominations or their heads" />
+                <SearchBar value={q} onChangeText={setQ} placeholder="Search denominations or their heads" grow={false} />
                 <Segmented
                     options={[
                         ['ALL', 'All'],

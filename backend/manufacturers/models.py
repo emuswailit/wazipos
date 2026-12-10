@@ -401,7 +401,8 @@ class DistributorPurchaseOrders(EntityRelatedModel):
     employee = models.ForeignKey("employees.Employees", related_name="distributor_purchase_orders", on_delete=models.SET_NULL, null=True, blank=True)
     gross_price_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     discount_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
-    final_price_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    final_price_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)  # goods net of discounts + VAT
+    tax_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)  # VAT included above (core/tax.py)
     shipping_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     is_paid = models.BooleanField(default=False)
     paid_at = models.DateTimeField(null=True, blank=True)

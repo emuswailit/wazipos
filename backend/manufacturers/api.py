@@ -34,6 +34,7 @@ from manufacturers.services import orders as od
 from manufacturers.services import payments as pay
 from manufacturers.services import products as prod
 from manufacturers.services.access import DistributorBuyer, ManufacturerStaff, distributor_types_for
+from core.demo import is_demo_entity
 
 
 def _action(request):
@@ -97,7 +98,7 @@ def manufacturerStaffAPIView(request):
         return custom_success_message(0, "Orders", [od.order_out(o, "seller") for o in rows], "orders")
     if action == "SearchDistributors":
         q = str(data.get("q") or "").strip()
-        qs = Entities.objects.filter(entity_type__in=distributor_types_for(m))
+        qs = Entities.objects.filter(entity_type__in=distributor_types_for(m), is_demo=is_demo_entity(m))
         if q:
             qs = qs.filter(Q(title__icontains=q) | Q(town__icontains=q))
         return custom_success_message(0, "Distributors", [{"id": str(e.id), "title": e.title, "town": e.town, "entity_type": e.entity_type} for e in qs.order_by("title")[:30]], "distributors")

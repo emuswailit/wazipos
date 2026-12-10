@@ -20,6 +20,7 @@ from django.utils import timezone
 from authentication.models import Entities
 from distributors.models import DistributorPriceDiscounts, DistributorQuantityDiscounts, DistributorReceipts
 from distributors.services.access import DISTRIBUTOR_TYPES, distributor_types_for, employee_of
+from core.demo import is_demo_entity
 
 UNITS = {"Pack", "Piece", "Box", "Carton", "Strip", "Bottle", "Tube", "Sachet"}
 
@@ -323,7 +324,7 @@ def discover(wholesaler, data):
     from django.contrib.gis.geos import Point
 
     types = distributor_types_for(wholesaler)
-    qs = Entities.objects.filter(entity_type__in=types, is_active=True)
+    qs = Entities.objects.filter(entity_type__in=types, is_active=True, is_demo=is_demo_entity(wholesaler))
     search = str(data.get("search") or "").strip()
     if search:
         qs = qs.filter(Q(title__icontains=search) | Q(town__icontains=search) | Q(entity_code__iexact=search))
@@ -369,7 +370,7 @@ def discover(wholesaler, data):
 
 def catalogue(wholesaler, distributor_id, data):
     """GetCatalogue {distributor, q?} -> the distributor's listed, in-stock lots (buyer view)."""
-    d = Entities.objects.filter(id=distributor_id or None, entity_type__in=distributor_types_for(wholesaler)).first() if distributor_id else None
+    d = Entities.objects.filter(id=distributor_id or None, entity_type__in=distributor_types_for(wholesaler), is_demo=is_demo_entity(wholesaler)).first() if distributor_id else None
     if not d:
         return ["Distributor not found"], None, []
     qs = _in_stock(DistributorReceipts.objects.filter(entity=d)).select_related("product", "sku", "variant").order_by("product__title", "expiry_date")

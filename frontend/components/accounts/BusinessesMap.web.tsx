@@ -7,9 +7,9 @@ import React, { useCallback } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { KENYA, located, pinColor, type BusinessesMapProps } from './businessesMapShared';
+import { GOOGLE_MAPS_API_KEY } from '@/utils/mapsKeys';
 
 const STATIC_MAP_LIBRARIES: any[] = [];
-const GOOGLE_MAPS_KEY = 'AIzaSyABuQtL8qzxto4rY8DAtSOdPLXOaesiyvo';
 
 const DARK_STYLE = [
     { elementType: 'geometry', stylers: [{ color: '#13244d' }] },
@@ -21,7 +21,7 @@ const DARK_STYLE = [
 export default function BusinessesMap({ entities, selectedId, onSelect, height, isDarkMode }: BusinessesMapProps) {
     const { isLoaded, loadError } = useJsApiLoader({
         id: 'google-map-script',
-        googleMapsApiKey: GOOGLE_MAPS_KEY,
+        googleMapsApiKey: GOOGLE_MAPS_API_KEY,
         libraries: STATIC_MAP_LIBRARIES,
         preventGoogleFontsLoading: true,
     });

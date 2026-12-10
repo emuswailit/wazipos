@@ -273,14 +273,19 @@ def place_order(user, data, *, distributor=None, manufacturer=None):
         if plan_errors:
             return plan_errors, None
 
+    # VAT on each line's price paid (core/tax.py): the goods total the buyer pays includes it.
+    from core.tax import line_vat
+
+    tax = sum((line_vat(total, b.product) for b, _qty, _free, _lp, total in lines), Decimal("0"))
+
     with transaction.atomic():
         order = DistributorPurchaseOrders.objects.create(
             entity=distributor, owner=user, manufacturer=manufacturer, distributor=distributor,
             employee=employee_of(user, manufacturer if staff else distributor),
             reference_number=_ref(), draft_id=draft, order_terms=terms, delivery_method=method,
             order_origin="STAFF" if staff else "DISTRIBUTOR", status="SUBMITTED",
-            gross_price_total=_money(gross), discount_total=_money(discount), final_price_total=_money(gross - discount),
-            notes=str(data.get("notes") or "")[:300],
+            gross_price_total=_money(gross), discount_total=_money(discount), final_price_total=_money(gross - discount + tax),
+            tax_total=_money(tax), notes=str(data.get("notes") or "")[:300],
         )
         for b, qty, free, list_price, total in lines:
             DistributorPurchaseOrderItems.objects.create(
@@ -436,6 +441,11 @@ def fulfil(manufacturer, user, data):
         f.save()
         order.status = stage
         order.save(update_fields=["status", "updated"])
+        if stage == "READY":
+            # Delivery orders: the platform finds the delivery person (logistics/utils/dispatch_offers.py).
+            from logistics.utils.dispatch_offers import on_ready
+
+            on_ready(order, "manufacturer", user)
     if stage == "READY":
         _notify(order, "buyer", f"Order {order.reference_number} is ready" + (" for collection." if order.delivery_method == "SELF" else "; it will be dispatched."))
     return [], order

@@ -1204,13 +1204,9 @@ class RetailerOrders(EntityRelatedModel):
         """
         Recompute order-level totals from the line items.
 
-        `final_price_total` is the plain sum of every item's
-        `item_price_total`. Shipping, discounts, and tax are not
-        added again here — they are already reflected per line by
-        the item serializer.
-
-        `order_discount_total` and `order_tax_total` are still kept
-        for reporting, but they no longer feed `final_price_total`.
+        `final_price_total` = what the goods cost the buyer: every line's net
+        price (after discounts) plus its VAT (core/tax.py). Delivery is
+        `shipping_amount`, added once at payment (goods + VAT + delivery).
         """
         agg = self.retailer_order.aggregate(
             gross=Sum("item_price_total"),
@@ -1222,8 +1218,11 @@ class RetailerOrders(EntityRelatedModel):
         self.order_discount_total = _q(agg["discount"] or 0)
         self.order_tax_total = _q(agg["tax"] or 0)
 
-        # final_price_total = sum(item_price_total)
-        self.final_price_total = self.order_gross_price_total
+        # Net of discounts (lines written without a net total fall back to gross - discount), plus VAT.
+        net = agg["net"]
+        if net is None or (_q(net) == 0 and self.order_gross_price_total > 0):
+            net = self.order_gross_price_total - self.order_discount_total
+        self.final_price_total = _q(_q(net) + self.order_tax_total)
 
         if save:
             super().save(update_fields=[
@@ -1495,11 +1494,26 @@ class RetailerOrderItems(EntityRelatedModel):
     #      themselves once, to avoid an aggregate query per item.
     # ------------------------------------------------------------------
 
+    def _apply_vat(self):
+        """VAT from the product, on the net unit price, whichever code wrote the line (core/tax.py)."""
+        from core.tax import unit_vat
+
+        receipt = self.wholesaler_receipt if self.wholesaler_receipt_id else None
+        product = receipt.product if receipt is not None and receipt.product_id else None
+        if product is None:
+            return
+        net_unit = self.item_net_price if self.item_net_price not in (None, 0) else (self.item_final_price or self.item_price or 0)
+        self.item_tax = unit_vat(net_unit, product)
+        self.item_tax_total = _q(self.item_tax * Decimal(str(self.purchased_quantity or 0)))
+
     def save(self, *args, **kwargs):
         refresh_parent = kwargs.pop("refresh_parent", True)
 
         if kwargs.pop("recalculate", False):
             self.recalculate(save=False)
+        self._apply_vat()
+        if "update_fields" in kwargs and kwargs["update_fields"] is not None:
+            kwargs["update_fields"] = list(set(kwargs["update_fields"]) | {"item_tax", "item_tax_total"})
 
         super().save(*args, **kwargs)
 

@@ -89,7 +89,11 @@ class ProductsQuerySet(models.query.QuerySet):
 
 class ProductsManager(models.Manager):
     def get_queryset(self):
-        return ProductsQuerySet(self.model, using=self._db)
+        qs = ProductsQuerySet(self.model, using=self._db)
+        # Demo catalogue items stay inside the demo sandbox (core/demo.py).
+        from core.demo import hide_demo_products
+
+        return qs.exclude(is_demo=True) if hide_demo_products() else qs
 
     def all(self):
         return self.get_queryset().filter(active=True)
@@ -321,6 +325,8 @@ class Products(EntityRelatedModel):
 
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     active = models.BooleanField(default=True)
+    # Demo catalogue item (core/demo.py): only demo businesses can see or stock it.
+    is_demo = models.BooleanField(default=False, db_index=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
     allowed_entities = ArrayField(
@@ -621,3 +627,23 @@ class StockMovement(EntityRelatedModel):
 
     def __str__(self):
         return f"{self.kind} {self.quantity} {self.product_id}"
+
+
+class DemoRecord(models.Model):
+    """
+    Everything `manage.py load_demo_data` created, so `load_demo_data --purge` removes the
+    demo data exactly (core/demo.py) and nothing real.
+    """
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    content_type = models.ForeignKey("contenttypes.ContentType", on_delete=models.CASCADE)
+    object_id = models.CharField(max_length=64, db_index=True)
+    entity = models.ForeignKey("authentication.Entities", related_name="demo_records", on_delete=models.CASCADE, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Demo records"
+        constraints = [models.UniqueConstraint(fields=["content_type", "object_id"], name="uniq_demo_record")]
+
+    def __str__(self):
+        return f"{self.content_type.model} {self.object_id}"

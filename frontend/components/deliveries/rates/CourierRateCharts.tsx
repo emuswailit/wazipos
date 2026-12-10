@@ -4,11 +4,13 @@
 //   "Nairobi GPO -> any office in Kisumu county, 0-2 kg: KES 300"
 //   "anywhere -> anywhere, 20 kg and above: KES 1,200 + KES 40 per extra kg"
 // The most specific matching line prices the leg from your dispatch office to the
-// buyer's collection office (office beats county beats anywhere), plus the card's
-// % of the goods' value (insurance). Without a matching line, your courier rate
-// in Delivery settings applies. Backend: logistics/utils/rate_charts.py.
+// buyer's collection office (office beats county beats anywhere). Each office also
+// has its charges: dispatch (taking parcels in from sellers) and pickup (handing
+// them to buyers). Quote = dispatch + route + pickup + the card's % of the goods'
+// value (insurance). The price list must be complete for a route, or buyers aren't
+// offered it; there is no fallback rate. Backend: logistics/utils/rate_charts.py.
 
-import deliveriesApi, { apiError, isOk, type Office, type RateCard, type RateCardLine } from '@/api/deliveriesApi';
+import deliveriesApi, { apiError, isOk, type Office, type OfficeCharge, type PriceListGaps, type RateCard, type RateCardLine } from '@/api/deliveriesApi';
 import { AdminFormSheet, ChoiceChips, FormRow, FormSection, SheetButton, useListTokens } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -38,13 +40,16 @@ export default function CourierRateCharts() {
     const [refreshing, setRefreshing] = useState(false);
     const [editingCard, setEditingCard] = useState<RateCard | 'new' | null>(null);
     const [editingLine, setEditingLine] = useState<{ card: RateCard; line: RateCardLine | null } | null>(null);
+    const [editingCharge, setEditingCharge] = useState<{ card: RateCard; charge: OfficeCharge | null } | null>(null);
+    const [gaps, setGaps] = useState<PriceListGaps | null>(null);
 
     const load = useCallback(async () => {
         setRefreshing(true);
         try {
-            const [c, o]: any[] = await Promise.all([deliveriesApi.getRateCards(), deliveriesApi.getMyOffices()]);
+            const [c, o, g]: any[] = await Promise.all([deliveriesApi.getRateCards(), deliveriesApi.getMyOffices(), deliveriesApi.getPriceListGaps()]);
             setCards(isOk(c) ? c.data.cards ?? [] : []);
             if (isOk(o)) setOffices(o.data.offices ?? []);
+            if (isOk(g)) setGaps(g.data.gaps ?? null);
         } finally {
             setRefreshing(false);
         }
@@ -57,6 +62,12 @@ export default function CourierRateCharts() {
         else alert('Not deleted', apiError(res, 'Could not delete the line.'), undefined, 'danger');
     };
 
+    const removeCharge = async (charge: OfficeCharge) => {
+        const res: any = await deliveriesApi.deleteOfficeCharge(charge.id);
+        if (isOk(res)) void load();
+        else alert('Not deleted', apiError(res, 'Could not delete the office charge.'), undefined, 'danger');
+    };
+
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <ScrollView
@@ -67,14 +78,15 @@ export default function CourierRateCharts() {
                     <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>Rate charts</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                            What your long-haul deliveries cost, by route and weight. Sellers' quotes use the most specific line.
+                            Every charge from dispatch office to pickup office, by route and weight. Buyers are offered only routes your price list fully covers.
                         </Text>
                     </View>
                     <SheetButton label="New rate card" icon="add" onPress={() => setEditingCard('new')} />
                 </View>
+                {gaps ? <GapsPanel gaps={gaps} /> : null}
                 {cards === null ? <ActivityIndicator color={theme.primary} /> : null}
                 {cards && cards.length === 0 ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No rate charts yet: your courier rate in Delivery settings is used.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No rate charts yet: buyers can't be offered your service until you publish one.</Text>
                 ) : null}
                 {(cards ?? []).map((c) => (
                     <View key={c.id} style={{ padding: 14, gap: 8, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, ...cardShadow }}>
@@ -101,12 +113,95 @@ export default function CourierRateCharts() {
                                 <SheetButton label="" icon="trash-outline" variant="ghost" onPress={() => void remove(l)} />
                             </View>
                         ))}
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: border }}>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Office charges</Text>
+                            <SheetButton label="Set office charges" icon="add" variant="secondary" onPress={() => setEditingCharge({ card: c, charge: null })} />
+                        </View>
+                        {(c.office_charges ?? []).map((x) => (
+                            <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
+                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{x.office_title}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                                    dispatch {formatKES(x.dispatch_fee)} · pickup {formatKES(x.pickup_fee)}
+                                </Text>
+                                <SheetButton label="" icon="create-outline" variant="ghost" onPress={() => setEditingCharge({ card: c, charge: x })} />
+                                <SheetButton label="" icon="trash-outline" variant="ghost" onPress={() => void removeCharge(x)} />
+                            </View>
+                        ))}
                     </View>
                 ))}
             </ScrollView>
             <CardSheet card={editingCard} onClose={() => setEditingCard(null)} onSaved={() => { setEditingCard(null); void load(); }} />
             <LineSheet target={editingLine} offices={offices} onClose={() => setEditingLine(null)} onSaved={() => { setEditingLine(null); void load(); }} />
+            <ChargeSheet target={editingCharge} offices={offices} onClose={() => setEditingCharge(null)} onSaved={() => { setEditingCharge(null); void load(); }} />
         </View>
+    );
+}
+
+/** What the price list still misses: those routes aren't offered to buyers. */
+function GapsPanel({ gaps }: { gaps: PriceListGaps }) {
+    const { theme } = useListTokens();
+    const tone = gaps.complete ? '#10b981' : '#f59e0b';
+    const list = (title: string, items: string[], more = 0) =>
+        items.length ? (
+            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ fontFamily: theme.font.bold }}>{title}: </Text>
+                {items.slice(0, 12).join(', ')}
+                {items.length > 12 || more > items.length ? ` and ${Math.max(items.length, more) - Math.min(items.length, 12)} more` : ''}
+            </Text>
+        ) : null;
+    return (
+        <View style={{ padding: 12, gap: 6, borderRadius: 14, borderWidth: 1, borderColor: tone, backgroundColor: `${tone}14` }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{gaps.complete ? 'Price list complete' : 'Price list incomplete'}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{gaps.summary}</Text>
+            {list('Offices without charges', gaps.offices_without_charges)}
+            {list('Routes without a price', gaps.missing_routes.map((r) => `${r.from} → ${r.to}`), gaps.missing_routes_count)}
+            {list('No "and above" weight band', gaps.no_open_band)}
+        </View>
+    );
+}
+
+function ChargeSheet({ target, offices, onClose, onSaved }: { target: { card: RateCard; charge: OfficeCharge | null } | null; offices: Office[]; onClose: () => void; onSaved: () => void }) {
+    const { theme, isDarkMode } = useAuth();
+    const x = target?.charge ?? null;
+    const officeOptions = useMemo(() => offices.filter((o) => o.is_active).map((o) => ({ id: o.id, title: `${o.title}${o.county_title ? ` · ${o.county_title}` : ''}` })), [offices]);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    return (
+        <Formik
+            key={`${target?.card.id ?? 'closed'}-${x?.id ?? 'new'}`}
+            initialValues={{ office: x?.office ?? '', dispatch_fee: x ? String(Number(x.dispatch_fee)) : '', pickup_fee: x ? String(Number(x.pickup_fee)) : '' }}
+            validationSchema={Yup.object({
+                office: Yup.string().required('Office'),
+                dispatch_fee: Yup.number().typeError('An amount').min(0).required('Dispatch charge (0 if none)'),
+                pickup_fee: Yup.number().typeError('An amount').min(0).required('Pickup charge (0 if none)'),
+            })}
+            onSubmit={async (v) => {
+                if (!target) return;
+                setSaving(true);
+                setError(null);
+                try {
+                    const res: any = await deliveriesApi.saveOfficeCharge({ card: target.card.id, ...v });
+                    if (isOk(res)) onSaved();
+                    else setError(apiError(res, 'Could not save the office charges.'));
+                } finally {
+                    setSaving(false);
+                }
+            }}
+        >
+            {(f) => (
+                <AdminFormSheet visible={!!target} onClose={onClose} title={x ? 'Edit office charges' : 'Office charges'} subtitle={target?.card.title} icon="business-outline" submitLabel="Save" submitting={saving} onSubmit={() => f.handleSubmit()} error={error} width={520}>
+                    <FormSection title="Office" zIndex={30}>
+                        <CustomAutocompletePicker name="office" label="Office" options={officeOptions} theme={theme} isDarkMode={isDarkMode} placeholder="Pick an office…" />
+                    </FormSection>
+                    <FormSection title="Charges" hint="Enter 0 where you don't charge: every office needs both, or routes through it aren't offered.">
+                        <FormRow>
+                            <CustomTextField name="dispatch_fee" label="Dispatch (KES)" required keyboardType="decimal-pad" />
+                            <CustomTextField name="pickup_fee" label="Pickup (KES)" required keyboardType="decimal-pad" />
+                        </FormRow>
+                    </FormSection>
+                </AdminFormSheet>
+            )}
+        </Formik>
     );
 }
 

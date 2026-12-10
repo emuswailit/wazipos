@@ -121,6 +121,11 @@ def verify_identity(user, id_number=None):
     if is_verified(user) and str(user.identifier_number or "") == id_number:
         return result_out(user, already=True)
 
+    from core.rate_limits import hit
+
+    limited = hit("iprs-user", user.pk, [(86400, 5)])
+    if limited:
+        raise IdentityError(limited, code="LIMIT")
     rec, problem = lookup(id_number)
     if problem:
         raise IdentityError(problem, code="UNAVAILABLE" if "reached" in problem else "NOT_FOUND")

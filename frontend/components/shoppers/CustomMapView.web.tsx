@@ -1,6 +1,7 @@
 import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { GOOGLE_MAPS_API_KEY } from '@/utils/mapsKeys';
 
 interface CustomMapViewProps {
     userLocation: { latitude: number; longitude: number };
@@ -18,7 +19,7 @@ export const CustomMapView = forwardRef<any, CustomMapViewProps>((props, ref) =>
 
     const { isLoaded, loadError } = useJsApiLoader({
         id: 'google-map-script',
-        googleMapsApiKey: 'AIzaSyABuQtL8qzxto4rY8DAtSOdPLXOaesiyvo',
+        googleMapsApiKey: GOOGLE_MAPS_API_KEY,
         libraries: STATIC_MAP_LIBRARIES,
         preventGoogleFontsLoading: true,
     });

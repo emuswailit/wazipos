@@ -7,6 +7,7 @@
 // load, and opens its home screen. Backend: authentication/utils/my_entities.py.
 // The list is kept on the device so it opens offline (switching needs a connection).
 
+import { SearchBar } from '@/components/common/SearchBar';
 import myEntitiesApi, { type MyEntities, type MyEntity } from '@/api/myEntitiesApi';
 import { AdminSheet } from '@/components/common/listScreen';
 import { toast } from '@/components/common/Toast';
@@ -111,12 +112,7 @@ export default function MyEntitiesScreen() {
                 ) : null}
 
                 {data && data.entities.length > 3 ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.surfaceAlt, borderRadius: 12, paddingHorizontal: 12, height: 46 }}>
-                        <Search size={16} color={theme.textMuted} />
-                        <TextInput value={q} onChangeText={setQ} placeholder="Search your businesses" placeholderTextColor={theme.textMuted}
-                            style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 15 }} />
-                        <ClearInputButton value={q} onClear={() => setQ('')} />
-                    </View>
+                    <SearchBar value={q} onChangeText={setQ} placeholder="Search your businesses" grow={false} />
                 ) : null}
 
                 {error ? <InlineNotice message={error} /> : null}

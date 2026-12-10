@@ -47,6 +47,7 @@ from django.utils.dateparse import parse_date
 from authentication.models import Entities
 from restaurants import models as rm
 from restaurants.services import dining as d
+from core.demo import can_see
 
 HOTEL_TYPES = ("Hotel",)
 # Stays that hold the room.
@@ -167,6 +168,8 @@ def book_room(data, user):
         return ["Room not found"], None
     entity = room.entity
     staff = getattr(user, "entity_id", None) == entity.id
+    if not staff and not can_see(entity, user):
+        return ["Room not found"], None  # demo hotels only in Demo mode (core/demo.py)
     draft = get("draft_id")
     if draft:
         done = rm.RoomBooking.objects.filter(entity=entity, draft_id=draft).first()

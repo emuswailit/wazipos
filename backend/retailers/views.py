@@ -2490,7 +2490,8 @@ class RetailerCloseAndOrderIndentAPIView(APIView):
                         {
                             "order_id": retailer_order.id,
                             "supplier_title": supplier.title,
-                            "order_total": float(order_gross),
+                            # Net + VAT, as recalculated from the saved lines (core/tax.py).
+                            "order_total": float(type(retailer_order).objects.filter(pk=retailer_order.pk).values_list("final_price_total", flat=True).first() or order_gross),
                         }
                     )
 

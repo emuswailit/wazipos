@@ -35,6 +35,7 @@ from django.utils import timezone
 
 from authentication.models import CollectionPoints, Entities
 from logistics.models import (
+    CourierOfficeCharge,
     CourierRateCardLine,
     DeliveryAgent,
     DeliveryTrip,
@@ -148,6 +149,11 @@ def delivery_location_errors(seller, buyer=None):
     the buying retailer too (it is where the goods go). [] when delivery is allowed.
     """
     errors = []
+    # The vendor switched deliveries off, or is closed today (core/shop_status.py).
+    from core.shop_status import delivery_off_message, takes_delivery
+
+    if seller is not None and not takes_delivery(seller):
+        return [delivery_off_message(seller)]
     if not seller or not entity_point(seller):
         name = getattr(seller, "title", None) or "The seller"
         errors.append(f"{name} has not set its business location, so it can't deliver. Choose pickup instead.")
@@ -309,20 +315,43 @@ def _chart_line(courier, origin_cp, dest_cp, kg):
     return best
 
 
+def courier_quote(courier, origin_cp, dest_cp, kg, value=0):
+    """
+    Every charge of the courier's part, from its price list only — no guessed rate:
+      dispatch fee at the "from" office (takes the parcel in from the seller)
+      + the route line from -> to for the weight (+ per extra kg on an open band)
+      + pickup fee at the "to" office (hands it to the buyer)
+      + the card's % of the goods' value (insurance).
+    Returns (cost, lead_time_days, breakdown) or (None, None, why) when the price
+    list is incomplete for this route — the courier is then not offered on it.
+    """
+    if not origin_cp or not dest_cp:
+        return None, None, "Pick both offices"
+    kg = Decimal(kg or 0)
+    line = _chart_line(courier, origin_cp, dest_cp, kg)
+    if not line:
+        return None, None, f"{courier.title} has no price from {origin_cp.title} to {dest_cp.title} for {_q(kg)} kg"
+    charges = {c.office_id: c for c in CourierOfficeCharge.objects.filter(card=line.card, office_id__in=[origin_cp.id, dest_cp.id])}
+    if origin_cp.id not in charges:
+        return None, None, f"{courier.title} hasn't set its dispatch charge at {origin_cp.title}"
+    if dest_cp.id not in charges:
+        return None, None, f"{courier.title} hasn't set its pickup charge at {dest_cp.title}"
+    transit = _q(line.price)
+    if line.max_kg is None and line.extra_per_kg:
+        transit += _q(line.extra_per_kg) * max(kg - _q(line.min_kg), Decimal("0"))
+    breakdown = {
+        "dispatch_fee": _q(charges[origin_cp.id].dispatch_fee),
+        "transit": _q(transit),
+        "pickup_fee": _q(charges[dest_cp.id].pickup_fee),
+        "insurance": _q(Decimal(str(value or 0)) * _q(line.card.value_percent) / Decimal("100")),
+    }
+    return _q(sum(breakdown.values(), Decimal("0"))), line.lead_time_days, breakdown
+
+
 def courier_leg_price(courier, origin_cp, dest_cp, km, kg, value=0):
-    """
-    The courier's own leg (dispatch office -> collection office): its published rate
-    chart when a line matches (+ the card's value percent), else its COURIER rate.
-    Returns (cost, lead_time_days or None).
-    """
-    line = _chart_line(courier, origin_cp, dest_cp, Decimal(kg)) if origin_cp and dest_cp else None
-    if line:
-        cost = _q(line.price)
-        if line.max_kg is None and line.extra_per_kg:
-            cost += _q(line.extra_per_kg) * max(Decimal(kg) - _q(line.min_kg), Decimal("0"))
-        cost += _q(Decimal(str(value or 0)) * _q(line.card.value_percent) / Decimal("100"))
-        return _q(cost), line.lead_time_days
-    return price(rate_for(courier, DeliveryMode.COURIER), km, kg, value), None
+    """(cost, lead_time_days) of the courier's leg; cost None when its price list doesn't cover the route."""
+    cost, lead, _ = courier_quote(courier, origin_cp, dest_cp, kg, value)
+    return cost, lead
 
 
 # ---------------------------------------------------------------- delivery options
@@ -333,7 +362,9 @@ LOCAL_MAX_KM = Decimal("50")
 
 
 def delivery_requested(order):
-    """The buyer chose delivery (RetailerOrders.delivery_method "COURIER")."""
+    """The buyer chose delivery (delivery_method "COURIER" / "DELIVERY"; food: service_type "DELIVERY")."""
+    if str(getattr(order, "service_type", "") or "").upper() == "DELIVERY":
+        return True
     return str(getattr(order, "delivery_method", "") or "").upper() in ("COURIER", "DELIVERY")
 
 
@@ -348,11 +379,17 @@ def delivery_requested(order):
 AGENT_FRESH_MINUTES = 30
 
 
-def whitelisted_providers(kind):
-    """{entity id: PlatformDeliveryProvider} WaziPOS admin has whitelisted, of this kind."""
+def whitelisted_providers(kind, demo=False):
+    """
+    {entity id: PlatformDeliveryProvider} WaziPOS admin has whitelisted, of this kind.
+    demo: a demo seller only ever gets demo providers, so a demo order never sends a job
+    to a real rider or courier (core/demo.py).
+    """
     return {
         p.provider_id: p
-        for p in PlatformDeliveryProvider.objects.filter(kind=kind, status=PlatformDeliveryProvider.Status.WHITELISTED).select_related("provider")
+        for p in PlatformDeliveryProvider.objects.filter(
+            kind=kind, status=PlatformDeliveryProvider.Status.WHITELISTED, provider__is_demo=bool(demo),
+        ).select_related("provider")
     }
 
 
@@ -375,7 +412,51 @@ def _busy_agent_ids(agent_ids):
     )
 
 
-def _person_providers(seller, origin=None, live=False):
+# Quoting delivery (before the buyer pays): a platform rider / driver counts only if
+# VISIBLE now (checked in, location fresh, within the company's radius of the pickup)
+# or PREDICTABLE there (worked near the pickup on PREDICTABLE_DAYS of the last
+# PREDICTABLE_WINDOW days). A vendor's own active delivery staff always count. With
+# nobody, delivery isn't offered at all (_offer): the buyer picks up instead.
+PREDICTABLE_DAYS = 2
+PREDICTABLE_WINDOW = 7
+NO_CARRIERS = ("No delivery person is available or expected near the seller right now, so delivery "
+               "can't be booked. Choose pickup, or try again later.")
+NO_FIT = "No delivery option fits this order's distance and weight. Choose pickup."
+
+
+def pickup_only(errors):
+    """The reason delivery can't be offered (buyers still collect), or None for a real error."""
+    first = (errors or [None])[0]
+    if first and (first in (NO_CARRIERS, NO_FIT) or "Choose pickup" in first or "closed today" in first):
+        return first
+    return None
+
+
+def _offer(seller, origin, options, kg):
+    """(errors, options, kg): delivery is disabled when no one can be expected to carry it."""
+    if options:
+        return [], options, kg
+    carriers = _person_providers(seller, origin, quote=True)
+    return [NO_FIT if carriers else NO_CARRIERS], [], kg
+
+
+def _predictable_ids(agent_ids, origin, radius_by_agent):
+    """Riders who worked near `origin` (within their company's radius) on enough recent days."""
+    from logistics.models import DutyShift
+
+    if not agent_ids or origin is None:
+        return set()
+    since = timezone.localdate() - timedelta(days=PREDICTABLE_WINDOW)
+    days = {}
+    for s in DutyShift.objects.filter(agent_id__in=agent_ids, day__gte=since).only("agent_id", "day", "last_point", "check_in_point"):
+        point = s.last_point or s.check_in_point
+        if point is None or km_between(point, origin) > radius_by_agent.get(s.agent_id, Decimal("0")):
+            continue
+        days.setdefault(s.agent_id, set()).add(s.day)
+    return {a for a, d in days.items() if len(d) >= PREDICTABLE_DAYS}
+
+
+def _person_providers(seller, origin=None, live=False, quote=False):
     """
     [(provider, [agents])]: the seller's own people first, then whitelisted delivery
     companies' people within reach of `origin` (each agent gets .km_away and
@@ -387,7 +468,7 @@ def _person_providers(seller, origin=None, live=False):
         a.km_away, a.live_location, a.platform = None, False, False
     out = [(seller, own)] if own else []
 
-    listed = whitelisted_providers(PlatformDeliveryProvider.Kind.DELIVERY_COMPANY)
+    listed = whitelisted_providers(PlatformDeliveryProvider.Kind.DELIVERY_COMPANY, demo=getattr(seller, "is_demo", False))
     listed.pop(seller.id, None)
     if not listed:
         return out
@@ -396,17 +477,38 @@ def _person_providers(seller, origin=None, live=False):
         agents = agents.filter(is_available=True)
     agents = list(agents)
     busy = _busy_agent_ids([a.id for a in agents]) if live else set()
+    if live or quote:
+        # Dispatching now: platform riders / drivers must be checked in today and sharing
+        # their location (logistics/utils/duty.py). Quoting: checked in and visible now, or
+        # predictably working near the pickup. A vendor's own people aren't held to this.
+        from logistics.utils.duty import checked_in_ids
+
+        on_duty = checked_in_ids([a.id for a in agents])
+        predictable = _predictable_ids(
+            [a.id for a in agents if a.id not in on_duty], origin,
+            {a.id: Decimal(listed[a.entity_id].service_radius_km) for a in agents},
+        ) if quote else set()
     by_provider = {}
     for agent in agents:
         if agent.id in busy:
             continue
+        if quote and agent.id in predictable:
+            agent.km_away, agent.live_location, agent.platform = None, False, True
+            by_provider.setdefault(agent.entity_id, (agent.entity, []))[1].append(agent)
+            continue
+        if (live or quote) and agent.id not in on_duty:
+            continue
         point, fresh = agent_position(agent)
+        if (live or quote) and not fresh:
+            continue  # location not seen lately: the platform can't tell where they are
         km = km_between(point, origin) if (point and origin) else None
         if origin is not None and (km is None or km > Decimal(listed[agent.entity_id].service_radius_km)):
             continue
         agent.km_away, agent.live_location, agent.platform = km, fresh, True
         by_provider.setdefault(agent.entity_id, (agent.entity, []))[1].append(agent)
-    for provider, people in by_provider.values():
+    # Better-rated delivery companies first (active, verified riders; reliability; acceptance).
+    ratings = {p.provider_id: p.rating for p in listed.values()}
+    for provider, people in sorted(by_provider.values(), key=lambda pp: -(ratings.get(pp[0].id) or 0)):
         people.sort(key=lambda a: (a.km_away is None, a.km_away or 0))
         out.append((provider, people))
     return out
@@ -506,25 +608,50 @@ DELIVERY_GROUPS = {
 }
 
 
+def recommend_dispatch_office(courier, origin, dest_cp, kg, near=5):
+    """
+    The courier office the seller should send to: of the courier's offices nearest the
+    vendor (origin), the nearest one whose price list is complete to the buyer's
+    collection office (dest_cp): route line + both offices' charges. The buyer never
+    chooses this; the seller may switch at dispatch to an office no dearer than the quote.
+    """
+    if dest_cp is None:
+        return None
+    for office in _points_near(courier, origin, near):
+        if office.id != dest_cp.id and courier_quote(courier, office, dest_cp, kg)[0] is not None:
+            return office
+    return None  # no office near the vendor has a complete price to the buyer's office
+
+
 def _courier_options(seller, providers, origin, destination, kg, dest_cp_id=None, value=0):
     """
     A delivery person from the seller to the courier's dispatch office, then the
     courier to the office the buyer collects from: the one they picked
     (dest_cp_id), else the nearest. Each option lists the courier's offices near
-    the buyer so they can pick another.
+    the buyer so they can pick another. The BUYER chooses the courier (one option
+    each) and the collection office; the SYSTEM recommends the dispatch office by
+    distance from the vendor (recommend_dispatch_office).
     """
     options = []
     # Long-haul couriers: those WaziPOS admin has whitelisted.
-    couriers = [p.provider for p in whitelisted_providers(PlatformDeliveryProvider.Kind.COURIER).values() if p.provider_id != seller.id]
+    couriers = [p.provider for p in whitelisted_providers(PlatformDeliveryProvider.Kind.COURIER, demo=getattr(seller, "is_demo", False)).values() if p.provider_id != seller.id]
     for courier in couriers:
-        nearby = _points_near(courier, destination)
-        origin_cp = _nearest_point(courier, origin)
-        dest_cp = None
-        if dest_cp_id:
-            dest_cp = CollectionPoints.objects.filter(id=dest_cp_id, entity=courier, is_active=True, location__isnull=False).first()
-        dest_cp = dest_cp or (nearby[0] if nearby else None)
-        if not origin_cp or not dest_cp:
-            continue
+        # Only collection offices the courier has fully priced from an office near the vendor.
+        served = {}
+        for office in _points_near(courier, destination):
+            sender = recommend_dispatch_office(courier, origin, office, kg)
+            if sender is not None:
+                served[office.id] = (office, sender)
+        if dest_cp_id and not any(str(k) == str(dest_cp_id) for k in served):
+            picked = CollectionPoints.objects.filter(id=dest_cp_id, entity=courier, is_active=True, location__isnull=False).first()
+            sender = recommend_dispatch_office(courier, origin, picked, kg) if picked else None
+            if sender is not None:
+                served[picked.id] = (picked, sender)
+        if not served:
+            continue  # its price list doesn't fully cover any route here
+        nearby = [o for o, _ in served.values()]
+        chosen = next((v for k, v in served.items() if str(k) == str(dest_cp_id)), None) if dest_cp_id else None
+        dest_cp, origin_cp = chosen or next(iter(served.values()))
         hand_km = km_between(origin, origin_cp.location)
         hand = None
         for provider, agents in providers:
@@ -534,7 +661,9 @@ def _courier_options(seller, providers, origin, destination, kg, dest_cp_id=None
         if not hand:
             continue
         transit_km = km_between(origin_cp.location, dest_cp.location)
-        transit_cost, lead_days = courier_leg_price(courier, origin_cp, dest_cp, transit_km, kg, value)
+        transit_cost, lead_days, charges = courier_quote(courier, origin_cp, dest_cp, kg, value)
+        if transit_cost is None:
+            continue
         courier_rate = rate_for(courier, DeliveryMode.COURIER)
         if (courier_rate.max_weight_kg is not None and kg > courier_rate.max_weight_kg) or (
             courier_rate.max_distance_km is not None and transit_km > courier_rate.max_distance_km
@@ -547,6 +676,8 @@ def _courier_options(seller, providers, origin, destination, kg, dest_cp_id=None
             "group_label": "Long-haul courier",
             "courier": courier,
             "lead_time_days": lead_days,
+            "courier_charges": charges,  # dispatch fee + transit + pickup fee + insurance
+            "dispatch_office": origin_cp,
             "collection_point": dest_cp,
             "collection_points": [
                 {"id": str(p.id), "title": p.title, "distance_km": str(km_between(destination, p.location))} for p in nearby
@@ -573,7 +704,8 @@ def tiered_delivery_options(seller, origin, destination, kg, dest_cp_id=None, va
     Prices cover every leg, the chargeable weight (actual or packaging volume) and
     the cargo value. option = {key, method, group, group_label, distance_km, legs, total, ...}.
     """
-    providers = _person_providers(seller, origin)
+    # Only people visible now or predictably around count, so a delivery that is sold can be carried.
+    providers = _person_providers(seller, origin, quote=True)
     km = km_between(origin, destination)
     modes = None if km <= LOCAL_MAX_KM else VEHICLE_MODES
     if km > WALK_MAX_KM:
@@ -614,7 +746,7 @@ def retailer_order_delivery_options(order, dest_cp_id=None):
     origin, destination = entity_point(seller), entity_point(buyer)
     kg = retailer_order_weight(order)
     value = Decimal(str(order.final_price_total or 0))
-    return [], delivery_options(seller, origin, destination, kg, dest_cp_id, value), kg
+    return _offer(seller, origin, delivery_options(seller, origin, destination, kg, dest_cp_id, value), kg)
 
 
 def staff_retailer_order_delivery_options(seller, retailer, items, dest_cp_id=None):
@@ -626,7 +758,7 @@ def staff_retailer_order_delivery_options(seller, retailer, items, dest_cp_id=No
         return errors, [], Decimal("0")
     kg = wholesale_items_weight(items)
     value = _items_value(items, "wholesaler_receipt")
-    return [], delivery_options(seller, entity_point(seller), entity_point(retailer), kg, dest_cp_id, value), kg
+    return _offer(seller, entity_point(seller), delivery_options(seller, entity_point(seller), entity_point(retailer), kg, dest_cp_id, value), kg)
 
 
 def plan_staff_retailer_order_delivery(seller, retailer, items, option_key):
@@ -678,7 +810,7 @@ def checkout_delivery_options(seller, destination, items, dest_cp_id=None):
         return ["Share your delivery location to see delivery options"], [], Decimal("0")
     kg = checkout_items_weight(items)
     value = _items_value(items, "retailer_receipt")
-    return [], tiered_delivery_options(seller, origin, destination, kg, dest_cp_id, value), kg
+    return _offer(seller, origin, tiered_delivery_options(seller, origin, destination, kg, dest_cp_id, value), kg)
 
 
 def _create_quoted_shipment(*, seller, user, chosen, kg, origin, destination, recipient_name, recipient_phone, **order_link):
@@ -695,8 +827,9 @@ def _create_quoted_shipment(*, seller, user, chosen, kg, origin, destination, re
         **order_link,
     )
     for i, leg in enumerate(chosen["legs"], start=1):
+        # The leg's price is fixed now: the buyer pays it once and its carrier is paid exactly that.
         ShipmentLeg.objects.create(shipment=shipment, sequence=i, entity=seller, owner=user,
-                                   status=LegStatus.PENDING, **leg)
+                                   status=LegStatus.PENDING, quoted_cost=leg.get("cost"), **leg)
     return shipment
 
 
@@ -721,7 +854,7 @@ def wholesaler_order_delivery_options(distributor, wholesaler, lines, dest_cp_id
         return errors, [], Decimal("0")
     kg = wholesaler_order_lines_weight(lines)
     value = sum((Decimal(lot.final_unit_selling_price or lot.unit_selling_price or 0) * units for lot, units in lines), Decimal("0"))
-    return [], tiered_delivery_options(distributor, entity_point(distributor), entity_point(wholesaler), kg, dest_cp_id, value), kg
+    return _offer(distributor, entity_point(distributor), tiered_delivery_options(distributor, entity_point(distributor), entity_point(wholesaler), kg, dest_cp_id, value), kg)
 
 
 def plan_wholesaler_order_delivery(distributor, wholesaler, lines, option_key):
@@ -755,7 +888,7 @@ def purchase_order_delivery_options(manufacturer, distributor, lines, dest_cp_id
         return errors, [], Decimal("0")
     kg = purchase_order_lines_weight(lines)
     value = sum((Decimal(b.final_unit_price or b.unit_price or 0) * units for b, units in lines), Decimal("0"))
-    return [], tiered_delivery_options(manufacturer, entity_point(manufacturer), entity_point(distributor), kg, dest_cp_id, value), kg
+    return _offer(manufacturer, entity_point(manufacturer), tiered_delivery_options(manufacturer, entity_point(manufacturer), entity_point(distributor), kg, dest_cp_id, value), kg)
 
 
 def plan_purchase_order_delivery(manufacturer, distributor, lines, option_key):
@@ -888,6 +1021,7 @@ def allocatable_agents(leg):
     km = Decimal(leg.distance_km or 0)
     kg = Decimal(shipment.chargeable_weight_kg or 0)
     pickup = leg.origin_point or shipment.origin_point or entity_point(seller)
+    quote = leg.quoted_cost
     out = []
     for provider, agents in _person_providers(seller, pickup, live=True):
         for agent in agents:
@@ -910,6 +1044,10 @@ def allocatable_agents(leg):
             if not reason and not agent.is_available:
                 reason = "off duty"
             cost = price(rate, km, kg, shipment.cargo_value)
+            # The buyer has paid this leg's quote and the carrier gets exactly that: a partner
+            # whose own rate is higher can't take it (the seller's own staff always can).
+            if not reason and provider.id != seller.id and quote is not None and cost > quote:
+                reason = f"charges KES {cost}, more than the KES {quote} paid for this leg"
             base = {
                 "agent": agent, "provider": provider, "cost": cost, "own": provider.id == seller.id,
                 "km_away": agent.km_away, "live_location": agent.live_location,
@@ -941,9 +1079,14 @@ def dispatch_offices(leg, limit=5):
     if not transit or not transit.provider_id:
         return []
     origin = leg.origin_point or leg.shipment.origin_point
+    kg = Decimal(leg.shipment.chargeable_weight_kg or 0)
+    best = recommend_dispatch_office(transit.provider, origin, transit.destination_collection_point, kg)
     return [
-        {"id": str(p.id), "title": p.title, "distance_km": str(km_between(origin, p.location)), "current": p.id == leg.destination_collection_point_id}
+        {"id": str(p.id), "title": p.title, "distance_km": str(km_between(origin, p.location)),
+         "current": p.id == leg.destination_collection_point_id, "recommended": best is not None and p.id == best.id}
         for p in _points_near(transit.provider, origin, limit)
+        if p.id == leg.destination_collection_point_id
+        or courier_quote(transit.provider, p, transit.destination_collection_point, kg)[0] is not None  # fully priced only
     ]
 
 
@@ -958,13 +1101,20 @@ def _set_dispatch_office(leg, office_id):
     if not office:
         return "Pick one of the courier's offices"
     kg = Decimal(leg.shipment.chargeable_weight_kg or 0)
+    # Only an office the courier's price list fully covers to the buyer's office, and
+    # (once the buyer has paid) no dearer than the quote: the courier is paid exactly that.
+    price_there, _, why = courier_quote(transit.provider, office, transit.destination_collection_point, kg, leg.shipment.cargo_value)
+    if price_there is None:
+        return f"{why}; pick another office"
+    if transit.quoted_cost is not None and price_there > transit.quoted_cost:
+        return f"{office.title} costs KES {price_there} to send from, more than the KES {transit.quoted_cost} paid; pick another office"
     leg.destination_collection_point = office
     leg.destination_point = office.location
     leg.distance_km = km_between(leg.origin_point or leg.shipment.origin_point, office.location)
     transit.origin_collection_point = office
     transit.origin_point = office.location
     transit.distance_km = km_between(office.location, transit.destination_point)
-    transit.cost, _ = courier_leg_price(transit.provider, office, transit.destination_collection_point, transit.distance_km, kg, leg.shipment.cargo_value)
+    transit.cost = transit.quoted_cost if transit.quoted_cost is not None else price_there  # paid the quote exactly
     transit.save(update_fields=["origin_collection_point", "origin_point", "distance_km", "cost"])
     return None
 
@@ -973,8 +1123,9 @@ def _allocate(leg, agent_id, vehicle_id=None):
     """
     The seller sends this person leg with any delivery person who can do it — own
     staff or a partner's rider / driver, with one of their fleet vehicles where they
-    keep a fleet. Re-priced at their rate (their payout); the buyer's price is
-    unchanged. A vehicle joins its loading trip with that driver, or starts one.
+    keep a fleet. They are paid the leg's quote exactly (what the buyer paid for it,
+    held in escrow); a partner whose own rate is above the quote can't take it.
+    Legs priced before quotes were fixed are re-priced at the carrier's rate. A vehicle joins its loading trip with that driver, or starts one.
     Returns (agent, error).
     """
     if not agent_id:
@@ -994,7 +1145,7 @@ def _allocate(leg, agent_id, vehicle_id=None):
         return None, f"{row['agent'].user} can't take this delivery: {row['reason']}"
     leg.provider = row["provider"]
     leg.mode = row["agent"].mode
-    leg.cost = row["cost"]
+    leg.cost = leg.quoted_cost if leg.quoted_cost is not None else row["cost"]
     leg.vehicle = row["vehicle"]
     if row["vehicle"] is not None:
         trip = row["trip"] or DeliveryTrip.objects.create(
@@ -1075,10 +1226,21 @@ def dispatch_order(data, user):
     Seller assigns the planned delivery of a paid order ("retailer_order" or
     "customer_order"): "agent" = a delivery person of the provider (and mode)
     the buyer paid for. Prices don't change. Returns (errors, shipment).
+    (Normally the platform offers the job itself once the order is ready:
+    logistics/utils/dispatch_offers.py; this is the seller's manual way.)
     """
     err, order, kind = _seller_order(data, user)
     if err:
         return [err], None
+    errors, shipment = dispatch_checks(order, kind)
+    if errors:
+        return errors, None
+    leg = shipment.legs.exclude(kind=ShipmentLeg.Kind.TRANSIT).order_by("sequence").first()
+    return confirm_dispatch(shipment, order, kind, leg, data.get("agent") or leg.agent_id, data.get("vehicle"), user, data.get("dispatch_office"))
+
+
+def dispatch_checks(order, kind):
+    """(errors, shipment): the order is paid, ready, for delivery and not yet dispatched."""
     if str(order.status).upper() == "CANCELLED":
         return ["This order was cancelled"], None
     if not delivery_requested(order):
@@ -1103,13 +1265,19 @@ def dispatch_order(data, user):
         return ["The buyer hasn't chosen a delivery option for this order"], None
     if shipment.status != ShipmentStatus.QUOTED:
         return ["This order is already out for delivery; reassign its legs instead"], None
+    return [], shipment
 
-    # The seller allocates the in-town leg (to the buyer, or to the courier's dispatch office).
-    leg = shipment.legs.exclude(kind=ShipmentLeg.Kind.TRANSIT).order_by("sequence").first()
-    err = _set_dispatch_office(leg, data.get("dispatch_office"))
+
+def confirm_dispatch(shipment, order, kind, leg, agent_id, vehicle_id, user, dispatch_office=None):
+    """
+    The in-town leg (to the buyer, or to the courier's dispatch office) goes to this
+    delivery person: shipment CONFIRMED, order DISPATCHED, the recipient gets their
+    code, and the seller and the carrier are told by email + SMS. Returns (errors, shipment).
+    """
+    err = _set_dispatch_office(leg, dispatch_office)
     if err:
         return [err], None
-    agent, err = _allocate(leg, data.get("agent") or leg.agent_id, data.get("vehicle"))
+    agent, err = _allocate(leg, agent_id, vehicle_id)
     if err:
         return [err], None
 
@@ -1137,6 +1305,9 @@ def dispatch_order(data, user):
         order.save()
     _broadcast(shipment)
     _tell_recipient(shipment, order, kind)
+    from logistics.utils.leg_notices import notify_step
+
+    notify_step(shipment, "DISPATCHED", leg)
     return [], shipment
 
 
@@ -1245,10 +1416,16 @@ def _set_payee(leg):
             UserPayoutAccounts.objects.filter(user=leg.agent.user, is_active="true").first() if leg.agent_id else None
         )
         leg.payout_entity_account = None
-    leg.payout_amount = leg.cost
-    leg.is_payable = leg.cost > 0
+    from payments.utils.escrow import leg_quote
+
+    leg.payout_amount = leg_quote(leg)  # the quote, exactly
+    leg.is_payable = leg.payout_amount > 0
     if leg.is_payable and not (leg.payout_user_account or leg.payout_entity_account):
-        create_log("warning", f"Delivery leg {leg.id} is payable but its deliverer has no active payout account")
+        from payments.utils.order_payouts import _entity_wallet, _user_wallet
+
+        has_wallet = _entity_wallet(leg.provider) if leg.kind == ShipmentLeg.Kind.TRANSIT else (_user_wallet(leg.agent.user) if leg.agent_id else "")
+        if not has_wallet:
+            create_log("warning", f"Delivery leg {leg.id} is payable but its deliverer has no wallet or payout account")
     record_leg_payout(leg)
 
 
@@ -1294,6 +1471,16 @@ def _mark_delivered(shipment):
 
 
 def update_leg(data, user):
+    """Move a leg on (below), then tell whoever acts next by email + SMS."""
+    errors, leg = _update_leg(data, user)
+    if not errors and leg is not None:
+        from logistics.utils.leg_notices import notify_leg
+
+        notify_leg(leg)
+    return errors, leg
+
+
+def _update_leg(data, user):
     """
     Move a leg on: PICKED_UP, HANDED_OVER (to the courier office, or the courier
     hands it to the destination office), DELIVERED (needs the recipient's
@@ -1372,4 +1559,7 @@ def confirm_collected(data, user):
         return ["Wrong delivery code. Ask the recipient for the code on their order."], None
     with transaction.atomic():
         _mark_delivered(shipment)
+    from logistics.utils.leg_notices import notify_step
+
+    notify_step(shipment, "COLLECTED")
     return [], shipment

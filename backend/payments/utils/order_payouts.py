@@ -5,15 +5,18 @@ from payments.utils.collection import jambopay_callback_url  # JamboPay callback
 #
 # One buyer payment, split and paid onward (payments.OrderPayouts):
 #
-#   buyer pays once (goods + shipping) by mobile money into the WaziPOS till
+#   buyer pays once (goods + VAT + shipping) by mobile money into the WaziPOS till,
+#   held in escrow per payee until each earns it (payments/utils/escrow.py)
 #     -> VENDOR: the goods amount (what the till took less the order's shipping,
-#        less commission on B2B orders) to the seller's PayoutAccounts, due when
+#        less commission on B2B orders) to the seller's collection wallet (else its
+#        PayoutAccounts), due when
 #        the goods are RELEASED to the delivery person (first leg picked up, or the
 #        courier's office receives them); pickup orders: when the buyer collects;
-#     -> DELIVERY_PERSON: each intracity leg's pay (at that person's rate) to their
-#        UserPayoutAccounts, due on delivery to the buyer or to the courier's
+#     -> DELIVERY_PERSON: each intracity leg's quote (what the buyer paid for it) to their
+#        own user wallet (else UserPayoutAccounts), due on delivery to the buyer or to the courier's
 #        dispatch office;
-#     -> COURIER: the long-haul leg's pay to the courier's PayoutAccounts, due when
+#     -> COURIER: the long-haul leg's quote to the courier's collection wallet (else its
+#        PayoutAccounts), due when
 #        the goods are received at its dispatch office.
 #
 # Money the buyer paid the seller directly (cash, credit…) never reaches WaziPOS:
@@ -143,6 +146,41 @@ def _user_account(user):
     return UserPayoutAccounts.objects.filter(user=user, is_active="true").first() if user else None
 
 
+def _entity_wallet(entity):
+    """The business's own collection wallet number (vendors, intercity couriers), never the WaziPOS till itself."""
+    if not entity:
+        return ""
+    from payments.utils.entity_wallets import collection_wallet
+
+    wallet = collection_wallet(entity)
+    number = str(getattr(wallet, "entity_account_number", "") or "").strip()
+    return number if number and number != collection_account_or_none() else ""
+
+
+def _user_wallet(user):
+    """The person's own WaziPOS wallet number (intracity riders / drivers)."""
+    if not user:
+        return ""
+    from payments.models import UserWallets
+    from payments.utils.user_wallets import wallet_of
+
+    wallet = wallet_of(user)
+    number = str(getattr(wallet, "account_number", "") or "").strip() if wallet and wallet.status == UserWallets.Status.ACTIVE else ""
+    return number if number and number != collection_account_or_none() else ""
+
+
+def entity_destination(entity):
+    """(wallet_number, payout_account): the collection wallet first, else the business's payout account."""
+    wallet = _entity_wallet(entity)
+    return (wallet, None) if wallet else ("", _entity_account(entity))
+
+
+def user_destination(user):
+    """(wallet_number, payout_account): the person's own wallet first, else their payout account."""
+    wallet = _user_wallet(user)
+    return (wallet, None) if wallet else ("", _user_account(user))
+
+
 # ---------------------------------------------------------------- vendor
 
 def release_vendor(kind, order, shipment=None, note=""):
@@ -163,14 +201,27 @@ def release_vendor(kind, order, shipment=None, note=""):
     gross = _q(paid - min(paid, shipping))
     pct = Decimal(str(getattr(seller, "commission_percentage", 0) or 0)) if kind in ("retailer", "wholesaler", "manufacturer") else Decimal("0")
     commission = _q(gross * pct / Decimal("100"))
-    account = _entity_account(seller)
-    return OrderPayouts.objects.create(
+    # Remitted from the WaziPOS till to the vendor's own collection wallet (payout account if it has none).
+    wallet, account = entity_destination(seller)
+    row = OrderPayouts.objects.create(
         payee_kind=OrderPayouts.PayeeKind.VENDOR, order_kind=kind, order_id=str(order.pk), order_reference=_reference(order),
-        seller=seller, shipment=shipment, payee_entity=seller, entity_account=account,
+        seller=seller, shipment=shipment, payee_entity=seller, entity_account=account, wallet_number=wallet,
         gross_amount=gross, commission_amount=commission, amount=_q(gross - commission),
-        status=OrderPayouts.Status.DUE if account else OrderPayouts.Status.NO_ACCOUNT,
+        status=OrderPayouts.Status.DUE if (wallet or account) else OrderPayouts.Status.NO_ACCOUNT,
         note=(note or "Goods released")[:300], due_at=timezone.now(),
     )
+    _escrow_release(lambda escrow: escrow.release_vendor(kind, order, row))
+    return row
+
+
+def _escrow_release(fn):
+    """Move the matching escrow entry from HELD to RELEASED (payments/utils/escrow.py); never blocks a payout."""
+    try:
+        from payments.utils import escrow
+
+        fn(escrow)
+    except Exception as e:
+        create_log("error", f"Escrow release failed: {e}")
 
 
 def release_goods(shipment, note=""):
@@ -184,11 +235,14 @@ def release_goods(shipment, note=""):
 def record_leg_payout(leg):
     """
     A delivery leg earned its pay: intracity person -> their user payout account;
-    long-haul courier -> its entity payout account. Once per leg.
+    long-haul courier -> its entity payout account. Once per leg. The carrier is paid
+    the leg's QUOTE exactly (what the buyer paid for it, held in escrow), not its own rate.
     """
     from logistics.models import ShipmentLeg
+    from payments.utils.escrow import leg_quote
 
-    if not leg.cost or Decimal(str(leg.cost)) <= 0:
+    quote = _q(leg_quote(leg))
+    if quote <= 0:
         return None
     existing = OrderPayouts.objects.filter(leg=leg).first()
     if existing:
@@ -199,29 +253,35 @@ def record_leg_payout(leg):
         return None
     courier = leg.kind == ShipmentLeg.Kind.TRANSIT
     if courier:
+        # Intercity courier: its entity collection wallet, once it receives the goods.
         payee_entity, payee_user = leg.provider, None
-        entity_account, user_account = _entity_account(leg.provider), None
+        wallet, entity_account = entity_destination(leg.provider)
+        user_account = None
         payee_kind = OrderPayouts.PayeeKind.COURIER
     else:
+        # Intracity rider / driver: their own user wallet, once they deliver.
         if not leg.agent_id:
             return None
         payee_entity, payee_user = None, leg.agent.user
-        entity_account, user_account = None, _user_account(leg.agent.user)
+        wallet, user_account = user_destination(leg.agent.user)
+        entity_account = None
         payee_kind = OrderPayouts.PayeeKind.DELIVERY_PERSON
     # WaziPOS holds the shipping only if the buyer paid through the till.
     funded = till_paid(kind, order) >= _q(shipment.total_cost)
     if not funded:
         status, note = OrderPayouts.Status.SELLER_PAYS, "The buyer paid the seller directly; the seller pays this delivery"
-    elif entity_account or user_account:
+    elif wallet or entity_account or user_account:
         status, note = OrderPayouts.Status.DUE, ""
     else:
         status, note = OrderPayouts.Status.NO_ACCOUNT, "Waiting for a payout account"
-    return OrderPayouts.objects.create(
+    row = OrderPayouts.objects.create(
         payee_kind=payee_kind, order_kind=kind, order_id=str(order.pk), order_reference=_reference(order),
         seller=shipment.entity, shipment=shipment, leg=leg, payee_entity=payee_entity, payee_user=payee_user,
-        entity_account=entity_account, user_account=user_account,
-        gross_amount=_q(leg.cost), amount=_q(leg.cost), status=status, note=note, due_at=timezone.now(),
+        entity_account=entity_account, user_account=user_account, wallet_number=wallet,
+        gross_amount=quote, amount=quote, status=status, note=note, due_at=timezone.now(),
     )
+    _escrow_release(lambda escrow: escrow.release_leg(leg, row))
+    return row
 
 
 def mark_legs_paid_manually(leg_ids, reference):
@@ -268,14 +328,18 @@ def _source_refused(reason):
 
 
 def _refresh_accounts():
-    """NO_ACCOUNT rows whose payee has since added a payout account become DUE."""
+    """NO_ACCOUNT rows whose payee has since opened a wallet or added a payout account become DUE."""
+    order_money = (OrderPayouts.PayeeKind.VENDOR, OrderPayouts.PayeeKind.COURIER, OrderPayouts.PayeeKind.DELIVERY_PERSON)
     for row in OrderPayouts.objects.filter(status=OrderPayouts.Status.NO_ACCOUNT).select_related("payee_entity", "payee_user")[:500]:
-        account = _entity_account(row.payee_entity) if row.payee_entity_id else None
-        user_account = _user_account(row.payee_user) if row.payee_user_id else None
-        if account or user_account:
-            row.entity_account, row.user_account = account, user_account
+        wallet = ""
+        if row.payee_kind in order_money:
+            wallet = _entity_wallet(row.payee_entity) if row.payee_entity_id else _user_wallet(row.payee_user)
+        account = None if wallet or not row.payee_entity_id else _entity_account(row.payee_entity)
+        user_account = None if wallet or not row.payee_user_id else _user_account(row.payee_user)
+        if wallet or account or user_account:
+            row.wallet_number, row.entity_account, row.user_account = wallet, account, user_account
             row.status, row.note = OrderPayouts.Status.DUE, ""
-            row.save(update_fields=["entity_account", "user_account", "status", "note", "updated"])
+            row.save(update_fields=["wallet_number", "entity_account", "user_account", "status", "note", "updated"])
 
 
 def _on_paid(row):
@@ -443,6 +507,7 @@ def _send_due(token=None):
             if not row:
                 continue
             account = row.entity_account or row.user_account
+            wallet = row.wallet_number
             narration = f"WaziPOS {row.get_payee_kind_display().lower()} {row.order_reference}"
             # One stable orderId per payout row: a retry never creates a second payout.
             # A new orderId for every new attempt (row id + random part, so JamboPay never sees the
@@ -454,7 +519,8 @@ def _send_due(token=None):
 
                 # Paid by WaziPOS from its till: an orderId from the reference register for the platform business.
                 row.reference_number = new_order_id(platform_entity())
-            dest = _destination(row, account) if account else None
+            # Order money goes wallet-to-wallet (vendor / courier collection wallet, rider's wallet).
+            dest = ("WALLET", wallet, None) if wallet else (_destination(row, account) if account else None)
             if dest is None:
                 row.status = OrderPayouts.Status.FAILED if account else OrderPayouts.Status.NO_ACCOUNT
                 row.note = f"{account.account_type} accounts are paid manually" if account else "Waiting for a payout account"
@@ -468,7 +534,7 @@ def _send_due(token=None):
         try:
             psp_ref = payout_core.create(
                 collection_account(), row.amount, kind, number, ref, row.reference_number, narration,
-                name=getattr(account, "account_name", None),  # BANK: payTo.accountRef is the holder's name
+                name=None if wallet else getattr(account, "account_name", None),  # BANK: payTo.accountRef is the holder's name
             )
         except payout_core.PayoutUnreachable as e:
             # Unknown outcome: stays PROCESSING under the same reference; the next run asks
@@ -528,6 +594,7 @@ def run_payouts():
     from payments.utils.system_till import get_jambopay_token
 
     sweep_collections()
+    _escrow_release(lambda escrow: escrow.sweep())  # paid delivery orders: escrow held before any release
     _refresh_accounts()
     if not OrderPayouts.objects.filter(status__in=[OrderPayouts.Status.DUE, OrderPayouts.Status.PROCESSING]).exists():
         return 0
@@ -559,7 +626,8 @@ def payout_out(row):
         "status": row.status,
         "status_label": row.get_status_display(),
         "note": row.note,
-        "account": (row.entity_account or row.user_account).account_number if (row.entity_account_id or row.user_account_id) else None,
+        "account": row.wallet_number or ((row.entity_account or row.user_account).account_number if (row.entity_account_id or row.user_account_id) else None),
+        "to_wallet": bool(row.wallet_number),
         "reference_number": row.reference_number,
         "psp_reference": row.psp_reference,
         "due_at": row.due_at.isoformat() if row.due_at else None,

@@ -29,6 +29,11 @@ export interface AdminDeliveryProvider {
     agents_on_duty: number;
     /** Riders / drivers whose location was seen in the last 30 minutes. */
     agents_live: number;
+    /** Checked in today (they check in and out every day). */
+    agents_checked_in?: number;
+    /** 0-5: active, ID- and phone-verified riders, reliability, offer acceptance. */
+    rating?: string;
+    rating_details?: { active_verified_riders?: number; verified_riders?: number; riders?: number; note?: string };
     vehicles: number;
     offices: number;
     /** A bodaboda sacco onboarded whole: its riders come from its Sacco personnel. */

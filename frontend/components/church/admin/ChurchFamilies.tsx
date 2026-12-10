@@ -4,6 +4,7 @@
 // family with its household head, open a family to see its members, add children /
 // spouse, edit, and from a member: promote on marriage, change status, remove.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import type { Family, Group } from '@/api/churchesApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
@@ -69,7 +70,7 @@ function FamiliesBody({ state, canEdit, canView }: { state: ChurchAdminState; ca
             >
                 <ChurchSwitcher state={state} />
                 <PosHeader icon={HouseHeart} title="Families" subtitle={`${list.items.length} ${status === 'ALL' ? '' : status.toLowerCase()} families · ${list.sourceLabel}`} right={canEdit ? <SoftButton label="New family" icon={Plus} tone="navy" onPress={() => setAdding(true)} /> : null} />
-                <CustomTextField value={q} onChangeText={setQ} placeholder="Search by family name, number, head, area or phone" />
+                <SearchBar value={q} onChangeText={setQ} placeholder="Search by family name, number, head, area or phone" grow={false} />
                 <Segmented<StatusFilter>
                     options={[
                         ['ACTIVE', 'Active'],

@@ -2623,6 +2623,19 @@ class EntitySerializer(serializers.ModelSerializer):
     owner_details = serializers.SerializerMethodField(read_only=True)
     rating = serializers.SerializerMethodField(read_only=True)
     images = serializers.SerializerMethodField(read_only=True)
+    # The vendor's switches (core/shop_status.py): "Closed today" / "Pickup only" for buyers.
+    open_today = serializers.SerializerMethodField(read_only=True)
+    takes_delivery = serializers.SerializerMethodField(read_only=True)
+
+    def get_open_today(self, obj):
+        from core.shop_status import is_open
+
+        return is_open(obj)
+
+    def get_takes_delivery(self, obj):
+        from core.shop_status import takes_delivery
+
+        return takes_delivery(obj)
 
     # --- Write-only fields for GPS and Bank Code mapping ---
     code = serializers.CharField(write_only=True, required=False, allow_null=True, allow_blank=True)
@@ -2645,13 +2658,15 @@ class EntitySerializer(serializers.ModelSerializer):
             "postal_code", "postal_town",
             # Location Attributes
             "point", "farness", "is_pharmacy",
+            "open_today", "takes_delivery", "delivery_enabled", "closed_note",
             # Write-only fields
             "code", "latitude", "longitude"
         ]
         
         read_only_fields = [
             "is_subscribed", "offer_trial", "owner", "rating", 
-            "categories_array", "entity_code", "entity_title"
+            "categories_array", "entity_code", "entity_title",
+            "delivery_enabled", "closed_note",  # changed only by SetShopStatus
         ]
         
         extra_kwargs = {

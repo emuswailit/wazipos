@@ -1271,6 +1271,12 @@ def change_wallet_pin(phoneNumber, pin):
         return [],"Pin updated succesfully"  
 
 def iprs_verify(idNumber):
+    # Paid per lookup: the same ID at most 5 times a day, plus the platform's daily budget.
+    from core.rate_limits import daily_budget, hit
+
+    limited = hit("iprs-id", idNumber, [(86400, 5)]) or daily_budget("iprs")
+    if limited:
+        return [limited], None
     token = get_auth_token()
     errors=[]
     headers = {

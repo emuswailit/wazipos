@@ -9,6 +9,7 @@
 //                 payments on / off; pay a plan or make another payment from your
 //                 WaziPOS wallet straight to the sacco (approved with the OTP JamboPay SMSes you).
 
+import { SearchBar } from '@/components/common/SearchBar';
 import saccoApi, {
     errorOf,
     FREQUENCY_LABEL,
@@ -191,7 +192,7 @@ function FindSaccos({ onOpen }: { onOpen: (id: string) => void }) {
 
     return (
         <>
-            <CustomTextField value={q} onChangeText={setQ} placeholder="Search saccos by name or town" returnKeyType="search" />
+            <SearchBar value={q} onChangeText={setQ} placeholder="Search saccos by name or town" grow={false} />
             {!list ? <Loading /> : null}
             {list && !list.length ? <Empty icon="search-outline" title="No saccos found" text="Try another name, or ask your sacco to join WaziPOS." /> : null}
             {list && list.length ? (

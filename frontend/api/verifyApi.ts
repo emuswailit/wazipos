@@ -34,7 +34,19 @@ export default {
     /** phone: add a number (Google / Facebook sign-ups) or correct it; a changed number is confirmed again. */
     sendPhoneCode: (token?: string, phone?: string) => call('SendMyPhoneCode', phone ? { phone } : {}, token),
     /** Sign-up wizard finished: WaziPOS is emailed a summary built on the server (reply key: signup). */
-    completeSignup: () => call('CompleteMySignup'),
+    completeSignup: (source?: Record<string, string> | null) => call('CompleteMySignup', source ? { source } : {}),
     confirmPhone: (code: string, token?: string) => call('ConfirmMyPhone', { code }, token),
     sendEmailLink: (token?: string) => call('SendMyEmailLink', {}, token),
+    /** Delete my account: what still blocks it (owned business, wallet balance), masked contacts. */
+    deleteStatus: () => call('GetDeleteAccountStatus'),
+    /** Code to the account phone (email if no phone), valid 10 minutes. */
+    sendDeleteCode: () => call('SendDeleteAccountCode'),
+    /** Anonymises and deactivates the account; legal records are kept. confirm must be "DELETE". */
+    deleteMyAccount: (code: string, confirm: string) => call('DeleteMyAccount', { code, confirm }),
+    /** Demo mode: see only demo businesses (sample shops, restaurants, hotels); no real money moves. */
+    demoMode: () => call('GetDemoMode'),
+    setDemoMode: (on: boolean) => call('SetDemoMode', { on }),
+    /** The business's switches: open or closed today, deliveries on or off (core/shop_status.py). */
+    shopStatus: () => call('GetShopStatus'),
+    setShopStatus: (data: { open_today?: boolean; delivery_enabled?: boolean; closed_note?: string }) => call('SetShopStatus', data),
 };

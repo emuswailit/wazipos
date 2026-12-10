@@ -85,6 +85,11 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
             return errors, retailer_order
 
     elif payment_method.title == "MOBILE MONEY":
+        from core.demo import DEMO_PAYMENT_MESSAGE, refuses_money
+
+        if refuses_money(retailer_order.wholesaler):
+            errors.append(DEMO_PAYMENT_MESSAGE)
+            return errors, retailer_order
         payout_account = None
         if PayoutAccounts.objects.filter(entity=retailer_order.wholesaler).exists():
             payout_account = PayoutAccounts.objects.filter(entity=retailer_order.wholesaler).first()
@@ -543,11 +548,10 @@ def create_draft_retailer_order(data, user):
                                 final_price_total = final_price_total + float(item.item_price_total)
 
                             order_created.order_price_discount_total = order_price_discount_total
-                            order_created.order_tax_total = order_tax_total
                             order_created.order_net_price_total = order_net_price_total
-                            order_created.final_price_total = final_price_total
-                            
                             order_created.save()
+                            # Goods total = net + VAT, from the lines (core/tax.py).
+                            order_created.recalculate(save=True)
                             print("final order", order_created)
                             # order_created.is_paid="true"
                             order_items=RetailerOrderItems.objects.filter(retailer_order=order_created).all()

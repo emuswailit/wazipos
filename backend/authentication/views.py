@@ -708,9 +708,22 @@ def usersAPIView(request):
         from authentication.utils import admin_users as au
         from authentication.utils.signup_notify import notify_admin
 
-        out = notify_admin(request.user)
+        out = notify_admin(request.user, request.data.get("source"))
         out["verification"] = au.my_verification(request.user)
         return custom_success_message(0, "Sign-up complete", out, "signup")
+
+    # ---- delete my account (Google Play: in-app deletion). Anonymises + deactivates; see account_deletion ----
+    if action in ("GetDeleteAccountStatus", "SendDeleteAccountCode", "DeleteMyAccount"):
+        from authentication.utils import account_deletion as ad
+
+        try:
+            if action == "GetDeleteAccountStatus":
+                return custom_success_message(0, "Account deletion", ad.status(request.user), "deletion")
+            if action == "SendDeleteAccountCode":
+                return custom_success_message(0, "Code sent", ad.send_code(request.user), "code")
+            return custom_success_message(0, "Your account has been deleted", ad.delete_account(request.user, request.data), "deletion")
+        except ad.DeletionError as e:
+            return custom_errors_response(1, e.message, e.errors)
 
     # ---- menu sections the person hid (e.g. the Church menu); kept on the account, all devices ----
     if action in ("GetMenuPrefs", "SetHiddenMenus"):
@@ -723,6 +736,36 @@ def usersAPIView(request):
             me.hidden_menus = keys
             me.save(update_fields=["hidden_menus"])
         return custom_success_message(0, "Menu preferences", {"hidden_menus": list(me.hidden_menus or [])}, "prefs")
+
+    # ---- Demo mode (core/demo.py): browse and order from demo businesses only, no real money ----
+    if action in ("GetShopStatus", "SetShopStatus"):
+        # The vendor's switches (core/shop_status.py): open or closed today, deliveries on or off.
+        # Anyone in the business sees them; its admins (super admins, owner, administrator) change them.
+        from core.notify import entity_admins
+        from core.shop_status import set_status, status
+
+        entity = request.user.entity if getattr(request.user, "entity_id", None) else None
+        if entity is None:
+            return custom_errors_response(1, "No business", ["Pick your business first"])
+        if action == "SetShopStatus":
+            if request.user.pk not in {u.pk for u in entity_admins(entity)} and not request.user.is_superuser:
+                return custom_errors_response(1, "Not allowed", ["Only the business's admins can open, close or switch deliveries"])
+            data = set_status(entity, request.data)
+        else:
+            data = status(entity)
+        return custom_success_message(0, "Shop status", data, "shop")
+    if action in ("GetDemoMode", "SetDemoMode"):
+        me = request.user
+        if action == "SetDemoMode":
+            on = str(request.data.get("on")).strip().lower() in ("true", "1", "yes", "on")
+            me.demo_mode = on
+            me.save(update_fields=["demo_mode"])
+        return custom_success_message(
+            0, "Demo mode on" if me.demo_mode else "Demo mode off",
+            {"demo_mode": bool(me.demo_mode),
+             "note": "In Demo mode you only see demo businesses. Nothing you order there is real and no money moves."},
+            "demo",
+        )
 
     # ---- my businesses: strictly the user's own entities; switching needs signing in again ----
     if action in ("GetMyEntities", "SendSwitchCode", "SwitchMyEntity"):
@@ -739,8 +782,16 @@ def usersAPIView(request):
             return custom_errors_response(1, e.message, e.errors)
 
     # ---- becoming a seller: complete profile, then open a shop ----
-    if action in ("GetSellerReadiness", "CompleteSellerProfile", "CreateMyBusiness", "VerifyMyIdentity", "CompleteMyIdentity", "GetMyIdentity"):
+    if action in ("GetSellerReadiness", "CompleteSellerProfile", "CreateMyBusiness", "VerifyMyIdentity", "CompleteMyIdentity", "GetMyIdentity", "UpdateMyNames"):
         from authentication.utils import seller_onboarding as so
+
+        if action == "UpdateMyNames":
+            # Sketch profiles (email-only sign-ups) replace the placeholder name.
+            errors = so.update_my_names(request.data, request.user)
+            if errors:
+                return custom_errors_response(1, "Name not saved", errors)
+            # Fresh tokens: the app reads the profile from the login JWT.
+            return custom_success_message(0, "Name saved", {**so.seller_readiness(request.user, request), "tokens": request.user.tokens()}, "readiness")
 
         if action in ("CompleteMyIdentity", "GetMyIdentity"):
             # The identity gate: phone (SMS code) + national ID checked against IPRS.
@@ -2844,6 +2895,14 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
 
         if errors:
             return JsonResponse({"response_code": 1, "response_message": "Account not created", "errors": errors}, status=status.HTTP_200_OK)
+
+        # Bots: 10 sign-ups an hour / 30 a day from one IP, and a platform daily budget.
+        from core.access_log import client_ip
+        from core.rate_limits import daily_budget, hit
+
+        limited = hit("signup-ip", client_ip(request), [(3600, 10), (86400, 30)]) or daily_budget("signup")
+        if limited:
+            return JsonResponse({"response_code": 1, "response_message": "Account not created", "errors": [limited]}, status=status.HTTP_200_OK)
 
         client_role = models.Roles.objects.filter(value="Client").first()
         default_entity = models.Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()

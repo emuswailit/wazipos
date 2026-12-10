@@ -5,6 +5,7 @@
 // account and trip. Unmatched paybill payments (the account number was no vehicle
 // wallet) can be mapped to a vehicle by registration. api/offlinePaymentsApi.ts.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import offlineApi, { errorOf, isOk, type OfflineFilters, type OfflinePage, type OfflinePayment } from '@/api/offlinePaymentsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -80,7 +81,7 @@ export default function OfflinePayments() {
                     { value: 'UNMATCHED', label: 'Unmatched', icon: 'help-circle-outline', badge: data?.unmatched_count || undefined },
                 ]}
             />
-            <CustomTextField value={q} onChangeText={setQ} placeholder="Search M-Pesa code, phone, registration or wallet number" returnKeyType="search" />
+            <SearchBar value={q} onChangeText={setQ} placeholder="Search M-Pesa code, phone, registration or wallet number" grow={false} />
             <FormRow>
                 <CustomTextField label="From" value={from} onChangeText={setFrom} placeholder="YYYY-MM-DD" />
                 <CustomTextField label="To" value={to} onChangeText={setTo} placeholder="YYYY-MM-DD" />

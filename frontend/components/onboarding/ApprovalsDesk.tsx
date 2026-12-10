@@ -6,6 +6,7 @@
 // a reason (the owner is emailed and texted).
 // Sign-ups: every new account of the last 7 / 14 / 30 days and how far each got.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import onboardingApi, { type ApprovalRow, type ApprovalStatus, type SignupRow } from '@/api/onboardingApi';
 import { AdminSheet } from '@/components/common/listScreen';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -313,11 +314,5 @@ function Flag({ ok, label }: { ok: boolean; label: string }) {
 }
 
 function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
-    const { theme } = useAuth();
-    return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.surfaceAlt, borderRadius: 12, paddingHorizontal: 12, height: 46 }}>
-            <Search size={16} color={theme.textMuted} />
-            <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={theme.textMuted} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 15 }} />
-        </View>
-    );
+    return <SearchBar value={value} onChangeText={onChange} placeholder={placeholder} grow={false} />;
 }

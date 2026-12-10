@@ -21,6 +21,7 @@ from django.utils import timezone
 from authentication.models import Entities
 from manufacturers.models import UNIT_CHOICES, ManufacturerBatches, ManufacturerPriceDiscounts, ManufacturerQuantityDiscounts
 from manufacturers.services.access import manufacturer_types_for
+from core.demo import is_demo_entity
 
 UNITS = {u for u, _ in UNIT_CHOICES}
 
@@ -318,7 +319,7 @@ def discover(distributor, data):
 
     from logistics.utils.deliveries import entity_point, km_between
 
-    qs = Entities.objects.filter(entity_type__in=manufacturer_types_for(distributor), is_active=True)
+    qs = Entities.objects.filter(entity_type__in=manufacturer_types_for(distributor), is_active=True, is_demo=is_demo_entity(distributor))
     search = str(data.get("search") or "").strip()
     if search:
         qs = qs.filter(Q(title__icontains=search) | Q(town__icontains=search) | Q(entity_code__iexact=search))
@@ -355,7 +356,7 @@ def discover(distributor, data):
 
 def catalogue(distributor, manufacturer_id, data):
     """GetCatalogue {manufacturer, q?}: the manufacturer's batches on sale (buyer view)."""
-    m = Entities.objects.filter(id=manufacturer_id or None, entity_type__in=manufacturer_types_for(distributor)).first() if manufacturer_id else None
+    m = Entities.objects.filter(id=manufacturer_id or None, entity_type__in=manufacturer_types_for(distributor), is_demo=is_demo_entity(distributor)).first() if manufacturer_id else None
     if not m:
         return ["Manufacturer not found"], None, []
     qs = _on_sale(ManufacturerBatches.objects.filter(entity=m)).select_related("product", "sku", "variant").order_by("product__title", "expiry_date")

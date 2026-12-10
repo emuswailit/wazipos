@@ -1,4 +1,5 @@
 from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
+from core.demo import acting_is_demo, can_see, viewer_is_demo
 from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 # retailers/utils/retailer_utils.py
@@ -2716,6 +2717,11 @@ def update_wholesaler_stock(retailer_order):
 def process_retailer_order_payment(
     retailer_order, payment_method, user, mobile_money_phone
 ):
+    from core.demo import DEMO_PAYMENT_MESSAGE, refuses_money
+
+    # Demo wholesalers take cash only (no real money moves in the demo sandbox).
+    if refuses_money(retailer_order.wholesaler) and getattr(payment_method, "title", "") != "CASH":
+        return [DEMO_PAYMENT_MESSAGE], None
     retailer_order_payment = None
 
     if RetailerOrderPayments.objects.filter(
@@ -3009,6 +3015,11 @@ def process_customer_order_payment(
     entity, customer_order, payment_method, user,
     mobile_money_phone, order_items,
 ):
+    from core.demo import DEMO_PAYMENT_MESSAGE, refuses_money
+
+    # Demo shops take cash only (no real money moves in the demo sandbox).
+    if refuses_money(customer_order.entity) and getattr(payment_method, "title", "") != "CASH":
+        return [DEMO_PAYMENT_MESSAGE], None
     customer_order.selected_payment_method = payment_method
     customer_order.save(update_fields=[
         "selected_payment_method", "updated",
@@ -3079,6 +3090,10 @@ def process_customer_order_payment(
         return [], customer_order
 
     elif payment_method.title == "MOBILE MONEY":
+        from core.demo import DEMO_PAYMENT_MESSAGE, refuses_money
+
+        if refuses_money(customer_order.entity):
+            return [DEMO_PAYMENT_MESSAGE], None
         if not mobile_money_phone or str(mobile_money_phone).strip() == "":
             errors.append("Mobile money phone number is required for this payment method.")
             return errors, None
@@ -3726,7 +3741,7 @@ def create_customer_order(data, user):
                 part_discount = _to_decimal(item.get("item_price_discount") or item.get("item_discount") or 0) if pricing_staff else Decimal("0.00")
                 part_discount = min(max(part_discount, Decimal("0.00")), part_price)
                 vat = str(getattr(part_receipt.product, "is_vatable", "false")).lower() == "true"
-                part_tax = _q(part_price * Decimal("0.16")) if vat else Decimal("0.00")
+                part_tax = _q((part_price - part_discount) * Decimal("0.16")) if vat else Decimal("0.00")  # VAT on the price paid
                 CustomerOrderItems.objects.create(
                     customer_order=order_created,
                     retailer_receipt=part_receipt,
@@ -3798,7 +3813,7 @@ def create_customer_order(data, user):
             item_net_price_total = _q(item_net_price * purchased_qty)
 
             if str(retailer_receipt.product.is_vatable).lower() == "true":
-                item_tax = _q(final_unit * Decimal("0.16"))
+                item_tax = _q(item_net_price * Decimal("0.16"))  # VAT on the price paid (core/tax.py)
                 item_tax_total = _q(item_tax * purchased_qty)
             else:
                 item_tax = Decimal("0.00")
@@ -3969,7 +3984,7 @@ def create_express_customer_order_data(data, user):
             item_net_price_total = _q(item_net_price * purchased_qty)
 
             if str(retailer_receipt.product.is_vatable).lower() == "true":
-                item_tax = _q(final_unit * Decimal("0.16"))
+                item_tax = _q(item_net_price * Decimal("0.16"))  # VAT on the price paid (core/tax.py)
                 item_tax_total = _q(item_tax * purchased_qty)
             else:
                 item_tax = Decimal("0.00")
@@ -4913,7 +4928,8 @@ def get_retailers_by_county_and_categories(data, user):
     entities = Entities.objects.filter(
         county_id=county_id,
         is_active=True,
-        entity_type__in=allowed_types
+        entity_type__in=allowed_types,
+        is_demo=viewer_is_demo(user),  # demo shops only in Demo mode (core/demo.py)
     )
 
     if category_ids and isinstance(category_ids, list):
@@ -4975,7 +4991,7 @@ def get_adjacent_retailer_by_location(data, user):
     except (TypeError, ValueError):
         radius = 30
 
-    entities = Entities.objects.filter(is_active=True, entity_type__in=SHOP_TYPES, locations__point__isnull=False)
+    entities = Entities.objects.filter(is_active=True, entity_type__in=SHOP_TYPES, locations__point__isnull=False, is_demo=viewer_is_demo(user))
     category_ids = data.get("categories", [])
     if category_ids and isinstance(category_ids, list):
         entities = entities.filter(categories__id__in=category_ids)

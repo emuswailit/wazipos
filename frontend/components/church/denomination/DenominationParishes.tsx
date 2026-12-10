@@ -10,6 +10,7 @@
 //   New parish  head office (any region) or a region admin (theirs) registers a parish
 //               directly, pinned on the map, optionally with its parish admin.
 
+import { SearchBar } from '@/components/common/SearchBar';
 import type { Official, Parish } from '@/api/churchesApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -115,7 +116,7 @@ function Body({ state, home }: { state: DenominationState; home: DenominationHom
                 />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     <View style={{ flexGrow: 2, minWidth: 220 }}>
-                        <CustomTextField value={q} onChangeText={setQ} placeholder="Search by parish, town or admin" />
+                        <SearchBar value={q} onChangeText={setQ} placeholder="Search by parish, town or admin" grow={false} />
                     </View>
                     {regionOptions.length > 2 || home.level === 'DENOMINATION' ? (
                         <View style={{ flexGrow: 1, minWidth: 180 }}>
