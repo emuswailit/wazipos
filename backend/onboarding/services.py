@@ -110,9 +110,12 @@ def checklist(entity, owner):
     steps = [
         {"key": "email", "label": "Confirm your email", "done": email_ok, "required": True,
          "detail": owner.email if has_real_email(owner) else "Add an email address in your profile"},
-        # One step: phone (SMS code) + national ID checked against IPRS (authentication/utils/iprs.py).
-        {"key": "identity", "label": "Your phone & national ID", "done": bool(ready["ready"]) and phone_ok, "required": True,
-         "detail": {"VERIFIED": "Verified with IPRS", "PASSPORT": "Passport: checked by WaziPOS at approval"}.get(ready.get("identity", {}).get("status"), "National ID checked with IPRS")},
+        # A confirmed phone (SMS code) is what a business needs (decided 2026-12-10). The national ID is
+        # checked with IPRS only for a collection account (payments/utils/entity_wallets.py); shown here
+        # for WaziPOS's information when it has been done.
+        {"key": "identity", "label": "Your phone", "done": phone_ok, "required": True,
+         "detail": ("Confirmed by SMS code" if phone_ok else "Confirm it with the SMS code")
+         + (" · national ID verified with IPRS" if (ready.get("identity") or {}).get("status") == "VERIFIED" else "")},
     ]
     if entity is None:
         steps.append({"key": "business", "label": "Your business & location", "done": False, "required": True, "detail": "Name, kind and GPS location"})

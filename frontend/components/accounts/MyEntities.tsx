@@ -184,8 +184,10 @@ export default function MyEntitiesScreen() {
 
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, display: view === 'map' ? 'none' : 'flex' }}>
                     {list.map((e) => (
-                        <View key={e.id} style={{ width: cols === 1 ? '100%' : `${100 / cols - 2}%` as any, flexGrow: 1 }}>
-                            <EntityCard e={e} onSwitch={() => setTarget(e)} disabled={!isOnline} />
+                        // Equal-height cards only in a multi-column grid. In one column (phones) a card must
+                        // size to its content: flexGrow / height 100% make it fill the screen on Android.
+                        <View key={e.id} style={cols === 1 ? { width: '100%' } : { width: `${100 / cols - 2}%` as any, flexGrow: 1 }}>
+                            <EntityCard e={e} onSwitch={() => setTarget(e)} disabled={!isOnline} stretch={cols > 1} />
                         </View>
                     ))}
                 </View>
@@ -202,11 +204,11 @@ export default function MyEntitiesScreen() {
     );
 }
 
-function EntityCard({ e, onSwitch, disabled }: { e: MyEntity; onSwitch: () => void; disabled: boolean }) {
+function EntityCard({ e, onSwitch, disabled, stretch = false }: { e: MyEntity; onSwitch: () => void; disabled: boolean; stretch?: boolean }) {
     const { theme } = useAuth();
     const approval = e.approval && e.approval !== 'APPROVED' ? APPROVAL[e.approval] : null;
     return (
-        <PosCard active={e.current} style={{ gap: 10, height: '100%' }}>
+        <PosCard active={e.current} style={stretch ? { gap: 10, height: '100%' } : { gap: 10 }}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: e.current ? theme.successSoft : theme.primarySoft }}>
                     {e.current ? <Check size={20} color={theme.success} /> : <Store size={20} color={theme.primary} />}
@@ -228,7 +230,8 @@ function EntityCard({ e, onSwitch, disabled }: { e: MyEntity; onSwitch: () => vo
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>{[e.road, e.town].filter(Boolean).join(', ')}</Text>
                 </View>
             ) : null}
-            <View style={{ flex: 1 }} />
+            {/* Pushes the action to the bottom so a grid row's cards line up (multi-column only). */}
+            {stretch ? <View style={{ flex: 1 }} /> : null}
             {e.is_active === false ? (
                 <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>Deactivated by WaziPOS. Contact support to reactivate it.</Text>
             ) : e.current ? (

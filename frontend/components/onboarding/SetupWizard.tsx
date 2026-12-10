@@ -14,6 +14,7 @@ import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
 import verifyApi, { type MyVerification } from '@/api/verifyApi';
 import AdminPayoutAccountEditModal from '@/components/admin/payoutAccounts/AdminPayoutAccountEditModal';
 import { BusinessStep, ProfileStep } from '@/components/business/StartSelling';
+import CollectionWalletPrompt from '@/components/business/CollectionWalletPrompt';
 import { toast } from '@/components/common/Toast';
 import { InlineNotice, PosCard, PrimaryCTA, SoftButton, StatusPill } from '@/components/ui/pos';
 import { useAuth } from '@/context/AuthContext';
@@ -113,6 +114,9 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                         A few steps and WaziPOS approves you. Your first month is free; after that you pay only for the orders you process.
                     </Text>
                 </View>
+
+                {/* A business without its own JamboPay collection wallet: prompt the owner to open one. */}
+                {state.business ? <CollectionWalletPrompt /> : null}
 
                 {/* Progress */}
                 <PosCard style={{ gap: 8 }}>

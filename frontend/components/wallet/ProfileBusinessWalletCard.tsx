@@ -76,13 +76,15 @@ export default function ProfileBusinessWalletCard({ theme, render }: { theme: an
     const t = theme;
     const label = (s: string) => <Text style={{ color: t.textDark, fontFamily: t.font.semibold, fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.4 }}>{s}</Text>;
     const small = (s: string, color?: string) => <Text style={{ color: color || t.textDark, fontFamily: t.font.medium, fontSize: 12, lineHeight: 17 }}>{s}</Text>;
-    const input = (value: string, onChange: (v: string) => void, placeholder: string, keyboardType: any = 'default') => (
+    const input = (value: string, onChange: (v: string) => void, placeholder: string, keyboardType: any = 'default', secure = false) => (
         <TextInput
             value={value}
             onChangeText={onChange}
             placeholder={placeholder}
             placeholderTextColor={t.textDark}
             keyboardType={keyboardType}
+            secureTextEntry={secure}
+            autoComplete={secure ? 'off' : undefined}
             style={{ borderWidth: 1, borderColor: `${t.textDark}40`, borderRadius: 10, paddingHorizontal: 12, height: 42, color: t.text, fontFamily: t.font.medium }}
         />
     );
@@ -134,7 +136,7 @@ type Helpers = {
     run: (key: string, fn: () => Promise<any>, ok?: [string, string]) => Promise<boolean>;
     label: (s: string) => React.ReactNode;
     small: (s: string, color?: string) => React.ReactNode;
-    input: (value: string, onChange: (v: string) => void, placeholder: string, keyboardType?: any) => React.ReactNode;
+    input: (value: string, onChange: (v: string) => void, placeholder: string, keyboardType?: any, secure?: boolean) => React.ReactNode;
     button: (key: string, text: string, onPress: () => void, color?: string, icon?: any) => React.ReactNode;
     chips: (people: WalletPerson[], value: string, onPick: (id: string) => void, noneLabel?: string) => React.ReactNode;
 };
@@ -220,6 +222,9 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
     const [account, setAccount] = useState(data.payout_accounts[0]?.id || 'MOBILE');
     const [mobile, setMobile] = useState('');
     const [otp, setOtp] = useState<Record<string, string>>({});
+    // Releasing with the administrator's wallet PIN instead of an OTP (when the wallet allows it).
+    const [pinFor, setPinFor] = useState<string | null>(null);
+    const [pin, setPin] = useState('');
     const others = data.candidates.filter((c) => c.id !== data.roles.administrator?.id);
 
     const request = () => {
@@ -242,6 +247,25 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
             );
             out.push(button(`auth-${p.id}`, 'Authorise', () => void run(`auth-${p.id}`, () => walletApi.authorizeBusinessPayout(p.id, (otp[p.id] || '').trim()), ['Payout sent', 'Waiting for JamboPay to confirm it.'])));
             out.push(button(`otp-${p.id}`, 'New OTP', () => void run(`otp-${p.id}`, () => walletApi.sendBusinessPayoutOtp(p.id)), t.textDark, 'refresh-outline'));
+        }
+        if ((p.status === 'PENDING_ADMIN' || p.status === 'OTP_SENT') && isAdmin && data.pin_option) {
+            if (pinFor === p.id) {
+                out.push(
+                    <View key={`pin-${p.id}`} style={{ minWidth: 130, flex: 1 }}>
+                        {input(pin, (v) => setPin(v.replace(/[^0-9]/g, '').slice(0, 6)), 'Wallet PIN', 'number-pad', true)}
+                    </View>,
+                );
+                out.push(
+                    button(`pinok-${p.id}`, 'Release with PIN', () => {
+                        const typed = pin.trim();
+                        setPin(''); // never kept once sent
+                        void run(`pinok-${p.id}`, () => walletApi.releaseBusinessPayoutWithPin(p.id, typed), ['Payout sent', 'Released with your wallet PIN. Waiting for JamboPay to confirm it.']).then((ok) => ok && setPinFor(null));
+                    }, t.primary, 'lock-closed-outline'),
+                );
+                out.push(button(`pinx-${p.id}`, 'Use OTP', () => { setPinFor(null); setPin(''); }, t.textDark, 'key-outline'));
+            } else {
+                out.push(button(`pin-${p.id}`, 'Use wallet PIN instead', () => { setPinFor(p.id); setPin(''); }, t.textDark, 'lock-closed-outline'));
+            }
         }
         const open = ['PENDING_MAKER', 'PENDING_CHECKER', 'PENDING_ADMIN', 'OTP_SENT'].includes(p.status);
         if (open && (consent || isAdmin)) out.push(button(`no-${p.id}`, 'Reject', () => void run(`no-${p.id}`, () => walletApi.rejectBusinessPayout(p.id)), RED, 'close-circle-outline'));
@@ -266,15 +290,8 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                 {label('Roles')}
                 {small(`Administrator: ${data.roles.administrator?.name || '-'}${w.phone ? ` · OTPs to ${w.phone}` : ''}`)}
                 {small(`Maker: ${data.roles.maker?.name || 'none'} · Checker: ${data.roles.checker?.name || 'none'}`)}
-                {data.can_manage && others.length ? (
-                    <View style={{ gap: 6 }}>
-                        {small('Maker (optional)')}
-                        {chips(others, maker, setMaker, 'None')}
-                        {small('Checker (optional)')}
-                        {chips(others, checker, setChecker, 'None')}
-                        {button('roles', 'Save roles', () => void run('roles', () => walletApi.setBusinessWalletRoles({ maker, checker }), ['Roles saved', 'Payouts now need their consent before the OTP.']), t.primary, 'people-outline')}
-                    </View>
-                ) : null}
+                {/* Maker / checker are the owner's to set, with the business: Profile → Current business → Payout approvals. */}
+                {small(data.can_set_gates ? 'Change the maker and checker under Current business → Payout approvals.' : 'Only the business owner can change the maker and checker.')}
             </View>
 
             {canRequest ? (

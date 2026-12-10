@@ -29,8 +29,13 @@
 #   Internal callers (sacco / company wallets opened for vehicles) open without the code only
 #   when the number is the administrator's own phone, already confirmed by SMS code.
 #
-# PAYOUTS (EntityWalletPayouts) — no PINs, every payout is released with a JamboPay OTP:
+# PAYOUTS (EntityWalletPayouts) — verified with a JamboPay OTP by default:
 #   maker (optional) -> checker (optional) -> administrator generates the OTP -> enters it.
+#   The owner is the administrator by default. A business that wants extra gates sets a maker and/or
+#   a checker: then every payout needs their consent and is released ONLY with the OTP sent to the
+#   administrator's phone (the number confirmed when the wallet was opened). A wallet with no maker
+#   and no checker may also be released with the administrator's wallet PIN in one step
+#   (ReleaseCollectionWalletPayoutWithPin; off everywhere with COLLECTION_WALLET_PIN_PAYOUTS=false).
 #   Where a maker / checker is set, their consent is required before the OTP can be generated.
 #   Requested by the maker, or the administrator when there is no maker (the maker must still
 #   consent when the administrator requests it). Maker, checker and administrator are three
@@ -430,6 +435,13 @@ def on_entity_created(entity, details):
     asked = str(details.get("collection_wallet", "")).lower() in ("true", "1", "yes", "on")
     if not (asked and wallet_rule(entity.entity_type) and entity.owner_id):
         return
+    # Businesses no longer need an IPRS check to open; the wallet does. Without one, it is opened
+    # later with the ID check (OpenMyCollectionWallet: {id_number, phone} -> IPRS -> SMS code).
+    from authentication.utils.iprs import is_verified
+
+    if not is_verified(entity.owner):
+        log.info("Entity %s: collection wallet left for later (owner's ID not yet checked with IPRS)", entity.pk)
+        return
     phone = str(details.get("collection_wallet_phone") or "").strip() or None
     try:
         msisdn = _mobile_money(phone or entity.owner.phone)
@@ -741,6 +753,91 @@ def send_payout_otp(data, user):
     return p
 
 
+def pin_payouts_allowed():
+    """PIN release of collection-wallet payouts (default on; COLLECTION_WALLET_PIN_PAYOUTS=false turns it off)."""
+    from decouple import config
+
+    return str(config("COLLECTION_WALLET_PIN_PAYOUTS", default="true") or "true").strip().lower() not in ("false", "0", "no", "off")
+
+
+def _has_gates(row):
+    """The business added extra payout gates (a maker and/or a checker)."""
+    return bool(row is not None and (getattr(row, "maker_id", None) or getattr(row, "checker_id", None)))
+
+
+def release_payout_with_pin(data, user):
+    """
+    ReleaseCollectionWalletPayoutWithPin {payout, pin}: the administrator releases a payout with their own
+    JamboPay wallet PIN instead of an OTP, in one step (create with verificationType PIN, then
+    /payout/authorize with the PIN). Same rules as the OTP route: the maker and checker (where set) must
+    have consented; only the administrator. PIN tries are limited (3 per phone per 15 minutes) so the
+    wallet can't be locked by guessing. The PIN is never stored or logged.
+    """
+    from payments.utils import payout_core
+    from payments.utils.wallet_pin_admin import PinError, _count_validate_try, normalise_phone
+
+    if not pin_payouts_allowed():
+        raise EntityWalletError("Payouts from this wallet are released with an OTP")
+    p = _payout(data, user)
+    P = type(p).Status
+    if "ADMINISTRATOR" not in _roles_of(p.wallet, user):
+        raise EntityWalletError("Only the wallet's administrator can authorise payouts")
+    if _has_gates(p.wallet):
+        # Extra gates chosen by the business: the final step is always the OTP to the administrator's phone.
+        raise EntityWalletError("This wallet has a maker / checker: release the payout with the OTP sent to the administrator's phone")
+    _advance(p)
+    if p.status == P.PENDING_MAKER:
+        raise EntityWalletError("The maker has not consented to this payout yet")
+    if p.status == P.PENDING_CHECKER:
+        raise EntityWalletError("The checker has not consented to this payout yet")
+    if p.status not in (P.PENDING_ADMIN, P.OTP_SENT):
+        raise EntityWalletError("This payout is not waiting to be released")
+    pin = str(data.get("pin") or "").strip()
+    if not pin.isdigit():
+        raise EntityWalletError("Enter your wallet PIN")
+    w = p.wallet
+    phone = normalise_phone(w.entity_account_phone)
+    try:
+        if phone:
+            payout_core.require_pin_set(phone)
+            _count_validate_try(phone)
+    except payout_core.PayoutError as e:
+        raise EntityWalletError(e.errors[0] if e.errors else "Set your wallet PIN first", e.errors)
+    except PinError as e:
+        raise EntityWalletError(e.errors[0], e.errors)
+    reference = payout_core.new_order_id(p.entity, user, fallback_prefix="WZEW")
+    try:
+        psp_ref = payout_core.create(
+            w.entity_account_number, p.amount, p.destination_type, p.destination_number, p.destination_ref,
+            reference, p.narration, name=p.destination_name, verification="PIN",
+        )
+    except payout_core.PayoutError as e:
+        p.note = "; ".join(e.errors)[:300]
+        p.save(update_fields=["note", "updated"])
+        raise EntityWalletError("Payout not started", e.errors)
+    except payout_core.PayoutUnreachable:
+        raise EntityWalletError("Could not reach JamboPay. Try again shortly.")
+    p.reference_number, p.psp_reference = reference, psp_ref[:120]
+    p.save(update_fields=["reference_number", "psp_reference", "updated"])
+    try:
+        payout_core.authorize(psp_ref, pin, kind=p.destination_type, verification="PIN")
+    except payout_core.PayoutError as e:
+        # Not released: back to waiting (the held JamboPay attempt is never authorised; the next try gets a new orderId).
+        p.status, p.psp_reference = P.PENDING_ADMIN, None
+        p.note = "PIN not accepted: " + "; ".join(e.errors)[:250]
+        p.save(update_fields=["status", "psp_reference", "note", "updated"])
+        raise EntityWalletError("Payout not authorised", e.errors)
+    except payout_core.PayoutUnreachable:
+        p.status = P.OTP_SENT  # in flight with an unknown outcome: refresh asks JamboPay how it ended
+        p.note = "JamboPay could not be reached while authorising; checking how it ended"
+        p.save(update_fields=["status", "note", "updated"])
+        raise EntityWalletError("Could not reach JamboPay. Refresh the payout to see whether it went through.")
+    p.status, p.authorized_by, p.authorized_at = P.PROCESSING, user, timezone.now()
+    p.note = "Released with the wallet PIN — waiting for confirmation"
+    p.save()
+    return p
+
+
 def authorize_payout(data, user):
     """AuthorizeCollectionWalletPayout {payout, otp}: the administrator releases the payout."""
     from payments.utils import payout_core
@@ -810,21 +907,18 @@ def payout_json(p):
 
 def set_roles(data, user):
     """
-    SetCollectionWalletRoles {maker?, checker?} (user ids; "" clears): the owner or the
-    administrator. Maker, checker and administrator must be three different people, each the
-    owner or an active employee. The administrator is fixed once the wallet is open (the
+    SetCollectionWalletRoles {maker?, checker?} (user ids; "" clears): ONLY the business owner
+    (user rule, 2026-12-10) — the extra payout gates are the owner's decision, edited with the
+    business (Profile -> Current business -> Payout approvals). Maker, checker and administrator
+    must be three different people, each the owner or an active employee. The administrator is fixed once the wallet is open (the
     JamboPay account is on their profile): to change it, contact WaziPOS.
     """
     entity = user.entity
-    if user.is_staff and data.get("entity"):
-        from authentication.models import Entities
-
-        entity = Entities.objects.filter(id=str(data.get("entity"))).first()
-    row = setup_row(entity) if entity else None
+    if entity is None or entity.owner_id != user.pk:
+        raise EntityWalletError("Only the business owner can set the maker and checker")
+    row = setup_row(entity)
     if row is None:
-        raise EntityWalletError("Open the collection wallet first")
-    if not _can_manage(row, user):
-        raise EntityWalletError("Only the owner or the wallet's administrator can set its maker and checker")
+        raise EntityWalletError("Open the business wallet first, then add its maker and checker")
     admin = administrator_of(row)
     fields = []
     picked = {}
@@ -877,6 +971,11 @@ def status_for(entity, user=None):
         "my_roles": roles,
         "me": str(user.pk) if user is not None else None,
         "can_manage": can_manage,
+        # Only the owner adds / changes the extra payout gates (maker, checker).
+        "can_set_gates": bool(user is not None and entity.owner_id == user.pk),
+        # Without maker / checker gates the administrator may also release with their wallet PIN;
+        # with gates the final step is always the OTP to the administrator's phone.
+        "pin_option": pin_payouts_allowed() and not _has_gates(row),
         "candidates": [],
         "balance": None,
         "payouts": [],
@@ -965,7 +1064,7 @@ ACTIONS = {
     "GetMyCollectionWallet", "OpenMyCollectionWallet", "SetCollectionWalletRoles",
     "RequestCollectionWalletPayout", "ApproveCollectionWalletPayout", "RejectCollectionWalletPayout",
     "CancelCollectionWalletPayout", "SendCollectionWalletPayoutOtp", "AuthorizeCollectionWalletPayout",
-    "RefreshCollectionWalletPayout",
+    "RefreshCollectionWalletPayout", "ReleaseCollectionWalletPayoutWithPin",
 }
 
 
@@ -991,6 +1090,7 @@ def handle(action, data, user):
         "CancelCollectionWalletPayout": (cancel_payout, "Payout cancelled"),
         "SendCollectionWalletPayoutOtp": (send_payout_otp, "OTP sent"),
         "AuthorizeCollectionWalletPayout": (authorize_payout, "Payout authorised"),
+        "ReleaseCollectionWalletPayoutWithPin": (release_payout_with_pin, "Payout authorised"),
         "RefreshCollectionWalletPayout": (refresh_payout, "Payout refreshed"),
     }.get(action)
     if handler is None:

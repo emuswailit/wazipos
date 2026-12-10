@@ -10,6 +10,7 @@ import MenuSectionsCard from '@/components/common/MenuSectionsCard';
 import ProfileWalletCard from '@/components/wallet/ProfileWalletCard';
 import ProfileBusinessWalletCard from '@/components/wallet/ProfileBusinessWalletCard';
 import BusinessPayoutAccountsCard from '@/components/payouts/BusinessPayoutAccountsCard';
+import BusinessPayoutGatesCard from '@/components/business/BusinessPayoutGatesCard';
 import WaziposSettlementCard from '@/components/payouts/WaziposSettlementCard';
 import { useAuth, type UserRole } from '@/context/AuthContext';
 import { isTrueFlag } from '@/utils/flags';
@@ -446,6 +447,8 @@ export default function ProfileScreen() {
             {entityRows.length > 0 ? (
                 <Section title="Current business" theme={theme} colors={colors}>
                     <RowList rows={entityRows} theme={theme} colors={colors} />
+                    {/* Owner only: the business wallet's extra payout gates (maker, checker). */}
+                    <BusinessPayoutGatesCard />
                 </Section>
             ) : null}
             <ProfileBusinessWalletCard

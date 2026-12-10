@@ -175,10 +175,13 @@ def create_my_business(data, user):
     """Open one of the user's shops (they may own several). Returns (errors, entity)."""
     from authentication.utils import utils
 
+    # A confirmed phone is enough to open a business (decided 2026-12-10). The national ID is checked
+    # with IPRS only when the business opens its own collection account (payments/utils/entity_wallets.py).
     readiness = seller_readiness(user)
-    if not readiness["ready"]:
-        labels = {"phone": "phone number", "phone_confirmed": "the SMS code sent to your phone", "document": "copy of your passport", "iprs": "national ID verified with IPRS", "id_photos": "photos of both sides of your ID"}
-        return ["Complete your seller profile first: " + ", ".join(labels[m] for m in readiness["missing"])], None
+    blocking = [m for m in readiness["missing"] if m in ("phone", "phone_confirmed")]
+    if blocking:
+        labels = {"phone": "your phone number", "phone_confirmed": "the SMS code sent to your phone"}
+        return ["Confirm your phone first: " + ", ".join(labels[m] for m in blocking)], None
 
     details = dict(data.get("entity_details") or {})
     entity_type = str(details.get("entity_type") or "")

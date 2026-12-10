@@ -117,6 +117,8 @@ export default {
     cancelBusinessPayout: (payout: string) => call('CancelCollectionWalletPayout', { payout }),
     sendBusinessPayoutOtp: (payout: string) => call('SendCollectionWalletPayoutOtp', { payout }),
     authorizeBusinessPayout: (payout: string, otp: string) => call('AuthorizeCollectionWalletPayout', { payout, otp }),
+    /** The administrator releases it with their own wallet PIN instead of an OTP (when BusinessWallet.pin_option). */
+    releaseBusinessPayoutWithPin: (payout: string, pin: string) => call('ReleaseCollectionWalletPayoutWithPin', { payout, pin }),
     refreshBusinessPayout: (payout: string) => call('RefreshCollectionWalletPayout', { payout }),
 };
 
@@ -176,6 +178,10 @@ export interface BusinessWallet {
     me: string | null;
     /** Owner / administrator: may open the wallet and set the maker and checker. */
     can_manage: boolean;
+    /** Payouts may be released with the administrator's wallet PIN as well as the default OTP. */
+    pin_option?: boolean;
+    /** The caller owns the business: only they add / change the maker and checker. */
+    can_set_gates?: boolean;
     /** The owner and active employees (for the role pickers). */
     candidates: WalletPerson[];
     balance: string | null;

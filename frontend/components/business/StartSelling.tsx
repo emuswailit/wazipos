@@ -12,6 +12,7 @@
 
 import { locationRequired } from '@/utils/entityLocation';
 import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } from '@/components/payouts/CollectionWalletField';
+import CollectionWalletPrompt from '@/components/business/CollectionWalletPrompt';
 import EntityPayoutFields, { PAYOUT_INITIAL_VALUES, PAYOUT_REQUIRED_TYPES, payoutSchema, toPayoutAccount } from '@/components/payouts/EntityPayoutFields';
 import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
 import { ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -124,6 +125,8 @@ export default function StartSelling() {
                             </Text>
                         </View>
                     </View>
+                    {/* The current business has no JamboPay collection wallet: prompt its owner / administrator. */}
+                    <CollectionWalletPrompt />
                     {owned.map((b) => (
                         <View key={b.id} className="flex-row items-center rounded-2xl p-4" style={[cardStyle, { gap: 12 }]}>
                             <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
@@ -415,7 +418,18 @@ const BUSINESS_STEPS = [
 
 const LOCATION_MISSING = 'Set the business location: tap "Use my current location" at the premises, or drop a pin on the map.';
 
-export function BusinessStep({ readiness, onEditProfile, onCreated }: { readiness: SellerReadiness; onEditProfile: () => void; onCreated: (token: string) => Promise<void> }) {
+export function BusinessStep({
+    readiness,
+    onEditProfile,
+    onCreated,
+    hideCollectionWallet = false,
+}: {
+    readiness: SellerReadiness;
+    onEditProfile: () => void;
+    onCreated: (token: string) => Promise<void>;
+    /** The sign-up wizard asks for the collection account in its own step (with the IPRS ID check). */
+    hideCollectionWallet?: boolean;
+}) {
     const { theme, border } = useListTokens();
     const [pin, setPin] = useState<LatLng | null>(null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -481,7 +495,9 @@ export function BusinessStep({ readiness, onEditProfile, onCreated }: { readines
                     { k: 'Kind', v: typeLabel(f.values.entity_type), go: 0 },
                     { k: 'Address', v: [f.values.building, f.values.road, f.values.town].filter(Boolean).join(', '), go: 1 },
                     { k: 'Map pin', v: pin ? `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}` : 'Not set', go: 1 },
-                    { k: 'Own wallet', v: f.values.collection_wallet ? `Yes: confirm ${f.values.collection_wallet_phone || 'your phone'} with the SMS code on Profile → Business wallet` : 'No: WaziPOS collects for you (open one later)', go: 2 },
+                    ...(hideCollectionWallet
+                        ? []
+                        : [{ k: 'Own wallet', v: f.values.collection_wallet ? `Yes: confirm ${f.values.collection_wallet_phone || 'your phone'} with the SMS code on Profile → Business wallet` : 'No: WaziPOS collects for you (open one later)', go: 2 as number | 'me' }]),
                     { k: 'Paid to', v: payoutLabel, go: 2 },
                 ];
                 return (
@@ -543,7 +559,7 @@ export function BusinessStep({ readiness, onEditProfile, onCreated }: { readines
                         {current.key === 'money' ? (
                             <>
                                 <StepTitle theme={theme} title="How you get paid" text="Optional for most businesses. You can change both later." />
-                                <CollectionWalletField />
+                                {hideCollectionWallet ? null : <CollectionWalletField />}
                                 <EntityPayoutFields
                                     required={PAYOUT_REQUIRED_TYPES.has(f.values.entity_type)}
                                     hint={PAYOUT_REQUIRED_TYPES.has(f.values.entity_type) ? undefined : 'Where your sales money is paid. You can add it later under Payout accounts.'}

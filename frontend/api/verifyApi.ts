@@ -31,7 +31,10 @@ const call = (action: string, data: Record<string, any> = {}, token?: string): P
 
 export default {
     status: (token?: string) => call('GetMyVerification', {}, token),
-    sendPhoneCode: (token?: string) => call('SendMyPhoneCode', {}, token),
+    /** phone: add a number (Google / Facebook sign-ups) or correct it; a changed number is confirmed again. */
+    sendPhoneCode: (token?: string, phone?: string) => call('SendMyPhoneCode', phone ? { phone } : {}, token),
+    /** Sign-up wizard finished: WaziPOS is emailed a summary built on the server (reply key: signup). */
+    completeSignup: () => call('CompleteMySignup'),
     confirmPhone: (code: string, token?: string) => call('ConfirmMyPhone', { code }, token),
     sendEmailLink: (token?: string) => call('SendMyEmailLink', {}, token),
 };

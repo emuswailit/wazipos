@@ -1,0 +1,755 @@
+// components/onboarding/GetStartedWizard.tsx — "Get started": the sign-up wizard after the account exists.
+//
+// One universal multistep form (phones, tablets, web), right after Create account (and for Google /
+// Facebook sign-ups and existing users too):
+//
+//   1. Phone      the 6-digit SMS code (verifyApi). Add / correct the number here. Needed for a business.
+//   2. Business   optional: "I'm here to shop" or pick a type of business → name, place, payout
+//                 (components/business/StartSelling BusinessStep). A confirmed phone is enough; no ID yet.
+//   3. Collection optional, for a business that can have one: the business's own collection account.
+//      account   National ID checked with IPRS + mobile-money number → SMS code → opened
+//                 (walletApi.openBusinessWallet = payments/utils/entity_wallets.open_for_user).
+//   4. Email      confirm the email link (skippable).
+//   5. Done       a summary; WaziPOS (info@wazipos.co.ke) is emailed what was set up — the server
+//                 builds the email from its own records (verifyApi.completeSignup).
+
+import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
+import verifyApi, { type MyVerification } from '@/api/verifyApi';
+import walletApi, { errorOf, isOk, type BusinessWallet } from '@/api/walletApi';
+import { BusinessStep } from '@/components/business/StartSelling';
+import { CustomTextField } from '@/components/common/CustomTextField';
+import { InlineNotice, PrimaryCTA, SoftButton } from '@/components/ui/pos';
+import { useAuth } from '@/context/AuthContext';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ArrowRight, Check } from 'lucide-react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+
+type StepKey = 'phone' | 'business' | 'collection' | 'email' | 'done';
+type Outcome = 'done' | 'skipped' | null;
+
+const STEPS: { key: StepKey; label: string; icon: any }[] = [
+    { key: 'phone', label: 'Phone', icon: 'chatbubble-ellipses-outline' },
+    { key: 'business', label: 'Business', icon: 'storefront-outline' },
+    { key: 'collection', label: 'Collections', icon: 'wallet-outline' },
+    { key: 'email', label: 'Email', icon: 'mail-outline' },
+    { key: 'done', label: 'Done', icon: 'checkmark-done-outline' },
+];
+
+const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
+const GREEN = '#10b981';
+const AMBER = '#f59e0b';
+
+const ok = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
+const errText = (res: any, fallback: string) => {
+    const e = res?.data?.errors;
+    return (Array.isArray(e) && e.length ? e.join(' ') : null) || res?.data?.response_message || res?.problem || fallback;
+};
+
+export default function GetStartedWizard() {
+    const { theme, login } = useAuth() as any;
+    const router = useRouter();
+    // ?wallet=1: they ticked "Also open a WaziPOS wallet" on Create account (opened once the phone is confirmed).
+    const params = useLocalSearchParams<{ wallet?: string; next?: string }>();
+    const [step, setStep] = useState<StepKey>('phone');
+    const [outcomes, setOutcomes] = useState<Record<StepKey, Outcome>>({ phone: null, business: null, collection: null, email: null, done: null });
+    const [verification, setVerification] = useState<MyVerification | null>(null);
+    const [readiness, setReadiness] = useState<SellerReadiness | null>(null);
+    const [createdBusiness, setCreatedBusiness] = useState<{ title: string; type: string } | null>(null);
+    const [collection, setCollection] = useState<BusinessWallet | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [walletNote, setWalletNote] = useState<{ text: string; ok: boolean } | null>(null);
+
+    const loadVerification = useCallback(async () => {
+        const res: any = await verifyApi.status().catch(() => null);
+        if (ok(res) || res?.data?.verification) {
+            setVerification(res.data.verification);
+            return res.data.verification as MyVerification;
+        }
+        setLoadError(errText(res, 'Could not load your account. Pull to retry.'));
+        return null;
+    }, []);
+
+    const loadReadiness = useCallback(async () => {
+        const res: any = await sellerApi.getReadiness().catch(() => null);
+        if (ok(res)) setReadiness(res.data.readiness);
+        return ok(res) ? (res.data.readiness as SellerReadiness) : null;
+    }, []);
+
+    // Start where they are: a confirmed phone skips step 1.
+    useEffect(() => {
+        void (async () => {
+            const v = await loadVerification();
+            void loadReadiness();
+            if (v?.phone_verified) {
+                setOutcomes((o) => ({ ...o, phone: 'done' }));
+                setStep('business');
+            }
+        })();
+    }, [loadVerification, loadReadiness]);
+
+    const mark = (key: StepKey, value: Outcome) => setOutcomes((o) => ({ ...o, [key]: value }));
+    const go = (key: StepKey) => setStep(key);
+
+    /** The personal WaziPOS wallet they asked for on Create account: JamboPay opens it on a confirmed phone. */
+    const openPersonalWallet = async () => {
+        if (params.wallet !== '1') return;
+        try {
+            const res: any = await walletApi.open();
+            setWalletNote(
+                isOk(res)
+                    ? { text: 'Your personal WaziPOS wallet is open too (Profile → Wallet).', ok: true }
+                    : { text: `Your personal wallet was not opened: ${errorOf(res, 'JamboPay did not accept it')}. Open it later from your profile.`, ok: false },
+            );
+        } catch {
+            setWalletNote({ text: 'Your personal wallet was not opened. Open it later from your profile.', ok: false });
+        }
+    };
+
+    const afterPhone = (confirmed: boolean) => {
+        mark('phone', confirmed ? 'done' : 'skipped');
+        if (confirmed) {
+            void loadVerification();
+            void openPersonalWallet();
+            go('business');
+        } else {
+            // A business needs a confirmed phone: go straight to email.
+            mark('business', 'skipped');
+            mark('collection', 'skipped');
+            go('email');
+        }
+    };
+
+    const afterBusiness = async (token: string | null) => {
+        if (!token) {
+            mark('business', 'skipped');
+            mark('collection', 'skipped');
+            go('email');
+            return;
+        }
+        await login(token); // the new business's roles, and it becomes the current business
+        mark('business', 'done');
+        const r = await loadReadiness();
+        const current = r?.businesses?.find((b) => b.current);
+        if (current) setCreatedBusiness({ title: current.title, type: current.type_label });
+        // Can this kind of business have its own collection account?
+        const res: any = await walletApi.businessWallet().catch(() => null);
+        const cw: BusinessWallet | null = isOk(res) ? res.data.collection_wallet : null;
+        setCollection(cw);
+        if (cw?.rule) go('collection');
+        else {
+            mark('collection', 'skipped');
+            go('email');
+        }
+    };
+
+    const visible = useMemo(() => STEPS, []);
+    const index = visible.findIndex((s) => s.key === step);
+
+    return (
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.background }}>
+            <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+                <View
+                    className="w-full rounded-3xl p-5 md:p-8"
+                    style={{
+                        maxWidth: 640,
+                        gap: 20,
+                        backgroundColor: theme.panel,
+                        ...(Platform.OS === 'web' ? ({ boxShadow: '0 10px 40px rgba(15,23,42,0.08)' } as any) : { elevation: 3 }),
+                    }}
+                >
+                    <Stepper steps={visible} index={index} outcomes={outcomes} onJump={(k) => (outcomes[k] && k !== 'done' ? go(k) : undefined)} />
+
+                    {loadError ? <InlineNotice message={loadError} /> : null}
+                    {!verification && !loadError ? <ActivityIndicator color={theme.primary} /> : null}
+
+                    {verification && step === 'phone' ? <PhoneStep verification={verification} onDone={afterPhone} /> : null}
+
+                    {step === 'business' ? (
+                        <BusinessChoice
+                            readiness={readiness}
+                            onReload={loadReadiness}
+                            onSkip={() => void afterBusiness(null)}
+                            onCreated={(token) => afterBusiness(token)}
+                            onEditPhone={() => go('phone')}
+                        />
+                    ) : null}
+
+                    {step === 'collection' ? (
+                        <CollectionStep
+                            status={collection}
+                            business={createdBusiness?.title}
+                            defaultPhone={verification?.phone || ''}
+                            onDone={(opened) => {
+                                mark('collection', opened ? 'done' : 'skipped');
+                                go('email');
+                            }}
+                        />
+                    ) : null}
+
+                    {verification && step === 'email' ? (
+                        <EmailStep
+                            verification={verification}
+                            onDone={(confirmed) => {
+                                mark('email', confirmed ? 'done' : 'skipped');
+                                go('done');
+                            }}
+                        />
+                    ) : null}
+
+                    {step === 'done' ? (
+                        <DoneStep
+                            outcomes={outcomes}
+                            business={createdBusiness}
+                            walletNote={walletNote}
+                            onFinish={() => router.replace((createdBusiness ? '/(tabs)/business' : params.next === 'wallet' ? '/myWallet' : '/(tabs)') as any)}
+                        />
+                    ) : null}
+                </View>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 16 }}>Powered by JamboPay</Text>
+            </ScrollView>
+        </KeyboardAvoidingView>
+    );
+}
+
+/* ------------------------------------------------------------------ progress */
+
+function Stepper({ steps, index, outcomes, onJump }: { steps: typeof STEPS; index: number; outcomes: Record<StepKey, Outcome>; onJump: (k: StepKey) => void }) {
+    const { theme } = useAuth() as any;
+    return (
+        <View style={{ gap: 10 }}>
+            <View className="flex-row items-center" style={{ gap: 4 }}>
+                {steps.map((s, i) => {
+                    const o = outcomes[s.key];
+                    const active = i === index;
+                    const color = o === 'done' ? GREEN : o === 'skipped' ? AMBER : active ? theme.primary : theme.border;
+                    return (
+                        <React.Fragment key={s.key}>
+                            <Pressable onPress={() => onJump(s.key)} disabled={!o || s.key === 'done'} accessibilityLabel={`${s.label}${o ? `: ${o}` : ''}`} style={{ alignItems: 'center', gap: 4, minWidth: 44 }}>
+                                <View
+                                    className="w-8 h-8 rounded-full items-center justify-center"
+                                    style={{ backgroundColor: o || active ? color : 'transparent', borderWidth: o || active ? 0 : 1.5, borderColor: color }}
+                                >
+                                    {o === 'done' ? (
+                                        <Ionicons name="checkmark" size={16} color="#fff" />
+                                    ) : o === 'skipped' ? (
+                                        <Ionicons name="play-skip-forward" size={13} color="#fff" />
+                                    ) : (
+                                        <Ionicons name={s.icon} size={15} color={active ? '#fff' : theme.textDark} />
+                                    )}
+                                </View>
+                                <Text numberOfLines={1} style={{ color: active ? theme.primary : theme.textDark, fontFamily: active ? theme.font.bold : theme.font.medium, fontSize: 10.5 }}>
+                                    {s.label}
+                                </Text>
+                            </Pressable>
+                            {i < steps.length - 1 ? (
+                                <View style={{ flex: 1, height: 2, borderRadius: 1, marginBottom: 16, backgroundColor: outcomes[s.key] === 'done' ? GREEN : theme.border }} />
+                            ) : null}
+                        </React.Fragment>
+                    );
+                })}
+            </View>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                Step {Math.min(index + 1, steps.length)} of {steps.length}
+            </Text>
+        </View>
+    );
+}
+
+function Heading({ icon, title, text, tone }: { icon: any; title: string; text: string; tone?: string }) {
+    const { theme } = useAuth() as any;
+    const c = tone ?? theme.primary;
+    return (
+        <View style={{ gap: 8 }}>
+            <View className="w-12 h-12 rounded-2xl items-center justify-center" style={{ backgroundColor: `${c}14` }}>
+                <Ionicons name={icon} size={24} color={c} />
+            </View>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{title}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>{text}</Text>
+        </View>
+    );
+}
+
+function TextLink({ label, onPress, muted, disabled }: { label: string; onPress: () => void; muted?: boolean; disabled?: boolean }) {
+    const { theme } = useAuth() as any;
+    return (
+        <Pressable onPress={onPress} disabled={disabled} hitSlop={8} style={{ opacity: disabled ? 0.5 : 1 }}>
+            <Text style={{ color: muted ? theme.textDark : theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+        </Pressable>
+    );
+}
+
+/** Resend allowed again after this many seconds. */
+function useCooldown(seconds = 30) {
+    const [left, setLeft] = useState(0);
+    const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+    const start = useCallback(() => {
+        setLeft(seconds);
+        if (timer.current) clearInterval(timer.current);
+        timer.current = setInterval(() => setLeft((s) => (s <= 1 ? (timer.current && clearInterval(timer.current), 0) : s - 1)), 1000);
+    }, [seconds]);
+    useEffect(() => () => void (timer.current && clearInterval(timer.current)), []);
+    return { left, start };
+}
+
+/* ------------------------------------------------------------------ 1. phone */
+
+function PhoneStep({ verification, onDone }: { verification: MyVerification; onDone: (confirmed: boolean) => void }) {
+    const { theme } = useAuth() as any;
+    const [phone, setPhone] = useState(verification.phone || '');
+    const [sentTo, setSentTo] = useState<string | null>(verification.phone_code_pending && verification.phone ? verification.phone : null);
+    const [code, setCode] = useState('');
+    const [busy, setBusy] = useState<'send' | 'confirm' | null>(null);
+    const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(
+        verification.phone_sms_error ? { text: `We couldn't text your phone just now (${verification.phone_sms_error}). Send a new code.`, ok: false } : null,
+    );
+    const cooldown = useCooldown(30);
+    const clean = phone.replace(/\s+/g, '');
+    const valid = KE_PHONE.test(clean);
+
+    const send = async () => {
+        setBusy('send');
+        setMsg(null);
+        try {
+            const res: any = await verifyApi.sendPhoneCode(undefined, clean !== (verification.phone || '') ? clean : undefined);
+            if (ok(res)) {
+                setSentTo(clean);
+                setCode('');
+                cooldown.start();
+                setMsg({ text: `Code sent to ${clean}.`, ok: true });
+            } else setMsg({ text: errText(res, 'The code could not be sent.'), ok: false });
+        } catch (e: any) {
+            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+        } finally {
+            setBusy(null);
+        }
+    };
+    const confirm = async () => {
+        setBusy('confirm');
+        setMsg(null);
+        try {
+            const res: any = await verifyApi.confirmPhone(code);
+            if (ok(res)) onDone(true);
+            else setMsg({ text: errText(res, 'That code did not work.'), ok: false });
+        } catch (e: any) {
+            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    return (
+        <View style={{ gap: 16 }}>
+            <Heading
+                icon="chatbubble-ellipses-outline"
+                title="Confirm your phone"
+                text="We text a 6-digit code to show the number is yours. You need it to run a business, receive payouts and get order updates."
+            />
+            <CustomTextField label="Phone number" value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" textContentType="telephoneNumber" />
+            {phone && !valid ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>Enter a Kenyan number, e.g. 0712345678</Text> : null}
+
+            {sentTo ? (
+                <>
+                    <CustomTextField
+                        label={`Code sent to ${sentTo}`}
+                        value={code}
+                        onChangeText={(t) => setCode(t.replace(/[^0-9]/g, '').slice(0, 6))}
+                        placeholder="••••••"
+                        keyboardType="number-pad"
+                        textContentType="oneTimeCode"
+                        autoComplete="sms-otp"
+                        maxLength={6}
+                    />
+                    {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
+                    <PrimaryCTA label="Confirm phone" icon={Check} onPress={() => void confirm()} loading={busy === 'confirm'} disabled={!!busy || code.length !== 6} />
+                    <View className="flex-row items-center justify-between">
+                        <TextLink
+                            label={busy === 'send' ? 'Sending…' : cooldown.left ? `Send a new code in ${cooldown.left}s` : 'Send a new code'}
+                            onPress={() => void send()}
+                            disabled={!!busy || !!cooldown.left || !valid}
+                        />
+                        <TextLink label="Skip — just shop" muted onPress={() => onDone(false)} disabled={!!busy} />
+                    </View>
+                </>
+            ) : (
+                <>
+                    {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
+                    <PrimaryCTA label="Send code" icon={ArrowRight} onPress={() => void send()} loading={busy === 'send'} disabled={!!busy || !valid} />
+                    <View className="items-end">
+                        <TextLink label="Skip — just shop" muted onPress={() => onDone(false)} disabled={!!busy} />
+                    </View>
+                </>
+            )}
+        </View>
+    );
+}
+
+/* ------------------------------------------------------------------ 2. business (optional) */
+
+function BusinessChoice({
+    readiness,
+    onReload,
+    onSkip,
+    onCreated,
+    onEditPhone,
+}: {
+    readiness: SellerReadiness | null;
+    onReload: () => Promise<SellerReadiness | null>;
+    onSkip: () => void;
+    onCreated: (token: string) => Promise<void>;
+    onEditPhone: () => void;
+}) {
+    const { theme } = useAuth() as any;
+    const [mode, setMode] = useState<'choose' | 'create'>('choose');
+    useEffect(() => {
+        if (!readiness) void onReload();
+    }, [readiness, onReload]);
+
+    if (!readiness) return <ActivityIndicator color={theme.primary} />;
+    if (mode === 'create') {
+        return (
+            <View style={{ gap: 12 }}>
+                <BusinessStep readiness={readiness} onEditProfile={onEditPhone} onCreated={onCreated} hideCollectionWallet />
+                <View className="items-start">
+                    <TextLink label="← Back: I'm just here to shop" muted onPress={() => setMode('choose')} />
+                </View>
+            </View>
+        );
+    }
+    const owned = readiness.businesses ?? [];
+    return (
+        <View style={{ gap: 16 }}>
+            <Heading
+                icon="storefront-outline"
+                title="Do you run a business?"
+                text="Optional. Open your shop, restaurant, hotel, salon, transport company or any other kind of business — or just shop and pay on WaziPOS."
+            />
+            {owned.length ? <InlineNotice tone="info" message={`You already run ${owned.map((b) => b.title).join(', ')}. You can add another.`} /> : null}
+            <ChoiceCard
+                icon="storefront-outline"
+                title="Yes, open my business"
+                text={`Pick from ${readiness.business_types.length} kinds of business. Name, place and how you get paid — a few minutes.`}
+                onPress={() => setMode('create')}
+                primary
+            />
+            <ChoiceCard icon="bag-handle-outline" title="No, I'm here to shop and pay" text="You can open a business any time later from the Business tab." onPress={onSkip} />
+        </View>
+    );
+}
+
+function ChoiceCard({ icon, title, text, onPress, primary }: { icon: any; title: string; text: string; onPress: () => void; primary?: boolean }) {
+    const { theme } = useAuth() as any;
+    return (
+        <Pressable
+            onPress={onPress}
+            className="flex-row items-center rounded-2xl p-4"
+            style={{ gap: 14, borderWidth: 1.5, borderColor: primary ? theme.primary : theme.border, backgroundColor: primary ? `${theme.primary}0d` : 'transparent' }}
+            accessibilityRole="button"
+        >
+            <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: primary ? theme.primary : `${theme.primary}14` }}>
+                <Ionicons name={icon} size={22} color={primary ? '#fff' : theme.primary} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{title}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 17 }}>{text}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
+        </Pressable>
+    );
+}
+
+/* ------------------------------------------------------------------ 3. collection account (optional, IPRS) */
+
+/** Also used on its own: app/businessWallet (the Business tab's "Open wallet" prompt). */
+export function CollectionStep({
+    status,
+    business,
+    defaultPhone,
+    onDone,
+    direct = false,
+}: {
+    status: BusinessWallet | null;
+    business?: string;
+    defaultPhone: string;
+    onDone: (opened: boolean) => void;
+    /** They already chose to open it (Business tab prompt): skip the "Open a collection account?" question. */
+    direct?: boolean;
+}) {
+    const { theme } = useAuth() as any;
+    const [wants, setWants] = useState<boolean | null>(direct ? true : null);
+    const [idNumber, setIdNumber] = useState('');
+    const [phone, setPhone] = useState(defaultPhone);
+    const [code, setCode] = useState('');
+    const [stage, setStage] = useState<'details' | 'code' | 'open'>(
+        status?.wallet ? 'open' : status?.setup?.status === 'AWAITING_PHONE_CODE' ? 'code' : 'details',
+    );
+    const [busy, setBusy] = useState<'start' | 'code' | 'resend' | null>(null);
+    const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+    const cooldown = useCooldown(30);
+    const name = business || status?.entity?.title || 'your business';
+    const idOk = /^\d{6,10}$/.test(idNumber.trim());
+    const phoneOk = KE_PHONE.test(phone.replace(/\s+/g, ''));
+
+    const run = async (kind: 'start' | 'code' | 'resend', call: () => Promise<any>, onOk: (cw: BusinessWallet | null) => void) => {
+        setBusy(kind);
+        setMsg(null);
+        try {
+            const res: any = await call();
+            if (isOk(res)) onOk(res.data.collection_wallet ?? null);
+            else setMsg({ text: errorOf(res, 'That did not work. Try again.'), ok: false });
+        } catch (e: any) {
+            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    if (stage === 'open') {
+        return (
+            <View style={{ gap: 16 }}>
+                <Heading icon="checkmark-circle-outline" tone={GREEN} title="Collection account open" text={`Customers' mobile-money payments to ${name} now land in its own JamboPay account.`} />
+                <PrimaryCTA label="Continue" icon={ArrowRight} onPress={() => onDone(true)} />
+            </View>
+        );
+    }
+
+    if (wants === null && stage === 'details') {
+        return (
+            <View style={{ gap: 16 }}>
+                <Heading
+                    icon="wallet-outline"
+                    title="Open a collection account?"
+                    text={`Optional. ${name} can have its own JamboPay collection account: customers' mobile-money payments land straight in it. Without one, WaziPOS collects for you and pays your payout account.`}
+                />
+                <ChoiceCard icon="shield-checkmark-outline" title="Yes, open it" text="Needs your national ID (checked with IPRS) and a mobile-money number for payout codes." onPress={() => setWants(true)} primary />
+                <ChoiceCard icon="time-outline" title="Not now" text="Open it any time from Profile → Business wallet." onPress={() => onDone(false)} />
+            </View>
+        );
+    }
+
+    return (
+        <View style={{ gap: 16 }}>
+            <Heading
+                icon="shield-checkmark-outline"
+                title={stage === 'code' ? 'Enter the SMS code' : 'Verify your national ID'}
+                text={
+                    stage === 'code'
+                        ? `We texted a code to ${status?.setup?.phone || phone}. Enter it to open ${name}'s collection account.`
+                        : 'Your national ID is checked with IPRS (the national registry). The mobile-money number receives the codes that release payouts.'
+                }
+            />
+            {stage === 'details' ? (
+                <>
+                    <CustomTextField label="National ID number" value={idNumber} onChangeText={(t) => setIdNumber(t.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="e.g. 12345678" keyboardType="number-pad" />
+                    {idNumber && !idOk ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>A national ID number has 6 to 10 digits</Text> : null}
+                    <CustomTextField label="Mobile-money number (M-Pesa / Airtel)" value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
+                    {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
+                    <PrimaryCTA
+                        label="Verify ID and send code"
+                        icon={ArrowRight}
+                        loading={busy === 'start'}
+                        disabled={!!busy || !idOk || !phoneOk}
+                        onPress={() =>
+                            void run('start', () => walletApi.openBusinessWallet({ id_number: idNumber.trim(), phone: phone.replace(/\s+/g, '') }), (cw) => {
+                                cooldown.start();
+                                if (cw?.wallet) setStage('open');
+                                else {
+                                    setStage('code');
+                                    setMsg({ text: 'ID verified. Code sent.', ok: true });
+                                }
+                            })
+                        }
+                    />
+                </>
+            ) : (
+                <>
+                    <CustomTextField
+                        label="6-digit code"
+                        value={code}
+                        onChangeText={(t) => setCode(t.replace(/[^0-9]/g, '').slice(0, 6))}
+                        placeholder="••••••"
+                        keyboardType="number-pad"
+                        textContentType="oneTimeCode"
+                        autoComplete="sms-otp"
+                        maxLength={6}
+                    />
+                    {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
+                    <PrimaryCTA
+                        label="Open collection account"
+                        icon={Check}
+                        loading={busy === 'code'}
+                        disabled={!!busy || code.length < 4}
+                        onPress={() =>
+                            void run('code', () => walletApi.openBusinessWallet({ code }), (cw) => {
+                                if (cw?.wallet) setStage('open');
+                                else setMsg({ text: cw?.setup?.note || 'JamboPay is opening the account. Check Profile → Business wallet shortly.', ok: true });
+                            })
+                        }
+                    />
+                    <View className="flex-row items-center justify-between">
+                        <TextLink
+                            label={busy === 'resend' ? 'Sending…' : cooldown.left ? `New code in ${cooldown.left}s` : 'Send a new code'}
+                            disabled={!!busy || !!cooldown.left}
+                            onPress={() =>
+                                void run('resend', () => walletApi.openBusinessWallet({ resend: true }), () => {
+                                    cooldown.start();
+                                    setMsg({ text: 'A new code was sent.', ok: true });
+                                })
+                            }
+                        />
+                        <TextLink label="Finish later" muted onPress={() => onDone(false)} disabled={!!busy} />
+                    </View>
+                </>
+            )}
+            {stage === 'details' ? (
+                <View className="flex-row items-center justify-between">
+                    <TextLink label="← Back" muted onPress={() => setWants(null)} disabled={!!busy} />
+                    <TextLink label="Not now" muted onPress={() => onDone(false)} disabled={!!busy} />
+                </View>
+            ) : null}
+        </View>
+    );
+}
+
+/* ------------------------------------------------------------------ 4. email (skippable) */
+
+function EmailStep({ verification, onDone }: { verification: MyVerification; onDone: (confirmed: boolean) => void }) {
+    const { theme } = useAuth() as any;
+    const [busy, setBusy] = useState<'check' | 'send' | null>(null);
+    const [verified, setVerified] = useState(!!verification.email_verified);
+    const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+    const cooldown = useCooldown(30);
+
+    if (!verification.has_email) {
+        // No real email on the account (e.g. some social sign-ups): nothing to confirm.
+        return (
+            <View style={{ gap: 16 }}>
+                <Heading icon="mail-outline" title="Email" text="There's no email address on your account to confirm. Add one later from your profile." />
+                <PrimaryCTA label="Continue" icon={ArrowRight} onPress={() => onDone(false)} />
+            </View>
+        );
+    }
+    const check = async () => {
+        setBusy('check');
+        setMsg(null);
+        try {
+            const res: any = await verifyApi.status();
+            if (res?.data?.verification?.email_verified) setVerified(true);
+            else setMsg({ text: 'Not confirmed yet. Open the link in the email, then check again.', ok: false });
+        } catch (e: any) {
+            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+        } finally {
+            setBusy(null);
+        }
+    };
+    const resend = async () => {
+        setBusy('send');
+        setMsg(null);
+        try {
+            const res: any = await verifyApi.sendEmailLink();
+            if (ok(res)) {
+                cooldown.start();
+                setMsg({ text: `A new link was sent to ${verification.email}.`, ok: true });
+            } else setMsg({ text: errText(res, 'The email could not be sent.'), ok: false });
+        } catch (e: any) {
+            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    return (
+        <View style={{ gap: 16 }}>
+            <Heading
+                icon={verified ? 'mail-open-outline' : 'mail-outline'}
+                tone={verified ? GREEN : undefined}
+                title={verified ? 'Email confirmed' : 'Confirm your email'}
+                text={verified ? `${verification.email} is confirmed.` : `We sent a link to ${verification.email}. Open it on any device. You can also do this later; the link works for 3 days.`}
+            />
+            {msg ? <InlineNotice tone={msg.ok ? 'success' : 'warning'} message={msg.text} /> : null}
+            {!verified ? (
+                <View className="flex-row" style={{ gap: 10 }}>
+                    <SoftButton label={busy === 'check' ? 'Checking…' : "I've opened it"} tone="neutral" onPress={() => void check()} disabled={!!busy} style={{ flex: 1 }} />
+                    <SoftButton
+                        label={busy === 'send' ? 'Sending…' : cooldown.left ? `New link in ${cooldown.left}s` : 'Send a new link'}
+                        tone="neutral"
+                        onPress={() => void resend()}
+                        disabled={!!busy || !!cooldown.left}
+                        style={{ flex: 1 }}
+                    />
+                </View>
+            ) : null}
+            <PrimaryCTA label={verified ? 'Continue' : "Continue — I'll confirm later"} icon={ArrowRight} onPress={() => onDone(verified)} />
+        </View>
+    );
+}
+
+/* ------------------------------------------------------------------ 5. done (WaziPOS is emailed) */
+
+function DoneStep({
+    outcomes,
+    business,
+    walletNote,
+    onFinish,
+}: {
+    outcomes: Record<StepKey, Outcome>;
+    business: { title: string; type: string } | null;
+    walletNote: { text: string; ok: boolean } | null;
+    onFinish: () => void;
+}) {
+    const { theme } = useAuth() as any;
+    const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
+    const told = useRef(false);
+
+    // Tell WaziPOS once: the server emails info@wazipos.co.ke a summary built from its own records.
+    useEffect(() => {
+        if (told.current) return;
+        told.current = true;
+        verifyApi
+            .completeSignup()
+            .then((res: any) => {
+                const s = res?.data?.signup;
+                setNotice(s ? { text: s.sent ? 'WaziPOS has been told about your sign-up.' : s.note, ok: !!s.sent } : null);
+            })
+            .catch(() => setNotice(null));
+    }, []);
+
+    const rows: { label: string; value: string; state: Outcome }[] = [
+        { label: 'Phone', value: outcomes.phone === 'done' ? 'Confirmed' : 'Not confirmed — confirm it from your profile', state: outcomes.phone },
+        { label: 'Business', value: business ? `${business.title} · ${business.type}` : 'None — open one any time from the Business tab', state: business ? 'done' : 'skipped' },
+        ...(business
+            ? [{ label: 'Collection account', value: outcomes.collection === 'done' ? 'Open' : 'Not now — Profile → Business wallet', state: outcomes.collection }]
+            : []),
+        { label: 'Email', value: outcomes.email === 'done' ? 'Confirmed' : 'Confirm later with the emailed link', state: outcomes.email },
+    ];
+
+    return (
+        <View style={{ gap: 18 }}>
+            <Heading
+                icon="sparkles-outline"
+                tone={GREEN}
+                title="You're all set"
+                text={business ? `Welcome to WaziPOS. WaziPOS reviews ${business.title} and lets you know by email and SMS once it's approved.` : 'Welcome to WaziPOS. You can shop, pay and open a business any time.'}
+            />
+            <View className="rounded-2xl" style={{ borderWidth: 1, borderColor: theme.border, overflow: 'hidden' }}>
+                {rows.map((r, i) => (
+                    <View key={r.label} className="flex-row items-center px-4 py-3" style={{ gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: theme.border }}>
+                        <Ionicons
+                            name={r.state === 'done' ? 'checkmark-circle' : 'ellipse-outline'}
+                            size={20}
+                            color={r.state === 'done' ? GREEN : AMBER}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{r.label}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{r.value}</Text>
+                        </View>
+                    </View>
+                ))}
+            </View>
+            {walletNote ? <InlineNotice tone={walletNote.ok ? 'success' : 'warning'} message={walletNote.text} /> : null}
+            {notice ? <InlineNotice tone={notice.ok ? 'success' : 'info'} message={notice.text} /> : null}
+            <PrimaryCTA label={business ? 'Go to my business' : 'Start using WaziPOS'} icon={ArrowRight} onPress={onFinish} />
+        </View>
+    );
+}

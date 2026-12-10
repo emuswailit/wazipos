@@ -670,6 +670,22 @@ def usersAPIView(request):
 
         me = request.user
         if action == "SendMyPhoneCode":
+            # {phone?}: add a phone (Google / Facebook sign-ups) or correct it; a changed number must
+            # be confirmed again with its own code.
+            new_phone = str(request.data.get("phone") or "").strip()
+            if new_phone:
+                from core.utils import normalize_phone
+
+                normalized = normalize_phone(new_phone)
+                if not normalized:
+                    return custom_errors_response(1, "Code not sent", ["Enter a valid phone number, e.g. 0712345678"])
+                variants = {normalized, "0" + normalized[3:], "+" + normalized}
+                if models.Users.objects.filter(phone__in=variants).exclude(id=me.id).exists():
+                    return custom_errors_response(1, "Code not sent", ["Another account already uses this phone number"])
+                if normalize_phone(me.phone or "") != normalized:
+                    me.phone = normalized
+                    me.phone_otp_verified = "false"
+                    me.save(update_fields=["phone", "phone_otp_verified"])
             if not me.phone:
                 return custom_errors_response(1, "Code not sent", ["Add a phone number first"])
             errors, _ = au.request_contact_consent(me)
@@ -686,6 +702,15 @@ def usersAPIView(request):
                 return custom_errors_response(1, "Link not sent", errors or ["The email could not be sent"])
             me.refresh_from_db()
         return custom_success_message(0, "Verification", au.my_verification(me), "verification")
+
+    # ---- the sign-up wizard finished (app: Get started -> Done): tell WaziPOS by email ----
+    if action == "CompleteMySignup":
+        from authentication.utils import admin_users as au
+        from authentication.utils.signup_notify import notify_admin
+
+        out = notify_admin(request.user)
+        out["verification"] = au.my_verification(request.user)
+        return custom_success_message(0, "Sign-up complete", out, "signup")
 
     # ---- menu sections the person hid (e.g. the Church menu); kept on the account, all devices ----
     if action in ("GetMenuPrefs", "SetHiddenMenus"):
