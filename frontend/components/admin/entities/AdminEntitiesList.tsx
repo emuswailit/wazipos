@@ -7,7 +7,7 @@ import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import { EntityItem } from '@/databases/types';
 import useApi from '@/hooks/useApi';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StatusBar, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, StatusBar, Text, View } from 'react-native';
 
 import AdminEntitiesMobileView from './AdminEntitiesMobileView';
 import AdminEntitiesWebView from './AdminEntitiesWebView';
@@ -15,7 +15,8 @@ import AdminEntityDetailsModal from './AdminEntityDetailsModal'; // 🟢 Import 
 import AdminEntityEditModal, { toEntityDetails } from './AdminEntityEditModal';
 import TrialTokensSheet from './TrialTokensSheet';
 import { isSuperUser } from '@/utils/platformAdmin';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -61,8 +62,7 @@ export default function AdminEntitiesList() {
     // System super users only: send a business up to 100 trial tokens (TrialTokensSheet).
     const canSendTrialTokens = isSuperUser(user);
     const [trialFor, setTrialFor] = useState<{ id: string; title: string } | null>(null);
-    const { width } = useWindowDimensions();
-    const isLargeScreen = width >= 768;
+    const isLargeScreen = useIsWide();
 
     const alert = useAlert();
 

@@ -27,7 +27,8 @@ import { useWindowDimensions } from 'react-native';
 import AgentPayoutAccountSheet, { type PayoutTarget } from './AgentPayoutAccountSheet';
 import OnboardingTermsSection, { termsInitialValues, termsSchema, toTerms } from './OnboardingTermsSection';
 import { errorText } from '@/utils/apiFeedback';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const START_LABEL = { TRIAL: 'One month free trial', PAY_NOW: 'Paid right away' } as const;
 const STATUS_LABEL = { NOT_NEEDED: 'Not needed', PLANNED: 'Planned', IN_PROGRESS: 'In progress', DONE: 'Done' } as const;
 
@@ -35,8 +36,7 @@ const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 
 export default function AgentEntitiesList() {
     const { theme, isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const alert = useAlert();
 
     const [entities, setEntities] = useState<EntityItem[]>([]);

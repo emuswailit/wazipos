@@ -16,6 +16,7 @@ import React, { useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import * as Yup from 'yup';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'RECURRING' | 'ONE_OFF';
 
 const PERIODS: RecurrencePeriod[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'];
@@ -47,7 +48,7 @@ const config: AdminListConfig<EntityExpenseCategory> = {
 
 export default function EntityExpenseCategoriesList() {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const list = useCachedList<EntityExpenseCategory>({ key: 'entity_expense_categories', fetch: () => expensesApi.getEntityExpenseCategories({ page: 1, page_size: 500 }), pick: rows });
 
     const [query, setQuery] = useState('');
@@ -131,7 +132,7 @@ export default function EntityExpenseCategoriesList() {
                 }
             >
                 <AdminListView<EntityExpenseCategory, Filter>
-                    variant={width >= 768 ? 'web' : 'mobile'}
+                    variant={listVariant}
                     config={config}
                     query={query}
                     setQuery={setQuery}

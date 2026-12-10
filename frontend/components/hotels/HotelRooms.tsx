@@ -15,9 +15,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useFocusEffect } from 'expo-router';
 import { Formik } from 'formik';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import * as Yup from 'yup';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 const AMENITIES = Object.keys(AMENITY_META) as Amenity[];
 const included = (r: HotelRoom) => r.amenities.map((a) => AMENITY_META[a].label).join(', ');
 
@@ -52,7 +53,7 @@ const schema = Yup.object({
 });
 
 export default function HotelRooms() {
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const [rooms, setRooms] = useState<HotelRoom[]>([]);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -96,7 +97,7 @@ export default function HotelRooms() {
     return (
         <>
             <AdminListView<HotelRoom>
-                variant={width >= 900 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

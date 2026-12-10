@@ -19,6 +19,7 @@ import { useWindowDimensions } from 'react-native';
 import MakeOfferModal, { type RespondPayload } from './MakeOfferModal';
 import ViewRequestDetailsModal from './ViewRequestDetailsModal';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'PUBLISHED' | 'ACKNOWLEDGED' | 'PARTIALLY_FULFILLED' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED';
 
 const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
@@ -72,7 +73,7 @@ const config: AdminListConfig<ProductRequestSummary> = {
 
 export default function WholesalerProductRequestsList() {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const { isOnline } = useNetworkStatus();
     const { requests, isSyncing, isManualRefreshing, isLiveConnected, lastSyncedTime, dataSource, reconnectLiveSync } = useRetailerProductRequestsSync();
     const rows = requests ?? [];
@@ -133,7 +134,7 @@ export default function WholesalerProductRequestsList() {
                 }
             >
                 <AdminListView<ProductRequestSummary, Filter>
-                    variant={width >= 900 ? 'web' : 'mobile'}
+                    variant={listVariant}
                     config={config}
                     query={query}
                     setQuery={setQuery}

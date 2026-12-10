@@ -34,9 +34,10 @@ import { useCachedList, usePaged } from '@/hooks/useCachedList';
 import { useWifiPaymentsLive } from '@/hooks/useWifiPaymentsLive';
 import { Formik } from 'formik';
 import React, { useMemo, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import * as Yup from 'yup';
-
+
+import { useListVariant } from '@/components/common/listScreen/tokens';
 export type WifiTab = 'ROUTERS' | 'PACKAGES' | 'SUBSCRIPTIONS' | 'PAYMENTS';
 type Tab = WifiTab;
 
@@ -177,7 +178,7 @@ const paymentsConfig: AdminListConfig<WifiPayment> = {
 
 export default function WifiManager({ tab }: { tab: Tab }) {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const [query, setQuery] = useState('');
     const [viewing, setViewing] = useState<any | null>(null);
     const [editing, setEditing] = useState<any | null>(null);
@@ -359,7 +360,7 @@ export default function WifiManager({ tab }: { tab: Tab }) {
                 }
             >
                 <AdminListView<any, PayFilter>
-                    variant={width >= 768 ? 'web' : 'mobile'}
+                    variant={listVariant}
                     config={config}
                     query={query}
                     setQuery={setQuery}

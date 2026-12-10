@@ -16,6 +16,7 @@ import PriceDiscountDetailsModal from './PriceDiscountDetailsModal';
 import PriceDiscountEditModal from './PriceDiscountEditModal';
 import { discountStatus, effectivePrices, fmtDate, type PriceDiscount } from './types';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'ACTIVE' | 'SCHEDULED' | 'EXPIRED' | 'INACTIVE';
 
 const kes = (v: unknown) => `KES ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -55,7 +56,7 @@ const config: AdminListConfig<PriceDiscount> = {
 
 export default function PriceDiscountsList() {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const list = useCachedList<PriceDiscount>({
         key: 'wholesaler_price_discounts',
         fetch: () => api.wholesaleReceiptsAction({ action: 'WholesalerPriceDiscounts' } as any),
@@ -106,7 +107,7 @@ export default function PriceDiscountsList() {
                 }
             >
                 <AdminListView<PriceDiscount, Filter>
-                    variant={width >= 900 ? 'web' : 'mobile'}
+                    variant={listVariant}
                     config={config}
                     query={query}
                     setQuery={setQuery}

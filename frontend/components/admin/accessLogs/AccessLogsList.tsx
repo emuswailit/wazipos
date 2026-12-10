@@ -14,12 +14,13 @@ import { useAccessLogEvents } from '@/hooks/useAccessLogEvents';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { accessLogDetailsConfig, accessLogsConfig, formatWhen, SOURCE_LABELS } from './accessLogsConfig';
 import { errorText } from '@/utils/apiFeedback';
 
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const EMPTY_STATS: AccessStats = { requests: 0, ips: 0, users: 0, errors: 0 };
 
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -45,8 +46,7 @@ function matchesFilters(l: AccessLog, f: AccessFilters): boolean {
 }
 
 export default function AccessLogsList() {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
 
     const [logs, setLogs] = useState<AccessLog[]>([]);
     const [stats, setStats] = useState<AccessStats>(EMPTY_STATS);

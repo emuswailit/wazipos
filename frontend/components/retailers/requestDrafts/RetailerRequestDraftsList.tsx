@@ -29,7 +29,6 @@ import {
     Modal,
     Platform,
     Text,
-    useWindowDimensions,
     View,
 } from 'react-native';
 
@@ -54,8 +53,8 @@ import RequestDraftsFormModal, {
 import { RetailerRequestDraftsMobileView } from './RetailerRequestDraftsMobileView';
 import { RetailerRequestDraftsWebView } from './RetailerRequestDraftsWebView';
 
-const LARGE_SCREEN_MIN_WIDTH = 900;
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 /* =========================================================
  * Logging
  * ======================================================= */
@@ -273,8 +272,7 @@ function notify(title: string, message: string) {
 
 const RetailerRequestDraftsList: React.FC = () => {
     const { user } = useAuth();
-    const { width } = useWindowDimensions();
-    const isLarge = width >= LARGE_SCREEN_MIN_WIDTH;
+    const isLarge = useIsWide();
 
     /* -------- Drafts source of truth -------- */
     const {

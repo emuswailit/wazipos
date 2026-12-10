@@ -20,6 +20,7 @@ import WholesalerCampaignBuilderModal from './WholesalerCampaignBuilderModal';
 import WholesalerCampaignDetailsModal from './WholesalerCampaignDetailsModal';
 import WholesalerCampaignEditModal from './WholesalerCampaignEditModal';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'LIVE' | CampaignStatus;
 
 const STATUS: Record<CampaignStatus, { label: string; tone: 'neutral' | 'success' | 'info' | 'danger' }> = {
@@ -71,7 +72,7 @@ const config: AdminListConfig<Campaign> = {
 
 export default function WholesalerCampaignsList() {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const list = useCachedList<Campaign>({
         key: 'wholesaler_campaigns',
         fetch: () => campaignsApi.getEntityCampaignsAction({}),
@@ -137,7 +138,7 @@ export default function WholesalerCampaignsList() {
                 }
             >
                 <AdminListView<Campaign, Filter>
-                    variant={width >= 900 ? 'web' : 'mobile'}
+                    variant={listVariant}
                     config={config}
                     query={query}
                     setQuery={setQuery}

@@ -14,6 +14,7 @@ import type { ApiResponse } from 'apisauce';
 import React from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /* --------------------------------------------------------------- format */
@@ -38,8 +39,7 @@ export function useReport<R>(key: string, fetch: () => Promise<ApiResponse<any>>
 
 /** Wide screens get the table; phones the cards. */
 export function useVariant(): 'web' | 'mobile' {
-    const { width } = useWindowDimensions();
-    return width >= 768 ? 'web' : 'mobile';
+    return useListVariant();
 }
 
 /* --------------------------------------------------------------- period */

@@ -12,11 +12,12 @@ import { SwitchField } from '@/components/common/SwitchField';
 import { useFocusEffect } from 'expo-router';
 import { Formik } from 'formik';
 import React, { useCallback, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Text, View } from 'react-native';
 import * as Yup from 'yup';
 
 import { kes } from '../shared';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 const config: AdminListConfig<Ingredient> = {
     title: 'Ingredients',
     noun: ['ingredient', 'ingredients'],
@@ -47,7 +48,7 @@ const schema = Yup.object({
 });
 
 export default function RestaurantIngredients() {
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const [items, setItems] = useState<Ingredient[]>([]);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -113,7 +114,7 @@ export default function RestaurantIngredients() {
     return (
         <>
             <AdminListView<Ingredient>
-                variant={width >= 900 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

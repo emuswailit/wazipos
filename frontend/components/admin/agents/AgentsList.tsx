@@ -22,14 +22,15 @@ import { useAuth } from '@/context/AuthContext';
 import AgentFormSheet, { type AgentFormValues } from './AgentFormSheet';
 import { agentDetailsConfig, agentsConfig } from './agentsConfig';
 import { errorText } from '@/utils/apiFeedback';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'OWED' | 'BLACKLISTED';
 
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 
 export default function AgentsList() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const alert = useAlert();
 
     const [agents, setAgents] = useState<Agent[]>([]);

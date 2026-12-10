@@ -10,7 +10,6 @@ import {
     ActivityIndicator,
     StatusBar,
     Text,
-    useWindowDimensions,
     View,
 } from "react-native";
 
@@ -36,7 +35,8 @@ import {
     type PageSize,
     type ProductItem,
 } from "./types";
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 function formatHumanDate(dateString: string): string {
     if (!dateString) return "—";
     try {
@@ -66,8 +66,7 @@ function parseImages(raw: any): string[] {
 
 export default function AdminProductsList() {
     const { theme, isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
-    const isLargeScreen = width >= 768;
+    const isLargeScreen = useIsWide();
 
     const {
         productsList,

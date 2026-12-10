@@ -5,7 +5,7 @@ import { DetailsDock } from '@/components/common/listScreen';
 import retailerPrescriptionsApi from '@/api/retailerPrescriptionsApi';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform } from 'react-native';
 
 import { LiveAlertBanner, type LiveAlert } from '@/components/common/LiveAlertBanner';
 import { usePrescriptionEvents } from '@/hooks/usePrescriptionEvents';
@@ -14,7 +14,8 @@ import { DigitizePrescriptionModal } from './DigitizePrescriptionModal';
 import { RetailerPrescriptionDetailsModal } from './RetailerPrescriptionDetailsModal';
 import { RetailerPrescriptionsMobileView } from './RetailerPrescriptionsMobileView';
 import { RetailerPrescriptionsWebView } from './RetailerPrescriptionsWebView';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -42,8 +43,7 @@ export interface PrescriptionNormalized {
 
 export default function RetailerPrescriptionsList() {
     const router = useRouter();
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
 
     // --- Data: saved on this device, refreshed when online (hooks/useCachedList) ---
     const list = useCachedList<PrescriptionNormalized>({

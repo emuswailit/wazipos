@@ -33,7 +33,8 @@ import {
     type StockOutFilter,
 } from './RetailerOutOfStocksWebView';
 import { AdminListView, type AdminListConfig } from '@/components/common/listScreen';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const STATE_BADGE = {
     draft: { label: 'Not uploaded', tone: 'info' },
     pending: { label: 'Waiting', tone: 'warning' },
@@ -84,8 +85,7 @@ interface RetailerOutOfStocksListProps {
 }
 
 export default function RetailerOutOfStocksList({ onOfferFeedback, onItemPress, emptyComponent }: RetailerOutOfStocksListProps) {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
 
     const { outOfStocks, isSyncing, isManualRefreshing, lastSyncedTime, dataSource, reconnectLiveSync } = useRetailerOutOfStocksSync();
 

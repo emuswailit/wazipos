@@ -23,7 +23,6 @@ import {
     Platform,
     StatusBar,
     Text,
-    useWindowDimensions,
     View,
 } from "react-native";
 
@@ -37,7 +36,8 @@ import {
     type GenericItem,
     type PageSize,
 } from "./types";
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 /* =========================================================
  * Helpers
  * ======================================================= */
@@ -92,8 +92,7 @@ function toArray(val: any): any[] {
 
 export default function AdminGenericsList() {
     const { theme, isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
-    const isLargeScreen = width >= 768;
+    const isLargeScreen = useIsWide();
 
     /* ---------------- UI state ---------------- */
     const [selectedItem, setSelectedItem] =

@@ -13,12 +13,12 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | CommissionStatus;
 const EMPTY: CommissionSummary = { percentage: '0', earned: '0', pending: '0', paid: '0' };
 
 export default function AgentCommissionsList() {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
 
     const [rows, setRows] = useState<AgentCommission[]>([]);
     const [summary, setSummary] = useState<CommissionSummary>(EMPTY);

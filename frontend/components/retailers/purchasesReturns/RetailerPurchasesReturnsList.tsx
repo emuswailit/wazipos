@@ -20,8 +20,8 @@ import { PurchasesReturnDetailsSheet } from './PurchasesReturnDetailsSheet';
 import { RETURN_STATUSES, type ReturnStatus } from './purchasesReturnsConfig';
 import { RetailerPurchasesReturnsMobileView } from './RetailerPurchasesReturnsMobileView';
 import { RetailerPurchasesReturnsWebView } from './RetailerPurchasesReturnsWebView';
-
-const LARGE_SCREEN_MIN_WIDTH = 900;
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const FETCH_PAGE_SIZE = 500;
 
 /** WholesalerReceiptReturnListSerializer (backend wholesalers/serializers.py). */
@@ -55,8 +55,7 @@ function matchesQuery(r: PurchasesReturn, q: string): boolean {
 
 const RetailerPurchasesReturnsList: React.FC = () => {
     const router = useRouter();
-    const { width } = useWindowDimensions();
-    const isLarge = width >= LARGE_SCREEN_MIN_WIDTH;
+    const isLarge = useIsWide();
 
     /* ---------------- Data: saved on this device, refreshed when online ---------------- */
     const list = useCachedList<PurchasesReturn>({

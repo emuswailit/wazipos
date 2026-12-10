@@ -15,15 +15,15 @@ import { makePrescriptionsConfig, quotationsOf } from '@/components/retailers/re
 import { RetailerPrescriptionDetailsModal } from '@/components/retailers/retailerPrescriptions/RetailerPrescriptionDetailsModal';
 import type { PrescriptionNormalized } from '@/components/retailers/retailerPrescriptions/RetailerPrescriptionsList';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
-
+import { Platform } from 'react-native';
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'QUEUING' | 'DIGITIZED' | 'NOT_FORWARDED' | 'QUOTED';
 
 const config = makePrescriptionsConfig('admin');
 
 export default function AdminUserPrescriptionsList() {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
 
     const [prescriptions, setPrescriptions] = useState<PrescriptionNormalized[]>([]);
     const [loading, setLoading] = useState(true);

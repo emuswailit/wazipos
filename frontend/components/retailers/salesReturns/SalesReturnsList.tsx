@@ -35,8 +35,8 @@ import { SalesReturnDetailsSheet } from './SalesReturnDetailsSheet';
 import { SalesReturnFormModal } from './SalesReturnFormModal';
 import { SalesReturnsMobileView } from './SalesReturnsMobileView';
 import { SalesReturnsWebView } from './SalesReturnsWebView';
-
-const LARGE_SCREEN_MIN_WIDTH = 900;
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const FETCH_PAGE_SIZE = 500;
 
 /* =========================================================
@@ -78,8 +78,7 @@ function matchesQuery(r: SalesReturn, q: string): boolean {
 
 const SalesReturnsList: React.FC = () => {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
-    const isLarge = width >= LARGE_SCREEN_MIN_WIDTH;
+    const isLarge = useIsWide();
 
     /* ---------------- Inventory sync (for post-write refresh) ---------------- */
     const { triggerManualFetch: refreshInventory } = useInventorySync();

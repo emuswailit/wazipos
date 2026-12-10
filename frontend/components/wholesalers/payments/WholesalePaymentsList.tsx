@@ -14,6 +14,7 @@ import { useCachedList, usePaged } from '@/hooks/useCachedList';
 import React, { useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 export interface WholesalePayment {
     id: string;
     retailer_order: string;
@@ -86,6 +87,7 @@ const config: AdminListConfig<WholesalePayment> = {
 
 export default function WholesalePaymentsList() {
     const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const list = useCachedList<WholesalePayment>({
         key: 'wholesaler_payments',
         fetch: () => client.post('/wholesalers/retailers/orders/staff', { action: 'GetRetailerOrderPayments' }),
@@ -135,7 +137,7 @@ export default function WholesalePaymentsList() {
                 }
             >
                 <AdminListView<WholesalePayment, Filter>
-                    variant={width >= 900 ? 'web' : 'mobile'}
+                    variant={listVariant}
                     config={config}
                     query={query}
                     setQuery={setQuery}

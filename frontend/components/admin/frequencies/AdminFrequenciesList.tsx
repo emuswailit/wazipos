@@ -23,7 +23,6 @@ import {
     Platform,
     StatusBar,
     Text,
-    useWindowDimensions,
     View,
 } from "react-native";
 
@@ -37,7 +36,8 @@ import {
     type FrequencyItem,
     type PageSize,
 } from "./types";
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 /* =========================================================
  * Alert helper
  * ======================================================= */
@@ -85,9 +85,8 @@ function formatHumanDate(dateString: string): string {
 
 export default function AdminFrequenciesList() {
     const { theme, isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
     const { tab } = useLocalSearchParams<{ tab?: string }>();
-    const isLargeScreen = width >= 768;
+    const isLargeScreen = useIsWide();
 
     /* ---------------- UI state ---------------- */
     const [selectedItem, setSelectedItem] =

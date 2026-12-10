@@ -24,7 +24,6 @@ import {
     Platform,
     StatusBar,
     Text,
-    useWindowDimensions,
     View,
 } from "react-native";
 
@@ -38,7 +37,8 @@ import {
     type FormulationItem,
     type PageSize,
 } from "./types";
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 /* =========================================================
  * Alert helper
  *
@@ -89,8 +89,7 @@ function formatHumanDate(dateString: string): string {
 
 export default function AdminFormulationsList() {
     const { theme, isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
-    const isLargeScreen = width >= 768;
+    const isLargeScreen = useIsWide();
 
     /* ---------------- UI state ---------------- */
     const [selectedItem, setSelectedItem] =

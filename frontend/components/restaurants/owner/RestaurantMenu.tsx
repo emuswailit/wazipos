@@ -13,11 +13,12 @@ import { useAuth } from '@/context/AuthContext';
 import { useFocusEffect } from 'expo-router';
 import { Formik } from 'formik';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import * as Yup from 'yup';
 
 import { kes } from '../shared';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'AVAILABLE' | 'HIDDEN';
 
 const config: AdminListConfig<MenuItem> = {
@@ -51,7 +52,7 @@ const schema = Yup.object({
 });
 
 export default function RestaurantMenu() {
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const [items, setItems] = useState<MenuItem[]>([]);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -100,7 +101,7 @@ export default function RestaurantMenu() {
     return (
         <>
             <AdminListView<MenuItem, Filter>
-                variant={width >= 900 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

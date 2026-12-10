@@ -14,6 +14,7 @@ import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-nat
 
 import OrderDetailsSheet, { errorText, ok } from './OrderDetailsSheet';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Scope = 'OPEN' | 'DONE';
 
 export const ordersConfig = (side: 'seller' | 'buyer'): AdminListConfig<WholesalerOrder> => ({
@@ -48,7 +49,7 @@ export const ordersConfig = (side: 'seller' | 'buyer'): AdminListConfig<Wholesal
 
 export default function DistributorOrders() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const [scope, setScope] = useState<Scope>('OPEN');
     const [rows, setRows] = useState<WholesalerOrder[]>([]);
     const [refreshing, setRefreshing] = useState(false);

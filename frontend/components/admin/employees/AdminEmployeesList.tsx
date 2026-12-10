@@ -9,12 +9,13 @@ import { EmployeeItem } from '@/databases/types';
 import useApi from '@/hooks/useApi';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StatusBar, useWindowDimensions, View } from 'react-native';
+import { StatusBar, View } from 'react-native';
 
 import AdminEmployeeEditModal, { employeePayoutDetails } from './AdminEmployeeEditModal';
 import AdminEmployeesMobileView from './AdminEmployeesMobileView';
 import AdminEmployeesWebView from './AdminEmployeesWebView';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -55,8 +56,7 @@ function formatHumanDate(dateString?: string | null): string {
 
 export default function AdminEmployeesList() {
     const { theme, isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
-    const isLargeScreen = width >= 768;
+    const isLargeScreen = useIsWide();
     const alert = useAlert();
 
     const {

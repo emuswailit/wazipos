@@ -38,6 +38,7 @@ import {
     type RequisitionsCounts,
 } from './primitives';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type ReqFilter = 'ALL' | 'UNPAID' | 'SUBMITTED';
 
 const STATUS_TONE: Record<string, AdminBadge['tone']> = {
@@ -82,7 +83,6 @@ function buildConfig(compact: boolean): AdminListConfig<RetailerOrder> {
 
 // Same rule as the Customer Orders screen: paginated table only on wide web screens;
 // native apps and narrow web get the full card list (no pagination).
-const LARGE_SCREEN_MIN_WIDTH = 768;
 /** From here the selected requisition sits in a pane beside the table. */
 const TWO_PANE_MIN_WIDTH = 1100;
 const PANE_WIDTH = 420;
@@ -132,7 +132,7 @@ function matchesQuery(o: RetailerOrder, q: string): boolean {
 
 const RetailerRequisitionsList: React.FC = () => {
     const { width } = useWindowDimensions();
-    const isLarge = Platform.OS === 'web' && width >= LARGE_SCREEN_MIN_WIDTH;
+    const isLarge = useIsWide();
     // From here the requisition opens in a side pane instead of a sheet.
     const twoPane = isLarge && width >= TWO_PANE_MIN_WIDTH;
     const { theme, border } = useListTokens();

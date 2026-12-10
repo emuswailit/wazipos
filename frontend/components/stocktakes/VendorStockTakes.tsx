@@ -18,7 +18,8 @@ import { ActivityIndicator, Text, TextInput, useWindowDimensions, View } from 'r
 
 import StockTakeReportView from './StockTakeReportView';
 import { errorText } from '@/utils/apiFeedback';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 
 const config = {
@@ -32,7 +33,7 @@ const config = {
 
 export default function VendorStockTakes() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const [requesting, setRequesting] = useState(false);
     const [rows, setRows] = useState<StockTake[]>([]);
     const [refreshing, setRefreshing] = useState(false);

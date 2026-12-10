@@ -18,6 +18,7 @@ import React, { useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import * as Yup from 'yup';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Range = 'ALL' | 'MONTH' | 'WEEK' | 'TODAY';
 
 const kes = (v: unknown) => `KES ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -61,7 +62,7 @@ const config: AdminListConfig<EntityExpense> = {
 
 export default function EntityExpensesList() {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const list = useCachedList<EntityExpense>({ key: 'entity_expenses', fetch: () => expensesApi.getEntityExpenses({ page: 1, page_size: 1000 }), pick: rows });
     const cats = useCachedList<EntityExpenseCategory>({ key: 'entity_expense_categories', fetch: () => expensesApi.getEntityExpenseCategories({ page: 1, page_size: 500 }), pick: rows });
 
@@ -140,7 +141,7 @@ export default function EntityExpensesList() {
                 }
             >
                 <AdminListView<EntityExpense, Range>
-                    variant={width >= 768 ? 'web' : 'mobile'}
+                    variant={listVariant}
                     config={config}
                     query={query}
                     setQuery={setQuery}

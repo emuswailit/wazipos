@@ -20,7 +20,8 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import RoomBooker from './RoomBooker';
 import StayBill from './StayBill';
 import { RoomPayment } from './RoomPayment';
-
+
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'ARRIVING' | 'NEW' | 'IN_HOUSE' | 'LEAVING' | 'DONE';
 
 const stay = (b: RoomBooking) => `${prettyDate(b.checkin_date)} → ${prettyDate(b.checkout_date)} · ${b.nights} night${b.nights === 1 ? '' : 's'}`;
@@ -59,6 +60,7 @@ const config: AdminListConfig<RoomBooking> = {
 
 export default function HotelBookings() {
     const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const { user } = useAuth() as any;
     const [open, setOpen] = useState<RoomBooking[]>([]);
     const [done, setDone] = useState<RoomBooking[]>([]);
@@ -144,7 +146,7 @@ export default function HotelBookings() {
     return (
         <>
             <AdminListView<RoomBooking, Filter>
-                variant={width >= 900 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

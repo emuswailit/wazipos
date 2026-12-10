@@ -20,12 +20,12 @@ import { ACCOUNT_TYPE_META, isActiveAccount, payoutAccountsConfig } from './payo
 import { errorText } from '@/utils/apiFeedback';
 import { isPlatformAdmin as isPlatformAdminUser } from '@/utils/platformAdmin';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'UNVERIFIED' | PayoutAccountType;
 
 
 export default function AdminPayoutAccountsList() {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const alert = useAlert();
     const { user } = useAuth();
     const u = user as any;

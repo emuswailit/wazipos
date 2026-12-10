@@ -5,6 +5,7 @@ import { useLiveAlerts } from '@/hooks/useLiveAlerts';
 import LiveAlertsHost from '@/components/common/LiveAlertsHost';
 import { TokenBanner } from '@/components/billing/TokenBanner';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { ContentWidthProvider } from '@/context/ContentWidthContext';
 import { registerBackgroundSyncTask } from '@/context/backgroundSyncTask';
 import { CadresSyncProvider } from '@/context/CadresSyncContext';
 import { ClustersSyncProvider } from '@/context/ClustersSyncContext';
@@ -517,15 +518,17 @@ function GlobalAppShellLayout() {
             style={{ backgroundColor: theme.background }}
             className="flex-1 overflow-hidden"
           >
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: 'transparent' },
-              }}
-            >
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="client/orders" />
-            </Stack>
+            <ContentWidthProvider width={sidebarOpen && isLargeScreen ? Math.max(0, width - 256) : width}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: 'transparent' },
+                }}
+              >
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="client/orders" />
+              </Stack>
+            </ContentWidthProvider>
             {/* A screen this session's roles don't allow: covered while we go home (utils/routeAccess). */}
             {routeBlocked ? <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]} /> : null}
           </View>

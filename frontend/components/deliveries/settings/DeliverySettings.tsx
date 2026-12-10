@@ -43,10 +43,11 @@ import { useFocusEffect } from 'expo-router';
 import { Formik } from 'formik';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as Location from 'expo-location';
-import { Alert, Platform, useWindowDimensions, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { SheetButton } from '@/components/common/listScreen';
 import * as Yup from 'yup';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Tab = 'AGENTS' | 'RATES' | 'PARTNERS' | 'OFFICES';
 
 const LOCAL_MODES: DeliveryMode[] = ['FOOT', 'BICYCLE', 'MOTORBIKE', 'CAR', 'VAN', 'TRUCK'];
@@ -171,8 +172,7 @@ const officesConfig: AdminListConfig<Office> = {
 /* ------------------------------------------------------------------ screen */
 
 export default function DeliverySettings() {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const alert = useAlert();
 
     const [tab, setTab] = useState<Tab>('AGENTS');

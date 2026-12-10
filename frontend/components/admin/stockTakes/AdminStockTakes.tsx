@@ -12,8 +12,9 @@ import { useAlert } from '@/components/common/AlertProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Tab = 'TAKES' | 'DUES';
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 
@@ -25,8 +26,7 @@ const takesConfig: AdminListConfig<StockTake> = {
 };
 
 export default function AdminStockTakes() {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const { theme, border, chipBg } = useListTokens();
     const alert = useAlert();
     const [tab, setTab] = useState<Tab>('DUES');

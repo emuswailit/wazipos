@@ -16,6 +16,7 @@ import { useWindowDimensions } from 'react-native';
 
 import { WholesalerReceiptReturnDecisionModal, type DecisionStatus } from './WholesalerReceiptDecisionModal';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | WholesalerReturnStatus;
 type Mode = 'accept' | 'reject' | 'cancel';
 
@@ -70,7 +71,7 @@ const config: AdminListConfig<WholesalerReturnRecord> = {
 
 export default function WholesalerReceiptsReturnsList() {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const list = useCachedList<WholesalerReturnRecord>({
         key: 'wholesaler_receipt_returns',
         fetch: () => wholesalersApi.listReturnsAction({ page: 1, page_size: 500 } as any),
@@ -156,7 +157,7 @@ export default function WholesalerReceiptsReturnsList() {
     return (
         <>
             <AdminListView<WholesalerReturnRecord, Filter>
-                variant={width >= 900 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

@@ -11,7 +11,7 @@ import React, {
     useMemo,
     useState,
 } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { SegmentedControl } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
 import ForecastInsights from './ForecastInsights';
@@ -25,7 +25,8 @@ import { RetailerForecastsWebView } from './RetailerForecastsWebView';
 import type { ForecastFilter } from './forecastsConfig';
 
 import type { PageSize } from '@/components/common/PaginationBar';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 /* =========================================================
  * Props
  * ======================================================= */
@@ -61,8 +62,7 @@ export default function RetailerForecastsList({
 }: RetailerForecastsListProps) {
     const { theme } = useAuth();
     const [view, setView] = useState<'list' | 'insights'>('list');
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
 
     const {
         // Forecasts

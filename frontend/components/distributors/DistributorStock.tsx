@@ -21,7 +21,8 @@ import { useWindowDimensions } from 'react-native';
 import * as Yup from 'yup';
 
 import { errorText, ok } from './OrderDetailsSheet';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const UNITS = ['Pack', 'Piece', 'Box', 'Carton', 'Strip', 'Bottle', 'Tube', 'Sachet'];
 
 export const stockConfig: AdminListConfig<DistributorLot> = {
@@ -56,7 +57,7 @@ export const stockConfig: AdminListConfig<DistributorLot> = {
 
 export default function DistributorStock() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const [scope, setScope] = useState<StockScope>('ALL');
     const [rows, setRows] = useState<DistributorLot[]>([]);
     const [refreshing, setRefreshing] = useState(false);

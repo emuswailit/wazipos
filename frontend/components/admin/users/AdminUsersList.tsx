@@ -20,13 +20,13 @@ import { useWindowDimensions } from 'react-native';
 import AdminUserEditModal from './AdminUserEditModal';
 import { CONSENT_META, emailUnconfirmed, phoneUnconfirmed, usersConfig } from './usersConfig';
 import { errorText } from '@/utils/apiFeedback';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'WITH_ID' | 'PHONE_TODO' | 'EMAIL_TODO' | ConsentStatus;
 
 
 export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'agent' }) {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const isAgent = mode === 'agent';
     const api: UsersApi = isAgent ? agentUsersApi : adminUsersApi;
     const config = useMemo(

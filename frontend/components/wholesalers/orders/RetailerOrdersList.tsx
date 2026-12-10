@@ -22,6 +22,7 @@ import { balanceOf, formatKES, isPaid, orderRef } from '@/components/retailers/r
 import { RetailerOrderDetailsModal } from './RetailerOrderDetailsModal';
 import { ORDER_STATUSES, retailerOrdersConfig, statusLabel, type OrderStatus } from './retailerOrdersConfig';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'UNPAID' | OrderStatus;
 
 /** From here the selected order sits beside the table. */
@@ -47,7 +48,7 @@ const createdMs = (o: RetailerOrder) => {
 
 export default function RetailerOrdersList() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const twoPane = width >= TWO_PANE_MIN_WIDTH;
     const { theme, border } = useListTokens();
     const insets = useSafeAreaInsets();

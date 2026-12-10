@@ -3,6 +3,7 @@
 // Shared layout rules and colours for list screens (web + native).
 
 import { useAuth } from '@/context/AuthContext';
+import { useContentWidth } from '@/context/ContentWidthContext';
 import { Platform } from 'react-native';
 
 /** Wide web screens get the paginated table; native apps and narrow web get cards. */
@@ -12,7 +13,21 @@ export const isWeb = Platform.OS === 'web';
 export const webPointer = isWeb ? ({ cursor: 'pointer' } as any) : {};
 export const webNoOutline = isWeb ? ({ outlineStyle: 'none' } as any) : {};
 
-/** True on web when the window is at least WIDE_WEB_MIN_WIDTH wide (never on native). */
+/**
+ * Mobile first: below this much screen width (window minus the open sidebar)
+ * lists are cards; at or above it they are tables. One value for the whole app.
+ */
+export const TABLE_MIN_WIDTH = 760;
+
+/** True when the screen has room for a table. */
+export function useIsWide(): boolean {
+    return useContentWidth() >= TABLE_MIN_WIDTH;
+}
+
+/** 'web' (table) on wide screens, 'mobile' (cards) on phones and narrow windows. */
+export function useListVariant(): 'web' | 'mobile' {
+    return useIsWide() ? 'web' : 'mobile';
+}
 
 /** Theme-aware surface colours used across the list kit. */
 export function useListTokens() {

@@ -25,6 +25,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import * as Yup from 'yup';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Tab = 'VEHICLES' | 'TRIPS';
 const KINDS: { value: VehicleKind; label: string; icon: any }[] = [
     { value: 'BICYCLE', label: 'Bicycle', icon: 'bicycle-outline' },
@@ -72,7 +73,7 @@ const ok = (res: any) => isOk(res);
 
 export default function FleetManager() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const [tab, setTab] = useState<Tab>('VEHICLES');
     const [vehicles, setVehicles] = useState<FleetVehicle[]>([]);
     const [summary, setSummary] = useState<FleetSummary | null>(null);

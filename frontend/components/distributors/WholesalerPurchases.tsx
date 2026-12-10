@@ -9,16 +9,16 @@ import { AdminListView, DetailsDock, SegmentedControl } from '@/components/admin
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ordersConfig } from './DistributorOrders';
 import OrderDetailsSheet, { errorText, ok } from './OrderDetailsSheet';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Scope = 'OPEN' | 'DONE';
 
 export default function WholesalerPurchases() {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const [scope, setScope] = useState<Scope>('OPEN');
     const [rows, setRows] = useState<WholesalerOrder[]>([]);
     const [refreshing, setRefreshing] = useState(false);

@@ -9,12 +9,13 @@ import { ClusterItem } from '@/databases/types';
 import useApi from '@/hooks/useApi';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StatusBar, useWindowDimensions, View } from 'react-native';
+import { StatusBar, View } from 'react-native';
 
 import AdminClusterEditModal from './AdminClusterEditModal';
 import AdminClustersMobileView from './AdminClustersMobileView';
 import AdminClustersWebView from './AdminClustersWebView';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -46,8 +47,7 @@ export interface AdminClustersSharedProps {
 
 export default function AdminClustersList() {
     const { theme, isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
-    const isLargeScreen = width >= 768;
+    const isLargeScreen = useIsWide();
     const alert = useAlert();
 
     const {

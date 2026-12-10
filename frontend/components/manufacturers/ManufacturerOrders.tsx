@@ -13,7 +13,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import OrderDetailsSheet, { errorText, ok } from './OrderDetailsSheet';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Scope = 'OPEN' | 'DONE';
 
 export const ordersConfig = (side: 'seller' | 'buyer'): AdminListConfig<DistributorOrder> => ({
@@ -48,7 +49,7 @@ export const ordersConfig = (side: 'seller' | 'buyer'): AdminListConfig<Distribu
 
 export default function ManufacturerOrders() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const [scope, setScope] = useState<Scope>('OPEN');
     const [rows, setRows] = useState<DistributorOrder[]>([]);
     const [refreshing, setRefreshing] = useState(false);

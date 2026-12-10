@@ -14,11 +14,12 @@ import PendingSyncBanner from '@/components/common/PendingSyncBanner';
 import { useAuth } from '@/context/AuthContext';
 import { useInventorySync } from '@/context/InventorySyncContext';
 import React, { useCallback, useMemo, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
 import { InventoryDetailsModal } from './InventoryDetailsModal';
 import RetailerInventoryAddModal from './RetailerInventoryAddModal';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const configArgs = {
     title: 'Inventory',
     addLabel: 'Receive stock',
@@ -42,8 +43,7 @@ export default function RetailerInventoryList() {
         lastSyncError,
     } = useInventorySync();
     const { isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
 
     const inv = useInventoryList<any>(retailerReceipts);
     const [details, setDetails] = useState<any | null>(null);

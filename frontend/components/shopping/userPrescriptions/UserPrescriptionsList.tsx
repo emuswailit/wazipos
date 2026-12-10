@@ -18,6 +18,7 @@ import { CreatePrescriptionModal } from './CreatePrescriptionModal';
 import { resolveImage } from './prescriptionImage';
 import { UserPrescriptionDetailsModal } from './UserPrescriptionDetailsModal';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 export interface PrescriptionNormalized {
     id: number;
     patient_name: string;
@@ -83,7 +84,7 @@ type Filter = 'ALL' | 'QUEUING' | 'CHECK';
 
 export default function UserPrescriptionsList() {
     const router = useRouter();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const list = useCachedList<PrescriptionNormalized>({
         key: 'user_prescriptions',
         fetch: () => retailerPrescriptionsApi.retrieveUserRetailPrescriptionsAction({ action: 'RetrieveUserRetailPrescriptions', page: 1, page_size: 100 }),
@@ -211,7 +212,7 @@ export default function UserPrescriptionsList() {
         <>
             <LiveAlertBanner alert={liveAlert} onDismiss={() => setLiveAlert(null)} />
             <AdminListView<PrescriptionNormalized, Filter>
-                variant={width >= 768 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

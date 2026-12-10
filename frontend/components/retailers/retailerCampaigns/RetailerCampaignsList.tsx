@@ -20,11 +20,11 @@ import RetailerCampaignsMobileView from './RetailerCampaignsMobileView';
 import RetailerCampaignsWebView from './RetailerCampaignsWebView';
 import type { UUID } from './types';
 
-const LARGE_SCREEN_MIN_WIDTH = 900;
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 export default function RetailerCampaignsList() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= LARGE_SCREEN_MIN_WIDTH;
+    const isLarge = useIsWide();
 
     const [openId, setOpenId] = useState<UUID | undefined>(undefined);
     const [query, setQuery] = useState('');

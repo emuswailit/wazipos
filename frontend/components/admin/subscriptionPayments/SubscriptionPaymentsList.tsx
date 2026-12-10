@@ -11,10 +11,10 @@ import { SubscriptionPaymentsMobileView } from './SubscriptionPaymentsMobileView
 import { SubscriptionPaymentsWebView } from './SubscriptionPaymentsWebView';
 
 import type { PageSize } from '@/components/common/PaginationBar';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 export default function SubscriptionPaymentsList() {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
 
     const [query, setQuery] = useState('');
     const [page, setPage] = useState(1);

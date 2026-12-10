@@ -24,6 +24,7 @@ import { formatKES, PAYMENT_METHOD_FILTERS, PAYMENT_METHOD_ICONS, PAYMENT_METHOD
 import type { StatusFilter } from './PaymentsFilterSheet';
 import { useCustomerOrderPayments, type CustomerOrderPaymentItem } from './useCustomerOrderPayments';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Group = Exclude<StatusFilter, 'ALL'> | 'OTHER';
 
 /** Group a raw provider status into the ones the screen shows. */
@@ -94,6 +95,7 @@ const config: AdminListConfig<CustomerOrderPaymentItem> = {
 export default function CustomerOrderPaymentsList() {
     const { token } = useAuth();
     const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const { payments, isConnected, isLoading, lastSynced, authRejected, isOnline, refresh } = useCustomerOrderPayments(token);
 
     const [query, setQuery] = useState('');
@@ -140,7 +142,7 @@ export default function CustomerOrderPaymentsList() {
     return (
         <DetailsDock placeholder="Pick a payment to see its references here." pane={<PaymentSheet payment={open} onClose={() => setOpen(null)} />}>
             <AdminListView<CustomerOrderPaymentItem, StatusFilter>
-                variant={width >= 768 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

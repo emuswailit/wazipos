@@ -14,7 +14,6 @@ import {
     Platform,
     StatusBar,
     Text,
-    useWindowDimensions,
     View,
 } from "react-native";
 
@@ -22,7 +21,8 @@ import AdminDrugCategoriesMobileView from "./AdminDrugCategoriesMobileView";
 import AdminDrugCategoriesWebView from "./AdminDrugCategoriesWebView";
 import AdminDrugCategoryDetailsModal from "./AdminDrugCategoryDetailsModal";
 import AdminDrugCategoryEditModal from "./AdminDrugCategoryEditModal";
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 /* =========================================================
  * Constants
  * ======================================================= */
@@ -110,8 +110,7 @@ function showResultAlert(
 
 export default function AdminDrugCategoriesList() {
     const { theme, isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
-    const isLargeScreen = width >= 768;
+    const isLargeScreen = useIsWide();
 
     /* ---------------- UI state ---------------- */
     const [selectedCategory, setSelectedCategory] = useState<DrugCategoryItem | null>(null);

@@ -39,7 +39,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import * as Yup from 'yup';
 import { errorText } from '@/utils/apiFeedback';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const STOCKABLE = ['GeneralRetailer', 'PharmaceuticalRetailer', 'GeneralWholesaler', 'PharmaceuticalWholesaler', 'Restaurant', 'Hotel'];
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 
@@ -76,7 +77,7 @@ export const stockTakesConfig: AdminListConfig<StockTake> = {
 
 export default function AgentStockTakes() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const alert = useAlert();
 
     const [rows, setRows] = useState<StockTake[]>([]);
@@ -377,7 +378,7 @@ function BookingSheet({
 function StockTakeDetails({ stockTake, onClose, onChanged, onEdit }: { stockTake: StockTake; onClose: () => void; onChanged: (st: StockTake) => void; onEdit: (st: StockTake) => void }) {
     const { theme, border } = useListTokens();
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const alert = useAlert();
     const [full, setFull] = useState<StockTake | null>(null);
     const [busy, setBusy] = useState<string | null>(null);

@@ -15,11 +15,12 @@ import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { useWholesalerReceiptsSync } from '@/context/WholesalerReceiptsSyncContext';
 import type { WholesalerReceipt } from '@/databases/types';
 import React, { useCallback, useMemo, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
 import { WholesalerReceiptDetailsModal } from './WholesalerReceiptDetailsModal';
 import { WholesalerReceiptEditModal } from './WholesalerReceiptEditModal';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const configArgs = {
     title: 'Inventory',
     addLabel: 'Receive stock',
@@ -35,8 +36,7 @@ interface Props {
 export default function WholesalerReceiptsList({ onReceiptPress, emptyComponent }: Props) {
     const forecastHints = useForecastHints();
     const config = useMemo(() => buildInventoryConfig({ ...configArgs, forecast: forecastHints }), [forecastHints]);
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
     const { isOnline } = useNetworkStatus();
     const {
         wholesalerReceipts,

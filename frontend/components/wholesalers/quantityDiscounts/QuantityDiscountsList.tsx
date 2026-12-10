@@ -16,6 +16,7 @@ import QuantityDiscountDetailsModal from './QuantityDiscountDetailsModal';
 import QuantityDiscountEditModal from './QuantityDiscountEditModal';
 import { bonusLabel, bonusPercent, discountStatus, fmtDate, type QuantityDiscount } from './types';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'ACTIVE' | 'SCHEDULED' | 'EXPIRED' | 'INACTIVE';
 
 const TONE = { ACTIVE: 'success', SCHEDULED: 'info', EXPIRED: 'warning', INACTIVE: 'neutral' } as const;
@@ -51,7 +52,7 @@ const config: AdminListConfig<QuantityDiscount> = {
 
 export default function QuantityDiscountsList() {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const list = useCachedList<QuantityDiscount>({
         key: 'wholesaler_quantity_discounts',
         fetch: () => api.wholesaleReceiptsAction({ action: 'WholesalerQuantityDiscounts' } as any),
@@ -102,7 +103,7 @@ export default function QuantityDiscountsList() {
                 }
             >
                 <AdminListView<QuantityDiscount, Filter>
-                    variant={width >= 900 ? 'web' : 'mobile'}
+                    variant={listVariant}
                     config={config}
                     query={query}
                     setQuery={setQuery}

@@ -19,10 +19,11 @@ import { checkPlan, deletePlan, describeCheck, duplicatePlan, lineQty, linePrice
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { PlanFormSheet, type PlanDetails } from './PlanParts';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 const kes = (n: number) => `KES ${Math.round(n).toLocaleString()}`;
 const daysTo = (d?: string) => (d ? Math.ceil((new Date(`${d}T12:00:00`).getTime() - Date.now()) / 86400000) : null);
 const overBy = (p: ShoppingPlan) => (p.budget ? planTotal(p) - p.budget : 0);
@@ -92,7 +93,7 @@ export default function ShoppingPlansList() {
     const { user } = useAuth() as any;
     const userId = String(user?.id ?? '');
     const alert = useAlert();
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const { plans, reload } = useShoppingPlans(userId);
 
     const [query, setQuery] = useState('');
@@ -171,7 +172,7 @@ export default function ShoppingPlansList() {
         <>
             <DetailsDock placeholder="Pick a plan to see its items and budget." pane={details ?? <AdminDetailsSheet visible={false} onClose={() => undefined} heading="" icon="calendar-outline" title="" sections={[]} />}>
                 <AdminListView<ShoppingPlan, Filter>
-                    variant={width >= 768 ? 'web' : 'mobile'}
+                    variant={listVariant}
                     config={config}
                     query={query}
                     setQuery={setQuery}

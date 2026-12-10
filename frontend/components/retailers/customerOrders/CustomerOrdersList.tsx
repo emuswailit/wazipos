@@ -16,7 +16,6 @@ import {
     Pressable,
     Text,
     View,
-    useWindowDimensions,
 } from 'react-native';
 
 import {
@@ -99,8 +98,8 @@ function buildConfig(onRetryUpload: () => void, isUploading: boolean): AdminList
 import { InvoiceModal } from './InvoiceModal';
 import { useOrdersData } from './useOrdersData';
 
-const LARGE_SCREEN_MIN_WIDTH = 768;
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 /* =========================================================
  * Search
  * ======================================================= */
@@ -143,10 +142,9 @@ function orderTimestamp(o: any): number {
 
 export default function CustomerOrdersList() {
     const { token, isLoading: isAuthLoading } = useAuth();
-    const { width } = useWindowDimensions();
     // Paginated table only on wide web screens. Native apps (phones and tablets) and
     // narrow web always get the card list, which has no pagination.
-    const isLarge = Platform.OS === 'web' && width >= LARGE_SCREEN_MIN_WIDTH;
+    const isLarge = useIsWide();
 
     const {
         orders,

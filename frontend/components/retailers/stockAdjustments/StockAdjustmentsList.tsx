@@ -35,8 +35,8 @@ import { StockAdjustmentDetailsSheet } from './StockAdjustmentDetailsSheet';
 import { StockAdjustmentFormModal } from './StockAdjustmentFormModal';
 import { StockAdjustmentsMobileView } from './StockAdjustmentsMobileView';
 import { StockAdjustmentsWebView } from './StockAdjustmentsWebView';
-
-const LARGE_SCREEN_MIN_WIDTH = 900;
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const FETCH_PAGE_SIZE = 500;
 
 /* =========================================================
@@ -95,8 +95,7 @@ function matchesQuery(a: StockAdjustment, q: string): boolean {
 
 const StockAdjustmentsList: React.FC = () => {
     const alert = useAlert();
-    const { width } = useWindowDimensions();
-    const isLarge = width >= LARGE_SCREEN_MIN_WIDTH;
+    const isLarge = useIsWide();
 
     /* ---------------- Inventory sync (for post-write refresh) -------- */
     const { triggerManualFetch: refreshInventory } = useInventorySync();

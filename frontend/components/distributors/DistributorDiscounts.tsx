@@ -22,6 +22,7 @@ import * as Yup from 'yup';
 
 import { errorText, ok } from './OrderDetailsSheet';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Kind = 'PRICE' | 'QUANTITY';
 
 const config = (kind: Kind): AdminListConfig<Discount> => ({
@@ -50,7 +51,7 @@ const config = (kind: Kind): AdminListConfig<Discount> => ({
 
 export default function DistributorDiscounts() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const [kind, setKind] = useState<Kind>('PRICE');
     const [rows, setRows] = useState<Discount[]>([]);
     const [lots, setLots] = useState<DistributorLot[]>([]);

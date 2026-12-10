@@ -19,7 +19,8 @@ import StaffWalkIn from '../walkin/StaffWalkIn';
 import { useDiningKind } from '../diningKind';
 import ChargeToRoom from '@/components/hotels/ChargeToRoom';
 import hotelApi from '@/api/hotelApi';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'RECEIVED' | 'PROCESSING' | 'READY' | 'OUT' | 'BOOKINGS' | 'DONE';
 
 const config: AdminListConfig<FoodOrder> = {
@@ -61,7 +62,7 @@ export default function RestaurantOrders() {
     const { Noun } = useDiningKind();
     const kindConfig = React.useMemo(() => ({ ...config, title: `${Noun} orders` }), [Noun]);
     const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
     const [open, setOpen] = useState<FoodOrder[]>([]);
     const [done, setDone] = useState<FoodOrder[]>([]);
     const [refreshing, setRefreshing] = useState(false);

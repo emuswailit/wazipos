@@ -16,6 +16,7 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 const config: AdminListConfig<PayoutAccount> = {
     title: 'My payout accounts',
     noun: ['account', 'accounts'],
@@ -38,7 +39,7 @@ const config: AdminListConfig<PayoutAccount> = {
 };
 
 export default function MyPayoutAccounts() {
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const alert = useAlert();
     const [accounts, setAccounts] = useState<PayoutAccount[]>([]);
     const [refreshing, setRefreshing] = useState(false);
@@ -108,7 +109,7 @@ export default function MyPayoutAccounts() {
     return (
         <>
             <AdminListView<PayoutAccount>
-                variant={width >= 768 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

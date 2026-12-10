@@ -15,6 +15,7 @@ import * as Yup from 'yup';
 
 import MenuQrSheet from '../walkin/MenuQrSheet';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 const config: AdminListConfig<RestaurantTable> = {
     title: 'Tables',
     noun: ['table', 'tables'],
@@ -43,7 +44,7 @@ const schema = Yup.object({
 });
 
 export default function RestaurantTables() {
-    const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const [tables, setTables] = useState<RestaurantTable[]>([]);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -90,7 +91,7 @@ export default function RestaurantTables() {
     return (
         <>
             <AdminListView<RestaurantTable>
-                variant={width >= 900 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

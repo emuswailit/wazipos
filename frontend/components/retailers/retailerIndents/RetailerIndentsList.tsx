@@ -32,8 +32,8 @@ import { RetailerIndentsWebView } from './RetailerIndentsWebView';
 import type { PageSize } from '@/components/common/PaginationBar';
 import RetailerIndentEditModal from './RetailerIndentEditModal';
 import { RetailerIndentItemEditModal } from './RetailerIndentItemEditModal';
-
-const LARGE_SCREEN_MIN_WIDTH = 900;
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 /** From here the cart sits beside the list instead of opening full screen. */
 const TWO_PANE_MIN_WIDTH = 1100;
 const CART_PANE_WIDTH = 420;
@@ -71,7 +71,7 @@ function matchesQuery(i: RetailerIndent, q: string): boolean {
 
 const RetailerIndentsList: React.FC = () => {
     const { width } = useWindowDimensions();
-    const isLarge = width >= LARGE_SCREEN_MIN_WIDTH;
+    const isLarge = useIsWide();
     const twoPane = width >= TWO_PANE_MIN_WIDTH;
     const { theme, border } = useListTokens();
     const insets = useSafeAreaInsets();

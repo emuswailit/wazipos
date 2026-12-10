@@ -16,7 +16,6 @@ import {
     Platform,
     StatusBar,
     Text,
-    useWindowDimensions,
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -31,7 +30,8 @@ import {
     type DrugRouteItem,
     type PageSize,
 } from "./types";
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 function showResultAlert(
     title: string,
     responseMessage: string,
@@ -67,9 +67,8 @@ function formatHumanDate(dateString: string): string {
 
 export default function AdminRoutesList() {
     const { theme, isDarkMode } = useAuth();
-    const { width } = useWindowDimensions();
     const { tab } = useLocalSearchParams<{ tab?: string }>();
-    const isLargeScreen = width >= 768;
+    const isLargeScreen = useIsWide();
 
     const [selectedItem, setSelectedItem] =
         useState<DrugRouteItem | null>(null);

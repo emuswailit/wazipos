@@ -14,6 +14,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 
 import { kes, when } from '../shared';
 
+import { useListVariant } from '@/components/common/listScreen/tokens';
 type Filter = 'OPEN' | 'REQUESTED' | 'QUOTED' | 'DONE';
 
 const config: AdminListConfig<CustomRecipe> = {
@@ -42,6 +43,7 @@ const config: AdminListConfig<CustomRecipe> = {
 
 export default function RestaurantRecipeRequests() {
     const { width } = useWindowDimensions();
+    const listVariant = useListVariant();
     const [open, setOpen] = useState<CustomRecipe[]>([]);
     const [done, setDone] = useState<CustomRecipe[]>([]);
     const [refreshing, setRefreshing] = useState(false);
@@ -86,7 +88,7 @@ export default function RestaurantRecipeRequests() {
     return (
         <>
             <AdminListView<CustomRecipe, Filter>
-                variant={width >= 900 ? 'web' : 'mobile'}
+                variant={listVariant}
                 config={config}
                 query={query}
                 setQuery={setQuery}

@@ -14,10 +14,10 @@ import { SubscriptionFormModal } from './SubscriptionFormModal';
 import { SubscriptionMobileView } from './SubscriptionMobileView';
 import { SubscriptionWebView, type SubscriptionCounts } from './SubscriptionWebView';
 import type { PageSize } from '@/components/common/PaginationBar';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 export default function SubscriptionList() {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
 
     const [query, setQuery] = useState('');
     const [onlyActive, setOnlyActive] = useState(false);

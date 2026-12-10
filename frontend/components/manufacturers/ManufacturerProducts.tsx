@@ -25,7 +25,8 @@ import { errorText, ok } from './OrderDetailsSheet';
 import UnitLadderFields, { ladderInitialValues, ladderPayload } from '@/components/common/units/UnitLadderFields';
 import VariantGridFields from '@/components/common/variants/VariantGridFields';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
-
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 const kg = (v: string | null | undefined) => (v ? `${Number(v).toLocaleString()} kg` : '—');
 
 export const productsConfig: AdminListConfig<ManufacturerProduct> = {
@@ -71,7 +72,7 @@ const SIZE_SCALE_OPTIONS_M = [
 
 export default function ManufacturerProducts() {
     const { width } = useWindowDimensions();
-    const isLarge = width >= 768;
+    const isLarge = useIsWide();
     const [scope, setScope] = useState<ProductScope>('ALL');
     const [rows, setRows] = useState<ManufacturerProduct[]>([]);
     const [refreshing, setRefreshing] = useState(false);
