@@ -119,7 +119,8 @@ const STAKEHOLDERS: Stakeholder[] = [
             'Retailers find you, order and pay from their phones',
             'Campaigns, placements and discounts that sell stock faster',
             'Prepare → pack → hand over or dispatch with a code',
-            'The goods amount paid to your account once goods leave',
+            'Goods value plus VAT paid to your collection wallet the moment goods leave your premises',
+            'Mark yourself closed for the day or switch deliveries off — buyers see it instantly',
         ],
         cta: 'Grow your wholesale',
     },
@@ -132,6 +133,7 @@ const STAKEHOLDERS: Stakeholder[] = [
             'Prescriptions, quotes and medicine batches for pharmacies; dispensing register for agrovets',
             'Boutiques sell by size and colour, from one product',
             'Restock from wholesalers in a few taps; shop guard while you’re away',
+            'Open or closed today, deliveries on or off — one switch, shown to every buyer',
         ],
         cta: 'Open your shop online',
     },
@@ -141,7 +143,7 @@ const STAKEHOLDERS: Stakeholder[] = [
         points: [
             'Online menu, table bookings and custom dishes priced by the kitchen',
             'Hotels add rooms and stays to the same tools',
-            'Delivery orders handed to riders automatically',
+            'Ready orders offered to checked-in riders automatically',
             'Bar, supplies and ingredient stock kept honest',
         ],
         cta: 'List your restaurant',
@@ -150,9 +152,9 @@ const STAKEHOLDERS: Stakeholder[] = [
         key: 'clients', label: 'Shoppers & diners', icon: 'happy', image: PHOTOS.vendorPhone,
         headline: 'Everything near you, with live discounts — delivered.',
         points: [
-            'Shops, pharmacies and restaurants around you in one app',
+            'Open the app and see the open shops, pharmacies and restaurants around you first',
             'Pay by M-Pesa or Airtel Money, never cash to a stranger',
-            'Track your rider live; hand over only with your delivery code',
+            'Pay once — held safely until your goods are handed over; track your rider live',
             'Upload a prescription and compare pharmacy quotes',
         ],
         cta: 'Start shopping',
@@ -161,10 +163,10 @@ const STAKEHOLDERS: Stakeholder[] = [
         key: 'riders', label: 'Riders & couriers', icon: 'bicycle', image: PHOTOS.boda,
         headline: 'Deliveries near you, paid the moment you deliver.',
         points: [
-            'Go on duty and get jobs from sellers close by',
+            'Check in each morning and jobs from nearby sellers are offered to you — accept in a tap',
             'Walk, ride or drive — jobs matched to your load and distance',
-            'Pay lands in your own payout account on delivery',
-            'Courier companies: offices, rate charts and parcels in one dashboard',
+            'The quoted fee, exactly, lands in your own wallet on delivery',
+            'Courier companies and boda saccos: rated on active, checked-in riders; couriers paid to their collection wallet on receipt',
         ],
         cta: 'Ride with WaziPOS',
     },
@@ -250,23 +252,23 @@ const STAKEHOLDERS: Stakeholder[] = [
 const PILLARS: { icon: IconName; title: string; text: string; color: string }[] = [
     { icon: 'git-network', title: 'Manufacturer to client', text: 'Products, prices and discounts flow down the chain; orders and payments flow back up — one platform, no re-typing.', color: G1 },
     { icon: 'globe', title: 'Offline to online', text: 'Every shop’s stock becomes an online catalogue for buyers nearby — pickup or delivery, paid by mobile money.', color: '#8b5cf6' },
-    { icon: 'shield-checkmark', title: 'Secure payments', text: 'Powered by JamboPay. Buyers pay into the WaziPOS till; sellers are paid when goods leave, riders and couriers when they deliver.', color: PALETTE.success },
-    { icon: 'navigate', title: 'Deliveries countrywide', text: 'Walk, boda, van or courier: own fleet, WaziPOS riders and partner couriers, priced by distance, weight and value.', color: G2 },
+    { icon: 'shield-checkmark', title: 'Secure payments', text: 'Powered by JamboPay. Buyers pay once into escrow; sellers get goods + VAT when goods leave, riders and couriers their exact quote when they deliver.', color: PALETTE.success },
+    { icon: 'navigate', title: 'Deliveries countrywide', text: 'Walk, boda, van or courier: own staff, checked-in WaziPOS riders and partner couriers, priced by distance, weight and value — every step confirmed by email and SMS.', color: G2 },
     { icon: 'layers', title: 'Inventory that adds up', text: 'Batches and expiry, offline sales, independent stock takes and owner-away protection keep every count honest.', color: PALETTE.warning },
     { icon: 'people-circle', title: 'Agents everywhere', text: 'A network of agents onboards businesses, sets up payouts and books stock takes in every town.', color: '#ec4899' },
 ];
 
 const PAYMENT_FLOW: { icon: IconName; title: string; text: string }[] = [
-    { icon: 'phone-portrait', title: 'Buyer pays once', text: 'One mobile-money prompt for goods and delivery, into the WaziPOS till.' },
-    { icon: 'lock-closed', title: 'Held safely', text: 'Nobody touches the money until each party has done their part.' },
-    { icon: 'cube', title: 'Seller paid on release', text: 'The goods amount goes to the seller once goods leave with the rider.' },
-    { icon: 'bicycle', title: 'Riders paid on delivery', text: 'Riders on delivery, couriers when parcels reach their office.' },
+    { icon: 'phone-portrait', title: 'Buyer pays once', text: 'One mobile-money prompt for goods and delivery, held in WaziPOS escrow.' },
+    { icon: 'lock-closed', title: 'Held in escrow', text: 'Each share is set aside — goods, and every delivery leg at its quoted price.' },
+    { icon: 'cube', title: 'Seller paid on release', text: 'Goods value plus VAT to the seller’s collection wallet once goods leave the premises.' },
+    { icon: 'bicycle', title: 'Carriers paid on delivery', text: 'Riders to their own wallet on delivery; couriers to their collection wallet on receipt — the quote, exactly.' },
 ];
 
 /** Why money on WaziPOS is safe (payments section). */
 const PAYMENT_SAFETY: { icon: IconName; title: string; text: string }[] = [
     { icon: 'ribbon', title: 'Powered by JamboPay', text: 'Every payment, wallet and payout runs on JamboPay, Kenya\'s leading fintech and payments platform.' },
-    { icon: 'lock-closed', title: 'Held until hand-over', text: 'Money waits safely in the WaziPOS till and moves only when each party has done their part.' },
+    { icon: 'lock-closed', title: 'Held until hand-over', text: 'Money waits in WaziPOS escrow and moves only when each party has done their part — the quoted price, never more.' },
     { icon: 'key', title: 'Code on every payout', text: 'No payout leaves without a one-time code to the account holder, or their wallet PIN.' },
     { icon: 'finger-print', title: 'Verified accounts', text: 'Business collection accounts are opened only after a national ID check, on a confirmed phone.' },
     { icon: 'people', title: 'Maker & checker', text: 'Businesses can require a second and third person to approve every payout.' },
@@ -286,6 +288,7 @@ const DELIVERY_MODES: { icon: IconName; title: string; text: string }[] = [
     { icon: 'bicycle', title: 'Bike & boda', text: 'Across town, up to 60 kg' },
     { icon: 'car', title: 'Car, van, lorry', text: 'Bulk and regional loads' },
     { icon: 'airplane', title: 'Courier partners', text: 'Long haul to an office near the buyer' },
+    { icon: 'time', title: 'Checked-in riders', text: 'Jobs offered only to riders on duty nearby' },
 ];
 
 /* The three questions every owner asks of their stock. */
@@ -319,7 +322,7 @@ const INVENTORY: { icon: IconName; title: string; text: string }[] = [
 /* Onboarding: any business, online in a day. */
 const ONBOARD_STEPS: { icon: IconName; t: string; s: string }[] = [
     { icon: 'person-add', t: 'Sign up free', s: 'Your phone number and ID — or let a WaziPOS agent in your town do it all for you.' },
-    { icon: 'storefront', t: 'Add your business', s: 'Shop, pharmacy, wholesaler, restaurant, hotel or clinic — pin your location and payout account.' },
+    { icon: 'storefront', t: 'Add your business', s: 'Tap the Business tab: shop, pharmacy, wholesaler, restaurant, hotel or clinic — pin your location and payout account.' },
     { icon: 'scan', t: 'Load your stock', s: 'Scan barcodes, pick from the shared product list or have a stocktaker count your opening stock.' },
     { icon: 'globe', t: 'You’re online', s: 'Your shelf is now a shop buyers nearby can order from and pay by M-Pesa — pickup or delivery.' },
 ];
@@ -353,7 +356,7 @@ const SUPPLIER_QUOTES: { name: string; place: string; price: string; deal: strin
 const CLIENT_BENEFITS: { icon: IconName; title: string; color: string; points: string[] }[] = [
     {
         icon: 'bag-handle', title: 'Shop everything near you', color: '#2a6ff3',
-        points: ['Shops, supermarkets, pharmacies, restaurants and hotels in one app', 'Live prices and discounts — compare before you buy', 'Pickup or delivery, tracked live to your door', 'Hand over only with your delivery code'],
+        points: ['Open businesses around you shown first — shops, supermarkets, pharmacies, restaurants and hotels', 'Live prices and discounts — compare before you buy', 'Pickup or delivery, tracked live with an email and SMS at every step', 'Hand over only with your delivery code'],
     },
     {
         icon: 'wallet', title: 'Your own wallet & payout account', color: '#f97316',
@@ -368,9 +371,9 @@ const CLIENT_BENEFITS: { icon: IconName; title: string; color: string; points: s
 /* Courier partners plug into the same order flow. */
 const COURIER_POINTS: { icon: IconName; t: string; s: string }[] = [
     { icon: 'git-merge', t: 'Built into checkout', s: 'Long-distance orders are routed to a courier automatically — the buyer sees one delivery price.' },
-    { icon: 'pricetags', t: 'Rate charts, not phone calls', s: 'Couriers publish route and weight rates; every quote is priced instantly.' },
-    { icon: 'business', t: 'Office to office', s: 'Rider to the courier’s office, courier to an office near the buyer, rider to the door — one tracked shipment.' },
-    { icon: 'cash', t: 'Paid on receipt', s: 'Couriers are paid when the parcel reaches their destination office. No invoices to chase.' },
+    { icon: 'pricetags', t: 'Complete price lists', s: 'Couriers publish dispatch, route and pickup charges; only fully priced routes are offered, priced instantly.' },
+    { icon: 'business', t: 'Office to office', s: 'The buyer picks the courier and collection office; WaziPOS recommends the dispatch office nearest the seller.' },
+    { icon: 'cash', t: 'Paid on receipt', s: 'Couriers get their quote, exactly, to their collection wallet when the parcel reaches their office. No invoices to chase.' },
 ];
 
 /* Everything on WaziPOS, at a glance. */
@@ -379,7 +382,7 @@ const EVERYTHING: { icon: IconName; title: string; color: string; items: string[
     { icon: 'cube', title: 'Buy & stock', color: '#8b5cf6', items: ['Compare suppliers & deals', 'Order from wholesalers & distributors', 'Batches, expiry & barcodes', 'Independent stock takes', 'AI restock forecasts'] },
     { icon: 'eye', title: 'Run it remotely', color: '#10b981', items: ['Live sales on your phone', 'Shifts & blind cash counts', 'Shop guard alerts', 'Reports, expenses & analytics', 'Staff roles & access'] },
     { icon: 'wallet', title: 'Money', color: '#f97316', items: ['Secure payments by JamboPay', 'M-Pesa, Airtel Money & bank', 'Paid out on release', 'Personal & business wallets', 'Lipa Baadaye credit', 'WaziPOS Cover insurance'] },
-    { icon: 'bicycle', title: 'Deliver', color: '#22b8f0', items: ['Own riders & fleet', 'On-duty WaziPOS riders', 'Courier partners countrywide', 'Live tracking & codes'] },
+    { icon: 'bicycle', title: 'Deliver', color: '#22b8f0', items: ['Own riders & fleet', 'Checked-in WaziPOS riders', 'Boda saccos & couriers', 'Jobs offered automatically', 'Live tracking & codes'] },
     { icon: 'restaurant', title: 'Hospitality & health', color: '#ec4899', items: ['Bars: drinks, tabs & bar items', 'Restaurants: menu, tables, kitchen', 'Hotels: rooms, laundry & one bill', 'Barbers, salons, garages & car washes: book a slot', 'Pharmacies, hospitals & clinics'] },
     { icon: 'people', title: 'Community', color: '#6366f1', items: ['Sacco & group payments', 'Charities & donations', 'Jobs: permanent & locum', 'Events: check-in & stipends', 'WiFi billing & matatu fares'] },
     { icon: 'git-network', title: 'Supply chain', color: '#14b8a6', items: ['Manufacturers', 'Distributors', 'Wholesalers', 'Retailers', 'Agents & stocktakers'] },
@@ -1050,7 +1053,7 @@ export default function WelcomeScreen() {
                             <FloatCard icon="lock-closed" color={PALETTE.success} sub="Held securely" title="Released on hand-over" style={{ bottom: 20, left: wide ? -26 : 10 }} />
                         </View>
                         <View style={{ flex: 1.1, gap: 8 }}>
-                            <Title center={false} eyebrow="Safe & secure payments" title="Everyone paid," accent="nobody exposed." sub="Powered by JamboPay, Kenya's leading fintech. Buyers pay once by mobile money; WaziPOS holds it and pays each party when they've done their part — straight into their verified payout account." />
+                            <Title center={false} eyebrow="Safe & secure payments" title="Everyone paid," accent="nobody exposed." sub="Powered by JamboPay, Kenya's leading fintech. Buyers pay once by mobile money into WaziPOS escrow; sellers are paid to their collection wallet when goods leave, riders to their own wallet on delivery, couriers on receipt." />
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -18, marginBottom: 22 }}>
                                 <Text style={[muted, { fontSize: 13 }]}>Payments powered by</Text>
                                 <JamboPayBadge size="lg" />
@@ -1089,7 +1092,7 @@ export default function WelcomeScreen() {
                 {/* ================= deliveries */}
                 <View {...anchor('delivery')} style={[{ paddingVertical: wide ? 90 : 56 }, gradient(isDarkMode ? '#0b1733' : '#eaf2ff', isDarkMode ? '#08122b' : '#f5f8ff', 180)]}>
                     <View style={section}>
-                        <Title eyebrow="Seamless delivery" title="Across town or across the country —" accent="it arrives." sub="Sellers dispatch with their own staff and fleet, or the nearest on-duty WaziPOS rider. Long distances go through whitelisted courier partners to an office near the buyer. Every handover is confirmed with a code." />
+                        <Title eyebrow="Seamless delivery" title="Across town or across the country —" accent="it arrives." sub="When an order is ready, the seller's own staff or the nearest checked-in WaziPOS rider is offered the job. Long distances go through courier partners to an office near the buyer. Every handover is confirmed with a code, and email and SMS tell the next party." />
                         <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16 }}>
                             <View style={{ flex: 1.3 }}>
                                 <Photo id={PHOTOS.boda} height={wide ? 420 : 260} style={shadow(0.16)} />
@@ -1170,10 +1173,10 @@ export default function WelcomeScreen() {
                             {[
                                 { id: PHOTOS.vendorPhone, t: 'Market traders', s: 'Orders and payments on the phone they already have' },
                                 { id: PHOTOS.happyBuyer, t: 'Happy buyers', s: 'Live discounts, delivery codes, no surprises' },
-                                { id: PHOTOS.cargoRider, t: 'Riders', s: 'Jobs nearby, paid on delivery' },
+                                { id: PHOTOS.cargoRider, t: 'Riders', s: 'Check in, get jobs, paid to your wallet' },
                                 { id: PHOTOS.pharmacy, t: 'Pharmacies', s: 'Prescriptions, quotes and batch-tracked medicine' },
                                 { id: PHOTOS.foodVendor, t: 'Food vendors', s: 'Menus, orders and riders in one place' },
-                                { id: PHOTOS.market, t: 'Shoppers', s: 'Everything near you, in one app' },
+                                { id: PHOTOS.market, t: 'Shoppers', s: 'Open shops near you, first' },
                             ].map((x) => (
                                 <View key={x.t} style={[{ flexGrow: 1, flexBasis: wide ? 340 : 280, height: wide ? 300 : 260, borderRadius: 26, overflow: 'hidden' }, shadow(0.1)]}>
                                     <Image source={photo(x.id, 900)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />

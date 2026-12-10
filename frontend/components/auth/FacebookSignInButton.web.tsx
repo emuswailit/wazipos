@@ -16,6 +16,10 @@ export { FACEBOOK_APP_ID } from './facebookSignInTypes';
 export const FACEBOOK_SIGN_IN_CONFIGURED = FACEBOOK_APP_ID.length > 0;
 
 const SDK_SRC = 'https://connect.facebook.net/en_US/sdk.js';
+/** Facebook refuses FB.login on http pages (e.g. the Expo dev server), so check first. */
+const IS_HTTPS = typeof window !== 'undefined' && window.location?.protocol === 'https:';
+const HTTPS_ONLY_MESSAGE =
+    'Facebook sign-in works only on the secure (https) site. Use email, phone or Google here, or open the https address.';
 const GRAPH_VERSION = 'v21.0';
 let sdkPromise: Promise<any> | null = null;
 
@@ -50,7 +54,7 @@ export default function FacebookSignInButton({ onToken, onError, loading, disabl
     const [open, setOpen] = useState(false);
 
     useEffect(() => {
-        if (!FACEBOOK_SIGN_IN_CONFIGURED) return;
+        if (!FACEBOOK_SIGN_IN_CONFIGURED || !IS_HTTPS) return;
         let cancelled = false;
         loadFacebookSdk()
             .then(() => !cancelled && setReady(true))
@@ -68,6 +72,10 @@ export default function FacebookSignInButton({ onToken, onError, loading, disabl
 
     // FB.login must run straight from the click (popup blockers), so the SDK is loaded beforehand.
     const handlePress = () => {
+        if (!IS_HTTPS) {
+            onError(HTTPS_ONLY_MESSAGE);
+            return;
+        }
         const FB = (window as any).FB;
         if (!FB) return;
         setOpen(true);
@@ -82,7 +90,7 @@ export default function FacebookSignInButton({ onToken, onError, loading, disabl
         );
     };
 
-    const busy = loading || open || !ready;
+    const busy = loading || open || (IS_HTTPS && !ready);
     return (
         <TouchableOpacity
             onPress={handlePress}
