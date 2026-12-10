@@ -12,6 +12,7 @@
 
 import deliveriesApi, { apiError, isOk, type OrderPayout } from '@/api/deliveriesApi';
 import { SegmentedControl, SheetButton, useListTokens } from '@/components/admin/kit';
+import { CellText, ResponsiveRecords } from '@/components/common/listScreen';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
 import { useAuth } from '@/context/AuthContext';
@@ -68,10 +69,27 @@ export default function OrderPayouts() {
         else alert('Not retried', apiError(res, 'Could not retry this payout.'), undefined, 'danger');
     };
 
+    const statusPill = (r: OrderPayout) => (
+        <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: `${COLORS[r.status]}22` }}>
+            <Text style={{ color: COLORS[r.status], fontFamily: theme.font.bold, fontSize: 11 }}>{r.status_label}</Text>
+        </View>
+    );
+    const detailLine = (r: OrderPayout) =>
+        [
+            r.seller && r.payee_kind !== 'VENDOR' ? `sold by ${r.seller}` : '',
+            Number(r.commission_amount) ? `${formatKES(r.gross_amount)} less ${formatKES(r.commission_amount)} commission` : '',
+            r.account ? `to ${r.account}` : '',
+            r.paid_at ? `paid ${new Date(r.paid_at).toLocaleString()}` : r.due_at ? `due since ${new Date(r.due_at).toLocaleString()}` : '',
+            r.psp_reference ? `ref ${r.psp_reference}` : '',
+            r.note,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+
     return (
         <ScrollView
             style={{ flex: 1, backgroundColor: theme.background }}
-            contentContainerStyle={{ padding: 16, gap: 10, maxWidth: 1000, width: '100%', alignSelf: 'center' }}
+            contentContainerStyle={{ padding: 16, gap: 10, maxWidth: 1400, width: '100%', alignSelf: 'center' }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
         >
             <View style={{ gap: 2 }}>
@@ -104,37 +122,40 @@ export default function OrderPayouts() {
             </View>
             {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
             {rows && shown.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>Nothing here.</Text> : null}
-            {shown.map((r) => (
-                <View key={r.id} style={{ padding: 12, gap: 4, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: `${COLORS[r.status]}22` }}>
-                            <Text style={{ color: COLORS[r.status], fontFamily: theme.font.bold, fontSize: 11 }}>{r.status_label}</Text>
+            <ResponsiveRecords
+                rows={shown}
+                keyOf={(r) => r.id}
+                columns={[
+                    { key: 'status', label: 'Status', flex: 0.9, render: (r) => statusPill(r) },
+                    { key: 'payee', label: 'Payee', flex: 1.4, render: (r) => [r.payee_kind_label, everyone ? r.payee : null].filter(Boolean).join(' · ') },
+                    { key: 'order', label: 'Order', flex: 1, render: (r) => r.order_reference },
+                    { key: 'detail', label: 'Details', flex: 2.2, render: (r) => detailLine(r) || '—' },
+                    { key: 'amount', label: 'Amount', flex: 0.9, align: 'right', render: (r) => <CellText strong align="right">{formatKES(r.amount)}</CellText> },
+                    ...(admin
+                        ? [{ key: 'act', label: '', flex: 0.7, align: 'right' as const, render: (r: OrderPayout) => (r.status === 'FAILED' ? <SheetButton label="Retry" icon="refresh" variant="secondary" onPress={() => void retry(r)} /> : null) }]
+                        : []),
+                ]}
+                renderCard={(r) => (
+                    <View style={{ padding: 12, gap: 4, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            {statusPill(r)}
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
+                                {r.payee_kind_label}
+                                {everyone && r.payee ? ` · ${r.payee}` : ''} · order {r.order_reference}
+                            </Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(r.amount)}</Text>
                         </View>
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
-                            {r.payee_kind_label}
-                            {everyone && r.payee ? ` · ${r.payee}` : ''} · order {r.order_reference}
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                            {detailLine(r)}
                         </Text>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(r.amount)}</Text>
+                        {admin && r.status === 'FAILED' ? (
+                            <View style={{ flexDirection: 'row' }}>
+                                <SheetButton label="Retry" icon="refresh" variant="secondary" onPress={() => void retry(r)} />
+                            </View>
+                        ) : null}
                     </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                        {[
-                            r.seller && r.payee_kind !== 'VENDOR' ? `sold by ${r.seller}` : '',
-                            Number(r.commission_amount) ? `${formatKES(r.gross_amount)} less ${formatKES(r.commission_amount)} commission` : '',
-                            r.account ? `to ${r.account}` : '',
-                            r.paid_at ? `paid ${new Date(r.paid_at).toLocaleString()}` : r.due_at ? `due since ${new Date(r.due_at).toLocaleString()}` : '',
-                            r.psp_reference ? `ref ${r.psp_reference}` : '',
-                            r.note,
-                        ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </Text>
-                    {admin && r.status === 'FAILED' ? (
-                        <View style={{ flexDirection: 'row' }}>
-                            <SheetButton label="Retry" icon="refresh" variant="secondary" onPress={() => void retry(r)} />
-                        </View>
-                    ) : null}
-                </View>
-            ))}
+                )}
+            />
         </ScrollView>
     );
 }

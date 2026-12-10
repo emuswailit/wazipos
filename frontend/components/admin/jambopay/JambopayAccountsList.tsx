@@ -14,7 +14,7 @@
 // over its own socket (hooks/useSystemTillBalanceSocket) on connect and every 2 minutes.
 
 import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type JambopayReport } from '@/api/jambopayAccountsApi';
-import { formatDateTime, useListTokens } from '@/components/common/listScreen';
+import { CellText, formatDateTime, ResponsiveRecords, useListTokens, type RecordColumn } from '@/components/common/listScreen';
 import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
 import { useSystemTillBalanceSocket, type TillBalance } from '@/hooks/useSystemTillBalanceSocket';
 import TillPayoutsPanel from './TillPayoutsPanel';
@@ -121,7 +121,7 @@ export default function JambopayAccountsList() {
     return (
         <ScrollView
             style={{ flex: 1, backgroundColor: theme.background }}
-            contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 1080, width: '100%', alignSelf: 'center', paddingBottom: 60 }}
+            contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 1400, width: '100%', alignSelf: 'center', paddingBottom: 60 }}
             refreshControl={<RefreshControl refreshing={loading && !!report} onRefresh={load} tintColor={theme.primary} />}
         >
             <View className="flex-row items-end justify-between flex-wrap gap-2">
@@ -218,9 +218,12 @@ export default function JambopayAccountsList() {
                 </Text>
             ) : null}
 
-            {shown.map((a) => (
-                <AccountCard key={a.id ?? a.account_number} account={a} />
-            ))}
+            <ResponsiveRecords
+                rows={shown}
+                keyOf={(a) => String(a.id ?? a.account_number)}
+                columns={ACCOUNT_COLUMNS}
+                renderCard={(a) => <AccountCard account={a} />}
+            />
 
             {/* WaziPOS records JamboPay didn't return */}
             {report && report.missing_at_jambopay.length ? (
@@ -246,9 +249,68 @@ export default function JambopayAccountsList() {
     );
 }
 
+/** Wide screens: one account per table row. */
+const ACCOUNT_COLUMNS: RecordColumn<JambopayAccount>[] = [
+    { key: 'name', label: 'Account', flex: 1.8, render: (a) => <AccountName account={a} /> },
+    { key: 'number', label: 'Number', flex: 0.9, render: (a) => <Text selectable><CellText strong>{a.account_number}</CellText></Text> },
+    { key: 'holder', label: 'Holder', flex: 1.3, render: (a) => [a.holder_name, a.holder_phone].filter(Boolean).join(' · ') || '—' },
+    { key: 'linked', label: 'Linked to', flex: 1.6, render: (a) => <LinkedChips account={a} /> },
+    { key: 'opened', label: 'Opened', flex: 1, render: (a) => (a.created ? formatDateTime(a.created) : '—') },
+    { key: 'balance', label: 'Balance', flex: 1, align: 'right', render: (a) => <Balance account={a} /> },
+];
+
+function AccountName({ account: a }: { account: JambopayAccount }) {
+    const { theme } = useListTokens();
+    return (
+        <View style={{ gap: 3, opacity: a.is_active ? 1 : 0.7 }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={2}>
+                {a.name || a.description || 'Unnamed account'}
+            </Text>
+            <View className="flex-row flex-wrap gap-1">
+                {a.account_type ? <Pill text={a.account_type} color={theme.primary} /> : null}
+                {a.is_default ? <Pill text="Default" color={theme.textDark} /> : null}
+                {!a.is_active ? <Pill text="Inactive" color={RED} /> : null}
+            </View>
+        </View>
+    );
+}
+
+function Balance({ account: a }: { account: JambopayAccount }) {
+    const { theme } = useListTokens();
+    return (
+        <View style={{ alignItems: 'flex-end' }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{money(a.current_balance, a.currency)}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>book {money(a.book_balance, a.currency)}</Text>
+        </View>
+    );
+}
+
+function LinkedChips({ account: a }: { account: JambopayAccount }) {
+    const { theme, chipBg } = useListTokens();
+    return (
+        <View className="flex-row flex-wrap gap-1.5">
+            {a.linked_to.length > 0 ? (
+                a.linked_to.map((l, i) => (
+                    <View key={i} className="flex-row items-center gap-1 rounded-lg px-2 py-1" style={{ backgroundColor: chipBg }}>
+                        <Ionicons name="link" size={12} color={GREEN} />
+                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                            {l.kind}: {l.label ?? '—'}
+                            {l.status && l.status !== 'ACTIVE' ? ` (${l.status.toLowerCase()})` : ''}
+                        </Text>
+                    </View>
+                ))
+            ) : (
+                <View className="flex-row items-center gap-1 rounded-lg px-2 py-1" style={{ backgroundColor: AMBER + '22' }}>
+                    <Ionicons name="alert-circle-outline" size={12} color={AMBER} />
+                    <Text style={{ color: AMBER, fontFamily: theme.font.bold, fontSize: 11.5 }}>Not linked to anything in WaziPOS</Text>
+                </View>
+            )}
+        </View>
+    );
+}
+
 function AccountCard({ account: a }: { account: JambopayAccount }) {
-    const { theme, border, chipBg } = useListTokens();
-    const linked = a.linked_to.length > 0;
+    const { theme, border } = useListTokens();
     return (
         <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 8, opacity: a.is_active ? 1 : 0.7 }}>
             <View className="flex-row items-start gap-3">
@@ -273,24 +335,7 @@ function AccountCard({ account: a }: { account: JambopayAccount }) {
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>book {money(a.book_balance, a.currency)}</Text>
                 </View>
             </View>
-            <View className="flex-row flex-wrap gap-1.5">
-                {linked ? (
-                    a.linked_to.map((l, i) => (
-                        <View key={i} className="flex-row items-center gap-1 rounded-lg px-2 py-1" style={{ backgroundColor: chipBg }}>
-                            <Ionicons name="link" size={12} color={GREEN} />
-                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                {l.kind}: {l.label ?? '—'}
-                                {l.status && l.status !== 'ACTIVE' ? ` (${l.status.toLowerCase()})` : ''}
-                            </Text>
-                        </View>
-                    ))
-                ) : (
-                    <View className="flex-row items-center gap-1 rounded-lg px-2 py-1" style={{ backgroundColor: AMBER + '22' }}>
-                        <Ionicons name="alert-circle-outline" size={12} color={AMBER} />
-                        <Text style={{ color: AMBER, fontFamily: theme.font.bold, fontSize: 11.5 }}>Not linked to anything in WaziPOS</Text>
-                    </View>
-                )}
-            </View>
+            <LinkedChips account={a} />
         </View>
     );
 }

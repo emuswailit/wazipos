@@ -4,7 +4,7 @@
 
 import boutiqueApi, { errorText, isOk, type DispensingRow } from '@/api/boutiqueApi';
 import { DateField } from '@/components/common/DateField';
-import { AdminBadgePill, SearchField, useListTokens } from '@/components/common/listScreen';
+import { AdminBadgePill, ResponsiveRecords, SearchField, useListTokens, type RecordColumn } from '@/components/common/listScreen';
 import { Chip, Notice } from '@/components/salons/shared';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -15,6 +15,22 @@ const monthAgo = () => {
     d.setDate(d.getDate() - 30);
     return d.toISOString().slice(0, 10);
 };
+
+const classBadge = (r: DispensingRow) => (
+    <AdminBadgePill badge={{ label: r.supply_class === 'CONTROLLED' ? 'Controlled' : 'Prescription', tone: r.supply_class === 'CONTROLLED' ? 'danger' : 'warning' } as any} />
+);
+const join = (parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ') || '—';
+
+/** Wide screens: one register line per row. */
+const COLUMNS: RecordColumn<DispensingRow>[] = [
+    { key: 'when', label: 'Date', flex: 1.1, render: (r) => new Date(r.created).toLocaleString() },
+    { key: 'item', label: 'Item', flex: 1.6, render: (r) => `${r.product_title} × ${Number(r.quantity)}` },
+    { key: 'class', label: 'Class', flex: 0.9, render: classBadge },
+    { key: 'buyer', label: 'Buyer', flex: 1.6, render: (r) => join([r.buyer_name, r.buyer_phone, r.buyer_id_number ? `ID ${r.buyer_id_number}` : null]) },
+    { key: 'rx', label: 'Prescription', flex: 1.6, render: (r) => join([r.prescriber_name, r.prescriber_reg_no ? `reg ${r.prescriber_reg_no}` : null, r.prescription_ref ? `ref ${r.prescription_ref}` : null, r.species, r.purpose, r.withdrawal_note]) },
+    { key: 'order', label: 'Order / batch', flex: 1.1, render: (r) => join([r.order_number, r.batch ? `batch ${r.batch}` : null]) },
+    { key: 'by', label: 'Sold by', flex: 1, render: (r) => r.dispensed_by || '—' },
+];
 
 export default function DispensingRegister() {
     const { theme, border } = useListTokens();
@@ -43,7 +59,7 @@ export default function DispensingRegister() {
     );
 
     return (
-        <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 1000, width: '100%', alignSelf: 'center' }}>
+        <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 1400, width: '100%', alignSelf: 'center' }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Dispensing register</Text>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 Prescription-only and controlled items sold at the counter — recorded automatically at each sale.
@@ -65,27 +81,32 @@ export default function DispensingRegister() {
             {error ? <Notice text={error} /> : null}
             {loading ? <ActivityIndicator color={theme.primary} /> : null}
             {!loading && !rows.length && !error ? <Notice tone="info" text="Nothing recorded for these filters." /> : null}
-            {rows.map((r) => (
-                <View key={r.id} style={{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 4 }}>
-                    <View className="flex-row items-center" style={{ gap: 8 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, flex: 1 }}>{r.product_title} × {Number(r.quantity)}</Text>
-                        <AdminBadgePill badge={{ label: r.supply_class === 'CONTROLLED' ? 'Controlled' : 'Prescription', tone: r.supply_class === 'CONTROLLED' ? 'danger' : 'warning' } as any} />
-                    </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {new Date(r.created).toLocaleString()} · {r.order_number || 'order'}{r.batch ? ` · batch ${r.batch}` : ''}{r.dispensed_by ? ` · by ${r.dispensed_by}` : ''}
-                    </Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        Buyer: {[r.buyer_name, r.buyer_phone, r.buyer_id_number ? `ID ${r.buyer_id_number}` : null].filter(Boolean).join(' · ')}
-                    </Text>
-                    {r.prescriber_name || r.prescription_ref ? (
-                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                            Prescription: {[r.prescriber_name, r.prescriber_reg_no ? `reg ${r.prescriber_reg_no}` : null, r.prescription_ref ? `ref ${r.prescription_ref}` : null].filter(Boolean).join(' · ')}
+            <ResponsiveRecords
+                rows={rows}
+                keyOf={(r) => r.id}
+                columns={COLUMNS}
+                renderCard={(r) => (
+                    <View style={{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 4 }}>
+                        <View className="flex-row items-center" style={{ gap: 8 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, flex: 1 }}>{r.product_title} × {Number(r.quantity)}</Text>
+                            <AdminBadgePill badge={{ label: r.supply_class === 'CONTROLLED' ? 'Controlled' : 'Prescription', tone: r.supply_class === 'CONTROLLED' ? 'danger' : 'warning' } as any} />
+                        </View>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            {new Date(r.created).toLocaleString()} · {r.order_number || 'order'}{r.batch ? ` · batch ${r.batch}` : ''}{r.dispensed_by ? ` · by ${r.dispensed_by}` : ''}
                         </Text>
-                    ) : null}
-                    {r.species || r.purpose ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[r.species, r.purpose].filter(Boolean).join(' · ')}</Text> : null}
-                    {r.withdrawal_note ? <Text style={{ color: '#d97706', fontFamily: theme.font.semibold, fontSize: 12 }}>{r.withdrawal_note}</Text> : null}
-                </View>
-            ))}
+                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            Buyer: {[r.buyer_name, r.buyer_phone, r.buyer_id_number ? `ID ${r.buyer_id_number}` : null].filter(Boolean).join(' · ')}
+                        </Text>
+                        {r.prescriber_name || r.prescription_ref ? (
+                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                Prescription: {[r.prescriber_name, r.prescriber_reg_no ? `reg ${r.prescriber_reg_no}` : null, r.prescription_ref ? `ref ${r.prescription_ref}` : null].filter(Boolean).join(' · ')}
+                            </Text>
+                        ) : null}
+                        {r.species || r.purpose ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[r.species, r.purpose].filter(Boolean).join(' · ')}</Text> : null}
+                        {r.withdrawal_note ? <Text style={{ color: '#d97706', fontFamily: theme.font.semibold, fontSize: 12 }}>{r.withdrawal_note}</Text> : null}
+                    </View>
+                )}
+            />
         </ScrollView>
     );
 }

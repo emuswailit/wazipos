@@ -12,7 +12,7 @@ import { useCachedList } from '@/hooks/useCachedList';
 import { Ionicons } from '@expo/vector-icons';
 import type { ApiResponse } from 'apisauce';
 import React from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
 type IconName = React.ComponentProps<typeof Ionicons>['name'];

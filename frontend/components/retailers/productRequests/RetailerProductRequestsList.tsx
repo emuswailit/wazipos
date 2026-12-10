@@ -26,7 +26,6 @@ import React, {
     useMemo,
     useState,
 } from 'react';
-import { useWindowDimensions } from 'react-native';
 
 import type {
     ProductRequest,
@@ -60,6 +59,7 @@ import { isServerOk } from '@/utils/serverResponse';
 
 import type { PageSize } from './types';
 
+import { useIsWide } from '@/components/common/listScreen/tokens';
 /* =========================================================
  * Status routing
  * ======================================================= */
@@ -172,8 +172,7 @@ export default function RetailerProductRequestsList({
     onRequestPress,
     emptyComponent,
 }: Props) {
-    const { width } = useWindowDimensions();
-    const isLarge = width >= 900;
+    const isLarge = useIsWide();
 
     const { user } = useAuth();
 

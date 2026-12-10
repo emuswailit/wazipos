@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
-import { ScrollView, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
-
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+
+import { useIsWide } from '@/components/common/listScreen/tokens';
 // 1. TYPINGS & INTERFACES
 interface OrderItem {
     id: string;
@@ -21,11 +22,10 @@ const MOCK_ORDERS: OrderItem[] = [
 ];
 
 export default function ClientOrdersScreen() {
-    const { width } = useWindowDimensions();
     const { tab } = useLocalSearchParams<{ tab?: string }>();
 
-    // Responsive Breakpoint: Desktop/Web mode if viewport width is >= 768px
-    const isLargeScreen = width >= 768;
+    // Mobile first: cards on phones, the table once the screen has room for it.
+    const isLargeScreen = useIsWide();
 
     // Status Badge Class Allocator
     const getStatusClasses = (status: OrderItem["status"]) => {
