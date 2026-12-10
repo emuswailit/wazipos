@@ -61,6 +61,9 @@ const shadow = (strength = 0.1, color = '11,23,51'): any =>
 
 /* ------------------------------------------------------------------ content */
 
+/* Brand tagline; the middle phrase is the emphasised one. */
+const TAGLINE = ['Everyone buys.', 'Anyone sells.', 'Even offline.'] as const;
+
 const CHAIN: { icon: IconName; title: string; text: string }[] = [
     { icon: 'construct', title: 'Manufacturers', text: 'Own the product master, batches & expiry' },
     { icon: 'business', title: 'Distributors', text: 'Order from makers, sell to wholesalers' },
@@ -555,6 +558,22 @@ export default function WelcomeScreen() {
                             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: `${G1}33` }, glass(isDarkMode)]}>
                                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.success }} />
                                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Any business online in a day — run it from anywhere</Text>
+                            </View>
+                            {/* brand tagline: one Text per phrase so a narrow screen wraps between phrases, never inside one */}
+                            <View
+                                accessible
+                                accessibilityRole="header"
+                                accessibilityLabel={TAGLINE.join(' ')}
+                                style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: wide ? 8 : 6, justifyContent: wide ? 'flex-start' : 'center' }}
+                            >
+                                {TAGLINE.map((phrase, i) => (
+                                    <Text
+                                        key={phrase}
+                                        style={[{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 26 : 21, lineHeight: wide ? 32 : 27, letterSpacing: -0.5 }, i === 1 ? gradientText(theme.primary) : null]}
+                                    >
+                                        {phrase}
+                                    </Text>
+                                ))}
                             </View>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 60 : 38, lineHeight: wide ? 64 : 43, letterSpacing: wide ? -2 : -1.2, textAlign: wide ? 'left' : 'center' }}>
                                 Your business,{' '}
