@@ -34,7 +34,11 @@ const APPROVAL: Record<string, { tone: 'success' | 'warning' | 'danger' | 'info'
     REJECTED: { tone: 'danger', label: 'Changes needed' },
 };
 
-export default function MyEntitiesScreen() {
+/**
+ * onAdd: open "add a business" in place (the Business tab); without it, the Business tab is opened.
+ * banner: shown under the title (the Business tab puts profile / setup prompts there).
+ */
+export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void; banner?: React.ReactNode } = {}) {
     const { theme, user } = useAuth() as any;
     const { isOnline } = useNetworkStatus();
     const router = useRouter();
@@ -95,8 +99,9 @@ export default function MyEntitiesScreen() {
                     icon={Building2}
                     title="My businesses"
                     subtitle="Only the businesses you own. Switch to work in another one — you'll sign in again to confirm."
-                    right={<SoftButton label="Add business" icon={Plus} onPress={() => router.push('/(tabs)/business' as any)} />}
+                    right={<SoftButton label="Add business" icon={Plus} onPress={onAdd ?? (() => router.push('/(tabs)/business?add=1' as any))} />}
                 />
+                {banner}
                 {!isOnline ? <OfflineNotice title="Offline" message="Showing your saved list. Switching needs a connection." /> : null}
 
                 {current ? (
@@ -125,7 +130,7 @@ export default function MyEntitiesScreen() {
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>
                             Open one in a few steps — your first month is free.
                         </Text>
-                        <PrimaryCTA label="Start selling" onPress={() => router.push('/(tabs)/business' as any)} style={{ alignSelf: 'stretch' }} />
+                        <PrimaryCTA label="Start selling" onPress={onAdd ?? (() => router.push('/(tabs)/business?add=1' as any))} style={{ alignSelf: 'stretch' }} />
                     </PosCard>
                 ) : null}
 

@@ -154,9 +154,8 @@ def profile_gaps(user):
         gaps.append({"key": "phone", "label": "Add your phone number"})
     elif str(user.phone_otp_verified).lower() != "true":
         gaps.append({"key": "phone_confirmed", "label": "Confirm your phone with the SMS code"})
-    if not has_real_email(user):
-        gaps.append({"key": "email", "label": "Add your email"})
-    elif str(user.is_email_verified).lower() != "true":
+    # Phone sign-ups carry a placeholder email and can't add one yet: only real emails are confirmed.
+    if has_real_email(user) and str(user.is_email_verified).lower() != "true":
         gaps.append({"key": "email_confirmed", "label": "Confirm your email from the link we sent"})
     return {
         "sketch": is_social(user) and default_entity,

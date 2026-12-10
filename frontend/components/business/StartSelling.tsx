@@ -22,11 +22,15 @@ import type { LatLng } from '@/components/common/locationPinShared';
 import { pickImage, previewUri, type PickedImage } from '@/components/common/imagePicker';
 import IdentityVerify from '@/components/identity/IdentityVerify';
 import SetupWizard from '@/components/onboarding/SetupWizard';
+import MyEntitiesScreen from '@/components/accounts/MyEntities';
+import { profileFromToken } from '@/utils/profileFromToken';
+import AddYourBusiness from './AddYourBusiness';
+import ProfileGapsCard from './ProfileGapsCard';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Formik } from 'formik';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Yup from 'yup';
 import LocationNotice from '@/components/common/LocationNotice';
@@ -65,8 +69,15 @@ export default function StartSelling() {
     const [editProfile, setEditProfile] = useState(false);
     /** Owners adding one more business. */
     const [adding, setAdding] = useState(false);
-    /** Owners with a business still being set up see the checklist first; this shows the list instead. */
-    const [showList, setShowList] = useState(false);
+    /** The setup checklist: first business, or finishing one that isn't approved yet. */
+    const [wizard, setWizard] = useState(false);
+    // /(tabs)/business?add=1 (e.g. "Add business" on My businesses): straight to adding one.
+    const { add } = useLocalSearchParams<{ add?: string }>();
+    useEffect(() => {
+        if (add) setAdding(true);
+    }, [add]);
+    const { user } = useAuth() as any;
+    const tokenProfile = profileFromToken(user);
 
     const load = useCallback(async () => {
         setLoadError(null);
@@ -93,6 +104,9 @@ export default function StartSelling() {
     };
 
     if (!readiness) {
+        // The login token already says they own no business: invite them straight away.
+        if (tokenProfile.ownedBusinesses === 0 && !loadError && !wizard) return <AddYourBusiness onStart={() => setWizard(true)} />;
+        if (wizard) return <SetupWizard onBack={() => setWizard(false)} />;
         return (
             <View className="flex-1 items-center justify-center" style={{ backgroundColor: theme.background, gap: 10 }}>
                 {loadError ? (
@@ -109,57 +123,37 @@ export default function StartSelling() {
 
     // ---- the businesses they run (they can always add another)
     const owned = readiness.businesses ?? [];
-    // New sellers, and owners whose business isn't approved yet: the full checklist
-    // (verify email + phone, ID, business, payout account, stock, submit).
+    // A business not yet approved: its setup checklist (verify phone, ID, payout account, stock, submit).
     const settingUp = owned.find((b) => b.approval && b.approval !== 'APPROVED');
-    if (!adding && (owned.length === 0 || (settingUp && !showList))) {
-        return <SetupWizard onBack={owned.length > 0 ? () => setShowList(true) : undefined} />;
+    if (wizard || (adding && owned.length === 0)) {
+        return <SetupWizard onBack={() => { setWizard(false); setAdding(false); }} />;
     }
-    if (owned.length > 0 && !adding) {
+    if (owned.length === 0) return <AddYourBusiness onStart={() => setWizard(true)} />;
+    if (!adding) {
+        // Their businesses, switching between them, and what still needs doing.
         return (
-            <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16, alignItems: 'center', paddingBottom: 40 }}>
-                <View className="w-full" style={{ maxWidth: 620, gap: 14 }}>
-                    <View className="flex-row items-end justify-between" style={{ gap: 12 }}>
-                        <View style={{ flex: 1, gap: 4 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>Your businesses</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
-                                You own {owned.length} business{owned.length === 1 ? '' : 'es'}. Open another branch or a new venture any time.
-                            </Text>
-                        </View>
-                    </View>
-                    {/* The current business has no JamboPay collection wallet: prompt its owner / administrator. */}
-                    <CollectionWalletPrompt />
-                    {owned.map((b) => (
-                        <View key={b.id} className="flex-row items-center rounded-2xl p-4" style={[cardStyle, { gap: 12 }]}>
-                            <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
-                                <Ionicons name="storefront" size={21} color={theme.primary} />
-                            </View>
-                            <View style={{ flex: 1, gap: 2 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{b.title}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                                    {[b.type_label, b.town].filter(Boolean).join(' · ')}
-                                </Text>
-                                {!b.has_location ? (
-                                    <Text style={{ color: '#d97706', fontFamily: theme.font.bold, fontSize: 11.5 }}>No location set — buyers and deliveries can't find it</Text>
-                                ) : null}
-                            </View>
-                            {b.approval && b.approval !== 'APPROVED' ? (
-                                <Pressable onPress={() => setShowList(false)} className="rounded-full px-2.5 py-1" style={{ backgroundColor: b.approval === 'REJECTED' ? 'rgba(244,63,94,0.12)' : 'rgba(245,158,11,0.14)' }}>
-                                    <Text style={{ color: b.approval === 'REJECTED' ? '#f43f5e' : '#d97706', fontFamily: theme.font.bold, fontSize: 10.5 }}>
-                                        {b.approval === 'PENDING' ? 'AWAITING APPROVAL' : b.approval === 'REJECTED' ? 'CHANGES NEEDED' : 'FINISH SETUP'}
+            <MyEntitiesScreen
+                onAdd={() => setAdding(true)}
+                banner={
+                    <View style={{ gap: 12 }}>
+                        <ProfileGapsCard />
+                        {settingUp ? (
+                            <Pressable onPress={() => setWizard(true)} className="flex-row items-center rounded-2xl p-4" style={{ gap: 12, backgroundColor: 'rgba(245,158,11,0.08)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.4)' }}>
+                                <Ionicons name="construct-outline" size={22} color="#d97706" />
+                                <View style={{ flex: 1 }}>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
+                                        {settingUp.approval === 'REJECTED' ? `${settingUp.title} needs changes` : settingUp.approval === 'PENDING' ? `${settingUp.title} is awaiting approval` : `Finish setting up ${settingUp.title}`}
                                     </Text>
-                                </Pressable>
-                            ) : null}
-                            {b.current ? (
-                                <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(16,185,129,0.12)' }}>
-                                    <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 10.5 }}>WORKING IN</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Open the checklist to see what is left.</Text>
                                 </View>
-                            ) : null}
-                        </View>
-                    ))}
-                    <SheetButton label="Add another business" icon="add-circle-outline" onPress={() => setAdding(true)} />
-                </View>
-            </ScrollView>
+                                <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
+                            </Pressable>
+                        ) : null}
+                        {/* The current business has no JamboPay collection wallet: prompt its owner / administrator. */}
+                        <CollectionWalletPrompt />
+                    </View>
+                }
+            />
         );
     }
 

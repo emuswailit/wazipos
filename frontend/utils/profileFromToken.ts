@@ -16,7 +16,8 @@ export interface TokenProfile {
     sketch: boolean;
     social: boolean;
     iprsVerified: boolean;
-    ownedBusinesses: number;
+    /** How many businesses they own; null when the token predates this claim. */
+    ownedBusinesses: number | null;
     firstName: string;
     middleName: string;
     lastName: string;
@@ -46,14 +47,14 @@ export function profileFromToken(user: any): TokenProfile {
     if (sketchyNames && !iprsVerified) gaps.push({ key: 'names', label: 'Add your full name' });
     if (!phone) gaps.push({ key: 'phone', label: 'Add your phone number' });
     else if (!yes(user?.phone_otp_verified)) gaps.push({ key: 'phone_confirmed', label: 'Confirm your phone with the SMS code' });
-    if (!realEmail) gaps.push({ key: 'email', label: 'Add your email' });
-    else if (user?.is_email_verified !== undefined && !yes(user?.is_email_verified)) gaps.push({ key: 'email_confirmed', label: 'Confirm your email from the link we sent' });
+    // Phone sign-ups carry a placeholder email and there's nowhere to add one yet: only confirm real ones.
+    if (realEmail && user?.is_email_verified !== undefined && !yes(user?.is_email_verified)) gaps.push({ key: 'email_confirmed', label: 'Confirm your email from the link we sent' });
 
     return {
         sketch: social && clean(user?.entity_type) === 'Default',
         social,
         iprsVerified,
-        ownedBusinesses: Number(user?.owned_entities ?? 0) || 0,
+        ownedBusinesses: user?.owned_entities === undefined || user?.owned_entities === null ? null : Number(user.owned_entities) || 0,
         firstName: first,
         middleName: middle,
         lastName: last,
