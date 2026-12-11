@@ -287,9 +287,9 @@ EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
 
 ACCOUNT_EMAIL_VERIFICATION = "none" 
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
-ACCOUNT_EMAIL_REQUIRED = True
-ACCOUNT_USERNAME_REQUIRED = False
-ACCOUNT_AUTHENTICATION_METHOD = "email"
+# Sign in with email only; sign-up asks for email + password twice (no username).
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 
 # Facebook sign-in (placeholder): leave empty until the app is registered with Meta.
 FACEBOOK_APP_ID = config("FACEBOOK_APP_ID", default="")

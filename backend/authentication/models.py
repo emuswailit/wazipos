@@ -3198,6 +3198,8 @@ class AccessLogs(models.Model):
         SCRIPT = "SCRIPT", _("Script / API client")
         UNKNOWN = "UNKNOWN", _("Unknown")
 
+    # Stated outright (same column Django made automatically), so no W042.
+    id = models.AutoField(primary_key=True)
     created = models.DateTimeField(default=django_timezone.now, db_index=True)
     ip = models.GenericIPAddressField(db_index=True)
     method = models.CharField(max_length=8)
