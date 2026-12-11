@@ -40,7 +40,8 @@
 #      (sent to the wallet's number) and enters it.
 #   Owner = administrator and no makers / checkers: the wallet works like a personal wallet (the owner
 #   asks and releases). Only the owner sets makers / checkers and changes the business administrator.
-#   Makers, checkers, the administrator and the owner are all different people. No PINs: every
+#   Makers, checkers, the administrator and the owner are all different people; a maker or checker who
+#   is no longer an active employee is ignored (cannot block payouts). No PINs: every
 #   payout is released with an OTP (ReleaseCollectionWalletPayoutWithPin is switched off).
 #
 # Routing: collection_target(entity, reference) is the account a pay-in goes to. When it
@@ -229,23 +230,38 @@ def _person(user):
     return {"id": str(user.pk), "name": name, "phone": user.phone}
 
 
+def _still_serving(row, ids):
+    """
+    Only makers / checkers still working at the business count: someone who left (employee no
+    longer active) is ignored, so they cannot block payouts. Never the owner or the business
+    administrator, who consent in their own right.
+    """
+    entity = getattr(row, "entity", None)
+    if entity is None or not ids:
+        return ids
+    members = _member_ids(entity)
+    admin = business_admin(entity)
+    return {i for i in ids if i in members and i != entity.owner_id and (admin is None or i != admin.pk)}
+
+
 def maker_ids(row):
-    """Every maker: the owner's list, plus the older single maker."""
+    """Every maker still at the business: the owner's list, plus the older single maker."""
     if row is None or row.pk is None:
         return set()
     ids = set(row.makers.values_list("pk", flat=True))
     if row.maker_id:
         ids.add(row.maker_id)
-    return ids
+    return _still_serving(row, ids)
 
 
 def checker_ids(row):
+    """Every checker still at the business."""
     if row is None or row.pk is None:
         return set()
     ids = set(row.checkers.values_list("pk", flat=True))
     if row.checker_id:
         ids.add(row.checker_id)
-    return ids
+    return _still_serving(row, ids)
 
 
 def business_admin(entity):
@@ -1168,6 +1184,10 @@ def status_for(entity, user=None):
         disconnect_foreign_wallets(entity)
     except Exception as e:  # noqa: BLE001 - the screen still shows; collection_wallet() ignores such wallets anyway
         log.warning("Entity %s: foreign collection wallets not disconnected: %s", entity.pk, e)
+    try:  # a maker / checker who left no longer holds up payouts already waiting
+        _readvance(entity)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Entity %s: waiting payouts not re-checked: %s", entity.pk, e)
     row = setup_row(entity)
     w = collection_wallet(entity)
     roles = _roles_of(row, user) if user is not None else []

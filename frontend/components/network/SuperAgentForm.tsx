@@ -2,21 +2,33 @@
 //
 // Register a super agent (or fix a draft / rejected one). The business name must be exactly the
 // name on the certificate; companies also attach a CR12. Location: GPS pin at the premises plus
-// county, sub-county, town and road. The owner's identity checks come first (My network).
+// county, sub-county, town and road (a draft or rejected one can change it). Documents: a photo or a
+// PDF. VAT registered: VAT is added to its override payouts. The owner's identity checks come first.
 // Backend network/services.py register_super_agent / update_super_agent.
 
 import networkApi, { errorOf, isOk, type RegisterSuperAgentInput, type SuperAgentProfile } from '@/api/networkApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { pickImage, type PickedImage } from '@/components/common/imagePicker';
+import * as DocumentPicker from 'expo-document-picker';
 import { AdminSheet, ChoiceChips, FormRow, SheetButton } from '@/components/common/listScreen';
 import LocationPinPicker from '@/components/common/LocationPinPicker';
 import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Banner, Body, Muted, OptionPicker, Pill } from './kit';
 
 const KENYA = 'b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f';
 const KRA_PIN = /^[AP]\d{9}[A-Z]$/;
+
+/** A PDF (or image) from the files app, shaped like a picked image so the upload code is shared. */
+async function pickPdfOrImage(): Promise<PickedImage | null> {
+    const res = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'], copyToCacheDirectory: true, multiple: false });
+    if (res.canceled || !res.assets?.length) return null;
+    const a = res.assets[0];
+    const type = a.mimeType || (a.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+    if (Platform.OS === 'web' && a.file) return { kind: 'web', uri: a.uri, file: a.file, name: a.name, type };
+    return { kind: 'native', uri: a.uri, file: { uri: a.uri, name: a.name, type }, name: a.name, type };
+}
 
 export default function SuperAgentForm({ existing, onClose, onSaved }: { existing: SuperAgentProfile | null; onClose: () => void; onSaved: (p: SuperAgentProfile) => void }) {
     const { getCountiesByCountry, getSubCountiesByCounty } = useEntitiesSync() as any;
@@ -33,6 +45,10 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
     const [point, setPoint] = useState<{ latitude: number; longitude: number } | null>(null);
     const [cert, setCert] = useState<PickedImage | null>(null);
     const [cr12, setCr12] = useState<PickedImage | null>(null);
+    const [vat, setVat] = useState<'yes' | 'no'>(existing?.vat_registered ? 'yes' : 'no');
+    /** A draft or rejected super agent may move: the new location replaces the old one. */
+    const [moveLocation, setMoveLocation] = useState(false);
+    const showLocation = !existing || moveLocation;
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<string[]>([]);
 
@@ -41,10 +57,12 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
 
     const save = async () => {
         const errs: string[] = [];
-        if (!existing) {
-            if (!title.trim()) errs.push('Enter the business name');
+        if (showLocation) {
             if (!county || !subCounty || !town.trim() || !road.trim()) errs.push('Enter the county, sub-county, town and road');
             if (!point) errs.push('Pick the location on the map, at the premises');
+        }
+        if (!existing) {
+            if (!title.trim()) errs.push('Enter the business name');
             if (!cert) errs.push('Attach the certificate');
             if (kind === 'COMPANY' && !cr12) errs.push('Attach the CR12');
         }
@@ -56,7 +74,19 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
         setBusy(true);
         try {
             const res: any = existing
-                ? await networkApi.updateSuperAgent({ registration_kind: kind, registered_name: registered.trim(), registration_number: regNo.trim(), kra_pin: pin.trim().toUpperCase() }, { certificate: cert, cr12 })
+                ? await networkApi.updateSuperAgent(
+                      {
+                          registration_kind: kind,
+                          registered_name: registered.trim(),
+                          registration_number: regNo.trim(),
+                          kra_pin: pin.trim().toUpperCase(),
+                          vat_registered: vat === 'yes',
+                          ...(moveLocation && point
+                              ? { county, sub_county: subCounty, town: town.trim(), road: road.trim(), building: building.trim(), latitude: point.latitude, longitude: point.longitude }
+                              : {}),
+                      },
+                      { certificate: cert, cr12 },
+                  )
                 : await networkApi.registerSuperAgent(
                       {
                           title: title.trim(),
@@ -71,6 +101,7 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
                           building: building.trim(),
                           latitude: point!.latitude,
                           longitude: point!.longitude,
+                          vat_registered: vat === 'yes',
                       } as RegisterSuperAgentInput,
                       { certificate: cert, cr12 },
                   );
@@ -81,9 +112,9 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
         }
     };
 
-    const pick = async (set: (p: PickedImage | null) => void) => {
-        const img = await pickImage();
-        if (img) set(img);
+    const pick = async (set: (p: PickedImage | null) => void, from: 'files' | 'photos') => {
+        const f = from === 'files' ? await pickPdfOrImage() : await pickImage();
+        if (f) set(f);
     };
 
     return (
@@ -117,21 +148,47 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
                     <CustomTextField label={kind === 'COMPANY' ? 'Company number' : 'Registration number'} required autoCapitalize="characters" value={regNo} onChangeText={setRegNo} />
                     <CustomTextField label="KRA PIN" required autoCapitalize="characters" maxLength={11} value={pin} onChangeText={setPin} />
                 </FormRow>
+                <ChoiceChips
+                    label="Registered for VAT?"
+                    value={vat}
+                    onChange={setVat}
+                    options={[
+                        { value: 'no', label: 'No' },
+                        { value: 'yes', label: 'Yes: add VAT to our payouts' },
+                    ]}
+                />
                 <Body bold>Documents</Body>
-                <Muted>Clear photos or scans (JPG or PNG, 10 MB at most). They are kept private: only WaziPOS admins and your super agent's admins can open them.</Muted>
+                <Muted>A PDF, or a clear photo or scan (JPG or PNG), 10 MB at most. They are kept private: only WaziPOS admins and your super agent's admins can open them.</Muted>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <SheetButton variant="secondary" icon="document-attach-outline" label={kind === 'COMPANY' ? 'Certificate of incorporation' : 'Business name certificate'} onPress={() => pick(setCert)} />
-                    {cert ? <Pill status="ACTIVE" label="Attached" /> : existing?.has_certificate ? <Pill status="ACTIVE" label="On file" /> : null}
+                    <SheetButton
+                        variant="secondary"
+                        icon="document-attach-outline"
+                        label={kind === 'COMPANY' ? 'Certificate of incorporation (PDF)' : 'Business name certificate (PDF)'}
+                        onPress={() => pick(setCert, 'files')}
+                    />
+                    <SheetButton variant="ghost" icon="camera-outline" label="Photo" onPress={() => pick(setCert, 'photos')} />
+                    {cert ? <Pill status="ACTIVE" label={`Attached: ${cert.name}`} /> : existing?.has_certificate ? <Pill status="ACTIVE" label="On file" /> : null}
                 </View>
                 {kind === 'COMPANY' ? (
                     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <SheetButton variant="secondary" icon="document-attach-outline" label="CR12 (directors)" onPress={() => pick(setCr12)} />
-                        {cr12 ? <Pill status="ACTIVE" label="Attached" /> : existing?.has_cr12 ? <Pill status="ACTIVE" label="On file" /> : null}
+                        <SheetButton variant="secondary" icon="document-attach-outline" label="CR12 (PDF)" onPress={() => pick(setCr12, 'files')} />
+                        <SheetButton variant="ghost" icon="camera-outline" label="Photo" onPress={() => pick(setCr12, 'photos')} />
+                        {cr12 ? <Pill status="ACTIVE" label={`Attached: ${cr12.name}`} /> : existing?.has_cr12 ? <Pill status="ACTIVE" label="On file" /> : null}
                     </View>
                 ) : null}
-                {!existing ? (
-                    <>
+                {existing && !moveLocation ? (
+                    <View style={{ gap: 6 }}>
                         <Body bold>Location</Body>
+                        <Muted>
+                            {[existing.road, existing.town, existing.sub_county, existing.county].filter(Boolean).join(', ') || 'No address'}
+                            {existing.location ? ' · pinned on the map' : ' · no map pin'}
+                        </Muted>
+                        <SheetButton variant="ghost" icon="location-outline" label="Change the location" onPress={() => setMoveLocation(true)} />
+                    </View>
+                ) : null}
+                {showLocation ? (
+                    <>
+                        <Body bold>{existing ? 'New location' : 'Location'}</Body>
                         <FormRow>
                             <OptionPicker
                                 label="County"

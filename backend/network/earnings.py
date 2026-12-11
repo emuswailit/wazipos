@@ -308,9 +308,12 @@ def _hold_reason(e):
         missing = identity_missing(e.user)
         if missing:
             return "Finish: " + ", ".join(missing)
+        if e.amount > 0 and Decimal(str(_setting("network.wht_pct") or 0)) > 0 and not _payee(e.user)["kra_pin"]:
+            return "Add your KRA PIN in My network (needed for your withholding tax certificate)"
         return ""
     sa = e.super_agent
-    if sa.status != nm.SuperAgentProfile.Status.APPROVED:
+    # A closed super agent is still paid what it earned before closing.
+    if sa.status not in (nm.SuperAgentProfile.Status.APPROVED, nm.SuperAgentProfile.Status.CLOSED):
         return f"The super agent is {sa.get_status_display().lower()}"
     from payments.utils.entity_wallets import collection_wallet
 
@@ -386,8 +389,13 @@ def close_cycle(cycle, now=None):
             nm.Earnings.objects.filter(pk__in=[r.pk for r in rows]).update(status=S.PENDING, hold_reason="")
             continue
         rate, wht = withholding(total)
+        vat_rate, vat = Decimal("0"), Decimal("0")
+        if kind == "s" and nm.SuperAgentProfile.objects.filter(pk=pid, vat_registered=True).exists():
+            vat_rate = Decimal(str(_setting("network.vat_pct") or 0))
+            vat = _q(total * vat_rate / Decimal("100")) if total > 0 else Decimal("0")
         with transaction.atomic():
-            cp = nm.CyclePayouts.objects.create(cycle=cycle, amount=total - wht, gross_amount=total, wht_rate=rate, wht_amount=wht,
+            cp = nm.CyclePayouts.objects.create(cycle=cycle, amount=total - wht + vat, gross_amount=total, wht_rate=rate, wht_amount=wht,
+                                                vat_rate=vat_rate, vat_amount=vat,
                                                 user_id=pid if kind == "u" else None, super_agent_id=pid if kind == "s" else None)
             row = _destination_row(cp, cycle)
             cp.order_payout = row
@@ -411,32 +419,63 @@ def withholding(gross):
 
 
 def run_daily(now=None):
-    """Celery beat (daily): carried pay, activation, retention, usage, then close the cycle when it's due."""
+    """Celery beat (daily): carried pay, activation, retention, usage, grace, then close the cycle when it's due.
+    Each run is logged (NetworkRuns); WaziPOS admins are emailed when a step fails."""
     now = now or timezone.now()
-    done = {}
-    for name, fn in (("carried", ingest_carried), ("activation", lambda: run_activation(now)),
-                     ("retention", lambda: run_retention(now)), ("usage", lambda: run_usage(now))):
+    run = nm.NetworkRuns.objects.create()
+    done, errors = {}, []
+
+    def step(name, fn):
         try:
             done[name] = fn()
         except Exception as e:  # noqa: BLE001 - one step never stops the others
             log.exception("Network %s failed: %s", name, e)
-    try:
-        from network.services import enforce_grace
+            errors.append(f"{name}: {e}"[:300])
 
-        done["grace"] = enforce_grace()
-    except Exception as e:  # noqa: BLE001
-        log.warning("Network grace sweep failed: %s", e)
-    try:
+    def fa_sweep():
         from network.services import activate_if_ready
 
         for m in nm.NetworkMembership.objects.filter(role="FIELD_ASSISTANT", status="PENDING").select_related("user", "agent__user", "super_agent")[:500]:
             activate_if_ready(m)
-    except Exception as e:  # noqa: BLE001
-        log.warning("Field assistant activation sweep failed: %s", e)
-    cycle = current_cycle(now)
-    if now >= cycle.ends:
-        done["payouts"] = close_cycle(cycle, now)
+
+    def grace():
+        from network.services import enforce_grace
+
+        return enforce_grace()
+
+    step("carried", ingest_carried)
+    step("activation", lambda: run_activation(now))
+    step("retention", lambda: run_retention(now))
+    step("usage", lambda: run_usage(now))
+    step("grace", grace)
+    step("field_assistants", fa_sweep)
+
+    def payouts():
+        cycle = current_cycle(now)
+        return close_cycle(cycle, now) if now >= cycle.ends else "not due"
+
+    step("payouts", payouts)
+    run.finished, run.ok = timezone.now(), not errors
+    run.result = {k: (v if isinstance(v, (int, str, dict, list)) or v is None else str(v)) for k, v in done.items()}
+    run.errors = errors
+    run.save(update_fields=["finished", "ok", "result", "errors"])
+    if errors:
+        try:
+            from network.services import _notify, _platform_admins
+
+            _notify(_platform_admins(), "The daily agent-network job had errors", errors + ["See Admin → Super agents → Payouts."])
+        except Exception:  # noqa: BLE001
+            pass
     return done
+
+
+def last_run():
+    r = nm.NetworkRuns.objects.first()
+    if r is None:
+        return None
+    return {"started": r.started.isoformat(), "finished": r.finished.isoformat() if r.finished else None, "ok": r.ok,
+            "errors": r.errors, "result": r.result,
+            "stale": (timezone.now() - r.started) > timedelta(hours=26)}
 
 
 def on_paid(row):
@@ -527,7 +566,7 @@ def summary(qs):
     by_kind = {row["kind"]: str(_q(row["t"])) for row in qs.exclude(status=S.CANCELLED).values("kind").annotate(t=Sum("amount"))}
     pay_ids = qs.exclude(payout__isnull=True).values_list("payout_id", flat=True).distinct()
     payouts = [{"id": str(p.id), "amount": str(p.amount), "gross_amount": str(p.gross_amount or p.amount), "wht_amount": str(p.wht_amount),
-                "wht_rate": str(p.wht_rate), "status": p.status, "paid_at": p.paid_at.isoformat() if p.paid_at else None,
+                "wht_rate": str(p.wht_rate), "vat_amount": str(p.vat_amount), "status": p.status, "paid_at": p.paid_at.isoformat() if p.paid_at else None,
                 "cycle_end": p.cycle.ends.isoformat()} for p in nm.CyclePayouts.objects.filter(pk__in=list(pay_ids)).select_related("cycle")[:24]]
     return {
         "totals": totals, "by_kind": by_kind,
@@ -587,7 +626,7 @@ def statement(data, *, user=None, super_agent=None):
         "lines": [{"date": e.created.date().isoformat(), "kind": e.get_kind_display(), "business": e.entity.title if e.entity_id else "",
                    "note": e.note, "amount": str(e.amount), "status": e.get_status_display()} for e in rows],
         "payouts": [{"date": p.created.date().isoformat(), "cycle_end": p.cycle.ends.date().isoformat(), "gross": str(p.gross_amount or p.amount),
-                     "wht_rate": str(p.wht_rate), "wht": str(p.wht_amount), "net": str(p.amount), "status": p.get_status_display(),
+                     "wht_rate": str(p.wht_rate), "wht": str(p.wht_amount), "vat": str(p.vat_amount), "net": str(p.amount), "status": p.get_status_display(),
                      "paid_at": p.paid_at.date().isoformat() if p.paid_at else None} for p in pays],
         "totals": {
             "earned": str(total(e.amount for e in rows if e.amount > 0)),
@@ -616,9 +655,9 @@ def statement_csv(st):
     for x in st["lines"]:
         w.writerow([x["date"], x["kind"], x["business"], x["note"], x["amount"], x["status"]])
     w.writerow([])
-    w.writerow(["Payout date", "Cycle end", "Gross (KES)", "Withholding tax %", "Tax withheld (KES)", "Paid (KES)", "Status", "Paid on"])
+    w.writerow(["Payout date", "Cycle end", "Gross (KES)", "Withholding tax %", "Tax withheld (KES)", "VAT added (KES)", "Paid (KES)", "Status", "Paid on"])
     for x in st["payouts"]:
-        w.writerow([x["date"], x["cycle_end"], x["gross"], x["wht_rate"], x["wht"], x["net"], x["status"], x["paid_at"] or ""])
+        w.writerow([x["date"], x["cycle_end"], x["gross"], x["wht_rate"], x["wht"], x.get("vat", "0"), x["net"], x["status"], x["paid_at"] or ""])
     w.writerow([])
     t = st["totals"]
     for label, key in (("Earned", "earned"), ("Clawed back", "clawed_back"), ("Held", "held"), ("Paid out (gross)", "paid_gross"),
@@ -642,10 +681,77 @@ def wht_report(data):
         payee = _payee(p.user, None) if p.user_id else _payee(None, p.super_agent)
         rows.append({"payee": payee["name"], "kind": payee["kind"], "kra_pin": payee["kra_pin"], "cycle_end": p.cycle.ends.date().isoformat(),
                      "gross": str(p.gross_amount), "wht_rate": str(p.wht_rate), "wht": str(p.wht_amount), "net": str(p.amount),
-                     "status": p.get_status_display(), "paid_at": p.paid_at.date().isoformat() if p.paid_at else None})
+                     "status": p.get_status_display(), "paid_at": p.paid_at.date().isoformat() if p.paid_at else None,
+                     "remitted_at": p.wht_remitted_at.date().isoformat() if p.wht_remitted_at else None, "remittance_ref": p.wht_remittance_ref})
     paid = [r for r in rows if r["paid_at"]]
-    return {"rows": rows, "total_wht": str(_q(sum((Decimal(r["wht"]) for r in paid), Decimal("0")))),
-            "missing_pins": sum(1 for r in rows if not r["kra_pin"])}
+
+    def total(xs):
+        return str(_q(sum((Decimal(r["wht"]) for r in xs), Decimal("0"))))
+
+    return {"rows": rows, "total_wht": total(paid), "owed_to_kra": total([r for r in paid if not r["remitted_at"]]),
+            "remitted": total([r for r in paid if r["remitted_at"]]), "missing_pins": sum(1 for r in rows if not r["kra_pin"])}
+
+
+def mark_wht_remitted(admin, data):
+    """MarkWhtRemitted {cycle, reference}: the tax withheld on the cycle's paid payouts was paid to KRA."""
+    from network.services import NetworkError
+
+    ref = str(data.get("reference") or "").strip()
+    if not ref:
+        raise NetworkError("Enter the KRA payment reference (iTax payment registration number)")
+    n = nm.CyclePayouts.objects.filter(cycle_id=str(data.get("cycle") or ""), status=nm.CyclePayouts.Status.PAID, wht_amount__gt=0,
+                                       wht_remitted_at__isnull=True).update(wht_remitted_at=timezone.now(), wht_remittance_ref=ref[:60])
+    if not n:
+        raise NetworkError("Nothing to mark: no paid payouts with tax still owed in this cycle")
+    return {"marked": n}
+
+
+# ---------------------------------------------------------------- what people who left still owe
+
+def debts():
+    """Payees whose earnings not yet paid add up below zero (clawbacks bigger than what they still earn),
+    and who no longer earn: people who left, closed super agents. WaziPOS recovers or writes them off."""
+    from django.db.models import Sum
+
+    from network.services import _name
+
+    out = []
+    open_rows = nm.Earnings.objects.filter(status__in=[S.PENDING, S.HELD])
+    for r in open_rows.exclude(user__isnull=True).values("user_id").annotate(t=Sum("amount")).filter(t__lt=0):
+        m = nm.NetworkMembership.objects.filter(user_id=r["user_id"]).order_by("-created").select_related("user", "super_agent__entity").first()
+        if m is None or m.status != nm.NetworkMembership.Status.ENDED:
+            continue
+        out.append({"user": str(r["user_id"]), "super_agent": None, "name": _name(m.user), "phone": m.user.phone,
+                    "network": m.super_agent.entity.title, "owed": str(_q(-r["t"])), "left": m.ended_at.isoformat() if m.ended_at else None})
+    for r in open_rows.exclude(super_agent__isnull=True).values("super_agent_id").annotate(t=Sum("amount")).filter(t__lt=0):
+        p = nm.SuperAgentProfile.objects.select_related("entity").filter(pk=r["super_agent_id"], status=nm.SuperAgentProfile.Status.CLOSED).first()
+        if p is None:
+            continue
+        out.append({"user": None, "super_agent": str(p.pk), "name": p.entity.title, "phone": None, "network": p.entity.title,
+                    "owed": str(_q(-r["t"])), "left": p.reviewed_at.isoformat() if p.reviewed_at else None})
+    return out
+
+
+def write_off(admin, data):
+    """WriteOffDebt {user | super_agent, note}: the open earnings (net below zero) are cancelled as written off."""
+    from network.services import NetworkError
+
+    note = str(data.get("note") or "").strip()
+    if not note:
+        raise NetworkError("Say why it is written off (or how it was recovered)")
+    qs = nm.Earnings.objects.filter(status__in=[S.PENDING, S.HELD])
+    if data.get("user"):
+        qs = qs.filter(user_id=str(data["user"]))
+    elif data.get("super_agent"):
+        qs = qs.filter(super_agent_id=str(data["super_agent"]))
+    else:
+        raise NetworkError("Pick who")
+    from django.db.models import Sum
+
+    if (qs.aggregate(t=Sum("amount"))["t"] or 0) >= 0:
+        raise NetworkError("They don't owe anything")
+    n = qs.update(status=S.CANCELLED, hold_reason=f"Written off: {note}"[:200])
+    return {"written_off": n}
 
 
 def wht_csv(rep):
@@ -660,3 +766,34 @@ def wht_csv(rep):
     w.writerow([])
     w.writerow(["Tax withheld on paid payouts", rep["total_wht"]])
     return f.getvalue()
+
+
+# ---------------------------------------------------------------- how each super agent is doing (WaziPOS admins)
+
+def performance():
+    """Per super agent: people, businesses by stage, flags, what was earned and paid, and cost per trading business."""
+    from django.db.models import Count, Sum
+
+    rows = []
+    for p in nm.SuperAgentProfile.objects.exclude(status__in=["DRAFT", "REJECTED"]).select_related("entity"):
+        members = p.members.exclude(status="ENDED").values("role", "status").annotate(n=Count("id"))
+        count = lambda role, status=None: sum(m["n"] for m in members if m["role"] == role and (status is None or m["status"] == status))  # noqa: E731
+        biz = {r["status"]: r["n"] for r in p.network_entities.values("status").annotate(n=Count("id"))}
+        flagged = p.network_entities.exclude(flags=[]).count()
+        people = nm.Earnings.objects.filter(user__network_memberships__super_agent=p).exclude(status=S.CANCELLED).distinct()
+        earned_people = _q(people.aggregate(t=Sum("amount"))["t"])
+        earned_sa = _q(p.earnings.exclude(status=S.CANCELLED).aggregate(t=Sum("amount"))["t"])
+        paid = _q(nm.CyclePayouts.objects.filter(status="PAID").filter(Q(super_agent=p) | Q(user__network_memberships__super_agent=p))
+                  .distinct().aggregate(t=Sum("gross_amount"))["t"])
+        trading = biz.get("ACTIVE", 0) + biz.get("RETAINED", 0)
+        total = sum(biz.values())
+        rows.append({
+            "super_agent": str(p.pk), "title": p.entity.title, "status": p.status, "is_house": p.is_house,
+            "agents": count("AGENT", "ACTIVE"), "field_assistants": count("FIELD_ASSISTANT", "ACTIVE"),
+            "businesses": total, "onboarded": biz.get("ONBOARDED", 0), "active": biz.get("ACTIVE", 0), "retained": biz.get("RETAINED", 0),
+            "lapsed": biz.get("LAPSED", 0), "clawed_back": biz.get("CLAWED_BACK", 0), "flagged": flagged,
+            "activation_rate": round(100 * trading / total, 1) if total else None,
+            "earned": str(earned_people + earned_sa), "paid": str(paid),
+            "cost_per_trading_business": str(_q((earned_people + earned_sa) / trading)) if trading else None,
+        })
+    return sorted(rows, key=lambda r: -r["businesses"])

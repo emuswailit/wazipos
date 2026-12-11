@@ -28,6 +28,7 @@ class SuperAgentProfile(models.Model):
         APPROVED = "APPROVED", _("Approved")
         REJECTED = "REJECTED", _("Rejected")
         SUSPENDED = "SUSPENDED", _("Suspended")
+        CLOSED = "CLOSED", _("Closed (agents and businesses moved to another super agent)")
 
     class Registration(models.TextChoices):
         COMPANY = "COMPANY", _("Limited company (certificate of incorporation)")
@@ -40,6 +41,8 @@ class SuperAgentProfile(models.Model):
     registration_number = models.CharField(max_length=40, blank=True, default="", db_index=True)
     registered_name = models.CharField(max_length=200, blank=True, default="")
     kra_pin = models.CharField(max_length=20, blank=True, default="", db_index=True)
+    # VAT-registered super agents are paid VAT (network.vat_pct) on top of their commission.
+    vat_registered = models.BooleanField(default=False)
     certificate = models.FileField(upload_to=_doc_path, storage=private_storage, null=True, blank=True)
     cr12 = models.FileField(upload_to=_doc_path, storage=private_storage, null=True, blank=True)
     # The house super agent (Wazipos Commercial Technologies): its override stays in escrow.
@@ -299,9 +302,61 @@ class CyclePayouts(models.Model):
     gross_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     wht_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     wht_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # Withheld tax handed to KRA (WaziPOS records it after filing on iTax).
+    wht_remitted_at = models.DateTimeField(null=True, blank=True)
+    wht_remittance_ref = models.CharField(max_length=60, blank=True, default="")
+    # VAT added for VAT-registered super agents (amount = gross - wht + vat).
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    vat_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.DUE, db_index=True)
     order_payout = models.ForeignKey("payments.OrderPayouts", related_name="network_payouts", on_delete=models.SET_NULL, null=True, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+
+class NetworkRuns(models.Model):
+    """One run of the daily network job (earnings, grace, payouts): WaziPOS admins see whether it ran."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    started = models.DateTimeField(auto_now_add=True, db_index=True)
+    finished = models.DateTimeField(null=True, blank=True)
+    ok = models.BooleanField(default=False)
+    result = models.JSONField(default=dict, blank=True)
+    errors = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["-started"]
+
+
+class Disputes(models.Model):
+    """A network member (or super agent) disagrees with an earning, a clawback or who a business belongs to."""
+
+    class Kind(models.TextChoices):
+        EARNING = "EARNING", _("An earning is wrong or missing")
+        CLAWBACK = "CLAWBACK", _("A clawback")
+        BUSINESS = "BUSINESS", _("Who a business belongs to")
+        STATUS = "STATUS", _("A suspension or ending")
+        OTHER = "OTHER", _("Something else")
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", _("Open")
+        RESOLVED = "RESOLVED", _("Resolved")
+        REJECTED = "REJECTED", _("Not upheld")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    raised_by = models.ForeignKey("authentication.Users", related_name="network_disputes", on_delete=models.CASCADE)
+    super_agent = models.ForeignKey(SuperAgentProfile, related_name="disputes", on_delete=models.SET_NULL, null=True, blank=True)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.OTHER)
+    earning = models.ForeignKey(Earnings, related_name="disputes", on_delete=models.SET_NULL, null=True, blank=True)
+    entity = models.ForeignKey("authentication.Entities", related_name="network_disputes", on_delete=models.SET_NULL, null=True, blank=True)
+    details = models.TextField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN, db_index=True)
+    resolution = models.TextField(blank=True, default="")
+    resolved_by = models.ForeignKey("authentication.Users", related_name="network_disputes_resolved", on_delete=models.SET_NULL, null=True, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -31,6 +31,7 @@ from django.dispatch import receiver
 from stdimage import StdImageField
 from django_better_choices import Choices
 from django_advance_thumbnail import AdvanceThumbnailField
+from network.storage import private_storage
 from django.core.files import File
 from io import BytesIO
 from PIL import Image
@@ -342,10 +343,12 @@ class UserDocuments(models.Model):
         null=True,
         blank=True,
     )
-    document = models.FileField(upload_to="id_front_page")
+    # ID photos are private (network/storage.py): `.url` is a signed link that expires.
+    document = models.FileField(upload_to="id_front_page", storage=private_storage)
     thumbnail = AdvanceThumbnailField(
         source_field="document",
         upload_to="thumbnails/documents/",
+        storage=private_storage,
         null=True,
         blank=True,
         size=(300, 300),

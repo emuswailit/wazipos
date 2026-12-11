@@ -96,6 +96,11 @@ def meAPIView(request):
             return _ok("You have left the network", sv.membership_out(sv.leave_network(user, data)), "member")
         if action == "GetMyStatement":
             return _ok("Statement", en.statement(data, user=user), "statement")
+        if action == "RaiseDispute":
+            return _ok("Sent to WaziPOS: you'll be told the answer", sv.dispute_out(sv.raise_dispute(user, data)), "dispute")
+        if action == "GetMyDisputes":
+            rows = nm.Disputes.objects.filter(raised_by=user).select_related("raised_by", "super_agent__entity", "entity", "earning")[:50]
+            return _ok("Disputes", [sv.dispute_out(d) for d in rows], "disputes")
         if action == "LogSupport":
             return _ok("Support logged", sv.support_out(sv.log_support(user, data)), "visit")
         if action == "GetSupportForMyBusiness":
@@ -245,7 +250,8 @@ def adminAPIView(request):
             from authentication.utils.iprs import _photo_url, id_photo
 
             owner = p.entity.owner
-            out["owner_id_photos"] = {side: _photo_url(id_photo(owner, side)) for side in ("FRONT", "BACK")} if owner else {}
+            photos = {side: _photo_url(id_photo(owner, side)) for side in ("FRONT", "BACK")} if owner else {}
+            out["owner_id_photos"] = {k: (request.build_absolute_uri(v) if v and v.startswith("/") else v) for k, v in photos.items()}
             out["members"] = _members_out(p)
             return _ok("Super agent", out, "super_agent")
         if action == "ReviewSuperAgent":
@@ -276,9 +282,33 @@ def adminAPIView(request):
                 agg = c.payouts.aggregate(t=Sum("amount"), paid=Sum("amount", filter=Q(status="PAID")))
                 out.append({"id": str(c.id), "starts": c.starts.isoformat(), "ends": c.ends.isoformat(), "status": c.status,
                             "payouts": c.payouts.count(), "total": str(agg["t"] or 0), "paid": str(agg["paid"] or 0)})
-            return _ok("Cycles", out, "cycles")
+            return _ok("Cycles", {"cycles": out, "last_run": en.last_run()}, "data")
         if action == "GetWhtReport":
             return _ok("Withholding tax", en.wht_report(data), "report")
+        if action == "MarkWhtRemitted":
+            return _ok("Marked as paid to KRA", en.mark_wht_remitted(user, data), "result")
+        if action == "GetDebts":
+            return _ok("Owed", en.debts(), "debts")
+        if action == "WriteOffDebt":
+            return _ok("Written off", en.write_off(user, data), "result")
+        if action == "GetPerformance":
+            return _ok("Performance", en.performance(), "rows")
+        if action == "TransferAgent":
+            return _ok("Agent moved", sv.membership_out(sv.transfer_agent(user, data)), "member")
+        if action == "CloseSuperAgent":
+            return _ok("Super agent closed", sv.profile_out(sv.close_super_agent(user, data)), "super_agent")
+        if action == "ChangeSuperAgentOwner":
+            return _ok("Owner changed", sv.profile_out(sv.change_super_agent_owner(user, data)), "super_agent")
+        if action == "SetSuperAgentVat":
+            return _ok("Saved", sv.profile_out(sv.set_super_agent_vat(user, data)), "super_agent")
+        if action == "GetDisputes":
+            qs = nm.Disputes.objects.select_related("raised_by", "super_agent__entity", "entity", "earning")
+            status = str(data.get("status") or "OPEN").upper()
+            if status != "ALL":
+                qs = qs.filter(status=status)
+            return _ok("Disputes", [sv.dispute_out(d) for d in qs[:300]], "disputes")
+        if action == "ResolveDispute":
+            return _ok("Answered", sv.dispute_out(sv.resolve_dispute(user, data)), "dispute")
         if action == "RunNetworkNow":
             if not user.is_superuser:
                 raise sv.NetworkError("Only the system super admin can run it by hand")
@@ -304,6 +334,26 @@ def documentAPIView(request):
     if not f:
         return custom_errors_response(1, "Not found", ["Not attached"])
     return FileResponse(f.open("rb"), as_attachment=False, filename=f.name.rsplit("/", 1)[-1])
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
+def privateFileAPIView(request):
+    """GET ?t=<signed link from PrivateStorage.url> -> the private file (ID photos), while the link is fresh."""
+    import mimetypes
+
+    from django.http import HttpResponseNotFound
+
+    from network.storage import name_from_token, private_storage
+
+    name = name_from_token(str(request.GET.get("t") or ""))
+    if not name or ".." in name.replace("\\", "/").split("/") or not private_storage.exists(name):
+        return HttpResponseNotFound("Not found or link expired")
+    kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    resp = FileResponse(private_storage.open(name, "rb"), content_type=kind, as_attachment=False,
+                        filename=name.rsplit("/", 1)[-1])
+    resp["Cache-Control"] = "private, max-age=600"
+    return resp
 
 
 # ---------------------------------------------------------------- CSV downloads

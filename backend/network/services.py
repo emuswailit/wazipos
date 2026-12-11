@@ -292,6 +292,7 @@ def profile_out(p, with_docs=False):
         "submitted_at": p.submitted_at.isoformat() if p.submitted_at else None,
         "reviewed_at": p.reviewed_at.isoformat() if p.reviewed_at else None, "review_note": p.review_note,
         "terms_accepted_at": p.terms_accepted_at.isoformat() if p.terms_accepted_at else None, "terms_version": p.terms_version or None,
+        "vat_registered": p.vat_registered,
         "created": p.created.isoformat(),
     }
     try:
@@ -406,7 +407,7 @@ def register_super_agent(user, data, files):
         }}, user)
         p = nm.SuperAgentProfile.objects.create(
             entity=entity, registration_kind=kind, registration_number=reg_no, registered_name=registered, kra_pin=pin,
-            certificate=cert, cr12=cr12,
+            certificate=cert, cr12=cr12, vat_registered=str(data.get("vat_registered")).lower() in ("true", "1", "yes"),
         )
         nm.NetworkMembership.objects.create(user=user, role=Role.SUPER_AGENT, super_agent=p, status=MStatus.PENDING, added_by=user)
     return p
@@ -423,7 +424,10 @@ def update_super_agent(user, data, files):
     if data.get("registered_name") is not None:
         p.registered_name = " ".join(str(data["registered_name"]).split())
     if data.get("registration_number"):
-        p.registration_number = str(data["registration_number"]).strip().upper()
+        reg_no = str(data["registration_number"]).strip().upper()
+        if nm.SuperAgentProfile.objects.filter(registration_number=reg_no).exclude(pk=p.pk).exclude(status=SAStatus.REJECTED).exists():
+            raise NetworkError("A super agent with this registration number already exists")
+        p.registration_number = reg_no
     if data.get("kra_pin"):
         p.kra_pin = str(data["kra_pin"]).strip().upper()
     if data.get("registration_kind") in nm.SuperAgentProfile.Registration.values:
@@ -432,9 +436,38 @@ def update_super_agent(user, data, files):
         p.certificate = _doc(files["certificate"], "certificate")
     if files.get("cr12"):
         p.cr12 = _doc(files["cr12"], "CR12")
+    if "vat_registered" in data:
+        p.vat_registered = str(data.get("vat_registered")).lower() in ("true", "1", "yes")
+    _update_location(p.entity, data)
     p.status = SAStatus.DRAFT
     p.save()
     return p
+
+
+def _update_location(entity, data):
+    """County, sub-county, town, road, building and the map pin, where given."""
+    fields = []
+    for key, attr in (("county", "county_id"), ("sub_county", "sub_county_id")):
+        if str(data.get(key) or "").strip():
+            setattr(entity, attr, str(data[key]).strip())
+            fields.append(attr)
+    for key in ("town", "road", "building"):
+        if data.get(key) is not None and hasattr(entity, key):
+            setattr(entity, key, " ".join(str(data[key]).split()))
+            fields.append(key)
+    if fields:
+        entity.save(update_fields=fields)
+    lat, lng = data.get("latitude"), data.get("longitude")
+    if lat not in (None, "") and lng not in (None, ""):
+        from django.contrib.gis.geos import Point
+
+        from entitylocations.models import Locations
+
+        try:
+            point = Point(float(lng), float(lat), srid=4326)
+        except (TypeError, ValueError):
+            raise NetworkError("Pick the location on the map again")
+        Locations.objects.update_or_create(entity=entity, defaults={"point": point, "farness": ""})
 
 
 def submit_super_agent(user, data=None):
@@ -710,6 +743,9 @@ def apply_member_status(m, want, note="", notify=True):
                 _set_working(fa, False)
                 _end(fa, "Their agent left the network")
                 _notify([fa.user], "Your field assistant role has ended", ["Your agent left the network. Another agent can hire you."])
+            # Their prospects are free for other agents at once.
+            nm.Leads.objects.filter(agent=m.agent, locked_until__gte=timezone.localdate()).exclude(
+                stage=nm.Leads.Stage.SIGNED).update(locked_until=timezone.localdate() - timedelta(days=1))
             n = nm.EntityNetwork.objects.filter(agent=m.agent).exclude(status=nm.EntityNetwork.Status.CLAWED_BACK).count()
             if n:
                 _notify(_superagent_admins(m.super_agent), f"{_name(m.user)} left: {n} business(es) need a new agent",
@@ -722,6 +758,37 @@ def apply_member_status(m, want, note="", notify=True):
 
 
 GRACE_NOTE = "Identity checks not finished within the grace period"
+TERMS_NOTE = "The new network terms were not accepted in time"
+REMIND_DAYS = (7, 1)
+
+
+def _terms_deadline():
+    from datetime import date
+
+    from network.terms import TERMS_PUBLISHED
+
+    return date.fromisoformat(TERMS_PUBLISHED) + timedelta(days=int(_setting("network.terms_grace_days")))
+
+
+def remind_and_enforce_terms(today=None):
+    """People on an older version of the terms: reminded 7 and 1 days before the deadline, paused after it."""
+    from network.terms import TERMS_VERSION
+
+    today = today or timezone.localdate()
+    deadline = _terms_deadline()
+    qs = (nm.NetworkMembership.objects.filter(status=MStatus.ACTIVE).exclude(role=Role.SUPER_AGENT)
+          .exclude(terms_version="").exclude(terms_version=TERMS_VERSION).select_related("user", "agent", "super_agent__entity"))
+    paused = reminded = 0
+    for m in qs[:2000]:
+        left = (deadline - today).days
+        if left in REMIND_DAYS:
+            _notify([m.user], "Accept the updated network terms", [f"By {deadline:%d %b %Y}, or your role pauses. WaziPOS → My network."], sms=True)
+            reminded += 1
+        elif left < 0:
+            apply_member_status(m, MStatus.SUSPENDED, TERMS_NOTE, notify=False)
+            _notify([m.user], "Your network role is paused", ["Accept the updated terms in WaziPOS → My network: it switches back on at once."], sms=True)
+            paused += 1
+    return {"terms_paused": paused, "terms_reminded": reminded}
 
 
 def enforce_grace(today=None):
@@ -730,7 +797,15 @@ def enforce_grace(today=None):
     agent's field assistants with them); once the checks are done they are switched back on.
     """
     today = today or timezone.localdate()
-    off = on = 0
+    off = on = reminded = 0
+    # Reminders 7 days and 1 day before the grace date.
+    for m in (nm.NetworkMembership.objects.filter(status=MStatus.ACTIVE, grace_until__in=[today + timedelta(days=d) for d in REMIND_DAYS])
+              .exclude(role=Role.SUPER_AGENT).select_related("user")[:1000]):
+        missing = identity_missing(m.user) + ([] if m.terms_version else ["Accept the network terms"])
+        if missing:
+            _notify([m.user], f"{(m.grace_until - today).days} day(s) left to finish your network checks",
+                    ["Finish: " + ", ".join(missing), f"By {m.grace_until:%d %b %Y}, or your role pauses. WaziPOS → My network."], sms=True)
+            reminded += 1
     for m in (nm.NetworkMembership.objects.filter(status=MStatus.ACTIVE, grace_until__lt=today)
               .exclude(role=Role.SUPER_AGENT).select_related("user", "agent", "super_agent__entity")[:1000]):
         missing = identity_missing(m.user) + ([] if m.terms_version else ["Accept the network terms"])
@@ -749,7 +824,7 @@ def enforce_grace(today=None):
             continue
         nm.NetworkMembership.objects.filter(pk=m.pk).update(grace_until=None)
         on += 1
-    return {"paused": off, "resumed": on}
+    return {"paused": off, "resumed": on, "reminded": reminded, **remind_and_enforce_terms(today)}
 
 
 # ---------------------------------------------------------------- field assistants (hired by an agent)
@@ -978,6 +1053,10 @@ def set_referral(user, data):
 
     aid = str(data.get("agent") or "").strip()
     agent = Agents.objects.filter(pk=aid, is_active=True).select_related("user").first() if aid else None
+    if agent is None and str(data.get("agent_phone") or "").strip():
+        # The app on phones has no link to read: the person types the phone number of the agent who helped them.
+        found = _find_user({"phone": data.get("agent_phone")})
+        agent = Agents.objects.filter(user=found, is_active=True).select_related("user").first() if found else None
     if agent is None:
         return {"linked": False}
     m = agent_role_membership(agent)
@@ -1048,6 +1127,11 @@ def accept_terms(user, data):
     m.terms_version, m.terms_accepted_at = TERMS_VERSION, timezone.now()
     m.save(update_fields=["terms_version", "terms_accepted_at", "updated"])
     activate_if_ready(m)
+    if m.status == MStatus.SUSPENDED and m.note == TERMS_NOTE:
+        try:
+            apply_member_status(m, MStatus.ACTIVE)
+        except NetworkError:
+            pass  # something else is missing: My network shows what
     return m
 
 
@@ -1096,6 +1180,18 @@ def _superagent_admins(p):
 
 # ---------------------------------------------------------------- moving businesses between agents
 
+def _move_stock_takes(entity_ids, src_agent, dst_agent):
+    """Open stock takes of moved businesses go to the new agent; the old agent's field assistants
+    come off the ones not started (counting ones keep whoever is counting)."""
+    from stocktakes import models as sm
+
+    S = sm.StockTakes.Status
+    qs = sm.StockTakes.objects.filter(entity_id__in=entity_ids, agent=src_agent, status__in=[S.SCHEDULED, S.COUNTING])
+    scheduled = list(qs.filter(status=S.SCHEDULED).values_list("pk", flat=True))
+    qs.update(agent=dst_agent)
+    sm.StockTakeAssignments.objects.filter(stock_take_id__in=scheduled, days_worked=0).exclude(onboarder__agent=dst_agent).delete()
+
+
 def move_businesses(sa_admin, data):
     """
     MoveBusinesses {from_agent (membership), to_agent (membership), businesses?: [entity ids], note?}: the
@@ -1135,6 +1231,7 @@ def move_businesses(sa_admin, data):
             nm.BusinessMoves.objects.create(entity_network=en, from_agent=src.agent, to_agent=dst.agent, moved_by=sa_admin, note=note)
         Entities.objects.filter(pk__in=[en.entity_id for en in rows], agent=src.agent).update(agent=dst.agent)
         nm.Leads.objects.filter(agent=src.agent, entity_id__in=[en.entity_id for en in rows]).update(agent=dst.agent)
+        _move_stock_takes([en.entity_id for en in rows], src.agent, dst.agent)
     titles = ", ".join(en.entity.title for en in rows[:5]) + (f" and {len(rows) - 5} more" if len(rows) > 5 else "")
     _notify([dst.user], f"{len(rows)} business(es) moved to you", [titles, "Support them from your agent desk; you earn their usage share from today."])
     if src.status != MStatus.ENDED:
@@ -1267,3 +1364,203 @@ def give_starter_tokens(agent_user, data):
         en.starter_tokens = en.starter_tokens + tokens
         en.save(update_fields=["starter_tokens", "updated"])
     return en
+
+
+# ---------------------------------------------------------------- WaziPOS admins: super agents changing hands
+
+def _profile(data, key="super_agent"):
+    p = nm.SuperAgentProfile.objects.select_related("entity__owner").filter(id=str(data.get(key) or "")).first()
+    if p is None:
+        raise NetworkError("Super agent not found")
+    return p
+
+
+def _target_profile(data, source):
+    target = _profile(data, "to_super_agent") if data.get("to_super_agent") else house_super_agent()
+    if target is None:
+        raise NetworkError("Pick the super agent to move them to")
+    if target.pk == source.pk:
+        raise NetworkError("Pick a different super agent")
+    if target.status != SAStatus.APPROVED:
+        raise NetworkError(f"{target.entity.title} isn't approved")
+    return target
+
+
+def _move_agent(m, target):
+    """An agent (with their field assistants and businesses) joins another super agent, keeping their history."""
+    from authentication.models import Agents
+
+    nm.NetworkMembership.objects.filter(pk=m.pk).update(super_agent=target)
+    nm.NetworkMembership.objects.filter(agent=m.agent, role=Role.FIELD_ASSISTANT).exclude(status=MStatus.ENDED).update(super_agent=target)
+    Agents.objects.filter(pk=m.agent_id).update(entity=target.entity)
+    return nm.EntityNetwork.objects.filter(agent=m.agent).update(super_agent=target)
+
+
+def transfer_agent(admin, data):
+    """TransferAgent {membership, to_super_agent, note?}: an agent moves to another super agent with their
+    field assistants and businesses (history, tier and earnings stay theirs). WaziPOS decides, so no poaching."""
+    m = nm.NetworkMembership.objects.select_related("user", "agent", "super_agent__entity").filter(
+        id=str(data.get("membership") or ""), role=Role.AGENT).exclude(status=MStatus.ENDED).first()
+    if m is None:
+        raise NetworkError("Agent not found")
+    source = m.super_agent
+    target = _target_profile(data, source)
+    with transaction.atomic():
+        n = _move_agent(m, target)
+    note = str(data.get("note") or "").strip()[:250]
+    _notify([m.user], f"You are now with {target.entity.title}", [f"WaziPOS moved you from {source.entity.title}, with your field assistants and businesses."] + ([note] if note else []))
+    _notify(_superagent_admins(source), f"{_name(m.user)} moved to another super agent", [f"WaziPOS moved them and {n} business(es) to {target.entity.title}."] + ([note] if note else []))
+    _notify(_superagent_admins(target), f"{_name(m.user)} joined your network", [f"Moved from {source.entity.title} by WaziPOS, with {n} business(es)."] + ([note] if note else []))
+    return m
+
+
+def close_super_agent(admin, data):
+    """CloseSuperAgent {super_agent, to_super_agent? (default the house), note}: every agent, field assistant
+    and business moves to another super agent; this one is CLOSED (its earned override is still paid out)."""
+    p = _profile(data)
+    if p.is_house:
+        raise NetworkError("The house super agent can't be closed")
+    if p.status == SAStatus.CLOSED:
+        raise NetworkError("Already closed")
+    note = str(data.get("note") or "").strip()
+    if not note:
+        raise NetworkError("Say why it is closing")
+    target = _target_profile(data, p)
+    agents = list(p.members.filter(role=Role.AGENT).exclude(status=MStatus.ENDED).select_related("user", "agent"))
+    with transaction.atomic():
+        moved = sum(_move_agent(m, target) for m in agents)
+        # Businesses of agents who already left come along too (the new super agent moves them to its agents).
+        moved += nm.EntityNetwork.objects.filter(super_agent=p).update(super_agent=target)
+        for m in p.members.filter(role=Role.SUPER_AGENT).exclude(status=MStatus.ENDED):
+            _end(m, f"Super agent closed: {note}")
+        p.status, p.reviewed_by, p.reviewed_at, p.review_note = SAStatus.CLOSED, admin, timezone.now(), note[:500]
+        p.save(update_fields=["status", "reviewed_by", "reviewed_at", "review_note", "updated"])
+    _notify(_superagent_admins(p), f"{p.entity.title} is closed", [note, f"Its agents and businesses moved to {target.entity.title}. Override already earned is still paid."], sms=True)
+    _notify([m.user for m in agents], f"You are now with {target.entity.title}", [f"{p.entity.title} closed; WaziPOS moved you with your field assistants and businesses."])
+    _notify(_superagent_admins(target), f"{len(agents)} agent(s) joined your network", [f"From {p.entity.title}, which closed, with {moved} business(es)."])
+    return p
+
+
+def change_super_agent_owner(admin, data):
+    """ChangeSuperAgentOwner {super_agent, user, note}: a new owner (identity done, no other network role). The
+    old owner's collection wallet is disconnected (wallets are owner-held): the new owner opens one."""
+    from authentication.models import Entities
+
+    p = _profile(data)
+    if p.status == SAStatus.CLOSED:
+        raise NetworkError("It's closed")
+    new = _find_user(data)
+    if new is None:
+        raise NetworkError("No WaziPOS user with that phone or ID")
+    old = p.entity.owner
+    if old is not None and old.pk == new.pk:
+        raise NetworkError("They already own it")
+    note = str(data.get("note") or "").strip()
+    if not note:
+        raise NetworkError("Say why the owner is changing")
+    current = live_membership(new)
+    if current is not None and not (current.role == Role.SUPER_AGENT and current.super_agent_id == p.pk):
+        raise NetworkError(f"{_name(new)} is already {current.get_role_display().lower()} in {current.super_agent.entity.title}")
+    if current is None:
+        problem = join_problem(new, Role.SUPER_AGENT)
+        if problem:
+            raise NetworkError(problem)
+    missing = identity_missing(new, None)
+    if missing:
+        raise NetworkError("The new owner hasn't finished their identity checks", missing)
+    with transaction.atomic():
+        fields = {"owner": new}
+        if p.entity.administrator_id in (None, getattr(old, "pk", None)):
+            fields["administrator"] = new
+        Entities.objects.filter(pk=p.entity_id).update(**fields)
+        p.entity.refresh_from_db()
+        if old is not None:
+            for m in nm.NetworkMembership.objects.filter(user=old, super_agent=p, role=Role.SUPER_AGENT).exclude(status=MStatus.ENDED):
+                _end(m, f"No longer the owner: {note}")
+            try:
+                from authentication.models import Roles
+
+                old.roles.remove(*Roles.objects.filter(entity=p.entity, value=SUPER_AGENT_ADMIN_ROLE))
+            except Exception as e:  # noqa: BLE001
+                log.warning("Old owner's role not removed: %s", e)
+        if current is None:
+            nm.NetworkMembership.objects.create(user=new, role=Role.SUPER_AGENT, super_agent=p, status=MStatus.ACTIVE,
+                                                added_by=admin, approved_by=admin, approved_at=timezone.now())
+        try:
+            from authentication.utils.utils import create_super_admin_role
+
+            create_super_admin_role(p.entity)
+        except Exception as e:  # noqa: BLE001
+            log.warning("New owner's role not added: %s", e)
+    try:
+        from payments.utils.entity_wallets import disconnect_foreign_wallets
+
+        disconnect_foreign_wallets(p.entity)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Wallet not disconnected after owner change: %s", e)
+    _notify([new], f"You now own {p.entity.title}", ["Open its collection wallet (Profile → Business wallet): the super agent's override is paid into it.", note], sms=True)
+    if old is not None:
+        _notify([old], f"You no longer own {p.entity.title}", [note], sms=True)
+    return p
+
+
+def set_super_agent_vat(admin, data):
+    """SetSuperAgentVat {super_agent, vat_registered}: VAT is added to its commission from the next payout."""
+    p = _profile(data)
+    p.vat_registered = str(data.get("vat_registered")).lower() in ("true", "1", "yes")
+    p.save(update_fields=["vat_registered", "updated"])
+    return p
+
+
+# ---------------------------------------------------------------- disputes
+
+def dispute_out(d):
+    return {"id": str(d.id), "kind": d.kind, "kind_label": d.get_kind_display(), "status": d.status, "status_label": d.get_status_display(),
+            "details": d.details, "resolution": d.resolution, "raised_by": _name(d.raised_by), "raised_by_phone": d.raised_by.phone,
+            "super_agent": d.super_agent.entity.title if d.super_agent_id else None,
+            "entity": d.entity.title if d.entity_id else None, "earning": str(d.earning_id) if d.earning_id else None,
+            "earning_label": f"{d.earning.get_kind_display()} {d.earning.amount}" if d.earning_id else None,
+            "created": d.created.isoformat(), "resolved_at": d.resolved_at.isoformat() if d.resolved_at else None}
+
+
+def raise_dispute(user, data):
+    """RaiseDispute {kind, details, earning?, entity?}: anyone with a network role (or who had one)."""
+    m = live_membership(user) or nm.NetworkMembership.objects.filter(user=user).order_by("-created").first()
+    p = my_super_agent(user)
+    if m is None and p is None:
+        raise NetworkError("Only people in the agent network can raise a dispute here")
+    kind = str(data.get("kind") or "OTHER").upper()
+    if kind not in nm.Disputes.Kind.values:
+        kind = "OTHER"
+    details = str(data.get("details") or "").strip()
+    if len(details) < 10:
+        raise NetworkError("Describe the problem (what happened, which business, which amount)")
+    earning = None
+    if data.get("earning"):
+        earning = nm.Earnings.objects.filter(Q(user=user) | Q(super_agent=p) if p else Q(user=user), id=str(data["earning"])).first()
+    from authentication.models import Entities
+
+    entity = Entities.objects.filter(pk=str(data["entity"])).first() if data.get("entity") else None
+    if nm.Disputes.objects.filter(raised_by=user, status=nm.Disputes.Status.OPEN).count() >= 10:
+        raise NetworkError("You have 10 open disputes: wait for WaziPOS to answer them")
+    d = nm.Disputes.objects.create(raised_by=user, super_agent=(m.super_agent if m else p), kind=kind, earning=earning, entity=entity,
+                                   details=details[:4000])
+    _notify(_platform_admins(), f"Network dispute: {d.get_kind_display()}", [f"From {_name(user)}.", details[:300], "Answer it under Admin → Super agents → Disputes."])
+    return d
+
+
+def resolve_dispute(admin, data):
+    """ResolveDispute {dispute, outcome: RESOLVED|REJECTED, resolution}: WaziPOS answers; the person is told."""
+    d = nm.Disputes.objects.select_related("raised_by").filter(id=str(data.get("dispute") or ""), status=nm.Disputes.Status.OPEN).first()
+    if d is None:
+        raise NetworkError("No open dispute")
+    outcome = str(data.get("outcome") or "").upper()
+    if outcome not in (nm.Disputes.Status.RESOLVED, nm.Disputes.Status.REJECTED):
+        raise NetworkError("Pick resolved or not upheld")
+    text = str(data.get("resolution") or "").strip()
+    if not text:
+        raise NetworkError("Write the answer: the person is told")
+    d.status, d.resolution, d.resolved_by, d.resolved_at = outcome, text[:4000], admin, timezone.now()
+    d.save(update_fields=["status", "resolution", "resolved_by", "resolved_at"])
+    _notify([d.raised_by], f"Your dispute: {d.get_status_display().lower()}", [text[:500]])
+    return d

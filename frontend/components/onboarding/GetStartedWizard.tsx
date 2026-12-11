@@ -708,6 +708,27 @@ function DoneStep({
     const { theme } = useAuth() as any;
     const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
     const told = useRef(false);
+    /** No agent link (the phone app has none): the person may type the phone number of the agent who helped them. */
+    const [askAgent, setAskAgent] = useState(false);
+    const [agentPhone, setAgentPhone] = useState('');
+    const [agentNote, setAgentNote] = useState<{ text: string; ok: boolean } | null>(null);
+    const [linking, setLinking] = useState(false);
+    const linkAgent = async () => {
+        if (agentPhone.trim().length < 9) return setAgentNote({ text: "Enter the agent's phone number.", ok: false });
+        setLinking(true);
+        try {
+            const res: any = await networkApi.setReferral({ agent_phone: agentPhone.trim() });
+            const linked = !!res?.data?.referral?.linked;
+            setAgentNote(
+                linked
+                    ? { text: 'Thank you: your agent will be in touch to help you get started.', ok: true }
+                    : { text: "That number isn't an active WaziPOS agent's. Check it, or skip this.", ok: false },
+            );
+            if (linked) setAskAgent(false);
+        } finally {
+            setLinking(false);
+        }
+    };
 
     // Tell WaziPOS once: the server emails info@wazipos.co.ke a summary built from its own records.
     useEffect(() => {
@@ -717,6 +738,7 @@ function DoneStep({
             .then(async (source) => {
                 // Signed up through an agent's link: the person and the business they just opened are the agent's.
                 if (source?.agent) await networkApi.setReferral(source.agent).catch(() => undefined);
+                else setAskAgent(true);
                 return verifyApi.completeSignup(source as Record<string, string> | null);
             })
             .then((res: any) => {
@@ -760,6 +782,14 @@ function DoneStep({
             </View>
             {walletNote ? <InlineNotice tone={walletNote.ok ? 'success' : 'warning'} message={walletNote.text} /> : null}
             {notice ? <InlineNotice tone={notice.ok ? 'success' : 'info'} message={notice.text} /> : null}
+            {askAgent ? (
+                <View style={{ gap: 8 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Did a WaziPOS agent help you? (optional)</Text>
+                    <CustomTextField label="Agent's phone number" value={agentPhone} onChangeText={setAgentPhone} keyboardType="phone-pad" placeholder="07XX XXX XXX" />
+                    <SoftButton label={linking ? 'Linking…' : 'Link my agent'} icon={Check} onPress={() => void linkAgent()} disabled={linking} />
+                </View>
+            ) : null}
+            {agentNote ? <InlineNotice tone={agentNote.ok ? 'success' : 'warning'} message={agentNote.text} /> : null}
             <PrimaryCTA label={business ? 'Go to my business' : 'Start using WaziPOS'} icon={ArrowRight} onPress={onFinish} />
         </View>
     );

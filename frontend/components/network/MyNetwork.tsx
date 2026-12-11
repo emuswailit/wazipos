@@ -12,7 +12,7 @@
 //   - business admins: the support visits their agent logged, to rate them
 // api/networkApi.ts, backend network/views.py meAPIView.
 
-import networkApi, { day, errorOf, isOk, type Check, type MyNetwork as MyNetworkData, type SupportVisit } from '@/api/networkApi';
+import networkApi, { day, errorOf, isOk, type Check, type Dispute, type DisputeKind, type MyNetwork as MyNetworkData, type SupportVisit } from '@/api/networkApi';
 import verifyApi from '@/api/verifyApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -22,7 +22,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
-import { Banner, Body, Card, Checklist, EarningsCard, Muted, Page, Pill, Row, StatementCard, TermsView, TONES } from './kit';
+import { Banner, Body, Card, Checklist, EarningsCard, Muted, OptionPicker, Page, Pill, Row, StatementCard, TermsView, TONES } from './kit';
 import SuperAgentForm from './SuperAgentForm';
 
 const ID_KEYS = ['iprs', 'names', 'id_front', 'id_back', 'phone'];
@@ -164,6 +164,7 @@ export default function MyNetwork() {
                             <View style={{ gap: 6 }}>
                                 <Body bold>KRA PIN</Body>
                                 <Muted>Printed on your withholding tax certificates. {m.kra_pin ? `Yours: ${m.kra_pin}` : 'Not given yet.'}</Muted>
+                                {!m.kra_pin ? <Banner>Add your KRA PIN: your earnings are held, not paid out, until you do.</Banner> : null}
                                 {pin !== null ? (
                                     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                                         <View style={{ flex: 1 }}>
@@ -210,6 +211,9 @@ export default function MyNetwork() {
                                     {sa.status === 'PENDING' ? <Banner tone="blue">With WaziPOS for approval since {day(sa.submitted_at)}.</Banner> : null}
                                     {sa.status === 'REJECTED' ? <Banner tone="red">Not approved: {sa.review_note || 'see the email from WaziPOS'}. Fix it and send it again.</Banner> : null}
                                     {sa.status === 'SUSPENDED' ? <Banner tone="red">Suspended: {sa.review_note}. Your agents and field assistants are paused.</Banner> : null}
+                                    {sa.status === 'CLOSED' ? (
+                                        <Banner tone="red">Closed by WaziPOS: {sa.review_note}. Its agents and businesses moved to another super agent; override already earned is still paid.</Banner>
+                                    ) : null}
                                     <Checklist items={sa.checklist} />
                                     {saWalletMissing ? (
                                         <Banner>
@@ -271,6 +275,7 @@ export default function MyNetwork() {
                     ) : null}
 
                     {m || sa ? <StatementCard who="me" /> : null}
+                    {m || sa ? <DisputesCard /> : null}
                     {data.referral ? <ReferralCard agent={data.referral.agent} /> : null}
                     <BusinessSupport />
                 </>
@@ -374,3 +379,68 @@ function BusinessSupport() {
 }
 
 export type { Check };
+
+const DISPUTE_KINDS: { value: DisputeKind; label: string }[] = [
+    { value: 'EARNING', label: 'An earning (missing, wrong amount, held)' },
+    { value: 'CLAWBACK', label: 'A clawback' },
+    { value: 'BUSINESS', label: 'A business (moved, credited to someone else)' },
+    { value: 'STATUS', label: 'My status (suspended, ended)' },
+    { value: 'OTHER', label: 'Something else' },
+];
+
+/** Raise a dispute with WaziPOS about an earning, a clawback, a business or a status; see the answers. */
+function DisputesCard() {
+    const alert = useAlert();
+    const [rows, setRows] = useState<Dispute[]>([]);
+    const [open, setOpen] = useState(false);
+    const [kind, setKind] = useState<DisputeKind>('EARNING');
+    const [details, setDetails] = useState('');
+    const [busy, setBusy] = useState(false);
+    const load = useCallback(async () => {
+        const res: any = await networkApi.myDisputes();
+        if (isOk(res)) setRows(res.data.disputes ?? []);
+    }, []);
+    useFocusEffect(useCallback(() => void load(), [load]));
+    const send = async () => {
+        if (details.trim().length < 10) return alert('More detail', 'Say what happened, which business and which amount.');
+        setBusy(true);
+        try {
+            const res: any = await networkApi.raiseDispute({ kind, details: details.trim() });
+            if (isOk(res)) {
+                setOpen(false);
+                setDetails('');
+                alert('Sent', res.data.response_message || 'Sent to WaziPOS.', undefined, 'success');
+                await load();
+            } else alert('Not sent', errorOf(res, 'Not sent.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <Card title="Disputes" icon="chatbox-ellipses-outline" right={<SheetButton variant="ghost" label="Raise one" onPress={() => setOpen(true)} />}>
+            <Muted>Something wrong with an earning, a clawback, a business or your status? WaziPOS looks into it and answers you here and by email.</Muted>
+            {rows.map((d) => (
+                <Row
+                    key={d.id}
+                    title={`${d.kind_label} · ${day(d.created)}`}
+                    sub={d.status === 'OPEN' ? d.details.slice(0, 140) : `${d.status_label}: ${d.resolution}`}
+                    right={<Pill status={d.status} label={d.status_label} />}
+                />
+            ))}
+            {open ? (
+                <AdminSheet
+                    visible
+                    onClose={() => setOpen(false)}
+                    title="Raise a dispute"
+                    icon="chatbox-ellipses-outline"
+                    footer={<SheetButton grow label="Send to WaziPOS" icon="send-outline" loading={busy} onPress={send} />}
+                >
+                    <View style={{ gap: 12 }}>
+                        <OptionPicker label="About" options={DISPUTE_KINDS} value={kind} onChange={(v) => setKind(v as DisputeKind)} required />
+                        <CustomTextField label="What happened (business, amount, dates)" value={details} onChangeText={setDetails} multiline />
+                    </View>
+                </AdminSheet>
+            ) : null}
+        </Card>
+    );
+}

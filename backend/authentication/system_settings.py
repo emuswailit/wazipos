@@ -53,6 +53,8 @@ REGISTRY = {
                         "Deducted from each payout and remitted to KRA by WaziPOS (Admin → Super agents → Payouts → tax report). Confirm the rate with your tax adviser."),
     "network.wht_threshold_kes": ("money", 0, 0, 10000000, "Payouts", "Withholding tax from (KES)",
                                   "No tax is withheld from payouts smaller than this; 0 withholds from every payout."),
+    "network.vat_pct": ("pct", 16, 0, 30, "Payouts", "VAT on super agent commission (%)",
+                        "Added on top of the commission paid to VAT-registered super agents (they invoice WaziPOS with VAT)."),
     # ---- activation and retention
     "network.activation_bounty": ("money", 500, 0, 100000, "Activation", "Activation bounty (KES)",
                                   "Paid to the agent for every business that activates."),
@@ -86,6 +88,8 @@ REGISTRY = {
                                  "An agent onboarding a business must be this close to its pin."),
     "network.lead_lock_days": ("int", 30, 1, 365, "Controls", "Lead lock (days)",
                                "A registered lead belongs to its agent this long."),
+    "network.terms_grace_days": ("int", 30, 0, 365, "Controls", "Days to accept new terms",
+                                 "When the network terms change, people have this long to accept the new version before their role pauses."),
     # ---- services
     "stocktake.bands": ("bands", DEFAULT_STOCKTAKE_BANDS, None, None, "Services", "Stock-take prices (tokens)",
                         "Price by the number of SKUs counted; the agent quotes within the band."),

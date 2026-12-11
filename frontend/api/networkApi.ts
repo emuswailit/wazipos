@@ -10,7 +10,7 @@ import { appendToFormData, type PickedImage } from '@/components/common/imagePic
 
 export type NetworkRole = 'SUPER_AGENT' | 'AGENT' | 'FIELD_ASSISTANT';
 export type MemberStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'ENDED';
-export type SuperAgentStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+export type SuperAgentStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED' | 'CLOSED';
 export type EarningStatus = 'PENDING' | 'HELD' | 'PAYING' | 'PAID' | 'CANCELLED';
 
 export interface Check { key: string; label: string; ok: boolean; hint: string }
@@ -55,6 +55,8 @@ export interface SuperAgentProfile {
     registration_number: string;
     registered_name: string;
     kra_pin: string;
+    /** Registered for VAT: 16% VAT is added to its override payouts. */
+    vat_registered?: boolean;
     is_house: boolean;
     has_certificate: boolean;
     has_cr12: boolean;
@@ -106,6 +108,7 @@ export interface EarningsSummary {
         gross_amount?: string;
         wht_amount?: string;
         wht_rate?: string;
+        vat_amount?: string;
         status: 'DUE' | 'PAID' | 'FAILED';
         paid_at: string | null;
         cycle_end: string;
@@ -218,14 +221,83 @@ export interface Statement {
     payee: { name: string; kra_pin: string | null; kind: string };
     period: { from: string; to: string };
     lines: { date: string; kind: string; business: string; note: string; amount: string; status: string }[];
-    payouts: { date: string; cycle_end: string; gross: string; wht_rate: string; wht: string; net: string; status: string; paid_at: string | null }[];
+    payouts: { date: string; cycle_end: string; gross: string; wht_rate: string; wht: string; vat?: string; net: string; status: string; paid_at: string | null }[];
     totals: { earned: string; clawed_back: string; held: string; paid_gross: string; tax_withheld: string; paid_net: string };
 }
 
 export interface WhtReport {
-    rows: { payee: string; kind: string; kra_pin: string | null; cycle_end: string; gross: string; wht_rate: string; wht: string; net: string; status: string; paid_at: string | null }[];
+    rows: {
+        payee: string; kind: string; kra_pin: string | null; cycle_end: string; gross: string; wht_rate: string; wht: string; net: string;
+        status: string; paid_at: string | null; remitted_at?: string | null; remittance_ref?: string;
+    }[];
     total_wht: string;
+    /** Withheld on paid payouts and not yet paid to KRA. */
+    owed_to_kra?: string;
+    remitted?: string;
     missing_pins: number;
+}
+
+/** The daily network job's last run (02:30): stale when older than 26 hours. */
+export interface NetworkRun {
+    started: string;
+    finished: string | null;
+    ok: boolean;
+    errors: string[];
+    result: Record<string, any>;
+    stale: boolean;
+}
+
+export interface PayoutCycle { id: string; starts: string; ends: string; status: string; payouts: number; total: string; paid: string }
+
+/** Someone who left (or a closed super agent) whose clawbacks exceed what they still earn. */
+export interface NetworkDebt {
+    user: string | null;
+    super_agent: string | null;
+    name: string;
+    phone: string | null;
+    network: string;
+    owed: string;
+    left: string | null;
+}
+
+export interface SuperAgentPerformance {
+    super_agent: string;
+    title: string;
+    status: SuperAgentStatus;
+    is_house: boolean;
+    agents: number;
+    field_assistants: number;
+    businesses: number;
+    onboarded: number;
+    active: number;
+    retained: number;
+    lapsed: number;
+    clawed_back: number;
+    flagged: number;
+    activation_rate: number | null;
+    earned: string;
+    paid: string;
+    cost_per_trading_business: string | null;
+}
+
+export type DisputeKind = 'EARNING' | 'CLAWBACK' | 'BUSINESS' | 'STATUS' | 'OTHER';
+export type DisputeStatus = 'OPEN' | 'RESOLVED' | 'REJECTED';
+export interface Dispute {
+    id: string;
+    kind: DisputeKind;
+    kind_label: string;
+    status: DisputeStatus;
+    status_label: string;
+    details: string;
+    resolution: string;
+    raised_by: string;
+    raised_by_phone: string | null;
+    super_agent: string | null;
+    entity: string | null;
+    earning: string | null;
+    earning_label: string | null;
+    created: string;
+    resolved_at: string | null;
 }
 
 export interface RegisterSuperAgentInput {
@@ -241,6 +313,7 @@ export interface RegisterSuperAgentInput {
     building?: string;
     latitude: number;
     longitude: number;
+    vat_registered?: boolean;
 }
 
 const post = (path: string, action: string, data: Record<string, any> = {}) => client.post(`/network/${path}`, { action, ...data });
@@ -282,7 +355,10 @@ export default {
     supportForMyBusiness: () => post('me', 'GetSupportForMyBusiness'),
     rateSupport: (visit: string, rating: number) => post('me', 'RateSupport', { visit, rating }),
     /** Signed up through an agent's referral link (?agent=<id>, utils/campaignSource). */
-    setReferral: (agent: string) => post('me', 'SetMyReferral', { agent }),
+    setReferral: (ref: string | { agent?: string; agent_phone?: string }) =>
+        post('me', 'SetMyReferral', typeof ref === 'string' ? { agent: ref } : ref),
+    raiseDispute: (input: { kind: DisputeKind; details: string; earning?: string; entity?: string }) => post('me', 'RaiseDispute', input),
+    myDisputes: () => post('me', 'GetMyDisputes'),
     // ---- super agent owner / administrators
     superAgent: () => post('superagent', 'GetSuperAgent'),
     findAgent: (q: { phone?: string; id_number?: string }) => post('superagent', 'FindPerson', q),
@@ -314,5 +390,18 @@ export default {
     cycles: () => post('admin', 'GetCycles'),
     runNow: () => post('admin', 'RunNetworkNow'),
     whtReport: (q: { cycle?: string; from?: string; to?: string }) => post('admin', 'GetWhtReport', q),
+    markWhtRemitted: (cycle: string, reference: string) => post('admin', 'MarkWhtRemitted', { cycle, reference }),
+    debts: () => post('admin', 'GetDebts'),
+    writeOff: (who: { user?: string; super_agent?: string }, note: string) => post('admin', 'WriteOffDebt', { ...who, note }),
+    performance: () => post('admin', 'GetPerformance'),
+    /** An agent moves to another super agent with their field assistants and businesses. */
+    transferAgent: (membership: string, to_super_agent: string, note?: string) => post('admin', 'TransferAgent', { membership, to_super_agent, note }),
+    /** Agents and businesses move to `to_super_agent` (default: the house). */
+    closeSuperAgent: (super_agent: string, note: string, to_super_agent?: string) => post('admin', 'CloseSuperAgent', { super_agent, note, to_super_agent }),
+    changeSuperAgentOwner: (super_agent: string, who: { phone?: string; id_number?: string }, note: string) =>
+        post('admin', 'ChangeSuperAgentOwner', { super_agent, ...who, note }),
+    setSuperAgentVat: (super_agent: string, vat_registered: boolean) => post('admin', 'SetSuperAgentVat', { super_agent, vat_registered }),
+    disputes: (status: DisputeStatus | 'ALL' = 'OPEN') => post('admin', 'GetDisputes', { status }),
+    resolveDispute: (dispute: string, outcome: 'RESOLVED' | 'REJECTED', resolution: string) => post('admin', 'ResolveDispute', { dispute, outcome, resolution }),
     // Documents and CSV downloads: components/network/openDocument.ts (token-authenticated download).
 };

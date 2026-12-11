@@ -426,14 +426,18 @@ def _book_next(st):
     series = st.series or st
     if sm.StockTakes.objects.filter(series=series, starts_on=start).exists():
         return None
+    # The business's agent now (it may have been moved to another agent since the series started).
+    network = getattr(st.entity, "network", None)
+    agent = network.agent if network is not None else st.agent
     nxt = sm.StockTakes.objects.create(
-        entity=st.entity, agent=st.agent, kind=st.kind, every_days=st.every_days, series=series,
+        entity=st.entity, agent=agent, kind=st.kind, every_days=st.every_days, series=series,
         starts_on=start, ends_on=start + (st.ends_on - st.starts_on), fee=st.fee, persons=st.persons,
         daily_rate=st.daily_rate, notes=st.notes, created_by=st.created_by,
     )
     for a in st.assignments.select_related("onboarder"):
         o = a.onboarder
-        if o.is_active and not o.is_blacklisted:
+        # Only the agent's own working field assistants carry over.
+        if o.is_active and not o.is_blacklisted and o.agent_id == agent.pk:
             sm.StockTakeAssignments.objects.create(stock_take=nxt, onboarder=o, daily_rate=nxt.daily_rate)
     return nxt
 

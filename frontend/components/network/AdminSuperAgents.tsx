@@ -3,16 +3,39 @@
 // Admin → Super agents (WaziPOS admins). WaziPOS approves super agents only; their agents and
 // field assistants are approved inside the network.
 //   Super agents:  applications with the full checklist, owner ID photos, certificate / CR12,
-//                  approve / reject / suspend / reinstate (suspension pauses the whole network).
+//                  approve / reject / suspend / reinstate (suspension pauses the whole network);
+//                  VAT registration, change of owner, closing (everyone moves to another super
+//                  agent) and moving one agent to another super agent.
 //   Businesses:    every business an agent brought in; flagged ones (duplicates, far check-in…)
 //                  earn nothing until cleared; clawback cancels unpaid earnings for a bad one.
-//   Earnings:      all earnings, held ones released by hand.
+//   Earnings:      all earnings, held ones released by hand; what people who left still owe
+//                  (clawbacks above their earnings), written off with a note.
 //   Payouts:       payout cycles (days set in System settings); the super admin can run the
 //                  daily job now. Payouts leave the escrow till with the super admin's OTP.
-//                  Withholding tax report per cycle (CSV for iTax).
+//                  Withholding tax report per cycle (CSV for iTax), marked paid to KRA with the
+//                  payment reference. The last daily run is shown: failed or late runs stand out.
+//   Performance:   per super agent: people, businesses by stage, activation, cost per trading business.
+//   Disputes:      raised by agents, field assistants and super agents; answered here.
 // api/networkApi.ts, backend network/views.py adminAPIView.
 
-import networkApi, { day, errorOf, isOk, ksh, type Earning, type NetworkBusiness, type SuperAgentProfile, type SuperAgentStatus, type WhtReport } from '@/api/networkApi';
+import networkApi, {
+    day,
+    errorOf,
+    isOk,
+    ksh,
+    type Dispute,
+    type DisputeStatus,
+    type Earning,
+    type Membership,
+    type NetworkBusiness,
+    type NetworkDebt,
+    type NetworkRun,
+    type PayoutCycle,
+    type SuperAgentPerformance,
+    type SuperAgentProfile,
+    type SuperAgentStatus,
+    type WhtReport,
+} from '@/api/networkApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminSheet, SheetButton } from '@/components/common/listScreen';
@@ -21,11 +44,11 @@ import { isPlatformAdmin, isSuperUser } from '@/utils/platformAdmin';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Image, View } from 'react-native';
-import { Banner, Body, Card, Checklist, Muted, Page, Pill, Row, Stats, Tabs, TONES } from './kit';
+import { Banner, Body, Card, Checklist, Muted, OptionPicker, Page, Pill, Row, Stats, Tabs, TONES } from './kit';
 import { downloadNetworkCsv, openSuperAgentDocument } from './openDocument';
 
-type Tab = 'super_agents' | 'businesses' | 'earnings' | 'payouts';
-type Cycle = { id: string; starts: string; ends: string; status: string; payouts: number; total: string; paid: string };
+type Tab = 'super_agents' | 'businesses' | 'earnings' | 'payouts' | 'performance' | 'disputes';
+type Cycle = PayoutCycle;
 
 export default function AdminSuperAgents() {
     const { user } = useAuth() as any;
@@ -47,9 +70,23 @@ export default function AdminSuperAgents() {
                     { key: 'businesses', label: 'Businesses' },
                     { key: 'earnings', label: 'Earnings' },
                     { key: 'payouts', label: 'Payouts' },
+                    { key: 'performance', label: 'Performance' },
+                    { key: 'disputes', label: 'Disputes' },
                 ]}
             />
-            {tab === 'super_agents' ? <SuperAgentsTab /> : tab === 'businesses' ? <BusinessesTab /> : tab === 'earnings' ? <EarningsTab /> : <PayoutsTab superuser={isSuperUser(user)} />}
+            {tab === 'super_agents' ? (
+                <SuperAgentsTab />
+            ) : tab === 'businesses' ? (
+                <BusinessesTab />
+            ) : tab === 'earnings' ? (
+                <EarningsTab />
+            ) : tab === 'payouts' ? (
+                <PayoutsTab superuser={isSuperUser(user)} />
+            ) : tab === 'performance' ? (
+                <PerformanceTab />
+            ) : (
+                <DisputesTab />
+            )}
         </Page>
     );
 }
@@ -81,6 +118,7 @@ function SuperAgentsTab() {
                     { key: 'DRAFT', label: 'Drafts' },
                     { key: 'SUSPENDED', label: 'Suspended' },
                     { key: 'REJECTED', label: 'Rejected' },
+                    { key: 'CLOSED', label: 'Closed' },
                     { key: '', label: 'All' },
                 ]}
             />
@@ -111,6 +149,7 @@ function SuperAgentSheet({ id, onClose, onChanged }: { id: string; onClose: () =
     const [note, setNote] = useState('');
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [manage, setManage] = useState<{ kind: 'close' | 'owner' } | { kind: 'transfer'; member: Membership } | null>(null);
     const load = useCallback(async () => {
         const res: any = await networkApi.adminSuperAgent(id);
         if (isOk(res)) setP(res.data.super_agent);
@@ -138,6 +177,18 @@ function SuperAgentSheet({ id, onClose, onChanged }: { id: string; onClose: () =
         if (err) alert('Not opened', err);
     };
     const ready = !!p && p.checklist.every((c) => c.ok);
+    const toggleVat = async () => {
+        if (!p) return;
+        setBusy('VAT');
+        try {
+            const res: any = await networkApi.setSuperAgentVat(p.id, !p.vat_registered);
+            if (isOk(res)) await load();
+            else setError(errorOf(res, 'Not saved.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+    const live = !!p && !p.is_house && p.status !== 'CLOSED';
 
     return (
         <AdminSheet
@@ -182,6 +233,20 @@ function SuperAgentSheet({ id, onClose, onChanged }: { id: string; onClose: () =
                         {p.location ? ` · GPS ${p.location.lat.toFixed(5)}, ${p.location.lng.toFixed(5)}` : ' · no GPS pin'}
                     </Muted>
                     <Muted>Collection wallet: {p.wallet?.account_number ?? 'not open'}</Muted>
+                    <Muted>{p.vat_registered ? 'VAT registered: VAT is added to its override payouts.' : 'Not VAT registered.'}</Muted>
+                    {live ? (
+                        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                            <SheetButton
+                                variant="secondary"
+                                icon="receipt-outline"
+                                label={p.vat_registered ? 'Not VAT registered' : 'VAT registered'}
+                                loading={busy === 'VAT'}
+                                onPress={toggleVat}
+                            />
+                            <SheetButton variant="secondary" icon="person-outline" label="Change owner" onPress={() => setManage({ kind: 'owner' })} />
+                            <SheetButton variant="danger" icon="close-circle-outline" label="Close" onPress={() => setManage({ kind: 'close' })} />
+                        </View>
+                    ) : null}
                     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                         <SheetButton variant="secondary" icon="document-text-outline" label="Certificate" disabled={!p.has_certificate} onPress={() => doc('certificate')} />
                         {p.registration_kind === 'COMPANY' ? (
@@ -214,12 +279,134 @@ function SuperAgentSheet({ id, onClose, onChanged }: { id: string; onClose: () =
                                     title={`${m.user.name} · ${m.role_label}`}
                                     sub={`${m.agent_name ? `for ${m.agent_name} · ` : ''}earned ${ksh(m.earned)} · paid ${ksh(m.paid)}${m.grace_until ? ` · checks due ${day(m.grace_until)}` : ''}`}
                                     right={<Pill status={m.status} />}
+                                    onPress={live && m.role === 'AGENT' && m.status !== 'ENDED' ? () => setManage({ kind: 'transfer', member: m }) : undefined}
                                 />
                             ))}
+                            {live && p.members.some((m) => m.role === 'AGENT' && m.status !== 'ENDED') ? <Muted>Tap an agent to move them to another super agent.</Muted> : null}
                         </>
                     ) : null}
                 </View>
             )}
+            {p && manage ? (
+                <ManageSheet
+                    profile={p}
+                    action={manage}
+                    onClose={() => setManage(null)}
+                    onDone={async () => {
+                        setManage(null);
+                        onChanged();
+                        await load();
+                    }}
+                />
+            ) : null}
+        </AdminSheet>
+    );
+}
+
+/** Close the super agent, change its owner, or move one of its agents to another super agent. */
+function ManageSheet({
+    profile,
+    action,
+    onClose,
+    onDone,
+}: {
+    profile: SuperAgentProfile;
+    action: { kind: 'close' | 'owner' } | { kind: 'transfer'; member: Membership };
+    onClose: () => void;
+    onDone: () => void;
+}) {
+    const alert = useAlert();
+    const member = action.kind === 'transfer' ? action.member : null;
+    const [targets, setTargets] = useState<{ value: string; label: string }[]>([]);
+    const [target, setTarget] = useState('');
+    const [phone, setPhone] = useState('');
+    const [idNumber, setIdNumber] = useState('');
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    React.useEffect(() => {
+        if (action.kind === 'owner') return;
+        networkApi.adminSuperAgents('APPROVED').then((res: any) => {
+            if (isOk(res))
+                setTargets(
+                    ((res.data.super_agents ?? []) as SuperAgentProfile[])
+                        .filter((x) => x.id !== profile.id)
+                        .map((x) => ({ value: x.id, label: `${x.title}${x.is_house ? ' (WaziPOS house)' : ''}` })),
+                );
+        });
+    }, [action.kind, profile.id]);
+
+    const submit = async () => {
+        setError(null);
+        if (!note.trim()) return setError('Write a note: the people affected are told.');
+        if (action.kind === 'transfer' && !target) return setError('Pick the super agent to move them to.');
+        if (action.kind === 'owner' && !phone.trim() && !idNumber.trim()) return setError("Enter the new owner's phone number or ID number.");
+        setBusy(true);
+        try {
+            const res: any =
+                action.kind === 'close'
+                    ? await networkApi.closeSuperAgent(profile.id, note.trim(), target || undefined)
+                    : action.kind === 'owner'
+                      ? await networkApi.changeSuperAgentOwner(profile.id, idNumber.trim() ? { id_number: idNumber.trim() } : { phone: phone.trim() }, note.trim())
+                      : await networkApi.transferAgent(member!.id, target, note.trim());
+            if (isOk(res)) {
+                alert('Done', res.data.response_message || 'Done', undefined, 'success');
+                onDone();
+            } else setError(errorOf(res, 'Not done.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const title = action.kind === 'close' ? `Close ${profile.title}` : action.kind === 'owner' ? 'Change owner' : `Move ${member!.user.name}`;
+    return (
+        <AdminSheet
+            visible
+            onClose={onClose}
+            title={title}
+            subtitle={profile.title}
+            icon={action.kind === 'close' ? 'close-circle-outline' : action.kind === 'owner' ? 'person-outline' : 'swap-horizontal-outline'}
+            footer={
+                <SheetButton
+                    grow
+                    variant={action.kind === 'close' ? 'danger' : 'primary'}
+                    label={action.kind === 'close' ? 'Close it' : action.kind === 'owner' ? 'Change owner' : 'Move agent'}
+                    loading={busy}
+                    onPress={submit}
+                />
+            }
+        >
+            <View style={{ gap: 12 }}>
+                {action.kind === 'close' ? (
+                    <Banner tone="red">
+                        Every agent, field assistant and business moves to the super agent picked (or the WaziPOS house network). Its owner and administrators leave the network.
+                        Override already earned is still paid.
+                    </Banner>
+                ) : action.kind === 'owner' ? (
+                    <Banner>
+                        The new owner must have no other network role. The old owner leaves; the business wallet the old owner held is disconnected and the new owner opens their own.
+                    </Banner>
+                ) : (
+                    <Banner>The agent moves with their field assistants and businesses. Their history, tier and earnings stay theirs.</Banner>
+                )}
+                {action.kind === 'owner' ? (
+                    <>
+                        <CustomTextField label="New owner's phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+                        <CustomTextField label="or their national ID number" value={idNumber} onChangeText={setIdNumber} keyboardType="number-pad" />
+                    </>
+                ) : (
+                    <OptionPicker
+                        label={action.kind === 'close' ? 'Move everyone to (default: WaziPOS house)' : 'Move to'}
+                        options={targets}
+                        value={target}
+                        onChange={setTarget}
+                        required={action.kind === 'transfer'}
+                        placeholder="Pick a super agent"
+                    />
+                )}
+                <CustomTextField label="Note (sent to the people affected)" value={note} onChangeText={setNote} multiline />
+                {error ? <Banner tone="red">{error}</Banner> : null}
+            </View>
         </AdminSheet>
     );
 }
@@ -341,6 +528,30 @@ function EarningsTab() {
         if (isOk(res)) await load();
         else alert('Not released', errorOf(res, 'Not released.'));
     };
+    const [debts, setDebts] = useState<NetworkDebt[]>([]);
+    const [writing, setWriting] = useState<NetworkDebt | null>(null);
+    const [wNote, setWNote] = useState('');
+    const [wBusy, setWBusy] = useState(false);
+    const loadDebts = useCallback(async () => {
+        const res: any = await networkApi.debts();
+        if (isOk(res)) setDebts(res.data.debts ?? []);
+    }, []);
+    useFocusEffect(useCallback(() => void loadDebts(), [loadDebts]));
+    const writeOff = async () => {
+        if (!writing) return;
+        if (!wNote.trim()) return alert('Note needed', 'Say why it is written off, or how it was recovered.');
+        setWBusy(true);
+        try {
+            const res: any = await networkApi.writeOff(writing.user ? { user: writing.user } : { super_agent: writing.super_agent ?? undefined }, wNote.trim());
+            if (isOk(res)) {
+                setWriting(null);
+                setWNote('');
+                await Promise.all([loadDebts(), load()]);
+            } else alert('Not written off', errorOf(res, 'Not written off.'));
+        } finally {
+            setWBusy(false);
+        }
+    };
 
     return (
         <>
@@ -378,6 +589,34 @@ function EarningsTab() {
                     <Muted>None.</Muted>
                 )}
             </Card>
+            {debts.length ? (
+                <Card title="Owed by people who left" icon="alert-circle-outline">
+                    <Muted>Clawbacks bigger than what they still earn, for people who left the network and closed super agents. Recover it, then write it off with a note.</Muted>
+                    {debts.map((d) => (
+                        <Row
+                            key={d.user ?? d.super_agent ?? d.name}
+                            title={`${d.name} · ${ksh(d.owed)}`}
+                            sub={[d.phone, d.network, d.left ? `left ${day(d.left)}` : null].filter(Boolean).join(' · ')}
+                            right={<SheetButton variant="secondary" label="Write off" onPress={() => setWriting(d)} />}
+                        />
+                    ))}
+                </Card>
+            ) : null}
+            {writing ? (
+                <AdminSheet
+                    visible
+                    onClose={() => setWriting(null)}
+                    title="Write off"
+                    subtitle={`${writing.name} · ${ksh(writing.owed)}`}
+                    icon="trash-outline"
+                    footer={<SheetButton grow variant="danger" label="Write off" loading={wBusy} onPress={writeOff} />}
+                >
+                    <View style={{ gap: 12 }}>
+                        <Banner>Their open earnings and clawbacks are cancelled. Kept on record with your note.</Banner>
+                        <CustomTextField label="Note (why, or how it was recovered)" value={wNote} onChangeText={setWNote} multiline />
+                    </View>
+                </AdminSheet>
+            ) : null}
         </>
     );
 }
@@ -389,9 +628,13 @@ function PayoutsTab({ superuser }: { superuser: boolean }) {
     const [rows, setRows] = useState<Cycle[]>([]);
     const [busy, setBusy] = useState(false);
     const [tax, setTax] = useState<Cycle | null>(null);
+    const [lastRun, setLastRun] = useState<NetworkRun | null | undefined>(undefined);
     const load = useCallback(async () => {
         const res: any = await networkApi.cycles();
-        if (isOk(res)) setRows(res.data.cycles ?? []);
+        if (isOk(res)) {
+            setRows(res.data.data?.cycles ?? []);
+            setLastRun(res.data.data?.last_run ?? null);
+        }
     }, []);
     useFocusEffect(useCallback(() => void load(), [load]));
     const run = async () => {
@@ -413,6 +656,19 @@ function PayoutsTab({ superuser }: { superuser: boolean }) {
                 At the end of each cycle, each person's due earnings are grouped into one payout to their wallet (super agents: their collection wallet). Payouts then wait in Payouts (orders)
                 for the super admin's OTP from the escrow till.
             </Banner>
+            {lastRun === null ? (
+                <Banner tone="amber">The daily job (02:30) has not run yet. Check that celery beat is running on the server.</Banner>
+            ) : lastRun ? (
+                !lastRun.ok ? (
+                    <Banner tone="red">
+                        Last daily run ({day(lastRun.started)}) had errors: {lastRun.errors.join(' · ') || (lastRun.finished ? 'see the server log' : 'it did not finish')}
+                    </Banner>
+                ) : lastRun.stale ? (
+                    <Banner tone="amber">The daily job last ran {day(lastRun.started)}: over a day ago. Check celery beat on the server.</Banner>
+                ) : (
+                    <Muted>Daily job last ran {new Date(lastRun.started).toLocaleString('en-KE')}: all steps OK.</Muted>
+                )
+            ) : null}
             {superuser ? <SheetButton label="Run the daily job now" icon="play-outline" loading={busy} loadingLabel="Running…" onPress={run} /> : null}
             <Card title="Cycles" icon="calendar-outline">
                 {rows.length ? (
@@ -437,15 +693,35 @@ function PayoutsTab({ superuser }: { superuser: boolean }) {
 
 /** Withholding tax on a cycle's payouts: per payee with KRA PIN, and a CSV for filing on iTax. */
 function TaxSheet({ cycle, onClose }: { cycle: Cycle; onClose: () => void }) {
+    const alert = useAlert();
     const [rep, setRep] = useState<WhtReport | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    React.useEffect(() => {
+    const [ref, setRef] = useState('');
+    const [marking, setMarking] = useState(false);
+    const loadRep = useCallback(() => {
         networkApi.whtReport({ cycle: cycle.id }).then((res: any) => {
             if (isOk(res)) setRep(res.data.report);
             else setError(errorOf(res, 'Could not load the report.'));
         });
     }, [cycle.id]);
+    React.useEffect(() => loadRep(), [loadRep]);
+    const remit = async () => {
+        if (!ref.trim()) return setError('Enter the KRA payment reference (iTax payment registration number).');
+        setMarking(true);
+        setError(null);
+        try {
+            const res: any = await networkApi.markWhtRemitted(cycle.id, ref.trim());
+            if (isOk(res)) {
+                alert('Saved', `${res.data.result?.marked ?? ''} payout(s) marked as paid to KRA.`, undefined, 'success');
+                setRef('');
+                loadRep();
+            } else setError(errorOf(res, 'Not saved.'));
+        } finally {
+            setMarking(false);
+        }
+    };
+    const owed = Number(rep?.owed_to_kra ?? 0);
     const csv = async () => {
         setBusy(true);
         try {
@@ -468,13 +744,34 @@ function TaxSheet({ cycle, onClose }: { cycle: Cycle; onClose: () => void }) {
                 {error ? <Banner tone="red">{error}</Banner> : null}
                 {rep ? (
                     <>
-                        <Stats items={[{ label: 'Tax withheld (paid payouts)', value: ksh(rep.total_wht) }, { label: 'Payees without a KRA PIN', value: String(rep.missing_pins), color: rep.missing_pins ? TONES.amber : undefined }]} />
+                        <Stats
+                            items={[
+                                { label: 'Tax withheld (paid payouts)', value: ksh(rep.total_wht) },
+                                { label: 'Owed to KRA', value: ksh(rep.owed_to_kra), color: owed > 0 ? TONES.amber : undefined },
+                                { label: 'Paid to KRA', value: ksh(rep.remitted) },
+                                { label: 'Payees without a KRA PIN', value: String(rep.missing_pins), color: rep.missing_pins ? TONES.amber : undefined },
+                            ]}
+                        />
                         <Muted>Remit this to KRA and issue each payee a withholding certificate. The rate is set in System settings.</Muted>
+                        {owed > 0 ? (
+                            <>
+                                <CustomTextField label="KRA payment reference" value={ref} onChangeText={setRef} />
+                                <SheetButton variant="secondary" icon="checkmark" label="Mark paid to KRA" loading={marking} onPress={remit} />
+                            </>
+                        ) : null}
                         {rep.rows.map((r, i) => (
                             <Row
                                 key={`${r.payee}-${i}`}
                                 title={`${r.payee} · ${ksh(r.wht)}`}
-                                sub={[r.kind, r.kra_pin ? `PIN ${r.kra_pin}` : 'no KRA PIN', `gross ${ksh(r.gross)} at ${r.wht_rate}%`, r.paid_at ? `paid ${day(r.paid_at)}` : r.status].join(' · ')}
+                                sub={[
+                                    r.kind,
+                                    r.kra_pin ? `PIN ${r.kra_pin}` : 'no KRA PIN',
+                                    `gross ${ksh(r.gross)} at ${r.wht_rate}%`,
+                                    r.paid_at ? `paid ${day(r.paid_at)}` : r.status,
+                                    r.remitted_at ? `to KRA ${day(r.remitted_at)} (${r.remittance_ref})` : null,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
                             />
                         ))}
                         {!rep.rows.length ? <Muted>No tax was withheld in this cycle.</Muted> : null}
@@ -484,5 +781,154 @@ function TaxSheet({ cycle, onClose }: { cycle: Cycle; onClose: () => void }) {
                 ) : null}
             </View>
         </AdminSheet>
+    );
+}
+
+// ---------------------------------------------------------------- performance
+
+function PerformanceTab() {
+    const [rows, setRows] = useState<SuperAgentPerformance[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const load = useCallback(async () => {
+        const res: any = await networkApi.performance();
+        if (isOk(res)) {
+            setRows(res.data.rows ?? []);
+            setError(null);
+        } else setError(errorOf(res, 'Could not load.'));
+    }, []);
+    useFocusEffect(useCallback(() => void load(), [load]));
+    return (
+        <>
+            <Muted>
+                Activation = businesses trading (active or retained) out of all brought in. Cost per trading business = everything the network earned (bounties, usage,
+                overrides) per trading business.
+            </Muted>
+            {error ? <Banner tone="red">{error}</Banner> : null}
+            {rows.map((r) => (
+                <Card key={r.super_agent} title={`${r.title}${r.is_house ? ' · WaziPOS house' : ''}`} icon="stats-chart-outline">
+                    <Stats
+                        items={[
+                            { label: 'Agents', value: String(r.agents) },
+                            { label: 'Field assistants', value: String(r.field_assistants) },
+                            { label: 'Businesses', value: String(r.businesses) },
+                            {
+                                label: 'Activation',
+                                value: r.activation_rate === null ? '—' : `${r.activation_rate}%`,
+                                color: r.activation_rate !== null && r.activation_rate < 40 ? TONES.amber : undefined,
+                            },
+                        ]}
+                    />
+                    <Muted>
+                        {r.onboarded} signed up · {r.active} active · {r.retained} retained · {r.lapsed} lapsed · {r.clawed_back} clawed back
+                        {r.flagged ? ` · ${r.flagged} flagged` : ''}
+                    </Muted>
+                    <Muted>
+                        Earned {ksh(r.earned)} · paid {ksh(r.paid)} · {r.cost_per_trading_business ? `${ksh(r.cost_per_trading_business)} per trading business` : 'no trading businesses yet'}
+                    </Muted>
+                    {r.status !== 'APPROVED' ? <Pill status={r.status} /> : null}
+                </Card>
+            ))}
+            {!rows.length && !error ? <Muted>No super agents yet.</Muted> : null}
+        </>
+    );
+}
+
+// ---------------------------------------------------------------- disputes
+
+function DisputesTab() {
+    const alert = useAlert();
+    const [status, setStatus] = useState<DisputeStatus | 'ALL'>('OPEN');
+    const [rows, setRows] = useState<Dispute[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const [open, setOpen] = useState<Dispute | null>(null);
+    const [answer, setAnswer] = useState('');
+    const [busy, setBusy] = useState<string | null>(null);
+    const load = useCallback(async () => {
+        const res: any = await networkApi.disputes(status);
+        if (isOk(res)) {
+            setRows(res.data.disputes ?? []);
+            setError(null);
+        } else setError(errorOf(res, 'Could not load disputes.'));
+    }, [status]);
+    useFocusEffect(useCallback(() => void load(), [load]));
+    const resolve = async (outcome: 'RESOLVED' | 'REJECTED') => {
+        if (!open) return;
+        if (!answer.trim()) return alert('Answer needed', 'Write the answer: the person is told.');
+        setBusy(outcome);
+        try {
+            const res: any = await networkApi.resolveDispute(open.id, outcome, answer.trim());
+            if (isOk(res)) {
+                setOpen(null);
+                setAnswer('');
+                await load();
+            } else alert('Not saved', errorOf(res, 'Not saved.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+    return (
+        <>
+            <Tabs<DisputeStatus | 'ALL'>
+                value={status}
+                onChange={setStatus}
+                options={[
+                    { key: 'OPEN', label: 'Open' },
+                    { key: 'RESOLVED', label: 'Resolved' },
+                    { key: 'REJECTED', label: 'Not upheld' },
+                    { key: 'ALL', label: 'All' },
+                ]}
+            />
+            {error ? <Banner tone="red">{error}</Banner> : null}
+            <Card>
+                {rows.length ? (
+                    rows.map((d) => (
+                        <Row
+                            key={d.id}
+                            title={`${d.kind_label} · ${d.raised_by}`}
+                            sub={[d.super_agent, d.entity, d.earning_label, day(d.created), d.details.slice(0, 120)].filter(Boolean).join(' · ')}
+                            right={<Pill status={d.status} label={d.status_label} />}
+                            onPress={() => {
+                                setOpen(d);
+                                setAnswer(d.resolution || '');
+                            }}
+                        />
+                    ))
+                ) : (
+                    <Muted>None.</Muted>
+                )}
+            </Card>
+            {open ? (
+                <AdminSheet
+                    visible
+                    onClose={() => setOpen(null)}
+                    title={open.kind_label}
+                    subtitle={`${open.raised_by}${open.raised_by_phone ? ` · ${open.raised_by_phone}` : ''}`}
+                    icon="chatbox-ellipses-outline"
+                    footer={
+                        open.status === 'OPEN' ? (
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                                <SheetButton variant="danger" label="Not upheld" loading={busy === 'REJECTED'} onPress={() => resolve('REJECTED')} />
+                                <SheetButton grow label="Resolved" icon="checkmark" loading={busy === 'RESOLVED'} onPress={() => resolve('RESOLVED')} />
+                            </View>
+                        ) : undefined
+                    }
+                >
+                    <View style={{ gap: 10 }}>
+                        <Muted>{[open.super_agent, open.entity, open.earning_label, `raised ${day(open.created)}`].filter(Boolean).join(' · ')}</Muted>
+                        <Body>{open.details}</Body>
+                        {open.status === 'OPEN' ? (
+                            <>
+                                <Muted>Fix it first where needed (release or claw back an earning, move a business, change a status), then answer.</Muted>
+                                <CustomTextField label="Answer (sent to them)" value={answer} onChangeText={setAnswer} multiline />
+                            </>
+                        ) : (
+                            <Banner tone={open.status === 'RESOLVED' ? 'green' : 'red'}>
+                                {open.status_label} {day(open.resolved_at)}: {open.resolution}
+                            </Banner>
+                        )}
+                    </View>
+                </AdminSheet>
+            ) : null}
+        </>
     );
 }

@@ -33,6 +33,7 @@ const STATUS_TONE: Record<string, string> = {
     ONBOARDED: TONES.blue,
     DUE: TONES.blue,
     OPEN: TONES.blue,
+    RESOLVED: TONES.green,
     SUSPENDED: TONES.red,
     REJECTED: TONES.red,
     FAILED: TONES.red,
@@ -299,6 +300,7 @@ export function EarningsCard({ earnings, payTo }: { earnings: EarningsSummary | 
                             sub={[
                                 `Cycle to ${day(p.cycle_end)}`,
                                 Number(p.wht_amount) ? `${ksh(p.gross_amount)} less ${p.wht_rate}% withholding tax ${ksh(p.wht_amount)}` : null,
+                                Number(p.vat_amount) ? `plus VAT ${ksh(p.vat_amount)}` : null,
                                 p.paid_at ? `paid ${day(p.paid_at)}` : null,
                             ]
                                 .filter(Boolean)

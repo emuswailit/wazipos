@@ -1,10 +1,13 @@
 # network/terms.py — the agent network terms each person accepts before they start.
 #
 # Plain-language DRAFT (2026-12-11): have it reviewed by a lawyer. Changing the wording means a new
-# TERMS_VERSION; people who accepted an older version are asked to accept again (My network), but
-# keep working meanwhile.
+# TERMS_VERSION (and TERMS_PUBLISHED); people on an older version are asked to accept again (My network)
+# and their role pauses if they haven't within network.terms_grace_days.
 
 TERMS_VERSION = "2026-12-11"
+# The day this version took effect: people on an older version have network.terms_grace_days from
+# here to accept it (network.services.enforce_grace). Change both together.
+TERMS_PUBLISHED = "2026-12-11"
 
 _COMMON = [
     ("Who we are", "WaziPOS (Wazipos Commercial Technologies) runs the agent network. You are an independent "
