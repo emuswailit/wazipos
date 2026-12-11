@@ -194,3 +194,4 @@ WTForms==3.0.1
 yarl==1.13.1
 zope.interface==6.0
 anthropic>=1.0.0
+Faker>=30.0  # seed_demo: fake people for development databases

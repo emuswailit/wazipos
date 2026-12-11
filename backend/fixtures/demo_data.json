@@ -17,13 +17,13 @@
   },
 
   "categories": [
-    {"title": "FOODSTUFFS", "match": ["Foodstuffs", "Food", "Groceries", "Foods", "Food items", "Cereals"]},
-    {"title": "BEVERAGES", "match": ["Beverages", "Drinks", "Soft drinks", "Non-alcoholic drinks"]},
-    {"title": "HOUSEHOLD", "match": ["Household", "Household items", "Detergents", "Cleaning"]},
-    {"title": "PERSONAL CARE", "match": ["Personal care", "Toiletries", "Hygiene", "Cosmetics"]},
+    {"title": "FOODSTUFFS", "match": ["Foodstuffs", "Food", "Groceries", "Foods", "Food items", "Cereals", "Food and beverages"]},
+    {"title": "BEVERAGES", "match": ["Beverages", "Drinks", "Soft drinks", "Non-alcoholic drinks", "Soft drinks and juices", "Food and beverages"]},
+    {"title": "HOUSEHOLD", "match": ["Household", "Household items", "Detergents", "Cleaning", "Household cleaning and care"]},
+    {"title": "PERSONAL CARE", "match": ["Personal care", "Toiletries", "Hygiene", "Cosmetics", "Personal care and hygiene products"]},
     {"title": "ALCOHOLIC DRINKS", "match": ["Alcoholic drinks", "Alcohol", "Spirits", "Beers", "Wines and spirits"]},
     {"title": "MEDICINES", "match": ["Medicines", "Pharmaceuticals", "Drugs", "Medicine"]},
-    {"title": "MEDICAL SUPPLIES", "match": ["Medical supplies", "Medical devices", "Non pharmaceuticals", "Nonpharmaceuticals"]},
+    {"title": "MEDICAL SUPPLIES", "match": ["Medical supplies", "Medical devices", "Non pharmaceuticals", "Nonpharmaceuticals", "Medical supplies and equipment"]},
     {"title": "VETERINARY MEDICINES", "match": ["Veterinary medicines", "Veterinary"]},
     {"title": "AGROCHEMICALS", "match": ["Agrochemicals", "Fertilisers", "Fertilizers", "Pesticides"]},
     {"title": "SEEDS AND FEEDS", "match": ["Seeds and planting", "Animal feeds and supplements", "Seeds", "Animal feeds"]},

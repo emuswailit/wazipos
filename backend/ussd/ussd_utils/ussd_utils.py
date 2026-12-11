@@ -1,6 +1,5 @@
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 
-from turtle import title
 from core.date_utils import get_today_date
 from transport.models import Trip, Vehicles,Destinations
 from django.contrib.auth import get_user_model

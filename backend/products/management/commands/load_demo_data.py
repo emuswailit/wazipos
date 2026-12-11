@@ -194,16 +194,21 @@ class Command(BaseCommand):
             "Hotel": "Hotel", "Barbershop": "Barbershop", "Salon": "Salon", "Garage": "Garage", "CarWash": "Car Wash",
         }
         prefix = o["prefix"]
-        for t, label in labels.items():
+        for i, (t, label) in enumerate(labels.items()):
             if Entities.objects.filter(entity_type=t, is_demo=True).exists():
                 continue
             title = f"{prefix} {label}"
             try:
-                call_command("create_test_entity", owner=o["owner"], type=t, title=title, stdout=io.StringIO())
+                # Shops, bars, salons... need a GPS location: a spiral around Nairobi CBD (as _pins).
+                angle, r = i * 2.39996, 0.003 + 0.0016 * i
+                call_command(
+                    "create_test_entity", owner=o["owner"], type=t, title=title, stdout=io.StringIO(),
+                    latitude=NAIROBI[0] + r * math.sin(angle), longitude=NAIROBI[1] + r * math.cos(angle),
+                )
             except CommandError as e:
                 self.stdout.write(self.style.WARNING(f"  {title} not created: {e}"))
                 continue
-            made = Entities.objects.filter(entity_type=t, title=title, is_demo=False).order_by("-created").first()
+            made = Entities.objects.filter(entity_type=t, title__iexact=title, is_demo=False).order_by("-created").first()
             if made is not None:
                 Entities.objects.filter(pk=made.pk).update(is_demo=True)
                 self._n("demo businesses created")
@@ -305,7 +310,7 @@ class Command(BaseCommand):
 
         title = spec["title"].upper()
         # Only ever a demo product: real catalogue items are never reused or changed.
-        p = Products._base_manager.filter(title=title, is_demo=True).order_by("created").first()
+        p = Products._base_manager.filter(title__iexact=title, is_demo=True).order_by("created").first()
         if p is None:
             prep = None
             if spec.get("preparation"):
@@ -536,7 +541,7 @@ class Command(BaseCommand):
         kind = e.entity_type
 
         for title, seats in h["tables"]:
-            if not Table.objects.filter(entity=e, title=title).exists():
+            if not Table.objects.filter(entity=e, title__iexact=title).exists():
                 Table.objects.create(entity=e, owner=owner, title=title, seats=seats, description=f"{seats} seats")
                 self._n("tables")
 
@@ -564,20 +569,20 @@ class Command(BaseCommand):
 
         if kind in ("Restaurant", "Hotel"):
             for m in h["menus"]:
-                menu = Menu.objects.filter(entity=e, title=m["title"]).first()
+                menu = Menu.objects.filter(entity=e, title__iexact=m["title"]).first()
                 if menu is None:
                     menu = Menu.objects.create(entity=e, owner=owner, title=m["title"], served_on="Daily",
                                                served_from=m["served_from"], served_to=m["served_to"], description=m["title"][:48])
                     self._n("menus")
                 for title, desc, price, cat, minutes in m["items"]:
-                    if MenuItem.objects.filter(entity=e, title=title).exists():
+                    if MenuItem.objects.filter(entity=e, title__iexact=title).exists():
                         continue
                     mi = MenuItem.objects.create(entity=e, owner=owner, menu=menu, title=title, description=desc[:256],
                                                  price=money(price), category=cat, preparation_minutes=minutes, is_available=True)
                     self._menu_image(mi, cat)
                     self._n("menu items")
             for title, cat, unit, qty, cost in h["kitchen_stock"]:
-                if RestaurantStock.objects.filter(entity=e, title=title).exists():
+                if RestaurantStock.objects.filter(entity=e, title__iexact=title).exists():
                     continue
                 s = RestaurantStock.objects.create(entity=e, owner=owner, title=title, category=cat, unit=unit,
                                                    quantity=Decimal(qty), unit_cost=money(cost), reorder_level=Decimal(qty) / 4)
@@ -586,7 +591,7 @@ class Command(BaseCommand):
 
         if kind == "Hotel":
             for r in h["rooms"]:
-                if Room.objects.filter(entity=e, title=r["title"]).exists():
+                if Room.objects.filter(entity=e, title__iexact=r["title"]).exists():
                     continue
                 room = Room.objects.create(
                     entity=e, owner=owner, title=r["title"], description=r["room_type"][:48], room_type=r["room_type"],
@@ -597,7 +602,7 @@ class Command(BaseCommand):
                 self._room_image(room, r)
                 self._n("rooms")
             for title, cat, unit, price, desc in h["hotel_services"]:
-                if not HotelService.objects.filter(entity=e, title=title).exists():
+                if not HotelService.objects.filter(entity=e, title__iexact=title).exists():
                     HotelService.objects.create(entity=e, owner=owner, title=title, category=cat, unit_label=unit,
                                                 price=money(price), description=desc, is_available=True)
                     self._n("hotel services")
@@ -620,7 +625,7 @@ class Command(BaseCommand):
             self._n("booking settings")
         services = []
         for title, cat, price, minutes in spec["services"]:
-            s = SalonService.objects.filter(entity=e, title=title).first()
+            s = SalonService.objects.filter(entity=e, title__iexact=title).first()
             if s is None:
                 s = SalonService.objects.create(entity=e, owner=owner, title=title, category=cat, price=money(price),
                                                 duration_minutes=minutes, is_available=True)
@@ -634,7 +639,7 @@ class Command(BaseCommand):
             st.services.set(services)
             self._n("staff")
         for title, unit, cost, price, stock in spec["consumables"]:
-            if SalonProduct.objects.filter(entity=e, title=title).exists():
+            if SalonProduct.objects.filter(entity=e, title__iexact=title).exists():
                 continue
             p = SalonProduct.objects.create(entity=e, owner=owner, title=title, unit=unit, cost=money(cost), price=money(price),
                                             stock=Decimal(stock), reorder_level=Decimal(max(1, stock // 4)), sells_retail=True)
