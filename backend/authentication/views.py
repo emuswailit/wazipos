@@ -703,6 +703,16 @@ def usersAPIView(request):
             me.refresh_from_db()
         return custom_success_message(0, "Verification", au.my_verification(me), "verification")
 
+    # ---- my additional phone numbers (each confirmed by SMS code), e.g. for my wallet ----
+    from authentication.utils import extra_phones
+
+    if action in extra_phones.ACTIONS:
+        try:
+            message, payload = extra_phones.handle(action, request.data, request.user)
+        except extra_phones.PhoneError as e:
+            return custom_errors_response(1, str(e), e.errors)
+        return custom_success_message(0, message, payload, "phones")
+
     # ---- the sign-up wizard finished (app: Get started -> Done): tell WaziPOS by email ----
     if action == "CompleteMySignup":
         from authentication.utils import admin_users as au

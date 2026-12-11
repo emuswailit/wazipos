@@ -159,10 +159,29 @@ def wallet_missing(user):
     return missing
 
 
+def _chosen_phone(data, user):
+    """
+    The number to open the wallet on: "primary" / empty = the account phone, or the
+    id of one of the person's CONFIRMED additional phones (authentication.UserPhones).
+    Returns the normalized number for an additional phone, None for the account phone.
+    """
+    choice = str(data.get("wallet_phone") or "").strip()
+    if not choice or choice == "primary":
+        return None
+    from authentication.utils.extra_phones import PhoneError, confirmed_phone
+
+    try:
+        return confirmed_phone(user, choice)
+    except PhoneError as e:
+        raise WalletError(str(e))
+
+
 def open_wallet(data, user):
     """
     Open the caller's wallet. Missing KYC details may be sent in `data` and are saved
     on the user. Not one transaction: a refusal from JamboPay is kept on the wallet row.
+    `wallet_phone`: open it on one of the person's confirmed additional phones instead
+    of the account phone (see _chosen_phone).
     """
     wallet = UserWallets.objects.filter(user=user).first()
     if wallet and wallet.status == UserWallets.Status.ACTIVE and wallet.account_number:
@@ -194,20 +213,21 @@ def open_wallet(data, user):
         changed.append("date_of_birth")
     if changed:
         user.save(update_fields=changed)
+    extra_msisdn = _chosen_phone(data, user)
 
     labels = {"first_name": "first name", "last_name": "last name", "phone": "phone number", "identifier_type": "ID type",
               "identifier_number": "ID number", "date_of_birth": "date of birth", "gender": "gender",
               "iprs": "national ID verified with IPRS"}
-    missing = wallet_missing(user)
+    missing = [m for m in wallet_missing(user) if not (extra_msisdn and m == "phone")]
     if "iprs" in missing:
         raise WalletError("Verify your phone and national ID (IPRS) before opening a wallet", ["IDENTITY_REQUIRED"])
     if missing:
         raise WalletError("Add your " + ", ".join(labels[m] for m in missing) + " to open a wallet")
-    if not getattr(user, "phone_verified_at", None):
+    if not extra_msisdn and not getattr(user, "phone_verified_at", None):
         raise WalletError("Confirm your phone number first: the wallet is opened on it")
-    telco, msisdn = _msisdn(user.phone)
-    if not msisdn:
-        raise WalletError("Your phone number is not a valid Kenyan number")
+    telco, msisdn = _msisdn(extra_msisdn or user.phone)
+    if not telco:
+        raise WalletError("Open the wallet on a Safaricom or Airtel number")
 
     full_name = f"{user.first_name} {user.last_name}".strip()
     if wallet is None:
@@ -215,7 +235,7 @@ def open_wallet(data, user):
 
     # 1. A JamboPay profile on this phone (one person, one profile).
     try:
-        msisdn, profile_id, accounts = ensure_profile(user)
+        msisdn, profile_id, accounts = ensure_profile(user, msisdn=extra_msisdn) if extra_msisdn else ensure_profile(user)
     except WalletError as e:
         wallet.note = "; ".join(e.errors)[:300]
         wallet.save(update_fields=["note", "updated"])
@@ -232,6 +252,7 @@ def open_wallet(data, user):
         raise
 
     wallet.account_number = account_no[:64]
+    wallet.phone = msisdn
     wallet.status = UserWallets.Status.ACTIVE
     wallet.note = None
     wallet.save()
@@ -381,7 +402,7 @@ def balance(wallet):
 def top_up(data, user):
     wallet = active_wallet(user)
     amount = _amount(data.get("amount"), MIN_TOPUP, MAX_TOPUP)
-    phone = str(data.get("phone") or user.phone or "").strip()
+    phone = str(data.get("phone") or wallet.phone or user.phone or "").strip()
     telco, msisdn = _msisdn(phone)
     if not telco:
         raise WalletError("Pay from a Safaricom or Airtel number")
@@ -635,6 +656,9 @@ def my_wallet(user, with_balance=True):
         # Google / Facebook sign-ups complete the identity gate first (CompleteMyIdentity).
         "identity_required": _identity_required(user),
         "phone_verified": bool(getattr(user, "phone_verified_at", None)),
+        # The numbers the wallet can be opened on: the account phone + confirmed or
+        # pending additional phones (authentication/utils/extra_phones.py).
+        "phones": None,
         "balance": None,
         "transactions": [],
         "uses_as_payout_account": False,
@@ -647,11 +671,18 @@ def my_wallet(user, with_balance=True):
         out["pin_wallet"] = has_pin_wallet(user)
     except Exception:
         pass
+    try:
+        from authentication.utils.extra_phones import my_phones
+
+        out["phones"] = my_phones(user)
+    except Exception as e:
+        create_log("error", f"Wallet phones for user {user.id}: {e}")
     if not wallet:
         return out
     out["wallet"] = {
         "id": str(wallet.id), "account_number": wallet.account_number, "status": wallet.status,
         "note": wallet.note, "currency": wallet.currency, "created": wallet.created.isoformat(),
+        "phone": wallet.phone or user.phone,
     }
     if wallet.status != UserWallets.Status.ACTIVE:
         return out

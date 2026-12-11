@@ -3169,6 +3169,36 @@ class ContactConsent(models.Model):
         return f"{self.phone} ({self.status})"
 
 
+class UserPhones(models.Model):
+    """
+    A person's ADDITIONAL phone numbers (the account phone stays on Users.phone).
+    Each is proved with its own SMS code before it can be used, e.g. to open the
+    person's WaziPOS wallet on it. A confirmed number belongs to one person only.
+    Service: authentication/utils/extra_phones.py.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey("Users", related_name="extra_phones", on_delete=models.CASCADE)
+    phone = EncryptedPhoneField(max_length=32)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    label = models.CharField(max_length=40, blank=True, default="")
+    code_hash = models.CharField(max_length=128, blank=True, default="")
+    code_expires_at = models.DateTimeField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    sms_sent_at = models.DateTimeField(null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "User additional phones"
+        ordering = ["created"]
+        constraints = [models.UniqueConstraint(fields=["user", "phone_hash"], name="uniq_user_extra_phone")]
+
+    def __str__(self):
+        return f"{self.user_id} extra phone ({'confirmed' if self.verified_at else 'unconfirmed'})"
+
+
 # ---------------------------------------------------------------- access logs
 
 from django.utils import timezone as django_timezone  # noqa: E402  (this module's `timezone` is datetime's)

@@ -1339,6 +1339,11 @@ class UserWallets(models.Model):
     user = models.OneToOneField(Users, related_name="wallet", on_delete=models.CASCADE)
     account_number = models.CharField(max_length=64, null=True, blank=True)
     profile_id = models.CharField(max_length=64, null=True, blank=True)
+    # The number the wallet (its JamboPay profile) is opened on: the account phone or
+    # one of the person's confirmed additional phones (authentication.UserPhones).
+    # Empty on wallets opened before 2026-12-11: those are on the account phone.
+    phone = EncryptedPhoneField(max_length=32, null=True, blank=True)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     currency = models.CharField(max_length=8, default="KES")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.FAILED)
     note = models.CharField(max_length=300, null=True, blank=True)
