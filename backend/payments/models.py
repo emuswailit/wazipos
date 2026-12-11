@@ -154,6 +154,11 @@ class EntityPSPCollectionAccount(EntityRelatedModel):
     )
     maker = models.ForeignKey(Users, related_name="collection_wallets_maker", on_delete=models.SET_NULL, null=True, blank=True)
     checker = models.ForeignKey(Users, related_name="collection_wallets_checker", on_delete=models.SET_NULL, null=True, blank=True)
+    # Payout gates set by the owner (2026-12-11): any number of makers (one of them asks for or
+    # consents to a payout) and checkers (EVERY one consents). The single maker / checker above are
+    # the older form, still honoured and cleared the next time the owner saves the gates.
+    makers = models.ManyToManyField(Users, related_name="collection_wallets_makers", blank=True)
+    checkers = models.ManyToManyField(Users, related_name="collection_wallets_checkers", blank=True)
     # Opening: AWAITING_PHONE_CODE, PENDING (sent to JamboPay), FAILED (setup_note says why;
     # retried from Profile), OPEN; DISCONNECTED (not held by the owner; never used again).
     # AWAITING_ADMIN (an appointed employee) is no longer created.
@@ -1434,8 +1439,9 @@ class EntityWalletPayouts(models.Model):
 
     class Status(models.TextChoices):
         PENDING_MAKER = "PENDING_MAKER", _("Waiting for the maker")
-        PENDING_CHECKER = "PENDING_CHECKER", _("Waiting for the checker")
-        PENDING_ADMIN = "PENDING_ADMIN", _("Waiting for the administrator")
+        PENDING_CHECKER = "PENDING_CHECKER", _("Waiting for the checkers")
+        PENDING_BIZ_ADMIN = "PENDING_BIZ_ADMIN", _("Waiting for the business administrator")
+        PENDING_ADMIN = "PENDING_ADMIN", _("Waiting for the owner to release it")
         OTP_SENT = "OTP_SENT", _("OTP sent")
         PROCESSING = "PROCESSING", _("Processing")
         SUCCESS = "SUCCESS", _("Paid")
@@ -1477,3 +1483,22 @@ class EntityWalletPayouts(models.Model):
 
     def __str__(self):
         return f"{self.entity} {self.amount} ({self.status})"
+
+
+class EntityWalletPayoutConsents(models.Model):
+    """One person's consent to a business wallet payout: a maker, a checker or the business administrator."""
+
+    class Role(models.TextChoices):
+        MAKER = "MAKER", _("Maker")
+        CHECKER = "CHECKER", _("Checker")
+        BUSINESS_ADMIN = "BUSINESS_ADMIN", _("Business administrator")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    payout = models.ForeignKey(EntityWalletPayouts, related_name="consents", on_delete=models.CASCADE)
+    user = models.ForeignKey(Users, related_name="wallet_payout_consents", on_delete=models.CASCADE)
+    role = models.CharField(max_length=16, choices=Role.choices)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created"]
+        constraints = [models.UniqueConstraint(fields=["payout", "user", "role"], name="uniq_wallet_payout_consent")]

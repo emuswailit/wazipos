@@ -48,6 +48,10 @@ class SuperAgentProfile(models.Model):
     reviewed_by = models.ForeignKey("authentication.Users", related_name="super_agents_reviewed", on_delete=models.SET_NULL, null=True, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
     review_note = models.CharField(max_length=500, blank=True, default="")
+    # The super agent terms (network/terms.py) accepted by its owner when sending it for approval.
+    terms_version = models.CharField(max_length=20, blank=True, default="")
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
+    terms_accepted_by = models.ForeignKey("authentication.Users", related_name="super_agent_terms_accepted", on_delete=models.SET_NULL, null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -89,6 +93,11 @@ class NetworkMembership(models.Model):
     approved_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
     note = models.CharField(max_length=300, blank=True, default="")
+    # The role's terms (network/terms.py), accepted by the person before they start.
+    terms_version = models.CharField(max_length=20, blank=True, default="")
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
+    # For withholding tax certificates (individuals' KRA PIN, e.g. A012345678Z).
+    kra_pin = models.CharField(max_length=11, blank=True, default="")
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -132,12 +141,31 @@ class EntityNetwork(models.Model):
     flags_cleared_by = models.ForeignKey("authentication.Users", related_name="network_flags_cleared", on_delete=models.SET_NULL, null=True, blank=True)
     starter_tokens = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     source = models.CharField(max_length=12, default="AGENT")  # AGENT | REFERRAL (signed up with the agent's link)
+    # Set the first time the business is moved to another agent: the agent who brought it in.
+    # Bounties belong to that agent only while the business is still theirs; usage share follows `agent`.
+    onboarded_by = models.ForeignKey("authentication.Agents", related_name="network_entities_onboarded", on_delete=models.PROTECT, null=True, blank=True)
+    moved_at = models.DateTimeField(null=True, blank=True)
     note = models.CharField(max_length=300, blank=True, default="")
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-onboarded_at"]
+
+
+class BusinessMoves(models.Model):
+    """A network business handed from one agent to another by its super agent (audit trail)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entity_network = models.ForeignKey(EntityNetwork, related_name="moves", on_delete=models.CASCADE)
+    from_agent = models.ForeignKey("authentication.Agents", related_name="network_moves_out", on_delete=models.PROTECT)
+    to_agent = models.ForeignKey("authentication.Agents", related_name="network_moves_in", on_delete=models.PROTECT)
+    moved_by = models.ForeignKey("authentication.Users", related_name="network_moves_made", on_delete=models.SET_NULL, null=True)
+    note = models.CharField(max_length=300, blank=True, default="")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
 
 
 class Leads(models.Model):
@@ -266,7 +294,11 @@ class CyclePayouts(models.Model):
     cycle = models.ForeignKey(PayoutCycles, related_name="payouts", on_delete=models.PROTECT)
     user = models.ForeignKey("authentication.Users", related_name="network_payouts", on_delete=models.PROTECT, null=True, blank=True)
     super_agent = models.ForeignKey(SuperAgentProfile, related_name="payouts", on_delete=models.PROTECT, null=True, blank=True)
+    # amount is what is paid: gross_amount less withholding tax (network.wht_pct, remitted to KRA by WaziPOS).
     amount = models.DecimalField(max_digits=12, decimal_places=2)
+    gross_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    wht_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    wht_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.DUE, db_index=True)
     order_payout = models.ForeignKey("payments.OrderPayouts", related_name="network_payouts", on_delete=models.SET_NULL, null=True, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)

@@ -2018,43 +2018,21 @@ def verify_entity(data, user):
             raise exceptions.ValidationError("Entity ID is required")
 
 
-@transaction.atomic
 def update_entity_administrator(data, user):
-    errors = []
-    current_collection_account = None
-    entity = None
-    employee = None
-    user = None
+    """
+    SetEntityAdministrator {user, entity?}: ONLY the business owner changes its administrator (an active
+    employee, or the owner). Rules: payments/utils/entity_wallets.set_business_administrator.
+    """
+    from payments.utils import entity_wallets as ew
 
-    if   not "user" in data or data["user"]=="":
-        errors.append("User ID is required")
-        return errors, None
-    else:
-        if Users.objects.filter(id=data["user"]).exists():
-            user =  Users.objects.filter(id=data["user"]).first()
-        else:
-            errors.append("User with provided ID does not exist")
-            return errors, None
-
-        if user:
-            if Employees.objects.filter(user=entity.administrator).exists():
-                employee = Employees.objects.filter(user=entity.administrator).first()
-            else:
-                errors.append(f"User is not an employee at {entity.title}")
-                return errors, None
-
-
-    if entity.administrator:
-        if entity.administrator==employee.user:
-            errors.append(f"{entity.administrator} is already set as administrator at {entity}")
-            return errors, None
-        
-    if UserAccounts.objects.filter(user=user).exists():
-        entity.administrator = user
-        entity.save()
-    else:
-        errors.append("User has no valid wallet account")
-        return errors, None
+    if data.get("entity") and str(data.get("entity")) != str(getattr(user, "entity_id", "") or ""):
+        return ["Switch to that business first"], None
+    try:
+        ew.set_business_administrator({"user": data.get("user") or ""}, user)
+    except ew.EntityWalletError as e:
+        return [str(e.args[0]) if e.args else "Administrator not changed"], None
+    user.entity.refresh_from_db()
+    return [], user.entity
 
 
 @transaction.atomic

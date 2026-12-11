@@ -9,4 +9,5 @@ urlpatterns = [
     path("agent", views.agentAPIView, name="network-agent"),
     path("admin", views.adminAPIView, name="network-admin"),
     path("document", views.documentAPIView, name="network-document"),
+    path("export", views.exportAPIView, name="network-export"),
 ]

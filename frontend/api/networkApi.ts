@@ -31,6 +31,11 @@ export interface Membership {
     /** Why an active member can't work right now (someone above them is off), or null. */
     blocked_reason?: string | null;
     approved_at: string | null;
+    /** Accepted the role's terms (any version) / the current version. */
+    terms_accepted?: boolean;
+    terms_current?: boolean;
+    /** For withholding tax certificates. */
+    kra_pin?: string | null;
     note: string;
     created: string;
     identity?: Check[];
@@ -64,6 +69,8 @@ export interface SuperAgentProfile {
     submitted_at: string | null;
     reviewed_at: string | null;
     review_note: string;
+    terms_accepted_at?: string | null;
+    terms_version?: string | null;
     created: string;
     checklist: Check[];
     owner_identity?: Check[];
@@ -92,7 +99,17 @@ export interface EarningsSummary {
     by_kind: Record<string, string>;
     next_payout: { date: string; cycle_days: number; min_payout: string };
     recent: Earning[];
-    payouts: { id: string; amount: string; status: 'DUE' | 'PAID' | 'FAILED'; paid_at: string | null; cycle_end: string }[];
+    /** amount = paid (gross_amount less withholding tax). */
+    payouts: {
+        id: string;
+        amount: string;
+        gross_amount?: string;
+        wht_amount?: string;
+        wht_rate?: string;
+        status: 'DUE' | 'PAID' | 'FAILED';
+        paid_at: string | null;
+        cycle_end: string;
+    }[];
 }
 
 export interface NetworkBusiness {
@@ -111,6 +128,12 @@ export interface NetworkBusiness {
     source: 'AGENT' | 'REFERRAL';
     starter_tokens: string;
     checkin_distance_m: number | null;
+    /** The Agents row looking after it, and whether that agent (and their super agent) is active. */
+    agent_id?: string;
+    agent_working?: boolean;
+    /** Set once it has been moved: who brought it in. */
+    onboarded_by?: string | null;
+    moved_at?: string | null;
 }
 
 export type LeadStage = 'PROSPECT' | 'VISITED' | 'DEMO' | 'SIGNED' | 'LOST';
@@ -184,6 +207,27 @@ export interface AgentHome {
     referral: { agent: string };
 }
 
+export interface NetworkTerms {
+    role: NetworkRole;
+    version: string;
+    title: string;
+    sections: { heading: string; text: string }[];
+}
+
+export interface Statement {
+    payee: { name: string; kra_pin: string | null; kind: string };
+    period: { from: string; to: string };
+    lines: { date: string; kind: string; business: string; note: string; amount: string; status: string }[];
+    payouts: { date: string; cycle_end: string; gross: string; wht_rate: string; wht: string; net: string; status: string; paid_at: string | null }[];
+    totals: { earned: string; clawed_back: string; held: string; paid_gross: string; tax_withheld: string; paid_net: string };
+}
+
+export interface WhtReport {
+    rows: { payee: string; kind: string; kra_pin: string | null; cycle_end: string; gross: string; wht_rate: string; wht: string; net: string; status: string; paid_at: string | null }[];
+    total_wht: string;
+    missing_pins: number;
+}
+
 export interface RegisterSuperAgentInput {
     title: string;
     registered_name: string;
@@ -227,7 +271,13 @@ export default {
         multipart('me', 'RegisterSuperAgent', input as any, files),
     updateSuperAgent: (input: Partial<RegisterSuperAgentInput>, files: { certificate?: PickedImage | null; cr12?: PickedImage | null }) =>
         multipart('me', 'UpdateSuperAgent', input as any, files),
-    submitSuperAgent: () => post('me', 'SubmitSuperAgent'),
+    /** The owner accepts the super agent terms in the same step. */
+    submitSuperAgent: () => post('me', 'SubmitSuperAgent', { accept_terms: true }),
+    terms: (role?: NetworkRole) => post('me', 'GetNetworkTerms', role ? { role } : {}),
+    acceptTerms: (version: string) => post('me', 'AcceptNetworkTerms', { version }),
+    setKraPin: (kra_pin: string) => post('me', 'SetMyKraPin', { kra_pin }),
+    leaveNetwork: (note?: string) => post('me', 'LeaveNetwork', { note }),
+    myStatement: (from?: string, to?: string) => post('me', 'GetMyStatement', { from, to }),
     logSupport: (entity: string, kind: SupportVisit['kind'], notes: string) => post('me', 'LogSupport', { entity, kind, notes }),
     supportForMyBusiness: () => post('me', 'GetSupportForMyBusiness'),
     rateSupport: (visit: string, rating: number) => post('me', 'RateSupport', { visit, rating }),
@@ -239,6 +289,10 @@ export default {
     addAgent: (user: string) => post('superagent', 'AddAgent', { user }),
     approveAgent: (membership: string) => post('superagent', 'ApproveAgent', { membership }),
     setMemberStatusAsSuperAgent: (membership: string, status: MemberStatus, note?: string) => post('superagent', 'SetMemberStatus', { membership, status, note }),
+    /** Hand an agent's businesses (all, or the ones picked) to another working agent. */
+    moveBusinesses: (from_agent: string, to_agent: string, businesses?: string[], note?: string) =>
+        post('superagent', 'MoveBusinesses', { from_agent, to_agent, businesses: businesses?.length ? businesses : undefined, note }),
+    superAgentStatement: (from?: string, to?: string) => post('superagent', 'GetStatement', { from, to }),
     // ---- agents
     agentHome: () => post('agent', 'GetAgentHome'),
     findFieldAssistant: (q: { phone?: string; id_number?: string }) => post('agent', 'FindPerson', q),
@@ -259,5 +313,6 @@ export default {
     releaseEarning: (earning: string) => post('admin', 'ReleaseEarning', { earning }),
     cycles: () => post('admin', 'GetCycles'),
     runNow: () => post('admin', 'RunNetworkNow'),
-    // Documents: components/network/openDocument.ts (token-authenticated download).
+    whtReport: (q: { cycle?: string; from?: string; to?: string }) => post('admin', 'GetWhtReport', q),
+    // Documents and CSV downloads: components/network/openDocument.ts (token-authenticated download).
 };

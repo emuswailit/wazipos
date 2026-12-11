@@ -7,19 +7,22 @@
 //     assistants) and "Register a super agent"
 //   - a role: where they stand (pending, checks due by, suspended…), a link to their console,
 //     and their earnings with the next payout date
+//   - the role's terms (accepted before starting), KRA PIN for tax certificates, leaving the network,
+//     and an earnings statement (on screen / CSV)
 //   - business admins: the support visits their agent logged, to rate them
 // api/networkApi.ts, backend network/views.py meAPIView.
 
 import networkApi, { day, errorOf, isOk, type Check, type MyNetwork as MyNetworkData, type SupportVisit } from '@/api/networkApi';
 import verifyApi from '@/api/verifyApi';
 import { useAlert } from '@/components/common/AlertProvider';
+import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminSheet, SheetButton } from '@/components/common/listScreen';
 import IdentityVerify from '@/components/identity/IdentityVerify';
 import { useAuth } from '@/context/AuthContext';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
-import { Banner, Body, Card, Checklist, EarningsCard, Muted, Page, Pill, Row, TONES } from './kit';
+import { Banner, Body, Card, Checklist, EarningsCard, Muted, Page, Pill, Row, StatementCard, TermsView, TONES } from './kit';
 import SuperAgentForm from './SuperAgentForm';
 
 const ID_KEYS = ['iprs', 'names', 'id_front', 'id_back', 'phone'];
@@ -34,6 +37,10 @@ export default function MyNetwork() {
     const [verifying, setVerifying] = useState(false);
     const [form, setForm] = useState(false);
     const [busy, setBusy] = useState<string | null>(null);
+    const [terms, setTerms] = useState<'member' | 'super_agent' | null>(null);
+    const [leaving, setLeaving] = useState(false);
+    const [leaveNote, setLeaveNote] = useState('');
+    const [pin, setPin] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -59,14 +66,43 @@ export default function MyNetwork() {
             setBusy(null);
         }
     };
+    // Sending a super agent for approval = accepting the super agent terms (TermsView).
     const submit = async () => {
-        setBusy('submit');
+        const res: any = await networkApi.submitSuperAgent();
+        if (!isOk(res)) throw new Error(errorOf(res, 'Not sent.'));
+        setTerms(null);
+        alert('Sent', res.data.response_message || 'Sent to WaziPOS for approval.', undefined, 'success');
+        await load();
+    };
+    const acceptTerms = async (version: string) => {
+        const res: any = await networkApi.acceptTerms(version);
+        if (!isOk(res)) throw new Error(errorOf(res, 'Not saved.'));
+        setTerms(null);
+        alert('Thank you', 'Terms accepted.', undefined, 'success');
+        await load();
+    };
+    const savePin = async () => {
+        setBusy('pin');
         try {
-            const res: any = await networkApi.submitSuperAgent();
+            const res: any = await networkApi.setKraPin(String(pin || '').trim().toUpperCase());
             if (isOk(res)) {
-                alert('Sent', res.data.response_message || 'Sent to WaziPOS for approval.', undefined, 'success');
+                setPin(null);
                 await load();
-            } else alert('Not yet', errorOf(res, 'Not sent.'));
+            } else alert('Not saved', errorOf(res, 'Not saved.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+    const leave = async () => {
+        setBusy('leave');
+        try {
+            const res: any = await networkApi.leaveNetwork(leaveNote.trim() || undefined);
+            if (isOk(res)) {
+                setLeaving(false);
+                setLeaveNote('');
+                alert('Done', 'You have left the network. What you earned is still paid out.', undefined, 'success');
+                await load();
+            } else alert('Not done', errorOf(res, 'Not done.'));
         } finally {
             setBusy(null);
         }
@@ -118,6 +154,27 @@ export default function MyNetwork() {
                             {m.status === 'ACTIVE' && m.blocked_reason ? (
                                 <Banner tone="red">You can't work for now: {m.blocked_reason}. Your earnings are on hold until it's sorted.</Banner>
                             ) : null}
+                            {!m.terms_accepted ? (
+                                <Banner tone={m.status === 'PENDING' ? 'amber' : 'red'}>
+                                    Read and accept the {m.role_label.toLowerCase()} terms{m.status === 'PENDING' ? ': you start only after accepting them.' : m.grace_until ? ` by ${day(m.grace_until)}, with your checks.` : '.'}
+                                </Banner>
+                            ) : !m.terms_current ? (
+                                <Banner tone="blue">The terms were updated. Please read and accept the new version.</Banner>
+                            ) : null}
+                            <View style={{ gap: 6 }}>
+                                <Body bold>KRA PIN</Body>
+                                <Muted>Printed on your withholding tax certificates. {m.kra_pin ? `Yours: ${m.kra_pin}` : 'Not given yet.'}</Muted>
+                                {pin !== null ? (
+                                    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+                                        <View style={{ flex: 1 }}>
+                                            <CustomTextField label="KRA PIN" placeholder="A012345678Z" value={pin} onChangeText={(v: string) => setPin(v.toUpperCase())} autoCapitalize="characters" />
+                                        </View>
+                                        <SheetButton label="Save" onPress={savePin} loading={busy === 'pin'} />
+                                    </View>
+                                ) : (
+                                    <SheetButton variant="ghost" label={m.kra_pin ? 'Change KRA PIN' : 'Add KRA PIN'} onPress={() => setPin(m.kra_pin || '')} />
+                                )}
+                            </View>
                             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                                 {m.role === 'AGENT' && m.status === 'ACTIVE' && m.working !== false ? <SheetButton label="Open my agent desk" icon="briefcase-outline" onPress={() => router.push('/agentNetwork' as any)} /> : null}
                                 {m.role === 'FIELD_ASSISTANT' && m.status === 'ACTIVE' && m.working !== false ? (
@@ -126,6 +183,15 @@ export default function MyNetwork() {
                                         <SheetButton variant="secondary" label="Add stock" icon="cube-outline" onPress={() => router.push('/onboarding' as any)} />
                                     </>
                                 ) : null}
+                                {m.role !== 'SUPER_AGENT' ? (
+                                    <SheetButton
+                                        variant={m.terms_current ? 'ghost' : 'secondary'}
+                                        icon="document-text-outline"
+                                        label={m.terms_current ? 'My terms' : 'Read and accept the terms'}
+                                        onPress={() => setTerms('member')}
+                                    />
+                                ) : null}
+                                {m.role !== 'SUPER_AGENT' ? <SheetButton variant="ghost" icon="exit-outline" label="Leave the network" onPress={() => setLeaving(true)} /> : null}
                             </View>
                         </Card>
                     ) : null}
@@ -167,8 +233,7 @@ export default function MyNetwork() {
                                                     label="Send for approval"
                                                     icon="send-outline"
                                                     disabled={!sa.checklist.every((c) => c.ok)}
-                                                    loading={busy === 'submit'}
-                                                    onPress={submit}
+                                                    onPress={() => setTerms('super_agent')}
                                                 />
                                             </>
                                         ) : null}
@@ -205,6 +270,7 @@ export default function MyNetwork() {
                         />
                     ) : null}
 
+                    {m || sa ? <StatementCard who="me" /> : null}
                     {data.referral ? <ReferralCard agent={data.referral.agent} /> : null}
                     <BusinessSupport />
                 </>
@@ -220,6 +286,25 @@ export default function MyNetwork() {
                             void load();
                         }}
                     />
+                </AdminSheet>
+            ) : null}
+            {terms && (terms === 'super_agent' || m) ? (
+                <AdminSheet visible onClose={() => setTerms(null)} title="Network terms" icon="document-text-outline">
+                    {terms === 'super_agent' ? (
+                        <TermsView role="SUPER_AGENT" onAccept={submit} acceptLabel="Accept and send for approval" />
+                    ) : (
+                        <TermsView role={m!.role} onAccept={m!.terms_current ? undefined : acceptTerms} />
+                    )}
+                </AdminSheet>
+            ) : null}
+            {leaving && m ? (
+                <AdminSheet visible onClose={() => setLeaving(false)} title="Leave the network" icon="exit-outline">
+                    <Body>
+                        You stop working as {m.role === 'AGENT' ? 'an agent' : 'a field assistant'} for {m.super_agent.title} straight away. What you earned so far is still paid out; nothing new is earned.
+                    </Body>
+                    {m.role === 'AGENT' ? <Banner tone="red">Your field assistants' roles end with yours, and your super agent will move your businesses to another agent.</Banner> : null}
+                    <CustomTextField label="Why are you leaving? (optional)" value={leaveNote} onChangeText={setLeaveNote} multiline />
+                    <SheetButton label="Leave the network" icon="exit-outline" onPress={leave} loading={busy === 'leave'} />
                 </AdminSheet>
             ) : null}
             {form ? (

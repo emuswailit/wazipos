@@ -92,6 +92,8 @@ def budget_left(now=None):
 
 
 def _bounty(idem, kind, amount, en, note):
+    if en.onboarded_by_id is not None:
+        return None  # moved to another agent: bounties not yet earned are not paid (usage share follows the business)
     held = budget_left() < _q(amount)
     return earn(idem, kind, amount, user=en.agent.user, entity=en.entity, basis=amount, note=note,
                 status=S.HELD if held else S.PENDING, hold_reason="Monthly bounty budget reached: WaziPOS reviews it" if held else "")
@@ -383,9 +385,10 @@ def close_cycle(cycle, now=None):
         if total < minimum:
             nm.Earnings.objects.filter(pk__in=[r.pk for r in rows]).update(status=S.PENDING, hold_reason="")
             continue
+        rate, wht = withholding(total)
         with transaction.atomic():
-            cp = nm.CyclePayouts.objects.create(cycle=cycle, amount=total, user_id=pid if kind == "u" else None,
-                                                super_agent_id=pid if kind == "s" else None)
+            cp = nm.CyclePayouts.objects.create(cycle=cycle, amount=total - wht, gross_amount=total, wht_rate=rate, wht_amount=wht,
+                                                user_id=pid if kind == "u" else None, super_agent_id=pid if kind == "s" else None)
             row = _destination_row(cp, cycle)
             cp.order_payout = row
             cp.save(update_fields=["order_payout"])
@@ -396,6 +399,15 @@ def close_cycle(cycle, now=None):
     nm.PayoutCycles.objects.create(starts=cycle.ends, ends=cycle.ends + timedelta(days=int(_setting("network.payout_cycle_days"))))
     log.info("Network cycle %s closed: %s payout(s)", cycle.pk, made)
     return made
+
+
+def withholding(gross):
+    """(rate, tax) withheld from a payout: network.wht_pct of the gross, from network.wht_threshold_kes up."""
+    rate = Decimal(str(_setting("network.wht_pct") or 0))
+    threshold = _q(_setting("network.wht_threshold_kes"))
+    if gross <= 0 or rate <= 0 or gross < threshold:
+        return Decimal("0"), Decimal("0")
+    return rate, _q(gross * rate / Decimal("100"))
 
 
 def run_daily(now=None):
@@ -514,7 +526,8 @@ def summary(qs):
     totals = {s: str(_q(qs.filter(status=s).aggregate(t=Sum("amount"))["t"])) for s in (S.PENDING, S.HELD, S.PAYING, S.PAID)}
     by_kind = {row["kind"]: str(_q(row["t"])) for row in qs.exclude(status=S.CANCELLED).values("kind").annotate(t=Sum("amount"))}
     pay_ids = qs.exclude(payout__isnull=True).values_list("payout_id", flat=True).distinct()
-    payouts = [{"id": str(p.id), "amount": str(p.amount), "status": p.status, "paid_at": p.paid_at.isoformat() if p.paid_at else None,
+    payouts = [{"id": str(p.id), "amount": str(p.amount), "gross_amount": str(p.gross_amount or p.amount), "wht_amount": str(p.wht_amount),
+                "wht_rate": str(p.wht_rate), "status": p.status, "paid_at": p.paid_at.isoformat() if p.paid_at else None,
                 "cycle_end": p.cycle.ends.isoformat()} for p in nm.CyclePayouts.objects.filter(pk__in=list(pay_ids)).select_related("cycle")[:24]]
     return {
         "totals": totals, "by_kind": by_kind,
@@ -523,3 +536,127 @@ def summary(qs):
         "recent": [earning_out(e) for e in qs.select_related("entity", "user", "super_agent__entity")[:200]],
         "payouts": payouts,
     }
+
+
+# ---------------------------------------------------------------- statements and the tax report
+
+def _period(data):
+    """(start, end) dates from {from, to} (YYYY-MM-DD); default: the last 30 days."""
+    from datetime import date
+
+    def parse(v):
+        try:
+            return date.fromisoformat(str(v)[:10]) if v else None
+        except ValueError:
+            return None
+
+    end = parse((data or {}).get("to")) or timezone.localdate()
+    start = parse((data or {}).get("from")) or end - timedelta(days=30)
+    if start > end:
+        start, end = end, start
+    if (end - start).days > 366:
+        start = end - timedelta(days=366)
+    return start, end
+
+
+def _payee(user=None, super_agent=None):
+    if super_agent is not None:
+        return {"name": super_agent.entity.title, "kra_pin": super_agent.kra_pin or None, "kind": "Super agent"}
+    from network.services import _name
+
+    m = nm.NetworkMembership.objects.filter(user=user).order_by("-created").first()
+    return {"name": _name(user), "kra_pin": (m.kra_pin if m else "") or None,
+            "kind": m.get_role_display() if m else "Network member"}
+
+
+def statement(data, *, user=None, super_agent=None):
+    """An earnings statement for a period: every earning, every payout (gross, tax withheld, paid) and totals."""
+    start, end = _period(data)
+    rng = {"created__date__gte": start, "created__date__lte": end}
+    owner = {"user": user} if user is not None else {"super_agent": super_agent}
+    rows = list(nm.Earnings.objects.filter(**owner, **rng).exclude(status=S.CANCELLED).select_related("entity").order_by("created"))
+    pays = list(nm.CyclePayouts.objects.filter(**owner, created__date__gte=start, created__date__lte=end).select_related("cycle").order_by("created"))
+
+    def total(xs):
+        return _q(sum((x for x in xs), Decimal("0")))
+
+    paid = [p for p in pays if p.status == nm.CyclePayouts.Status.PAID]
+    return {
+        "payee": _payee(user, super_agent),
+        "period": {"from": start.isoformat(), "to": end.isoformat()},
+        "lines": [{"date": e.created.date().isoformat(), "kind": e.get_kind_display(), "business": e.entity.title if e.entity_id else "",
+                   "note": e.note, "amount": str(e.amount), "status": e.get_status_display()} for e in rows],
+        "payouts": [{"date": p.created.date().isoformat(), "cycle_end": p.cycle.ends.date().isoformat(), "gross": str(p.gross_amount or p.amount),
+                     "wht_rate": str(p.wht_rate), "wht": str(p.wht_amount), "net": str(p.amount), "status": p.get_status_display(),
+                     "paid_at": p.paid_at.date().isoformat() if p.paid_at else None} for p in pays],
+        "totals": {
+            "earned": str(total(e.amount for e in rows if e.amount > 0)),
+            "clawed_back": str(total(-e.amount for e in rows if e.amount < 0)),
+            "held": str(total(e.amount for e in rows if e.status == S.HELD)),
+            "paid_gross": str(total(p.gross_amount or p.amount for p in paid)),
+            "tax_withheld": str(total(p.wht_amount for p in paid)),
+            "paid_net": str(total(p.amount for p in paid)),
+        },
+    }
+
+
+def statement_csv(st):
+    import csv
+    import io
+
+    f = io.StringIO()
+    w = csv.writer(f)
+    p = st["payee"]
+    w.writerow(["WaziPOS agent network earnings statement"])
+    w.writerow(["Payee", p["name"], p["kind"]])
+    w.writerow(["KRA PIN", p["kra_pin"] or "not given"])
+    w.writerow(["Period", st["period"]["from"], st["period"]["to"]])
+    w.writerow([])
+    w.writerow(["Date", "Earning", "Business", "Details", "Amount (KES)", "Status"])
+    for x in st["lines"]:
+        w.writerow([x["date"], x["kind"], x["business"], x["note"], x["amount"], x["status"]])
+    w.writerow([])
+    w.writerow(["Payout date", "Cycle end", "Gross (KES)", "Withholding tax %", "Tax withheld (KES)", "Paid (KES)", "Status", "Paid on"])
+    for x in st["payouts"]:
+        w.writerow([x["date"], x["cycle_end"], x["gross"], x["wht_rate"], x["wht"], x["net"], x["status"], x["paid_at"] or ""])
+    w.writerow([])
+    t = st["totals"]
+    for label, key in (("Earned", "earned"), ("Clawed back", "clawed_back"), ("Held", "held"), ("Paid out (gross)", "paid_gross"),
+                       ("Tax withheld", "tax_withheld"), ("Paid out (net)", "paid_net")):
+        w.writerow([label, t[key]])
+    return f.getvalue()
+
+
+def wht_report(data):
+    """Tax withheld per payee for a cycle (or a period of payouts), for filing on iTax."""
+    from network.services import _name
+
+    qs = nm.CyclePayouts.objects.select_related("user", "super_agent__entity", "cycle").filter(wht_amount__gt=0)
+    if data.get("cycle"):
+        qs = qs.filter(cycle_id=str(data["cycle"]))
+    else:
+        start, end = _period(data)
+        qs = qs.filter(created__date__gte=start, created__date__lte=end)
+    rows = []
+    for p in qs.order_by("created"):
+        payee = _payee(p.user, None) if p.user_id else _payee(None, p.super_agent)
+        rows.append({"payee": payee["name"], "kind": payee["kind"], "kra_pin": payee["kra_pin"], "cycle_end": p.cycle.ends.date().isoformat(),
+                     "gross": str(p.gross_amount), "wht_rate": str(p.wht_rate), "wht": str(p.wht_amount), "net": str(p.amount),
+                     "status": p.get_status_display(), "paid_at": p.paid_at.date().isoformat() if p.paid_at else None})
+    paid = [r for r in rows if r["paid_at"]]
+    return {"rows": rows, "total_wht": str(_q(sum((Decimal(r["wht"]) for r in paid), Decimal("0")))),
+            "missing_pins": sum(1 for r in rows if not r["kra_pin"])}
+
+
+def wht_csv(rep):
+    import csv
+    import io
+
+    f = io.StringIO()
+    w = csv.writer(f)
+    w.writerow(["Payee", "Kind", "KRA PIN", "Cycle end", "Gross (KES)", "Rate %", "Tax withheld (KES)", "Paid (KES)", "Status", "Paid on"])
+    for r in rep["rows"]:
+        w.writerow([r["payee"], r["kind"], r["kra_pin"] or "", r["cycle_end"], r["gross"], r["wht_rate"], r["wht"], r["net"], r["status"], r["paid_at"] or ""])
+    w.writerow([])
+    w.writerow(["Tax withheld on paid payouts", rep["total_wht"]])
+    return f.getvalue()

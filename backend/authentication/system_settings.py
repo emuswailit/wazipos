@@ -49,6 +49,10 @@ REGISTRY = {
                                   "Earnings are added up and paid out once per cycle: agents and field assistants to their user wallets, super agents to their collection wallets."),
     "network.min_payout": ("money", 100, 10, 100000, "Payouts", "Least payout (KES)",
                            "Smaller totals are carried to the next cycle."),
+    "network.wht_pct": ("pct", 5, 0, 30, "Payouts", "Withholding tax (%)",
+                        "Deducted from each payout and remitted to KRA by WaziPOS (Admin → Super agents → Payouts → tax report). Confirm the rate with your tax adviser."),
+    "network.wht_threshold_kes": ("money", 0, 0, 10000000, "Payouts", "Withholding tax from (KES)",
+                                  "No tax is withheld from payouts smaller than this; 0 withholds from every payout."),
     # ---- activation and retention
     "network.activation_bounty": ("money", 500, 0, 100000, "Activation", "Activation bounty (KES)",
                                   "Paid to the agent for every business that activates."),

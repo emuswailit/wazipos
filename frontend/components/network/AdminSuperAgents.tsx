@@ -9,9 +9,10 @@
 //   Earnings:      all earnings, held ones released by hand.
 //   Payouts:       payout cycles (days set in System settings); the super admin can run the
 //                  daily job now. Payouts leave the escrow till with the super admin's OTP.
+//                  Withholding tax report per cycle (CSV for iTax).
 // api/networkApi.ts, backend network/views.py adminAPIView.
 
-import networkApi, { day, errorOf, isOk, ksh, type Earning, type NetworkBusiness, type SuperAgentProfile, type SuperAgentStatus } from '@/api/networkApi';
+import networkApi, { day, errorOf, isOk, ksh, type Earning, type NetworkBusiness, type SuperAgentProfile, type SuperAgentStatus, type WhtReport } from '@/api/networkApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminSheet, SheetButton } from '@/components/common/listScreen';
@@ -21,7 +22,7 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Image, View } from 'react-native';
 import { Banner, Body, Card, Checklist, Muted, Page, Pill, Row, Stats, Tabs, TONES } from './kit';
-import { openSuperAgentDocument } from './openDocument';
+import { downloadNetworkCsv, openSuperAgentDocument } from './openDocument';
 
 type Tab = 'super_agents' | 'businesses' | 'earnings' | 'payouts';
 type Cycle = { id: string; starts: string; ends: string; status: string; payouts: number; total: string; paid: string };
@@ -387,6 +388,7 @@ function PayoutsTab({ superuser }: { superuser: boolean }) {
     const alert = useAlert();
     const [rows, setRows] = useState<Cycle[]>([]);
     const [busy, setBusy] = useState(false);
+    const [tax, setTax] = useState<Cycle | null>(null);
     const load = useCallback(async () => {
         const res: any = await networkApi.cycles();
         if (isOk(res)) setRows(res.data.cycles ?? []);
@@ -415,12 +417,72 @@ function PayoutsTab({ superuser }: { superuser: boolean }) {
             <Card title="Cycles" icon="calendar-outline">
                 {rows.length ? (
                     rows.map((c) => (
-                        <Row key={c.id} title={`${day(c.starts)} – ${day(c.ends)}`} sub={`${c.payouts} payouts · ${ksh(c.total)} · paid ${ksh(c.paid)}`} right={<Pill status={c.status} />} />
+                        <Row
+                            key={c.id}
+                            title={`${day(c.starts)} – ${day(c.ends)}`}
+                            sub={`${c.payouts} payouts · ${ksh(c.total)} · paid ${ksh(c.paid)}`}
+                            right={<Pill status={c.status} />}
+                            onPress={c.status === 'CLOSED' ? () => setTax(c) : undefined}
+                        />
                     ))
                 ) : (
                     <Muted>No cycles yet: the first opens with the first daily run.</Muted>
                 )}
+                {rows.some((c) => c.status === 'CLOSED') ? <Muted>Tap a closed cycle for its withholding tax report.</Muted> : null}
             </Card>
+            {tax ? <TaxSheet cycle={tax} onClose={() => setTax(null)} /> : null}
         </>
+    );
+}
+
+/** Withholding tax on a cycle's payouts: per payee with KRA PIN, and a CSV for filing on iTax. */
+function TaxSheet({ cycle, onClose }: { cycle: Cycle; onClose: () => void }) {
+    const [rep, setRep] = useState<WhtReport | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    React.useEffect(() => {
+        networkApi.whtReport({ cycle: cycle.id }).then((res: any) => {
+            if (isOk(res)) setRep(res.data.report);
+            else setError(errorOf(res, 'Could not load the report.'));
+        });
+    }, [cycle.id]);
+    const csv = async () => {
+        setBusy(true);
+        try {
+            const err = await downloadNetworkCsv('wht', { cycle: cycle.id }, `wazipos-withholding-tax-${cycle.ends.slice(0, 10)}.csv`);
+            if (err) setError(err);
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <AdminSheet
+            visible
+            onClose={onClose}
+            title="Withholding tax"
+            subtitle={`${day(cycle.starts)} – ${day(cycle.ends)}`}
+            icon="receipt-outline"
+            footer={<SheetButton grow label="Download CSV" icon="download-outline" loading={busy} onPress={csv} />}
+        >
+            <View style={{ gap: 10 }}>
+                {error ? <Banner tone="red">{error}</Banner> : null}
+                {rep ? (
+                    <>
+                        <Stats items={[{ label: 'Tax withheld (paid payouts)', value: ksh(rep.total_wht) }, { label: 'Payees without a KRA PIN', value: String(rep.missing_pins), color: rep.missing_pins ? TONES.amber : undefined }]} />
+                        <Muted>Remit this to KRA and issue each payee a withholding certificate. The rate is set in System settings.</Muted>
+                        {rep.rows.map((r, i) => (
+                            <Row
+                                key={`${r.payee}-${i}`}
+                                title={`${r.payee} · ${ksh(r.wht)}`}
+                                sub={[r.kind, r.kra_pin ? `PIN ${r.kra_pin}` : 'no KRA PIN', `gross ${ksh(r.gross)} at ${r.wht_rate}%`, r.paid_at ? `paid ${day(r.paid_at)}` : r.status].join(' · ')}
+                            />
+                        ))}
+                        {!rep.rows.length ? <Muted>No tax was withheld in this cycle.</Muted> : null}
+                    </>
+                ) : !error ? (
+                    <Muted>Loading…</Muted>
+                ) : null}
+            </View>
+        </AdminSheet>
     );
 }

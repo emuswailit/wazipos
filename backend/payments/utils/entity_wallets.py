@@ -30,17 +30,18 @@
 #   Internal callers (sacco / company wallets opened for vehicles) open without the code only
 #   when the number is the administrator's own phone, already confirmed by SMS code.
 #
-# PAYOUTS (EntityWalletPayouts) — verified with a JamboPay OTP by default:
-#   maker (optional) -> checker (optional) -> administrator generates the OTP -> enters it.
-#   The owner is the administrator by default. A business that wants extra gates sets a maker and/or
-#   a checker: then every payout needs their consent and is released ONLY with the OTP sent to the
-#   administrator's phone (the number confirmed when the wallet was opened). The one-step release
-#   with the administrator's wallet PIN (ReleaseCollectionWalletPayoutWithPin) is switched off
-#   (2026-12-11): every payout is released with an OTP.
-#   Where a maker / checker is set, their consent is required before the OTP can be generated.
-#   Requested by the maker, or the administrator when there is no maker (the maker must still
-#   consent when the administrator requests it). Maker, checker and administrator are three
-#   different people.
+# PAYOUTS (EntityWalletPayouts) — WaziPOS's own checks on business wallets (user rule, 2026-12-11;
+# opening the JamboPay account itself is standard):
+#   1. a MAKER asks for it (or consents, when the owner / business administrator asked) — any one of
+#      the makers, where the owner set any;
+#   2. EVERY CHECKER consents, where the owner set any;
+#   3. the BUSINESS ADMINISTRATOR (Entities.administrator) consents, when it is someone other than the owner;
+#   4. the OWNER, who holds the wallet (row.administrator in this file), generates the JamboPay OTP
+#      (sent to the wallet's number) and enters it.
+#   Owner = administrator and no makers / checkers: the wallet works like a personal wallet (the owner
+#   asks and releases). Only the owner sets makers / checkers and changes the business administrator.
+#   Makers, checkers, the administrator and the owner are all different people. No PINs: every
+#   payout is released with an OTP (ReleaseCollectionWalletPayoutWithPin is switched off).
 #
 # Routing: collection_target(entity, reference) is the account a pay-in goes to. When it
 # is the business's own wallet the reference is recorded in WalletCollections, and the
@@ -228,20 +229,51 @@ def _person(user):
     return {"id": str(user.pk), "name": name, "phone": user.phone}
 
 
+def maker_ids(row):
+    """Every maker: the owner's list, plus the older single maker."""
+    if row is None or row.pk is None:
+        return set()
+    ids = set(row.makers.values_list("pk", flat=True))
+    if row.maker_id:
+        ids.add(row.maker_id)
+    return ids
+
+
+def checker_ids(row):
+    if row is None or row.pk is None:
+        return set()
+    ids = set(row.checkers.values_list("pk", flat=True))
+    if row.checker_id:
+        ids.add(row.checker_id)
+    return ids
+
+
+def business_admin(entity):
+    """The business administrator when it is someone other than the owner (an active employee), else None."""
+    if entity is None or not getattr(entity, "administrator_id", None) or entity.administrator_id == entity.owner_id:
+        return None
+    if entity.administrator_id not in _member_ids(entity):
+        return None
+    return entity.administrator
+
+
 def _roles_of(row, user):
-    """The caller's roles on this wallet: ADMINISTRATOR / MAKER / CHECKER / OWNER."""
+    """The caller's roles on this wallet: ADMINISTRATOR (holder, the owner) / MAKER / CHECKER / OWNER / BUSINESS_ADMINISTRATOR."""
     roles = []
     if row is None or user is None:
         return roles
     admin = administrator_of(row)
     if admin is not None and admin.pk == user.pk:
         roles.append("ADMINISTRATOR")
-    if row.maker_id and row.maker_id == user.pk:
+    if user.pk in maker_ids(row):
         roles.append("MAKER")
-    if row.checker_id and row.checker_id == user.pk:
+    if user.pk in checker_ids(row):
         roles.append("CHECKER")
     if row.entity.owner_id == user.pk:
         roles.append("OWNER")
+    ba = business_admin(row.entity)
+    if ba is not None and ba.pk == user.pk:
+        roles.append("BUSINESS_ADMINISTRATOR")
     return roles
 
 
@@ -623,21 +655,64 @@ def _destination(entity, data, user):
     return kind, number, ref, name, None
 
 
+WAITING = ("PENDING_MAKER", "PENDING_CHECKER", "PENDING_BIZ_ADMIN", "PENDING_ADMIN", "OTP_SENT")
+
+
+def _consents(p):
+    """{MAKER: {user ids}, CHECKER: {...}, BUSINESS_ADMIN: {...}} given so far (older single-field consents too)."""
+    out = {"MAKER": set(), "CHECKER": set(), "BUSINESS_ADMIN": set()}
+    if not p._state.adding:  # a UUID pk is set before the first save
+        for uid, role in p.consents.values_list("user_id", "role"):
+            out.setdefault(role, set()).add(uid)
+    if p.maker_approved_by_id:
+        out["MAKER"].add(p.maker_approved_by_id)
+    if p.checker_approved_by_id:
+        out["CHECKER"].add(p.checker_approved_by_id)
+    return out
+
+
+def waiting_for(p, extra=None):
+    """The people whose consent the payout still needs, in order: a maker, every checker, the business administrator.
+    `extra` ({role: {user ids}}) counts consents about to be recorded (a payout not saved yet)."""
+    from authentication.models import Users
+
+    w, c = p.wallet, _consents(p)
+    for role, ids in (extra or {}).items():
+        c.setdefault(role, set()).update(ids)
+    makers = maker_ids(w)
+    if makers and not (c["MAKER"] & makers):
+        return "PENDING_MAKER", list(Users.objects.filter(pk__in=makers))
+    missing = checker_ids(w) - c["CHECKER"]
+    if missing:
+        return "PENDING_CHECKER", list(Users.objects.filter(pk__in=missing))
+    ba = business_admin(p.entity)
+    if ba is not None and ba.pk not in c["BUSINESS_ADMIN"]:
+        return "PENDING_BIZ_ADMIN", [ba]
+    return "PENDING_ADMIN", [u for u in (administrator_of(w),) if u is not None]
+
+
 def _advance(p, save=True):
-    """Move a payout to the step its wallet's current maker / checker require."""
+    """Move a payout to the step its wallet's current gates require (gates can change while it waits)."""
     P = type(p).Status
-    if p.status not in (P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_ADMIN, P.OTP_SENT):
+    if p.status not in WAITING:
         return p
-    w = p.wallet
-    if w.maker_id and not p.maker_approved_by_id:
-        p.status = P.PENDING_MAKER
-    elif w.checker_id and not p.checker_approved_by_id:
-        p.status = P.PENDING_CHECKER
-    elif p.status != P.OTP_SENT:
-        p.status = P.PENDING_ADMIN
+    step, _people = waiting_for(p)
+    if step != "PENDING_ADMIN" or p.status != P.OTP_SENT:
+        p.status = step
     if save:
         p.save()
     return p
+
+
+def _consent(p, user, role):
+    from payments.models import EntityWalletPayoutConsents as C
+
+    C.objects.get_or_create(payout=p, user=user, role=role)
+    now = timezone.now()
+    if role == "MAKER" and not p.maker_approved_by_id:
+        p.maker_approved_by, p.maker_approved_at = user, now
+    if role == "CHECKER":  # the last checker to consent
+        p.checker_approved_by, p.checker_approved_at = user, now
 
 
 def _open_wallet_for(user, data=None):
@@ -671,8 +746,8 @@ def request_payout(data, user):
 
     entity, w = _open_wallet_for(user, data)
     roles = _roles_of(w, user)
-    if not ({"MAKER", "ADMINISTRATOR"} & set(roles)):
-        raise EntityWalletError("Only the wallet's maker or administrator can request a payout")
+    if not ({"MAKER", "ADMINISTRATOR", "BUSINESS_ADMINISTRATOR"} & set(roles)):
+        raise EntityWalletError("Only a maker, the business administrator or the owner can ask for a payout")
     amount = _amount(data.get("amount"))
     kind, number, ref, name, acct = _destination(entity, data, user)
     if kind == "WALLET" and str(number) == str(w.entity_account_number):
@@ -685,11 +760,16 @@ def request_payout(data, user):
         destination_ref=ref, destination_name=name, payout_account=acct, requested_by=user,
         narration=(str(data.get("narration") or "").strip() or f"{entity.title} payout")[:60],
     )
-    if "MAKER" in roles:
-        p.maker_approved_by, p.maker_approved_at = user, timezone.now()
-    p.status = EntityWalletPayouts.Status.PENDING_ADMIN
-    _advance(p, save=False)
-    p.save()
+    # Asking is consenting, for each role the person holds. The first save already carries the right
+    # step, so the people who must act next are told once.
+    mine = [r for r, role in (("MAKER", "MAKER"), ("BUSINESS_ADMIN", "BUSINESS_ADMINISTRATOR")) if role in roles]
+    p.status = waiting_for(p, {r: {user.pk} for r in mine})[0]
+    with transaction.atomic():
+        p.save()
+        for r in mine:
+            _consent(p, user, r)
+        if p.maker_approved_by_id:
+            p.save(update_fields=["maker_approved_by", "maker_approved_at", "updated"])
     return p
 
 
@@ -730,23 +810,29 @@ def system_payout(entity, amount, kind, number, name, narration, requested_by=No
         destination_name=name, narration=str(narration or f"{entity.title} payout")[:60], requested_by=requested_by,
         status=EntityWalletPayouts.Status.PENDING_ADMIN,
     )
-    _advance(p, save=False)
+    p.status = waiting_for(p)[0]
     p.save()
     return p
 
 
 def approve_payout(data, user):
-    """ApproveCollectionWalletPayout {payout}: the maker's or checker's consent."""
+    """ApproveCollectionWalletPayout {payout}: a maker's, a checker's or the business administrator's consent."""
     p = _payout(data, user)
-    P = type(p).Status
-    now = timezone.now()
-    _advance(p)
-    if p.status == P.PENDING_MAKER and p.wallet.maker_id == user.pk:
-        p.maker_approved_by, p.maker_approved_at = user, now
-    elif p.status == P.PENDING_CHECKER and p.wallet.checker_id == user.pk:
-        p.checker_approved_by, p.checker_approved_at = user, now
-    else:
+    if p.status not in WAITING:
+        raise EntityWalletError("This payout is no longer waiting for consent")
+    roles = set(_roles_of(p.wallet, user))
+    c = _consents(p)
+    given = []
+    if "MAKER" in roles and not (c["MAKER"] & maker_ids(p.wallet)):
+        given.append("MAKER")
+    if "CHECKER" in roles and user.pk not in c["CHECKER"]:
+        given.append("CHECKER")
+    if "BUSINESS_ADMINISTRATOR" in roles and user.pk not in c["BUSINESS_ADMIN"]:
+        given.append("BUSINESS_ADMIN")
+    if not given:
         raise EntityWalletError("This payout is not waiting for your consent")
+    for role in given:
+        _consent(p, user, role)
     p.note = None
     _advance(p)
     return p
@@ -756,10 +842,10 @@ def reject_payout(data, user):
     """RejectCollectionWalletPayout {payout, reason?}: the maker, checker or administrator."""
     p = _payout(data, user)
     P = type(p).Status
-    if p.status not in (P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_ADMIN, P.OTP_SENT):
+    if p.status not in WAITING:
         raise EntityWalletError("This payout can no longer be rejected")
-    if not ({"MAKER", "CHECKER", "ADMINISTRATOR"} & set(_roles_of(p.wallet, user))):
-        raise EntityWalletError("Only the wallet's maker, checker or administrator can reject a payout")
+    if not ({"MAKER", "CHECKER", "ADMINISTRATOR", "BUSINESS_ADMINISTRATOR"} & set(_roles_of(p.wallet, user))):
+        raise EntityWalletError("Only a maker, a checker, the business administrator or the owner can reject a payout")
     reason = str(data.get("reason") or "").strip()
     p.status, p.closed_by = P.REJECTED, user
     p.note = f"Rejected: {reason}"[:300] if reason else "Rejected"
@@ -771,7 +857,7 @@ def cancel_payout(data, user):
     """CancelCollectionWalletPayout {payout}: whoever asked for it, or the administrator."""
     p = _payout(data, user)
     P = type(p).Status
-    if p.status not in (P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_ADMIN, P.OTP_SENT):
+    if p.status not in WAITING:
         raise EntityWalletError("This payout can no longer be cancelled")
     if not (p.requested_by_id == user.pk or "ADMINISTRATOR" in _roles_of(p.wallet, user)):
         raise EntityWalletError("Only whoever asked for it, or the administrator, can cancel this payout")
@@ -791,12 +877,12 @@ def send_payout_otp(data, user):
     p = _payout(data, user)
     P = type(p).Status
     if "ADMINISTRATOR" not in _roles_of(p.wallet, user):
-        raise EntityWalletError("Only the wallet's administrator can generate the OTP")
+        raise EntityWalletError("Only the business owner, who holds the wallet, can generate the OTP")
     _advance(p)
-    if p.status == P.PENDING_MAKER:
-        raise EntityWalletError("The maker has not consented to this payout yet")
-    if p.status == P.PENDING_CHECKER:
-        raise EntityWalletError("The checker has not consented to this payout yet")
+    if p.status in (P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_BIZ_ADMIN):
+        _step, people = waiting_for(p)
+        names = ", ".join(_person(u)["name"] for u in people)
+        raise EntityWalletError(f"Still waiting for {names} to consent")
     if p.status not in (P.PENDING_ADMIN, P.OTP_SENT):
         raise EntityWalletError("This payout is not waiting for an OTP")
     if p.status == P.OTP_SENT and p.otp_sent_at and (timezone.now() - p.otp_sent_at).total_seconds() < OTP_RESEND_SECONDS:
@@ -967,51 +1053,111 @@ def payout_json(p):
         "checker_approved_at": at(p.checker_approved_at), "authorized_by": _person(p.authorized_by),
         "authorized_at": at(p.authorized_at), "otp_sent_at": at(p.otp_sent_at),
         "created": at(p.created), "updated": at(p.updated),
+        "consents": [{"role": c.role, "role_label": c.get_role_display(), "person": _person(c.user), "at": at(c.created)}
+                     for c in p.consents.select_related("user")],
+        "waiting_for": [_person(u) for u in waiting_for(p)[1]] if p.status in WAITING else [],
     }
 
 
 # ---------------------------------------------------------------- roles
 
+MAX_GATE_PEOPLE = 10
+
+
+def _ids(value):
+    if value is None:
+        return []
+    if isinstance(value, str):
+        value = [x for x in value.split(",")]
+    return [str(x).strip() for x in value if str(x or "").strip()]
+
+
+def _readvance(entity):
+    """Payouts still waiting follow the gates as they are now."""
+    from payments.models import EntityWalletPayouts
+
+    for p in EntityWalletPayouts.objects.filter(entity=entity, status__in=WAITING).select_related("wallet", "entity"):
+        _advance(p)
+
+
 def set_roles(data, user):
     """
-    SetCollectionWalletRoles {maker?, checker?} (user ids; "" clears): ONLY the business owner
-    (user rule, 2026-12-10) — the extra payout gates are the owner's decision, edited with the
-    business (Profile -> Current business -> Payout approvals). Maker, checker and administrator
-    must be three different people, each the owner or an active employee. The administrator is
-    always the owner (the JamboPay account is on their profile), so maker and checker are employees.
+    SetCollectionWalletRoles {makers?: [user ids], checkers?: [user ids]} (older form: {maker?, checker?}):
+    ONLY the business owner. Each is an active employee; nobody is both a maker and a checker, and
+    neither the owner nor the business administrator is one (they consent in their own right).
+    Payouts still waiting follow the new gates.
     """
     entity = user.entity
     if entity is None or entity.owner_id != user.pk:
-        raise EntityWalletError("Only the business owner can set the maker and checker")
+        raise EntityWalletError("Only the business owner can set the makers and checkers")
     row = setup_row(entity)
     if row is None:
-        raise EntityWalletError("Open the business wallet first, then add its maker and checker")
-    admin = administrator_of(row)
-    fields = []
-    picked = {}
-    for role in ("maker", "checker"):
-        if role not in data:
-            continue
-        value = str(data.get(role) or "").strip()
-        picked[role] = _member(entity, value, role) if value else None
-    maker = picked.get("maker", row.maker) if "maker" in picked else row.maker
-    checker = picked.get("checker", row.checker) if "checker" in picked else row.checker
-    if admin is not None and ((maker and maker.pk == admin.pk) or (checker and checker.pk == admin.pk)):
-        raise EntityWalletError("The administrator can't also be the maker or checker")
-    if maker and checker and maker.pk == checker.pk:
-        raise EntityWalletError("The maker and the checker must be different people")
-    for role, person in picked.items():
-        setattr(row, role, person)
-        fields.append(role)
-    if fields:
-        row.save(update_fields=fields + ["updated"])
-        _notify([p for p in (maker, checker) if p is not None], f"{entity.title} collection wallet roles",
-                [f"Maker: {_person(maker)['name'] if maker else 'none'}. Checker: {_person(checker)['name'] if checker else 'none'}.",
-                 "Payouts from the wallet need the consent of the maker and checker before the administrator releases them with an OTP."])
+        raise EntityWalletError("Open the business wallet first, then add its makers and checkers")
+    if "makers" not in data and "maker" in data:
+        data = {**data, "makers": _ids(data.get("maker"))}
+    if "checkers" not in data and "checker" in data:
+        data = {**data, "checkers": _ids(data.get("checker"))}
+    makers = [_member(entity, i, "maker") for i in _ids(data.get("makers"))] if "makers" in data else None
+    checkers = [_member(entity, i, "checker") for i in _ids(data.get("checkers"))] if "checkers" in data else None
+    makers = list({u.pk: u for u in makers}.values()) if makers is not None else [u for u in row.makers.all()] + ([row.maker] if row.maker_id else [])
+    checkers = list({u.pk: u for u in checkers}.values()) if checkers is not None else [u for u in row.checkers.all()] + ([row.checker] if row.checker_id else [])
+    if len(makers) > MAX_GATE_PEOPLE or len(checkers) > MAX_GATE_PEOPLE:
+        raise EntityWalletError(f"At most {MAX_GATE_PEOPLE} makers and {MAX_GATE_PEOPLE} checkers")
+    both = {u.pk for u in makers} & {u.pk for u in checkers}
+    if both:
+        raise EntityWalletError("Nobody can be both a maker and a checker")
+    excluded = {entity.owner_id, getattr(entity, "administrator_id", None)} - {None}
+    if any(u.pk in excluded for u in makers + checkers):
+        raise EntityWalletError("The owner and the business administrator consent in their own right: they can't also be makers or checkers")
+    with transaction.atomic():
+        row.makers.set(makers)
+        row.checkers.set(checkers)
+        row.maker, row.checker = None, None
+        row.save(update_fields=["maker", "checker", "updated"])
+    _readvance(entity)
+    names = lambda us: ", ".join(_person(u)["name"] for u in us) or "none"  # noqa: E731
+    _notify(makers + checkers, f"{entity.title} collection wallet: payout approvals",
+            [f"Makers: {names(makers)}. Checkers: {names(checkers)}.",
+             "A payout needs a maker, every checker"
+             + (" and the business administrator" if business_admin(entity) else "")
+             + ", then the owner releases it with an OTP."])
+    return status_for(entity, user)
+
+
+def set_business_administrator(data, user):
+    """
+    SetBusinessAdministrator {user | "" for the owner}: ONLY the owner changes the business administrator
+    (an active employee, or the owner). While it is someone else, every wallet payout also needs their consent.
+    """
+    from authentication.models import Entities
+
+    entity = user.entity
+    if entity is None or entity.owner_id != user.pk:
+        raise EntityWalletError("Only the business owner can change the business administrator")
+    uid = str(data.get("user") or "").strip()
+    new = None if (not uid or uid == str(entity.owner_id)) else _member(entity, uid, "administrator")
+    row = setup_row(entity)
+    if new is not None and row is not None and new.pk in (maker_ids(row) | checker_ids(row)):
+        raise EntityWalletError("Take them off the makers / checkers first: the administrator consents in their own right")
+    old = business_admin(entity)
+    Entities.objects.filter(pk=entity.pk).update(administrator=new or entity.owner)
+    entity.refresh_from_db()
+    _readvance(entity)
+    if new is not None:
+        _notify([new], f"You are the administrator of {entity.title}",
+                ["Payouts from its collection wallet now need your consent before the owner releases them."])
+    if old is not None and (new is None or old.pk != new.pk):
+        _notify([old], f"You are no longer the administrator of {entity.title}", ["The owner changed the business administrator."])
     return status_for(entity, user)
 
 
 # ---------------------------------------------------------------- the screens
+
+def _people(ids):
+    from authentication.models import Users
+
+    return list(Users.objects.filter(pk__in=list(ids))) if ids else []
+
 
 def status_for(entity, user=None):
     """For Profile -> Business wallet: the rule, the wallet or its setup, roles and (role holders) payouts."""
@@ -1038,6 +1184,9 @@ def status_for(entity, user=None):
             "administrator": _person(administrator_of(row)) if row else _person(entity.owner),
             "maker": _person(row.maker) if row else None,
             "checker": _person(row.checker) if row else None,
+            "makers": [_person(u) for u in _people(maker_ids(row))] if row else [],
+            "checkers": [_person(u) for u in _people(checker_ids(row))] if row else [],
+            "business_administrator": _person(business_admin(entity)),
         },
         "my_roles": roles,
         "me": str(user.pk) if user is not None else None,
@@ -1128,7 +1277,7 @@ def open_for_user(data, user, files=None):
 
 
 ACTIONS = {
-    "GetMyCollectionWallet", "OpenMyCollectionWallet", "SetCollectionWalletRoles",
+    "GetMyCollectionWallet", "OpenMyCollectionWallet", "SetCollectionWalletRoles", "SetBusinessAdministrator",
     "RequestCollectionWalletPayout", "ApproveCollectionWalletPayout", "RejectCollectionWalletPayout",
     "CancelCollectionWalletPayout", "SendCollectionWalletPayoutOtp", "AuthorizeCollectionWalletPayout",
     "RefreshCollectionWalletPayout", "ReleaseCollectionWalletPayoutWithPin",
@@ -1150,6 +1299,8 @@ def handle(action, data, user):
         return "Collection wallet", open_for_user(data, user), "collection_wallet"
     if action == "SetCollectionWalletRoles":
         return "Roles saved", set_roles(data, user), "collection_wallet"
+    if action == "SetBusinessAdministrator":
+        return "Business administrator saved", set_business_administrator(data, user), "collection_wallet"
     handler = {
         "RequestCollectionWalletPayout": (request_payout, "Payout requested"),
         "ApproveCollectionWalletPayout": (approve_payout, "Consent recorded"),

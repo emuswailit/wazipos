@@ -50,3 +50,31 @@ export async function openSuperAgentDocument(superAgent: string, doc: 'certifica
     }
     return 'This phone cannot open the file. Open it on the web instead.';
 }
+
+export type NetworkCsv = 'my_statement' | 'super_agent_statement' | 'wht';
+
+/** Downloads a CSV (statement / withholding tax report) from POST /network/export. Returns null when done, or an error. */
+export async function downloadNetworkCsv(kind: NetworkCsv, params: Record<string, string | undefined>, filename: string): Promise<string | null> {
+    const web = Platform.OS === 'web';
+    const res: any = await client.post('/network/export', { kind, ...params }, { responseType: web ? 'blob' : 'arraybuffer' } as any);
+    const type = String(res?.headers?.['content-type'] || '').split(';')[0];
+    if (!res?.ok || type.includes('json')) return 'Could not download it. Try again.';
+    if (web) {
+        const url = URL.createObjectURL(res.data as Blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        return null;
+    }
+    const uri = `${FileSystem.cacheDirectory}${filename}`;
+    await FileSystem.writeAsStringAsync(uri, toBase64(res.data as ArrayBuffer), { encoding: FileSystem.EncodingType.Base64 });
+    if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'text/csv', dialogTitle: filename });
+        return null;
+    }
+    return 'This phone cannot save the file. Download it on the web instead.';
+}

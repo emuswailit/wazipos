@@ -1161,80 +1161,10 @@ def ensure_owner_super_admin_role(sender, instance, created, **kwargs):
     transaction.on_commit(ensure)
 
 
-@receiver(post_save, sender=Entities)
-def create_entity_system_user(sender, instance, created, **kwargs):
-    # 🛑 ADD THIS 2-LINE CHECK
-    if kwargs.get('raw', False):
-        return
-    
-    if created:
-        Users = get_user_model() # Safe here
-        
-        phone = instance.entity_code
-        password = generate_password(size=8) 
-        
-        if Users.objects.filter(phone=instance.entity_code).exists():
-            existing = Users.objects.filter(phone=instance.entity_code).count()
-            phone = instance.entity_code + str(existing + 1)
-            
-        try:
-            # 1. Create the System User
-            user = Users.objects.create(
-                email=str(instance.title).lower().replace(" ", "") + "@wazipos.com",
-                first_name=instance.title,
-                last_name="System User",
-                entity_code=instance.entity_code,
-                phone=phone, 
-                is_verified=True,
-                user_type="Cron",
-                country=instance.country,
-                is_active=True, 
-                entity=instance,
-                date_of_birth=instance.created,
-            )
-            user.set_password(password)
-            user.save()
-            
-            create_log("info", f"System user created for entity {instance.title}")
+# A "system user" (user_type Cron) used to be created for every new business, its password logged and
+# SMSed / emailed to the owner. Nothing used those accounts and the step had been failing since Users
+# lost entity_code; removed 2026-12-11.
 
-            # 🌟 2. Send Credentials to the Owner
-            if instance.owner:
-                owner = instance.owner
-                
-                # Send Email
-                if owner.email:
-                    email_body = (
-                        f"Hello {owner.first_name},\n\n"
-                        f"The entity '{instance.title}' has been created.\n"
-                        f"You can now log in using the System User account:\n"
-                        f"Phone: {phone}\n"
-                        f"Password: {password}\n\n"
-                        f"Please do not share these credentials."
-                    )
-                    try:
-                        send_email({
-                            "email_body": email_body,
-                            "to_email": owner.email,
-                            "email_subject": f"System Account Created for {instance.title}",
-                        })
-                    except Exception as e:
-                        create_log("error", f"Failed to send email to owner: {e}")
-
-                # Send SMS
-                if owner.phone:
-                    try:
-                        telco, owner_phone = get_telco_by_phone_number(owner.phone)
-                        message = (
-                            f"Entity '{instance.title}' created. "
-                            f"System Login - Phone: {phone}, Password: {password}. "
-                            f"Do not share."
-                        )
-                        send_sms(owner_phone, message)
-                    except Exception as e:
-                        create_log("error", f"Failed to send SMS to owner: {e}")
-
-        except Exception as e:
-            create_log("error", f"Error creating system user for entity {instance.title}: {e}")
 
 class EntityBranches(EntityRelatedModel):
     class Meta:

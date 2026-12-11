@@ -6,20 +6,21 @@
 //                      IPRS, ID photos, phone code); approve them once their identity checks and
 //                      wallet are done; suspend (their field assistants stop too), reactivate, end.
 //   Field assistants:  hired by your agents; you can suspend or end them.
-//   Businesses:        everything your agents brought in, with status and flags.
+//   Businesses:        everything your agents brought in, with status and flags; move an agent's
+//                      businesses (all or some) to another working agent — e.g. when they leave.
 //   Earnings:          the super agent's override (paid into its collection wallet) and what your
 //                      people have earned.
 // api/networkApi.ts, backend network/views.py superAgentAPIView.
 
-import networkApi, { day, errorOf, isOk, ksh, type Membership, type MemberStatus, type SuperAgentHome } from '@/api/networkApi';
+import networkApi, { day, errorOf, isOk, ksh, type Membership, type MemberStatus, type NetworkBusiness, type SuperAgentHome } from '@/api/networkApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
-import { AdminSheet, SheetButton } from '@/components/common/listScreen';
+import { AdminSheet, SheetButton, useListTokens } from '@/components/common/listScreen';
 import ExpressStaff from '@/components/staff/ExpressStaff';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { View } from 'react-native';
-import { Banner, Card, Checklist, EarningsCard, FindPerson, Muted, Page, Pill, Row, Stats, Tabs, TONES } from './kit';
+import { Pressable, Text, View } from 'react-native';
+import { Banner, Body, Card, Checklist, EarningsCard, FindPerson, Muted, OptionPicker, Page, Pill, Row, StatementCard, Stats, Tabs, TONES } from './kit';
 
 type Tab = 'agents' | 'field' | 'businesses' | 'earnings' | 'add';
 
@@ -30,6 +31,7 @@ export default function SuperAgentConsole() {
     const [error, setError] = useState<string | null>(null);
     const [tab, setTab] = useState<Tab>('agents');
     const [member, setMember] = useState<Membership | null>(null);
+    const [move, setMove] = useState<{ from?: string } | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -64,6 +66,7 @@ export default function SuperAgentConsole() {
     const agents = members.filter((m) => m.role === 'AGENT');
     const fas = members.filter((m) => m.role === 'FIELD_ASSISTANT');
     const pendingAgents = agents.filter((m) => m.status === 'PENDING').length;
+    const orphaned = businesses.filter((b) => b.agent_working === false && b.status !== 'CLAWED_BACK');
     const approved = profile.status === 'APPROVED';
 
     return (
@@ -120,13 +123,26 @@ export default function SuperAgentConsole() {
 
             {tab === 'businesses' ? (
                 <Card>
+                    {orphaned.length ? (
+                        <Banner tone="red">
+                            {orphaned.length} business(es) have no working agent (they left or are suspended). Move them to another agent so they keep their support.
+                        </Banner>
+                    ) : null}
+                    {approved && businesses.length ? <SheetButton variant="secondary" icon="swap-horizontal-outline" label="Move businesses to another agent" onPress={() => setMove({})} /> : null}
                     {businesses.length ? (
                         businesses.map((b) => (
                             <Row
                                 key={b.id}
                                 title={`${b.title} · ${b.entity_type}`}
-                                sub={`${b.agent} · ${day(b.onboarded_at)}${b.flags.length ? ` · ${b.flags.length} flag(s): held until WaziPOS clears them` : ''}`}
-                                right={<Pill status={b.flags.length ? 'HELD' : b.status} label={b.flags.length ? 'Flagged' : b.status_label} />}
+                                sub={[
+                                    b.agent + (b.agent_working === false ? ' (not working)' : ''),
+                                    day(b.onboarded_at),
+                                    b.moved_at ? `moved ${day(b.moved_at)}${b.onboarded_by ? `, brought in by ${b.onboarded_by}` : ''}` : null,
+                                    b.flags.length ? `${b.flags.length} flag(s): held until WaziPOS clears them` : null,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                right={<Pill status={b.flags.length ? 'HELD' : b.agent_working === false ? 'SUSPENDED' : b.status} label={b.flags.length ? 'Flagged' : b.agent_working === false ? 'No agent' : b.status_label} />}
                             />
                         ))
                     ) : (
@@ -135,7 +151,12 @@ export default function SuperAgentConsole() {
                 </Card>
             ) : null}
 
-            {tab === 'earnings' ? <EarningsCard earnings={earnings} payTo={`${profile.title}'s collection wallet${profile.wallet ? ` (${profile.wallet.account_number})` : ''}`} /> : null}
+            {tab === 'earnings' ? (
+                <>
+                    <EarningsCard earnings={earnings} payTo={`${profile.title}'s collection wallet${profile.wallet ? ` (${profile.wallet.account_number})` : ''}`} />
+                    <StatementCard who="super_agent" />
+                </>
+            ) : null}
 
             {tab === 'add' ? (
                 <>
@@ -170,9 +191,25 @@ export default function SuperAgentConsole() {
                     member={member}
                     approve={networkApi.approveAgent}
                     setStatus={networkApi.setMemberStatusAsSuperAgent}
+                    onMove={approved && member.role === 'AGENT' && (member.businesses ?? 0) > 0 ? () => {
+                        setMove({ from: member.id });
+                        setMember(null);
+                    } : undefined}
                     onClose={() => setMember(null)}
                     onChanged={async () => {
                         setMember(null);
+                        await load();
+                    }}
+                />
+            ) : null}
+            {move ? (
+                <MoveSheet
+                    agents={agents}
+                    businesses={businesses}
+                    from={move.from}
+                    onClose={() => setMove(null)}
+                    onMoved={async () => {
+                        setMove(null);
                         await load();
                     }}
                 />
@@ -181,17 +218,106 @@ export default function SuperAgentConsole() {
     );
 }
 
+/** Hand an agent's businesses (all, or the ones ticked) to another working agent. */
+function MoveSheet({ agents, businesses, from: initialFrom, onClose, onMoved }: {
+    agents: Membership[];
+    businesses: NetworkBusiness[];
+    from?: string;
+    onClose: () => void;
+    onMoved: () => void;
+}) {
+    const alert = useAlert();
+    const { theme } = useListTokens();
+    const [from, setFrom] = useState(initialFrom ?? '');
+    const [to, setTo] = useState('');
+    const [picked, setPicked] = useState<string[]>([]);
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState(false);
+    const src = agents.find((a) => a.id === from);
+    const theirs = businesses.filter((b) => src && b.agent_id === src.agent && b.status !== 'CLAWED_BACK');
+    const targets = agents.filter((a) => a.id !== from && a.status === 'ACTIVE' && a.working !== false);
+    const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+    const save = async () => {
+        if (!from || !to) return alert('Pick both agents', 'Choose whose businesses to move, and to whom.');
+        setBusy(true);
+        try {
+            const res: any = await networkApi.moveBusinesses(from, to, picked, note.trim() || undefined);
+            if (isOk(res)) {
+                alert('Moved', `${res.data.result?.moved ?? ''} business(es) moved.`, undefined, 'success');
+                onMoved();
+            } else alert('Not moved', errorOf(res, 'Not moved.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <AdminSheet
+            visible
+            onClose={onClose}
+            title="Move businesses"
+            icon="swap-horizontal-outline"
+            footer={<SheetButton grow label={picked.length ? `Move ${picked.length} business(es)` : `Move all ${theirs.length}`} icon="swap-horizontal-outline" loading={busy} disabled={!from || !to || !theirs.length} onPress={save} />}
+        >
+            <View style={{ gap: 12 }}>
+                <Muted>
+                    The new agent supports them and earns their usage share from today. Bounties not yet earned are not paid on moved businesses. Open leads move with them.
+                </Muted>
+                <OptionPicker
+                    label="From agent"
+                    required
+                    value={from}
+                    onChange={(v) => {
+                        setFrom(v);
+                        setPicked([]);
+                    }}
+                    options={agents.filter((a) => (a.businesses ?? 0) > 0).map((a) => ({ value: a.id, label: `${a.user.name} · ${a.businesses} business(es)${a.status === 'ENDED' ? ' · left' : a.status !== 'ACTIVE' ? ` · ${a.status.toLowerCase()}` : ''}` }))}
+                />
+                <OptionPicker
+                    label="To agent"
+                    required
+                    value={to}
+                    onChange={setTo}
+                    options={targets.map((a) => ({ value: a.id, label: `${a.user.name}${a.businesses !== undefined ? ` · ${a.businesses} business(es)` : ''}` }))}
+                    placeholder={targets.length ? 'Choose' : 'No other working agent'}
+                />
+                {theirs.length ? (
+                    <View style={{ gap: 4 }}>
+                        <Body bold>Their businesses (tick some, or move all)</Body>
+                        {theirs.map((b) => {
+                            const on = picked.includes(b.entity);
+                            return (
+                                <Pressable key={b.id} onPress={() => toggle(b.entity)} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingVertical: 6 }}>
+                                    <Text style={{ fontSize: 16, color: on ? TONES.green : TONES.grey }}>{on ? '☑' : '☐'}</Text>
+                                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5 }}>
+                                        {b.title} · {b.status_label}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+                ) : from ? (
+                    <Muted>This agent has no businesses to move.</Muted>
+                ) : null}
+                <CustomTextField label="Note (optional, the agents are told)" value={note} onChangeText={setNote} multiline />
+            </View>
+        </AdminSheet>
+    );
+}
+
 /** One member: identity checks, approve (pending agents), suspend / reactivate / end. */
 export function MemberSheet({
     member: m,
     approve,
     setStatus,
+    onMove,
     onClose,
     onChanged,
 }: {
     member: Membership;
     approve?: (membership: string) => Promise<any>;
     setStatus: (membership: string, status: MemberStatus, note?: string) => Promise<any>;
+    /** Super agents: move this agent's businesses to another agent. */
+    onMove?: () => void;
     onClose: () => void;
     onChanged: () => void;
 }) {
@@ -223,15 +349,16 @@ export function MemberSheet({
             icon="person-outline"
             footer={
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                    {onMove ? <SheetButton variant="secondary" label="Move their businesses" icon="swap-horizontal-outline" onPress={onMove} /> : null}
                     {m.status === 'ACTIVE' ? <SheetButton variant="secondary" label="Suspend" loading={busy === 'SUSPENDED'} onPress={() => needNote('SUSPENDED')} /> : null}
                     {m.status === 'SUSPENDED' ? <SheetButton label="Reactivate" loading={busy === 'ACTIVE'} onPress={() => run('ACTIVE', () => setStatus(m.id, 'ACTIVE'))} /> : null}
-                    <SheetButton variant="danger" label="End" loading={busy === 'ENDED'} onPress={() => needNote('ENDED')} />
+                    {m.status !== 'ENDED' ? <SheetButton variant="danger" label="End" loading={busy === 'ENDED'} onPress={() => needNote('ENDED')} /> : null}
                     {m.status === 'PENDING' && approve ? (
                         <SheetButton
                             grow
                             label="Approve"
                             icon="checkmark"
-                            disabled={!!m.identity && !m.identity.every((c) => c.ok)}
+                            disabled={(!!m.identity && !m.identity.every((c) => c.ok)) || m.terms_accepted === false}
                             loading={busy === 'approve'}
                             onPress={() => run('approve', () => approve(m.id))}
                         />
@@ -251,6 +378,8 @@ export function MemberSheet({
                     </>
                 ) : null}
                 {m.note ? <Banner tone="blue">{m.note}</Banner> : null}
+                {m.status === 'ENDED' ? <Banner tone="red">Left the network. Move their businesses to another agent.</Banner> : null}
+                {m.terms_accepted === false && m.status !== 'ENDED' ? <Banner>They haven't accepted the {m.role_label.toLowerCase()} terms yet (WaziPOS → My network).</Banner> : null}
                 {m.status === 'ACTIVE' && m.blocked_reason ? (
                     <Banner tone="red">Can't work for now: {m.blocked_reason.replace(/^Your /, 'their ').replace(/^You are/, 'they are')}</Banner>
                 ) : null}

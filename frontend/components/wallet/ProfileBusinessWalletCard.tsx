@@ -7,10 +7,11 @@
 //   Opening: only the business owner holds it (2026-12-11); no employee can be appointed. The administrator gives their
 //     national ID (verified with IPRS) and a mobile-money number, then enters the code SMSed to
 //     that number. Only then is the wallet opened (named after the business).
-//   Roles: maker and checker are optional; set by the owner or the administrator.
-//   Payouts: requested by the maker (or the administrator when there is no maker) → maker and
-//     checker consent where set → the administrator generates an OTP (JamboPay SMSes it to the
-//     wallet's number) → enters it. No PINs.
+//   Approvals (owner only, Current business → Payout approvals): makers, checkers and the business
+//     administrator. Payouts: asked for by a maker, the business administrator or the owner → a maker
+//     agrees (where set) → every checker agrees → the business administrator agrees (when not the
+//     owner) → the owner generates an OTP (JamboPay SMSes it to the wallet's number) and enters it.
+//     No approvals set: the owner asks and releases, like a personal wallet. No PINs.
 
 import walletApi, { errorOf, isOk, type BusinessPayout, type BusinessWallet, type WalletPerson } from '@/api/walletApi';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -30,6 +31,7 @@ const STATUS_COLOR: Record<string, string> = {
     OTP_SENT: AMBER,
     PENDING_MAKER: AMBER,
     PENDING_CHECKER: AMBER,
+    PENDING_BIZ_ADMIN: AMBER,
     PENDING_ADMIN: AMBER,
     FAILED: RED,
     REJECTED: RED,
@@ -198,9 +200,9 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
     const w = data.wallet!;
     const roles = data.my_roles;
     const isAdmin = roles.includes('ADMINISTRATOR');
-    const canRequest = isAdmin || roles.includes('MAKER');
-    const [maker, setMaker] = useState(data.roles.maker?.id || '');
-    const [checker, setChecker] = useState(data.roles.checker?.id || '');
+    const canRequest = isAdmin || roles.includes('MAKER') || roles.includes('BUSINESS_ADMINISTRATOR');
+    const makers = data.roles.makers ?? (data.roles.maker ? [data.roles.maker] : []);
+    const checkers = data.roles.checkers ?? (data.roles.checker ? [data.roles.checker] : []);
     const [amount, setAmount] = useState('');
     const [account, setAccount] = useState(data.payout_accounts[0]?.id || 'MOBILE');
     const [mobile, setMobile] = useState('');
@@ -208,17 +210,17 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
     // Releasing with the administrator's wallet PIN instead of an OTP (when the wallet allows it).
     const [pinFor, setPinFor] = useState<string | null>(null);
     const [pin, setPin] = useState('');
-    const others = data.candidates.filter((c) => c.id !== data.roles.administrator?.id);
 
     const request = () => {
         const value = Number(amount);
         const dest = account === 'MOBILE' ? { account_type: 'MOBILE' as const, account_number: mobile.trim() } : { payout_account: account };
-        void run('request', () => walletApi.requestBusinessPayout(value, dest), ['Payout requested', 'It moves on once the maker and checker (where set) consent.']).then((ok) => ok && setAmount(''));
+        void run('request', () => walletApi.requestBusinessPayout(value, dest), ['Payout requested', 'Everyone who must agree has been told. The owner releases it once they have.']).then((ok) => ok && setAmount(''));
     };
 
     const actions = (p: BusinessPayout) => {
         const out: React.ReactNode[] = [];
-        const consent = (p.status === 'PENDING_MAKER' && roles.includes('MAKER')) || (p.status === 'PENDING_CHECKER' && roles.includes('CHECKER'));
+        const consent =
+            ['PENDING_MAKER', 'PENDING_CHECKER', 'PENDING_BIZ_ADMIN'].includes(p.status) && !!data.me && (p.waiting_for ?? []).some((x) => x.id === data.me);
         if (consent) out.push(button(`ok-${p.id}`, 'Consent', () => void run(`ok-${p.id}`, () => walletApi.approveBusinessPayout(p.id))));
         if (p.status === 'PENDING_ADMIN' && isAdmin)
             out.push(button(`otp-${p.id}`, 'Generate OTP', () => void run(`otp-${p.id}`, () => walletApi.sendBusinessPayoutOtp(p.id), ['OTP sent', `Check ${w.phone || 'the wallet phone'} for the OTP.`]), t.primary, 'key-outline'));
@@ -250,7 +252,7 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                 out.push(button(`pin-${p.id}`, 'Use wallet PIN instead', () => { setPinFor(p.id); setPin(''); }, t.textDark, 'lock-closed-outline'));
             }
         }
-        const open = ['PENDING_MAKER', 'PENDING_CHECKER', 'PENDING_ADMIN', 'OTP_SENT'].includes(p.status);
+        const open = ['PENDING_MAKER', 'PENDING_CHECKER', 'PENDING_BIZ_ADMIN', 'PENDING_ADMIN', 'OTP_SENT'].includes(p.status);
         if (open && (consent || isAdmin)) out.push(button(`no-${p.id}`, 'Reject', () => void run(`no-${p.id}`, () => walletApi.rejectBusinessPayout(p.id)), RED, 'close-circle-outline'));
         if (p.status === 'PROCESSING') out.push(button(`re-${p.id}`, 'Refresh', () => void run(`re-${p.id}`, () => walletApi.refreshBusinessPayout(p.id)), t.textDark, 'refresh-outline'));
         return out;
@@ -271,10 +273,11 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
 
             <View style={{ gap: 6 }}>
                 {label('Roles')}
-                {small(`Administrator: ${data.roles.administrator?.name || '-'}${w.phone ? ` · OTPs to ${w.phone}` : ''}`)}
-                {small(`Maker: ${data.roles.maker?.name || 'none'} · Checker: ${data.roles.checker?.name || 'none'}`)}
-                {/* Maker / checker are the owner's to set, with the business: Profile → Current business → Payout approvals. */}
-                {small(data.can_set_gates ? 'Change the maker and checker under Current business → Payout approvals.' : 'Only the business owner can change the maker and checker.')}
+                {small(`Owner (releases payouts): ${data.roles.administrator?.name || '-'}${w.phone ? ` · OTPs to ${w.phone}` : ''}`)}
+                {small(`Business administrator: ${data.roles.business_administrator?.name || 'the owner'}`)}
+                {small(`Makers: ${makers.map((x) => x.name).join(', ') || 'none'} · Checkers: ${checkers.map((x) => x.name).join(', ') || 'none'}`)}
+                {/* The owner's to set, with the business: Profile → Current business → Payout approvals. */}
+                {small(data.can_set_gates ? 'Change them under Current business → Payout approvals.' : 'Only the business owner can change them.')}
             </View>
 
             {canRequest ? (
@@ -306,8 +309,10 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                             {small(
                                 [
                                     p.requested_by ? `Asked by ${p.requested_by.name}` : null,
-                                    p.maker_approved_by ? `maker ✓ ${p.maker_approved_by.name}` : null,
-                                    p.checker_approved_by ? `checker ✓ ${p.checker_approved_by.name}` : null,
+                                    ...(p.consents
+                                        ? p.consents.map((c) => `${c.role_label.toLowerCase()} ✓ ${c.person?.name ?? ''}`)
+                                        : [p.maker_approved_by ? `maker ✓ ${p.maker_approved_by.name}` : null, p.checker_approved_by ? `checker ✓ ${p.checker_approved_by.name}` : null]),
+                                    p.waiting_for?.length ? `waiting for ${p.waiting_for.map((x) => x.name).join(', ')}` : null,
                                     p.authorized_by ? `authorised by ${p.authorized_by.name}` : null,
                                 ]
                                     .filter(Boolean)

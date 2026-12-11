@@ -26,6 +26,7 @@
 import contextvars
 import logging
 import math
+import re
 from datetime import timedelta
 from decimal import Decimal
 
@@ -230,6 +231,8 @@ def membership_out(m, with_identity=False):
         "user": {"id": str(u.pk), "name": _name(u), "phone": u.phone, "email": u.email},
         "grace_until": m.grace_until.isoformat() if m.grace_until else None,
         "approved_at": m.approved_at.isoformat() if m.approved_at else None,
+        "terms_accepted": bool(m.terms_version), "terms_current": terms_current(m),
+        "kra_pin": m.kra_pin or None,
         "note": m.note, "created": m.created.isoformat(),
     }
     problem = chain_problem(m) if m.role != Role.SUPER_AGENT and m.status == MStatus.ACTIVE else ""
@@ -288,6 +291,7 @@ def profile_out(p, with_docs=False):
         "owner": {"id": str(owner.pk), "name": _name(owner), "phone": owner.phone, "email": owner.email} if owner else None,
         "submitted_at": p.submitted_at.isoformat() if p.submitted_at else None,
         "reviewed_at": p.reviewed_at.isoformat() if p.reviewed_at else None, "review_note": p.review_note,
+        "terms_accepted_at": p.terms_accepted_at.isoformat() if p.terms_accepted_at else None, "terms_version": p.terms_version or None,
         "created": p.created.isoformat(),
     }
     try:
@@ -433,8 +437,10 @@ def update_super_agent(user, data, files):
     return p
 
 
-def submit_super_agent(user):
-    """SubmitSuperAgent: every checklist item done -> PENDING; WaziPOS admins are told."""
+def submit_super_agent(user, data=None):
+    """SubmitSuperAgent {accept_terms: true}: every checklist item done and the terms accepted -> PENDING; WaziPOS admins are told."""
+    from network.terms import TERMS_VERSION
+
     p = my_super_agent(user)
     if p is None or p.entity.owner_id != user.pk:
         raise NetworkError("Only the super agent's owner can submit it")
@@ -443,9 +449,13 @@ def submit_super_agent(user):
     missing = [c["label"] for c in super_agent_checklist(p) if not c["ok"]]
     if missing:
         raise NetworkError("Finish these first", missing)
+    if str((data or {}).get("accept_terms", "")).lower() not in ("true", "1", "yes"):
+        raise NetworkError("Read and accept the super agent terms first")
+    now = timezone.now()
     p.status = SAStatus.PENDING
-    p.submitted_at = timezone.now()
-    p.save(update_fields=["status", "submitted_at", "updated"])
+    p.submitted_at = now
+    p.terms_version, p.terms_accepted_at, p.terms_accepted_by = TERMS_VERSION, now, user
+    p.save(update_fields=["status", "submitted_at", "terms_version", "terms_accepted_at", "terms_accepted_by", "updated"])
     _notify(_platform_admins(), f"Super agent to approve: {p.entity.title}",
             [f"{p.entity.title} ({p.get_registration_kind_display()} {p.registration_number}) asks to become a super agent.",
              "Review it under Admin → Super agents."])
@@ -639,6 +649,8 @@ def approve_agent(sa_admin, data):
     missing = identity_missing(m.user)
     if missing:
         raise NetworkError("Their checks aren't complete", missing)
+    if not m.terms_version:
+        raise NetworkError("They haven't accepted the agent terms yet (WaziPOS → My network)")
     from authentication.models import Users
 
     with transaction.atomic():
@@ -675,6 +687,8 @@ def apply_member_status(m, want, note="", notify=True):
         missing = identity_missing(m.user)
         if missing:
             raise NetworkError("Their checks aren't complete", missing)
+        if not m.terms_version:
+            raise NetworkError("They haven't accepted the network terms yet")
         m.status, m.note = MStatus.ACTIVE, ""
         m.save(update_fields=["status", "note", "updated"])
         _set_working(m, True)
@@ -695,6 +709,11 @@ def apply_member_status(m, want, note="", notify=True):
             for fa in nm.NetworkMembership.objects.filter(agent=m.agent, role=Role.FIELD_ASSISTANT).exclude(status=MStatus.ENDED):
                 _set_working(fa, False)
                 _end(fa, "Their agent left the network")
+                _notify([fa.user], "Your field assistant role has ended", ["Your agent left the network. Another agent can hire you."])
+            n = nm.EntityNetwork.objects.filter(agent=m.agent).exclude(status=nm.EntityNetwork.Status.CLAWED_BACK).count()
+            if n:
+                _notify(_superagent_admins(m.super_agent), f"{_name(m.user)} left: {n} business(es) need a new agent",
+                        ["Move them to another agent from Super agent → Businesses so they keep their support."])
     else:
         raise NetworkError("Pick active, suspended or ended")
     if notify:
@@ -714,7 +733,7 @@ def enforce_grace(today=None):
     off = on = 0
     for m in (nm.NetworkMembership.objects.filter(status=MStatus.ACTIVE, grace_until__lt=today)
               .exclude(role=Role.SUPER_AGENT).select_related("user", "agent", "super_agent__entity")[:1000]):
-        missing = identity_missing(m.user)
+        missing = identity_missing(m.user) + ([] if m.terms_version else ["Accept the network terms"])
         if not missing:
             nm.NetworkMembership.objects.filter(pk=m.pk).update(grace_until=None)
             continue
@@ -785,7 +804,7 @@ def activate_if_ready(m):
     am = agent_role_membership(m.agent)
     if am is None or not chain_active(am):  # their agent must be working
         return m
-    if not identity_complete(m.user):
+    if not identity_complete(m.user) or not m.terms_version:
         return m
     m.status, m.approved_by, m.approved_at = MStatus.ACTIVE, m.agent.user if m.agent_id else None, timezone.now()
     m.save(update_fields=["status", "approved_by", "approved_at", "updated"])
@@ -1003,7 +1022,124 @@ def entity_network_out(en):
         "retained_at": en.retained_at.isoformat() if en.retained_at else None,
         "flags": en.flags or [], "source": en.source, "starter_tokens": str(en.starter_tokens),
         "checkin_distance_m": en.checkin_distance_m,
+        "agent_id": str(en.agent_id), "agent_working": agent_chain_active(en.agent),
+        "onboarded_by": _name(en.onboarded_by.user) if en.onboarded_by_id and en.onboarded_by.user_id else None,
+        "moved_at": en.moved_at.isoformat() if en.moved_at else None,
     }
+
+
+# ---------------------------------------------------------------- terms, KRA PIN, leaving
+
+def terms_current(m):
+    from network.terms import TERMS_VERSION
+
+    return bool(m is not None and m.terms_version == TERMS_VERSION)
+
+
+def accept_terms(user, data):
+    """AcceptNetworkTerms {version}: the person accepts the terms of their (pending or live) role."""
+    from network.terms import TERMS_VERSION
+
+    m = live_membership(user)
+    if m is None or m.role == Role.SUPER_AGENT:
+        raise NetworkError("You have no agent or field assistant role to accept terms for")
+    if str(data.get("version") or "") != TERMS_VERSION:
+        raise NetworkError("The terms changed while you were reading: open them again")
+    m.terms_version, m.terms_accepted_at = TERMS_VERSION, timezone.now()
+    m.save(update_fields=["terms_version", "terms_accepted_at", "updated"])
+    activate_if_ready(m)
+    return m
+
+
+KRA_PIN_RE = re.compile(r"^[AP]\d{9}[A-Z]$")
+
+
+def set_kra_pin(user, data):
+    """SetMyKraPin {kra_pin}: printed on withholding tax certificates."""
+    m = live_membership(user)
+    if m is None or m.role == Role.SUPER_AGENT:
+        raise NetworkError("Only agents and field assistants add a KRA PIN here (super agents: on the super agent)")
+    pin = str(data.get("kra_pin") or "").strip().upper()
+    if not KRA_PIN_RE.match(pin):
+        raise NetworkError("Enter a valid KRA PIN, e.g. A012345678Z")
+    m.kra_pin = pin
+    m.save(update_fields=["kra_pin", "updated"])
+    return m
+
+
+def leave_network(user, data):
+    """LeaveNetwork {note?}: an agent or field assistant leaves (an agent's field assistants end with them)."""
+    m = live_membership(user)
+    if m is None:
+        raise NetworkError("You have no network role")
+    if m.role == Role.SUPER_AGENT:
+        raise NetworkError("A super agent's owner can't leave from here: talk to WaziPOS")
+    note = str(data.get("note") or "").strip()[:250]
+    sa, agent = m.super_agent, m.agent
+    apply_member_status(m, MStatus.ENDED, f"Left: {note}" if note else "Left the network", notify=False)
+    told = list(_superagent_admins(sa))
+    if m.role == Role.FIELD_ASSISTANT and agent is not None and agent.user_id:
+        told.append(agent.user)
+    _notify(told, f"{_name(user)} left the network ({m.get_role_display().lower()})", [note or "No reason given."])
+    return m
+
+
+def _superagent_admins(p):
+    """The owner, administrator and SuperAgentSuperAdmin role holders of a super agent."""
+    from authentication.models import Users
+
+    e = p.entity
+    ids = {x for x in (e.owner_id, getattr(e, "administrator_id", None)) if x}
+    ids |= set(Users.objects.filter(roles__value=SUPER_AGENT_ADMIN_ROLE, roles__entity=e).values_list("pk", flat=True))
+    return list(Users.objects.filter(pk__in=ids))
+
+
+# ---------------------------------------------------------------- moving businesses between agents
+
+def move_businesses(sa_admin, data):
+    """
+    MoveBusinesses {from_agent (membership), to_agent (membership), businesses?: [entity ids], note?}: the
+    super agent hands an agent's businesses (all of them when none are picked) to another of its working
+    agents. The new agent earns the usage share from now on; bounties not yet earned are not paid on a
+    moved business. Open leads go with them.
+    """
+    from authentication.models import Entities
+
+    p = _approved_profile_for(sa_admin)
+    src = nm.NetworkMembership.objects.select_related("agent__user").filter(
+        id=str(data.get("from_agent") or ""), role=Role.AGENT, super_agent=p).first()
+    dst = nm.NetworkMembership.objects.select_related("agent__user", "super_agent__entity").filter(
+        id=str(data.get("to_agent") or ""), role=Role.AGENT, super_agent=p).first()
+    if src is None or dst is None:
+        raise NetworkError("Pick two agents of your network")
+    if src.agent_id == dst.agent_id:
+        raise NetworkError("Pick a different agent to move them to")
+    problem = chain_problem(dst)
+    if problem:
+        raise NetworkError(f"{_name(dst.user)} can't take businesses: {problem[0].lower()}{problem[1:]}")
+    qs = nm.EntityNetwork.objects.filter(agent=src.agent, super_agent=p).exclude(status=nm.EntityNetwork.Status.CLAWED_BACK)
+    picked = [str(x) for x in (data.get("businesses") or []) if x]
+    if picked:
+        qs = qs.filter(entity_id__in=picked)
+    rows = list(qs.select_related("entity"))
+    if not rows:
+        raise NetworkError("No businesses to move")
+    note = str(data.get("note") or "").strip()[:250]
+    now = timezone.now()
+    with transaction.atomic():
+        for en in rows:
+            if en.onboarded_by_id is None:
+                en.onboarded_by_id = en.agent_id
+            en.agent_id, en.moved_at = dst.agent_id, now
+            en.save(update_fields=["agent", "onboarded_by", "moved_at", "updated"])
+            nm.BusinessMoves.objects.create(entity_network=en, from_agent=src.agent, to_agent=dst.agent, moved_by=sa_admin, note=note)
+        Entities.objects.filter(pk__in=[en.entity_id for en in rows], agent=src.agent).update(agent=dst.agent)
+        nm.Leads.objects.filter(agent=src.agent, entity_id__in=[en.entity_id for en in rows]).update(agent=dst.agent)
+    titles = ", ".join(en.entity.title for en in rows[:5]) + (f" and {len(rows) - 5} more" if len(rows) > 5 else "")
+    _notify([dst.user], f"{len(rows)} business(es) moved to you", [titles, "Support them from your agent desk; you earn their usage share from today."])
+    if src.status != MStatus.ENDED:
+        _notify([src.user], f"{len(rows)} business(es) moved to {_name(dst.user)}", [titles] + ([note] if note else []))
+    return {"moved": len(rows)}
 
 
 # ---------------------------------------------------------------- leads

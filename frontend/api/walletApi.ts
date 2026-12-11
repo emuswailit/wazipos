@@ -115,15 +115,18 @@ export default {
     changePin: (current_pin: string, pin: string) => call('ChangeMyWalletPin', { current_pin, pin }),
     // The signed-in business's own collection wallet (backend payments/utils/entity_wallets.py).
     // Opened on its administrator's JamboPay profile (IPRS-verified national ID + mobile-money
-    // number). Payouts: maker (optional) -> checker (optional) -> administrator's OTP. No PINs.
+    // number). Payouts: a maker (where set) -> every checker (where set) -> the business administrator
+    // (when not the owner) -> the owner's OTP. No PINs. Only the owner sets makers / checkers and the administrator.
     businessWallet: () => call('GetMyCollectionWallet'),
     /** Owner: appoint an employee (administrator), or start it for themselves.
      *  Administrator: step 1 {id_number, phone} -> IPRS checks the ID, a code is SMSed to the phone;
      *  step 2 {code} -> the wallet opens; {resend: true} -> a new code. */
     openBusinessWallet: (input: { administrator?: string; id_number?: string; phone?: string; code?: string; resend?: boolean } = {}) =>
         call('OpenMyCollectionWallet', input),
-    /** user ids; '' clears the role. */
-    setBusinessWalletRoles: (roles: { maker?: string; checker?: string }) => call('SetCollectionWalletRoles', roles),
+    /** Owner only. Lists of user ids (empty list clears). */
+    setBusinessWalletRoles: (roles: { makers?: string[]; checkers?: string[] }) => call('SetCollectionWalletRoles', roles),
+    /** Owner only: an active employee, or '' for the owner themselves. */
+    setBusinessAdministrator: (user: string) => call('SetBusinessAdministrator', { user }),
     requestBusinessPayout: (amount: number, destination: PayoutDestination, narration?: string) =>
         call('RequestCollectionWalletPayout', { amount, ...destination, ...(narration ? { narration } : {}) }),
     approveBusinessPayout: (payout: string) => call('ApproveCollectionWalletPayout', { payout }),
@@ -145,6 +148,7 @@ export interface WalletPerson {
 export type BusinessPayoutStatus =
     | 'PENDING_MAKER'
     | 'PENDING_CHECKER'
+    | 'PENDING_BIZ_ADMIN'
     | 'PENDING_ADMIN'
     | 'OTP_SENT'
     | 'PROCESSING'
@@ -175,9 +179,13 @@ export interface BusinessPayout {
     otp_sent_at: string | null;
     created: string;
     updated: string;
+    consents?: { role: 'MAKER' | 'CHECKER' | 'BUSINESS_ADMIN'; role_label: string; person: WalletPerson | null; at: string | null }[];
+    /** Whose consent (or release) it still waits for. */
+    waiting_for?: WalletPerson[];
 }
 
-export type WalletRole = 'ADMINISTRATOR' | 'MAKER' | 'CHECKER' | 'OWNER';
+/** ADMINISTRATOR = the wallet holder (always the owner); BUSINESS_ADMINISTRATOR = the business's administrator when not the owner. */
+export type WalletRole = 'ADMINISTRATOR' | 'MAKER' | 'CHECKER' | 'OWNER' | 'BUSINESS_ADMINISTRATOR';
 
 export interface BusinessWallet {
     rule: 'OPTIONAL' | 'REQUIRED' | null;
@@ -186,7 +194,14 @@ export interface BusinessWallet {
     /** A wallet not open yet: AWAITING_ADMIN (appointed employee must start it), AWAITING_PHONE_CODE
      *  (enter the code SMSed to the mobile-money number), PENDING, FAILED. */
     setup: { status: 'AWAITING_ADMIN' | 'AWAITING_PHONE_CODE' | 'PENDING' | 'FAILED' | 'OPEN' | 'DISCONNECTED'; note: string | null; phone: string | null; administrator: WalletPerson | null } | null;
-    roles: { administrator: WalletPerson | null; maker: WalletPerson | null; checker: WalletPerson | null };
+    roles: {
+        administrator: WalletPerson | null;
+        maker: WalletPerson | null;
+        checker: WalletPerson | null;
+        makers?: WalletPerson[];
+        checkers?: WalletPerson[];
+        business_administrator?: WalletPerson | null;
+    };
     my_roles: WalletRole[];
     /** The caller's user id. */
     me: string | null;

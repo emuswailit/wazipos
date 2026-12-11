@@ -427,21 +427,22 @@ def notify_wallet_payout(p):
     outcome (paid / failed / rejected) is emailed to the business admins and the wallet's roles.
     """
     from payments.models import EntityWalletPayouts as W
-    from payments.utils.entity_wallets import administrator_of
+    from payments.utils.entity_wallets import administrator_of, checker_ids, maker_ids, waiting_for
 
     w = p.wallet
     title = p.entity.title
     what = f"{money(p.amount)} to {p.destination_name or p.destination_number}"
     data = {"type": "collection_wallet_payout", "payout": str(p.pk)}
-    nxt = {W.Status.PENDING_MAKER: (w.maker, "consent to"), W.Status.PENDING_CHECKER: (w.checker, "check"),
-           W.Status.PENDING_ADMIN: (administrator_of(w), "generate the OTP for")}.get(p.status)
-    if nxt:
-        if nxt[0] is None or nxt[0].pk == p.requested_by_id:
-            return  # they are already looking at it
+    verbs = {W.Status.PENDING_MAKER: "consent to (as a maker)", W.Status.PENDING_CHECKER: "check",
+             W.Status.PENDING_BIZ_ADMIN: "consent to (as the business administrator)", W.Status.PENDING_ADMIN: "release (generate the OTP for)"}
+    if p.status in verbs:
+        people = [u for u in waiting_for(p)[1] if u.pk != p.requested_by_id]  # whoever asked is already looking at it
+        if not people:
+            return
         subject = f"{title}: payout waiting for you"
-        lines = [f"Please {nxt[1]} the payout of {what} from {title}'s collection wallet.",
+        lines = [f"Please {verbs[p.status]} the payout of {what} from {title}'s collection wallet.",
                  "Open WaziPOS → Profile → Business wallet."]
-        deliver_to_users([nxt[0]], subject, lines, email=True, sms=True, push=True, sms_text=f"{subject}. {lines[0]}", data=data)
+        deliver_to_users(people, subject, lines, email=True, sms=True, push=True, sms_text=f"{subject}. {lines[0]}", data=data)
         return
     if p.status not in (W.Status.SUCCESS, W.Status.FAILED, W.Status.REJECTED):
         return
@@ -454,7 +455,9 @@ def notify_wallet_payout(p):
     from core.notify import entity_admins
 
     people = {u.pk: u for u in entity_admins(p.entity)}
-    for u in (p.requested_by, w.maker, w.checker, administrator_of(w)):
+    from authentication.models import Users
+
+    for u in [p.requested_by, administrator_of(w)] + list(Users.objects.filter(pk__in=maker_ids(w) | checker_ids(w))):
         if u is not None:
             people.setdefault(u.pk, u)
     deliver_to_users(list(people.values()), subject, lines, email=True, sms=False, push=True, data=data)

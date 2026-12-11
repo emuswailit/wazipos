@@ -4,11 +4,12 @@
 // WaziPOS admins): page shell, cards, checklist, status pills, money stats, earnings tracker,
 // a searchable option picker and a "find a person" box. api/networkApi.ts, backend network/.
 
-import networkApi, { day, errorOf, isOk, ksh, type Check, type EarningsSummary, type FoundPerson } from '@/api/networkApi';
+import networkApi, { day, errorOf, isOk, ksh, type Check, type EarningsSummary, type FoundPerson, type NetworkRole, type NetworkTerms, type Statement } from '@/api/networkApi';
+import { downloadNetworkCsv } from './openDocument';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 export const TONES = {
@@ -292,7 +293,18 @@ export function EarningsCard({ earnings, payTo }: { earnings: EarningsSummary | 
                 <View>
                     <Body bold>Payouts</Body>
                     {payouts.map((p) => (
-                        <Row key={p.id} title={ksh(p.amount)} sub={`Cycle to ${day(p.cycle_end)}${p.paid_at ? ` · paid ${day(p.paid_at)}` : ''}`} right={<Pill status={p.status} />} />
+                        <Row
+                            key={p.id}
+                            title={ksh(p.amount)}
+                            sub={[
+                                `Cycle to ${day(p.cycle_end)}`,
+                                Number(p.wht_amount) ? `${ksh(p.gross_amount)} less ${p.wht_rate}% withholding tax ${ksh(p.wht_amount)}` : null,
+                                p.paid_at ? `paid ${day(p.paid_at)}` : null,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            right={<Pill status={p.status} />}
+                        />
                     ))}
                 </View>
             ) : null}
@@ -362,6 +374,130 @@ export function FindPerson({ find, actionLabel, onPick }: {
                         />
                     ) : null}
                 </View>
+            ) : null}
+        </View>
+    );
+}
+
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+/** An earnings statement for a period: on screen, and as a CSV to keep for tax filings. */
+export function StatementCard({ who }: { who: 'me' | 'super_agent' }) {
+    const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400000)));
+    const [to, setTo] = useState(isoDay(new Date()));
+    const [st, setSt] = useState<Statement | null>(null);
+    const [busy, setBusy] = useState<'view' | 'csv' | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to);
+    const view = async () => {
+        if (!valid) return setError('Dates as YYYY-MM-DD');
+        setBusy('view');
+        setError(null);
+        try {
+            const res: any = who === 'me' ? await networkApi.myStatement(from, to) : await networkApi.superAgentStatement(from, to);
+            if (isOk(res)) setSt(res.data.data);
+            else setError(errorOf(res, 'Could not load the statement.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+    const csv = async () => {
+        if (!valid) return setError('Dates as YYYY-MM-DD');
+        setBusy('csv');
+        setError(null);
+        try {
+            const err = await downloadNetworkCsv(who === 'me' ? 'my_statement' : 'super_agent_statement', { from, to }, `wazipos-statement-${from}-to-${to}.csv`);
+            if (err) setError(err);
+        } finally {
+            setBusy(null);
+        }
+    };
+    return (
+        <Card title="Statement" icon="document-text-outline">
+            <Muted>Every earning and payout in a period, with withholding tax. Download it for your records and tax filing.</Muted>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <View style={{ flex: 1, minWidth: 140 }}>
+                    <CustomTextField label="From" placeholder="YYYY-MM-DD" value={from} onChangeText={setFrom} />
+                </View>
+                <View style={{ flex: 1, minWidth: 140 }}>
+                    <CustomTextField label="To" placeholder="YYYY-MM-DD" value={to} onChangeText={setTo} />
+                </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <SheetButton label="View" icon="eye-outline" onPress={view} loading={busy === 'view'} />
+                <SheetButton variant="secondary" label="Download CSV" icon="download-outline" onPress={csv} loading={busy === 'csv'} />
+            </View>
+            {error ? <Banner tone="red">{error}</Banner> : null}
+            {st ? (
+                <View style={{ gap: 10 }}>
+                    <Muted>
+                        {st.payee.name} · {st.payee.kind} · KRA PIN {st.payee.kra_pin || 'not given'} · {day(st.period.from)} to {day(st.period.to)}
+                    </Muted>
+                    <Stats
+                        items={[
+                            { label: 'Earned', value: ksh(st.totals.earned), color: TONES.green },
+                            { label: 'Clawed back', value: ksh(st.totals.clawed_back), color: Number(st.totals.clawed_back) ? TONES.red : undefined },
+                            { label: 'Paid (gross)', value: ksh(st.totals.paid_gross) },
+                            { label: 'Tax withheld', value: ksh(st.totals.tax_withheld) },
+                            { label: 'Paid (net)', value: ksh(st.totals.paid_net) },
+                        ]}
+                    />
+                    {st.lines.slice(0, 50).map((l, i) => (
+                        <Row key={`${l.date}-${i}`} title={`${l.kind} · ${ksh(l.amount)}`} sub={[l.date, l.business, l.note].filter(Boolean).join(' · ')} right={<Pill status="DUE" label={l.status} />} />
+                    ))}
+                    {st.lines.length > 50 ? <Muted>{st.lines.length - 50} more lines in the CSV.</Muted> : null}
+                    {!st.lines.length ? <Muted>No earnings in this period.</Muted> : null}
+                </View>
+            ) : null}
+        </Card>
+    );
+}
+
+/** The network terms for a role, with an accept button (omit onAccept to only read them). */
+export function TermsView({ role, onAccept, acceptLabel = 'I accept these terms' }: { role: NetworkRole; onAccept?: (version: string) => Promise<void>; acceptLabel?: string }) {
+    const [terms, setTerms] = useState<NetworkTerms | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    useEffect(() => {
+        let live = true;
+        networkApi.terms(role).then((res: any) => {
+            if (!live) return;
+            if (isOk(res)) setTerms(res.data.terms);
+            else setError(errorOf(res, 'Could not load the terms.'));
+        });
+        return () => {
+            live = false;
+        };
+    }, [role]);
+    if (error) return <Banner tone="red">{error}</Banner>;
+    if (!terms) return <Muted>Loading the terms…</Muted>;
+    return (
+        <View style={{ gap: 10 }}>
+            <Body bold>{terms.title}</Body>
+            <Muted>Version {terms.version}</Muted>
+            {terms.sections.map((sct) => (
+                <View key={sct.heading} style={{ gap: 2 }}>
+                    <Body bold>{sct.heading}</Body>
+                    <Body>{sct.text}</Body>
+                </View>
+            ))}
+            {onAccept ? (
+                <SheetButton
+                    label={acceptLabel}
+                    icon="checkmark-done-outline"
+                    loading={busy}
+                    onPress={async () => {
+                        setBusy(true);
+                        setError(null);
+                        try {
+                            await onAccept(terms.version);
+                        } catch (e: any) {
+                            setError(e?.message || 'Not saved.');
+                        } finally {
+                            setBusy(false);
+                        }
+                    }}
+                />
             ) : null}
         </View>
     );

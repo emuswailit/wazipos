@@ -78,7 +78,24 @@ def meAPIView(request):
         if action == "UpdateSuperAgent":
             return _ok("Saved", sv.profile_out(sv.update_super_agent(user, data, request.FILES)), "super_agent")
         if action == "SubmitSuperAgent":
-            return _ok("Sent to WaziPOS for approval", sv.profile_out(sv.submit_super_agent(user)), "super_agent")
+            return _ok("Sent to WaziPOS for approval", sv.profile_out(sv.submit_super_agent(user, data)), "super_agent")
+        if action == "GetNetworkTerms":
+            from network.terms import terms_for
+
+            m = sv.live_membership(user)
+            role = str(data.get("role") or (m.role if m else Role.AGENT)).upper()
+            t = terms_for(role)
+            if t is None:
+                raise sv.NetworkError("No terms for that role")
+            return _ok("Terms", t, "terms")
+        if action == "AcceptNetworkTerms":
+            return _ok("Terms accepted", sv.membership_out(sv.accept_terms(user, data), True), "member")
+        if action == "SetMyKraPin":
+            return _ok("KRA PIN saved", sv.membership_out(sv.set_kra_pin(user, data)), "member")
+        if action == "LeaveNetwork":
+            return _ok("You have left the network", sv.membership_out(sv.leave_network(user, data)), "member")
+        if action == "GetMyStatement":
+            return _ok("Statement", en.statement(data, user=user), "statement")
         if action == "LogSupport":
             return _ok("Support logged", sv.support_out(sv.log_support(user, data)), "visit")
         if action == "GetSupportForMyBusiness":
@@ -102,6 +119,15 @@ def meAPIView(request):
 
 def _members_out(p):
     rows = list(p.members.exclude(status=MStatus.ENDED).select_related("user", "agent__user", "super_agent__entity"))
+    # Agents who left but still hold businesses: the super agent moves those businesses on.
+    holding = set(nm.EntityNetwork.objects.filter(super_agent=p).exclude(status="CLAWED_BACK").values_list("agent_id", flat=True))
+    live_agents = {m.agent_id for m in rows if m.role == Role.AGENT}
+    seen = set()
+    for m in p.members.filter(status=MStatus.ENDED, role=Role.AGENT, agent_id__in=holding - live_agents).select_related(
+            "user", "agent__user", "super_agent__entity").order_by("-ended_at"):
+        if m.agent_id not in seen:
+            seen.add(m.agent_id)
+            rows.append(m)
     totals = {r["user_id"]: r for r in nm.Earnings.objects.filter(user_id__in=[m.user_id for m in rows]).exclude(
         status=nm.Earnings.Status.CANCELLED).values("user_id").annotate(
         earned=Sum("amount"), paid=Sum("amount", filter=Q(status="PAID")))}
@@ -144,6 +170,10 @@ def superAgentAPIView(request):
             return _ok("Agent approved", sv.membership_out(sv.approve_agent(user, data)), "member")
         if action == "SetMemberStatus":
             return _ok("Saved", sv.membership_out(sv.set_member_status(user, data)), "member")
+        if action == "MoveBusinesses":
+            return _ok("Businesses moved", sv.move_businesses(user, data), "result")
+        if action == "GetStatement":
+            return _ok("Statement", en.statement(data, super_agent=p), "statement")
     except sv.NetworkError as e:
         return _err(e)
     return custom_errors_response(1, "Unknown action", [f"Action {action} is unknown"])
@@ -247,6 +277,8 @@ def adminAPIView(request):
                 out.append({"id": str(c.id), "starts": c.starts.isoformat(), "ends": c.ends.isoformat(), "status": c.status,
                             "payouts": c.payouts.count(), "total": str(agg["t"] or 0), "paid": str(agg["paid"] or 0)})
             return _ok("Cycles", out, "cycles")
+        if action == "GetWhtReport":
+            return _ok("Withholding tax", en.wht_report(data), "report")
         if action == "RunNetworkNow":
             if not user.is_superuser:
                 raise sv.NetworkError("Only the system super admin can run it by hand")
@@ -272,3 +304,31 @@ def documentAPIView(request):
     if not f:
         return custom_errors_response(1, "Not found", ["Not attached"])
     return FileResponse(f.open("rb"), as_attachment=False, filename=f.name.rsplit("/", 1)[-1])
+
+
+# ---------------------------------------------------------------- CSV downloads
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAuthenticated])
+def exportAPIView(request):
+    """{kind: my_statement | super_agent_statement | wht, from?, to?, cycle?} -> a CSV file."""
+    from django.http import HttpResponse
+
+    user, data = request.user, request.data
+    kind = str(data.get("kind") or "")
+    if kind == "my_statement":
+        body, name = en.statement_csv(en.statement(data, user=user)), "wazipos-earnings-statement.csv"
+    elif kind == "super_agent_statement":
+        p = sv.my_super_agent(user)
+        if p is None:
+            return custom_errors_response(1, "Not allowed", ["Only a super agent's owner or administrator can download this"])
+        body, name = en.statement_csv(en.statement(data, super_agent=p)), "wazipos-super-agent-statement.csv"
+    elif kind == "wht":
+        if not _is_platform(user):
+            return custom_errors_response(1, "Not allowed", ["Only WaziPOS admins can download this"])
+        body, name = en.wht_csv(en.wht_report(data)), "wazipos-withholding-tax.csv"
+    else:
+        return custom_errors_response(1, "Unknown", ["Pick what to download"])
+    resp = HttpResponse(body, content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="{name}"'
+    return resp

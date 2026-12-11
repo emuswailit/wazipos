@@ -19,7 +19,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import React, { useCallback, useState } from 'react';
 import { View } from 'react-native';
-import { Banner, Card, EarningsCard, FindPerson, Muted, Page, Pill, Row, Stats, Tabs, TONES } from './kit';
+import { Banner, Card, EarningsCard, FindPerson, Muted, Page, Pill, Row, StatementCard, Stats, Tabs, TONES } from './kit';
 import { ReferralCard } from './MyNetwork';
 import { MemberSheet } from './SuperAgentConsole';
 
@@ -118,6 +118,7 @@ export default function AgentDesk() {
                         </View>
                     </Card>
                     <EarningsCard earnings={earnings} payTo="your WaziPOS wallet" />
+                    <StatementCard who="me" />
                     <ReferralCard agent={home.referral.agent} />
                 </>
             ) : null}
