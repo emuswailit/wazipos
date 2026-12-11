@@ -288,8 +288,24 @@ EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
 ACCOUNT_EMAIL_VERIFICATION = "none" 
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 # Sign in with email only; sign-up asks for email + password twice (no username).
-ACCOUNT_LOGIN_METHODS = {"email"}
-ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+# allauth 65.4 renamed these settings (the old names now warn); older installs
+# only know the old names, so pick by the installed version.
+from importlib.metadata import version as _pkg_version
+
+def _allauth_at_least(major, minor):
+    try:
+        parts = [int(p) for p in _pkg_version("django-allauth").split(".")[:2]]
+    except Exception:
+        return True
+    return tuple(parts) >= (major, minor)
+
+if _allauth_at_least(65, 4):
+    ACCOUNT_LOGIN_METHODS = {"email"}
+    ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+else:
+    ACCOUNT_EMAIL_REQUIRED = True
+    ACCOUNT_USERNAME_REQUIRED = False
+    ACCOUNT_AUTHENTICATION_METHOD = "email"
 
 # Facebook sign-in (placeholder): leave empty until the app is registered with Meta.
 FACEBOOK_APP_ID = config("FACEBOOK_APP_ID", default="")
