@@ -16,7 +16,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ArrowLeftRight, Building2, Check, Eye, EyeOff, KeyRound, List, Map as MapIcon, MapPin, Plus, Search, Store } from 'lucide-react-native';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -278,8 +278,10 @@ function SwitchSheet({ target, confirmWith, phoneHint, email, onClose }: {
 
     const confirm = async () => {
         if (!target) return;
-        setBusy('switch');
         setErr(null);
+        // Unsent work stays in this business's own space on the device and is sent when
+        // you switch back (utils/storageScope), so switching is always allowed.
+        setBusy('switch');
         const res: any = await myEntitiesApi
             .switchTo(target.id, confirmWith === 'password' ? { password } : { code: code.trim() })
             .catch(() => null);

@@ -8,7 +8,7 @@
 import analyticsApi, { type OutlookProduct, type ProfitOutlook } from '@/api/analyticsApi';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useEffect, useState } from 'react';
 
 export type ForecastHint = Pick<OutlookProduct, 'days_of_cover' | 'stockout_on' | 'reorder_qty' | 'forecast_units' | 'accuracy_pct' | 'avg_daily' | 'flags'>;

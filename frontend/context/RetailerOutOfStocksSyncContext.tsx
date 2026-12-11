@@ -1,5 +1,6 @@
 // @/context/RetailerOutOfStocksSyncContext.tsx
 
+import { scopedLocal } from '@/utils/storageScope';
 import { trackSync } from '@/services/syncActivity';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
@@ -15,7 +16,7 @@ import {
     RetailerOutOfStockWholesalerOffer,
 } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import React, {
     createContext,
     useCallback,
@@ -412,7 +413,7 @@ async function writeOutOfStocksToStorage(
         typeof window !== 'undefined'
     ) {
         try {
-            window.localStorage.setItem(
+            scopedLocal.setItem(
                 WEB_OUT_OF_STOCKS_KEY,
                 JSON.stringify(data)
             );
@@ -433,7 +434,7 @@ async function readOutOfStocksFromStorage(): Promise<
                 return await dbInstance.retailerOutOfStocks.toArray();
             }
             if (typeof window !== 'undefined') {
-                const raw = window.localStorage.getItem(
+                const raw = scopedLocal.getItem(
                     WEB_OUT_OF_STOCKS_KEY
                 );
                 return raw ? JSON.parse(raw) : [];
@@ -462,7 +463,7 @@ async function writePendingEditsToStorage(
         const payload = JSON.stringify(edits);
         if (Platform.OS === 'web') {
             if (typeof window !== 'undefined') {
-                window.localStorage.setItem(
+                scopedLocal.setItem(
                     NATIVE_PENDING_EDITS_KEY,
                     payload
                 );
@@ -486,7 +487,7 @@ async function readPendingEditsFromStorage(): Promise<
         if (Platform.OS === 'web') {
             raw =
                 typeof window !== 'undefined'
-                    ? window.localStorage.getItem(
+                    ? scopedLocal.getItem(
                         NATIVE_PENDING_EDITS_KEY
                     )
                     : null;
@@ -509,7 +510,7 @@ async function writePendingCreatesToStorage(
         const payload = JSON.stringify(creates);
         if (Platform.OS === 'web') {
             if (typeof window !== 'undefined') {
-                window.localStorage.setItem(
+                scopedLocal.setItem(
                     NATIVE_PENDING_CREATES_KEY,
                     payload
                 );
@@ -533,7 +534,7 @@ async function readPendingCreatesFromStorage(): Promise<
         if (Platform.OS === 'web') {
             raw =
                 typeof window !== 'undefined'
-                    ? window.localStorage.getItem(
+                    ? scopedLocal.getItem(
                         NATIVE_PENDING_CREATES_KEY
                     )
                     : null;
@@ -1184,7 +1185,7 @@ export const RetailerOutOfStocksSyncProvider: React.FC<{
             if (Platform.OS === 'web') {
                 const stored =
                     typeof window !== 'undefined'
-                        ? window.localStorage.getItem(
+                        ? scopedLocal.getItem(
                             NATIVE_SCHEMA_KEY
                         )
                         : null;
@@ -1197,7 +1198,7 @@ export const RetailerOutOfStocksSyncProvider: React.FC<{
                     await dbInstance.retailerOutOfStocks.clear();
                 }
                 if (typeof window !== 'undefined') {
-                    window.localStorage.setItem(
+                    scopedLocal.setItem(
                         NATIVE_SCHEMA_KEY,
                         String(CACHE_SCHEMA_VERSION)
                     );

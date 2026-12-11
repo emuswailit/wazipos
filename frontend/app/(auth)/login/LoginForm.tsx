@@ -22,7 +22,6 @@ export default function LoginForm() {
 
     // Define the custom API wrapper hook
     const loginApi = useApi<any>(async (payload: { phone_or_email: string; password: string }) => {
-        console.log("Credentials Outbound:", payload);
         return await authService.login(payload.phone_or_email, payload.password);
     });
     const googleLoginApi = useApi<any>(async (idToken: string) => authService.googleLogin(idToken));
@@ -44,7 +43,13 @@ export default function LoginForm() {
         }
 
         if (response_code === 0 && access_token) {
-            await login(access_token);
+            try {
+                await login(access_token);
+            } catch (e: any) {
+                // e.g. unsent data on this device belongs to someone else (utils/offlineGuard)
+                setAuthErrors([e?.message || "Could not sign in on this device."]);
+                return;
+            }
             router.replace("/(tabs)");
             return;
         }

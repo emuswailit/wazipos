@@ -1,5 +1,9 @@
 // utils/deviceWipe.ts
 //
+// NOT USED ON SIGN-OUT ANY MORE: the app never wipes a device (utils/storageScope gives
+// each person + business their own space; only uninstalling clears it). Kept for a
+// possible future "clear this device" tool.
+//
 // Everything WaziPOS keeps on this device, removed: used on sign-out and when switching
 // business (context/AuthContext login), so nothing of one session reaches the next.
 //
@@ -8,6 +12,9 @@
 //                  app's cache folder (exports, picked photos)
 //   web            localStorage, sessionStorage, every IndexedDB database, Cache Storage
 //   memory         module-level caches that outlive a remount (menu preferences)
+//
+// Never called while anything made on this device is unsent: AuthContext checks
+// utils/offlineGuard.unsyncedSummary() first and refuses (or keeps the data) instead.
 //
 // SecureStore can't list its keys: any new key the app writes there belongs in SECURE_KEYS.
 

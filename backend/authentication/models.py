@@ -1998,6 +1998,14 @@ class Users(AbstractBaseUser, PermissionsMixin):
         is_bodaboda = "false"
         
         refresh = RefreshToken.for_user(self)
+        # One device at a time: the sign-in session rides in both tokens as "sid"
+        # (authentication/utils/sessions.py; checked on every request by
+        # authentication.session_auth.SessionJWTAuthentication).
+        from authentication.utils.sessions import session_for_tokens
+
+        sid = session_for_tokens(self)
+        if sid:
+            refresh["sid"] = sid
         decodeJTW = jwt.decode(
             str(refresh.access_token), config("SECRET_KEY"), algorithms=["HS256"]
         )
@@ -3162,6 +3170,7 @@ class AccessLogs(models.Model):
 
     class Source(models.TextChoices):
         WEB = "WEB", _("Web browser")
+        DESKTOP = "DESKTOP", _("Desktop app")
         ANDROID = "ANDROID", _("Android app")
         IOS = "IOS", _("iOS app")
         SCRIPT = "SCRIPT", _("Script / API client")
@@ -3322,3 +3331,49 @@ class EntityOnboardings(models.Model):
 
     def __str__(self):
         return f"{self.entity} via agent {self.agent_id}"
+
+
+# ---------------------------------------------------------------- sign-in sessions
+
+class UserSessions(models.Model):
+    """
+    One signed-in device. An account may be signed in on ONE device at a time:
+    signing in elsewhere ends the other session (end_reason REPLACED) and emails
+    the account holder with a "this wasn't me" link. Every access token carries
+    the session id as the "sid" claim; authentication.session_auth refuses
+    tokens whose session has ended. See authentication/utils/sessions.py.
+    """
+
+    class EndReason(models.TextChoices):
+        LOGOUT = "LOGOUT", _("Signed out")
+        REPLACED = "REPLACED", _("Signed in on another device")
+        REVOKED = "REVOKED", _("Signed out from another device")
+        REPORTED = "REPORTED", _("Reported as not the account holder")
+        ADMIN = "ADMIN", _("Signed out by WaziPOS")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey("Users", on_delete=models.CASCADE, related_name="sign_in_sessions")
+    source = models.CharField(max_length=10, blank=True, default="")  # WEB | DESKTOP | ANDROID | IOS | SCRIPT | UNKNOWN
+    device = models.CharField(max_length=120, blank=True, default="")
+    user_agent = models.CharField(max_length=300, blank=True, default="")
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    via = models.CharField(max_length=120, blank=True, default="")  # the endpoint that signed in
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    end_reason = models.CharField(max_length=10, choices=EndReason.choices, blank=True, default="")
+    ended_ip = models.GenericIPAddressField(null=True, blank=True)
+    replaced_by = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="replaced")
+
+    class Meta:
+        verbose_name = "Sign-in session"
+        verbose_name_plural = "Sign-in sessions"
+        ordering = ["-created"]
+        indexes = [models.Index(fields=["user", "ended_at"])]
+
+    @property
+    def is_active(self):
+        return self.ended_at is None
+
+    def __str__(self):
+        return f"{self.user_id} on {self.device or self.source or 'unknown device'} ({'active' if self.is_active else self.end_reason})"

@@ -28,9 +28,11 @@ class EntitySubscriptionPermission(permissions.BasePermission):
             return True
         entity = request.user.entity
         try:
-            from billing.services import can_operate
+            from billing.services import can_operate, reason_for
 
             ok, reason = can_operate(entity)
+            # Staff get a polite "contact your business admin"; owners/admins the full reason.
+            reason = reason_for(request.user, entity, reason)
         except Exception:
             ok = Subscription.objects.filter(entity=entity, end_date__gte=timezone.now()).exists()
             reason = f"{getattr(entity, 'title', 'This business')} has no active subscription"

@@ -16,7 +16,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { AlertTriangle, ChefHat, Martini, ShoppingBasket, Sparkles, Target, Trash2, Wallet } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';

@@ -20,7 +20,7 @@ import { useCachedList } from '@/hooks/useCachedList';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isPlatformAdmin } from '@/utils/platformAdmin';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRight, FileWarning, Package, ShieldCheck, Sparkles } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';

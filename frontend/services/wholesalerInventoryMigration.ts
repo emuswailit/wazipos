@@ -1,6 +1,7 @@
 // services/wholesalerInventoryMigration.ts
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { scopedLocal } from '@/utils/storageScope';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { Platform } from 'react-native';
 
 import { dbInstance } from '@/databases/db';
@@ -54,7 +55,7 @@ export async function backfillWholesalerDraftIds(
             typeof window !== 'undefined'
         ) {
             try {
-                const raw = window.localStorage.getItem(
+                const raw = scopedLocal.getItem(
                     NATIVE_KEY
                 );
                 webRows = raw ? JSON.parse(raw) : [];
@@ -113,7 +114,7 @@ export async function backfillWholesalerDraftIds(
             typeof window !== 'undefined'
         ) {
             try {
-                window.localStorage.setItem(
+                scopedLocal.setItem(
                     NATIVE_KEY,
                     JSON.stringify(migrated)
                 );

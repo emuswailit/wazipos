@@ -10,7 +10,7 @@ import { InlineNotice } from '@/components/ui/pos';
 import { useAuth } from '@/context/AuthContext';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { CalendarDays, Clock, MapPin, Pin, User } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Share, Text, View } from 'react-native';

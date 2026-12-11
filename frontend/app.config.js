@@ -13,7 +13,26 @@ const FACEBOOK_PLUGIN = 'react-native-fbsdk-next';
 
 const env = (name) => (process.env[name] || '').trim();
 
+/** Say which sign-in/maps keys a native build will be missing (shown by prebuild, run and EAS). */
+function warnMissing() {
+    const missing = [
+        ['EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID', 'Google sign-in (all platforms)'],
+        ['EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID', 'Google sign-in on iOS'],
+        ['EXPO_PUBLIC_FACEBOOK_APP_ID', 'Facebook sign-in'],
+        ['EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN', 'Facebook sign-in on Android/iOS'],
+        ['EXPO_PUBLIC_GOOGLE_MAPS_IOS_API_KEY', 'Google Maps on iOS'],
+    ].filter(([k]) => !env(k));
+    if (missing.length) {
+        console.warn('[app.config] Not set (in .env locally, EAS environment variables for EAS builds):\n' + missing.map(([k, w]) => `  ${k} - ${w}`).join('\n'));
+    }
+    const ios = env('EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID');
+    if (ios && !ios.endsWith('.apps.googleusercontent.com')) {
+        console.warn('[app.config] EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID must be an OAuth client ID ending in .apps.googleusercontent.com (an AIzaSy... value is an API key).');
+    }
+}
+
 module.exports = ({ config }) => {
+    warnMissing();
     const plugins = (config.plugins || []).filter((p) => (Array.isArray(p) ? p[0] : p) !== FACEBOOK_PLUGIN);
 
     // Google: com.googleusercontent.apps.<id> from "<id>.apps.googleusercontent.com".
@@ -54,5 +73,9 @@ module.exports = ({ config }) => {
     const ios = { ...(config.ios || {}) };
     if (iosMapsKey) ios.config = { ...(ios.config || {}), googleMapsApiKey: iosMapsKey };
 
-    return { ...config, android, ios, plugins };
+    // Desktop app build (desktop/scripts/export-web.js): one index.html serves every
+    // screen, so the desktop's small local server needs no route table.
+    const web = env('WAZIPOS_DESKTOP') === '1' ? { ...(config.web || {}), output: 'single' } : config.web;
+
+    return { ...config, android, ios, web, plugins };
 };

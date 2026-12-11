@@ -1,6 +1,7 @@
 // databases/db.ts
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { localDbName } from '@/utils/storageScope';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import Dexie, { type Table } from 'dexie';
 import { Platform } from 'react-native';
 
@@ -112,7 +113,8 @@ class WaziposLocalIndexedDB extends Dexie {
     counties!: Table<County, string>;
 
     constructor() {
-        super('WaziposInventoryDB');
+        // One database per person + business on this device (utils/storageScope): nothing is wiped.
+        super(localDbName());
 
         // ... (versions 14 to 25 remain exactly the same) ...
         this.version(14).stores({
@@ -494,7 +496,7 @@ if (IDB_AVAILABLE && dbInstance instanceof WaziposLocalIndexedDB) {
             console.warn(
                 '[db] Dexie schema mismatch — resetting store'
             );
-            await Dexie.delete('WaziposInventoryDB');
+            await Dexie.delete(dbInstance.name); // this person + business's database (utils/storageScope)
             if (
                 typeof window !== 'undefined' &&
                 window.location

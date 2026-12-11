@@ -2,7 +2,7 @@
 
 import { dbInstance } from '@/databases/db';
 import { RetailerReceipt } from '@/databases/types';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { Platform } from 'react-native';
 
 const NATIVE_KEY = 'wazipos_async_inventory_registry';

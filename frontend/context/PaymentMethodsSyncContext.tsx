@@ -6,7 +6,7 @@ import { dbInstance } from '@/databases/db';
 import { PaymentMethodItem } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
 import { trackSync } from '@/services/syncActivity';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import React, {
     createContext,
     useCallback,

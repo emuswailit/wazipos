@@ -1,5 +1,6 @@
 // hooks/useCreateOrder.ts
 
+import { canWorkOffline } from '@/utils/offlineGuard';
 import { rungTerms } from '@/utils/units';
 import { groupBySku, splitAcrossLines } from '@/utils/skuGroups';
 import shopGuardApi from '@/api/shopGuardApi';
@@ -119,6 +120,8 @@ export function useCreateOrder() {
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    /** The last order saved (server's, or the offline record): for the receipt. */
+    const [lastOrder, setLastOrder] = useState<any>(null);
 
     const [isRetryingPayment, setIsRetryingPayment] = useState(false);
     const [orderToRetry, setOrderToRetry] = useState<any>(null);
@@ -350,6 +353,22 @@ export function useCreateOrder() {
 
     const handleDeleteRow = useCallback((id: string) => { setLineItems((prev) => prev.filter((i) => i.id !== id)); }, []);
 
+    /** Add a product as a line, or one more of it if it is already on the sale (whole units). */
+    const handleAddProduct = useCallback((prod: RetailerReceipt) => {
+        const receiptId = String(prod.remote_id ?? prod.remote_key ?? '');
+        if (!receiptId) return;
+        const price = Number(prod.unit_selling_price ?? (prod as any)?.price ?? 0);
+        setLineItems((prev) => {
+            const idx = prev.findIndex((item) => item.selectedProduct === receiptId && item.saleUnit !== 'PART');
+            if (idx !== -1) {
+                return prev.map((item, i) => i === idx ? { ...item, quantity: item.quantity + 1 } : item);
+            }
+            const row: OrderLineItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, selectedProduct: receiptId, sku: (prod as any)?.sku ?? null, selectedProductTitle: prod.title || '', quantity: 1, price, discount: 0, searchQuery: prod.title || '', isDropdownOpen: false, calculatedLineAmount: price } as any;
+            const onlyBlankRow = prev.length === 1 && prev[0].selectedProduct === null;
+            return onlyBlankRow ? [row] : [...prev, row];
+        });
+    }, []);
+
     // Each scan adds the matching receipt as a line, or bumps its quantity if already present.
     const handleBarcodeScannedContinuously = useCallback((barcode: string) => {
         const code = barcode.trim();
@@ -360,19 +379,19 @@ export function useCreateOrder() {
             shopGuardApi.logUnknownScan(code, 'POS').catch(() => undefined);
             return;
         }
-        const receiptId = String(prod.remote_id ?? prod.remote_key ?? '');
-        if (!receiptId) return;
-        const price = Number(prod.unit_selling_price ?? (prod as any)?.price ?? 0);
-        setLineItems((prev) => {
-            const idx = prev.findIndex((item) => item.selectedProduct === receiptId && item.saleUnit !== 'PART');
-            if (idx !== -1) {
-                return prev.map((item, i) => i === idx ? { ...item, quantity: item.quantity + 1 } : item);
-            }
-            const row: OrderLineItem = { id: Date.now().toString(), selectedProduct: receiptId, sku: (prod as any)?.sku ?? null, selectedProductTitle: prod.title || '', quantity: 1, price, discount: 0, searchQuery: prod.title || '', isDropdownOpen: false, calculatedLineAmount: price } as any;
-            const onlyBlankRow = prev.length === 1 && prev[0].selectedProduct === null;
-            return onlyBlankRow ? [row] : [...prev, row];
-        });
-    }, [retailerReceipts]);
+        handleAddProduct(prod);
+    }, [retailerReceipts, handleAddProduct]);
+
+    /** Start over: no lines, no payment details (the console's Clear button). */
+    const handleClearSale = useCallback(() => {
+        setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]);
+        setDispensing(EMPTY_DISPENSING);
+        setPaymentDetails({ mobileMoneyNumber: '', customerName: '', customerPhone: '', dueDate: getTodayString() });
+        setSelectedPaymentMethodId(null);
+        delivery.reset();
+        setDestination(null);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [delivery.reset]);
 
     const handleSearchFocused = useCallback((focusedRowId: string) => {
         setLineItems((prev) => prev.map((row) => {
@@ -404,6 +423,14 @@ export function useCreateOrder() {
         if (!isOnline && !isOfflineAllowed) {
             setErrorMessage("You're offline: only CASH sales can be saved now. They sync automatically when the connection is back.");
             return;
+        }
+        // Offline only for businesses that keep stock, and for at most a day (utils/offlineGuard).
+        if (!isOnline) {
+            const allowed = await canWorkOffline(user);
+            if (!allowed.ok) {
+                setErrorMessage(allowed.reason);
+                return;
+            }
         }
 
         // Credit sales need to know who owes the money, how to reach them, and when it's due.
@@ -499,6 +526,7 @@ export function useCreateOrder() {
 
                 await saveOrderLocally(localOrder);
                 await deductLocalInventory(itemsToDeduct);
+                setLastOrder(localOrder);
 
                 setSuccessMessage("Saved offline as a cash sale — it will sync when you're back online.");
                 setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]); setDispensing(EMPTY_DISPENSING);
@@ -605,6 +633,7 @@ export function useCreateOrder() {
 
                     if (newOrder) {
                         setOrderToRetry(newOrder);
+                        setLastOrder(newOrder);
 
                         const itemsToDeduct = processedLineItems
                             .filter(item => item.selectedProduct)
@@ -639,6 +668,7 @@ export function useCreateOrder() {
             setIsSaving(false);
         }
     }, [
+        user,
         isOnline, processedLineItems, paymentDetails, selectedPaymentMethodId,
         submitApi, isRetryingPayment, orderToRetry, delivery, destination,
         paymentMethodsList, totals, deductLocalInventory, triggerManualFetch,
@@ -657,6 +687,7 @@ export function useCreateOrder() {
         errorMessage, setErrorMessage, successMessage, setSuccessMessage, isSaving,
         handleUpdateRow, handleSelectProduct, handleSetSaleUnit, handleAddRow, handleDeleteRow, handleSearchFocused,
         handleSaveOrder, handleBarcodeScannedContinuously,
+        handleAddProduct, handleClearSale, lastOrder,
 
         // Fulfilment
         delivery, destination, setDestination, shopCenter,

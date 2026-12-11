@@ -7,7 +7,7 @@
 //     (services/printHtml.ts -> expo-print), with the QR PNG the backend returns at check-in.
 // Check-out is then done on any phone by scanning the printed QR with the camera.
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 
 import type { Participant } from '@/api/eventsApi';
 import ciontek, { type SlipItem } from '@/modules/ciontek-pos';

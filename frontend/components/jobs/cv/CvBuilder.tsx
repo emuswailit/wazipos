@@ -18,7 +18,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowDown, ArrowUp, Eye, FileDown, FileText, Link2, Mail, MessageCircle, Plus, Printer, Save, Sparkles, Trash2, Wand2, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';

@@ -8,7 +8,7 @@ import type { ApplicationStatus, EmploymentType, JobCard } from '@/api/jobsApi';
 import { toast } from '@/components/common/Toast';
 import { softShadow } from '@/components/ui/pos';
 import { useAuth } from '@/context/AuthContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useRouter } from 'expo-router';
 import { Bookmark, BookmarkCheck, CalendarClock, CheckCircle2, MapPin, ShieldCheck, Wallet } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';

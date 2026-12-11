@@ -15,7 +15,7 @@ import {
 } from '@/services/inventoryMigration';
 import { onPendingOrdersChanged } from '@/services/pendingOrdersSignal';
 import { pendingRetailSales, withPendingSales } from '@/services/pendingStockOverlay';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import React, {
     createContext,
     useCallback,

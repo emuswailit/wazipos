@@ -14,7 +14,7 @@
 // import on web (where everything here is a no-op).
 
 import { customerRxClient } from '@/api/retailerPrescriptionsApi';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { Platform } from 'react-native';
 
 /* ------------------------------------------------------------------ */

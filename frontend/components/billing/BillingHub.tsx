@@ -17,7 +17,7 @@ import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isPlatformAdmin } from '@/utils/platformAdmin';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Coins, Gift, Plus, Search, Sparkles, Zap } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -82,7 +82,11 @@ export default function BillingHub() {
         setRefreshing(false);
     };
 
-    const tabs: [Tab, string][] = [['overview', 'Overview'], ['history', 'History'], ...(admin ? ([['wallets', 'All wallets'], ['payments', 'Token payments']] as [Tab, string][]) : [])];
+    // Tokens are the business owner's and admins' (backend billing.services.status): staff see only whether they can sell.
+    const staffOnly = !!status && !status.is_admin && !admin;
+    const tabs: [Tab, string][] = staffOnly
+        ? []
+        : [['overview', 'Overview'], ['history', 'History'], ...(admin ? ([['wallets', 'All wallets'], ['payments', 'Token payments']] as [Tab, string][]) : [])];
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -108,13 +112,21 @@ export default function BillingHub() {
                         {error ? <InlineNotice message={error} /> : <ActivityIndicator color={theme.primary} />}
                         {error ? <SoftButton label="Try again" onPress={() => void load()} /> : null}
                     </View>
+                ) : staffOnly ? (
+                    <InlineNotice
+                        message={
+                            status.can_operate
+                                ? "Selling is on. WaziPOS tokens are managed by your business's owner and admins."
+                                : status.blocked_reason || 'Sorry, selling is paused for now. Please contact your business admin.'
+                        }
+                    />
                 ) : tab === 'overview' ? (
                     <Overview s={status} onBuy={() => setBuying(true)} />
                 ) : (
                     <History />
                 )}
             </ScrollView>
-            {status ? (
+            {status && !staffOnly ? (
                 <BuySheet
                     visible={buying}
                     status={status}

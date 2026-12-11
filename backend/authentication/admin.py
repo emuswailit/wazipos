@@ -389,6 +389,18 @@ class AccessLogsAdmin(admin.ModelAdmin):
         return False
 
 
+@admin.register(models.UserSessions)
+class UserSessionsAdmin(admin.ModelAdmin):
+    list_display = ("created", "user", "source", "device", "ip", "last_seen_at", "ended_at", "end_reason")
+    list_filter = ("source", "end_reason")
+    search_fields = ("user__email", "user__phone", "ip", "device")
+    date_hierarchy = "created"
+    readonly_fields = [f.name for f in models.UserSessions._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+
 @admin.register(models.AgentCommissions)
 class AgentCommissionsAdmin(admin.ModelAdmin):
     list_display = ("created", "agent", "entity", "payment_amount", "percentage", "amount", "platform_amount", "status", "paid_at")

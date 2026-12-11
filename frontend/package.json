@@ -73,7 +73,14 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "desktop:install": "npm --prefix desktop install",
+    "desktop:export": "node desktop/scripts/export-web.js",
+    "desktop:dev": "npm --prefix desktop run dev",
+    "desktop:start": "npm run desktop:export && npm --prefix desktop start",
+    "desktop:build": "npm run desktop:export && npm --prefix desktop run dist:win",
+    "desktop:build:mac": "npm run desktop:export && npm --prefix desktop run dist:mac",
+    "desktop:build:linux": "npm run desktop:export && npm --prefix desktop run dist:linux"
   },
   "private": true
 }

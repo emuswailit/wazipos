@@ -1,0 +1,27 @@
+{
+  "name": "wazipos-desktop",
+  "productName": "WaziPOS",
+  "version": "1.1.1",
+  "description": "WaziPOS for Windows, macOS and Linux (the web app in a desktop window)",
+  "author": {
+    "name": "WaziPOS",
+    "email": "info@wazipos.co.ke"
+  },
+  "homepage": "https://wazipos.co.ke",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "dev": "electron . --dev",
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  }
+}

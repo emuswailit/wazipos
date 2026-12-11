@@ -10,7 +10,7 @@
 // (sync_error) and stays queued, so no sale is lost.
 
 import wholesalersApi, { type CreateStaffRetailerOrderPayload } from '@/api/wholesalersApi';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 
 import { notifyPendingOrdersChanged } from './pendingOrdersSignal';
 

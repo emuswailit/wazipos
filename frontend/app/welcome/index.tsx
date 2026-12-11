@@ -488,6 +488,7 @@ export default function WelcomeScreen() {
     const register = (role = 'customer') => router.push(`/(auth)/register?role=${role}` as any);
     const login = () => router.push('/(auth)/login');
     const dashboard = () => router.push('/(tabs)');
+    const shop = () => (isAuthed ? router.push('/(tabs)') : register('customer'));
     const goTo = (key: string) => scroll.current?.scrollTo({ y: Math.max(0, (anchors.current[key] ?? 0) - 70), animated: true });
     const anchor = (key: string) => ({ onLayout: (e: any) => (anchors.current[key] = e.nativeEvent.layout.y) });
 
@@ -568,12 +569,12 @@ export default function WelcomeScreen() {
     const current = STAKEHOLDERS.find((s) => s.key === active) ?? STAKEHOLDERS[0];
     // `top` items appear in the sticky bar; the footer lists them all.
     const NAV: { key: string; label: string; top?: boolean }[] = [
+        { key: 'clients', label: 'Shop', top: true },
         { key: 'everything', label: 'Everything', top: true },
         { key: 'online', label: 'Get online', top: true },
         { key: 'remote', label: 'Side hustle', top: true },
         { key: 'suppliers', label: 'Suppliers', top: true },
         { key: 'inventory', label: 'Inventory' },
-        { key: 'clients', label: 'Shoppers', top: true },
         { key: 'delivery', label: 'Delivery', top: true },
         { key: 'chain', label: 'Supply chain' },
         { key: 'industries', label: 'Industries' },
@@ -630,7 +631,7 @@ export default function WelcomeScreen() {
                         <View style={{ flex: wide ? 1.05 : undefined, gap: 22, alignItems: wide ? 'flex-start' : 'center' }}>
                             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: `${G1}33` }, glass(isDarkMode)]}>
                                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.success }} />
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Any business online in a day — run it from anywhere</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Shop near you — or put your business online in a day</Text>
                             </View>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 60 : 38, lineHeight: wide ? 64 : 43, letterSpacing: wide ? -2 : -1.2, textAlign: wide ? 'left' : 'center' }}>
                                 Your business,{' '}
@@ -642,14 +643,28 @@ export default function WelcomeScreen() {
                             </Text>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: wide ? 'flex-start' : 'center' }}>
                                 {isAuthed ? (
-                                    <PrimaryButton label="Go to your dashboard" icon="grid" onPress={dashboard} />
+                                    <>
+                                        <PrimaryButton label="Shop near you" icon="bag-handle" onPress={shop} />
+                                        <GhostButton label="Go to your dashboard" icon="grid-outline" onPress={dashboard} />
+                                    </>
                                 ) : (
                                     <>
                                         <PrimaryButton label="Grow your business" onPress={() => register('retailer')} />
-                                        <GhostButton label="Explore the marketplace" icon="arrow-forward" onPress={() => register('customer')} />
+                                        <PrimaryButton label="Shop near you" icon="bag-handle" onPress={shop} />
                                     </>
                                 )}
                             </View>
+                            {/* shoppers: say it plainly, right in the hero */}
+                            <Pressable onPress={shop} accessibilityRole="button" accessibilityLabel="Start shopping near you" style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, borderWidth: 1.5, borderColor: '#2a6ff355', maxWidth: 590, width: '100%' }, glass(isDarkMode), shadow(0.06)]}>
+                                <View style={[{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }, gradient('#2a6ff3', '#22b8f0')]}>
+                                    <Ionicons name="bag-handle" size={22} color="#fff" />
+                                </View>
+                                <View style={{ flex: 1, gap: 2 }}>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>Just shopping? It’s all here.</Text>
+                                    <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>Open shops, supermarkets, pharmacies, restaurants and hotels near you — order, pay by M-Pesa and pick up or get it delivered.</Text>
+                                </View>
+                                <Ionicons name="arrow-forward-circle" size={28} color="#2a6ff3" />
+                            </Pressable>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: wide ? 34 : 20, justifyContent: wide ? 'flex-start' : 'center', marginTop: 6 }}>
                                 {[
                                     { t: 'Onboard', s: 'Online the same day' },
@@ -685,6 +700,7 @@ export default function WelcomeScreen() {
                 <View style={[section, { marginTop: -8, marginBottom: 40 }]}>
                     <View style={[{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', gap: 18, paddingVertical: 18, paddingHorizontal: 22, borderRadius: 22, borderWidth: 1, borderColor: border }, glass(isDarkMode), shadow(0.06)]}>
                         {[
+                            { icon: 'bag-handle-outline' as IconName, t: 'Shop near you' },
                             { icon: 'rocket-outline' as IconName, t: 'Online in a day' },
                             { icon: 'eye-outline' as IconName, t: 'Monitor remotely' },
                             { icon: 'hourglass-outline' as IconName, t: 'Expiry & dead-stock alerts' },
@@ -703,6 +719,29 @@ export default function WelcomeScreen() {
                                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{c.t}</Text>
                             </View>
                         ))}
+                    </View>
+                </View>
+
+                {/* ================= clients */}
+                <View {...anchor('clients')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
+                    <View style={section}>
+                        <Title eyebrow="Shop on WaziPOS" title="Everything near you —" accent="in one app." sub="Open the app and the shops, pharmacies, restaurants and hotels around you come first — live prices and discounts, pay by M-Pesa, pickup or delivery. Plus your own wallet and prescriptions handled from quote to reminder." />
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+                            {CLIENT_BENEFITS.map((c) => (
+                                <View key={c.title} style={[{ flexGrow: 1, flexBasis: wide ? 300 : 280, padding: 22, gap: 14, borderRadius: 26, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.05)]}>
+                                    <View style={[{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }, gradient(c.color, `${c.color}bb`)]}>
+                                        <Ionicons name={c.icon} size={23} color="#fff" />
+                                    </View>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18.5, letterSpacing: -0.3 }}>{c.title}</Text>
+                                    <View style={{ gap: 9 }}>
+                                        {c.points.map((pt) => <Check key={pt} text={pt} color={c.color} />)}
+                                    </View>
+                                </View>
+                            ))}
+                        </View>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 26 }}>
+                            <PrimaryButton label={isAuthed ? 'Shop near you' : 'Start shopping'} icon="bag-handle" onPress={shop} />
+                        </View>
                     </View>
                 </View>
 
@@ -1017,31 +1056,6 @@ export default function WelcomeScreen() {
                                 </View>
                             ) : null}
                         </View>
-                    </View>
-                </View>
-
-                {/* ================= clients */}
-                <View {...anchor('clients')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
-                    <View style={section}>
-                        <Title eyebrow="For shoppers, diners & patients" title="Shop, pay and stay healthy —" accent="from one app." sub="Everything near you with live discounts, your own mobile-money wallet, and prescriptions handled from quote to reminder." />
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-                            {CLIENT_BENEFITS.map((c) => (
-                                <View key={c.title} style={[{ flexGrow: 1, flexBasis: wide ? 300 : 280, padding: 22, gap: 14, borderRadius: 26, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.05)]}>
-                                    <View style={[{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }, gradient(c.color, `${c.color}bb`)]}>
-                                        <Ionicons name={c.icon} size={23} color="#fff" />
-                                    </View>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18.5, letterSpacing: -0.3 }}>{c.title}</Text>
-                                    <View style={{ gap: 9 }}>
-                                        {c.points.map((pt) => <Check key={pt} text={pt} color={c.color} />)}
-                                    </View>
-                                </View>
-                            ))}
-                        </View>
-                        {!isAuthed ? (
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 26 }}>
-                                <PrimaryButton label="Start shopping" onPress={() => register('customer')} />
-                            </View>
-                        ) : null}
                     </View>
                 </View>
 

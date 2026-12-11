@@ -25,6 +25,10 @@ User = get_user_model()
 WS_CLOSE_NO_TOKEN = 4001
 WS_CLOSE_INVALID_TOKEN = 4002
 WS_CLOSE_EXPIRED_TOKEN = 4003
+# The sign-in session ended (signed in on another device, signed out...): authentication/utils/sessions.py.
+# Same code as an invalid token: every client already stops reconnecting on it, and the app's next
+# API call gets 401 "session_ended" with the reason. (4004 is taken: authentication.consumers.)
+WS_CLOSE_SESSION_ENDED = WS_CLOSE_INVALID_TOKEN
 
 
 class TokenAuthentication:
@@ -115,6 +119,13 @@ def get_user(scope):
 
     if not user.is_active:
         scope["close_code"] = WS_CLOSE_INVALID_TOKEN
+        return AnonymousUser()
+
+    # One device at a time: the token's sign-in session must still be active.
+    from authentication.utils.sessions import check as session_check
+
+    if session_check(payload.get("sid"), user.pk):
+        scope["close_code"] = WS_CLOSE_SESSION_ENDED
         return AnonymousUser()
 
     return user

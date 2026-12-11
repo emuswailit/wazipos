@@ -1,5 +1,5 @@
 import { dbInstance, withDb } from '@/databases/db';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { notifyPendingOrdersChanged } from '@/services/pendingOrdersSignal';
 import { Platform } from 'react-native';
 import { CustomerOrder } from './types';

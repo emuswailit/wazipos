@@ -1,4 +1,7 @@
-// components/billing/TokenBanner.tsx — slim status bar for business staff (replaces the
+// components/billing/TokenBanner.tsx — slim status bar for business staff. Token details
+// (balance, low, top up) are for the owner and admins only; other staff see just the shop and,
+// when selling is paused, a polite "contact your business admin" (no link to Billing).
+// (replaces the
 // monthly SubscriptionBanner). Shows only when there is something to know:
 // awaiting approval, free month counting down, tokens low / empty / till paused.
 // Always leads with the current shop (name · type) so staff know which business they're in;
@@ -8,7 +11,7 @@ import billingApi, { type BillingStatus } from '@/api/billingApi';
 import { useAuth } from '@/context/AuthContext';
 import { displayName } from '@/utils/displayName';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { router } from 'expo-router';
 import { AlertTriangle, ChevronRight, Clock, Coins, Gift, Store, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -63,8 +66,17 @@ export function TokenBanner() {
     let Icon = Coins;
     let text = '';
     const bal = Number(status?.balance) || 0;
+    const isAdmin = !!status?.is_admin;
     if (!status || hidden) {
         // no billing message: shop details only
+    } else if (!isAdmin) {
+        // Staff: no balances or top-up prompts — only a polite note when selling is paused
+        // (the server words it: "…please contact your business admin").
+        if (!status.can_operate) {
+            tone = 'danger';
+            Icon = AlertTriangle;
+            text = withShopName(status.blocked_reason || 'Sorry, selling is paused for now. Please contact your business admin.');
+        }
     } else if (status.mode === 'SETUP') {
         tone = 'info';
         Icon = Clock;
@@ -96,7 +108,7 @@ export function TokenBanner() {
 
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: bg, paddingHorizontal: 12, paddingVertical: 7, gap: 8 }}>
-            <Pressable onPress={() => router.push(target as any)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }} accessibilityRole="button" accessibilityLabel={label}>
+            <Pressable onPress={() => (isAdmin || status?.mode === 'SETUP' ? router.push(target as any) : undefined)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }} accessibilityRole="button" accessibilityLabel={label}>
                 {shopTitle ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, maxWidth: text ? '45%' : '100%' }}>
                         <Store size={15} color={color} />

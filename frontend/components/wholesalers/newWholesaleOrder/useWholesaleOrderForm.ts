@@ -9,6 +9,7 @@ import wholesalersApi, {
 import deliveriesApi from '@/api/deliveriesApi';
 import { useStaffDelivery } from '@/components/deliveries/StaffDeliveryPlanner';
 import { queueWholesaleOrder } from '@/services/wholesaleOrderUploader';
+import { canWorkOfflineNow } from '@/utils/offlineGuard';
 import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import { useRetailerOrdersSync } from '@/context/RetailerOrdersSyncContext';
 import { useWholesalerReceiptsSync } from '@/context/WholesalerReceiptsSyncContext';
@@ -424,6 +425,9 @@ export function useWholesaleOrderForm(
             // Offline: a CASH sale the retailer collects, kept on this device and
             // uploaded (with its cash payment) as soon as the connection is back.
             if (opts.offlineCashMethodId) {
+                // Offline only for at most a day since the last contact (utils/offlineGuard).
+                const allowed = await canWorkOfflineNow();
+                if (!allowed.ok) return { ok: false, message: allowed.reason || 'Connect to the internet to sell.' };
                 payload.retailer_order_details.payment_method_id = opts.offlineCashMethodId;
                 payload.retailer_order_details.delivery_method = 'SELF';
                 payload.retailer_order_details.delivery_option = null;

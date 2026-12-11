@@ -1,5 +1,6 @@
 // context/FrequenciesSyncContext.tsx
 
+import { scopedLocal, scopedSecure } from '@/utils/storageScope';
 import drugsApi from '@/api/drugsApi'; // Ensure drugsApi has a `frequenciesAction`
 import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
@@ -94,9 +95,9 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
 
             const nowStr = String(Date.now());
             if (isWeb) {
-                localStorage.setItem(EXPO_FREQUENCIES_LAST_SYNC_KEY, nowStr);
+                scopedLocal.setItem(EXPO_FREQUENCIES_LAST_SYNC_KEY, nowStr);
             } else {
-                await SecureStore.setItemAsync(EXPO_FREQUENCIES_LAST_SYNC_KEY, nowStr);
+                await scopedSecure.setItemAsync(EXPO_FREQUENCIES_LAST_SYNC_KEY, nowStr);
             }
         } catch (e) {
             log('Save cache failed:', e);

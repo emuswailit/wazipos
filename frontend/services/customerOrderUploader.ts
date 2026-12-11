@@ -11,11 +11,12 @@
 // Everything that uploads (the global sync hook, CustomerOrdersSyncContext, the native
 // background task) calls uploadPendingCustomerOrders(); only one run happens at a time.
 
+import { scopedSecure } from '@/utils/storageScope';
 import retailersApi from '@/api/retailersApi';
 import { storageService } from '@/components/retailers/customerOrders/storageService';
 import { readAllLocal } from '@/services/inventoryLocalStore';
 import { notifyPendingOrdersChanged } from '@/services/pendingOrdersSignal';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
@@ -178,8 +179,8 @@ async function migrateLegacyNativeOrders(): Promise<void> {
         );
     }
     await moveFrom(
-        () => SecureStore.getItemAsync(LEGACY_SECURE_KEY),
-        (v) => (v === null ? SecureStore.deleteItemAsync(LEGACY_SECURE_KEY) : SecureStore.setItemAsync(LEGACY_SECURE_KEY, v))
+        () => scopedSecure.getItemAsync(LEGACY_SECURE_KEY),
+        (v) => (v === null ? scopedSecure.deleteItemAsync(LEGACY_SECURE_KEY) : scopedSecure.setItemAsync(LEGACY_SECURE_KEY, v))
     );
 }
 

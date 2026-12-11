@@ -8,7 +8,7 @@
 import client from '@/api/client';
 import { toast } from '@/components/common/Toast';
 import { useAuth } from '@/context/AuthContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 const KEY = 'wazipos_hidden_menus_v1';

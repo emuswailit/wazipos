@@ -9,6 +9,8 @@ import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
 import DeleteAccountCard from '@/components/account/DeleteAccountCard';
 import DemoModeCard from '@/components/account/DemoModeCard';
 import ShopStatusCard from '@/components/account/ShopStatusCard';
+import SessionsCard from '@/components/account/SessionsCard';
+import TeamPresenceCard from '@/components/account/TeamPresenceCard';
 import MenuSectionsCard from '@/components/common/MenuSectionsCard';
 import ProfileWalletCard from '@/components/wallet/ProfileWalletCard';
 import ProfileBusinessWalletCard from '@/components/wallet/ProfileBusinessWalletCard';
@@ -541,6 +543,10 @@ export default function ProfileScreen() {
                 </Pressable>
                 {/* Business: open or closed today, deliveries on or off (hidden without a business). */}
                 <ShopStatusCard />
+                {/* One device at a time: every sign-in, and sign out a device you don't recognise. */}
+                <SessionsCard />
+                {/* Owners & admins: who in the business is online, idle or offline, and why. */}
+                <TeamPresenceCard />
                 <DemoModeCard />
                 <DeleteAccountCard />
             </View>

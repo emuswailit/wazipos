@@ -30,8 +30,13 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files (EAS builds get these values from EAS environment variables)
+.env
 .env*.local
+
+# desktop app (frontend/desktop): the web export and the installers are build output
+/desktop/app/
+/desktop/release/
 
 # typescript
 *.tsbuildinfo
