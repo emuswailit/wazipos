@@ -1,5 +1,6 @@
 # python manage.py create_test_entity --owner <email or phone> [--type EventOrganizer] [--title "Test Events"]
 #                                     [--town Nairobi --road "Moi Avenue" --building "Test House"] [--switch]
+#                                     [--latitude -1.2864 --longitude 36.8172]
 #
 # A test business created exactly as the app creates one (authentication/utils/utils.py validation and
 # create_local_entity): the owner becomes its super admin and its WaziPOS approval checklist opens.
@@ -20,6 +21,8 @@ class Command(BaseCommand):
         parser.add_argument("--town", default="Nairobi")
         parser.add_argument("--road", default="Moi Avenue")
         parser.add_argument("--building", default="Test House")
+        parser.add_argument("--latitude", type=float, help="GPS latitude (shops, bars, salons... need one)")
+        parser.add_argument("--longitude", type=float, help="GPS longitude")
         parser.add_argument("--switch", action="store_true", help="Also move the owner into the new business")
 
     def handle(self, *args, **o):
@@ -53,8 +56,8 @@ class Command(BaseCommand):
             "road": o["road"].strip(),
             "building": o["building"].strip(),
             "description": "Test business",
-            "latitude": None,
-            "longitude": None,
+            "latitude": o.get("latitude"),
+            "longitude": o.get("longitude"),
             "owner": None,  # the owner below
         }}
         errors = utils.validate_create_local_entity_data(payload, owner)

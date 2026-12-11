@@ -1,1 +1,0 @@
-__d(function(g,r,i,a,m,_e,d){"use strict";Object.defineProperty(_e,'__esModule',{value:!0}),Object.defineProperty(_e,"default",{enumerable:!0,get:function(){return l}});var e,n=r(d[0]),t=(e=n)&&e.__esModule?e:{default:e},u=r(d[1]),f=r(d[2]);function l(){return(0,f.jsx)(u.DiningKindProvider,{kind:"bar",children:(0,f.jsx)(t.default,{})})}},3392,[3393,3414,2761]);
