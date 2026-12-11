@@ -1177,8 +1177,6 @@ def create_entity_system_user(sender, instance, created, **kwargs):
             existing = Users.objects.filter(phone=instance.entity_code).count()
             phone = instance.entity_code + str(existing + 1)
             
-        create_log("info", f"System User Password {password}")
-        
         try:
             # 1. Create the System User
             user = Users.objects.create(
@@ -1197,7 +1195,7 @@ def create_entity_system_user(sender, instance, created, **kwargs):
             user.set_password(password)
             user.save()
             
-            create_log("info", f"System user created for entity {instance.title} with code {password}")
+            create_log("info", f"System user created for entity {instance.title}")
 
             # 🌟 2. Send Credentials to the Owner
             if instance.owner:
