@@ -145,16 +145,18 @@ class EntityPSPCollectionAccount(EntityRelatedModel):
     is_collection_wallet = models.BooleanField(default=False)
     # Collection wallets (is_collection_wallet): the JamboPay wallet is opened on the
     # ADMINISTRATOR's profile (their IPRS-verified national ID + mobile-money number,
-    # entity_account_phone), so JamboPay sends payout OTPs to that number. The owner is the
-    # administrator unless they appoint an employee. Maker and checker are optional: when set,
+    # entity_account_phone), so JamboPay sends payout OTPs to that number. The administrator is
+    # always the business owner (2026-12-11); a wallet held by anyone else is DISCONNECTED and the
+    # owner opens a new one. Maker and checker are optional: when set,
     # both must consent before the administrator generates the OTP that releases a payout.
     administrator = models.ForeignKey(
         Users, related_name="collection_wallets_administered", on_delete=models.SET_NULL, null=True, blank=True
     )
     maker = models.ForeignKey(Users, related_name="collection_wallets_maker", on_delete=models.SET_NULL, null=True, blank=True)
     checker = models.ForeignKey(Users, related_name="collection_wallets_checker", on_delete=models.SET_NULL, null=True, blank=True)
-    # Opening: AWAITING_ADMIN (an appointed employee must give their ID + number), PENDING
-    # (sent to JamboPay), FAILED (setup_note says why; retried from Profile), OPEN.
+    # Opening: AWAITING_PHONE_CODE, PENDING (sent to JamboPay), FAILED (setup_note says why;
+    # retried from Profile), OPEN; DISCONNECTED (not held by the owner; never used again).
+    # AWAITING_ADMIN (an appointed employee) is no longer created.
     setup_status = models.CharField(max_length=20, default="OPEN")
     setup_note = models.CharField(max_length=300, null=True, blank=True)
     # AWAITING_PHONE_CODE: the administrator's ID passed IPRS and a code was SMSed to the

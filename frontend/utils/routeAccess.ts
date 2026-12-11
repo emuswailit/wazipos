@@ -17,33 +17,50 @@ const ALWAYS_OPEN = new Set(['/', '/business', '/restaurants', '/hotels', '/prof
 
 const clean = (route: string) => (route.split('?')[0].replace(/\/\([^)]+\)/g, '').replace(/\/+$/, '') || '/').toLowerCase();
 
-/** path -> every role any menu entry for that path allows. */
-const ACCESS: Map<string, Set<string>> = (() => {
-    const map = new Map<string, Set<string>>();
-    const add = (route: string, roles: string[]) => {
+type Rule = { roles: Set<string>; superuserOnly: boolean };
+
+const tabOf = (route: string) => {
+    const q = route.split('?')[1] || '';
+    const m = /(?:^|&)tab=([^&]+)/.exec(q);
+    return m ? decodeURIComponent(m[1]).toLowerCase() : '';
+};
+
+/*
+ * Who may open what, from the menu entries (an entry = a section, or an item in one):
+ *   - PATH: path -> the roles of every entry for that path. A superuser-only entry adds no
+ *     roles; a path whose entries are ALL superuser-only is superuser-only.
+ *   - TAB:  path + ?tab= -> the roles of the entries for exactly that tab, so a link to a
+ *     restricted tab (e.g. /credit?tab=desk) needs that tab's roles, not the screen's.
+ *   - A section WITH items never opens its own link (tapping it opens / closes the list, in
+ *     the sidebar and the desktop console alike), so its link is a placeholder: it grants
+ *     its roles only to a path no entry lists, never on top of the items' own roles.
+ */
+const PATH = new Map<string, Rule>();
+const TAB = new Map<string, Rule>();
+(() => {
+    const add = (map: Map<string, Rule>, key: string, roles: string[], su: boolean) => {
+        const rule = map.get(key) ?? { roles: new Set<string>(), superuserOnly: true };
+        if (!su) {
+            roles.forEach((r) => rule.roles.add(r));
+            rule.superuserOnly = false;
+        }
+        map.set(key, rule);
+    };
+    const entry = (route: string, roles: string[] = [], su = false) => {
         const p = clean(route);
         if (ALWAYS_OPEN.has(p)) return;
-        const set = map.get(p) ?? new Set<string>();
-        roles.forEach((r) => set.add(r));
-        map.set(p, set);
+        add(PATH, p, roles, su);
+        const tab = tabOf(route);
+        if (tab) add(TAB, `${p}?tab=${tab}`, roles, su);
     };
+    const placeholders: { route: string; roles: string[]; su: boolean }[] = [];
     for (const item of SIDEBAR_NAV_MANIFEST as any[]) {
-        // A section's own route is often a real screen too (e.g. /retailerReports): it
-        // follows the section's roles; its entries follow their own.
-        add(item.route, item.allowedRoles ?? []);
-        (item.subRoutes ?? []).forEach((s: any) => add(s.route, s.allowedRoles ?? []));
+        const subs = item.subRoutes ?? [];
+        if (subs.length) placeholders.push({ route: item.route, roles: item.allowedRoles ?? [], su: !!item.superuserOnly });
+        else entry(item.route, item.allowedRoles ?? [], !!item.superuserOnly);
+        subs.forEach((s: any) => entry(s.route, s.allowedRoles ?? [], !!(s.superuserOnly || item.superuserOnly)));
     }
-    return map;
-})();
-
-/** Paths of menu entries marked superuserOnly: only the system super user opens them. */
-const SUPERUSER_ONLY: Set<string> = (() => {
-    const set = new Set<string>();
-    for (const item of SIDEBAR_NAV_MANIFEST as any[]) {
-        if (item.superuserOnly) set.add(clean(item.route));
-        (item.subRoutes ?? []).forEach((s: any) => s.superuserOnly && set.add(clean(s.route)));
-    }
-    return set;
+    for (const ph of placeholders) if (!PATH.has(clean(ph.route))) entry(ph.route, ph.roles, ph.su);
 })();
 
 /** The role values in the signed-in session (same as the menu; no roles = a shopper). */
@@ -56,20 +73,24 @@ export function roleValues(user: any): string[] {
 function governing(pathname: string): string | null {
     let p = clean(pathname);
     while (p && p !== '/') {
-        if (ACCESS.has(p)) return p;
+        if (PATH.has(p)) return p;
         p = p.slice(0, p.lastIndexOf('/')) || '/';
     }
     return null;
 }
 
-/** May this session open this screen? */
-export function canOpen(pathname: string, user: any): boolean {
+const allows = (rule: Rule, user: any) =>
+    rule.superuserOnly ? isSuperUser(user) : rule.roles.has('Anyone') || roleValues(user).some((r) => rule.roles.has(r));
+
+/** May this session open this screen (and, when given, this ?tab= of it)? */
+export function canOpen(pathname: string, user: any, tab?: string | null): boolean {
     const p = clean(pathname);
     if (ALWAYS_OPEN.has(p) || ALWAYS_OPEN.has('/' + p.split('/')[1])) return true;
     const key = governing(p);
     if (!key) return true;
-    if (SUPERUSER_ONLY.has(key)) return isSuperUser(user);
-    const allowed = ACCESS.get(key)!;
-    // 'Anyone': every signed-in person (e.g. the jobs board).
-    return allowed.has('Anyone') || roleValues(user).some((r) => allowed.has(r));
+    if (!allows(PATH.get(key)!, user)) return false;
+    // A listed tab of this very screen needs that tab's own roles.
+    const t = String(tab ?? '').toLowerCase();
+    const tabRule = t && key === p ? TAB.get(`${p}?tab=${t}`) : undefined;
+    return tabRule ? allows(tabRule, user) : true;
 }

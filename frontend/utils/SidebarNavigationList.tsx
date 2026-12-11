@@ -112,7 +112,9 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
     const { user, theme, isDarkMode } = useAuth();
     const router = useRouter();
     const pathname = usePathname();
-    const [activeMenu, setActiveMenu] = useState<string>("");
+    // The open section: null = none picked yet (the current page's section shows open),
+    // "" = the person closed it, otherwise that section's title.
+    const [activeMenu, setActiveMenu] = useState<string | null>(null);
     // Keyword filter for the menu: all typed words must match (title or route words).
     const [query, setQuery] = useState("");
     const terms = useMemo(() => query.trim().toLowerCase().split(/\s+/).filter(Boolean), [query]);
@@ -185,7 +187,13 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
             )
         );
         if (parent) setActiveMenu(parent.title);
-    }, [cleanCurrentPath, authorizedRoutes]);
+        // Only when the page changes: a section the person closed stays closed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [cleanCurrentPath]);
+
+    const childActive = (link: any) =>
+        link.subRoutes?.some((sub: any) => cleanCurrentPath.startsWith(cleanPath(sub.route.split("?")[0]))) ?? false;
+    const isOpen = (link: any) => activeMenu === link.title || (activeMenu === null && childActive(link));
 
     const handleMenuClick = (link: any) => {
         const hasSubroutes = link.subRoutes && link.subRoutes.length > 0;
@@ -194,7 +202,8 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
             setQuery("");
             setActiveMenu(link.title);
         } else if (hasSubroutes) {
-            setActiveMenu(activeMenu === link.title ? "" : link.title);
+            // Tapping an open section closes it; a closed one opens (and closes the others).
+            setActiveMenu(isOpen(link) ? "" : link.title);
         } else {
             setActiveMenu("");
             setQuery("");
@@ -305,10 +314,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                             cleanCurrentPath.startsWith(cleanPath(sub.route.split("?")[0]))
                         ) ?? false;
                     const parentIsActive = isRouteActive || childIsActive;
-                    const isMenuOpen =
-                        searching ||
-                        activeMenu === link.title ||
-                        (childIsActive && activeMenu !== link.title && activeMenu === "");
+                    const isMenuOpen = searching || isOpen(link);
 
                     // Label + icon share this color for parent rows
                     const parentColor = parentIsActive

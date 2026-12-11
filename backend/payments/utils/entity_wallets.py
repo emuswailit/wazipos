@@ -14,9 +14,11 @@
 #   payout account. Orders being delivered always go through WaziPOS (riders are paid there).
 #
 # OPENING
-#   The wallet is opened on the JamboPay profile of its ADMINISTRATOR: the owner (the
-#   default — whoever creates a business administers its wallet) or an employee the owner
-#   appoints. Two checks, always:
+#   The wallet is opened on the JamboPay profile of its ADMINISTRATOR, who is ALWAYS the business
+#   owner (user rule, 2026-12-11): the entity owner and the collection account's holder must be
+#   the same person. Appointing an employee is refused, and a wallet held by anyone else (opened
+#   before the rule, or the business changed owner) is DISCONNECTED: pay-ins go back through
+#   WaziPOS and the owner is asked to open a new collection account. Two checks, always:
 #     1. national ID  -> verified with IPRS;
 #     2. mobile-money number (Safaricom / Airtel) -> a code is SMSed to it
 #        (setup AWAITING_PHONE_CODE) and must be entered back.
@@ -24,8 +26,7 @@
 #     * at creation (optional): the owner, with their IPRS-verified ID and
 #       entity_details.collection_wallet_phone (default: their phone); the code is SMSed after
 #       the commit and entered on Profile -> Business wallet;
-#     * later: the owner starts it for themselves, or appoints an employee
-#       (setup AWAITING_ADMIN), who then gives their own ID and number.
+#     * later: the owner starts it for themselves (Profile -> Business wallet).
 #   Internal callers (sacco / company wallets opened for vehicles) open without the code only
 #   when the number is the administrator's own phone, already confirmed by SMS code.
 #
@@ -65,6 +66,13 @@ SETUP_PENDING = "PENDING"
 SETUP_FAILED = "FAILED"
 SETUP_AWAITING_ADMIN = "AWAITING_ADMIN"
 SETUP_AWAITING_PHONE_CODE = "AWAITING_PHONE_CODE"
+# The wallet was not held by the business owner: no longer used (see disconnect_foreign_wallets).
+SETUP_DISCONNECTED = "DISCONNECTED"
+
+OWNER_ONLY_MESSAGE = (
+    "The collection account must be held by the business owner. The owner opens a new one "
+    "from Profile → Business wallet with their own national ID and mobile-money number."
+)
 
 PHONE_CODE_TTL_MINUTES = 15
 PHONE_CODE_MAX_ATTEMPTS = 5
@@ -96,15 +104,73 @@ def wallet_name(entity):
 
 
 def collection_wallet(entity):
-    """The business's own collection wallet opened through this flow, or None."""
-    if not entity:
+    """
+    The business's own collection wallet opened through this flow, or None. Only a wallet held
+    by the business OWNER counts: one held by anyone else is never used (pay-ins go to WaziPOS).
+    """
+    if not entity or not entity.owner_id:
         return None
+    from django.db.models import Q
+
     from payments.models import EntityPSPCollectionAccount
 
     return (
         EntityPSPCollectionAccount.objects.filter(entity=entity, account_type="WALLET", is_active="true", is_collection_wallet=True)
+        .filter(Q(administrator_id=entity.owner_id) | Q(administrator__isnull=True, owner_id=entity.owner_id))
         .exclude(entity_account_number="").order_by("-created").first()
     )
+
+
+def _holder_id(row):
+    """The user the wallet's JamboPay account is held by (its administrator; older rows: its owner)."""
+    return row.administrator_id or row.owner_id
+
+
+def held_by_owner(row):
+    return bool(row is not None and row.entity.owner_id and _holder_id(row) == row.entity.owner_id)
+
+
+def disconnect_foreign_wallets(entity, notify=True):
+    """
+    Owner-only rule: every collection wallet of `entity` whose holder is not the current owner is
+    disconnected (inactive, setup DISCONNECTED) and its open payouts cancelled; a wallet still being
+    set up by someone else is stopped. The owner (and the holder) are told to open a new one.
+    Returns the number of rows changed. Safe to call repeatedly.
+    """
+    from django.db.models import Q
+
+    from payments.models import EntityPSPCollectionAccount, EntityWalletPayouts
+
+    if not entity:
+        return 0
+    rows = EntityPSPCollectionAccount.objects.filter(entity=entity, account_type="WALLET", is_collection_wallet=True).exclude(
+        setup_status=SETUP_DISCONNECTED).select_related("entity", "administrator", "owner")
+    if entity.owner_id:
+        rows = rows.exclude(Q(administrator_id=entity.owner_id) | Q(administrator__isnull=True, owner_id=entity.owner_id))
+    changed = 0
+    for row in rows:
+        holder = row.administrator or row.owner
+        was_open = bool(row.entity_account_number) and str(row.is_active) == "true"
+        name = _person(holder)["name"] if holder is not None else "someone else"
+        row.is_active = "false"
+        row.setup_status = SETUP_DISCONNECTED
+        row.setup_note = (f"Disconnected: held by {name}, not the business owner. {OWNER_ONLY_MESSAGE}")[:300]
+        row.phone_code_hash, row.phone_code_expires, row.phone_code_attempts = None, None, 0
+        row.save()
+        changed += 1
+        P = EntityWalletPayouts.Status
+        EntityWalletPayouts.objects.filter(
+            wallet=row, status__in=(P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_ADMIN, P.OTP_SENT)
+        ).update(status=P.CANCELLED, note="Cancelled: the collection account is not held by the business owner")
+        log.warning("Entity %s collection wallet %s disconnected: holder %s is not the owner %s",
+                    entity.pk, row.entity_account_number or row.pk, _holder_id(row), entity.owner_id)
+        if notify and (was_open or row.entity_account_number):
+            _notify([entity.owner, holder if holder is not None and holder.pk != entity.owner_id else None],
+                    f"{entity.title} collection account disconnected",
+                    [f"Collection account {row.entity_account_number} is held by {name}, not the business owner, so it is no longer used.",
+                     "Customer payments now go through WaziPOS and reach your payout account.",
+                     OWNER_ONLY_MESSAGE], sms=True)
+    return changed
 
 
 def setup_row(entity):
@@ -120,7 +186,7 @@ def setup_row(entity):
 
 
 def administrator_of(row):
-    """The wallet's administrator: the appointed one, else the business owner."""
+    """The wallet's administrator (holder): set when it was opened, else the business owner."""
     if row is None:
         return None
     return row.administrator if row.administrator_id else row.entity.owner
@@ -179,13 +245,9 @@ def _roles_of(row, user):
 
 
 def _can_manage(row_or_entity, user):
-    """Owner, administrator or WaziPOS staff: open the wallet, appoint roles."""
+    """The owner (who is also the wallet's administrator) or WaziPOS staff: open the wallet."""
     entity = getattr(row_or_entity, "entity", row_or_entity)
-    if user.is_staff or entity.owner_id == user.pk:
-        return True
-    row = row_or_entity if hasattr(row_or_entity, "entity_account_number") else setup_row(entity)
-    admin = administrator_of(row)
-    return bool(admin is not None and admin.pk == user.pk)
+    return bool(user.is_staff or entity.owner_id == user.pk)
 
 
 def _notify(users, subject, lines, sms=False, data=None):
@@ -263,9 +325,9 @@ def _own_confirmed_phone(admin, msisdn):
 
 def open_collection_wallet(entity, administrator=None, id_number=None, phone=None, acting_user=None, override=False, phone_confirmed=False):
     """
-    Open the business's own JamboPay collection wallet on its administrator's profile
-    (idempotent). Defaults: the administrator already appointed, else the owner; their
-    verified national ID; the number given before, else the administrator's phone.
+    Open the business's own JamboPay collection wallet on the OWNER's profile (idempotent): the
+    owner is always its administrator; any other `administrator` is refused. Defaults: the owner's
+    verified national ID; the number given before, else the owner's phone.
     The number must be confirmed: `phone_confirmed` (the code SMSed by start_setup was entered),
     or it is the administrator's own phone, already confirmed.
     """
@@ -277,12 +339,13 @@ def open_collection_wallet(entity, administrator=None, id_number=None, phone=Non
         return existing
     if not wallet_rule(entity.entity_type):
         raise EntityWalletError(f"{entity.title} collects through WaziPOS: no collection wallet for this type of business")
+    disconnect_foreign_wallets(entity)
     row = setup_row(entity)
-    admin = administrator or (row.administrator if row is not None and row.administrator_id else None) or entity.owner
+    admin = entity.owner
     if admin is None:
-        raise EntityWalletError(f"{entity.title} has no owner to administer its collection wallet")
-    if admin.pk not in _member_ids(entity):
-        raise EntityWalletError(f"The administrator must be the owner or an active employee of {entity.title}")
+        raise EntityWalletError(f"{entity.title} has no owner to hold its collection wallet")
+    if administrator is not None and administrator.pk != admin.pk:
+        raise EntityWalletError(OWNER_ONLY_MESSAGE)
     msisdn = _mobile_money(phone or (row.entity_account_phone if row is not None and row.administrator_id == admin.pk else None) or admin.phone)
     _verify_administrator(admin, id_number, acting_user=acting_user, override=override)
     if not (phone_confirmed or _own_confirmed_phone(admin, msisdn)):
@@ -361,9 +424,10 @@ def send_phone_code(row):
 
 
 def start_setup(entity, admin, id_number=None, phone=None, acting_user=None, override=False):
-    """Step 1: the administrator's national ID passes IPRS, then a code is SMSed to their mobile-money number."""
-    if admin.pk not in _member_ids(entity):
-        raise EntityWalletError(f"The administrator must be the owner or an active employee of {entity.title}")
+    """Step 1: the owner's national ID passes IPRS, then a code is SMSed to their mobile-money number."""
+    if admin is None or admin.pk != entity.owner_id:
+        raise EntityWalletError(OWNER_ONLY_MESSAGE)
+    disconnect_foreign_wallets(entity)
     msisdn = _mobile_money(phone or admin.phone)
     _verify_administrator(admin, id_number, acting_user=acting_user, override=override)
     row = _pending_row(entity, admin, msisdn, SETUP_AWAITING_PHONE_CODE)
@@ -378,8 +442,11 @@ def confirm_phone_code(entity, user, code, acting_user=None):
     if row is None or row.setup_status != SETUP_AWAITING_PHONE_CODE or not row.phone_code_hash:
         raise EntityWalletError("Start by giving the administrator's national ID and mobile-money number")
     admin = administrator_of(row)
-    if not (admin is not None and (admin.pk == user.pk or user.is_staff)):
-        raise EntityWalletError("Only the wallet's administrator can enter the code")
+    if admin is None or admin.pk != entity.owner_id:
+        disconnect_foreign_wallets(entity)
+        raise EntityWalletError(OWNER_ONLY_MESSAGE)
+    if not (admin.pk == user.pk or user.is_staff):
+        raise EntityWalletError("Only the business owner can enter the code")
     if row.phone_code_expires and row.phone_code_expires < timezone.now():
         raise EntityWalletError("The code has expired. Ask for a new one.")
     if row.phone_code_attempts >= PHONE_CODE_MAX_ATTEMPTS:
@@ -909,8 +976,8 @@ def set_roles(data, user):
     SetCollectionWalletRoles {maker?, checker?} (user ids; "" clears): ONLY the business owner
     (user rule, 2026-12-10) — the extra payout gates are the owner's decision, edited with the
     business (Profile -> Current business -> Payout approvals). Maker, checker and administrator
-    must be three different people, each the owner or an active employee. The administrator is fixed once the wallet is open (the
-    JamboPay account is on their profile): to change it, contact WaziPOS.
+    must be three different people, each the owner or an active employee. The administrator is
+    always the owner (the JamboPay account is on their profile), so maker and checker are employees.
     """
     entity = user.entity
     if entity is None or entity.owner_id != user.pk:
@@ -950,6 +1017,10 @@ def status_for(entity, user=None):
     from payments.models import EntityWalletPayouts, PayoutAccounts
     from payments.utils.user_wallets import account_balance
 
+    try:
+        disconnect_foreign_wallets(entity)
+    except Exception as e:  # noqa: BLE001 - the screen still shows; collection_wallet() ignores such wallets anyway
+        log.warning("Entity %s: foreign collection wallets not disconnected: %s", entity.pk, e)
     row = setup_row(entity)
     w = collection_wallet(entity)
     roles = _roles_of(row, user) if user is not None else []
@@ -972,6 +1043,9 @@ def status_for(entity, user=None):
         "can_manage": can_manage,
         # Only the owner adds / changes the extra payout gates (maker, checker).
         "can_set_gates": bool(user is not None and entity.owner_id == user.pk),
+        # The collection account is always held by the owner (2026-12-11).
+        "owner_only": True,
+        "owner": _person(entity.owner),
         # Without maker / checker gates the administrator may also release with their wallet PIN;
         # with gates the final step is always the OTP to the administrator's phone.
         "pin_option": pin_payouts_allowed() and not _has_gates(row),
@@ -1003,13 +1077,11 @@ def status_for(entity, user=None):
 
 def open_for_user(data, user, files=None):
     """
-    OpenMyCollectionWallet {entity? (staff), administrator?, id_number?, phone?, code?, resend?,
-    iprs_override? (staff)}
+    OpenMyCollectionWallet {entity? (staff), id_number?, phone?, code?, resend?, iprs_override? (staff)}
 
-      * the owner appointing an employee: administrator = that employee -> AWAITING_ADMIN, the
-        employee is told (SMS) to give their own ID and number;
-      * the administrator (the owner by default, or the appointed employee):
-          1. {id_number, phone}  -> IPRS checks the ID, a code is SMSed to the number;
+    Only the business OWNER opens it, on their own JamboPay profile (WaziPOS staff may start it
+    for the owner). `administrator` naming anyone but the owner is refused.
+          1. {id_number, phone}  -> IPRS checks the owner's ID, a code is SMSed to the number;
           2. {code}              -> the wallet is opened;
           {resend: true}         -> a new code to the same number.
     """
@@ -1020,11 +1092,15 @@ def open_for_user(data, user, files=None):
         raise EntityWalletError("No business")
     if not wallet_rule(entity.entity_type):
         raise EntityWalletError(f"{entity.title} collects through WaziPOS: no collection wallet for this type of business")
+    disconnect_foreign_wallets(entity)
     if collection_wallet(entity):
         return status_for(entity, user)
+    if entity.owner_id is None:
+        raise EntityWalletError(f"{entity.title} has no owner to hold its collection wallet")
     row = setup_row(entity)
-    appointed = row.administrator if (row is not None and row.administrator_id) else None
     is_owner = user.is_staff or entity.owner_id == user.pk
+    if not is_owner:
+        raise EntityWalletError(f"Only the business owner can open {entity.title}'s collection account")
     override = bool(user.is_staff and str(data.get("iprs_override", "")).lower() in ("true", "1", "yes"))
 
     # Step 2 / resend.
@@ -1035,27 +1111,17 @@ def open_for_user(data, user, files=None):
         admin = administrator_of(row) if row is not None else None
         if row is None or row.setup_status not in (SETUP_AWAITING_PHONE_CODE, SETUP_FAILED) or not row.entity_account_phone:
             raise EntityWalletError("Start by giving the administrator's national ID and mobile-money number")
-        if not (admin is not None and (admin.pk == user.pk or user.is_staff)):
-            raise EntityWalletError("Only the wallet's administrator can ask for a new code")
+        if admin is None or admin.pk != entity.owner_id:
+            raise EntityWalletError(OWNER_ONLY_MESSAGE)
         send_phone_code(row)
         return status_for(entity, user)
 
     wanted = str(data.get("administrator") or "").strip()
-    if is_owner and wanted and wanted != str(user.pk) and not (user.is_staff and data.get("id_number")):
-        admin = _member(entity, wanted, "administrator")
-        _pending_row(entity, admin, None, SETUP_AWAITING_ADMIN, f"Waiting for {_person(admin)['name']} to give their national ID and mobile-money number")
-        _notify([admin], f"You administer {entity.title}'s wallet",
-                [f"{entity.title} appointed you administrator of its collection wallet.",
-                 "Open WaziPOS → Profile → Business wallet and give your national ID and mobile-money number to open it."], sms=True)
-        return status_for(entity, user)
+    if wanted and wanted != str(entity.owner_id):
+        raise EntityWalletError(OWNER_ONLY_MESSAGE)
 
-    # Step 1.
-    if is_owner:
-        admin = _member(entity, wanted, "administrator") if wanted else (entity.owner if user.is_staff else user)
-    elif appointed is not None and appointed.pk == user.pk:
-        admin = user
-    else:
-        raise EntityWalletError("Only the business owner, or the administrator they appointed, can open its collection wallet")
+    # Step 1: always the owner.
+    admin = entity.owner
     start_setup(entity, admin, id_number=data.get("id_number"), phone=data.get("phone"), acting_user=user, override=override)
     return status_for(entity, user)
 

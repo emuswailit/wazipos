@@ -70,6 +70,11 @@ const SHOP_NAMES: Record<string, string> = { GeneralRetailer: 'Shop', Pharmaceut
 const GENERAL_BUSINESS_NAMES: Record<string, string> = { TransportCompany: 'Transport', Insurance: 'Insurer', Farm: 'Farm', Park: 'Park', Parking: 'Parking', Realty: 'Realty', Telco: 'Telco' };
 const GENERAL_BUSINESS_TYPES = Object.keys(GENERAL_BUSINESS_NAMES);
 const GENERAL_BUSINESS_ADMINS = [...GENERAL_BUSINESS_TYPES.map((t) => `${t}SuperAdmin`), 'Admin'];
+/* Saccos and transport companies: their own admins run the Transport console (backend
+ * transport/access.py checks the same); crew (drivers, conductors, riders, vehicle owners)
+ * hold no special role, so the crew desk is open to anyone signed in to such a business. */
+const TRANSPORT_TYPES = ['Sacco', 'TransportCompany'];
+const TRANSPORT_OPERATORS = ['SaccoSuperAdmin', 'TransportCompanySuperAdmin'];
 
 /* Section tints — one hue per top-level entry, sub-routes inherit. */
 const TINTS = {
@@ -109,6 +114,12 @@ const DENOMINATION_ADMINS: string[] = ['DenominationAdmin', 'RegionAdmin', 'Admi
 /** Super admins of every business type except manufacturers, plus WaziPOS admins (Team → Add a person). */
 const TEAM_ADMINS = ['Admin', 'BankSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'CharitySuperAdmin', 'ChurchSuperAdmin', 'ClinicSuperAdmin', 'CourierSuperAdmin', 'DeliverySuperAdmin', 'DispensarySuperAdmin', 'EventOrganizerSuperAdmin', 'FacilitatorSuperAdmin', 'FarmSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GrocerySuperAdmin', 'HospitalSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin', 'InsuranceSuperAdmin', 'ParkSuperAdmin', 'ParkingSuperAdmin', 'PublisherSuperAdmin', 'RealtySuperAdmin', 'RestaurantSuperAdmin', 'SaccoSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'TransportCompanySuperAdmin', 'TelcoSuperAdmin'];
 /** Every business's own admins may post job adverts (manufacturers included; the server checks the role is for that business). */
+// Broadcasts: the people who run a business (backend broadcasts.services.can_send = any
+// *SuperAdmin of the business, its owner or administrator). Manufacturers included; not the
+// WaziPOS "Admin" role (a platform session has no business to send from).
+const BROADCASTERS: string[] = [...TEAM_ADMINS.filter((r) => r !== 'Admin'), 'GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin'];
+const TEAM_SECTION: string[] = Array.from(new Set([...TEAM_ADMINS, ...BROADCASTERS]));
+
 const JOB_EMPLOYERS: string[] = Array.from(new Set([...BUSINESS_ADMINS_BILLED, ...TEAM_ADMINS.filter((r) => r !== 'Admin'), 'GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin']));
 
 
@@ -703,6 +714,17 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.orange,
             },
             {
+                // Read only: couriers' rate charts, intracity couriers' rates + riders with status,
+                // transport fare charts (components/admin/operatorCharts, backend logistics/admin_charts.py).
+                id: 99,
+                title: 'Operator charts',
+                route: '/operatorCharts',
+                allowedRoles: ['Admin'],
+                showInSidebar: true,
+                icon: 'FileText',
+                tint: TINTS.orange,
+            },
+            {
                 // Every request to the API: IP, signed-in user and business, action.
                 id: 92,
                 title: 'Access logs',
@@ -815,14 +837,11 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // decide what changes (stocktakes/, vendor endpoint).
         id: 21,
         title: 'Stock takes',
-        route: '/stockTakes',
+        route: '/stockTakes?tab=stockTakes',
         allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin'],
         showInSidebar: true,
         icon: 'ClipboardCheck',
         tint: TINTS.indigo,
-        subRoutes: [
-            { id: 1, title: 'Stock takes', route: '/stockTakes?tab=stockTakes', allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.indigo },
-        ],
     },
     {
         // Distributors sell to wholesalers as wholesalers sell to retailers
@@ -1116,7 +1135,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 6, title: 'Bar', route: '/restaurantBar', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'ShoppingCart', tint: TINTS.orange },
             // Food stock, cleaning materials, utilities, packaging (offline-first).
             { id: 7, title: 'Supplies', route: '/restaurantSupplies', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'Package', tint: TINTS.orange },
-            { id: 8, title: 'Forecasting', route: '/restaurantForecast', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'TrendingUp', tint: TINTS.orange },
+            { id: 9, title: 'Forecasting', route: '/restaurantForecast', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'TrendingUp', tint: TINTS.orange },
         ],
     },
     {
@@ -1187,19 +1206,44 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         ],
     },
     {
+        // Transport console (components/transport): fares chart, fleet, crew, trips, takings,
+        // dues, intercity journeys; and the crew desk for drivers, conductors and riders.
+        id: 39,
+        title: 'Transport',
+        entityTypes: TRANSPORT_TYPES,
+        route: '/transport',
+        allowedRoles: [...TRANSPORT_OPERATORS, 'Anyone'],
+        showInSidebar: true,
+        icon: 'Bus',
+        tint: TINTS.sky,
+        subRoutes: [
+            { id: 1, title: 'Overview', route: '/transport', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'LayoutDashboard', tint: TINTS.sky },
+            { id: 2, title: 'Routes & fares', route: '/transport?tab=routes', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Route', tint: TINTS.sky },
+            { id: 3, title: 'Vehicles', route: '/transport?tab=fleet', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Bus', tint: TINTS.sky },
+            { id: 4, title: 'Crew', route: '/transport?tab=crew', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'UsersRound', tint: TINTS.sky },
+            { id: 5, title: 'Trips', route: '/transport?tab=trips', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Clock', tint: TINTS.sky },
+            { id: 6, title: 'Takings', route: '/transport?tab=takings', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Banknote', tint: TINTS.sky },
+            { id: 7, title: 'Dues', route: '/transport?tab=dues', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'CalendarDays', tint: TINTS.sky },
+            { id: 8, title: 'Intercity', route: '/transport?tab=intercity', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Map', tint: TINTS.sky },
+            { id: 9, title: 'Crew desk', route: '/crewDesk', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'Receipt', tint: TINTS.sky },
+        ],
+    },
+    {
         // Team: express "add a person" (IPRS ID check, photos, phone code, passwords) for every
         // business's super admin. Manufacturers are left out: WaziPOS admins add their people.
         id: 36,
         title: 'Team',
-        route: '/addStaff',
-        allowedRoles: TEAM_ADMINS,
+        // Section link = Broadcasts, so /addStaff keeps exactly TEAM_ADMINS (utils/routeAccess
+        // gives a section's own path the section's roles).
+        route: '/broadcasts',
+        allowedRoles: TEAM_SECTION,
         showInSidebar: true,
         icon: 'UserPlus',
         tint: TINTS.violet,
         subRoutes: [
             { id: 1, title: 'Add a person', route: '/addStaff', allowedRoles: TEAM_ADMINS, showInSidebar: true, icon: 'UserPlus', tint: TINTS.violet },
             // Messages to staff and followers (app / SMS / email, scheduled): components/broadcasts/BroadcastsConsole.
-            { id: 2, title: 'Broadcasts', route: '/broadcasts', allowedRoles: TEAM_ADMINS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.violet },
+            { id: 2, title: 'Broadcasts', route: '/broadcasts', allowedRoles: BROADCASTERS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.violet },
         ],
     },
     {
@@ -1320,38 +1364,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         ],
     },
     {
+        // General wholesalers: stock and restocking on the Business tab (was two sections,
+        // "Orders" and "Inventory Control", pointing at the same two tabs).
         id: 4,
-        title: 'Orders',
-        entityTypes: ['GeneralWholesaler'],
-        route: '/(tabs)/business',
-        allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
-        showInSidebar: true,
-        icon: 'ShoppingBasket',
-        tint: TINTS.amber,
-        subRoutes: [
-            {
-                id: 1,
-                title: 'Orders Monitor',
-                route: '/(tabs)/business?tab=stock',
-                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
-                showInSidebar: true,
-                icon: 'Activity',
-                tint: TINTS.amber,
-            },
-            {
-                id: 2,
-                title: 'Restock Orders',
-                route: '/(tabs)/business?tab=orders',
-                allowedRoles: ['Admin'],
-                showInSidebar: true,
-                icon: 'RotateCw',
-                tint: TINTS.amber,
-            },
-        ],
-    },
-    {
-        id: 7,
-        title: 'Inventory Control',
+        title: 'Stock & orders',
         entityTypes: ['GeneralWholesaler'],
         route: '/(tabs)/business',
         allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
@@ -1359,54 +1375,23 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         icon: 'PackageCheck',
         tint: TINTS.emerald,
         subRoutes: [
-            {
-                id: 1,
-                title: 'Stock Monitor',
-                route: '/(tabs)/business?tab=stock',
-                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
-                showInSidebar: true,
-                icon: 'Gauge',
-                tint: TINTS.emerald,
-            },
-            {
-                id: 2,
-                title: 'Restock Orders',
-                route: '/(tabs)/business?tab=orders',
-                allowedRoles: ['Admin'],
-                showInSidebar: true,
-                icon: 'Repeat2',
-                tint: TINTS.emerald,
-            },
+            { id: 1, title: 'Stock Monitor', route: '/(tabs)/business?tab=stock', allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'], showInSidebar: true, icon: 'Gauge', tint: TINTS.emerald },
+            { id: 2, title: 'Restock Orders', route: '/(tabs)/business?tab=orders', allowedRoles: ['Admin'], showInSidebar: true, icon: 'RotateCw', tint: TINTS.emerald },
         ],
     },
     {
         id: 8,
         title: 'Account',
-        route: '/(tabs)/account',
+        // Its link is a placeholder (a section with items only opens / closes). The "Account"
+        // and "Subscriptions" items were removed 2026-12-11: no such screen (subscriptions are
+        // now WaziPOS Tokens, under Billing).
+        route: '/accounts',
         // Shown to everyone signed in (My businesses / My Profile); each item keeps its own roles.
         allowedRoles: JOB_SEEKERS,
         showInSidebar: true,
         icon: 'UserCircle',
         tint: TINTS.indigo,
         subRoutes: [
-            {
-                id: 1,
-                title: 'Account',
-                route: '/(tabs)/account?tab=account',
-                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
-                showInSidebar: true,
-                icon: 'User',
-                tint: TINTS.indigo,
-            },
-            {
-                id: 2,
-                title: 'Subscriptions',
-                route: '/(tabs)/account?tab=subscriptions',
-                allowedRoles: ['Admin'],
-                showInSidebar: true,
-                icon: 'CreditCard',
-                tint: TINTS.indigo,
-            },
             {
                 id: 4,
                 title: 'My businesses',
@@ -1776,30 +1761,36 @@ export function businessTypeOf(user: any): string {
 /** Entries for one business type show only in a business of that type ('' = platform session: none). */
 const forType = (item: SidebarRoute, type: string) => !item.entityTypes || item.entityTypes.includes(type);
 
+/* Menu order: A to Z by the title shown (after titleFor), sections and their items alike.
+   "Dashboard" stays on top and "Hide this menu" (an action, not a page) at the bottom.
+   Sorted here, not by id, so a business type's own titles (Retailers -> Agrovet) land in
+   their right place; ids are only keys. */
+const PIN_FIRST = new Set(['Dashboard']);
+const PIN_LAST = new Set(['Hide this menu']);
+const rank = (title: string) => (PIN_FIRST.has(title) ? 0 : PIN_LAST.has(title) ? 2 : 1);
+const byTitle = (a: SidebarRoute, b: SidebarRoute) =>
+    rank(a.title) - rank(b.title) || a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true });
+
+export function alphabetical(items: SidebarRoute[]): SidebarRoute[] {
+    return [...items].sort(byTitle).map((item) => (item.subRoutes ? { ...item, subRoutes: [...item.subRoutes].sort(byTitle) } : item));
+}
+
 /**
  * The menu for the business the person is signed in to (`type` from businessTypeOf): only
  * that business type's sections plus the shared ones, titles for this type applied
- * (Retailers -> Boutique), and this business's own sections first after the Dashboard.
- * A platform session ('') gets the shared sections only. Roles are still checked by the caller.
+ * (Retailers -> Boutique), in A to Z order (alphabetical). A platform session ('') gets the
+ * shared sections only. Roles are still checked by the caller.
  */
 export function menuForBusinessType(type: string, items: SidebarRoute[] = SIDEBAR_NAV_MANIFEST): SidebarRoute[] {
-    if (!type) {
-        return items
+    return alphabetical(
+        items
             .filter((item) => forType(item, type))
-            .map((item) => ({ ...item, subRoutes: item.subRoutes?.filter((sub) => forType(sub, type)) }));
-    }
-    const shaped = items
-        .filter((item) => forType(item, type))
-        .map((item) => ({
-            ...item,
-            title: item.titleFor?.[type] ?? item.title,
-            subRoutes: item.subRoutes
-                ?.filter((sub) => forType(sub, type))
-                .map((sub) => ({ ...sub, title: sub.titleFor?.[type] ?? sub.title })),
-        }));
-    const isOwn = (item: SidebarRoute) => !!item.entityTypes?.includes(type) || !!item.titleFor?.[type];
-    const own = shaped.filter(isOwn);
-    const rest = shaped.filter((item) => !isOwn(item));
-    const dashboard = rest.findIndex((item) => item.title === 'Dashboard');
-    return dashboard >= 0 ? [...rest.slice(0, dashboard + 1), ...own, ...rest.slice(dashboard + 1)] : [...own, ...rest];
+            .map((item) => ({
+                ...item,
+                title: (type && item.titleFor?.[type]) || item.title,
+                subRoutes: item.subRoutes
+                    ?.filter((sub) => forType(sub, type))
+                    .map((sub) => ({ ...sub, title: (type && sub.titleFor?.[type]) || sub.title })),
+            })),
+    );
 }

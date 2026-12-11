@@ -1,0 +1,155 @@
+// components/transport/Trips.tsx
+//
+// Transport console -> Trips: trips by departure window (a vehicle on a route at a time).
+// Starting a trip closes the vehicle's open one; tickets are sold against the open trip
+// (crew desk, USSD, passengers' Pay fare). Tap a trip for its tickets.
+// Backend: transport/utils/trip_utils.py (CreateTrip / UpdateTrip / GetEntityTrips),
+// vehicle_utils.get_trip_details.
+
+import transportApi, { isTrue, ksh, personName, type Route, type Trip, type Vehicle } from '@/api/transportApi';
+import { AdminFormSheet, AdminSheet, EmptyState, FormRow, FormSection, SheetButton } from '@/components/common/listScreen';
+import { CustomTextField } from '@/components/common/CustomTextField';
+import { DateField } from '@/components/common/DateField';
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { Card, cleanTime, DateRange, daysAgo, hhmm, IconButton, Muted, PickList, Pill, Row, Status, today, useFields, useLoad, useSubmit } from './ui';
+
+// sold_seats always starts with "D" (the driver's seat): count passengers only.
+const seatsCount = (x: any) => (Array.isArray(x) ? x.filter((s) => s !== 'D').length : typeof x === 'number' ? x : null);
+
+export default function Trips() {
+    const [range, setRange] = useState({ from: daysAgo(6), to: today() });
+    const { data, error, loading, reload } = useLoad(async () => {
+        const [trips, vehicles, routes] = await Promise.all([transportApi.trips(range.from, range.to), transportApi.vehicles(), transportApi.routes()]);
+        return { trips, vehicles, routes };
+    }, [range.from, range.to]);
+    const [starting, setStarting] = useState(false);
+    const [open, setOpen] = useState<string | null>(null);
+    const [busy, setBusy] = useState<string | null>(null);
+
+    const close = async (t: Trip) => {
+        setBusy(t.id);
+        try {
+            await transportApi.saveTrip({ trip_id: t.id, is_active: 'false' });
+        } catch {
+            /* the list shows it is still open */
+        }
+        setBusy(null);
+        void reload();
+    };
+
+    return (
+        <View style={{ gap: 12 }}>
+            <View className="flex-row flex-wrap items-end" style={{ gap: 8 }}>
+                <View style={{ flex: 1, minWidth: 280 }}>
+                    <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
+                </View>
+                <SheetButton label="Start a trip" icon="play-outline" onPress={() => setStarting(true)} />
+            </View>
+            <Muted>Trips recorded in this period (by the day they were set up).</Muted>
+            <Status error={error} loading={loading && !data} />
+            {data && !data.trips.length ? <EmptyState icon="navigate-outline" title="No trips in this period" message="Crew start trips from their desk; you can start one here too." /> : null}
+            {data?.trips.length ? (
+                <Card>
+                    <Row head cells={['Departure', 'Vehicle', 'Route', 'Seats sold', 'Status', '']} flex={[1.4, 1, 2, 1, 1, 1]} />
+                    {data.trips.map((t) => {
+                        const sold = seatsCount(t.sold_seats);
+                        return (
+                            <Row
+                                key={t.id}
+                                flex={[1.4, 1, 2, 1, 1, 1]}
+                                onPress={() => setOpen(t.id)}
+                                cells={[
+                                    `${t.departure_date} ${hhmm(t.departure_time)}`,
+                                    t.vehicle_registration || '—',
+                                    t.route_title || '—',
+                                    sold !== null ? `${sold}${t.vehicle_seats ? ` / ${t.vehicle_seats}` : ''}` : '—',
+                                    <Pill key="s" label={isTrue(t.is_active) ? 'Open' : 'Closed'} color={isTrue(t.is_active) ? '#10b981' : '#64748b'} />,
+                                    isTrue(t.is_active) ? (
+                                        <IconButton key="c" icon="stop-circle-outline" label={busy === t.id ? 'Closing…' : 'Close'} color="#f43f5e" onPress={() => void close(t)} />
+                                    ) : (
+                                        ''
+                                    ),
+                                ]}
+                            />
+                        );
+                    })}
+                </Card>
+            ) : null}
+            {starting ? (
+                <StartTripSheet
+                    vehicles={(data?.vehicles ?? []).filter((v) => isTrue(v.is_active))}
+                    routes={data?.routes ?? []}
+                    onClose={() => setStarting(false)}
+                    onSaved={() => {
+                        setStarting(false);
+                        void reload();
+                    }}
+                />
+            ) : null}
+            {open ? <TripSheet trip={open} onClose={() => setOpen(null)} /> : null}
+        </View>
+    );
+}
+
+/** Start a trip: the vehicle's open trip, if any, is closed first (backend). */
+export function StartTripSheet({ vehicles, routes, fixedVehicle, onClose, onSaved }: { vehicles: Vehicle[]; routes: Route[] | { id: string; title: string }[]; fixedVehicle?: string; onClose: () => void; onSaved: () => void }) {
+    const now = new Date();
+    const later = new Date(now.getTime() + 5 * 60000);
+    const { v, set, bind } = useFields({
+        vehicle: fixedVehicle ?? '',
+        route: '',
+        departure_date: today(),
+        departure_time: `${String(later.getHours()).padStart(2, '0')}:${String(later.getMinutes()).padStart(2, '0')}`,
+    });
+    const s = useSubmit();
+    const vehicle = vehicles.find((x) => x.id === v.vehicle);
+    const vehicleRoutes = vehicle ? (vehicle.routes ?? []).map((r: any) => ({ id: r.id, title: r.title })) : (routes as any[]).map((r) => ({ id: r.id, title: r.title }));
+    const save = () => {
+        if (!v.vehicle) return s.setError('Pick the vehicle.');
+        if (!v.route) return s.setError('Pick the route.');
+        const time = cleanTime(v.departure_time);
+        if (!time) return s.setError('Enter the departure time as HH:MM.');
+        void s.run(() => transportApi.saveTrip({ vehicle: v.vehicle, route: v.route, departure_date: v.departure_date.slice(0, 10), departure_time: time }), onSaved);
+    };
+    return (
+        <AdminFormSheet visible onClose={onClose} title="Start a trip" subtitle="The vehicle’s open trip, if any, is closed." icon="play-outline" submitLabel="Start" submitting={s.saving} onSubmit={save} error={s.error} width={560}>
+            {!fixedVehicle ? (
+                <FormSection title="Vehicle">
+                    <PickList label="Vehicle" options={vehicles.map((x) => ({ id: x.id, title: x.registration, sub: x.driver_title ?? undefined }))} value={v.vehicle} onChange={(x: string) => { set('vehicle', x); set('route', ''); }} empty="No active vehicles." />
+                </FormSection>
+            ) : null}
+            <FormSection title="Route">
+                <PickList label="Route" options={vehicleRoutes} value={v.route} onChange={(x: string) => set('route', x)} empty="This vehicle has no routes: add them in Vehicles." />
+            </FormSection>
+            <FormSection title="Departure" hint="Not in the past.">
+                <FormRow>
+                    <DateField label="Date" value={v.departure_date} onChangeText={(x: string) => set('departure_date', x)} />
+                    <CustomTextField label="Time" placeholder="HH:MM" {...bind('departure_time')} />
+                </FormRow>
+            </FormSection>
+        </AdminFormSheet>
+    );
+}
+
+function TripSheet({ trip, onClose }: { trip: string; onClose: () => void }) {
+    const { data, error, loading } = useLoad(() => transportApi.trip(trip), [trip]);
+    const tickets = data?.trip_tickets ?? [];
+    const total = tickets.reduce((s, t) => s + Number(t.fare || 0), 0);
+    return (
+        <AdminSheet visible onClose={onClose} title={data ? `${data.vehicle_registration ?? ''} · ${data.route_title ?? ''}` : 'Trip'} subtitle={data ? `${data.departure_date} ${hhmm(data.departure_time)}` : undefined} icon="navigate-outline" width={720}>
+            <Status error={error} loading={loading && !data} />
+            {data ? (
+                <View style={{ gap: 8 }}>
+                    <Muted>
+                        {tickets.length} ticket{tickets.length === 1 ? '' : 's'} · {ksh(total)}
+                    </Muted>
+                    {tickets.length ? <Row head cells={['Passenger', 'Seat', 'To', 'Fare', 'Paid by']} /> : <Muted>No tickets on this trip.</Muted>}
+                    {tickets.map((t) => (
+                        <Row key={t.id} cells={[personName(t) === 'Unnamed' ? t.reference_number || '—' : personName(t), t.seat || '—', t.destination_title || '—', ksh(t.fare), t.payment_method_title || '—']} />
+                    ))}
+                </View>
+            ) : null}
+        </AdminSheet>
+    );
+}

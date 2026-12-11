@@ -4,7 +4,7 @@
 // (backend payments/utils/entity_wallets.py). Optional for every business type except
 // manufacturers; hidden for those.
 //
-//   Opening: the owner administers it, or appoints an employee. The administrator gives their
+//   Opening: only the business owner holds it (2026-12-11); no employee can be appointed. The administrator gives their
 //     national ID (verified with IPRS) and a mobile-money number, then enters the code SMSed to
 //     that number. Only then is the wallet opened (named after the business).
 //   Roles: maker and checker are optional; set by the owner or the administrator.
@@ -143,29 +143,28 @@ type Helpers = {
 
 // ---------------------------------------------------------------- not open yet
 
-function Setup({ data, theme: t, run, label, small, input, button, chips }: Helpers) {
+function Setup({ data, theme: t, run, label, small, input, button }: Helpers) {
     const setup = data.setup;
     const isAdmin = data.my_roles.includes('ADMINISTRATOR');
-    const [admin, setAdmin] = useState('');
     const [idNumber, setIdNumber] = useState('');
     const [phone, setPhone] = useState(setup?.phone || '');
     const [code, setCode] = useState('');
 
-    // Picking anyone but "Me" appoints that employee, who then gives their own ID and number.
-    const appointing = data.can_manage && !!admin && admin !== data.me;
-    const others = data.candidates.filter((c) => c.id !== data.me);
+    // Owner-only (2026-12-11): the business owner holds the collection account; no one else can be appointed.
     const awaitingCode = setup?.status === 'AWAITING_PHONE_CODE';
-    // The owner (no appointment yet, or re-appointing) or the appointed administrator gives ID + number.
-    const canStart = isAdmin || data.can_manage;
+    const disconnected = setup?.status === 'DISCONNECTED';
+    const isOwner = !!data.owner && data.owner.id === data.me;
+    const canStart = data.can_manage;
 
     return (
         <>
             {small(
                 'Optional: open the business\'s own collection wallet so customer payments land straight in it. Without it, WaziPOS collects them and pays your payout account.',
             )}
-            {setup?.note ? small(setup.note, setup.status === 'FAILED' ? RED : AMBER) : null}
+            {setup?.note ? small(setup.note, setup.status === 'FAILED' || disconnected ? RED : AMBER) : null}
+            {!canStart ? small(`Only the business owner${data.owner?.name ? ` (${data.owner.name})` : ''} can open its collection account.`) : null}
 
-            {awaitingCode && isAdmin ? (
+            {awaitingCode && (isAdmin || isOwner) ? (
                 <View style={{ gap: 8 }}>
                     {label(`Code sent to ${setup?.phone || 'your number'}`)}
                     {input(code, setCode, '6-digit code', 'number-pad')}
@@ -178,30 +177,14 @@ function Setup({ data, theme: t, run, label, small, input, button, chips }: Help
                 </View>
             ) : null}
 
-            {setup?.status === 'AWAITING_ADMIN' && !isAdmin ? small(`Waiting for ${setup.administrator?.name || 'the administrator'} to give their national ID and mobile-money number.`) : null}
-
             {canStart ? (
                 <View style={{ gap: 8 }}>
-                    {data.can_manage && others.length ? (
-                        <>
-                            {label('Administrator')}
-                            {chips(others, admin, setAdmin, 'Me')}
-                            {small('The administrator releases payouts with an OTP sent to their mobile-money number. Pick an employee to have them complete it.')}
-                        </>
-                    ) : null}
-                    {appointing ? (
-                        button('appoint', 'Appoint administrator', () =>
-                            void run('appoint', () => walletApi.openBusinessWallet({ administrator: admin }), ['Administrator appointed', 'We told them to give their national ID and mobile-money number.']),
-                        )
-                    ) : (
-                        <>
-                            {label(awaitingCode ? 'Or start again' : 'Your national ID and mobile-money number')}
-                            {input(idNumber, setIdNumber, 'National ID number (checked with IPRS)', 'number-pad')}
-                            {input(phone, setPhone, 'Safaricom or Airtel number, e.g. 0712345678', 'phone-pad')}
-                            {button('start', 'Verify ID and send code', () =>
-                                void run('start', () => walletApi.openBusinessWallet({ id_number: idNumber.trim(), phone: phone.trim() }), ['ID verified', 'We sent a code to the number: enter it to open the wallet.']),
-                            )}
-                        </>
+                    {label(awaitingCode ? 'Or start again' : disconnected ? 'Open a new collection account in your name' : "The owner's national ID and mobile-money number")}
+                    {small('The collection account is held by the business owner: their own national ID and mobile-money number. Payout OTPs go to that number.')}
+                    {input(idNumber, setIdNumber, 'National ID number (checked with IPRS)', 'number-pad')}
+                    {input(phone, setPhone, 'Safaricom or Airtel number, e.g. 0712345678', 'phone-pad')}
+                    {button('start', 'Verify ID and send code', () =>
+                        void run('start', () => walletApi.openBusinessWallet({ id_number: idNumber.trim(), phone: phone.trim() }), ['ID verified', 'We sent a code to the number: enter it to open the wallet.']),
                     )}
                 </View>
             ) : null}

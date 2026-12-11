@@ -4,6 +4,7 @@ import { useNotificationTaps, usePushRegistration } from '@/hooks/usePushRegistr
 import { useLiveAlerts } from '@/hooks/useLiveAlerts';
 import LiveAlertsHost from '@/components/common/LiveAlertsHost';
 import { TokenBanner } from '@/components/billing/TokenBanner';
+import WaziposCollectionLinkBanner from '@/components/admin/jambopay/WaziposCollectionLinkBanner';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ContentWidthProvider } from '@/context/ContentWidthContext';
 import { captureCampaignSource } from '@/utils/campaignSource';
@@ -44,7 +45,7 @@ import SidebarNavigationList from '@/utils/SidebarNavigationList';
 import { CHURCH_MODULE_ENABLED } from '@/utils/navigationData';
 import WebTopNavbar from '@/utils/WebTopNavbar';
 import { useFonts } from 'expo-font';
-import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
+import { Stack, useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
 import { canOpen } from '@/utils/routeAccess';
 import * as SplashScreen from 'expo-splash-screen';
 import { BedDouble, ShoppingBag, Store, User, UtensilsCrossed } from 'lucide-react-native';
@@ -202,12 +203,14 @@ function GlobalAppShellLayout() {
   // Screens open strictly by role (the menu's allowedRoles, utils/routeAccess): a link,
   // tile, notification or typed URL to a screen the session's roles don't include goes home.
   const pathname = usePathname();
-  const routeBlocked = !!user && !canOpen(pathname, user);
+  // ?tab= too: a link to a restricted tab of a screen needs that tab's roles.
+  const { tab: tabParam } = useGlobalSearchParams<{ tab?: string }>();
+  const routeBlocked = !!user && !canOpen(pathname, user, Array.isArray(tabParam) ? tabParam[0] : tabParam);
   useEffect(() => {
     if (!routeBlocked) return;
     toast.warning('Not available', `That screen isn't part of your role in ${(user as any)?.entity_title || 'this business'}.`);
     router.replace('/(tabs)' as any);
-  }, [routeBlocked, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [routeBlocked, pathname, tabParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const inAuthGroup = segments.includes('(auth)');
   const inWelcome = segments.includes('welcome');
@@ -419,6 +422,7 @@ function GlobalAppShellLayout() {
       <>
         <DesktopConsole.SignedIn routeBlocked={routeBlocked}>
           {user && <TokenBanner />}
+          {user && <WaziposCollectionLinkBanner />}
           <Stack
             screenOptions={{
               headerShown: false,
@@ -489,6 +493,8 @@ function GlobalAppShellLayout() {
       >
         {/* WaziPOS Tokens status (approval, free month, low balance) — only when there is something to know. */}
         {user && <TokenBanner />}
+        {/* System super user: record the WaziPOS collection (escrow) account on the platform business. */}
+        {user && <WaziposCollectionLinkBanner />}
 
         {profileDropdownOpen && (
           <Pressable

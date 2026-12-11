@@ -177,7 +177,7 @@ export interface BusinessWallet {
     wallet: { account_number: string; account_name: string; phone: string | null } | null;
     /** A wallet not open yet: AWAITING_ADMIN (appointed employee must start it), AWAITING_PHONE_CODE
      *  (enter the code SMSed to the mobile-money number), PENDING, FAILED. */
-    setup: { status: 'AWAITING_ADMIN' | 'AWAITING_PHONE_CODE' | 'PENDING' | 'FAILED' | 'OPEN'; note: string | null; phone: string | null; administrator: WalletPerson | null } | null;
+    setup: { status: 'AWAITING_ADMIN' | 'AWAITING_PHONE_CODE' | 'PENDING' | 'FAILED' | 'OPEN' | 'DISCONNECTED'; note: string | null; phone: string | null; administrator: WalletPerson | null } | null;
     roles: { administrator: WalletPerson | null; maker: WalletPerson | null; checker: WalletPerson | null };
     my_roles: WalletRole[];
     /** The caller's user id. */
@@ -190,6 +190,9 @@ export interface BusinessWallet {
     can_set_gates?: boolean;
     /** The owner and active employees (for the role pickers). */
     candidates: WalletPerson[];
+    /** The collection account is always held by the business owner (2026-12-11). */
+    owner_only?: boolean;
+    owner?: WalletPerson | null;
     balance: string | null;
     payouts: BusinessPayout[];
     payout_accounts: { id: string; account_type: string; account_name: string; account_number: string; business_number: string | null }[];

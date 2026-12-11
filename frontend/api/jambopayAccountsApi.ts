@@ -98,7 +98,22 @@ export interface TillSetupCheck {
     holder: { name: string | null; phone: string | null; account_name: string | null; account_type: string | null; active: boolean } | null;
 }
 
+/** The WaziPOS collection account (WAZIPOS_SYSTEM_TILL) linked to the platform business (payments/utils/wazipos_collection_link.py). */
+export interface WaziposCollectionLink {
+    status: 'LINKED' | 'MISSING' | 'NO_TILL' | 'NO_PLATFORM' | 'NO_OWNER';
+    till: string | null;
+    entity: { id: string; title: string } | null;
+    owner: { id: string; name: string } | null;
+    account: { id: string; account_number: string; account_name: string; account_type: string } | null;
+    message: string;
+    can_create: boolean;
+}
+
 export default {
+    /** Superuser: links the platform business's owner-held collection-account row for the till (auto). */
+    getCollectionLink: () => client.post(ADMIN, { action: 'SuperuserGetWaziposCollectionLink' }),
+    /** Platform owner: record the till as the platform business's collection account, held by them. */
+    createCollectionAccount: (account_name?: string) => client.post(ADMIN, { action: 'SuperuserCreateWaziposCollectionAccount', ...(account_name ? { account_name } : {}) }),
     /** status: 'OPEN' (due, being paid, failed, no account) | a single status. */
     getTillPayouts: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserGetTillPayouts', status }),
     payOutNow: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserPayOutNow', status }),

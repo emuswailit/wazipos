@@ -181,9 +181,9 @@ def search_entity_trips_by_vehicle(data, user):
         errors.append("Vehicle registration number is required")
         return errors, None
     else:
-        vehicle_id = data["registration"].upper()
-        if models.Vehicles.objects.filter(registration=vehicle_id.upper()).exists():
-            vehicle=models.Vehicles.objects.filter(registration=vehicle_id.upper()).first()
+        vehicle_id = data["registration"].replace(" ", "").upper()
+        if models.Vehicles.objects.filter(registration=vehicle_id, entity=user.entity).exists():
+            vehicle=models.Vehicles.objects.filter(registration=vehicle_id, entity=user.entity).first()
         else:
            errors.append("No vehicle found with provided registration number")
            return errors,None

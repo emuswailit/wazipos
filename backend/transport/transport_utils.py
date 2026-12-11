@@ -592,12 +592,12 @@ def get_entity_ticket_payment_settlements(user, data):
     return qs
 
 def get_entity_ticket_count(data,user):
-    if "entity" in data and not data["entity"] == "":
-        entity_id = data["entity"]
-        if entity_id:
-            entity = validate_entity(entity_id)
+    if (user.is_staff or user.is_superuser) and data.get("entity"):
+        entity = validate_entity(data["entity"])
     else:
-        raise exceptions.ValidationError("Entity ID is required")
+        entity = user.entity
+    if not entity:
+        raise exceptions.ValidationError("Sign in to your business first")
 
     count = models.Tickets.objects.filter(
             entity=entity, 
@@ -911,6 +911,7 @@ def get_vehicle_wallet_settlements(data,user):
     
 
 def get_vehicle_conductor(data,user):
+    errors = []
     vehicle_registration = None
     vehicle = None
     crew = None
@@ -928,12 +929,13 @@ def get_vehicle_conductor(data,user):
         if vehicle.conductor:
             return None, vehicle.conductor
         else:
-            return None
+            return [f"{vehicle} has no conductor"], None
     else:
         errors.append("No vehicle exists with this registration number")
         return errors, None
     
 def get_vehicle_driver(data,user):
+    errors = []
     vehicle_registration = None
     vehicle = None
     crew = None
@@ -951,7 +953,7 @@ def get_vehicle_driver(data,user):
         if vehicle.driver:
             return None, vehicle.driver
         else:
-            return None
+            return [f"{vehicle} has no driver"], None
     else:
         errors.append("No vehicle exists with this registration number")
         return errors, None
@@ -1261,7 +1263,12 @@ def update_transfer(data, user):
         official_pick_up_point=  data["transfer_details"]["official_pick_up_point"]
         transfer.official_pick_up_point=official_pick_up_point
         transfer.save()
-    
+
+    # Departure time and cancelling (is_active) could not be changed before.
+    for field in ("departure_time", "is_active"):
+        if data["transfer_details"].get(field):
+            setattr(transfer, field, str(data["transfer_details"][field]))
+            transfer.save()
 
     if len(errors)>0:
         return errors, None
@@ -1298,7 +1305,7 @@ def create_journey(data, user):
        destination_town = validate_town(data["journey_details"]["destination_town"])
 
     if  "drivers" in data["journey_details"] and not data["journey_details"]["drivers"]==[]:
-        drivers = validate_town(data["journey_details"]["drivers"])
+        drivers = list(data["journey_details"]["drivers"] or [])
 
         if len(drivers)>0:
             for driver_id in drivers:
@@ -1306,7 +1313,7 @@ def create_journey(data, user):
                 drivers_arr.append(driver)
 
     if  "conductors" in data["journey_details"] and not data["journey_details"]["conductors"]==[]:
-        conductors = validate_town(data["journey_details"]["conductors"])
+        conductors = list(data["journey_details"]["conductors"] or [])
 
         if len(conductors)>0:
             for conductor_id in conductors:
@@ -1314,7 +1321,7 @@ def create_journey(data, user):
                 conductors_arr.append(conductor)
     
         
-    if  not "journey_fare" in data["journey_details"] and not data["journey_details"]["journey_fare"]=="":
+    if  not "journey_fare" in data["journey_details"] or data["journey_details"]["journey_fare"]=="":
         errors.append("Journey fare is required")
     else:
         journey_fare =  data["journey_details"]["journey_fare"]
@@ -1409,10 +1416,15 @@ def update_journey(data, user):
        transfer.vehicle = vehicle
        transfer.save()
 
-    if  "driver" in data["journey_details"] and not data["journey_details"]["driver"]=="":
-       driver = transport_validators.validate_sacco_personnel(data["journey_details"]["driver"])
-       transfer.driver = driver
-       transfer.save()
+    for field in ("drivers", "conductors"):
+        if field in data["journey_details"] and isinstance(data["journey_details"][field], list):
+            crew = [transport_validators.validate_sacco_personnel(i) for i in data["journey_details"][field]]
+            getattr(transfer, field).set(crew)
+
+    for field in ("departure_time", "expected_arrival_date", "expected_arrival_time"):
+        if field in data["journey_details"]:
+            setattr(transfer, field, data["journey_details"][field] or None)
+            transfer.save()
     
         
     if  "journey_fare" in data["journey_details"] and not data["journey_details"]["journey_fare"]=="":

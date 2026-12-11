@@ -24,14 +24,6 @@ def get_entity_transfers(user, data):
 def get_entity_transfer_points(user, data):
     qs = models.TransferPoints.objects.filter(
             entity=user.entity, 
-        ).filter(Q(created__gte=get_formatted_from_date(data), created__lte=get_formatted_to_date(data))).all().order_by('title')
-
-   
-    return qs
-
-def get_entity_transfer_points(user, data):
-    qs = models.TransferPoints.objects.filter(
-            entity=user.entity, 
         ).all().order_by('title')
 
    
@@ -149,6 +141,14 @@ def create_transfer_booking(data, user):
                 return errors, None
         else:
             return errors, None
+def get_entity_city_transfer_points(user, data):
+    """GetCityTransferPoints {town}: the business's active pick-up points in one town."""
+    qs = models.TransferPoints.objects.filter(entity=user.entity, is_active="true")
+    if data.get("town"):
+        qs = qs.filter(city_id=data["town"])
+    return qs.order_by("title")
+
+
 def get_transfer_bookings(user, data):
 
 

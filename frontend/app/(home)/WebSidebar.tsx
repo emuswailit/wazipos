@@ -3,6 +3,7 @@
 import { useAuth } from '@/context/AuthContext';
 import {
     SIDEBAR_NAV_MANIFEST,
+    alphabetical,
     checkAccessPermission,
 } from '@/utils/navigationData';
 import { usePathname, useRouter } from 'expo-router';
@@ -25,7 +26,7 @@ export default function WebSidebar() {
     }>({});
 
     const currentUserRole = user?.role || 'Client';
-    const authorizedRoutes = SIDEBAR_NAV_MANIFEST.filter(
+    const authorizedRoutes = alphabetical(SIDEBAR_NAV_MANIFEST).filter(
         (item) =>
             item.showInSidebar &&
             checkAccessPermission(

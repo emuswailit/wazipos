@@ -87,6 +87,8 @@ export default function BillingHub() {
     const tabs: [Tab, string][] = staffOnly
         ? []
         : [['overview', 'Overview'], ['history', 'History'], ...(admin ? ([['wallets', 'All wallets'], ['payments', 'Token payments']] as [Tab, string][]) : [])];
+    // Only a tab this person's bar shows can open (a ?tab= link to another falls back).
+    const shown: Tab = tabs.some(([k]) => k === tab) ? tab : 'overview';
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -101,11 +103,11 @@ export default function BillingHub() {
                     right={status?.is_admin ? <SoftButton label="Buy tokens" icon={Plus} onPress={() => setBuying(true)} disabled={!isOnline} /> : null}
                 />
                 {!isOnline ? <OfflineNotice title="Offline" message="Showing your last saved balance. Top-ups need a connection." /> : null}
-                {tabs.length > 1 ? <Segmented options={tabs} value={tab} onChange={setTab} /> : null}
+                {tabs.length > 1 ? <Segmented options={tabs} value={shown} onChange={setTab} /> : null}
 
-                {tab === 'wallets' ? (
+                {shown === 'wallets' ? (
                     <AdminWallets />
-                ) : tab === 'payments' ? (
+                ) : shown === 'payments' ? (
                     <AdminTokenPayments />
                 ) : !status ? (
                     <View style={{ paddingVertical: 60, alignItems: 'center', gap: 10 }}>
@@ -120,7 +122,7 @@ export default function BillingHub() {
                                 : status.blocked_reason || 'Sorry, selling is paused for now. Please contact your business admin.'
                         }
                     />
-                ) : tab === 'overview' ? (
+                ) : shown === 'overview' ? (
                     <Overview s={status} onBuy={() => setBuying(true)} />
                 ) : (
                     <History />

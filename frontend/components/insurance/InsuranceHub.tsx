@@ -105,6 +105,8 @@ export default function InsuranceHub() {
     };
 
     const tabs: [Tab, string][] = [['cover', 'Cover for you'], ['policies', `My policies${policies.items.length ? ` · ${policies.items.length}` : ''}`], ['claims', 'Claims'], ...(admin ? ([['desk', 'Claims desk']] as [Tab, string][]) : [])];
+    // Only a tab this person's bar shows can open (a ?tab= link to another falls back).
+    const shown: Tab = tabs.some(([k]) => k === tab) ? tab : 'cover';
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -125,7 +127,7 @@ export default function InsuranceHub() {
 
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, padding: 4, backgroundColor: theme.surfaceAlt, borderRadius: 14 }} style={{ marginBottom: 16, flexGrow: 0 }}>
                     {tabs.map(([k, label]) => {
-                        const on = tab === k;
+                        const on = shown === k;
                         return (
                             <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ height: 40, paddingHorizontal: 16, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.panel : 'transparent', ...pointer }}>
                                 <Text style={{ color: on ? theme.primary : theme.textMuted, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
@@ -136,7 +138,7 @@ export default function InsuranceHub() {
 
                 {!isOnline ? <OfflineNotice title="Offline" message="Showing what's saved on this device. Prices, opting in and claims need a connection." /> : null}
 
-                {tab === 'cover' ? (
+                {shown === 'cover' ? (
                     <View style={{ gap: 18 }}>
                         {catError ? <InlineNotice tone="danger" message={catError} /> : null}
                         {!cat ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}
@@ -214,7 +216,7 @@ export default function InsuranceHub() {
                         ) : null}
                         {cat?.underwriter ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12, textAlign: 'center' }}>Underwritten by {cat.underwriter}.</Text> : null}
                     </View>
-                ) : tab === 'policies' ? (
+                ) : shown === 'policies' ? (
                     <View style={{ gap: 10 }}>
                         {policies.error ? <InlineNotice tone="danger" message={policies.error} /> : null}
                         {policies.loading && !policies.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}
@@ -223,7 +225,7 @@ export default function InsuranceHub() {
                             <PolicyRow key={p.id} policy={p} onClaim={() => setClaimFor(p)} onRenew={() => setOpt({ product: p.product, inputs: p.inputs })} onChanged={() => void policies.refresh()} />
                         ))}
                     </View>
-                ) : tab === 'claims' ? (
+                ) : shown === 'claims' ? (
                     <View style={{ gap: 10 }}>
                         {claims.error ? <InlineNotice tone="danger" message={claims.error} /> : null}
                         {claims.loading && !claims.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}

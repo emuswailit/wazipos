@@ -683,8 +683,7 @@ def filter_all_vehicle_by_registration(data):
     vehicles =[]
     registration =""
     if not "registration" in data or data["registration"]=="":
-        errors.append("Vehicle registration number is required")
-        return errors, None
+        return []
     else:
         registration = data["registration"]
    
@@ -701,8 +700,7 @@ def filter_entity_vehicle_by_registration(data,user):
     vehicles =[]
     registration =""
     if not "registration" in data or data["registration"]=="":
-        errors.append("Vehicle registration number is required")
-        return errors, None
+        return []
     else:
         registration = data["registration"]
    
@@ -749,19 +747,15 @@ def create_vehicle_sacco_subscription(data,user):
     description=""
     schedule=""
     is_active="true"
-    per_crew="false",
+    per_crew="false"
     sacco_settlement_account = None
 
     if not "subscription_details" in data:
         errors.append("Subscription details are required")
         return errors,None
     
-    if not "sacco_settlement_account" in data["subscription_details"] or data["subscription_details"]["sacco_settlement_account"] =="" :
-        errors.append("Sacco settlement account is required")
-    else:
-        sacco_settlement_account_id = data["subscription_details"]["sacco_settlement_account"]
-        print("SSA")
-        sacco_settlement_account = validate_sacco_settlement_account(sacco_settlement_account_id)
+    if data["subscription_details"].get("sacco_settlement_account"):
+        sacco_settlement_account = validate_sacco_settlement_account(data["subscription_details"]["sacco_settlement_account"])
 
 
     if not "title" in data["subscription_details"]  or data["subscription_details"]["title"]=="":
@@ -774,10 +768,12 @@ def create_vehicle_sacco_subscription(data,user):
         return errors,None
 
     
-    if not "amount" in data["subscription_details"]:
+    if str(data["subscription_details"].get("amount") or "").strip() == "":
         errors.append("Amount is required")
     else:
         amount = float(data["subscription_details"]["amount"])
+        if amount <= 0:
+            errors.append("Amount must be more than 0")
     
 
 
@@ -785,20 +781,23 @@ def create_vehicle_sacco_subscription(data,user):
         description = data["subscription_details"]["description"]
 
     if  "schedule" in data["subscription_details"]:
-        schedule = data["subscription_details"]["schedule"]
+        schedule = str(data["subscription_details"]["schedule"] or "").upper()
+    if schedule not in models.ScheduleOptions.values:
+        errors.append(f"Schedule must be one of {', '.join(models.ScheduleOptions.values)}")
 
     if  "is_active" in data["subscription_details"]:
-        is_active = data["subscription_details"]["is_active"]
+        is_active = str(data["subscription_details"]["is_active"]).lower()
 
     if  "per_crew" in data["subscription_details"]:
-        per_crew = data["subscription_details"]["per_crew"]
+        per_crew = str(data["subscription_details"]["per_crew"]).lower()
 
     if len(errors)>0:
         return errors, None
     else:
+        # Paid straight into the sacco's collection wallet (transport/utils/vehicle_money.py).
         created= models.SaccoSubscription.objects.create(
             entity=user.entity,
-            amount=amount,
+            repayment_amount=amount,
             title=title,
             schedule=schedule,
             description=description,
@@ -808,19 +807,6 @@ def create_vehicle_sacco_subscription(data,user):
             sacco_settlement_account=sacco_settlement_account
         )
         if created:
-            data=json.dumps({
-                    "currency": "KES",
-                    "phoneNumber": user.phone, 
-                    "name": f"{created.title} - {created.entity.title}",
-                    "description": "Nachao Account",
-                    "accountNo": config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT"), 
-                    "accountType": "Individual"
-                })
-            errors, result_json=create_white_label_account(data)
-            if result_json:
-                created.account_number=result_json["accountNo"]
-                created.account_name= f"{created.title} - {created.entity.title}"
-                created.save()
             return [], created
         else:
             errors.append("Subscription could not be created")
@@ -854,7 +840,9 @@ def update_vehicle_sacco_subscription(data,user):
     
     if  "amount" in data["subscription_details"]:
         amount = float(data["subscription_details"]["amount"])
-        subscription.amount=amount
+        if amount <= 0:
+            return ["Amount must be more than 0"], None
+        subscription.repayment_amount=amount
         subscription.save()
 
     if "description" in data["subscription_details"]:
@@ -863,7 +851,9 @@ def update_vehicle_sacco_subscription(data,user):
         subscription.save()
 
     if "schedule" in data["subscription_details"]:
-        schedule = data["subscription_details"]["schedule"]
+        schedule = str(data["subscription_details"]["schedule"] or "").upper()
+        if schedule not in models.ScheduleOptions.values:
+            return [f"Schedule must be one of {', '.join(models.ScheduleOptions.values)}"], None
         subscription.schedule=schedule
         subscription.save()
     
@@ -877,7 +867,7 @@ def update_vehicle_sacco_subscription(data,user):
         subscription.per_crew=per_crew
         subscription.save()
 
-    if  "sacco_settlement_account" in data["subscription_details"]:
+    if  data["subscription_details"].get("sacco_settlement_account"):
         sacco_settlement_account_id = data["subscription_details"]["sacco_settlement_account"]
         sacco_settlement_account = validate_sacco_settlement_account(sacco_settlement_account_id)
         subscription.sacco_settlement_account=sacco_settlement_account

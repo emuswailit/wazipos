@@ -1,0 +1,97 @@
+# transport/access.py
+#
+# Who may call which transport action (POST /transport/ticketing), checked before the
+# action runs (views.transportAPIView):
+#   OPERATOR  the business's own admins: a Sacco / TransportCompany the user is signed in to,
+#             and they are its owner / administrator or hold its {entity_type}SuperAdmin role.
+#             Routes, fares, charges, vehicles, crew, subscriptions, settlement accounts,
+#             trips, tickets and takings, transfers, journeys and their bookings.
+#   CREW      the operator's admins or its active crew (SaccoPersonnel): what a driver or
+#             conductor needs on the road (routes and fares, trips, selling tickets).
+#   STAFF     WaziPOS system admins only (cross-business searches).
+# Everything else keeps its own checks (passenger fares, wallet payouts by the wallet's
+# holder, a person's own profile / dues / tickets).
+#
+# While an OPERATOR or CREW action runs, every id it names must belong to that business
+# (transport_validators.scoped_to): no one can touch another operator's routes, vehicles,
+# trips or crew by sending their ids.
+
+TRANSPORT_TYPES = ("Sacco", "TransportCompany")
+
+OPERATOR_ACTIONS = frozenset({
+    # routes, fares and extra charges
+    "CreateOperationalRoute", "UpdateOperationalRoute", "CreateDestination", "UpdateDestination",
+    "CreateCharge", "UpdateCharge",
+    # fleet and crew
+    "CreateVehicle", "UpdateVehicle", "AttachVehiclePersonnel", "DetachVehiclePersonnel",
+    "GetVehicleRegistrationFlags", "FilterEntityVehicles",
+    "CreateSaccoPersonnel", "UpdateSaccoPersonnel", "GetSaccoPersonnel", "GetSaccoPersonnelByOwner", "GetSaccoDrivers",
+    # subscriptions and settlement accounts
+    "CreateSaccoSubscription", "UpdateSaccoSubscription", "GetSaccoSubscriptionPayments",
+    "GetSaccoSettlementAccounts", "CreateSaccoSettlementAccount", "UpdateSaccoSettlementAccount",
+    "OpenEntityCollectionAccount",
+    # trips, tickets and takings
+    "GetEntityTrips", "GetEntityTickets", "GetEntityTicketPayments", "GetEntityTicketPaymentSettlements",
+    "GetEntityTicketCount",
+    # intercity: transfer points, transfers, journeys and their bookings
+    "CreateTransferPoint", "UpdateTransferPoint", "CreateTransfer", "UpdateTransfer", "GetAllTransfers",
+    "GetAllTransferBookings", "CreateJourney", "UpdateJourney", "GetAllJourneys", "GetAllJourneyBookings",
+    # console (transport/utils/console.py)
+    "GetTransportOverview", "GetVehicleWallets",
+})
+
+CREW_ACTIONS = frozenset({
+    "GetEntityRoutes", "GetRouteDestinations", "GetEntityDestinations", "GetEntityCharges",
+    "GetEntityVehicles", "GetSaccoSubscriptions",
+    "CreateTrip", "UpdateTrip", "GetCurrentTrip", "GetTripDetails", "SearchEntityTrips", "SearchEntityTripsByVehicle",
+    "GetVehicleConductor", "GetVehicleDriver",
+    "CreateSingleTicket", "CreateBatchedTickets", "GetUserTickets",
+    "GetEntityTransferPoints", "GetCityTransferPoints", "GetTowns",
+    "SearchVehicleByRegistration",
+})
+
+STAFF_ACTIONS = frozenset({"SearchAllTrips", "FilterAllVehicles", "GetUserTicketsById"})
+
+
+def is_platform_admin(user):
+    return bool(user and (user.is_staff or user.is_superuser))
+
+
+def transport_entity(user):
+    """The Sacco / TransportCompany the user is signed in to, or None."""
+    entity = getattr(user, "entity", None)
+    return entity if entity is not None and str(entity.entity_type or "") in TRANSPORT_TYPES else None
+
+
+def is_operator(user, entity=None):
+    entity = entity or transport_entity(user)
+    if not entity or not user or not user.is_authenticated:
+        return False
+    if entity.owner_id == user.pk or getattr(entity, "administrator_id", None) == user.pk:
+        return True
+    return user.roles.filter(entity=entity, value=f"{entity.entity_type}SuperAdmin").exists()
+
+
+def is_crew(user, entity=None):
+    from transport.models import SaccoPersonnel
+
+    entity = entity or transport_entity(user)
+    return bool(entity and SaccoPersonnel.objects.filter(user=user, entity=entity, is_active="true").exists())
+
+
+def check(action, user):
+    """(refusal or None, entity id to scope ids to or None)."""
+    if action in STAFF_ACTIONS:
+        return (None, None) if is_platform_admin(user) else ("Only WaziPOS admins can search across businesses", None)
+    if action not in OPERATOR_ACTIONS and action not in CREW_ACTIONS:
+        return None, None
+    entity = transport_entity(user)
+    if entity is None:
+        return "Sign in to your sacco or transport company first", None
+    if is_operator(user, entity):
+        return None, entity.pk
+    if action in CREW_ACTIONS and is_crew(user, entity):
+        return None, entity.pk
+    if action in CREW_ACTIONS:
+        return f"Only {entity.title}'s admins and active crew can do this", None
+    return f"Only {entity.title}'s admins can do this", None

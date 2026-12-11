@@ -1331,6 +1331,17 @@ def adminsPaymentsAPIView(request):
             return custom_errors_response(1, e.errors[0] if e.errors else "Not done", e.errors)
         return custom_success_message(0, message, tpa.overview(request.user, request.data), "till_payouts")
 
+    # ---- System super user only: the WaziPOS collection account linked to the platform business ----
+    elif request.data["action"] in ("SuperuserGetWaziposCollectionLink", "SuperuserCreateWaziposCollectionAccount"):
+        from payments.utils import wazipos_collection_link as wcl
+
+        try:
+            if request.data["action"] == "SuperuserGetWaziposCollectionLink":
+                return custom_success_message(0, "WaziPOS collection account", wcl.get_link(request.user, request.data), "link")
+            return custom_success_message(0, "WaziPOS collection account recorded", wcl.create_link(request.user, request.data), "link")
+        except wcl.LinkError as e:
+            return custom_errors_response(1, e.message, e.errors)
+
     # ---- System super user only: every JamboPay wallet account and its balance ----
     elif request.data["action"] == "SuperuserGetJambopayAccounts":
         # AdminsOnlyPermissions also admits entity super admins: check is_superuser here.

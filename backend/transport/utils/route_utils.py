@@ -39,7 +39,8 @@ def create_operational_route(data, user):
     if len(errors)>0:
         return errors, None
     else:
-        route = models.OperationRoutes.objects.create(title =title, morning_peak_start=morning_peak_start,morning_peak_end=morning_peak_end,evening_peak_start=evening_peak_start,evening_peak_end=evening_peak_end,
+        # Blank peak times mean "no peak" (null), not an invalid "" time.
+        route = models.OperationRoutes.objects.create(title =title, morning_peak_start=morning_peak_start or None,morning_peak_end=morning_peak_end or None,evening_peak_start=evening_peak_start or None,evening_peak_end=evening_peak_end or None,
                                                       description=description, entity=user.entity,owner=user)
         return [], route
 
@@ -66,6 +67,13 @@ def update_operational_route(data, user):
         title=data["route_details"]["title"]
         route.title=title
         route.save()
+
+    # All four peak times can be changed (null clears one); the old peak_start /
+    # peak_end keys still set the morning peak.
+    for field in ("morning_peak_start", "morning_peak_end", "evening_peak_start", "evening_peak_end"):
+        if field in data["route_details"]:
+            setattr(route, field, data["route_details"][field] or None)
+            route.save()
 
     if "peak_start" in  data["route_details"]:
         peak_start=data["route_details"]["peak_start"]

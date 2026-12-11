@@ -69,6 +69,8 @@ export default function CreditHub() {
     const totalOwed = owing.reduce((n, f) => n + f.outstanding, 0);
     const tabs: [Tab, string][] = [['loans', `My loans${owing.length ? ` · ${owing.length}` : ''}`], ...(isLender ? ([['lending', 'Lending']] as [Tab, string][]) : []), ...(admin ? ([['desk', 'Lenders']] as [Tab, string][]) : [])];
 
+    // Only a tab this person's bar shows can open (a ?tab= link to another falls back).
+    const shown: Tab = tabs.some(([k]) => k === tab) ? tab : 'loans';
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 1100, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={loans.refreshing} onRefresh={() => void loans.refresh()} tintColor={theme.primary} />}>
@@ -76,7 +78,7 @@ export default function CreditHub() {
                 {tabs.length > 1 ? (
                     <View style={{ flexDirection: 'row', backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 4, marginBottom: 16 }}>
                         {tabs.map(([k, label]) => {
-                            const on = tab === k;
+                            const on = shown === k;
                             return (
                                 <Pressable key={k} onPress={() => setTab(k)} style={{ flex: 1, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.panel : 'transparent', ...pointer }}>
                                     <Text style={{ color: on ? VIOLET : theme.textMuted, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
@@ -87,7 +89,7 @@ export default function CreditHub() {
                 ) : null}
                 {!isOnline ? <OfflineNotice title="Offline" message="Showing loans saved on this device. Repaying and lending need a connection." /> : null}
 
-                {tab === 'loans' ? (
+                {shown === 'loans' ? (
                     <View style={{ gap: 12 }}>
                         {owing.length ? (
                             <View style={{ padding: 18, borderRadius: 20, backgroundColor: VIOLET, gap: 4 }}>
@@ -107,7 +109,7 @@ export default function CreditHub() {
                             <LoanCard key={f.id} f={f} onRepay={() => setRepayFor(f)} />
                         ))}
                     </View>
-                ) : tab === 'lending' ? (
+                ) : shown === 'lending' ? (
                     <Lending />
                 ) : (
                     <Desk />

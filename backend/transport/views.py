@@ -81,10 +81,27 @@ def legacyTicketsAPIView(request):
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
 def transportAPIView(request):
-    try:
-        action = request.data["action"]
-    except KeyError:
+    """Every action is checked first (transport/access.py): operator admins, crew or
+    WaziPOS staff; while an operator / crew action runs, the ids it names must be that
+    business's own (transport_validators.scoped_to)."""
+    from . import access, transport_validators
+
+    action = request.data.get("action") if hasattr(request.data, "get") else None
+    if not action:
         raise exceptions.ValidationError("Action is not supplied")
+    refusal, scope = access.check(action, request.user)
+    if refusal:
+        return custom_errors_response(1, "Not allowed", [refusal])
+    with transport_validators.scoped_to(scope):
+        return _transport_action(request, scope)
+
+
+def _transport_action(request, scope=None):
+    from .utils import console
+
+    if request.data["action"] in console.ACTIONS:
+        message, result = console.handle(request.data["action"], request.data, request.user)
+        return custom_success_message(0, message, result, "result")
     if request.data["action"] == "GetAssignedRoutes":
         assigned_routes = transport_utils.get_assigned_routes(request.user)
         if assigned_routes:
@@ -248,6 +265,8 @@ def transportAPIView(request):
         errors, vehicle = vehicle_utils.search_vehicle_by_registration(
             request.data
         )
+        if vehicle and scope and str(vehicle.entity_id) != str(scope):
+            errors, vehicle = ["No vehicle with this registration in your business"], None
         if vehicle:
             serializer =serializers.VehiclesSerializer(vehicle,many=False).data
             return custom_success_message(0, "Vehicle sucessfully retrieved",serializer,"vehicle")
@@ -614,6 +633,8 @@ def transportAPIView(request):
         errors, trip = vehicle_utils.get_trip_details(
             request.data
         )
+        if trip and scope and str(trip.entity_id) != str(scope):
+            errors, trip = ["No trip with supplied ID in your business"], None
         if trip:
             serializer =serializers.TripSerializer(trip,many=False).data
             return custom_success_message(0, "Trip sucessfully retrieved",serializer,"trip")
@@ -902,7 +923,11 @@ def transportAPIView(request):
     elif request.data["action"] == "GetAllJourneys":
         """Get all transfer bookings"""
 
-        journeys = models.Journies.objects.all()
+        journeys = models.Journies.objects.filter(entity_id=scope).order_by("-departure_date", "-departure_time")
+        if request.data.get("from_date"):
+            journeys = journeys.filter(departure_date__gte=str(request.data["from_date"])[:10])
+        if request.data.get("to_date"):
+            journeys = journeys.filter(departure_date__lte=str(request.data["to_date"])[:10])
         paginator = PageNumberPagination()
         page = paginator.paginate_queryset(journeys, request)
         serializer = serializers.JourniesSerializer(
