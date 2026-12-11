@@ -21,6 +21,7 @@
 #                      away from the shop, many unknown scans)
 # Logic: shopguard/services.py.
 
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import uuid
 
 from django.db import models
@@ -127,7 +128,8 @@ class CommissionPayouts(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.AWAITING_PAYMENT, db_index=True)
     # The owner's mobile-money payment (shared by everyone paid in the same prompt).
     pay_in_reference = models.CharField(max_length=64, blank=True, default="", db_index=True)
-    payer_phone = models.CharField(max_length=20, blank=True, default="")
+    payer_phone = EncryptedPhoneField(max_length=20, blank=True, default="")
+    payer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     reference = models.CharField(max_length=120, blank=True, default="")  # the payout to the employee
     paid_by = models.ForeignKey("authentication.Users", related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
     funded_at = models.DateTimeField(null=True, blank=True)

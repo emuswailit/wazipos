@@ -1,3 +1,4 @@
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import uuid
 from django.db import models
 from core.models import EntityRelatedModel,OrganizationRelatedModel
@@ -299,7 +300,8 @@ class DeliveryAgent(EntityRelatedModel):
     mode = models.CharField(max_length=20, choices=DeliveryMode.choices, default=DeliveryMode.MOTORBIKE)
     max_weight_kg = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     vehicle_registration = models.CharField(max_length=20, null=True, blank=True)
-    phone = models.CharField(max_length=20, null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=20, null=True, blank=True)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     is_active = models.BooleanField(default=True)
     # On duty: offered to sellers searching for a rider / driver right now.
     is_available = models.BooleanField(default=True)
@@ -583,8 +585,10 @@ class Shipment(EntityRelatedModel):
         "authentication.CollectionPoints", related_name="inbound_shipments",
         on_delete=models.SET_NULL, null=True, blank=True,
     )
-    recipient_name = models.CharField(max_length=256, null=True, blank=True)
-    recipient_phone = models.CharField(max_length=32, null=True, blank=True)
+    recipient_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    recipient_name_tokens = models.TextField(blank=True, default="", editable=False)
+    recipient_phone = EncryptedPhoneField(max_length=32, null=True, blank=True)
+    recipient_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     chargeable_weight_kg = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     # The goods' value the delivery was priced on (insurance / handling percent of it).
     cargo_value = models.DecimalField(max_digits=14, decimal_places=2, default=0)
@@ -745,7 +749,8 @@ class Fulfilment(EntityRelatedModel):
     # Pickup orders: the buyer gives this code to whoever hands the goods over.
     pickup_code = models.CharField(max_length=8, null=True, blank=True)
     collector_name = models.CharField(max_length=256, null=True, blank=True)
-    collector_phone = models.CharField(max_length=32, null=True, blank=True)
+    collector_phone = EncryptedPhoneField(max_length=32, null=True, blank=True)
+    collector_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     collector_id_number = models.CharField(max_length=64, null=True, blank=True)
     code_verified = models.BooleanField(default=False)
     handed_over_by = models.ForeignKey(User, related_name="fulfilments_handed_over", on_delete=models.SET_NULL, null=True, blank=True)

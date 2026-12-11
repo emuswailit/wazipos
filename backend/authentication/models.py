@@ -5,7 +5,8 @@ from rest_framework.response import Response
 from core.utils import send_email
 from django.db.models import Q
 from django.db import models
-from encrypted_model_fields.fields import EncryptedCharField, EncryptedEmailField
+from encrypted_model_fields.fields import EncryptedEmailField
+from authentication.pii import EncryptedNameField, EncryptedPhoneField
 from datetime import date, timedelta, timezone,datetime
 from django.db.models.fields.related import ManyToManyField
 from core.phone_number_utils import get_telco_by_phone_number
@@ -1854,15 +1855,15 @@ class Users(AbstractBaseUser, PermissionsMixin):
         blank=True,
     )
     # Personal details are encrypted at rest and read back decrypted (authentication/pii.py).
-    first_name = EncryptedCharField(max_length=120)
-    middle_name = models.CharField(max_length=120, null=True, blank=True)
-    last_name = EncryptedCharField(max_length=120)
+    first_name = EncryptedNameField(max_length=120)
+    middle_name = EncryptedNameField(max_length=120, null=True, blank=True)
+    last_name = EncryptedNameField(max_length=120)
     identifier_type = models.CharField(
         max_length=50, choices=DOCUMENT_TYPE_CHOICES, default="false"
     )
     identifier_number = models.CharField(max_length=50,null=True, blank=True)
     phone_or_email = models.CharField(null=True, blank=True, max_length=255)
-    phone = EncryptedCharField(max_length=255, null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=255, null=True, blank=True)
     # Unique as USERNAME_FIELD requires; the real one-account-per-email rule is email_hash.
     email = EncryptedEmailField(max_length=255, unique=True)
     # Keyed hashes of the normalised values, for lookups (authentication/pii.py). Never edit.
@@ -1993,17 +1994,9 @@ class Users(AbstractBaseUser, PermissionsMixin):
     #     return Subscription.objects.filter(end_date__gte=datetime.date.today, user=self)
 
     def save(self, *args, **kwargs):
-        from authentication.pii import fill_hashes, PII_FIELDS
-
+        # The lookup hashes are filled by the project-wide save hook (authentication/pii.py).
         self.first_name = (self.first_name or "").upper()
         self.last_name = (self.last_name or "").upper()
-        changed = fill_hashes(self)
-        update_fields = kwargs.get("update_fields")
-        if update_fields is not None and changed:
-            fields = set(update_fields)
-            # Saving a personal detail saves its hash with it.
-            if fields & set(PII_FIELDS) or fields & set(changed):
-                kwargs["update_fields"] = list(fields | set(changed))
         super(Users, self).save(*args, **kwargs)
 
     def __str__(self):
@@ -2435,11 +2428,14 @@ class Dependants(models.Model):
     user = models.ForeignKey(
         Users, related_name="dependant_user", on_delete=models.CASCADE
     )
-    first_name = models.CharField(max_length=120)
-    last_name = models.CharField(
+    first_name = EncryptedNameField(max_length=120)
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(
         max_length=120,
     )
-    middle_name = models.CharField(max_length=120, null=True, blank=True)
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
+    middle_name = EncryptedNameField(max_length=120, null=True, blank=True)
+    middle_name_tokens = models.TextField(blank=True, default="", editable=False)
     images = models.ManyToManyField(DependantImages, related_name="dependant_images")
     identifier_type = models.CharField(
         max_length=50, choices=DOCUMENT_TYPE_CHOICES, default="false"
@@ -2494,12 +2490,8 @@ class Dependants(models.Model):
 
     class Meta:
         verbose_name_plural="Dependants"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["user", "first_name", "last_name"],
-                name="Dependants must be unique for each user",
-            )
-        ]
+        # One dependant per name per user is checked in the serializer: names are encrypted
+        # (authentication/pii.py), so the database can't compare them.
     def save(self, *args, **kwargs):
         if self.first_name:
             self.first_name = self.first_name.upper()
@@ -2896,10 +2888,14 @@ class Referees(models.Model):
     salutation = models.CharField(
         max_length=100,
     )
-    first_name = models.CharField(max_length=100)
-    last_name = models.CharField(max_length=100)
-    phone = models.CharField(max_length=100)
-    email = models.EmailField(max_length=100)
+    first_name = EncryptedNameField(max_length=100)
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(max_length=100)
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
+    phone = EncryptedPhoneField(max_length=100)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    email = EncryptedEmailField(max_length=100)
+    email_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     position = models.CharField(
         max_length=100,
     )
@@ -3145,7 +3141,8 @@ class ContactConsent(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey("Users", related_name="contact_consents", on_delete=models.CASCADE)
-    phone = models.CharField(max_length=32)
+    phone = EncryptedPhoneField(max_length=32)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     code_hash = models.CharField(max_length=128)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     expires_at = models.DateTimeField(null=True, blank=True)

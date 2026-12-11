@@ -2,6 +2,7 @@
 # entities) pay a buyer's order on the spot; the buyer repays the lender in 7, 14 or
 # 28 days by mobile money straight into the lender's own wallet.
 
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import uuid
 
 from django.conf import settings
@@ -70,7 +71,8 @@ class FloatMovements(models.Model):
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     status = models.CharField(max_length=10, choices=STATUSES, default="PENDING", db_index=True)
     reference = models.CharField(max_length=40, null=True, blank=True, db_index=True)
-    phone = models.CharField(max_length=20, null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=20, null=True, blank=True)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     facility = models.ForeignKey("Facilities", on_delete=models.SET_NULL, null=True, blank=True, related_name="float_movements")
     note = models.CharField(max_length=200, null=True, blank=True)
     by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
@@ -112,7 +114,8 @@ class Facilities(models.Model):
     due_date = models.DateField(db_index=True)
     repaid_at = models.DateTimeField(null=True, blank=True)
     consent_via = models.CharField(max_length=10, default="APP")  # APP (borrower in the app) | OTP (seller's staff, SMS code)
-    consent_phone = models.CharField(max_length=20, null=True, blank=True)
+    consent_phone = EncryptedPhoneField(max_length=20, null=True, blank=True)
+    consent_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     initiated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     reminders = models.JSONField(default=list, blank=True)  # keys already sent: D-3, D0, D+1, D+3, D+7
     last_late_fee_on = models.DateField(null=True, blank=True)
@@ -138,7 +141,8 @@ class Repayments(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     facility = models.ForeignKey(Facilities, on_delete=models.CASCADE, related_name="repayments")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
-    phone = models.CharField(max_length=20)
+    phone = EncryptedPhoneField(max_length=20)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     reference = models.CharField(max_length=40, unique=True)
     psp_reference = models.CharField(max_length=80, null=True, blank=True)
     lender_account = models.CharField(max_length=80)  # the lender's wallet the checkout paid into
@@ -166,7 +170,8 @@ class CreditConsents(models.Model):
     tenor_days = models.PositiveSmallIntegerField()
     principal = models.DecimalField(max_digits=12, decimal_places=2)
     total_due = models.DecimalField(max_digits=12, decimal_places=2)
-    phone = models.CharField(max_length=20)
+    phone = EncryptedPhoneField(max_length=20)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     attempts = models.PositiveSmallIntegerField(default=0)
     expires_at = models.DateTimeField()

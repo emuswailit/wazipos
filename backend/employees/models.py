@@ -1,3 +1,4 @@
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import uuid
 import profile
 from rest_framework.validators import UniqueTogetherValidator
@@ -206,8 +207,10 @@ class JobApplications(EntityRelatedModel):
     status = models.CharField(max_length=12, choices=STATUSES, default="SUBMITTED", db_index=True)
 
     cover_note = models.TextField(null=True, blank=True)
-    phone = models.CharField(max_length=20)
-    email = models.EmailField(null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=20)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    email = EncryptedEmailField(null=True, blank=True)
+    email_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     license_number = models.CharField(max_length=80, null=True, blank=True)
     years_experience = models.PositiveIntegerField(default=0)
     available_from = models.DateField(null=True, blank=True)
@@ -357,16 +360,21 @@ class StaffOnboarding(EntityRelatedModel):
     identifier_number = models.CharField(max_length=50)
     iprs = models.JSONField(default=dict, blank=True)
     iprs_checked = models.BooleanField(default=False)
-    first_name = models.CharField(max_length=120, blank=True, default="")
-    middle_name = models.CharField(max_length=120, blank=True, default="")
-    last_name = models.CharField(max_length=120, blank=True, default="")
+    first_name = EncryptedNameField(max_length=120, blank=True, default="")
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    middle_name = EncryptedNameField(max_length=120, blank=True, default="")
+    middle_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(max_length=120, blank=True, default="")
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
     gender = models.CharField(max_length=10, null=True, blank=True)
     date_of_birth = models.DateField(null=True, blank=True)
 
     # Contact.
     dial_code = models.CharField(max_length=6, default="254")
-    phone = models.CharField(max_length=20, blank=True, default="")
-    email = models.EmailField(blank=True, default="")
+    phone = EncryptedPhoneField(max_length=20, blank=True, default="")
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    email = EncryptedEmailField(blank=True, default="")
+    email_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
 
     # Photos (cropped on the device), moved to the user's records on confirmation.
     id_front = models.FileField(upload_to="staff_onboarding/id/", null=True, blank=True)

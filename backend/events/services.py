@@ -20,6 +20,7 @@
 # can't cover it, the participant waits (INSUFFICIENT_FUNDS) and the organisers are told;
 # RetryStipends files the waiting ones once the wallet is topped up.
 
+from authentication.pii import sorted_by
 import base64
 import math
 import io
@@ -438,7 +439,8 @@ def event_detail(user, data):
         "event": event_json(ev, _counts([ev]).get(ev.id)),
         "is_admin": _is_organiser(user, entity),
         "wallet": _wallet_summary(entity, ev),
-        "participants": [participant_json(p) for p in qs[:1000]],
+        # Names are encrypted (authentication/pii.py): sorted here, not in the database.
+        "participants": [participant_json(p) for p in sorted_by(qs[:1000], "last_name", "first_name")],
     }
 
 

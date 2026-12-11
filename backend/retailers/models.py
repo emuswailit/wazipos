@@ -1,6 +1,7 @@
 # retailers/models.py
 
 # ---------- Standard library ----------
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import logging
 import uuid
 from datetime import date, time as dt_time, timedelta
@@ -1207,8 +1208,10 @@ class OutOfStock(EntityRelatedModel):
         null=True,
         blank=True,
     )
-    customer_name = models.CharField(max_length=100, null=True, blank=True)
-    customer_phone = models.CharField(max_length=100, null=True, blank=True)
+    customer_name = EncryptedNameField(max_length=100, null=True, blank=True)
+    customer_name_tokens = models.TextField(blank=True, default="", editable=False)
+    customer_phone = EncryptedPhoneField(max_length=100, null=True, blank=True)
+    customer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     required_quantity = models.IntegerField()
     is_special_order = models.CharField(
         max_length=50, choices=TRUE_FALSE_OPTIONS, default="true"
@@ -1409,7 +1412,8 @@ class Prescriptions(EntityRelatedModel):
     )
     patient_gender = models.CharField(max_length=120, choices=GENDER_CHOICES)
     relationship = models.CharField(max_length=120, choices=RELATIONSHIP_CHOICES)
-    patient_name = models.CharField(max_length=256)
+    patient_name = EncryptedNameField(max_length=256)
+    patient_name_tokens = models.TextField(blank=True, default="", editable=False)
     patient_date_of_birth = models.DateField()
     comment = models.CharField(max_length=256, null=True, blank=True, default="")
     status = models.CharField(
@@ -1761,8 +1765,10 @@ class CustomerOrders(EntityRelatedModel):
     order_type = models.CharField(max_length=100, null=True, blank=True, default="NORMAL", choices=OrderTypeOptions.choices)
     draft_id = models.CharField(max_length=256, null=True, blank=True)
     city_name = models.CharField(max_length=256, null=True, blank=True)
-    recipient_name = models.CharField(max_length=256, null=True, blank=True)
-    recipient_phone = models.CharField(max_length=256, null=True, blank=True)
+    recipient_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    recipient_name_tokens = models.TextField(blank=True, default="", editable=False)
+    recipient_phone = EncryptedPhoneField(max_length=256, null=True, blank=True)
+    recipient_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     order_origin = models.CharField(verbose_name=_("Order Origin"), choices=OrderOriginOptions.choices, max_length=20)
     status = models.CharField(verbose_name=_("Order Status"), choices=OrderStatusOptions.choices, max_length=20, default=OrderStatusOptions.PROCESSING)
     order_channel = models.CharField(verbose_name=_("Order Source"), choices=OrderChannelOptions.choices, default="WEB", max_length=20)
@@ -1829,8 +1835,10 @@ class CustomerOrders(EntityRelatedModel):
     is_received = models.CharField(max_length=50, choices=TRUE_FALSE_OPTIONS, default="false")
     received_by = models.ForeignKey(Users, related_name="retailerOrderReceivedBy", on_delete=models.CASCADE, null=True, blank=True)
 
-    customer_name = models.CharField(max_length=256, null=True, blank=True)
-    customer_phone = models.CharField(max_length=20, null=True, blank=True)
+    customer_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    customer_name_tokens = models.TextField(blank=True, default="", editable=False)
+    customer_phone = EncryptedPhoneField(max_length=20, null=True, blank=True)
+    customer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     coupon = models.ForeignKey("RetailerCoupon", related_name="retailerOrderCoupon", null=True, blank=True, on_delete=models.CASCADE)
     user = models.ForeignKey(User, related_name="retailerOrderUser", on_delete=models.CASCADE, null=True, blank=True)
 
@@ -2045,7 +2053,8 @@ class CustomerOrderPayments(EntityRelatedModel):
     amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     narration = models.CharField(max_length=100)
     description = models.CharField(max_length=100,null=True,blank=True)
-    msisdn = models.CharField(max_length=50, default="")
+    msisdn = EncryptedPhoneField(max_length=50, default="")
+    msisdn_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     transfer_status = models.CharField(max_length=50, default="")
     account_number = models.CharField(max_length=50, default="")
     transaction_id = models.CharField(max_length=50, default="")
@@ -2070,7 +2079,8 @@ class ShippingAddress(EntityRelatedModel):
         on_delete=models.CASCADE,
     )
     contact_person_name = models.CharField(max_length=100, null=True, blank=True)
-    contact_person_phone = models.CharField(max_length=100, null=True, blank=True)
+    contact_person_phone = EncryptedPhoneField(max_length=100, null=True, blank=True)
+    contact_person_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     estate = models.CharField(max_length=100, null=True, blank=True)
     road = models.CharField(max_length=100, null=True, blank=True)
     city = models.CharField(max_length=100, null=True, blank=True)
@@ -2120,7 +2130,8 @@ class CustomerOrderFailedPayments(EntityRelatedModel):
     response_message = models.CharField(max_length=100)
     response_code = models.CharField(max_length=50, default="")
     transfer_status = models.CharField(max_length=50, default="")
-    msisdn = models.CharField(max_length=50, default="")
+    msisdn = EncryptedPhoneField(max_length=50, default="")
+    msisdn_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     account_number = models.CharField(max_length=50, default="")
     created = models.DateTimeField(auto_now_add=True)
     transaction_time = models.DateTimeField(auto_now_add=False)
@@ -3233,7 +3244,8 @@ class DispensingRecord(EntityRelatedModel):
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
     # The buyer.
     buyer_name = models.CharField(max_length=120)
-    buyer_phone = models.CharField(max_length=30, blank=True, default="")
+    buyer_phone = EncryptedPhoneField(max_length=30, blank=True, default="")
+    buyer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     buyer_id_number = models.CharField(max_length=30, blank=True, default="")
     # The prescription (vet / doctor), or permit for controlled agrochemicals.
     prescriber_name = models.CharField(max_length=120, blank=True, default="")

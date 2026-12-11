@@ -10,6 +10,7 @@
 # WaziPOS admins verify a charity before donors can find it (Community -> Charities).
 # Service: charities/services.py · POST /api/v1/charities/
 
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import uuid
 
 from django.conf import settings
@@ -149,7 +150,8 @@ class CharityDonations(models.Model):
     status = models.CharField(max_length=14, choices=Status.choices, default=Status.PENDING)
     reference_number = models.CharField(max_length=64, unique=True)
     psp_reference = models.CharField(max_length=120, null=True, blank=True)
-    phone = models.CharField(max_length=20, null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=20, null=True, blank=True)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     is_anonymous = models.BooleanField(default=False)
     message = models.CharField(max_length=280, null=True, blank=True)
     # WALLET donations: the donor's wallet transfer (payments.UserWalletTransactions).

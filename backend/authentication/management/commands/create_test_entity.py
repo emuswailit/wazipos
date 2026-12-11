@@ -33,7 +33,7 @@ class Command(BaseCommand):
         digits = "".join(ch for ch in who if ch.isdigit())
         q = Q(email__iexact=who)
         if len(digits) >= 9:
-            q |= Q(phone__endswith=digits[-9:])
+            q |= Q(phone=who)  # phones are encrypted: the whole number matches (any 07/254/+254 form)
         owners = list(Users.objects.filter(q)[:2])
         if not owners:
             raise CommandError(f"No user with email / phone {who}")

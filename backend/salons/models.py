@@ -11,6 +11,7 @@
 # business's payout account (payments/utils/collection_payouts.py, "salon_payment").
 # Staff may also record cash / card taken at the counter.
 
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import uuid
 from datetime import time
 
@@ -60,7 +61,8 @@ class SalonStylist(EntityRelatedModel):
     """A barber / stylist clients may ask for by name (optional)."""
 
     name = models.CharField(max_length=120)
-    phone = models.CharField(max_length=30, null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=30, null=True, blank=True)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     user = models.ForeignKey("authentication.Users", related_name="salon_stylist_roles", on_delete=models.SET_NULL, null=True, blank=True)
     specialties = models.CharField(max_length=200, null=True, blank=True)
     # Share of the SERVICES on each bill they attend to (0–100 %), paid from the WaziPOS
@@ -160,8 +162,10 @@ class Appointment(EntityRelatedModel):
 
     reference = models.CharField(max_length=20, db_index=True)
     customer = models.ForeignKey("authentication.Users", related_name="salon_appointments", on_delete=models.SET_NULL, null=True, blank=True)
-    customer_name = models.CharField(max_length=120)
-    customer_phone = models.CharField(max_length=56, null=True, blank=True)
+    customer_name = EncryptedNameField(max_length=120)
+    customer_name_tokens = models.TextField(blank=True, default="", editable=False)
+    customer_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    customer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     # Garages and car washes: the vehicle being worked on.
     vehicle_reg = models.CharField(max_length=20, null=True, blank=True, db_index=True)
     vehicle_desc = models.CharField(max_length=120, null=True, blank=True)  # make, model, colour
@@ -210,8 +214,10 @@ class SalonInvoice(EntityRelatedModel):
     reference = models.CharField(max_length=20, db_index=True)
     appointment = models.OneToOneField(Appointment, related_name="invoice", on_delete=models.SET_NULL, null=True, blank=True)
     customer = models.ForeignKey("authentication.Users", related_name="salon_invoices", on_delete=models.SET_NULL, null=True, blank=True)
-    customer_name = models.CharField(max_length=120, null=True, blank=True)
-    customer_phone = models.CharField(max_length=56, null=True, blank=True)
+    customer_name = EncryptedNameField(max_length=120, null=True, blank=True)
+    customer_name_tokens = models.TextField(blank=True, default="", editable=False)
+    customer_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    customer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     status = models.CharField(max_length=20, default="OPEN", db_index=True)  # OPEN / PAID / CANCELLED
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     paid_at = models.DateTimeField(null=True, blank=True)

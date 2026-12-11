@@ -8,6 +8,7 @@
 # EntityWalletPayouts: maker / checker consent, then the administrator's OTP).
 # Service: events/services.py.
 
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import uuid
 
 from django.db import models
@@ -59,14 +60,19 @@ class EventParticipant(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     event = models.ForeignKey(Event, related_name="participants", on_delete=models.CASCADE)
-    first_name = models.CharField(max_length=100)
-    middle_name = models.CharField(max_length=100, null=True, blank=True)
-    last_name = models.CharField(max_length=100)
+    first_name = EncryptedNameField(max_length=100)
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    middle_name = EncryptedNameField(max_length=100, null=True, blank=True)
+    middle_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(max_length=100)
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
     gender = models.CharField(max_length=10, null=True, blank=True)  # Male / Female / Other
     id_type = models.CharField(max_length=12, choices=IdType.choices, null=True, blank=True)
     id_number = models.CharField(max_length=30, null=True, blank=True)
-    phone = models.CharField(max_length=15, null=True, blank=True)  # 2547XXXXXXXX
-    email = models.EmailField(null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=15, null=True, blank=True)  # 2547XXXXXXXX
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    email = EncryptedEmailField(null=True, blank=True)
+    email_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     # Check-in issues the coupon (shown as a QR code); scanning it checks out.
     coupon_code = models.CharField(max_length=24, null=True, blank=True, unique=True)
     checked_in_at = models.DateTimeField(null=True, blank=True)
@@ -88,10 +94,10 @@ class EventParticipant(models.Model):
     updated = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["last_name", "first_name"]
+        ordering = ["created"]  # names are encrypted: sort by name in Python (pii.sorted_by)
         constraints = [
             models.UniqueConstraint(fields=["event", "id_number"], condition=Q(id_number__isnull=False) & ~Q(id_number=""), name="event_participant_unique_id"),
-            models.UniqueConstraint(fields=["event", "phone"], condition=Q(phone__isnull=False) & ~Q(phone=""), name="event_participant_unique_phone"),
+            models.UniqueConstraint(fields=["event", "phone_hash"], condition=Q(phone_hash__isnull=False), name="event_participant_unique_phone"),
         ]
 
     def __str__(self):

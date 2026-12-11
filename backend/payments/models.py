@@ -1,3 +1,4 @@
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 from django.db import models,transaction
 import math
 import uuid
@@ -126,7 +127,8 @@ class EntityPSPCollectionAccount(EntityRelatedModel):
     currency = models.CharField(max_length=10)
     entity_account_number = models.CharField(max_length=256)
     entity_account_name = models.CharField(max_length=256)
-    entity_account_phone = models.CharField(max_length=30, null=True, blank=True)
+    entity_account_phone = EncryptedPhoneField(max_length=30, null=True, blank=True)
+    entity_account_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     account_type = models.CharField(
         max_length=50,
         choices=ACCOUNT_TYPE,
@@ -262,7 +264,8 @@ class UserPayoutAccounts(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(Users, related_name="user_payout_accounts", on_delete=models.CASCADE)
     account_type = models.CharField(max_length=50, choices=ACCOUNT_TYPE)
-    account_name = models.CharField(max_length=140)
+    account_name = EncryptedNameField(max_length=140)
+    account_name_tokens = models.TextField(blank=True, default="", editable=False)
     account_number = models.CharField(max_length=140)
     business_number = models.CharField(max_length=140, null=True, blank=True)
     account_code = models.CharField(max_length=140, null=True, blank=True)
@@ -683,8 +686,10 @@ class UserAccounts(EntityRelatedModel):
     )
     currency = models.CharField(max_length=10)
     account_number = models.CharField(max_length=10)
-    account_name = models.CharField(max_length=256)
-    account_phone = models.CharField(max_length=56)
+    account_name = EncryptedNameField(max_length=256)
+    account_name_tokens = models.TextField(blank=True, default="", editable=False)
+    account_phone = EncryptedPhoneField(max_length=56)
+    account_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     account_type = models.CharField(
         max_length=50,
         choices=ACCOUNT_TYPE,
@@ -954,7 +959,8 @@ class EntityRegistrationFeePayments(EntityRelatedModel):
     psp_reference_number = models.CharField(max_length=56)             
     reference_number = models.CharField(max_length=56)             
     telco = models.CharField(max_length=56)             
-    msisdn = models.CharField(max_length=24)             
+    msisdn = EncryptedPhoneField(max_length=24)             
+    msisdn_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     narrative = models.CharField(
         verbose_name=_("Status"),
         choices=NarrativeOptions.choices,
@@ -1368,7 +1374,8 @@ class UserWalletTransactions(models.Model):
     reference_number = models.CharField(max_length=64, unique=True)
     psp_reference = models.CharField(max_length=120, null=True, blank=True)
     # Top-ups: the number that paid. Payouts: where the money went.
-    phone = models.CharField(max_length=20, null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=20, null=True, blank=True)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     destination_type = models.CharField(max_length=20, null=True, blank=True)  # MOBILE / TILL / PAYBILL / BANK
     destination_number = models.CharField(max_length=140, null=True, blank=True)
     destination_ref = models.CharField(max_length=140, null=True, blank=True)    # paybill account / bank code

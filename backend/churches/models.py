@@ -22,6 +22,7 @@
 # programme and events, and SMS to members. Giving, welfare, attendance and
 # pastoral care come in later phases.
 
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import secrets
 import uuid
 
@@ -194,11 +195,14 @@ class Members(models.Model):
     origin_family = models.ForeignKey(Families, on_delete=models.SET_NULL, null=True, blank=True, related_name="grown_children")
     # Their WaziPOS account (matched by phone), so they see "My family" in the app.
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="church_memberships")
-    first_name = models.CharField(max_length=80)
-    last_name = models.CharField(max_length=80, blank=True, default="")
+    first_name = EncryptedNameField(max_length=80)
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(max_length=80, blank=True, default="")
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
     gender = models.CharField(max_length=10, choices=GENDERS, blank=True, default="")
     date_of_birth = models.DateField(null=True, blank=True)
-    phone = models.CharField(max_length=20, blank=True, default="", db_index=True)
+    phone = EncryptedPhoneField(max_length=20, blank=True, default="")
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     id_number = models.CharField(max_length=30, blank=True, default="")
     role_in_family = models.CharField(max_length=10, choices=ROLES, default="CHILD")
     status = models.CharField(max_length=12, choices=STATUSES, default="ACTIVE", db_index=True)

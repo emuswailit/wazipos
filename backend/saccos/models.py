@@ -1,3 +1,4 @@
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 from django.db import models
 from core.models import EntityRelatedModel
 from authentication.models import EntityBranches,Users,Entities
@@ -42,7 +43,8 @@ class SaccoMsisdns(EntityRelatedModel):
         null=True,
         blank=True,
     )
-    msisdn = models.CharField(max_length=20, unique=True)
+    msisdn = EncryptedPhoneField(max_length=20)
+    msisdn_hash = models.CharField(max_length=64, null=True, blank=True, unique=True, editable=False)
     isActive = models.CharField(
         max_length=50, choices=TRUE_FALSE_OPTIONS, default="true"
     )
@@ -521,12 +523,15 @@ class NextOfKins(EntityRelatedModel):
         null=True,
         blank=True,
     )
-    email = models.EmailField(max_length=100)
-    phone = models.CharField(max_length=24,)
+    email = EncryptedEmailField(max_length=100)
+    email_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     relation = models.CharField(max_length=100, choices=RELATION_CHOICES)
-    firstName = models.CharField(max_length=256)
-    lastName = models.CharField(max_length=256)
-    phone = models.CharField(max_length=256)
+    firstName = EncryptedNameField(max_length=256)
+    firstName_tokens = models.TextField(blank=True, default="", editable=False)
+    lastName = EncryptedNameField(max_length=256)
+    lastName_tokens = models.TextField(blank=True, default="", editable=False)
+    phone = EncryptedPhoneField(max_length=256)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     identifierType = models.CharField(
         max_length=50, choices=DOCUMENT_TYPE_CHOICES, default="false"
     )
@@ -572,11 +577,14 @@ class Referees(EntityRelatedModel):
         null=True,
         blank=True,
     )
-    email = models.EmailField(max_length=100,unique=True)
-    phone = models.CharField(max_length=24,)
-    firstName = models.CharField(max_length=256)
-    lastName = models.CharField(max_length=256)
-    phone = models.CharField(max_length=256)
+    email = EncryptedEmailField(max_length=100)
+    email_hash = models.CharField(max_length=64, null=True, blank=True, unique=True, editable=False)
+    firstName = EncryptedNameField(max_length=256)
+    firstName_tokens = models.TextField(blank=True, default="", editable=False)
+    lastName = EncryptedNameField(max_length=256)
+    lastName_tokens = models.TextField(blank=True, default="", editable=False)
+    phone = EncryptedPhoneField(max_length=256)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     identifierType = models.CharField(
         max_length=50, choices=DOCUMENT_TYPE_CHOICES, default="false"
     )
@@ -887,9 +895,12 @@ class MemberAccountNominees(EntityRelatedModel):
     )
 
 
-    firstName = models.CharField(max_length=256)
-    lastName = models.CharField(max_length=256)
-    phone = models.CharField(max_length=256)
+    firstName = EncryptedNameField(max_length=256)
+    firstName_tokens = models.TextField(blank=True, default="", editable=False)
+    lastName = EncryptedNameField(max_length=256)
+    lastName_tokens = models.TextField(blank=True, default="", editable=False)
+    phone = EncryptedPhoneField(max_length=256)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
   
     identifierType = models.CharField(
         max_length=50, choices=DOCUMENT_TYPE_CHOICES, default="false"

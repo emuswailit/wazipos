@@ -1,3 +1,4 @@
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 from django.db import models
 from authentication.models import Users
 import uuid
@@ -217,8 +218,10 @@ class WifiDevice(EntityRelatedModel):
     label = models.CharField(max_length=120)  # e.g. "Room 12 TV", "Kamau's TV"
     kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.SMART_TV)
     mac_address = models.CharField(max_length=17, db_index=True)  # aa:bb:cc:dd:ee:ff
-    customer_name = models.CharField(max_length=120, null=True, blank=True)
-    customer_phone = models.CharField(max_length=30, null=True, blank=True)
+    customer_name = EncryptedNameField(max_length=120, null=True, blank=True)
+    customer_name_tokens = models.TextField(blank=True, default="", editable=False)
+    customer_phone = EncryptedPhoneField(max_length=30, null=True, blank=True)
+    customer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     registered_by = models.ForeignKey(Users, related_name="wifi_devices_registered", on_delete=models.SET_NULL, null=True, blank=True)
     # SELF: added by the customer on the captive portal; STAFF: added in the app.
     origin = models.CharField(max_length=10, default="STAFF")

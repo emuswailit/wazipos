@@ -1,3 +1,4 @@
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 from django.db import models
 from core.models import EntityRelatedModel
 from authentication.models import Countries,Counties
@@ -432,7 +433,8 @@ class PropertyUnitPayments(EntityRelatedModel):
     )
     description = models.CharField(max_length=256, default="",null=True,blank=True)
     reference_number = models.CharField(max_length=50, default="",null=True, blank=True)
-    msisdn = models.CharField(max_length=50, default="",null=True, blank=True)
+    msisdn = EncryptedPhoneField(max_length=50, default="",null=True, blank=True)
+    msisdn_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     psp_reference_number = models.CharField(max_length=50, null=True, blank=True)
     months = models.IntegerField(verbose_name=_("Number of months paid for"), default=1)
     telco = models.CharField(max_length=50, null=True, blank=True)

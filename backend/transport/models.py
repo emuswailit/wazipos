@@ -1,3 +1,4 @@
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 from django.db import models
 from core.models import EntityRelatedModel
 from authentication.models import  Users, Countries, Entities, DocumentNumbers,Roles
@@ -206,7 +207,8 @@ class SaccoPersonnelAccount(EntityRelatedModel):
         blank=True,
     )
     account_number = models.CharField(max_length=56, null=True, blank=True)
-    account_name = models.CharField(max_length=256, null=True, blank=True)
+    account_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    account_name_tokens = models.TextField(blank=True, default="", editable=False)
     currency = models.CharField(max_length=56, null=True, blank=True)
     owner = models.ForeignKey(
         Users,
@@ -637,8 +639,10 @@ class Tickets(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Tickets"
     seat = models.CharField(max_length=56,null=True,blank=True)
-    first_name = models.CharField(max_length=256, null=True, blank=True)
-    last_name = models.CharField(max_length=256, null=True, blank=True)
+    first_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
     identifier_number = models.CharField(max_length=56, null=True, blank=True)
     identifier_type = models.CharField(
         verbose_name=_("Identifier Type"),
@@ -652,7 +656,8 @@ class Tickets(EntityRelatedModel):
         max_length=20,
     )
     fare = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
-    passenger_phone = models.CharField(max_length=56, null=True, blank=True)
+    passenger_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    passenger_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     document_number = models.ForeignKey(
         DocumentNumbers,
         related_name="ticket_document_number",
@@ -660,7 +665,8 @@ class Tickets(EntityRelatedModel):
     )
     payment_reference = models.CharField(max_length=56, null=True, blank=True)
     payment_narrative = models.CharField(max_length=256, null=True, blank=True)
-    mobile_money_phone = models.CharField(max_length=56, null=True, blank=True)
+    mobile_money_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    mobile_money_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     payment_method = models.ForeignKey(
         "payments.PaymentMethods",
         related_name="ticket_payment_method",
@@ -833,15 +839,18 @@ class TransferBookings(EntityRelatedModel):
         blank=True,
     )
     description = models.CharField(max_length=256, null=True, blank=True)
-    first_name = models.CharField(max_length=256, null=True, blank=True)
-    last_name = models.CharField(max_length=256, null=True, blank=True)
+    first_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
     identifier_number = models.CharField(max_length=56, null=True, blank=True)
     identifier_type = models.CharField(
         verbose_name=_("Identifier Type"),
         choices=IdentifierType.choices,
         max_length=50,
     )
-    passenger_phone = models.CharField(max_length=56, null=True, blank=True)
+    passenger_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    passenger_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     reference_number = models.CharField(max_length=56, null=True, blank=True)
     document_number = models.ForeignKey(
         DocumentNumbers,
@@ -862,7 +871,8 @@ class TransferBookings(EntityRelatedModel):
     psp_reference_number = models.CharField(max_length=56, null=True, blank=True)
     payment_reference = models.CharField(max_length=56, null=True, blank=True)
     payment_narrative = models.CharField(max_length=256, null=True, blank=True)
-    mobile_money_phone = models.CharField(max_length=56, null=True, blank=True)
+    mobile_money_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    mobile_money_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     payment_method = models.ForeignKey(
         "payments.PaymentMethods",
         related_name="transfer_booking_payment_method",
@@ -976,8 +986,10 @@ class Passengers(EntityRelatedModel):
         null=True,
         blank=True,
     )
-    first_name = models.CharField(max_length=256, null=True, blank=True)
-    last_name = models.CharField(max_length=256, null=True, blank=True)
+    first_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
     identifier_number = models.CharField(max_length=56, null=True, blank=True)
     identifier_type = models.CharField(
         verbose_name=_("Identifier Type"),
@@ -1026,10 +1038,12 @@ class LegacyTickets(EntityRelatedModel):
     seater = models.CharField(max_length=56, null=True, blank=True)
     selected_ticket_type = models.CharField(max_length=56, null=True, blank=True)
     payment_method = models.CharField(max_length=56, null=True, blank=True)
-    phone_number = models.CharField(max_length=24, null=True, blank=True)
+    phone_number = EncryptedPhoneField(max_length=24, null=True, blank=True)
+    phone_number_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     id_number = models.CharField(max_length=24, null=True, blank=True)
     passenger_name = models.CharField(max_length=256, null=True, blank=True)
-    email_address = models.CharField(max_length=256, null=True, blank=True)
+    email_address = EncryptedEmailTextField(max_length=256, null=True, blank=True)
+    email_address_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     amount_charged = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     insurance_charge = models.DecimalField(
         max_digits=10, decimal_places=2, default=0.00
@@ -1118,8 +1132,10 @@ class JourneyBookings(EntityRelatedModel):
     )
     is_settled = models.BooleanField(default=False)
     seat = models.CharField(max_length=12)
-    first_name = models.CharField(max_length=256, null=True, blank=True)
-    last_name = models.CharField(max_length=256, null=True, blank=True)
+    first_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
     description = models.CharField(max_length=256, null=True, blank=True)
     identifier_number = models.CharField(max_length=56, null=True, blank=True)
     identifier_type = models.CharField(
@@ -1128,7 +1144,8 @@ class JourneyBookings(EntityRelatedModel):
         max_length=50,
     )
     telco = models.CharField(max_length=12, null=True, blank=True)
-    passenger_phone = models.CharField(max_length=56, null=True, blank=True)
+    passenger_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    passenger_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     document_number = models.ForeignKey(
         DocumentNumbers,
         related_name="journey_booking_document_number",
@@ -1147,7 +1164,8 @@ class JourneyBookings(EntityRelatedModel):
     reference_number = models.CharField(max_length=56, null=True, blank=True)
     payment_reference = models.CharField(max_length=56, null=True, blank=True)
     payment_narrative = models.CharField(max_length=256, null=True, blank=True)
-    mobile_money_phone = models.CharField(max_length=56, null=True, blank=True)
+    mobile_money_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    mobile_money_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     payment_method = models.ForeignKey(
         "payments.PaymentMethods",
         related_name="journey_booking_payment_method",
@@ -1299,7 +1317,8 @@ class TicketPayment(EntityRelatedModel):
     )
     description = models.CharField(max_length=256, default="",null=True,blank=True)
     reference_number = models.CharField(max_length=50, default="",null=True, blank=True)
-    msisdn = models.CharField(max_length=50, default="",null=True, blank=True)
+    msisdn = EncryptedPhoneField(max_length=50, default="",null=True, blank=True)
+    msisdn_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     psp_reference_number = models.CharField(max_length=50, null=True, blank=True)
     telco = models.CharField(max_length=50, null=True, blank=True)
     currency = models.CharField(max_length=50, default="")

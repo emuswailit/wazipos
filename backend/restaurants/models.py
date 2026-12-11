@@ -1,3 +1,4 @@
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 from django.db import models
 from products.models import  DrinksCategory, Products
 from core.models import EntityRelatedModel
@@ -375,8 +376,10 @@ class BarInventoryOrder(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Bar Orders"
 
-    customer_name = models.CharField(max_length=56, null=True, blank=True)
-    customer_phone = models.CharField(max_length=56, null=True, blank=True)
+    customer_name = EncryptedNameField(max_length=56, null=True, blank=True)
+    customer_name_tokens = models.TextField(blank=True, default="", editable=False)
+    customer_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    customer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     payment_reference_number = models.CharField(max_length=56, null=True, blank=True)
     payment_method = models.ForeignKey(
         "payments.PaymentMethods",
@@ -525,8 +528,10 @@ class FoodOrderStatusOptions(models.TextChoices):
 class FoodOrder(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Food Orders"
-    customer_name = models.CharField(max_length=56, null=True, blank=True)
-    customer_phone = models.CharField(max_length=56, null=True, blank=True)
+    customer_name = EncryptedNameField(max_length=56, null=True, blank=True)
+    customer_name_tokens = models.TextField(blank=True, default="", editable=False)
+    customer_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    customer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     branch = models.ForeignKey(
         EntityBranches,
         related_name="branch_food_order_branch",
@@ -1010,9 +1015,12 @@ class GenderChoices(models.TextChoices):
 
 
 class Guest(EntityRelatedModel):
-    first_name = models.CharField(max_length=256, null=True, blank=True)
-    last_name = models.CharField(max_length=256, null=True, blank=True)
-    phone = models.CharField(max_length=56, null=True, blank=True)
+    first_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    first_name_tokens = models.TextField(blank=True, default="", editable=False)
+    last_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    last_name_tokens = models.TextField(blank=True, default="", editable=False)
+    phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     identifier_number = models.CharField(max_length=56, null=True, blank=True)
     identifier_type = models.CharField(
         verbose_name=_("Identifier Type"),
@@ -1094,8 +1102,10 @@ class RoomBooking(EntityRelatedModel):
     document_number = models.CharField(max_length=20, null=True, blank=True, db_index=True)
     status = models.CharField(max_length=20, default="BOOKED", db_index=True)
     customer = models.ForeignKey(Users, related_name="room_bookings", on_delete=models.SET_NULL, null=True, blank=True)
-    guest_name = models.CharField(max_length=120, null=True, blank=True)
-    guest_phone = models.CharField(max_length=56, null=True, blank=True)
+    guest_name = EncryptedNameField(max_length=120, null=True, blank=True)
+    guest_name_tokens = models.TextField(blank=True, default="", editable=False)
+    guest_phone = EncryptedPhoneField(max_length=56, null=True, blank=True)
+    guest_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     guests = models.PositiveSmallIntegerField(default=1)
     nights = models.PositiveSmallIntegerField(default=1)
     nightly_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -1312,8 +1322,10 @@ class CustomRecipe(EntityRelatedModel):
     party_size = models.PositiveSmallIntegerField(null=True, blank=True)
     reservation_at = models.DateTimeField(null=True, blank=True)
     destination_point = geomodel.PointField(null=True, blank=True, srid=4326)
-    customer_name = models.CharField(max_length=120, null=True, blank=True)
-    customer_phone = models.CharField(max_length=32, null=True, blank=True)
+    customer_name = EncryptedNameField(max_length=120, null=True, blank=True)
+    customer_name_tokens = models.TextField(blank=True, default="", editable=False)
+    customer_phone = EncryptedPhoneField(max_length=32, null=True, blank=True)
+    customer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     estimate = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     status = models.CharField(max_length=20, choices=CustomRecipeStatus.choices, default=CustomRecipeStatus.REQUESTED)
     quoted_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)

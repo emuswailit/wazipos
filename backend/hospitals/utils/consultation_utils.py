@@ -369,7 +369,7 @@ def search_dependants(data):
         | Q(identifier_number__icontains=search_param)
         | Q(first_name__icontains=search_param)
         | Q(last_name__icontains=search_param), "user"
-    )).select_related("user").order_by("first_name")[:50]
+    )).select_related("user")[:50]
 
 def add_services_to_departmental_visit(data, user):
     errors =[]

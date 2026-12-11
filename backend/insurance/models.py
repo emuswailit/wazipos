@@ -1,5 +1,6 @@
 # insurance/models.py — WaziPOS Cover: policies people opt in to, and their claims.
 
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 import uuid
 
 from django.conf import settings
@@ -46,7 +47,8 @@ class Policies(models.Model):
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
     pay_reference = models.CharField(max_length=40, null=True, blank=True, db_index=True)
-    pay_phone = models.CharField(max_length=20, null=True, blank=True)
+    pay_phone = EncryptedPhoneField(max_length=20, null=True, blank=True)
+    pay_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     paid_at = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)

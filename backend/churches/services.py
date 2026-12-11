@@ -679,7 +679,10 @@ def members(user, data):
         qs = qs.filter(gender=_s(data.get("gender")))
     total = qs.count()
     start, size, page = _page(data)
-    rows = qs.order_by("first_name", "last_name")[start:start + size]
+    # Names are encrypted (authentication/pii.py): sorted in Python, then paged.
+    from authentication.pii import sorted_by
+
+    rows = sorted_by(qs, "first_name", "last_name")[start:start + size]
     out = []
     for m in rows:
         row = _member(m, brief=True)

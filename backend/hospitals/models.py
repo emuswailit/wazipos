@@ -1,3 +1,4 @@
+from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 from datetime import datetime
 from django.db import models
 from core.models import EntityRelatedModel
@@ -88,7 +89,8 @@ class VisitorTickets(EntityRelatedModel):
     )
 
     visitor_names = models.CharField(max_length=50,null=True, blank=True)
-    visitor_phone = models.CharField(max_length=50,null=True, blank=True)
+    visitor_phone = EncryptedPhoneField(max_length=50,null=True, blank=True)
+    visitor_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     
     identifier_type = models.CharField(
         max_length=50, choices=DOCUMENT_TYPE_CHOICES, default="false"
