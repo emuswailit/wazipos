@@ -21,13 +21,15 @@ import { useAuth } from '@/context/AuthContext';
 import { normalizeEntity } from '@/context/EntitiesSyncContext';
 import type { EntityItem } from '@/databases/types';
 import { useFocusEffect } from 'expo-router';
+import { readCheckin } from '@/components/network/checkin';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import AgentPayoutAccountSheet, { type PayoutTarget } from './AgentPayoutAccountSheet';
 import OnboardingTermsSection, { termsInitialValues, termsSchema, toTerms } from './OnboardingTermsSection';
 import { errorText } from '@/utils/apiFeedback';
-
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 const START_LABEL = { TRIAL: 'One month free trial', PAY_NOW: 'Paid right away' } as const;
 const STATUS_LABEL = { NOT_NEEDED: 'Not needed', PLANNED: 'Planned', IN_PROGRESS: 'In progress', DONE: 'Done' } as const;
@@ -179,7 +181,9 @@ export default function AgentEntitiesList() {
             const details = toEntityDetails(values, editing?.remote_id);
             const terms = toTerms(values, creating);
             if (creating) {
-                const res: any = await agentMeApi.createEntity(details, terms);
+                // Where the agent is now: checked against the business's pin (no check-in = flagged).
+                const checkin = await readCheckin();
+                const res: any = await agentMeApi.createEntity(details, terms, checkin);
                 if (!ok(res)) {
                     alert('Not saved', errorText(res, 'Could not save the entity.'), undefined, 'danger');
                     return;
@@ -258,7 +262,7 @@ export default function AgentEntitiesList() {
                         { label: 'Agreed cost', value: formatKES(viewingOnboarding.stock_take_total) },
                         { label: 'Progress', value: STATUS_LABEL[viewingOnboarding.stock_take_status] },
                         {
-                            label: 'Onboarder access',
+                            label: 'Field assistant access',
                             value: viewingOnboarding.onboarder_access_from
                                 ? `${formatDate(viewingOnboarding.onboarder_access_from)} – ${formatDate(viewingOnboarding.onboarder_access_to)} · ${viewingOnboarding.onboarder_access_open ? 'open today' : 'closed'}`
                                 : 'No dates set',

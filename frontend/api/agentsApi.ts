@@ -171,7 +171,9 @@ export const agentUsersApi: UsersApi = {
 export const agentMeApi = {
     getProfile: () => me('AgentGetProfile'),
     getEntities: () => me('AgentGetEntities'),
-    createEntity: (entity_details: Record<string, any>, onboarding: OnboardingTerms) => me('AgentCreateEntity', { entity_details, onboarding }),
+    /** checkin: the agent's device location at the premises (agent network anti-fraud). */
+    createEntity: (entity_details: Record<string, any>, onboarding: OnboardingTerms, checkin?: { lat: number; lng: number } | null) =>
+        me('AgentCreateEntity', { entity_details, onboarding, ...(checkin ? { checkin } : {}) }),
     updateEntity: (entity_details: Record<string, any>) => me('AgentUpdateEntity', { entity_details }),
     updateOnboarding: (entity: string, onboarding: OnboardingTerms) => me('AgentUpdateOnboarding', { entity, onboarding }),
     /** Mobile money prompt for the negotiated subscription (default: the owner's phone). */

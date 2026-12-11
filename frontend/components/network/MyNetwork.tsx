@@ -1,0 +1,291 @@
+// components/network/MyNetwork.tsx
+//
+// Profile → My network (every signed-in user). Everyone is a user first: the identity checks are
+// done once here and reused for every role (IPRS-checked national ID, both ID sides, names from
+// IPRS, phone code, confirmed email, and a wallet for agents / field assistants).
+//   - no role: what the roles are, how to join (super agents add agents, agents hire field
+//     assistants) and "Register a super agent"
+//   - a role: where they stand (pending, checks due by, suspended…), a link to their console,
+//     and their earnings with the next payout date
+//   - business admins: the support visits their agent logged, to rate them
+// api/networkApi.ts, backend network/views.py meAPIView.
+
+import networkApi, { day, errorOf, isOk, type Check, type MyNetwork as MyNetworkData, type SupportVisit } from '@/api/networkApi';
+import verifyApi from '@/api/verifyApi';
+import { useAlert } from '@/components/common/AlertProvider';
+import { AdminSheet, SheetButton } from '@/components/common/listScreen';
+import IdentityVerify from '@/components/identity/IdentityVerify';
+import { useAuth } from '@/context/AuthContext';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { Pressable, Share, Text, View } from 'react-native';
+import { Banner, Body, Card, Checklist, EarningsCard, Muted, Page, Pill, Row, TONES } from './kit';
+import SuperAgentForm from './SuperAgentForm';
+
+const ID_KEYS = ['iprs', 'names', 'id_front', 'id_back', 'phone'];
+
+export default function MyNetwork() {
+    const router = useRouter();
+    const alert = useAlert();
+    const { user } = useAuth() as any;
+    const [data, setData] = useState<MyNetworkData | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [verifying, setVerifying] = useState(false);
+    const [form, setForm] = useState(false);
+    const [busy, setBusy] = useState<string | null>(null);
+
+    const load = useCallback(async () => {
+        setLoading(true);
+        try {
+            const res: any = await networkApi.myNetwork();
+            if (isOk(res)) {
+                setData(res.data.data);
+                setError(null);
+            } else setError(errorOf(res, 'Could not load your network.'));
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+    useFocusEffect(useCallback(() => void load(), [load]));
+
+    const sendEmail = async () => {
+        setBusy('email');
+        try {
+            const res: any = await verifyApi.sendEmailLink();
+            if (isOk(res)) alert('Check your email', res.data.response_message || 'Open the link we emailed you.', undefined, 'success');
+            else alert('Not sent', errorOf(res, 'Could not send the link. Add an email in Profile first.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+    const submit = async () => {
+        setBusy('submit');
+        try {
+            const res: any = await networkApi.submitSuperAgent();
+            if (isOk(res)) {
+                alert('Sent', res.data.response_message || 'Sent to WaziPOS for approval.', undefined, 'success');
+                await load();
+            } else alert('Not yet', errorOf(res, 'Not sent.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const m = data?.membership ?? null;
+    const sa = data?.super_agent ?? null;
+    const identity = data?.identity ?? [];
+    const idMissing = identity.some((c) => ID_KEYS.includes(c.key) && !c.ok);
+    const emailMissing = identity.some((c) => c.key === 'email' && !c.ok);
+    const walletMissing = identity.some((c) => c.key === 'wallet' && !c.ok);
+    const saWalletMissing = !!sa && sa.checklist.some((c) => c.key === 'wallet' && !c.ok);
+    const inSaBusiness = !!sa && String(user?.entity ?? '') === sa.entity;
+
+    return (
+        <Page
+            title="My network"
+            subtitle="WaziPOS agents bring businesses on board and look after them, and earn from it. Super agents run networks of agents; agents hire field assistants, who also do stock takes."
+            loading={loading}
+            onRefresh={load}
+        >
+            {error ? <Banner tone="red">{error}</Banner> : null}
+            {data ? (
+                <>
+                    <Card title="Your identity" icon="id-card-outline" right={identity.every((c) => c.ok) ? <Pill status="ACTIVE" label="All done" /> : null}>
+                        <Muted>Done once and used for every role. Names come from the national register (IPRS).</Muted>
+                        <Checklist items={identity} />
+                        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                            {idMissing ? <SheetButton label="Verify my ID and phone" icon="shield-checkmark-outline" onPress={() => setVerifying(true)} /> : null}
+                            {emailMissing ? <SheetButton variant="secondary" label="Email me the link" icon="mail-outline" loading={busy === 'email'} loadingLabel="Sending…" onPress={sendEmail} /> : null}
+                            {walletMissing ? <SheetButton variant="secondary" label="Open my wallet" icon="wallet-outline" onPress={() => router.push('/myWallet' as any)} /> : null}
+                            {emailMissing ? <SheetButton variant="ghost" label="Add or change email" onPress={() => router.push('/(tabs)/profile' as any)} /> : null}
+                        </View>
+                    </Card>
+
+                    {m ? (
+                        <Card title={`${m.role_label} · ${m.super_agent.title}`} icon="git-network-outline" right={<Pill status={m.status} />}>
+                            {m.agent_name ? <Muted>Your agent: {m.agent_name}</Muted> : null}
+                            {m.status === 'PENDING' && m.role === 'AGENT' ? (
+                                <Banner>Waiting for {m.super_agent.title} to approve you. Finish your identity checks and open your wallet first: they can only approve you then.</Banner>
+                            ) : null}
+                            {m.status === 'PENDING' && m.role === 'FIELD_ASSISTANT' ? (
+                                <Banner>You start as soon as your identity checks are done and your wallet is open.</Banner>
+                            ) : null}
+                            {m.grace_until ? (
+                                <Banner tone="amber">Finish your identity checks by {day(m.grace_until)}. Until then your earnings are kept on hold; after that date your role pauses until they're done, then switches back on by itself.</Banner>
+                            ) : null}
+                            {m.status === 'SUSPENDED' ? <Banner tone="red">Suspended{m.note ? `: ${m.note}` : ''}. Your earnings are on hold.</Banner> : null}
+                            {m.status === 'ACTIVE' && m.blocked_reason ? (
+                                <Banner tone="red">You can't work for now: {m.blocked_reason}. Your earnings are on hold until it's sorted.</Banner>
+                            ) : null}
+                            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                                {m.role === 'AGENT' && m.status === 'ACTIVE' && m.working !== false ? <SheetButton label="Open my agent desk" icon="briefcase-outline" onPress={() => router.push('/agentNetwork' as any)} /> : null}
+                                {m.role === 'FIELD_ASSISTANT' && m.status === 'ACTIVE' && m.working !== false ? (
+                                    <>
+                                        <SheetButton label="Stock takes" icon="clipboard-outline" onPress={() => router.push('/stockTaking' as any)} />
+                                        <SheetButton variant="secondary" label="Add stock" icon="cube-outline" onPress={() => router.push('/onboarding' as any)} />
+                                    </>
+                                ) : null}
+                            </View>
+                        </Card>
+                    ) : null}
+
+                    {sa ? (
+                        <Card title={`Super agent · ${sa.title}`} icon="business-outline" right={<Pill status={sa.status} label={sa.status_label} />}>
+                            {sa.status === 'APPROVED' ? (
+                                <>
+                                    <Muted>
+                                        {sa.counts.agents} agents · {sa.counts.field_assistants} field assistants · {sa.counts.businesses} businesses
+                                    </Muted>
+                                    <SheetButton label="Open the super agent console" icon="people-outline" onPress={() => router.push('/superAgent' as any)} />
+                                </>
+                            ) : (
+                                <>
+                                    {sa.status === 'PENDING' ? <Banner tone="blue">With WaziPOS for approval since {day(sa.submitted_at)}.</Banner> : null}
+                                    {sa.status === 'REJECTED' ? <Banner tone="red">Not approved: {sa.review_note || 'see the email from WaziPOS'}. Fix it and send it again.</Banner> : null}
+                                    {sa.status === 'SUSPENDED' ? <Banner tone="red">Suspended: {sa.review_note}. Your agents and field assistants are paused.</Banner> : null}
+                                    <Checklist items={sa.checklist} />
+                                    {saWalletMissing ? (
+                                        <Banner>
+                                            The super agent needs its own collection wallet: its override earnings are paid into it.{' '}
+                                            {inSaBusiness ? 'Open it now.' : `Switch to ${sa.title} in My businesses, then open its wallet.`}
+                                        </Banner>
+                                    ) : null}
+                                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                                        {saWalletMissing ? (
+                                            <SheetButton
+                                                variant="secondary"
+                                                icon="wallet-outline"
+                                                label={inSaBusiness ? 'Open the business wallet' : 'My businesses'}
+                                                onPress={() => router.push((inSaBusiness ? '/businessWallet' : '/accounts') as any)}
+                                            />
+                                        ) : null}
+                                        {sa.status === 'DRAFT' || sa.status === 'REJECTED' ? (
+                                            <>
+                                                <SheetButton variant="secondary" icon="create-outline" label="Fix details" onPress={() => setForm(true)} />
+                                                <SheetButton
+                                                    label="Send for approval"
+                                                    icon="send-outline"
+                                                    disabled={!sa.checklist.every((c) => c.ok)}
+                                                    loading={busy === 'submit'}
+                                                    onPress={submit}
+                                                />
+                                            </>
+                                        ) : null}
+                                    </View>
+                                </>
+                            )}
+                        </Card>
+                    ) : null}
+
+                    {!m && !sa ? (
+                        <Card title="Join the WaziPOS network" icon="people-circle-outline">
+                            <Row title="Agent" sub="Added by a super agent (ask one for your WaziPOS phone or ID number). Brings businesses on board and earns bounties and a share of their token use." />
+                            <Row title="Field assistant" sub="Hired by an agent. Signs up businesses, adds their stock, and counts stock on paid stock takes." />
+                            <Row title="Super agent" sub="A registered company or business name that runs a network of agents. Approved by WaziPOS." />
+                            <Muted>One person holds one role, in one network.</Muted>
+                            {data.can_register_super_agent ? (
+                                <SheetButton
+                                    label="Register a super agent"
+                                    icon="business-outline"
+                                    disabled={identity.some((c) => c.key !== 'wallet' && !c.ok)}
+                                    onPress={() => setForm(true)}
+                                />
+                            ) : data.register_problem ? (
+                                <Muted>{data.register_problem}</Muted>
+                            ) : null}
+                            {identity.some((c) => c.key !== 'wallet' && !c.ok) ? <Muted>Finish your identity checks above to register a super agent.</Muted> : null}
+                        </Card>
+                    ) : null}
+
+                    {m || sa ? (
+                        <EarningsCard
+                            earnings={data.earnings}
+                            payTo={sa ? "your WaziPOS wallet (the super agent's own earnings are in its console)" : 'your WaziPOS wallet'}
+                        />
+                    ) : null}
+
+                    {data.referral ? <ReferralCard agent={data.referral.agent} /> : null}
+                    <BusinessSupport />
+                </>
+            ) : null}
+
+            {verifying ? (
+                <AdminSheet visible onClose={() => setVerifying(false)} title="Verify your identity" icon="shield-checkmark-outline">
+                    <IdentityVerify
+                        purpose="for the WaziPOS agent network"
+                        continueLabel="Done"
+                        onVerified={() => {
+                            setVerifying(false);
+                            void load();
+                        }}
+                    />
+                </AdminSheet>
+            ) : null}
+            {form ? (
+                <SuperAgentForm
+                    existing={sa}
+                    onClose={() => setForm(false)}
+                    onSaved={() => {
+                        setForm(false);
+                        alert('Saved', 'Now finish the checklist, then send it for approval.', undefined, 'success');
+                        void load();
+                    }}
+                />
+            ) : null}
+        </Page>
+    );
+}
+
+/** An agent's referral link: businesses that sign up through it are theirs. */
+export function ReferralCard({ agent }: { agent: string }) {
+    const link = `https://wazipos.co.ke/getStarted?agent=${agent}`;
+    return (
+        <Card title="Your referral link" icon="link-outline">
+            <Muted>Share it: people who sign up and open a business through it are counted as yours.</Muted>
+            <Text selectable style={{ color: TONES.blue, fontSize: 13 }}>
+                {link}
+            </Text>
+            <SheetButton variant="secondary" icon="share-social-outline" label="Share the link" onPress={() => void Share.share({ message: `Get WaziPOS for your business: ${link}` })} />
+        </Card>
+    );
+}
+
+/** Business admins: visits / calls their agent logged, to rate. Hidden for everyone else. */
+function BusinessSupport() {
+    const alert = useAlert();
+    const [visits, setVisits] = useState<SupportVisit[] | null>(null);
+    const load = useCallback(async () => {
+        const res: any = await networkApi.supportForMyBusiness();
+        setVisits(isOk(res) ? res.data.visits ?? [] : null);
+    }, []);
+    useFocusEffect(useCallback(() => void load(), [load]));
+    if (!visits || !visits.length) return null;
+    const rate = async (v: SupportVisit, rating: number) => {
+        const res: any = await networkApi.rateSupport(v.id, rating);
+        if (isOk(res)) await load();
+        else alert('Not saved', errorOf(res, 'Not saved.'));
+    };
+    return (
+        <Card title="Support for your business" icon="chatbubbles-outline">
+            <Muted>Visits and calls your WaziPOS agent logged. Rate them: WaziPOS uses the ratings to check on agents.</Muted>
+            {visits.map((v) => (
+                <View key={v.id} style={{ gap: 4, paddingVertical: 6 }}>
+                    <Body bold>
+                        {v.kind_label} · {v.by} · {day(v.created)}
+                    </Body>
+                    {v.notes ? <Muted>{v.notes}</Muted> : null}
+                    <View style={{ flexDirection: 'row', gap: 4 }}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                            <Pressable key={n} onPress={() => rate(v, n)} hitSlop={6}>
+                                <Text style={{ fontSize: 20, color: (v.rating ?? 0) >= n ? TONES.amber : '#cbd5e1' }}>★</Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                </View>
+            ))}
+        </Card>
+    );
+}
+
+export type { Check };

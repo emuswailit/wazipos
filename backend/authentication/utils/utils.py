@@ -804,6 +804,7 @@ def create_sub_category(data, user):
 LOCATION_REQUIRED_TYPES = {
     "Hotel", "Restaurant", "GeneralRetailer", "PharmaceuticalRetailer", "Grocery",
     "GeneralWholesaler", "PharmaceuticalWholesaler", "AgrovetRetailer", "AgrovetWholesaler", "Boutique",
+    "SuperAgent",
 }
 
 
@@ -1176,6 +1177,14 @@ def create_local_entity(data, user):
             )
         except Exception as e:
             print(f"Failed to create location for entity {entity.id}: {e}")
+
+    # Agent network: a business opened by someone an agent signed up (their link) is the agent's.
+    try:
+        from network.services import on_entity_created as network_on_entity_created
+
+        network_on_entity_created(entity)
+    except Exception as e:  # noqa: BLE001 - attribution never blocks opening a business
+        print(f"Network attribution failed for entity {entity.id}: {e}")
 
     return entity
 

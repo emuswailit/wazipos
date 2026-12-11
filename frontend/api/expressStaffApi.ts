@@ -13,7 +13,7 @@ import client from './client';
 import multipartClient from './multipartClient';
 
 export type ExpressStatus = 'ID_CHECKED' | 'PHONE_PENDING' | 'EMAIL_PENDING' | 'COMPLETE' | 'CANCELLED';
-export type ExpressCategory = 'EMPLOYEE' | 'TRANSPORT_STAFF' | 'BODABODA' | 'MEMBER';
+export type ExpressCategory = 'EMPLOYEE' | 'TRANSPORT_STAFF' | 'BODABODA' | 'MEMBER' | 'NETWORK_AGENT' | 'FIELD_ASSISTANT';
 
 export interface ExpressPlacement {
     roles?: string[];
@@ -116,7 +116,18 @@ export interface ExpressPhotos {
 }
 
 const ENDPOINT = '/employees/express';
-const call = (action: string, data: Record<string, any> = {}): Promise<ApiResponse<any>> => client.post(ENDPOINT, { action, ...data }, { timeout: 30000 });
+
+/**
+ * Agent network mode (super agent console / agent desk): people are added to the caller's super
+ * agent (agents, or an agent's field assistants), whatever business they are signed in to.
+ * Set by <ExpressStaff network /> while it is on screen.
+ */
+let networkMode = false;
+export const setExpressNetworkMode = (on: boolean) => {
+    networkMode = on;
+};
+const withMode = (data: Record<string, any>) => (networkMode ? { ...data, network: true } : data);
+const call = (action: string, data: Record<string, any> = {}): Promise<ApiResponse<any>> => client.post(ENDPOINT, { action, ...withMode(data) }, { timeout: 30000 });
 
 export const isOk = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
 export const errorText = (res: any, fallback: string) => {
@@ -141,6 +152,7 @@ const expressStaffApi = {
     submit: (details: ExpressDetails, photos: ExpressPhotos) => {
         const form = new FormData();
         form.append('action', 'SubmitExpressDetails');
+        if (networkMode) form.append('network', 'true');
         for (const [k, v] of Object.entries(details)) {
             if (v === undefined || v === null || v === '') continue;
             form.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));

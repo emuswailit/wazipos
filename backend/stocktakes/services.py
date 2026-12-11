@@ -145,9 +145,12 @@ def assignment_out(a):
 
 
 def _payout_destination(user):
-    from payments.models import UserPayoutAccounts
+    """Where a stocktaker's field-work pay goes: their own WaziPOS wallet first, else a payout account."""
+    from payments.utils.order_payouts import user_destination
 
-    acc = UserPayoutAccounts.objects.filter(user=user, is_active="true").first()
+    wallet, acc = user_destination(user)
+    if wallet:
+        return {"type": "WALLET", "name": "WaziPOS wallet", "number": wallet, "verified": True}
     if not acc:
         return None
     return {"type": acc.account_type, "name": acc.account_name, "number": acc.account_number, "verified": acc.is_verified}
@@ -282,6 +285,12 @@ def _clean_booking(agent, data, st=None):
     out["starts_on"], out["ends_on"] = start, end
     if "fee" in data or st is None:
         out["fee"] = _dec(data.get("fee"), "fee", errors, Decimal("1"))
+        # The agent quotes within the WaziPOS price band for the business's size (system settings).
+        target = out.get("entity") or (st.entity if st is not None else None)
+        if out["fee"] is not None and target is not None:
+            band = price_band(target)
+            if band and out["fee"] > Decimal(band["tokens"]):
+                errors.append(f"The fee can be at most {band['tokens']:,} tokens for a business with {band['skus']:,} stock items")
     if "daily_rate" in data or st is None:
         out["daily_rate"] = _dec(data.get("daily_rate"), "pay per stocktaker per day", errors, Decimal("0"))
     if "persons" in data or st is None:
@@ -296,7 +305,7 @@ def _clean_booking(agent, data, st=None):
         ids = [i for i in (data.get("stocktakers") or []) if i]
         picked = list(am.AgentOnboarders.objects.filter(agent=agent, is_active=True, is_blacklisted=False, id__in=ids).select_related("user"))
         if len(picked) != len(ids):
-            errors.append("Pick stocktakers from your active onboarders")
+            errors.append("Pick stocktakers from your active field assistants")
         if not picked:
             errors.append("Pick at least one stocktaker")
         persons = out.get("persons") or (st.persons if st else 0)
@@ -304,7 +313,7 @@ def _clean_booking(agent, data, st=None):
             errors.append(f"You picked {len(picked)} stocktakers for {persons} places")
         for o in picked:
             if not _payout_destination(o.user):
-                errors.append(f"{o.user.first_name} needs a payout account before they can be sent")
+                errors.append(f"{o.user.first_name} needs an open WaziPOS wallet before they can be sent")
         out["stocktakers"] = picked
     if "notes" in data:
         out["notes"] = str(data.get("notes") or "")[:2000]
@@ -447,6 +456,53 @@ def set_days_worked(agent, data):
     return [], a
 
 
+def price_band(entity):
+    """{skus, tokens, max_skus}: the most a stock take may cost this business (stocktake.bands by SKU count)."""
+    from authentication.system_settings import get
+
+    try:
+        skus = len(book_items(entity))
+    except Exception:  # noqa: BLE001
+        return None
+    for b in get("stocktake.bands") or []:
+        if b.get("max_skus") is None or skus <= int(b["max_skus"]):
+            return {"skus": skus, "tokens": int(b["tokens"]), "max_skus": b.get("max_skus")}
+    return None
+
+
+def pay_with_tokens(st, payer):
+    """VendorPayStockTakeWithTokens: the fee comes off the business's WaziPOS tokens (1 token = KES 1)."""
+    from billing import pricing
+    from billing.models import TokenLedger
+    from billing.services import _maybe_alert, wallet_for
+
+    if st.is_paid:
+        return ["This stock take is already paid"], None
+    fee = Decimal(str(st.fee or 0)).quantize(Decimal("0.01"))
+    key = f"STOCKTAKE:{st.id}"
+    with transaction.atomic():
+        wallet = wallet_for(st.entity, lock=True)
+        if wallet.balance < fee:
+            return [f"The stock take costs {fee:,.0f} tokens; {st.entity.title} has {wallet.balance:,.0f}. Top up from Billing."], None
+        if TokenLedger.objects.filter(idem_key=key).exists():
+            return ["Already paid"], None
+        wallet.balance = pricing.q(wallet.balance - fee)
+        wallet.save(update_fields=["balance", "updated"])
+        TokenLedger.objects.create(
+            wallet=wallet, entity=st.entity, kind=TokenLedger.Kind.SERVICE, meter="STOCK_TAKE", tokens=-fee, list_tokens=fee,
+            balance_after=wallet.balance, order_value=fee, reference=str(st.id), idem_key=key,
+            note=f"Stock take {st.starts_on:%d %b}", created_by=payer,
+        )
+        st = sm.StockTakes.objects.select_for_update().get(id=st.id)
+        st.is_paid, st.paid_at = True, timezone.now()
+        st.save(update_fields=["is_paid", "paid_at", "updated"])
+    transaction.on_commit(lambda: _maybe_alert(wallet.pk))
+    from network.earnings import stock_take_paid_in_tokens as service_share
+
+    service_share(st)
+    return [], st
+
+
 def request_payment(st, phone, payer):
     from subscriptions.views import start_subscription_payment
 
@@ -469,7 +525,10 @@ def mark_paid(payment):
             st.is_paid = True
             st.paid_at = timezone.now()
             st.save(update_fields=["is_paid", "paid_at", "updated"])
-        ag.record_subscription_commission(payment, agent=st.agent)
+    # The agent's service share (network/earnings.py); field assistants are paid their days separately.
+    from network.earnings import stock_take_paid_in_tokens as service_share
+
+    service_share(st)
 
 
 # ---------------------------------------------------------------- stocktakers

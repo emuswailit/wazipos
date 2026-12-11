@@ -226,6 +226,13 @@ def _entity_of(admin, data=None):
             raise ExpressError("That business was not found")
         return entity
     entity = getattr(admin, "entity", None)
+    # Agent network: an active agent hires field assistants into their super agent ("network": true).
+    if _bool((data or {}).get("network")) or not entity or not can_add_employees(admin, entity):
+        from network.services import express_entity_for
+
+        net = express_entity_for(admin)
+        if net is not None:
+            return net
     if not entity or not can_add_employees(admin, entity):
         raise ExpressError("Only the business's super admin can add people to it")
     if str(entity.entity_type or "") in MANUFACTURER_TYPES and not is_platform(admin):
@@ -258,6 +265,11 @@ def _already_placed(entity, user, category):
     """A reason this user can't be added again in this category, or None."""
     from transport.models import SaccoPersonnel
 
+    if category in ("NETWORK_AGENT", "FIELD_ASSISTANT"):
+        from network.services import express_problem
+
+        return express_problem(entity, user, category)
+
     if category in ("EMPLOYEE", "TRANSPORT_STAFF") and Employees.objects.filter(user=user, entity=entity).exists():
         return f"{user.first_name} {user.last_name} is already an employee of {entity.title}"
     if category in ("TRANSPORT_STAFF", "BODABODA", "MEMBER") and SaccoPersonnel.objects.filter(user=user, entity=entity).exists():
@@ -267,7 +279,12 @@ def _already_placed(entity, user, category):
 
 # ---------------------------------------------------------------- output
 
-def categories_for(entity):
+def categories_for(entity, admin=None):
+    from network.services import express_categories
+
+    net = express_categories(entity, admin)
+    if net is not None:
+        return net
     if is_transport(entity):
         return [
             {"value": "TRANSPORT_STAFF", "title": "Staff", "hint": "Drivers, conductors, mechanics, booking assistants, ticket inspectors, loaders, office staff — on your payroll", "employee": True},
@@ -342,7 +359,7 @@ def options(admin, data=None, request=None):
             "kenyan": is_kenyan(entity), "transport": is_transport(entity), "bookings": is_bookings(entity), "iso": iso,
             "verified": str(entity.is_verified).lower() == "true",
         },
-        "categories": categories_for(entity),
+        "categories": categories_for(entity, admin),
         "roles": [{"id": str(r.id), "title": r.title, "value": r.value} for r in roles],
         "designations": [{"id": str(d.id), "title": d.title} for d in Designations.objects.filter(entity=entity).order_by("title")],
         "departments": [{"id": str(d.id), "title": d.title} for d in Departments.objects.filter(entity=entity)] if hasattr(Departments, "entity") else [],
@@ -372,8 +389,8 @@ def check_id(admin, data, request=None):
     id_number = _s(data, "id_number").replace(" ", "")
     if not id_number.isdigit() or not 6 <= len(id_number) <= 10:
         raise ExpressError("Enter the national ID number (digits only)")
-    category = _s(data, "category") or categories_for(entity)[0]["value"]
-    if category not in {c["value"] for c in categories_for(entity)}:
+    category = _s(data, "category") or (categories_for(entity, admin) or [{"value": ""}])[0]["value"]
+    if category not in {c["value"] for c in categories_for(entity, admin)}:
         raise ExpressError("Pick who you are adding")
 
     existing = _existing_by_id(id_number)
@@ -566,8 +583,8 @@ def submit_details(admin, data, files, request=None):
         onb.first_name, onb.middle_name, onb.last_name = first, _title(_s(data, "middle_name")), last
         onb.gender, onb.date_of_birth = gender, dob
 
-    category = _s(data, "category") or onb.category or categories_for(entity)[0]["value"]
-    if category not in {c["value"] for c in categories_for(entity)}:
+    category = _s(data, "category") or onb.category or (categories_for(entity, admin) or [{"value": ""}])[0]["value"]
+    if category not in {c["value"] for c in categories_for(entity, admin)}:
         errors.append("Pick who you are adding")
 
     dial = re.sub(r"\D", "", _s(data, "dial_code") or KENYA_DIAL)
@@ -819,6 +836,14 @@ def _place(onb, user, admin):
     reason = _already_placed(entity, user, onb.category)
     if reason:
         raise ExpressError(reason)
+    if onb.category in ("NETWORK_AGENT", "FIELD_ASSISTANT"):
+        from network.services import NetworkError, express_place
+
+        try:
+            express_place(onb, user, admin)
+        except NetworkError as e:
+            raise ExpressError(e.message, e.errors)
+        return
     roles = list(Roles.objects.filter(entity=entity, id__in=p.get("roles") or []).exclude(value__endswith="SuperAdmin"))
     hire = date.fromisoformat(p.get("hire_date")) if p.get("hire_date") else timezone.localdate()
 

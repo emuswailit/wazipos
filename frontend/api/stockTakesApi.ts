@@ -167,6 +167,8 @@ export const agentStockTakesApi = {
     setDaysWorked: (assignment: string, days_worked: number) => agent('AgentSetDaysWorked', { assignment, days_worked }),
     removeCount: (count: string) => agent('AgentRemoveCount', { count }),
     requestPayment: (stock_take: string, phone?: string) => agent('AgentRequestStockTakePayment', { stock_take, ...(phone ? { phone } : {}) }),
+    /** The most this business's stock take may cost: {skus, tokens, max_skus} (System settings → stock-take bands). */
+    priceBand: (entity: string) => agent('AgentGetPriceBand', { entity }),
 };
 
 export const stocktakerApi = {
@@ -185,6 +187,8 @@ export const vendorStockTakesApi = {
     list: () => vendor('VendorGetStockTakes'),
     report: (stock_take: string) => vendor('VendorGetStockTakeReport', { stock_take }),
     pay: (stock_take: string, phone: string) => vendor('VendorPayStockTake', { stock_take, phone }),
+    /** From the business's WaziPOS tokens (1 token = KES 1); the agent's service share follows. */
+    payWithTokens: (stock_take: string) => vendor('VendorPayStockTakeWithTokens', { stock_take }),
     decideAll: (stock_take: string, decision: 'APPLY' | 'KEEP') => vendor('VendorDecide', { stock_take, all: decision }),
     decideLines: (stock_take: string, lines: { count: string; decision: 'APPLY' | 'KEEP' }[]) => vendor('VendorDecide', { stock_take, lines }),
     /** Ask the business's agent (or WaziPOS) to book a stock take. */

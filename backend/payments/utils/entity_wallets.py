@@ -58,8 +58,9 @@ NO_WALLET_TYPES = {
     "GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer",
     "Default", "Bank", "Charity",
 }
-# None any more: every wallet is optional (transport companies included).
-WALLET_REQUIRED_TYPES = set()
+# Every wallet is optional (transport companies included) except super agents', whose override
+# commission is paid into it (network app): they can't be approved without one.
+WALLET_REQUIRED_TYPES = {"SuperAgent"}
 
 SETUP_OPEN = "OPEN"
 SETUP_PENDING = "PENDING"

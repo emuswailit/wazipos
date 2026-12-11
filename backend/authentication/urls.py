@@ -2,6 +2,7 @@ from django.urls import path
 from . import views
 from .access_logs import accessLogsAPIView
 from .agents import agentsAdminAPIView, agentsMeAPIView
+from .system_settings import systemSettingsAPIView
 from .onboarders import onboardersMeAPIView
 from .sessions_api import reportSessionView, sessionsAPIView
 from rest_framework_simplejwt.views import TokenRefreshView
@@ -29,6 +30,8 @@ urlpatterns = [
     # Agents: admins manage them; agents register users + entities. See authentication/agents.py.
     path("agents/admin", agentsAdminAPIView, name="authentication-agents-admin-apiview"),
     path("agents/me", agentsMeAPIView, name="authentication-agents-me-apiview"),
+    # System-wide constants: system super admin only, OTP per change (authentication/system_settings.py).
+    path("system-settings", systemSettingsAPIView, name="authentication-system-settings-apiview"),
     # Onboarders: create-only stock entry for businesses they're attached to. See authentication/onboarders.py.
     path("onboarders/me", onboardersMeAPIView, name="authentication-onboarders-me-apiview"),
     path("categories", views.categoriesAPIView, name="categories-api-view"),

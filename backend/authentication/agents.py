@@ -228,14 +228,24 @@ def agentsMeAPIView(request):
         return custom_success_message(0, "Onboarders", ag.list_onboarders(agent, request), "onboarders")
 
     if action in ("AgentAddOnboarder", "AgentSetOnboarderActive"):
-        if action == "AgentAddOnboarder":
-            errors, o = ag.add_onboarder(agent, data.get("user"))
-        else:
-            active = str(data.get("is_active")).lower() in ("true", "1", "yes")
-            errors, o = ag.set_onboarder_active(agent, data.get("onboarder"), active)
-        if errors:
-            return custom_errors_response(1, "Onboarder not saved", errors)
-        return custom_success_message(0, "Onboarder saved", ag.onboarder_out(o, request), "onboarder")
+        # Field assistants (formerly onboarders) are hired through the agent network's rules
+        # (one role, one network; identity checks + wallet): network/services.py.
+        from network import services as network
+
+        try:
+            if action == "AgentAddOnboarder":
+                m = network.hire_field_assistant(request.user, {"user": data.get("user")})
+            else:
+                o = models.AgentOnboarders.objects.filter(id=data.get("onboarder") or None, agent=agent).first()
+                m = network.live_membership(o.user) if o else None
+                if m is None:
+                    return custom_errors_response(1, "Field assistant not saved", ["Field assistant not found"])
+                want = "ACTIVE" if str(data.get("is_active")).lower() in ("true", "1", "yes") else "SUSPENDED"
+                m = network.set_member_status(request.user, {"membership": str(m.id), "status": want})
+        except network.NetworkError as e:
+            return custom_errors_response(1, "Field assistant not saved", e.errors)
+        o = models.AgentOnboarders.objects.filter(user=m.user).first()
+        return custom_success_message(0, "Field assistant saved", ag.onboarder_out(o, request), "onboarder")
 
     if action == "AgentGetCommissions":
         return custom_success_message(0, "Commissions", ag.list_commissions(agent), "data")

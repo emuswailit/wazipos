@@ -9,7 +9,7 @@
 //     "Use as my payout account", and the history.
 
 import payoutAccountsApi, { type PayoutAccount } from '@/api/payoutAccountsApi';
-import walletApi, { errorOf, isOk, type MyWallet as MyWalletData, type PayoutDestination, type WalletTransaction } from '@/api/walletApi';
+import walletApi, { errorOf, isOk, needsReopen, type MyWallet as MyWalletData, type PayoutDestination, type WalletTransaction } from '@/api/walletApi';
 import { destinationOf } from '@/components/admin/payoutAccounts/payoutAccountsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
 import IdentityVerify from '@/components/identity/IdentityVerify';
@@ -69,6 +69,7 @@ export default function MyWallet() {
     );
 
     const active = data?.wallet?.status === 'ACTIVE';
+    const reopen = data?.wallet?.status === 'REOPEN';
 
     return (
         <ScrollView
@@ -86,7 +87,9 @@ export default function MyWallet() {
             {error ? <Banner text={error} tone="error" /> : null}
             {!data && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
 
-            {data && !active && data.identity_required && data.wallet?.status !== 'SUSPENDED' ? (
+            {data && reopen ? (
+                <ReopenWallet data={data} onDone={setData} />
+            ) : data && !active && data.identity_required && data.wallet?.status !== 'SUSPENDED' ? (
                 // Signed up with Google / Facebook: phone + national ID (IPRS) first.
                 <Card title="Open your wallet" icon="wallet-outline">
                     <IdentityVerify purpose="to open a wallet in your name" continueLabel="Continue to my wallet" onVerified={() => void load()} />
@@ -102,6 +105,43 @@ export default function MyWallet() {
                 </>
             ) : null}
         </ScrollView>
+    );
+}
+
+function ReopenWallet({ data, onDone }: { data: MyWalletData; onDone: (d: MyWalletData) => void }) {
+    const { theme } = useListTokens();
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState<string | null>(null);
+    const r = data.reopen;
+    return (
+        <Card title="Reopen your wallet" icon="refresh-circle-outline">
+            <Banner text={r?.message || 'JamboPay won\'t pay out of this wallet. Reopen it to get a new one you fully control.'} tone="error" />
+            {r?.old_account ? (
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                    {`Old wallet ${r.old_account}${r.old_balance != null ? ` still holds ${money(r.old_balance)}` : ''}. WaziPOS support will ask JamboPay to move it; new payments go to your new wallet.`}
+                </Text>
+            ) : null}
+            {err ? <Banner text={err} tone="error" /> : null}
+            <Pressable
+                disabled={busy}
+                onPress={async () => {
+                    setBusy(true);
+                    setErr(null);
+                    try {
+                        const res: any = await walletApi.reopen();
+                        if (isOk(res)) onDone(res.data.wallet);
+                        else setErr(errorOf(res, 'The wallet could not be reopened.'));
+                    } catch (e: any) {
+                        setErr(e?.message || 'Could not reach the server.');
+                    } finally {
+                        setBusy(false);
+                    }
+                }}
+                style={{ alignSelf: 'flex-start', paddingHorizontal: 16, height: 40, borderRadius: 10, justifyContent: 'center', backgroundColor: theme.primary, opacity: busy ? 0.6 : 1 }}
+            >
+                {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.semibold }}>Reopen wallet</Text>}
+            </Pressable>
+        </Card>
     );
 }
 
@@ -395,6 +435,7 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                 else if (dest === 'WALLET') d = { account_type: 'WALLET', account_number: number.trim() };
                 else d = { account_type: 'PAYBILL', business_number: paybill.trim(), account_number: number.trim() };
                 const res: any = await walletApi.requestPayout(amountNum, d);
+                if (needsReopen(res)) return void onChanged();
                 if (!isOk(res)) return setErr(errorOf(res, 'The payout could not be started.'));
                 // JamboPay SMSed an OTP to the owner: it releases the payout.
                 setAwaiting(res.data.transaction);

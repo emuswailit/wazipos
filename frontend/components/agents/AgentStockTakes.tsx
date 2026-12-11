@@ -34,12 +34,13 @@ import type { PageSize } from '@/components/common/PaginationBar';
 import StockTakeReportView from '@/components/stocktakes/StockTakeReportView';
 import { useAuth } from '@/context/AuthContext';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Formik } from 'formik';
+import { Formik, useFormikContext } from 'formik';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import * as Yup from 'yup';
 import { errorText } from '@/utils/apiFeedback';
-
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 const STOCKABLE = ['GeneralRetailer', 'PharmaceuticalRetailer', 'GeneralWholesaler', 'PharmaceuticalWholesaler', 'Restaurant', 'Hotel'];
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
@@ -131,7 +132,7 @@ export default function AgentStockTakes() {
             return;
         }
         if (!stocktakers.length) {
-            alert('No stocktakers yet', 'Add onboarders (with payout accounts) under My onboarders first.');
+            alert('No stocktakers yet', 'Hire field assistants (Agent desk → Field assistants) first: they are paid into their WaziPOS wallets.');
             return;
         }
         setPreset(wanted);
@@ -188,7 +189,7 @@ export default function AgentStockTakes() {
                     allItems={filtered}
                     onOpenCreate={() => {
                         if (!entities.length) return alert('No business yet', 'Register a retailer, wholesaler, restaurant or hotel under My entities first.');
-                        if (!stocktakers.length) return alert('No stocktakers yet', 'Add onboarders (with payout accounts) under My onboarders first.');
+                        if (!stocktakers.length) return alert('No stocktakers yet', 'Hire field assistants (Agent desk → Field assistants) first: they are paid into their WaziPOS wallets.');
                         setBooking('new');
                     }}
                     onPressItem={setViewing}
@@ -340,10 +341,11 @@ function BookingSheet({
                                 <DateField name="ends_on" label="Until" required />
                             </FormRow>
                         </FormSection>
-                        <FormSection title="Price" hint={editing?.is_paid ? 'Paid — the fee can no longer change.' : 'Agreed with the business; you earn your commission on it.'}>
+                        <FormSection title="Price" hint={editing?.is_paid ? 'Paid — the fee can no longer change.' : 'Agreed with the business, up to the WaziPOS price for its size. They pay in tokens or mobile money; you earn your share, your field assistants their day rate.'}>
                             <CustomTextField name="fee" label="Fee (KES)" required keyboardType="decimal-pad" editable={!editing?.is_paid} />
+                            <PriceBandHint />
                         </FormSection>
-                        <FormSection title="Stocktakers" hint="Only onboarders with a payout account can be sent." zIndex={30}>
+                        <FormSection title="Stocktakers" hint="Only active field assistants can be sent." zIndex={30}>
                             <FormRow>
                                 <CustomTextField name="persons" label="People" required keyboardType="number-pad" />
                                 <CustomTextField name="daily_rate" label="Pay per person per day (KES)" required keyboardType="decimal-pad" />
@@ -490,5 +492,34 @@ function StockTakeDetails({ stockTake, onClose, onChanged, onEdit }: { stockTake
                 </View>
             </View>
         </AdminSheet>
+    );
+}
+
+
+/** The most this business's stock take may cost (WaziPOS bands by number of stock items). */
+function PriceBandHint() {
+    const { values } = useFormikContext<any>();
+    const { theme } = useAuth() as any;
+    const entity = String(values?.entity ?? '');
+    const [band, setBand] = useState<{ skus: number; tokens: number } | null>(null);
+    useEffect(() => {
+        let live = true;
+        setBand(null);
+        if (!entity) return;
+        agentStockTakesApi
+            .priceBand(entity)
+            .then((res: any) => {
+                if (live && res?.ok && String(res.data?.response_code) === '0' && res.data.band) setBand(res.data.band);
+            })
+            .catch(() => undefined);
+        return () => {
+            live = false;
+        };
+    }, [entity]);
+    if (!band) return null;
+    return (
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            {`${band.skus.toLocaleString()} stock items: at most ${band.tokens.toLocaleString()} tokens (KES ${band.tokens.toLocaleString()}).`}
+        </Text>
     );
 }

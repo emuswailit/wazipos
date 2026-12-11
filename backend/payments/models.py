@@ -1336,6 +1336,9 @@ class UserWallets(models.Model):
         ACTIVE = "ACTIVE", _("Active")
         FAILED = "FAILED", _("Failed")          # JamboPay refused; the user may try again
         SUSPENDED = "SUSPENDED", _("Suspended")  # a WaziPOS admin stopped it
+        # JamboPay refuses payouts from it for WaziPOS's credentials (opened under an older JamboPay
+        # setup): the owner reopens it (ReopenMyWallet) on a new account. user_wallets.flag_reopen.
+        REOPEN = "REOPEN", _("Needs reopening")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.OneToOneField(Users, related_name="wallet", on_delete=models.CASCADE)

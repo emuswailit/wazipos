@@ -14,7 +14,7 @@
 
 import { SearchBar } from '@/components/common/SearchBar';
 import expressStaffApi, {
-    errorText, isOk, jobLabel, showPhone,
+    errorText, isOk, jobLabel, setExpressNetworkMode, showPhone,
     type ExpressCategory, type ExpressOnboarding, type ExpressOptions, type ExpressPhotos,
 } from '@/api/expressStaffApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -37,7 +37,12 @@ const today = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-export default function ExpressStaff() {
+export default function ExpressStaff({ network = false }: { network?: boolean } = {}) {
+    // Agent network: add to the caller's super agent (expressStaffApi network mode).
+    React.useLayoutEffect(() => {
+        setExpressNetworkMode(network);
+        return () => setExpressNetworkMode(false);
+    }, [network]);
     const { theme } = useListTokens();
     const { width } = useWindowDimensions();
     const [entity, setEntity] = useState<{ id: string; title: string } | null>(null);
@@ -383,6 +388,9 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                         <CustomTextField label="Email" required value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="name@example.com" />
                     </Section>
 
+                    {category === 'NETWORK_AGENT' || category === 'FIELD_ASSISTANT' ? (
+                        <Notice tone="info" text={category === 'NETWORK_AGENT' ? 'They join your network as an agent. Approve them once their checks are done and their wallet is open.' : 'They join as your field assistant and start once their checks are done and their wallet is open.'} />
+                    ) : (
                     <Section n={transport ? 5 : 4} title={employee ? 'Their job' : category === 'BODABODA' ? 'Rider registration' : 'Membership'}>
                         {category === 'TRANSPORT_STAFF' ? (
                             <>
@@ -464,6 +472,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                             <DateField label={category === 'BODABODA' ? 'Registration valid until (default 1 year)' : category === 'MEMBER' ? 'Until (default 1 year)' : 'Contract ends (default 5 years)'} value={retireDate} onChangeText={setRetireDate} />
                         ) : null}
                     </Section>
+                    )}
 
                     {error ? <Notice text={error} /> : null}
                     <SheetButton

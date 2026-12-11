@@ -1,7 +1,7 @@
 // utils/campaignSource.ts — which marketing link brought this person (first touch).
 //
 // Social posts link to e.g. https://wazipos.co.ke/?utm_source=tiktok&utm_campaign=vendors-dec
-// (or ?ref=<agent code>). The web app saves those on the first visit; when the sign-up
+// (or ?ref=<code>; an agent's referral link adds ?agent=<agent id>, see components/network/MyNetwork). The web app saves those on the first visit; when the sign-up
 // wizard finishes, they go to the server with CompleteMySignup and appear in the admin
 // "new sign-up" email as "CAME FROM: …". Native installs have no URL, so nothing is sent.
 
@@ -9,7 +9,7 @@ import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { Platform } from 'react-native';
 
 const KEY = 'wazipos_campaign_source';
-const KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref'] as const;
+const KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref', 'agent'] as const;
 
 export type CampaignSource = Partial<Record<(typeof KEYS)[number] | 'landing', string>>;
 
@@ -24,7 +24,13 @@ export async function captureCampaignSource(): Promise<void> {
             if (v) found[k] = v.slice(0, 80);
         }
         if (!Object.keys(found).length) return;
-        if (await AsyncStorage.getItem(KEY)) return; // first touch wins
+        const saved = await AsyncStorage.getItem(KEY);
+        if (saved) {
+            // First touch wins, except that an agent's referral link (?agent=<id>) is always kept.
+            const prev = JSON.parse(saved) as CampaignSource;
+            if (found.agent && !prev.agent) await AsyncStorage.setItem(KEY, JSON.stringify({ ...prev, agent: found.agent }));
+            return;
+        }
         found.landing = window.location.pathname.slice(0, 80);
         await AsyncStorage.setItem(KEY, JSON.stringify(found));
     } catch {

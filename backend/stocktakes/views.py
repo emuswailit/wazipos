@@ -50,6 +50,15 @@ def _qs():
 def agentStockTakesAPIView(request):
     action, data, agent = _action(request), request.data, request.agent
 
+    if action == "AgentGetPriceBand":
+        # The most this business's stock take may cost (WaziPOS bands by number of stock items).
+        from authentication.utils import agents as ag
+
+        entity = ag.own_entity(agent, data.get("entity"))
+        if not entity:
+            return custom_errors_response(1, "Not found", ["Pick one of your businesses"])
+        return custom_success_message(0, "Price band", sv.price_band(entity), "band")
+
     if action == "AgentGetStockTakes":
         qs = _qs().filter(agent=agent)
         if data.get("entity"):
@@ -187,6 +196,12 @@ def vendorStockTakesAPIView(request):
         if not phone:
             return custom_errors_response(1, "Prompt not sent", ["Enter the mobile money number to pay from"])
         return sv.request_payment(st, phone, request.user)
+
+    if action == "VendorPayStockTakeWithTokens":
+        errors, paid = sv.pay_with_tokens(st, request.user)
+        if errors:
+            return custom_errors_response(1, "Not paid", errors)
+        return custom_success_message(0, "Paid with tokens", sv.stock_take_out(paid), "stock_take")
 
     if action == "VendorDecide":
         errors, n = sv.decide(st, request.user, data)

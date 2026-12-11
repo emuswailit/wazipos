@@ -1,0 +1,1133 @@
+# network/services.py — the agent network's rules (Super agent -> Agent -> Field assistant).
+#
+# USERS FIRST. Everyone is a User; what differs is the documents asked for and the role.
+#   Identity (identity_checks): national ID checked with IPRS (names then come from IPRS, so all
+#   three names match the ID), photos of BOTH sides of the ID, phone confirmed by SMS code, email
+#   confirmed by link, and an open user wallet (super agent owners: their business's collection
+#   wallet instead). Done once, reused by every role.
+#
+# ONE ROLE, ONE NETWORK. A user holds at most one live NetworkMembership: super agent owner /
+#   administrator, OR agent, OR field assistant — under one super agent only. Super agent owners and
+#   administrators can never be agents or field assistants, and agents can't be field assistants.
+#
+#   SUPER AGENT   registered by its owner (IPRS + both ID sides + phone + email; certificate of
+#                 incorporation or business-name registration + number + KRA PIN; CR12 for
+#                 companies; the business name must match the certificate; GPS + county, sub-county,
+#                 town and road; a collection wallet). WaziPOS admins approve it — and only it.
+#   AGENT         added by an APPROVED super agent's owner / administrator (an existing user, or in
+#                 one go through express onboarding); approved by them once the person's identity
+#                 checks and user wallet are complete.
+#   FIELD ASSISTANT  hired by an agent (existing user or express); active as soon as their identity
+#                 checks and wallet are complete. Onboards businesses and counts stock (stock takes).
+#
+# Businesses an agent brings in (EntityNetwork) earn the agent and their super agent money
+# (network/earnings.py). Suspending a super agent suspends its agents and field assistants.
+
+import contextvars
+import logging
+import math
+from datetime import timedelta
+from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from network import models as nm
+
+log = logging.getLogger(__name__)
+
+SUPER_AGENT_TYPE = "SuperAgent"
+SUPER_AGENT_ADMIN_ROLE = "SuperAgentSuperAdmin"
+HOUSE_TITLE = "Wazipos Commercial Technologies"
+DOC_TYPES = ("image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf")
+DOC_MAX_BYTES = 10 * 1024 * 1024
+
+Role = nm.NetworkMembership.Role
+MStatus = nm.NetworkMembership.Status
+SAStatus = nm.SuperAgentProfile.Status
+
+
+class NetworkError(Exception):
+    def __init__(self, message, errors=None):
+        super().__init__(message)
+        self.message = message
+        self.errors = errors or [message]
+
+
+def _setting(key):
+    from authentication.system_settings import get
+
+    return get(key)
+
+
+def _name(user):
+    if user is None:
+        return ""
+    return " ".join(x for x in (user.first_name, user.middle_name, user.last_name) if x) or user.email or str(user.pk)
+
+
+def _notify(users, subject, lines, sms=False):
+    try:
+        from core.notify import notify_users
+
+        notify_users([u for u in users if u is not None], subject, lines, email=True, sms=sms, push=True,
+                     sms_text=f"WaziPOS: {subject}. {lines[0]}" if lines else None, data={"type": "network"})
+    except Exception as e:  # noqa: BLE001
+        log.warning("Network notice not sent: %s", e)
+
+
+def _platform_admins():
+    from authentication.models import Users
+
+    return list(Users.objects.filter(Q(is_staff=True) | Q(is_superuser=True), is_active=True)[:30])
+
+
+# ---------------------------------------------------------------- identity (users first)
+
+def identity_checks(user, wallet="USER"):
+    """
+    [{key, label, ok, hint}] for the person's identity. wallet: USER (agents, field assistants),
+    or None (super agent owners: their business's collection wallet is checked with the business).
+    """
+    from authentication.utils.admin_users import email_confirmed, has_real_email
+    from authentication.utils.iprs import id_photo, is_verified
+
+    national = str(user.identifier_type or "") == "NationalId" and bool(user.identifier_number)
+    iprs = national and is_verified(user)
+    out = [
+        {"key": "iprs", "label": "National ID checked with IPRS", "ok": iprs,
+         "hint": "Verify the national ID number (names, gender and date of birth come from IPRS)"},
+        {"key": "names", "label": "All three names as on the ID", "ok": iprs and bool(user.first_name and user.last_name),
+         "hint": "Names are taken from IPRS when the ID is verified"},
+        {"key": "id_front", "label": "Photo of the front of the ID", "ok": national and id_photo(user, "FRONT") is not None,
+         "hint": "A clear photo of the front of the national ID"},
+        {"key": "id_back", "label": "Photo of the back of the ID", "ok": national and id_photo(user, "BACK") is not None,
+         "hint": "A clear photo of the back of the national ID"},
+        {"key": "phone", "label": "Phone confirmed by SMS code", "ok": bool(getattr(user, "phone_verified_at", None)),
+         "hint": "Confirm the phone number with the code we SMS"},
+        {"key": "email", "label": "Email confirmed", "ok": email_confirmed(user),
+         "hint": "Open the link we email" if has_real_email(user) else "Add an email address and confirm it"},
+    ]
+    if wallet == "USER":
+        from payments.models import UserWallets
+        from payments.utils.user_wallets import wallet_of
+
+        w = wallet_of(user)
+        out.append({"key": "wallet", "label": "WaziPOS wallet open", "ok": bool(w and w.status == UserWallets.Status.ACTIVE and w.account_number),
+                    "hint": "Open the wallet (My Wallet): earnings are paid into it"})
+    return out
+
+
+def identity_missing(user, wallet="USER"):
+    return [c["label"] for c in identity_checks(user, wallet) if not c["ok"]]
+
+
+def identity_complete(user, wallet="USER"):
+    return not identity_missing(user, wallet)
+
+
+# ---------------------------------------------------------------- memberships: one role, one network
+
+def live_membership(user):
+    if not user or not getattr(user, "pk", None):
+        return None
+    return (nm.NetworkMembership.objects.filter(user=user).exclude(status=MStatus.ENDED)
+            .select_related("super_agent__entity", "agent").first())
+
+
+# ---------------------------------------------------------------- the chain: only active people work
+
+def agent_role_membership(agent):
+    """The (not ended) AGENT membership for an Agents row, or None."""
+    if agent is None:
+        return None
+    return (nm.NetworkMembership.objects.filter(agent=agent, role=Role.AGENT).exclude(status=MStatus.ENDED)
+            .select_related("super_agent__entity", "agent", "user").first())
+
+
+def chain_problem(m):
+    """
+    Why this member can't work or earn right now, or ''. A member works only while everyone above
+    them is active too: field assistant -> their agent -> the super agent (approved).
+    """
+    from authentication.models import AgentOnboarders
+
+    if m is None:
+        return "Not in the agent network"
+    if m.status != MStatus.ACTIVE:
+        return f"Your role is {m.get_status_display().lower()}"
+    if m.super_agent.status != SAStatus.APPROVED:
+        return f"{m.super_agent.entity.title} is {m.super_agent.get_status_display().lower()}"
+    if m.role == Role.SUPER_AGENT:
+        return ""
+    if m.role == Role.AGENT:
+        return "You are blacklisted as an agent" if m.agent_id is None or m.agent.is_blacklisted else ""
+    # Field assistant: their hiring agent must be active as well.
+    if m.agent_id is None or m.agent.is_blacklisted:
+        return "Your agent is blacklisted"
+    if AgentOnboarders.objects.filter(user_id=m.user_id, is_blacklisted=True).exists():
+        return "You are blacklisted as a field assistant"
+    am = agent_role_membership(m.agent)
+    if am is None or am.status != MStatus.ACTIVE:
+        return "Your agent isn't active"
+    return ""
+
+
+def chain_active(m):
+    return m is not None and not chain_problem(m)
+
+
+def agent_chain_active(agent):
+    """An Agents row may work / earn: its membership and its super agent are active."""
+    return chain_active(agent_role_membership(agent))
+
+
+def superagent_admin_profiles(user):
+    """Super agents this user owns or administers (owner, Entities.administrator, or SuperAgentSuperAdmin role)."""
+    if not user or not getattr(user, "pk", None):
+        return nm.SuperAgentProfile.objects.none()
+    role_entities = user.roles.filter(value=SUPER_AGENT_ADMIN_ROLE).exclude(entity__isnull=True).values_list("entity_id", flat=True)
+    return nm.SuperAgentProfile.objects.filter(
+        Q(entity__owner=user) | Q(entity__administrator=user) | Q(entity_id__in=list(role_entities))
+    ).exclude(status=SAStatus.REJECTED).select_related("entity")
+
+
+def is_superagent_admin(user, profile):
+    return bool(profile is not None and superagent_admin_profiles(user).filter(pk=profile.pk).exists())
+
+
+def join_problem(user, role, super_agent=None):
+    """Why this user can't take this role, or None. The one-role / one-network rule."""
+    from authentication.models import AgentOnboarders, Agents
+
+    if user is None:
+        return "Pick the person"
+    if user.is_superuser and role != Role.SUPER_AGENT:
+        return "The system super admin can't be an agent or field assistant"
+    m = live_membership(user)
+    if m is not None:
+        return f"{_name(user)} is already {m.get_role_display().lower()} in {m.super_agent.entity.title}: one role, in one network only"
+    if role in (Role.AGENT, Role.FIELD_ASSISTANT) and superagent_admin_profiles(user).exists():
+        return f"{_name(user)} owns or administers a super agent, so can't be an agent or field assistant"
+    if role == Role.SUPER_AGENT:
+        if Agents.objects.filter(user=user, is_active=True).exists() or AgentOnboarders.objects.filter(user=user, is_active=True).exists():
+            return f"{_name(user)} works as an agent or field assistant: leave that role before owning a super agent"
+    if role == Role.FIELD_ASSISTANT and Agents.objects.filter(user=user, is_active=True).exists():
+        return f"{_name(user)} is an agent, so can't be a field assistant"
+    if role == Role.AGENT and AgentOnboarders.objects.filter(user=user, is_active=True).exists():
+        return f"{_name(user)} is a field assistant, so can't be an agent"
+    return None
+
+
+def membership_out(m, with_identity=False):
+    u = m.user
+    out = {
+        "id": str(m.id), "role": m.role, "role_label": m.get_role_display(), "status": m.status,
+        "super_agent": {"id": str(m.super_agent_id), "title": m.super_agent.entity.title},
+        "agent": str(m.agent_id) if m.agent_id else None,
+        "agent_name": _name(m.agent.user) if m.agent_id and m.agent.user_id and m.role == Role.FIELD_ASSISTANT else None,
+        "user": {"id": str(u.pk), "name": _name(u), "phone": u.phone, "email": u.email},
+        "grace_until": m.grace_until.isoformat() if m.grace_until else None,
+        "approved_at": m.approved_at.isoformat() if m.approved_at else None,
+        "note": m.note, "created": m.created.isoformat(),
+    }
+    problem = chain_problem(m) if m.role != Role.SUPER_AGENT and m.status == MStatus.ACTIVE else ""
+    out["working"] = m.role != Role.SUPER_AGENT and m.status == MStatus.ACTIVE and not problem
+    out["blocked_reason"] = problem or None
+    if with_identity:
+        checks = identity_checks(u, None if m.role == Role.SUPER_AGENT else "USER")
+        out["identity"] = checks
+        out["identity_complete"] = all(c["ok"] for c in checks)
+    return out
+
+
+def _end(m, note):
+    m.status = MStatus.ENDED
+    m.ended_at = timezone.now()
+    m.note = note[:300]
+    m.save(update_fields=["status", "ended_at", "note", "updated"])
+
+
+# ---------------------------------------------------------------- documents
+
+def _doc(f, label, required=True):
+    if f is None:
+        if required:
+            raise NetworkError(f"Attach the {label}")
+        return None
+    ctype = str(getattr(f, "content_type", "") or "").lower()
+    if ctype and ctype not in DOC_TYPES:
+        raise NetworkError(f"The {label} must be a photo (JPG, PNG) or a PDF")
+    if getattr(f, "size", 0) and f.size > DOC_MAX_BYTES:
+        raise NetworkError(f"The {label} is too large (10 MB at most)")
+    return f
+
+
+def _norm_name(s):
+    import re
+
+    s = re.sub(r"[^a-z0-9 ]", " ", str(s or "").lower())
+    s = re.sub(r"\b(limited|ltd|company|co|enterprises?|the)\b", " ", s)
+    return " ".join(s.split())
+
+
+# ---------------------------------------------------------------- super agents
+
+def profile_out(p, with_docs=False):
+    e = p.entity
+    owner = e.owner
+    out = {
+        "id": str(p.id), "entity": str(e.id), "title": e.title, "status": p.status, "status_label": p.get_status_display(),
+        "registration_kind": p.registration_kind, "registration_number": p.registration_number,
+        "registered_name": p.registered_name, "kra_pin": p.kra_pin, "is_house": p.is_house,
+        "has_certificate": bool(p.certificate), "has_cr12": bool(p.cr12),
+        "county": getattr(e.county, "title", None) if e.county_id else None,
+        "sub_county": getattr(e.sub_county, "title", None) if e.sub_county_id else None,
+        "town": e.town, "road": e.road,
+        "owner": {"id": str(owner.pk), "name": _name(owner), "phone": owner.phone, "email": owner.email} if owner else None,
+        "submitted_at": p.submitted_at.isoformat() if p.submitted_at else None,
+        "reviewed_at": p.reviewed_at.isoformat() if p.reviewed_at else None, "review_note": p.review_note,
+        "created": p.created.isoformat(),
+    }
+    try:
+        from entitylocations.models import Locations
+
+        loc = Locations.objects.filter(entity=e).first()
+        out["location"] = {"lat": loc.point.y, "lng": loc.point.x} if loc and loc.point else None
+    except Exception:  # noqa: BLE001
+        out["location"] = None
+    from payments.utils.entity_wallets import collection_wallet
+
+    w = collection_wallet(e)
+    out["wallet"] = {"account_number": w.entity_account_number} if w else None
+    out["counts"] = {
+        "agents": p.members.filter(role=Role.AGENT).exclude(status=MStatus.ENDED).count(),
+        "field_assistants": p.members.filter(role=Role.FIELD_ASSISTANT).exclude(status=MStatus.ENDED).count(),
+        "businesses": p.network_entities.count(),
+    }
+    if with_docs and owner is not None:
+        out["owner_identity"] = identity_checks(owner, None)
+    out["checklist"] = super_agent_checklist(p)
+    return out
+
+
+def super_agent_checklist(p):
+    e = p.entity
+    owner = e.owner
+    from payments.utils.entity_wallets import collection_wallet
+
+    has_loc = False
+    try:
+        from entitylocations.models import Locations
+
+        has_loc = Locations.objects.filter(entity=e, point__isnull=False).exists()
+    except Exception:  # noqa: BLE001
+        pass
+    items = [{"key": f"owner_{c['key']}", "label": f"Owner: {c['label']}", "ok": c["ok"], "hint": c["hint"]}
+             for c in (identity_checks(owner, None) if owner else [])]
+    items += [
+        {"key": "certificate", "label": "Certificate of incorporation / business name registration", "ok": bool(p.certificate), "hint": "Attach a clear copy"},
+        {"key": "registration", "label": "Registration number and KRA PIN", "ok": bool(p.registration_number and p.kra_pin), "hint": "As on the certificate and KRA PIN certificate"},
+        {"key": "name_match", "label": "Business name matches the certificate", "ok": bool(p.registered_name) and _norm_name(p.registered_name) == _norm_name(e.title),
+         "hint": "The business name must be exactly the name on the certificate"},
+        {"key": "location", "label": "Location: GPS pin, county, sub-county, town and road",
+         "ok": has_loc and bool(e.county_id and e.sub_county_id and e.town and e.road), "hint": "Pick the location at the premises"},
+        {"key": "wallet", "label": "Collection wallet open", "ok": collection_wallet(e) is not None,
+         "hint": "Open it from Profile → Business wallet (owner's ID + mobile-money number)"},
+    ]
+    if p.registration_kind == nm.SuperAgentProfile.Registration.COMPANY:
+        items.insert(len(items) - 3, {"key": "cr12", "label": "CR12 (list of directors)", "ok": bool(p.cr12), "hint": "Companies attach a recent CR12"})
+    return items
+
+
+def my_super_agent(user):
+    """The super agent this user owns / administers (newest first), or None."""
+    return superagent_admin_profiles(user).order_by("-created").first()
+
+
+def register_super_agent(user, data, files):
+    """
+    RegisterSuperAgent (multipart): title, registration_kind, registration_number, registered_name,
+    kra_pin, county, sub_county, town, road, latitude, longitude; files certificate, cr12.
+    Creates the SuperAgent business (owner = the caller) as a DRAFT and their membership.
+    """
+    from authentication.utils.utils import create_local_entity
+
+    problem = join_problem(user, Role.SUPER_AGENT)
+    if problem:
+        raise NetworkError(problem)
+    if my_super_agent(user) is not None:
+        raise NetworkError("You already have a super agent")
+    missing = identity_missing(user, None)
+    if missing:
+        raise NetworkError("Finish your identity checks first", missing)
+    files = files or {}
+    kind = str(data.get("registration_kind") or "").upper()
+    if kind not in nm.SuperAgentProfile.Registration.values:
+        raise NetworkError("Pick limited company or business name")
+    title = " ".join(str(data.get("title") or "").split())
+    registered = " ".join(str(data.get("registered_name") or "").split())
+    reg_no = str(data.get("registration_number") or "").strip().upper()
+    pin = str(data.get("kra_pin") or "").strip().upper()
+    errors = []
+    if not title:
+        errors.append("Enter the business name")
+    if not registered or _norm_name(registered) != _norm_name(title):
+        errors.append("The business name must match the name on the certificate")
+    if not reg_no:
+        errors.append("Enter the registration number")
+    import re
+
+    if not re.fullmatch(r"[AP]\d{9}[A-Z]", pin):
+        errors.append("Enter the KRA PIN (e.g. P051234567X)")
+    for k, label in (("county", "county"), ("sub_county", "sub-county"), ("town", "town"), ("road", "road")):
+        if not str(data.get(k) or "").strip():
+            errors.append(f"Enter the {label}")
+    if data.get("latitude") in (None, "") or data.get("longitude") in (None, ""):
+        errors.append("Pick the location on the map (at the premises)")
+    if nm.SuperAgentProfile.objects.filter(registration_number=reg_no).exclude(status=SAStatus.REJECTED).exists():
+        errors.append("A super agent with this registration number already exists")
+    if errors:
+        raise NetworkError("Check the details", errors)
+    cert = _doc(files.get("certificate"), "certificate")
+    cr12 = _doc(files.get("cr12"), "CR12", required=kind == "COMPANY")
+
+    with transaction.atomic():
+        entity = create_local_entity({"entity_details": {
+            "title": title, "entity_type": SUPER_AGENT_TYPE, "entity_ownership": "PRIVATE", "owner": str(user.pk),
+            "county": data.get("county"), "sub_county": data.get("sub_county"), "town": data.get("town"),
+            "road": data.get("road"), "building": data.get("building") or "",
+            "latitude": data.get("latitude"), "longitude": data.get("longitude"),
+        }}, user)
+        p = nm.SuperAgentProfile.objects.create(
+            entity=entity, registration_kind=kind, registration_number=reg_no, registered_name=registered, kra_pin=pin,
+            certificate=cert, cr12=cr12,
+        )
+        nm.NetworkMembership.objects.create(user=user, role=Role.SUPER_AGENT, super_agent=p, status=MStatus.PENDING, added_by=user)
+    return p
+
+
+def update_super_agent(user, data, files):
+    """UpdateSuperAgent: while DRAFT or REJECTED — new documents / numbers / registered name."""
+    p = my_super_agent(user)
+    if p is None or p.entity.owner_id != user.pk:
+        raise NetworkError("Only the super agent's owner can change it")
+    if p.status not in (SAStatus.DRAFT, SAStatus.REJECTED):
+        raise NetworkError("It's already submitted. Contact WaziPOS to change it.")
+    files = files or {}
+    if data.get("registered_name") is not None:
+        p.registered_name = " ".join(str(data["registered_name"]).split())
+    if data.get("registration_number"):
+        p.registration_number = str(data["registration_number"]).strip().upper()
+    if data.get("kra_pin"):
+        p.kra_pin = str(data["kra_pin"]).strip().upper()
+    if data.get("registration_kind") in nm.SuperAgentProfile.Registration.values:
+        p.registration_kind = data["registration_kind"]
+    if files.get("certificate"):
+        p.certificate = _doc(files["certificate"], "certificate")
+    if files.get("cr12"):
+        p.cr12 = _doc(files["cr12"], "CR12")
+    p.status = SAStatus.DRAFT
+    p.save()
+    return p
+
+
+def submit_super_agent(user):
+    """SubmitSuperAgent: every checklist item done -> PENDING; WaziPOS admins are told."""
+    p = my_super_agent(user)
+    if p is None or p.entity.owner_id != user.pk:
+        raise NetworkError("Only the super agent's owner can submit it")
+    if p.status not in (SAStatus.DRAFT, SAStatus.REJECTED):
+        raise NetworkError("Already submitted")
+    missing = [c["label"] for c in super_agent_checklist(p) if not c["ok"]]
+    if missing:
+        raise NetworkError("Finish these first", missing)
+    p.status = SAStatus.PENDING
+    p.submitted_at = timezone.now()
+    p.save(update_fields=["status", "submitted_at", "updated"])
+    _notify(_platform_admins(), f"Super agent to approve: {p.entity.title}",
+            [f"{p.entity.title} ({p.get_registration_kind_display()} {p.registration_number}) asks to become a super agent.",
+             "Review it under Admin → Super agents."])
+    return p
+
+
+def review_super_agent(admin, data):
+    """ReviewSuperAgent {super_agent, decision: APPROVE|REJECT|SUSPEND|REINSTATE, note}: WaziPOS admins only."""
+    p = nm.SuperAgentProfile.objects.select_related("entity__owner").filter(id=str(data.get("super_agent") or "")).first()
+    if p is None:
+        raise NetworkError("Super agent not found")
+    decision = str(data.get("decision") or "").upper()
+    note = str(data.get("note") or "").strip()[:500]
+    now = timezone.now()
+    owner = p.entity.owner
+    if decision == "APPROVE":
+        if p.status != SAStatus.PENDING:
+            raise NetworkError("Only a submitted super agent can be approved")
+        missing = [c["label"] for c in super_agent_checklist(p) if not c["ok"]]
+        if missing:
+            raise NetworkError("It isn't complete", missing)
+        p.status = SAStatus.APPROVED
+        nm.NetworkMembership.objects.filter(super_agent=p, role=Role.SUPER_AGENT, status=MStatus.PENDING).update(
+            status=MStatus.ACTIVE, approved_by=admin, approved_at=now)
+        p.entity.is_verified = "true"
+        p.entity.save(update_fields=["is_verified"])
+        _notify([owner], f"{p.entity.title} is approved", ["Your super agent is approved. You can now add agents."], sms=True)
+    elif decision == "REJECT":
+        if not note:
+            raise NetworkError("Say why it is rejected")
+        if p.status != SAStatus.PENDING:
+            raise NetworkError("Only a submitted super agent can be rejected")
+        p.status = SAStatus.REJECTED
+        _notify([owner], f"{p.entity.title} was not approved", [note, "Fix it and submit again from Super agent."], sms=True)
+    elif decision == "SUSPEND":
+        if not note:
+            raise NetworkError("Say why it is suspended")
+        if p.status != SAStatus.APPROVED:
+            raise NetworkError("Only an approved super agent can be suspended")
+        p.status = SAStatus.SUSPENDED
+        _cascade_suspend(p, note)
+        _notify([owner], f"{p.entity.title} is suspended", [note, "Its agents and field assistants are suspended too."], sms=True)
+    elif decision == "REINSTATE":
+        if p.status != SAStatus.SUSPENDED:
+            raise NetworkError("It isn't suspended")
+        p.status = SAStatus.APPROVED
+        _cascade_reinstate(p)
+        _notify([owner], f"{p.entity.title} is reinstated", ["Your agents and field assistants are active again."], sms=True)
+    else:
+        raise NetworkError("Pick approve, reject, suspend or reinstate")
+    p.reviewed_by, p.reviewed_at, p.review_note = admin, now, note
+    p.save()
+    return p
+
+
+CASCADE_NOTE = "Suspended with the super agent"
+
+
+def _set_working(m, on):
+    """Switch the person's agent / field-assistant powers on or off."""
+    from authentication.models import AgentOnboarders, Agents, Users
+
+    if m.role == Role.AGENT and m.agent_id:
+        Agents.objects.filter(pk=m.agent_id).update(is_active=on and not m.agent.is_blacklisted)
+        Users.objects.filter(pk=m.user_id).update(is_agent=on)
+    elif m.role == Role.FIELD_ASSISTANT:
+        AgentOnboarders.objects.filter(user_id=m.user_id, is_blacklisted=False).update(is_active=on)
+
+
+def _cascade_suspend(p, note):
+    for m in p.members.filter(status=MStatus.ACTIVE).exclude(role=Role.SUPER_AGENT).select_related("agent"):
+        m.status, m.note = MStatus.SUSPENDED, CASCADE_NOTE
+        m.save(update_fields=["status", "note", "updated"])
+        _set_working(m, False)
+
+
+AGENT_CASCADE_NOTE = "Suspended with their agent"
+
+
+def _cascade_reinstate(p):
+    """Agents first; then field assistants, but only those whose agent is active again."""
+    for m in p.members.filter(status=MStatus.SUSPENDED, note=CASCADE_NOTE, role=Role.AGENT).select_related("agent"):
+        m.status, m.note = MStatus.ACTIVE, ""
+        m.save(update_fields=["status", "note", "updated"])
+        _set_working(m, True)
+    for m in p.members.filter(status=MStatus.SUSPENDED, note=CASCADE_NOTE, role=Role.FIELD_ASSISTANT).select_related("agent"):
+        am = agent_role_membership(m.agent)
+        if am is None or am.status != MStatus.ACTIVE:
+            # Their own agent is still off: they come back with the agent.
+            m.note = AGENT_CASCADE_NOTE
+            m.save(update_fields=["note", "updated"])
+            continue
+        m.status, m.note = MStatus.ACTIVE, ""
+        m.save(update_fields=["status", "note", "updated"])
+        _set_working(m, True)
+
+
+def _cascade_agent(agent, on, note=AGENT_CASCADE_NOTE):
+    """An agent going off takes their active field assistants with them; coming back brings back those it took."""
+    qs = nm.NetworkMembership.objects.filter(agent=agent, role=Role.FIELD_ASSISTANT)
+    qs = qs.filter(status=MStatus.SUSPENDED, note=note) if on else qs.filter(status=MStatus.ACTIVE)
+    for fa in qs.select_related("agent"):
+        fa.status, fa.note = (MStatus.ACTIVE, "") if on else (MStatus.SUSPENDED, note)
+        fa.save(update_fields=["status", "note", "updated"])
+        _set_working(fa, on)
+
+
+def house_super_agent():
+    return nm.SuperAgentProfile.objects.filter(is_house=True).select_related("entity").first()
+
+
+# ---------------------------------------------------------------- agents (added by the super agent)
+
+def _approved_profile_for(user):
+    p = my_super_agent(user)
+    if p is None:
+        raise NetworkError("Only a super agent's owner or administrator can do this")
+    if p.status != SAStatus.APPROVED:
+        raise NetworkError(f"{p.entity.title} isn't approved yet: WaziPOS approves super agents before they add agents")
+    return p
+
+
+def _find_user(data):
+    from authentication.models import Users
+
+    uid = str(data.get("user") or "").strip()
+    if uid:
+        return Users.objects.filter(pk=uid).first()
+    phone = str(data.get("phone") or "").strip()
+    id_number = str(data.get("id_number") or "").strip()
+    if id_number:
+        return Users.objects.filter(identifier_number=id_number).first()
+    if phone:
+        from payments.utils.user_wallets import _msisdn
+
+        _t, msisdn = _msisdn(phone)
+        variants = {phone, msisdn or "", f"0{(msisdn or '')[3:]}", f"+{msisdn}" if msisdn else ""} - {""}
+        return Users.objects.filter(phone__in=list(variants)).first()
+    return None
+
+
+def find_person(sa_or_agent_user, data):
+    """FindPerson {phone | id_number}: someone to add — whether they can join, and their identity checks."""
+    user = _find_user(data)
+    if user is None:
+        return {"found": False}
+    role = Role.FIELD_ASSISTANT if str(data.get("role") or "").upper() == Role.FIELD_ASSISTANT else Role.AGENT
+    problem = join_problem(user, role)
+    return {"found": True, "user": {"id": str(user.pk), "name": _name(user), "phone": user.phone, "email": user.email},
+            "can_join": problem is None, "problem": problem, "identity": identity_checks(user)}
+
+
+def add_agent(sa_admin, data, profile=None):
+    """AddAgent {user | phone | id_number}: an existing user joins the super agent as an agent (PENDING)."""
+    from authentication.models import Agents
+
+    p = profile or _approved_profile_for(sa_admin)
+    user = _find_user(data)
+    if user is None:
+        raise NetworkError("No WaziPOS user with that phone or ID. Add them with express onboarding.")
+    problem = join_problem(user, Role.AGENT, p)
+    if problem:
+        raise NetworkError(problem)
+    with transaction.atomic():
+        agent = Agents.objects.filter(user=user).order_by("-created").first()
+        if agent and agent.is_blacklisted:
+            raise NetworkError("This person is blacklisted as an agent")
+        if agent is None:
+            agent = Agents(user=user, owner=sa_admin)
+        agent.entity = p.entity
+        agent.is_active = False
+        agent.is_approved = False
+        agent.save()
+        m = nm.NetworkMembership.objects.create(user=user, role=Role.AGENT, super_agent=p, agent=agent, status=MStatus.PENDING, added_by=sa_admin)
+    _notify([user], f"{p.entity.title} added you as an agent",
+            ["You'll be approved once your identity checks and WaziPOS wallet are complete.",
+             "Open WaziPOS → My network to see what's left."], sms=True)
+    return m
+
+
+def approve_agent(sa_admin, data):
+    """ApproveAgent {membership}: the super agent's owner / administrator, once the person's checks and wallet are done."""
+    m = nm.NetworkMembership.objects.select_related("user", "agent", "super_agent__entity").filter(
+        id=str(data.get("membership") or ""), role=Role.AGENT).first()
+    if m is None or not is_superagent_admin(sa_admin, m.super_agent):
+        raise NetworkError("Agent not found in your network")
+    if m.super_agent.status != SAStatus.APPROVED:
+        raise NetworkError("Your super agent isn't approved")
+    if m.status != MStatus.PENDING:
+        raise NetworkError("Only a pending agent can be approved")
+    missing = identity_missing(m.user)
+    if missing:
+        raise NetworkError("Their checks aren't complete", missing)
+    from authentication.models import Users
+
+    with transaction.atomic():
+        m.status, m.approved_by, m.approved_at = MStatus.ACTIVE, sa_admin, timezone.now()
+        m.save(update_fields=["status", "approved_by", "approved_at", "updated"])
+        m.agent.is_active, m.agent.is_approved, m.agent.approver = True, True, sa_admin
+        m.agent.save(update_fields=["is_active", "is_approved", "approver"])
+        Users.objects.filter(pk=m.user_id).update(is_agent=True)
+    _notify([m.user], "You're an approved agent", [f"{m.super_agent.entity.title} approved you. Sign in again to see the Agent panel."], sms=True)
+    return m
+
+
+def set_member_status(actor, data):
+    """SetMemberStatus {membership, status: ACTIVE|SUSPENDED|ENDED, note}: the super agent (any member) or the hiring agent (their field assistants)."""
+    m = nm.NetworkMembership.objects.select_related("user", "agent__user", "super_agent__entity").filter(id=str(data.get("membership") or "")).first()
+    if m is None or m.role == Role.SUPER_AGENT:
+        raise NetworkError("Member not found")
+    hiring_agent = m.role == Role.FIELD_ASSISTANT and m.agent_id and m.agent.user_id == actor.pk
+    if not (is_superagent_admin(actor, m.super_agent) or hiring_agent or actor.is_staff):
+        raise NetworkError("You can't change this member")
+    return apply_member_status(m, str(data.get("status") or "").upper(), str(data.get("note") or "").strip()[:300])
+
+
+def apply_member_status(m, want, note="", notify=True):
+    """Switch an agent / field assistant on, off or out, keeping the chain whole (no permission check)."""
+    if want == MStatus.ACTIVE:
+        if m.status != MStatus.SUSPENDED:
+            raise NetworkError("Only a suspended member can be reactivated")
+        m.status = MStatus.ACTIVE  # tentatively, to ask whether everyone above them is active
+        problem = chain_problem(m)
+        m.status = MStatus.SUSPENDED
+        if problem:
+            raise NetworkError(problem.replace("Your ", "Their ").replace("You are", "They are"))
+        missing = identity_missing(m.user)
+        if missing:
+            raise NetworkError("Their checks aren't complete", missing)
+        m.status, m.note = MStatus.ACTIVE, ""
+        m.save(update_fields=["status", "note", "updated"])
+        _set_working(m, True)
+        if m.role == Role.AGENT:  # the field assistants who stopped with them come back
+            _cascade_agent(m.agent, True)
+    elif want == MStatus.SUSPENDED:
+        if m.status != MStatus.ACTIVE:
+            raise NetworkError("Only an active member can be suspended")
+        m.status, m.note = MStatus.SUSPENDED, note or "Suspended"
+        m.save(update_fields=["status", "note", "updated"])
+        _set_working(m, False)
+        if m.role == Role.AGENT:  # their field assistants stop with them
+            _cascade_agent(m.agent, False)
+    elif want == MStatus.ENDED:
+        _set_working(m, False)
+        _end(m, note or "Left the network")
+        if m.role == Role.AGENT:
+            for fa in nm.NetworkMembership.objects.filter(agent=m.agent, role=Role.FIELD_ASSISTANT).exclude(status=MStatus.ENDED):
+                _set_working(fa, False)
+                _end(fa, "Their agent left the network")
+    else:
+        raise NetworkError("Pick active, suspended or ended")
+    if notify:
+        _notify([m.user], f"Your {m.get_role_display().lower()} role: {m.get_status_display().lower()}", [note or m.get_status_display()])
+    return m
+
+
+GRACE_NOTE = "Identity checks not finished within the grace period"
+
+
+def enforce_grace(today=None):
+    """
+    Daily: a migrated member whose grace period ran out with checks unfinished stops working (and an
+    agent's field assistants with them); once the checks are done they are switched back on.
+    """
+    today = today or timezone.localdate()
+    off = on = 0
+    for m in (nm.NetworkMembership.objects.filter(status=MStatus.ACTIVE, grace_until__lt=today)
+              .exclude(role=Role.SUPER_AGENT).select_related("user", "agent", "super_agent__entity")[:1000]):
+        missing = identity_missing(m.user)
+        if not missing:
+            nm.NetworkMembership.objects.filter(pk=m.pk).update(grace_until=None)
+            continue
+        apply_member_status(m, MStatus.SUSPENDED, GRACE_NOTE, notify=False)
+        _notify([m.user], "Your network role is paused", ["Finish: " + ", ".join(missing),
+                                                          "It switches back on by itself once done (WaziPOS → My network)."], sms=True)
+        off += 1
+    for m in (nm.NetworkMembership.objects.filter(status=MStatus.SUSPENDED, note=GRACE_NOTE)
+              .select_related("user", "agent", "super_agent__entity")[:1000]):
+        try:
+            apply_member_status(m, MStatus.ACTIVE)
+        except NetworkError:
+            continue
+        nm.NetworkMembership.objects.filter(pk=m.pk).update(grace_until=None)
+        on += 1
+    return {"paused": off, "resumed": on}
+
+
+# ---------------------------------------------------------------- field assistants (hired by an agent)
+
+def agent_membership(user):
+    m = live_membership(user)
+    if m is None or m.role != Role.AGENT:
+        raise NetworkError("Only an active agent can do this")
+    problem = chain_problem(m)
+    if problem:
+        raise NetworkError(f"Only an active agent can do this: {problem[0].lower()}{problem[1:]}")
+    return m
+
+
+def hire_field_assistant(agent_user, data):
+    """HireFieldAssistant {user | phone | id_number}: an existing user; active once their checks and wallet are complete."""
+    am = agent_membership(agent_user)
+    user = _find_user(data)
+    if user is None:
+        raise NetworkError("No WaziPOS user with that phone or ID. Add them with express onboarding.")
+    return _hire(am, user, agent_user)
+
+
+def _hire(am, user, by):
+    from authentication.models import AgentOnboarders
+
+    problem = join_problem(user, Role.FIELD_ASSISTANT, am.super_agent)
+    if problem:
+        raise NetworkError(problem)
+    with transaction.atomic():
+        o = AgentOnboarders.objects.filter(user=user).first()
+        if o and o.is_blacklisted:
+            raise NetworkError("This person is blacklisted and can't be a field assistant")
+        if o is None:
+            o = AgentOnboarders(agent=am.agent, user=user, is_active=False)
+        else:
+            o.agent, o.is_active = am.agent, False
+        o.save()
+        m = nm.NetworkMembership.objects.create(user=user, role=Role.FIELD_ASSISTANT, super_agent=am.super_agent, agent=am.agent,
+                                                status=MStatus.PENDING, added_by=by)
+    activate_if_ready(m)
+    if m.status == MStatus.PENDING:
+        _notify([user], f"{_name(by)} hired you as a field assistant",
+                ["Finish your identity checks and open your WaziPOS wallet to start (WaziPOS → My network)."], sms=True)
+    return m
+
+
+def activate_if_ready(m):
+    """A pending field assistant whose checks and wallet are complete starts working (agents need their super agent's approval)."""
+    if m.role != Role.FIELD_ASSISTANT or m.status != MStatus.PENDING or m.super_agent.status != SAStatus.APPROVED:
+        return m
+    am = agent_role_membership(m.agent)
+    if am is None or not chain_active(am):  # their agent must be working
+        return m
+    if not identity_complete(m.user):
+        return m
+    m.status, m.approved_by, m.approved_at = MStatus.ACTIVE, m.agent.user if m.agent_id else None, timezone.now()
+    m.save(update_fields=["status", "approved_by", "approved_at", "updated"])
+    _set_working(m, True)
+    _notify([m.user], "You're an active field assistant", ["You can now be sent to onboard businesses and count stock."], sms=True)
+    return m
+
+
+# ---------------------------------------------------------------- express onboarding hooks (employees/express.py)
+
+def express_entity_for(user):
+    """The super agent express onboarding adds people to: an ACTIVE agent's (field assistants), or the approved one the user runs (agents)."""
+    m = live_membership(user)
+    if m is not None and m.role == Role.AGENT and chain_active(m):
+        return m.super_agent.entity
+    # Super agent owners / administrators add agents to their approved super agent, whatever
+    # business they are signed in to.
+    p = superagent_admin_profiles(user).filter(status=SAStatus.APPROVED).first()
+    return p.entity if p is not None else None
+
+
+def express_categories(entity, admin):
+    """Express onboarding placements at a super agent: agents (its owner / administrators) or field assistants (its agents)."""
+    p = getattr(entity, "super_agent_profile", None)
+    if p is None:
+        return None
+    if admin is not None and is_superagent_admin(admin, p):
+        return [{"value": "NETWORK_AGENT", "title": "Agent", "hint": "Onboards businesses for your network; approve them once their checks and wallet are done", "employee": False},
+                {"value": "EMPLOYEE", "title": "Office staff", "hint": "Works in your super agent's office", "employee": True}]
+    if admin is not None and express_entity_for(admin) == entity:
+        return [{"value": "FIELD_ASSISTANT", "title": "Field assistant", "hint": "Helps you onboard businesses and counts stock", "employee": False}]
+    return []
+
+
+def express_place(onb, user, admin):
+    """Placement for NETWORK_AGENT / FIELD_ASSISTANT at confirm time (inside the express transaction)."""
+    p = onb.entity.super_agent_profile
+    if onb.category == "NETWORK_AGENT":
+        if not is_superagent_admin(admin, p):
+            raise NetworkError("Only the super agent's owner or administrator adds agents")
+        if p.status != SAStatus.APPROVED:
+            raise NetworkError("Your super agent isn't approved yet")
+        return add_agent(admin, {"user": str(user.pk)}, profile=p)
+    am = agent_membership(admin)
+    if am.super_agent_id != p.id:
+        raise NetworkError("You can only hire into your own network")
+    return _hire(am, user, admin)
+
+
+def express_problem(entity, user, category):
+    if category == "NETWORK_AGENT":
+        return join_problem(user, Role.AGENT)
+    if category == "FIELD_ASSISTANT":
+        return join_problem(user, Role.FIELD_ASSISTANT)
+    return None
+
+
+# ---------------------------------------------------------------- businesses the network brings in
+
+def _distance_m(lat1, lng1, lat2, lng2):
+    r = 6371000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = math.radians(lat2 - lat1), math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return int(2 * r * math.asin(math.sqrt(a)))
+
+
+def _entity_point(entity):
+    try:
+        from entitylocations.models import Locations
+
+        loc = Locations.objects.filter(entity=entity).first()
+        return (loc.point.y, loc.point.x) if loc and loc.point else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _duplicate_flags(entity):
+    """Signs the business already exists on WaziPOS (owner / phone / location)."""
+    from authentication.models import Entities
+
+    flags = []
+    owner = entity.owner
+    others = Entities.objects.exclude(pk=entity.pk)
+    if owner is not None and owner.identifier_number:
+        n = others.filter(owner__identifier_number=owner.identifier_number, entity_type=entity.entity_type).count()
+        if n:
+            flags.append(f"The owner already has {n} business(es) of this type")
+    if entity.phone and others.filter(phone=entity.phone).exists():
+        flags.append("Another business has the same phone")
+    point = _entity_point(entity)
+    if point:
+        try:
+            from django.contrib.gis.geos import Point
+            from django.contrib.gis.measure import D
+
+            from entitylocations.models import Locations
+
+            near = Locations.objects.filter(point__distance_lte=(Point(point[1], point[0], srid=4326), D(m=25))).exclude(entity=entity)
+            if near.filter(entity__entity_type=entity.entity_type).exists():
+                flags.append("A business of the same type is within 25 m")
+        except Exception as e:  # noqa: BLE001
+            log.info("Proximity check skipped for %s: %s", entity.pk, e)
+    return flags
+
+
+def attribute(entity, agent, source="AGENT", checkin=None):
+    """Record that `agent` brought `entity` in (once). Flags duplicates, own business and a far / missing check-in."""
+    from authentication.utils.agents import is_own_shop
+
+    if entity is None or agent is None or hasattr(entity, "network"):
+        return getattr(entity, "network", None)
+    m = agent_role_membership(agent)
+    if m is None or not chain_active(m):  # only a working agent (under an approved super agent) brings businesses in
+        return None
+    flags = _duplicate_flags(entity)
+    if is_own_shop(agent, entity):
+        flags.append("The agent's own business (conflict of interest)")
+    lat = lng = dist = None
+    if source == "AGENT":
+        try:
+            lat, lng = float((checkin or {}).get("lat")), float((checkin or {}).get("lng"))
+        except (TypeError, ValueError):
+            lat = lng = None
+        point = _entity_point(entity)
+        if lat is None:
+            flags.append("No check-in at the premises")
+        elif point is not None:  # no pin on the business (optional for its type): nothing to compare
+            dist = _distance_m(lat, lng, point[0], point[1])
+            if dist > int(_setting("network.checkin_radius_m")):
+                flags.append(f"Check-in {dist} m from the business pin")
+    en = nm.EntityNetwork.objects.create(
+        entity=entity, agent=agent, super_agent=m.super_agent, onboarded_at=timezone.now(), source=source,
+        checkin_lat=lat, checkin_lng=lng, checkin_distance_m=dist, flags=flags,
+    )
+    owner_phone = getattr(entity.owner, "phone", None)
+    if owner_phone:
+        nm.Leads.objects.filter(agent=agent, phone__in=[owner_phone, entity.phone or ""]).exclude(stage=nm.Leads.Stage.SIGNED).update(
+            stage=nm.Leads.Stage.SIGNED, entity=entity)
+    if flags:
+        _notify(_platform_admins(), f"Network business flagged: {entity.title}", flags + ["Review it under Admin → Agent network."])
+    return en
+
+
+# Set while an agent opens a business themselves (authentication.utils.agents.create_entity): that
+# path records the attribution with the agent's check-in, so the REFERRAL hook stays out of it.
+AGENT_CREATING = contextvars.ContextVar("network_agent_creating", default=False)
+
+
+def on_entity_created(entity):
+    """create_local_entity hook: a business opened by someone an agent signed up (their link) is the agent's (REFERRAL)."""
+    if AGENT_CREATING.get():
+        return None
+    owner = entity.owner
+    agent = getattr(owner, "creating_agent", None) if owner is not None else None
+    if agent is None or not agent.is_active or str(entity.entity_type) == SUPER_AGENT_TYPE or not agent_chain_active(agent):
+        return None
+    if not entity.agent_id:
+        type(entity).objects.filter(pk=entity.pk).update(agent=agent)
+        entity.agent = agent
+    return attribute(entity, agent, source="REFERRAL")
+
+
+def set_referral(user, data):
+    """
+    SetMyReferral {agent}: the person signed up through an agent's link (?agent=<id>). The agent is
+    kept on the account (first one wins), and businesses they opened in the last 7 days that no
+    agent has yet become the agent's (REFERRAL). Never the agent's own account.
+    """
+    from authentication.models import Agents, Entities
+
+    aid = str(data.get("agent") or "").strip()
+    agent = Agents.objects.filter(pk=aid, is_active=True).select_related("user").first() if aid else None
+    if agent is None:
+        return {"linked": False}
+    m = agent_role_membership(agent)
+    if not chain_active(m) or agent.user_id == user.pk or live_membership(user) is not None:
+        return {"linked": False}
+    if user.creating_agent_id and user.creating_agent_id != agent.pk:
+        return {"linked": False}
+    if not user.creating_agent_id:
+        type(user).objects.filter(pk=user.pk).update(creating_agent=agent)
+        user.creating_agent = agent
+    since = timezone.now() - timedelta(days=7)
+    n = 0
+    for e in Entities.objects.filter(owner=user, network__isnull=True).exclude(entity_type=SUPER_AGENT_TYPE):
+        created = getattr(e, "created", None) or getattr(e, "created_at", None)
+        if created is not None and created < since:
+            continue
+        if not e.agent_id:
+            Entities.objects.filter(pk=e.pk).update(agent=agent)
+            e.agent = agent
+        if attribute(e, agent, source="REFERRAL") is not None:
+            n += 1
+    return {"linked": True, "businesses": n}
+
+
+def clear_flags(admin, data):
+    en = nm.EntityNetwork.objects.filter(id=str(data.get("entity_network") or "")).first()
+    if en is None:
+        raise NetworkError("Not found")
+    en.flags, en.flags_cleared_by = [], admin
+    en.note = str(data.get("note") or "Flags cleared")[:300]
+    en.save(update_fields=["flags", "flags_cleared_by", "note", "updated"])
+    return en
+
+
+def entity_network_out(en):
+    e = en.entity
+    return {
+        "id": str(en.id), "entity": str(e.id), "title": e.title, "entity_type": e.entity_type, "status": en.status,
+        "status_label": en.get_status_display(), "agent": _name(en.agent.user) if en.agent.user_id else "",
+        "super_agent": en.super_agent.entity.title, "onboarded_at": en.onboarded_at.isoformat(),
+        "activated_at": en.activated_at.isoformat() if en.activated_at else None,
+        "retained_at": en.retained_at.isoformat() if en.retained_at else None,
+        "flags": en.flags or [], "source": en.source, "starter_tokens": str(en.starter_tokens),
+        "checkin_distance_m": en.checkin_distance_m,
+    }
+
+
+# ---------------------------------------------------------------- leads
+
+def save_lead(agent_user, data):
+    """SaveLead {lead?, business_name, phone, contact_name?, entity_type?, town?, lat?, lng?, stage?, notes?}."""
+    am = agent_membership(agent_user)
+    today = timezone.localdate()
+    lead = None
+    if data.get("lead"):
+        lead = nm.Leads.objects.filter(id=str(data["lead"]), agent=am.agent).first()
+        if lead is None:
+            raise NetworkError("Lead not found")
+    phone = str(data.get("phone") or (lead.phone if lead else "")).strip()
+    name = " ".join(str(data.get("business_name") or (lead.business_name if lead else "")).split())
+    if not name or not phone:
+        raise NetworkError("Enter the business name and phone")
+    if lead is None:
+        taken = nm.Leads.objects.filter(phone=phone, locked_until__gte=today).exclude(agent=am.agent).exclude(stage=nm.Leads.Stage.LOST).first()
+        if taken is not None:
+            raise NetworkError(f"Another agent registered this business; it's theirs until {taken.locked_until:%d %b %Y}")
+        from authentication.models import Entities
+
+        if Entities.objects.filter(Q(phone=phone) | Q(owner__phone=phone)).exists():
+            raise NetworkError("A business with this phone is already on WaziPOS")
+        lead = nm.Leads(agent=am.agent, phone=phone, locked_until=today + timedelta(days=int(_setting("network.lead_lock_days"))))
+    lead.business_name = name[:200]
+    for f in ("contact_name", "entity_type", "town", "notes"):
+        if data.get(f) is not None:
+            setattr(lead, f, str(data[f]).strip())
+    for f in ("lat", "lng"):
+        if data.get(f) not in (None, ""):
+            try:
+                setattr(lead, f, float(data[f]))
+            except (TypeError, ValueError):
+                pass
+    stage = str(data.get("stage") or "").upper()
+    if stage in nm.Leads.Stage.values and stage != nm.Leads.Stage.SIGNED:
+        lead.stage = stage
+    lead.save()
+    return lead
+
+
+def lead_out(l):
+    return {"id": str(l.id), "business_name": l.business_name, "contact_name": l.contact_name, "phone": l.phone,
+            "entity_type": l.entity_type, "town": l.town, "lat": l.lat, "lng": l.lng, "stage": l.stage,
+            "stage_label": l.get_stage_display(), "locked_until": l.locked_until.isoformat(),
+            "entity": str(l.entity_id) if l.entity_id else None, "notes": l.notes, "updated": l.updated.isoformat()}
+
+
+# ---------------------------------------------------------------- support
+
+def _network_entities_for(user):
+    """Businesses this agent / field assistant supports."""
+    m = live_membership(user)
+    if m is None or m.role == Role.SUPER_AGENT or not chain_active(m):
+        return nm.EntityNetwork.objects.none()
+    return nm.EntityNetwork.objects.filter(agent=m.agent)
+
+
+def log_support(user, data):
+    en = _network_entities_for(user).filter(entity_id=str(data.get("entity") or "")).select_related("entity").first()
+    if en is None:
+        raise NetworkError("Pick one of your network's businesses")
+    kind = str(data.get("kind") or "VISIT").upper()
+    if kind not in nm.SupportVisits.Kind.values:
+        kind = "VISIT"
+    return nm.SupportVisits.objects.create(entity=en.entity, by=user, kind=kind, notes=str(data.get("notes") or "").strip()[:2000])
+
+
+def rate_support(user, data):
+    from billing.services import is_entity_admin
+
+    v = nm.SupportVisits.objects.select_related("entity").filter(id=str(data.get("visit") or "")).first()
+    if v is None or not is_entity_admin(user, v.entity):
+        raise NetworkError("Only the business's admin can rate its support")
+    try:
+        rating = int(data.get("rating"))
+    except (TypeError, ValueError):
+        rating = 0
+    if not 1 <= rating <= 5:
+        raise NetworkError("Rate from 1 to 5")
+    v.rating, v.rated_by = rating, user
+    v.save(update_fields=["rating", "rated_by"])
+    return v
+
+
+def support_out(v):
+    return {"id": str(v.id), "entity": str(v.entity_id), "entity_title": v.entity.title, "by": _name(v.by), "kind": v.kind,
+            "kind_label": v.get_kind_display(), "notes": v.notes, "rating": v.rating, "created": v.created.isoformat()}
+
+
+# ---------------------------------------------------------------- starter tokens
+
+def give_starter_tokens(agent_user, data):
+    """GiveStarterTokens {entity, tokens}: WaziPOS-funded welcome tokens for a new network business (within the cap and budget)."""
+    from billing.models import TokenLedger
+    from billing.services import wallet_for
+
+    from network.earnings import budget_left
+
+    am = agent_membership(agent_user)
+    en = nm.EntityNetwork.objects.select_related("entity").filter(agent=am.agent, entity_id=str(data.get("entity") or "")).first()
+    if en is None:
+        raise NetworkError("Pick one of your businesses")
+    if en.flags:
+        raise NetworkError("This business is flagged for review: no starter tokens until WaziPOS clears it")
+    try:
+        tokens = Decimal(str(data.get("tokens"))).quantize(Decimal("1"))
+    except Exception:  # noqa: BLE001
+        raise NetworkError("Enter the tokens")
+    cap = Decimal(int(_setting("network.starter_tokens_max")))
+    if tokens <= 0 or en.starter_tokens + tokens > cap:
+        raise NetworkError(f"At most {cap:,.0f} starter tokens per business ({en.starter_tokens:,.0f} given)")
+    if budget_left() < tokens:
+        raise NetworkError("This month's WaziPOS starter budget is used up. Try next month.")
+    key = f"STARTER:{en.entity_id}:{en.starter_tokens + tokens}"
+    with transaction.atomic():
+        w = wallet_for(en.entity, lock=True)
+        w.balance = w.balance + tokens
+        w.save(update_fields=["balance", "updated"])
+        TokenLedger.objects.create(wallet=w, entity=en.entity, kind=TokenLedger.Kind.BONUS, meter="STARTER", tokens=tokens,
+                                   list_tokens=0, balance_after=w.balance, reference=f"starter:{am.agent_id}", idem_key=key,
+                                   note=f"Starter tokens from your agent {_name(agent_user)}", created_by=agent_user)
+        en.starter_tokens = en.starter_tokens + tokens
+        en.save(update_fields=["starter_tokens", "updated"])
+    return en

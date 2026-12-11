@@ -23,6 +23,7 @@ import { InlineNotice, PrimaryCTA, SoftButton } from '@/components/ui/pos';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import networkApi from '@/api/networkApi';
 import { ArrowRight, Check } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
@@ -713,7 +714,11 @@ function DoneStep({
         if (told.current) return;
         told.current = true;
         getCampaignSource()
-            .then((source) => verifyApi.completeSignup(source as Record<string, string> | null))
+            .then(async (source) => {
+                // Signed up through an agent's link: the person and the business they just opened are the agent's.
+                if (source?.agent) await networkApi.setReferral(source.agent).catch(() => undefined);
+                return verifyApi.completeSignup(source as Record<string, string> | null);
+            })
             .then((res: any) => {
                 const s = res?.data?.signup;
                 setNotice(s ? { text: s.sent ? 'WaziPOS has been told about your sign-up.' : s.note, ok: !!s.sent } : null);

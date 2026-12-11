@@ -694,6 +694,27 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.violet,
             },
             {
+                // Agent network: super agents to approve, flagged businesses, held earnings, payout cycles (backend network/).
+                id: 97,
+                title: 'Super agents',
+                route: '/superAgents?tab=superAgents',
+                allowedRoles: ['Admin'],
+                showInSidebar: true,
+                icon: 'Building2',
+                tint: TINTS.violet,
+            },
+            {
+                // Earnings, payout cycle and stock-take constants; OTP for every change (authentication/system_settings.py).
+                id: 98,
+                title: 'System settings',
+                route: '/systemSettings?tab=systemSettings',
+                allowedRoles: ['Admin'],
+                superuserOnly: true,
+                showInSidebar: true,
+                icon: 'Sliders',
+                tint: TINTS.violet,
+            },
+            {
                 // Stock takes sold by agents, and stocktakers' dues to pay out.
                 id: 94,
                 title: 'Stock takes',
@@ -767,6 +788,15 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         tint: TINTS.emerald,
         subRoutes: [
             {
+                // Tier, businesses, starter tokens, support log, leads, referral link (components/network/AgentDesk).
+                id: 6,
+                title: 'Agent desk',
+                route: '/agentNetwork',
+                allowedRoles: ['Agent'],
+                showInSidebar: true,
+                icon: 'Briefcase',
+                tint: TINTS.emerald,
+            },            {
                 id: 1,
                 title: 'My users',
                 route: '/agentUsers?tab=agentUsers',
@@ -785,10 +815,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.emerald,
             },
             {
-                // Stock-take helpers: the agent's own users with phone, email and ID on file.
+                // Field assistants (hired by the agent; they also do stock takes): Agent desk → Field assistants.
                 id: 4,
-                title: 'My onboarders',
-                route: '/agentOnboarders?tab=agentOnboarders',
+                title: 'Field assistants',
+                route: '/agentNetwork?tab=team',
                 allowedRoles: ['Agent'],
                 showInSidebar: true,
                 icon: 'ClipboardList',
@@ -805,9 +835,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.emerald,
             },
             {
+                // Earnings (bounties, usage share, field work, older commissions) and payouts: the agent desk.
                 id: 3,
-                title: 'My commissions',
-                route: '/agentCommissions?tab=agentCommissions',
+                title: 'My earnings',
+                route: '/agentNetwork?tab=overview',
                 allowedRoles: ['Agent'],
                 showInSidebar: true,
                 icon: 'Wallet',
@@ -820,16 +851,16 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         // businesses they're attached to, on the agent's dates (backend
         // authentication/onboarders.py). "Onboarder" role is added on login.
         id: 20,
-        title: 'Onboarding',
+        title: 'Field work',
         route: '/onboarding',
-        allowedRoles: ['Onboarder'],
+        allowedRoles: ['Onboarder', 'FieldAssistant'],
         showInSidebar: true,
         icon: 'ClipboardList',
         tint: TINTS.emerald,
         subRoutes: [
-            { id: 1, title: 'Add stock', route: '/onboarding?tab=onboarding', allowedRoles: ['Onboarder'], showInSidebar: true, icon: 'PackagePlus', tint: TINTS.emerald },
+            { id: 1, title: 'Add stock', route: '/onboarding?tab=onboarding', allowedRoles: ['Onboarder', 'FieldAssistant'], showInSidebar: true, icon: 'PackagePlus', tint: TINTS.emerald },
             // Paid stock takes: blind counts on the booked days (stocktakes/).
-            { id: 2, title: 'Stock takes', route: '/stockTaking?tab=stockTaking', allowedRoles: ['Onboarder'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.emerald },
+            { id: 2, title: 'Stock takes', route: '/stockTaking?tab=stockTaking', allowedRoles: ['Onboarder', 'FieldAssistant'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.emerald },
         ],
     },
     {
@@ -1245,6 +1276,27 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             // Messages to staff and followers (app / SMS / email, scheduled): components/broadcasts/BroadcastsConsole.
             { id: 2, title: 'Broadcasts', route: '/broadcasts', allowedRoles: BROADCASTERS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.violet },
         ],
+    },
+    {
+        // Super agents' owners / administrators: their network of agents and field assistants (components/network/SuperAgentConsole).
+        id: 40,
+        title: 'Super agent',
+        route: '/superAgent',
+        allowedRoles: ['SuperAgentSuperAdmin'],
+        showInSidebar: true,
+        icon: 'Building2',
+        tint: TINTS.emerald,
+    },
+    {
+        // Everyone: identity checks, their network role and earnings, registering a super agent,
+        // rating their business's agent (components/network/MyNetwork).
+        id: 41,
+        title: 'My network',
+        route: '/myNetwork',
+        allowedRoles: ['Anyone'],
+        showInSidebar: true,
+        icon: 'UsersRound',
+        tint: TINTS.emerald,
     },
     {
         // Everyone: messages from businesses they follow (and where they work), and who they follow

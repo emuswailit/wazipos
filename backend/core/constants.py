@@ -66,6 +66,8 @@ class EntityType(Enum):
     FARM = "Farm"
     # Lends to traders on WaziPOS Credit (digital credit providers, microfinance, SACCOs, fintechs).
     FACILITATOR = "Facilitator"
+    # Super agents: run a network of agents who onboard businesses (network app). WaziPOS approves them.
+    SUPER_AGENT = "SuperAgent"
     GROCERY = "Grocery"
     HOSPITAL = "Hospital"
     HOTEL = "Hotel"

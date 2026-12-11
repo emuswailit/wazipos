@@ -40,6 +40,8 @@ app.conf.beat_schedule = {
     "reconcile_credit_payments": {"task": "credit.tasks.reconcile_credit_payments", "schedule": 60.0},
     "credit_daily": {"task": "credit.tasks.credit_daily", "schedule": crontab(hour=8, minute=0)},
     "billing_daily": {"task": "billing.tasks.billing_daily", "schedule": crontab(hour=9, minute=0)},
+    # Agent network: activation, retention, usage share; closes the payout cycle when it's due.
+    "network_daily": {"task": "network.tasks.network_daily", "schedule": crontab(hour=2, minute=30)},
     # WaziPOS Cover: premium prompts followed to paid / failed; ended policies expire.
     "reconcile_policy_payments": {"task": "insurance.tasks.reconcile_policy_payments", "schedule": 60.0},
     "expire_insurance_policies": {"task": "insurance.tasks.expire_insurance_policies", "schedule": crontab(minute=15)},

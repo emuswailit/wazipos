@@ -2204,6 +2204,41 @@ class Users(AbstractBaseUser, PermissionsMixin):
         else:
             decodeJTW["is_onboarder"] = "false"
 
+        # Agent network (network app): the person's one role, and the facts the app checks.
+        try:
+            from network.services import identity_checks, live_membership, my_super_agent
+
+            m = live_membership(self)
+            sa = my_super_agent(self)
+            checks = {c["key"]: c["ok"] for c in identity_checks(self)}
+            decodeJTW["network_role"] = m.role if m is not None else ""
+            decodeJTW["network_status"] = m.status if m is not None else ""
+            decodeJTW["network_id"] = str(m.super_agent_id) if m is not None else ""
+            decodeJTW["super_agent_status"] = sa.status if sa is not None else ""
+            decodeJTW["id_verified"] = "true" if checks.get("iprs") and checks.get("id_front") and checks.get("id_back") else "false"
+            decodeJTW["phone_verified"] = "true" if checks.get("phone") else "false"
+            decodeJTW["email_verified"] = "true" if checks.get("email") else "false"
+            decodeJTW["has_wallet"] = "true" if checks.get("wallet") else "false"
+            net_roles = []
+            if m is not None and m.role == "FIELD_ASSISTANT" and m.status == "ACTIVE":
+                net_roles.append(("FieldAssistant", "FIELD ASSISTANT", "Onboards businesses and counts stock for an agent"))
+            if sa is not None:
+                net_roles.append(("SuperAgentSuperAdmin", "SUPER AGENT", "Runs a network of agents"))
+            if net_roles:
+                from authentication.utils.agents import _system_role
+
+                for value, title, desc in net_roles:
+                    role = _system_role(value, title, desc) if value == "FieldAssistant" else None
+                    if role is not None and not any(r.get("value") == role.value for r in roles):
+                        roles.append(dict(id=str(role.id), cluster=str(role.cluster_id), owner=str(role.owner_id), entity=str(role.entity_id),
+                                          entity_title=str(role.entity.title), level=role.level, title=role.title, value=role.value))
+                    elif value == "SuperAgentSuperAdmin" and not any(r.get("value") == value for r in roles):
+                        roles.append(dict(id="", cluster="", owner="", entity=str(sa.entity_id), entity_title=sa.entity.title,
+                                          level="ENTITY", title=title, value=value))
+                decodeJTW["roles"] = roles
+        except Exception as e:  # noqa: BLE001 - never block a sign-in
+            create_log("error", f"Network claims for {self.pk}: {e}")
+
         # Church officials (pastor, secretary, group leader…) see the Church admin menu.
         try:
             from churches.services import is_official
@@ -3468,3 +3503,51 @@ class UserSessions(models.Model):
 
     def __str__(self):
         return f"{self.user_id} on {self.device or self.source or 'unknown device'} ({'active' if self.is_active else self.end_reason})"
+
+
+class SystemSettings(models.Model):
+    """
+    System-wide constants the system super admin tunes without a release (commissions, bonuses,
+    payout cycle, prices...). Secrets and server settings stay in backend/.env. The registry of
+    keys, types, defaults and bounds is authentication/system_settings.py; a key with no row uses
+    its default. Every change is confirmed with an SMS OTP and kept in SystemSettingChanges.
+    """
+
+    key = models.CharField(max_length=80, primary_key=True)
+    value = models.JSONField(null=True, blank=True)
+    updated_by = models.ForeignKey("Users", related_name="system_settings_changed", on_delete=models.SET_NULL, null=True, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "System setting"
+        verbose_name_plural = "System settings"
+
+    def __str__(self):
+        return f"{self.key} = {self.value!r}"
+
+
+class SystemSettingChanges(models.Model):
+    """History of SystemSettings: who changed what from what, when, and why."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    key = models.CharField(max_length=80, db_index=True)
+    old_value = models.JSONField(null=True, blank=True)
+    new_value = models.JSONField(null=True, blank=True)
+    reason = models.CharField(max_length=300, blank=True, default="")
+    changed_by = models.ForeignKey("Users", related_name="system_setting_changes", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created"]
+        verbose_name = "System setting change"
+        verbose_name_plural = "System setting changes"
+
+
+class SystemSettingOtps(models.Model):
+    """The SMS code that confirms a settings change (hash only; one live code per user)."""
+
+    user = models.OneToOneField("Users", related_name="system_setting_otp", on_delete=models.CASCADE, primary_key=True)
+    code_hash = models.CharField(max_length=256)
+    expires = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    sent_at = models.DateTimeField(auto_now=True)

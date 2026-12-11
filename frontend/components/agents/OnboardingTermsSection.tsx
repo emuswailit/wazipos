@@ -65,13 +65,13 @@ export function termsSchema(creating: boolean): Record<string, Yup.AnySchema> {
         ob_stock_take_days: whenHelping(Yup.number().typeError('Enter a number').integer('Whole days').min(1, 'At least 1').max(60).required('How many days?')),
         // Dates only when onboarders are attached (onboarders are optional: staff can do it too).
         ob_access_from: whenHelping(
-            Yup.string().test('needed', 'First day onboarders may work', function (v) {
+            Yup.string().test('needed', 'First day field assistants may work', function (v) {
                 return !(this.parent?.ob_onboarders?.length > 0) || !!v;
             }),
         ),
         ob_access_to: whenHelping(
             Yup.string()
-                .test('needed', 'Last day onboarders may work', function (v) {
+                .test('needed', 'Last day field assistants may work', function (v) {
                     return !(this.parent?.ob_onboarders?.length > 0) || !!v;
                 })
                 .test('after', 'Must be on or after the first day', function (v) {
@@ -167,7 +167,7 @@ export default function OnboardingTermsSection({ f, creating, commissionPercenta
                 title="Stock-take help"
                 hint={
                     stockable
-                        ? "Optional. The business's own staff can enter its first stock themselves. Or offer people to count it — shop stock, or a restaurant's food, cleaning, utilities, packaging and bar drinks — at a daily rate you agree with the business. Your onboarders can only add stock, only on the dates you set."
+                        ? "Optional. The business's own staff can enter its first stock themselves. Or offer people to count it — shop stock, or a restaurant's food, cleaning, utilities, packaging and bar drinks — at a daily rate you agree with the business. Your field assistants can only add stock, only on the dates you set."
                         : 'Pick the business type first.'
                 }
                 zIndex={56}
@@ -183,24 +183,24 @@ export default function OnboardingTermsSection({ f, creating, commissionPercenta
                         {Array.isArray(v.ob_onboarders) && v.ob_onboarders.length ? (
                             <>
                                 <FormRow>
-                                    <DateField name="ob_access_from" label="Onboarders from" required />
-                                    <DateField name="ob_access_to" label="Onboarders until" required />
+                                    <DateField name="ob_access_from" label="Field assistants from" required />
+                                    <DateField name="ob_access_to" label="Field assistants until" required />
                                 </FormRow>
-                                {note('On these days your onboarders can add stock to this business — nothing else, and no edits. After the last day their access ends unless you change the dates here.')}
+                                {note('On these days your field assistants can add stock to this business — nothing else, and no edits. After the last day their access ends unless you change the dates here.')}
                             </>
                         ) : (
-                            note("No onboarders picked: the business's own staff will do the stock take. Pick onboarders to send your people.")
+                            note("No field assistants picked: the business's own staff will do the stock take. Pick field assistants to send your people.")
                         )}
                         {total > 0 ? note(`Agreed cost: ${num(v.ob_stock_take_persons)} × ${formatKES(v.ob_stock_take_daily_rate)} × ${num(v.ob_stock_take_days)} days = ${formatKES(total)}`) : null}
                         <CustomMultiselectAutocompletePicker
                             name="ob_onboarders"
-                            label="Onboarders going"
+                            label="Field assistants going"
                             options={onboarderOptions}
                             theme={theme}
                             isDarkMode={isDarkMode}
-                            placeholder={onboarderOptions.length ? 'Pick onboarders…' : 'Add onboarders under My onboarders first'}
+                            placeholder={onboarderOptions.length ? 'Pick field assistants…' : 'Hire field assistants on the Agent desk first'}
                             emptyText="No active onboarders. Add them under My onboarders."
-                            allPickedText="All your onboarders are picked."
+                            allPickedText="All your field assistants are picked."
                         />
                         {!creating ? (
                             <ChoiceChips<StockTakeStatus>

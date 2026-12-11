@@ -13,6 +13,7 @@ export const LOCATION_REQUIRED_TYPES = new Set([
     'Grocery',
     'GeneralWholesaler',
     'PharmaceuticalWholesaler',
+    'SuperAgent',
 ]);
 
 export const locationRequired = (entityType?: string | null) => LOCATION_REQUIRED_TYPES.has(String(entityType || ''));

@@ -16,7 +16,8 @@ import client from './client';
 import type { MyPhones } from './verifyApi';
 import clientOpen from './clientOpen';
 
-export type WalletStatus = 'ACTIVE' | 'FAILED' | 'SUSPENDED';
+/** REOPEN: JamboPay won't pay out of it (opened under an older setup): ReopenMyWallet. */
+export type WalletStatus = 'ACTIVE' | 'FAILED' | 'SUSPENDED' | 'REOPEN';
 /** AWAITING_PIN = waiting for the OTP JamboPay SMSed the owner (value kept for older apps). */
 export type WalletTxStatus = 'AWAITING_PIN' | 'PENDING' | 'SUCCESS' | 'FAILED';
 
@@ -53,6 +54,8 @@ export interface MyWallet {
     uses_as_payout_account: boolean;
     /** Has a wallet whose PIN they can manage on their profile (WaziPOS wallet or an older wallet account). */
     pin_wallet?: boolean;
+    /** status REOPEN: why, the old account and what it still holds. */
+    reopen?: { message: string; old_account: string | null; old_balance: string | null };
 }
 
 export interface OpenWalletInput {
@@ -79,7 +82,7 @@ const call = (action: string, data: Record<string, any> = {}, token?: string): P
 
 export const isOk = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
 /** Codes the server puts among the errors for the app to act on (not shown as text). */
-const ERROR_CODES = new Set(['PIN_NOT_SET']);
+const ERROR_CODES = new Set(['PIN_NOT_SET', 'WALLET_REOPEN']);
 
 export const errorOf = (res: any, fallback: string) => {
     const e = (Array.isArray(res?.data?.errors) ? res.data.errors : []).filter((x: any) => !ERROR_CODES.has(String(x)));
@@ -87,11 +90,16 @@ export const errorOf = (res: any, fallback: string) => {
 };
 
 /** The payout was refused because the wallet has no PIN yet (backend payments/utils/payout_core.PinNotSet). */
+/** JamboPay won't pay out of this wallet: it needs reopening (backend user_wallets.REOPEN_CODE). */
+export const needsReopen = (res: any) => Array.isArray(res?.data?.errors) && res.data.errors.includes('WALLET_REOPEN');
+
 export const pinNotSet = (res: any) => Array.isArray(res?.data?.errors) && res.data.errors.includes('PIN_NOT_SET');
 
 export default {
     get: (token?: string) => call('GetMyWallet', {}, token),
     open: (input: OpenWalletInput = {}, token?: string) => call('OpenMyWallet', input, token),
+    /** A wallet JamboPay won't pay out of gets a new account on the same number. */
+    reopen: () => call('ReopenMyWallet'),
     topUp: (amount: number, phone?: string) => call('TopUpMyWallet', { amount, ...(phone ? { phone } : {}) }),
     requestPayout: (amount: number, destination: PayoutDestination) => call('RequestWalletPayout', { amount, ...destination }),
     /** Release a payout with the OTP JamboPay SMSed the owner (no PINs). */

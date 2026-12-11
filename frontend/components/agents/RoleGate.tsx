@@ -18,13 +18,13 @@ export default function RoleGate({ role, children }: { role: 'admin' | 'agent' |
         <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme?.background }}>
             <EmptyState
                 icon="lock-closed-outline"
-                title={role === 'admin' ? 'Admins only' : role === 'agent' ? 'Agents only' : 'Onboarders only'}
+                title={role === 'admin' ? 'Admins only' : role === 'agent' ? 'Agents only' : 'Field assistants only'}
                 message={
                     role === 'admin'
                         ? 'Only platform administrators can manage agents.'
                         : role === 'agent'
-                            ? 'This is for WaziPOS agents. Ask an administrator to make you an agent, then sign in again.'
-                            : "This is for an agent's onboarders. Ask your agent to add you, then sign in again."
+                            ? 'This is for WaziPOS agents. Ask a super agent to add you, finish your checks in My network, then sign in again.'
+                            : "This is for an agent's field assistants. Ask your agent to hire you, finish your checks in My network, then sign in again."
                 }
                 actionLabel="Go home"
                 onAction={() => router.replace('/' as any)}

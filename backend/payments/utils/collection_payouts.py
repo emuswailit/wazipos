@@ -20,8 +20,8 @@
 #     (only fares that reached the WaziPOS collection account: vehicle-wallet,
 #      sacco-wallet and rider-wallet fares are already with their owner)
 #   sacco subscription                the sacco (entity)                     paid
-#   agent commission                  the agent (user)                       earned
-#   stocktaker pay                    the stocktaker (user)                  stock take paid & submitted
+#   agent network earnings            agents / field assistants (user wallet), once per payout cycle
+#                                     super agents (collection wallet)       (network/earnings.py)
 # Delivery orders and B2B orders are released by their own flows
 # (order_payouts.release_goods / release_vendor). Money taken directly by a seller
 # (cash, credit) never reached WaziPOS, so it is never paid out.
@@ -289,8 +289,8 @@ def sweep_collections():
                                           note="Sacco subscription paid"))
     except ImportError:
         pass
-    add("agent_commissions", lambda: _agent_commissions(since))
-    add("stocktakers", lambda: _stocktaker_pay(since))
+    # Agent commissions and stocktakers' pay are no longer paid one by one: the agent network adds
+    # them up per payout cycle (network/earnings.py, kind "network_earnings").
 
     for name, fn in steps:
         try:
@@ -335,6 +335,10 @@ def on_paid(row):
             from authentication.models import AgentCommissions as M
 
             M.objects.filter(pk=oid, status="PENDING").update(status="PAID", paid_at=now)
+        elif kind == "network_earnings":
+            from network.earnings import on_paid as network_paid
+
+            network_paid(row)
         elif kind == "stocktaker_pay":
             from stocktakes.models import StockTakeAssignments as M
 
@@ -345,7 +349,7 @@ def on_paid(row):
         create_log("error", f"Marking {kind} {oid} settled failed: {e}")
 
 
-COLLECTION_KINDS = {"token_topup", "bar_payment", "stay_payment", "salon_payment", "salon_staff", "wifi_payment", "rent_payment", "fare_payment", "sacco_payment", "agent_commission", "stocktaker_pay"}
+COLLECTION_KINDS = {"token_topup", "bar_payment", "stay_payment", "salon_payment", "salon_staff", "wifi_payment", "rent_payment", "fare_payment", "sacco_payment", "agent_commission", "stocktaker_pay", "network_earnings"}
 
 
 def paid_manually(kind, ids, reference):

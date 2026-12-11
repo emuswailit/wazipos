@@ -100,7 +100,22 @@ def active_agent(user):
     """The user's active Agents row, or None."""
     if not user or not getattr(user, "is_authenticated", False):
         return None
-    return models.Agents.objects.filter(user=user, is_active=True, is_blacklisted=False).order_by("-created").first()
+    agent = models.Agents.objects.filter(user=user, is_active=True, is_blacklisted=False).order_by("-created").first()
+    return agent if agent is not None and _network_ok(user) else None
+
+
+def _network_ok(user):
+    """Agents and field assistants work only while their whole chain is active (network/services.py).
+    Someone not yet moved into the network (before network_migrate_agents runs) keeps the old rules."""
+    from network import services as network
+
+    m = network.live_membership(user)
+    if m is None:
+        from network.models import NetworkMembership
+
+        # Ended in the network: no more agent / field-assistant work.
+        return not NetworkMembership.objects.filter(user=user).exists()
+    return network.chain_active(m)
 
 
 def agent_users(agent):
@@ -254,27 +269,44 @@ def save_agent(data, admin):
     if errors:
         return errors, None
 
-    with transaction.atomic():
-        if not agent:
-            agent = models.Agents.objects.filter(user=user).order_by("-created").first()
-            if agent and agent.is_blacklisted:
-                return ["This user is blacklisted as an agent. Lift the blacklist first."], None
-            if agent and agent.is_active:
-                return ["This user is already an agent"], None
-            if not agent:
-                agent = models.Agents(user=user, owner=admin, entity=user.entity or _default_entity())
-            agent.is_active = True
-            agent.is_approved = True
-            agent.approver = admin
+    from network import services as network
+
+    if not agent:
+        # Agents belong to a super agent: WaziPOS admins add them to the house super agent, where
+        # they start pending and its owner / administrator approves them once their checks are done.
+        house = network.house_super_agent()
+        if house is None:
+            return ["There is no house super agent yet: run network_migrate_agents first"], None
+        try:
+            m = network.add_agent(admin, {"user": str(user.pk)}, profile=house)
+        except network.NetworkError as e:
+            return [str(e.args[0])], None
+        agent = m.agent
         if pct is not None:
+            models.Agents.objects.filter(pk=agent.pk).update(commission_percentage=pct)
             agent.commission_percentage = pct
-        if "is_active" in data and data.get("agent"):
-            want = str(data.get("is_active")).lower() in ("true", "1", "yes")
-            if want and agent.is_blacklisted:
-                return ["This agent is blacklisted. Lift the blacklist to reactivate them."], None
-            agent.is_active = want
-        agent.save()
-        models.Users.objects.filter(id=user.id).update(is_agent=agent.is_active)
+        return [], agent
+    if pct is not None:
+        models.Agents.objects.filter(pk=agent.pk).update(commission_percentage=pct)
+        agent.commission_percentage = pct
+    if "is_active" in data:
+        want = str(data.get("is_active")).lower() in ("true", "1", "yes")
+        if want and agent.is_blacklisted:
+            return ["This agent is blacklisted. Lift the blacklist to reactivate them."], None
+        m = network.agent_role_membership(agent)
+        if m is None:
+            if want:
+                return ["This agent isn't in the agent network: add them to a super agent"], None
+            models.Agents.objects.filter(pk=agent.pk).update(is_active=False)
+            models.Users.objects.filter(id=user.id).update(is_agent=False)
+            agent.is_active = False
+        elif want != (m.status == network.MStatus.ACTIVE):
+            try:  # same rules as the super agent's own switch: whole chain active, checks done; team follows
+                network.apply_member_status(m, network.MStatus.ACTIVE if want else network.MStatus.SUSPENDED,
+                                            "" if want else "Suspended by WaziPOS")
+            except network.NetworkError as e:
+                return [str(e.args[0])], None
+            agent.refresh_from_db()
     return [], agent
 
 
@@ -329,8 +361,16 @@ def blacklist_agent(data, admin):
             agentonboarders_id__in=ids,
             entityonboardings__stock_take_status__in=["PLANNED", "IN_PROGRESS"],
         ).delete()
+    from network import services as network
+
+    m = network.agent_role_membership(agent)
+    if m is not None and m.status == network.MStatus.ACTIVE:
+        network.apply_member_status(m, network.MStatus.SUSPENDED, BLACKLIST_NOTE)
     create_log("info", f"Agent {agent.id} blacklisted by {admin.pk} with {n} onboarder(s): {reason[:200]}")
     return [], agent, n
+
+
+BLACKLIST_NOTE = "Blacklisted by WaziPOS"
 
 
 def lift_agent_blacklist(data, admin):
@@ -346,14 +386,21 @@ def lift_agent_blacklist(data, admin):
         return ["This agent is not blacklisted"], None, 0
     with transaction.atomic():
         agent.is_blacklisted = False
-        agent.is_active = True
+        agent.is_active = False  # back on only through the network, if their chain is active
         agent.blacklist_reason = ""
         agent.blacklisted_at = None
         agent.blacklisted_by = None
         agent.save()
-        if agent.user_id:
-            models.Users.objects.filter(id=agent.user_id).update(is_agent=True)
         n = models.AgentOnboarders.objects.filter(agent=agent, is_blacklisted=True).update(is_blacklisted=False, blacklisted_at=None)
+    from network import services as network
+
+    m = network.agent_role_membership(agent)
+    if m is not None and m.status == network.MStatus.SUSPENDED and m.note == BLACKLIST_NOTE:
+        try:
+            network.apply_member_status(m, network.MStatus.ACTIVE)
+        except network.NetworkError as e:
+            create_log("info", f"Agent {agent.id} unblacklisted but stays off: {e.args[0]}")
+    agent.refresh_from_db()
     create_log("info", f"Agent {agent.id} blacklist lifted by {admin.pk} ({n} onboarder(s) cleared)")
     return [], agent, n
 
@@ -405,6 +452,10 @@ def record_subscription_commission(payment, agent=None):
     rate is 0. Must never break the payment flow.
     """
     try:
+        # Since the agent network plan (network/earnings.py) agents earn a share of the tokens a
+        # business USES, not of its top-ups; stock takes earn the service share. Nothing new here.
+        if str(getattr(payment, "purpose", "") or "").upper() in ("TOKENS", "STOCK_TAKE"):
+            return None
         entity = payment.entity
         agent = agent or (entity.agent if entity and entity.agent_id else None)
         if not agent or not agent.is_active:
@@ -450,7 +501,14 @@ def own_entity(agent, entity_id):
 # ---------------------------------------------------------------- onboarders
 
 def onboarder_missing(user):
-    """What a user still needs before they can be an onboarder (empty = ready)."""
+    """What a user still needs before they can be a field assistant (empty = ready): the network's identity checks + wallet."""
+    from network.services import identity_missing
+
+    return [m[0].lower() + m[1:] for m in identity_missing(user)]
+
+
+def _old_onboarder_missing(user):
+    """(Before the agent network) phone, email, ID number, an ID photo and a payout account."""
     from authentication.utils.admin_users import has_real_email
 
     missing = []
@@ -607,12 +665,13 @@ def active_onboarder(user):
     """The user's AgentOnboarders row if they may work at all (not off, not blacklisted, agent active)."""
     if not user or not getattr(user, "is_authenticated", False):
         return None
-    return (
+    o = (
         models.AgentOnboarders.objects.select_related("agent")
         .filter(user=user, is_active=True, is_blacklisted=False,
                 agent__is_active=True, agent__is_blacklisted=False)
         .first()
     )
+    return o if o is not None and _network_ok(user) else None
 
 
 def onboarder_assignments(onboarder):
@@ -875,8 +934,14 @@ def create_entity(data, agent, request_user):
     if errors:
         return errors, None
 
+    from network import services as network
+
     with transaction.atomic():
-        entity = utils.create_local_entity(data, request_user)
+        token = network.AGENT_CREATING.set(True)
+        try:
+            entity = utils.create_local_entity(data, request_user)
+        finally:
+            network.AGENT_CREATING.reset(token)
         if not entity:
             return ["Entity could not be created"], None
         entity.agent = agent
@@ -889,6 +954,10 @@ def create_entity(data, agent, request_user):
         _apply_terms(onboarding, terms)
         if terms["subscription_start"] == "TRIAL":
             _start_trial(entity, owner)
+        # Agent network: the business counts for this agent and their super agent; the agent's
+        # device location at the premises ("checkin": {lat, lng}) is checked against its pin.
+        checkin = data.get("checkin") if isinstance(data.get("checkin"), dict) else None
+        network.attribute(entity, agent, source="AGENT", checkin=checkin)
     return [], entity
 
 

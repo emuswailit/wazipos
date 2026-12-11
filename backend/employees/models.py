@@ -350,6 +350,9 @@ class StaffOnboarding(EntityRelatedModel):
         TRANSPORT_STAFF = "TRANSPORT_STAFF", "Transport staff (employee + personnel)"
         BODABODA = "BODABODA", "Bodaboda rider (not an employee)"
         MEMBER = "MEMBER", "Sacco member / investor (not an employee)"
+        # Agent network (network app): agents added by a super agent, field assistants hired by an agent.
+        NETWORK_AGENT = "NETWORK_AGENT", "Agent (super agent's network)"
+        FIELD_ASSISTANT = "FIELD_ASSISTANT", "Field assistant (hired by an agent)"
 
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ID_CHECKED, db_index=True)
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.EMPLOYEE)

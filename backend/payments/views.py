@@ -955,7 +955,7 @@ def paymentProvidersAPIView(request):
         raise exceptions.ValidationError(f'Action { request.data["action"]} is unknown')
 
 WALLET_ACTIONS = {
-    "GetMyWallet", "OpenMyWallet", "TopUpMyWallet", "RequestWalletPayout",
+    "GetMyWallet", "OpenMyWallet", "ReopenMyWallet", "TopUpMyWallet", "RequestWalletPayout",
     "AuthorizeWalletPayout", "CancelWalletPayout", "RefreshWalletTransaction", "ResendWalletPayoutOtp",
 }
 # The signed-in business's own collection wallet (payments/utils/entity_wallets.py).
@@ -1093,6 +1093,9 @@ def accountPaymentsAPIView(request):
             if action == "OpenMyWallet":
                 user_wallets.open_wallet(request.data, request.user)
                 return custom_success_message(0, "Your wallet is open", user_wallets.my_wallet(request.user), "wallet")
+            if action == "ReopenMyWallet":
+                user_wallets.reopen_wallet(request.data, request.user)
+                return custom_success_message(0, "Your wallet is reopened", user_wallets.my_wallet(request.user), "wallet")
             handler = {
                 "TopUpMyWallet": user_wallets.top_up,
                 "RequestWalletPayout": user_wallets.request_payout,

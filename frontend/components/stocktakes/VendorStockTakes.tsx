@@ -18,7 +18,8 @@ import { ActivityIndicator, Text, TextInput, useWindowDimensions, View } from 'r
 
 import StockTakeReportView from './StockTakeReportView';
 import { errorText } from '@/utils/apiFeedback';
-
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 
@@ -198,6 +199,20 @@ function VendorStockTakeDetails({ stockTake, onClose, onChanged }: { stockTake: 
         }
     };
 
+    const payTokens = async () => {
+        setBusy('tokens');
+        try {
+            const res: any = await vendorStockTakesApi.payWithTokens(st.id);
+            if (ok(res)) {
+                alert('Paid', `${formatKES(st.fee)} paid from your WaziPOS tokens.`, undefined, 'success');
+                onChanged();
+                onClose();
+            } else alert('Not paid', errorText(res, 'Could not pay with tokens.'), undefined, 'danger');
+        } finally {
+            setBusy(null);
+        }
+    };
+
     const reviewable = (st.status === 'SUBMITTED' || st.status === 'APPLIED') && st.is_paid;
     const pending = st.report?.summary.pending ?? 0;
 
@@ -235,6 +250,7 @@ function VendorStockTakeDetails({ stockTake, onClose, onChanged }: { stockTake: 
                             />
                             <SheetButton label={`Pay ${formatKES(st.fee)}`} icon="phone-portrait-outline" loading={busy === 'pay'} onPress={() => void pay()} />
                         </View>
+                        <SheetButton label={`Pay ${Number(st.fee || 0).toLocaleString('en-KE')} tokens instead`} variant="secondary" icon="wallet-outline" loading={busy === 'tokens'} onPress={() => void payTokens()} />
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>The count results can be applied to your stock once paid.</Text>
                     </View>
                 ) : null}
