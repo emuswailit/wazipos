@@ -22,6 +22,7 @@ import shopGuardApi, {
 import { SegmentedControl, SheetButton, useListTokens } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
+import { SearchField, useTextFilter } from '@/components/common/listScreen';
 import InsuranceOffer from '@/components/insurance/InsuranceOffer';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
@@ -222,13 +223,16 @@ function Overview({ report, refreshing, onRefresh }: { report: WatchReport | nul
 
 function Staff({ report, refreshing, onRefresh }: { report: WatchReport | null; refreshing: boolean; onRefresh: () => void }) {
     const { theme } = useListTokens();
+    const [q, setQ] = useState('');
+    const people = useTextFilter(report?.people, q, (p) => [p.name]);
     if (!report) return <ActivityIndicator style={{ marginTop: 24 }} color={theme.primary} />;
     const rates = report.people.map((p) => Number(p.per_hour || 0)).filter((x) => x > 0);
     const avg = rates.length ? rates.reduce((s, x) => s + x, 0) / rates.length : 0;
     return (
         <Page refreshing={refreshing} onRefresh={onRefresh}>
-            {report.people.length === 0 ? <Line dim>No sales or shifts in this period.</Line> : null}
-            {report.people.map((p) => {
+            {report.people.length === 0 ? <Line dim>No sales or shifts in this period.</Line> : <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search staff…" />}
+            {q.trim() && !people.length ? <Line dim>{`Nobody matches “${q.trim()}”.`}</Line> : null}
+            {people.map((p) => {
                 const low = avg > 0 && Number(p.per_hour || 0) > 0 && Number(p.per_hour) < avg * 0.6;
                 const variance = Number(p.cash_variance);
                 return (
@@ -259,6 +263,8 @@ function Staff({ report, refreshing, onRefresh }: { report: WatchReport | null; 
 function Shifts({ range }: { range: Range }) {
     const { theme, border } = useListTokens();
     const [rows, setRows] = useState<Shift[] | null>(null);
+    const [q, setQ] = useState('');
+    const shown = useTextFilter(rows, q, (s) => [s.name, s.status === 'OPEN' ? 'on shift' : 'closed']);
     const [refreshing, setRefreshing] = useState(false);
     const load = useCallback(async () => {
         setRefreshing(true);
@@ -274,7 +280,9 @@ function Shifts({ range }: { range: Range }) {
         <Page refreshing={refreshing} onRefresh={load}>
             {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
             {rows && rows.length === 0 ? <Line dim>No shifts in this period. Staff clock in from "My shift".</Line> : null}
-            {(rows ?? []).map((s) => {
+            {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search staff…" /> : null}
+            {rows && rows.length && q.trim() && !shown.length ? <Line dim>{`No shifts match “${q.trim()}”.`}</Line> : null}
+            {shown.map((s) => {
                 const v = Number(s.cash_variance || 0);
                 return (
                     <View key={s.id} style={{ padding: 12, gap: 3, borderRadius: 12, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
@@ -316,6 +324,8 @@ function Commissions() {
     const [plans, setPlans] = useState<CommissionPlan[] | null>(null);
     const [period, setPeriod] = useState<'THIS' | 'LAST'>('LAST');
     const [rows, setRows] = useState<CommissionStatement[] | null>(null);
+    const [q, setQ] = useState('');
+    const shownRows = useTextFilter(rows, q, (st) => [st.name]);
     const [edits, setEdits] = useState<Record<string, { rate: string; target: string }>>({});
     const [busy, setBusy] = useState<string | null>(null);
     const [phone, setPhone] = useState('');
@@ -450,7 +460,9 @@ function Commissions() {
                     ) : null}
                     {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
                     {rows && rows.length === 0 ? <Line dim>No commission earned in {month}.</Line> : null}
-                    {(rows ?? []).map((st) => (
+                    {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search staff…" /> : null}
+                    {rows && rows.length && q.trim() && !shownRows.length ? <Line dim>{`Nobody matches “${q.trim()}”.`}</Line> : null}
+                    {shownRows.map((st) => (
                         <Card key={st.employee} tint={st.payout_status === 'PAID' ? '#10b981' : undefined}>
                             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{st.name}</Text>

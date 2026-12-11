@@ -517,8 +517,10 @@ def submit_details(admin, data, files, request=None):
     files = files or {}
     kenyan = is_kenyan(entity)
     id_type = _s(data, "identifier_type") or "NationalId"
-    if id_type not in ("NationalId", "Passport"):
-        raise ExpressError("The ID must be a national ID or a passport")
+    from authentication.utils.iprs import NATIONAL_ID_ONLY, accepted_id_types
+
+    if id_type not in accepted_id_types():
+        raise ExpressError(NATIONAL_ID_ONLY if id_type == "Passport" else "The ID must be a national ID")
     platform = is_platform(admin)
     if not platform and (id_type != "NationalId" or not kenyan):
         raise ExpressError("Only WaziPOS admins can add people with a passport or from outside Kenya for now")

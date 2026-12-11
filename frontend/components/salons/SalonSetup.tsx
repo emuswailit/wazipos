@@ -7,7 +7,7 @@
 
 import salonsApi, { DAY_NAMES, errorText, isOk, kes, minutesLabel, type SalonServiceItem, type SalonSettings, type Stylist, type TeamMember, salonTerms } from '@/api/salonsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
-import { AdminBadgePill, AdminSheet, SegmentedControl, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { AdminBadgePill, AdminSheet, SearchField, SegmentedControl, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
@@ -25,6 +25,9 @@ export default function SalonSetup() {
     const [services, setServices] = useState<SalonServiceItem[]>([]);
     const [stylists, setStylists] = useState<Stylist[]>([]);
     const [team, setTeam] = useState<TeamMember[]>([]);
+    const [q, setQ] = useState('');
+    const shownServices = useTextFilter(services, q, (s) => [s.title, s.category]);
+    const shownStylists = useTextFilter(stylists, q, (s) => [s.name, s.phone]);
     const [kind, setKind] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [editService, setEditService] = useState<SalonServiceItem | 'new' | null>(null);
@@ -69,7 +72,9 @@ export default function SalonSetup() {
                     <View style={{ gap: 10 }}>
                         <SheetButton label="Add a service" icon="add" onPress={() => setEditService('new')} />
                         {services.length === 0 ? <Notice text="List what you offer and how long each takes — clients book slots from it." tone="info" /> : null}
-                        {services.map((s) => (
+                        {services.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search services…" /> : null}
+                        {q.trim() && !shownServices.length ? <Notice text={`No services match “${q.trim()}”.`} tone="info" /> : null}
+                        {shownServices.map((s) => (
                             <Pressable key={s.id} onPress={() => setEditService(s)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                                 <Ionicons name="cut-outline" size={18} color={theme.primary} />
                                 <View style={{ flex: 1 }}>
@@ -89,7 +94,9 @@ export default function SalonSetup() {
                     <View style={{ gap: 10 }}>
                         <SheetButton label={`Add a ${salonTerms(kind).attendant.toLowerCase()}`} icon="person-add-outline" onPress={() => setEditStylist('new')} />
                         <Notice text={`Optional. With ${salonTerms(kind).attendants.toLowerCase()} listed, every booking gets a free one who works then and does the service (the one the client picks, or the least busy), and a ${salonTerms(kind).seat.toLowerCase()} — their own when free.`} tone="info" />
-                        {stylists.map((s) => (
+                        {stylists.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search by name or phone…" /> : null}
+                        {q.trim() && !shownStylists.length ? <Notice text={`Nobody matches “${q.trim()}”.`} tone="info" /> : null}
+                        {shownStylists.map((s) => (
                             <Pressable key={s.id} onPress={() => setEditStylist(s)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                                 <Ionicons name="person-circle-outline" size={22} color={theme.primary} />
                                 <View style={{ flex: 1 }}>

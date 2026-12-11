@@ -8,7 +8,7 @@
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { type HotelService } from '@/api/hotelApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
-import { AdminBadgePill, AdminSheet, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { AdminBadgePill, AdminSheet, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { kes } from '@/components/restaurants/shared';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,6 +30,8 @@ export default function HotelServices() {
     const [rows, setRows] = useState<HotelService[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [edit, setEdit] = useState<Partial<HotelService> | null>(null);
+    const [q, setQ] = useState('');
+    const shown = useTextFilter(rows, q, (s) => [s.title, s.category, s.description]);
 
     const load = useCallback(async () => {
         const res: any = await hotelApi.services().catch(() => null);
@@ -58,7 +60,9 @@ export default function HotelServices() {
                 </Text>
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
-                {(rows ?? []).map((s) => (
+                {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search services…" /> : null}
+                {q.trim() && !shown.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{`No services match “${q.trim()}”.`}</Text> : null}
+                {shown.map((s) => (
                     <Pressable key={s.id} onPress={() => setEdit(s)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                         <Ionicons name="shirt-outline" size={19} color={theme.primary} />
                         <View style={{ flex: 1 }}>

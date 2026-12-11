@@ -2881,8 +2881,10 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
             errors.append("This phone number already has an account — sign in instead")
 
         id_type, id_number = get("identifier_type"), get("identifier_number")
-        if id_type and id_type not in ("NationalId", "Passport"):
-            errors.append("Identity document must be a National ID or a passport")
+        from authentication.utils.iprs import NATIONAL_ID_ONLY, accepted_id_types
+
+        if id_type and id_type not in accepted_id_types():
+            errors.append(NATIONAL_ID_ONLY if id_type == "Passport" else "Identity document must be a National ID")
         if id_number and not id_type:
             errors.append("Pick the identity document type")
         if id_type and not id_number:

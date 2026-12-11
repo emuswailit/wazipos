@@ -1307,7 +1307,7 @@ def adminsPaymentsAPIView(request):
     # ---- System super user only: payouts from the system till (payments/utils/till_payouts_admin.py) ----
     elif request.data["action"] in (
         "SuperuserGetTillPayouts", "SuperuserPayOutNow", "SuperuserRetryTillPayout", "SuperuserRetryAllFailedPayouts",
-        "SuperuserCheckTillSetup",
+        "SuperuserCheckTillSetup", "SuperuserRequestTillOtp", "SuperuserRequestTillOtps", "SuperuserReleaseTillPayout",
     ):
         from payments.utils import till_payouts_admin as tpa
 
@@ -1321,6 +1321,10 @@ def adminsPaymentsAPIView(request):
                 "SuperuserPayOutNow": tpa.pay_out_now,
                 "SuperuserRetryTillPayout": tpa.retry,
                 "SuperuserRetryAllFailedPayouts": tpa.retry_all_failed,
+                # Releasing from the till with the OTP JamboPay texts to the till holder (2026-12-11).
+                "SuperuserRequestTillOtp": tpa.request_otp,
+                "SuperuserRequestTillOtps": tpa.request_otps,
+                "SuperuserReleaseTillPayout": tpa.release,
             }[action]
             message = handler(request.user, request.data)
         except tpa.TillPayoutError as e:

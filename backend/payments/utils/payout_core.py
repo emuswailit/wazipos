@@ -7,16 +7,17 @@
 #   create(account_from, amount, kind, number, ref, reference, narration)
 #        MOBILE / TILL / PAYBILL / BANK -> POST /payout
 #        WALLET (another JamboPay wallet) -> POST /wallet/transaction/transfer
-#        "verificationType": "OTP" for every wallet a PERSON releases (users, businesses,
-#        charities, vehicles, saccos: JamboPay SMSes an OTP to the account holder's phone), and
-#        "PIN" only for the WaziPOS system till, which the payout ledger releases automatically
-#        with WAZIPOS_SYSTEM_TILL_PIN (no person is there to type an OTP). Returns JamboPay's ref
+#        "verificationType": "OTP" for EVERY payout (2026-12-11): users, businesses, charities,
+#        vehicles, saccos and the WaziPOS system till too. JamboPay SMSes an OTP to the paying
+#        account holder's phone (for the till: WAZIPOS_SYSTEM_TILL_PHONE; the system super user
+#        enters it on the JamboPay screen, payments/utils/order_payouts.release_till_payout).
+#        No payout is released with a PIN any more. Returns JamboPay's ref
 #   authorize(ref, pin, account_from, kind, verification)
 #        POST /payout/authorize {"otp": <PIN>, "ref": ref}
 #        (WALLET transfers: /wallet/transaction/authorize {"otp", "ref", "verificationType": "PIN"})
 #   require_pin_set(phone)
 #        POST /pin/check: a profile with no wallet PIN can't release payouts -> PinNotSet
-#   till_pin() / till_pin_ready(): the system till's PIN (WAZIPOS_SYSTEM_TILL_PIN), checked once
+#   till_pin() / till_pin_ready(): no longer used for payouts (the till releases with an OTP since 2026-12-11); kept for old callers. Formerly checked once
 #        with /pin/validate before payouts are sent.
 #
 # Requests go through intergrations/jambopay/client.py, the one door to JamboPay: it holds the
@@ -153,12 +154,13 @@ VERIFICATIONS = {"PIN", "OTP"}
 
 
 def _verification(value, account_from=None):
-    """Explicit "PIN" / "OTP", else: the system till -> PIN (automatic ledger), everyone else -> OTP."""
-    if value is None:
-        return "PIN" if (account_from is not None and _is_till(account_from)) else "OTP"
-    v = str(value).upper()
+    """Always OTP (2026-12-11), the system till included: a PIN is refused, so no caller can bring
+    PIN payouts back."""
+    v = "OTP" if value is None else str(value).upper()
     if v not in VERIFICATIONS:
         raise PayoutError("Unknown verification type")
+    if v == "PIN":
+        raise PayoutError("Payouts are released with the OTP JamboPay sends to the account holder's phone")
     return v
 
 
@@ -239,50 +241,22 @@ def _is_till(account_from):
 
 def authorize(ref, pin=None, account_from=None, kind=None, verification=None):
     """
-    Release a payout with the paying account holder's PIN. Raises PayoutError / PayoutUnreachable.
-    `kind` as given to create(): WALLET transfers are released at /wallet/transaction/authorize,
-    every other payout at /payout/authorize.
-
-    Whose PIN:
-      * from the WaziPOS system till (account_from == WAZIPOS_SYSTEM_TILL): always the till's
-        PIN from backend/.env (WAZIPOS_SYSTEM_TILL_PIN); a PIN passed in is ignored;
-      * from anyone else's wallet: only the PIN the person typed (`pin`). It never falls back
-        to the till's PIN.
-    verification="OTP" (business collection wallets): `pin` is the OTP JamboPay sent to the
-    wallet's phone when the payout was created with verification="OTP".
+    Release a payout with the OTP JamboPay sent to the paying account holder's phone when it was
+    created (`pin` carries the OTP; the name is kept for callers). Raises PayoutError /
+    PayoutUnreachable. `kind` as given to create(): WALLET transfers are released at
+    /wallet/transaction/authorize, every other payout at /payout/authorize.
+    The system till too (2026-12-11): its OTP goes to WAZIPOS_SYSTEM_TILL_PHONE and the system
+    super user types it; WAZIPOS_SYSTEM_TILL_PIN is no longer used.
     """
-    # The till is released with its .env PIN; every other account with the OTP JamboPay sent
-    # (`pin` carries the OTP for those).
-    if account_from is not None and _is_till(account_from):
-        verification = "PIN"
-    verification = _verification(verification, account_from) if verification is not None else "OTP"
-    if verification == "OTP":
-        otp = str(pin or "").strip()
-        if not otp.isdigit():
-            raise PayoutError("Enter the OTP sent to the wallet's phone")
-        path = authorize_path(kind)
-        body = {"otp": otp, "ref": str(ref)} if path == PAYOUT_AUTHORIZE_PATH else {"otp": otp, "ref": str(ref), "verificationType": "OTP"}
-        status, data = _call(path, body)
-        if status >= 400 or ("statusCode" in data) or (data.get("message") and not data.get("ref") and not data.get("status")):
-            raise PayoutError("Not authorised", reasons(data, "Wrong or expired OTP, or JamboPay refused it"))
-        return data
-    if account_from is not None and _is_till(account_from):
-        pin = till_pin()
-        if not pin:
-            raise PayoutError("Payouts from the system till need its PIN: set WAZIPOS_SYSTEM_TILL_PIN in backend/.env")
-    pin = str(pin or "").strip()
-    if not pin.isdigit():
-        raise PayoutError("Enter your wallet PIN")
+    _verification(verification, account_from)  # refuses "PIN"
+    otp = str(pin or "").strip()
+    if not otp.isdigit():
+        raise PayoutError("Enter the OTP sent to the account holder's phone")
     path = authorize_path(kind)
-    if path == PAYOUT_AUTHORIZE_PATH:
-        # JamboPay's /payout/authorize body is exactly {"otp", "ref"}: the PIN goes in "otp".
-        body = {"otp": pin, "ref": str(ref)}
-    else:
-        body = {"otp": pin, "ref": str(ref), "verificationType": "PIN"}
+    body = {"otp": otp, "ref": str(ref)} if path == PAYOUT_AUTHORIZE_PATH else {"otp": otp, "ref": str(ref), "verificationType": "OTP"}
     status, data = _call(path, body)
-    refused = status >= 400 or ("statusCode" in data) or (data.get("message") and not data.get("ref") and not data.get("status"))
-    if refused:
-        raise PayoutError("Not authorised", reasons(data, "Wrong PIN, or JamboPay refused it"))
+    if status >= 400 or ("statusCode" in data) or (data.get("message") and not data.get("ref") and not data.get("status")):
+        raise PayoutError("Not authorised", reasons(data, "Wrong or expired OTP, or JamboPay refused it"))
     return data
 
 
@@ -403,6 +377,14 @@ TILL_PIN_MISSING = (
 
 
 def ensure_till_pin_set(where=""):
+    """
+    No longer needed (2026-12-11): payouts from the till are released with an OTP, so a missing
+    WAZIPOS_SYSTEM_TILL_PIN holds nothing and alerts nobody. Kept for its callers; always True.
+    """
+    return True
+
+
+def _old_ensure_till_pin_set(where=""):
     """
     True when WAZIPOS_SYSTEM_TILL_PIN has a value. Otherwise log an error and SMS + email the
     super admin (WAZIPOS_SUPER_ADMIN_PHONE / _EMAIL) — at most once an hour across every process,

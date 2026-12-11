@@ -2,11 +2,13 @@
 //
 // System super admin (JamboPay screen): what the WaziPOS system till owes and how it is being
 // paid. Every pay-in lands in the till; the payout ledger splits it into one payout per payee
-// (to their payout account), sent from the till by the payout job and released with the
-// till's PIN (WAZIPOS_SYSTEM_TILL_PIN). Here the admin can:
-//   * Pay out now        run the payout job at once (instead of waiting up to 2 minutes);
-//   * Retry / Check      a failed payout is sent again; one being paid is checked with JamboPay;
-//   * Retry all failed   every failed payout is sent again.
+// (to their payout account). Since 2026-12-11 nothing leaves the till by itself: each payout is
+// released with the OTP JamboPay texts to the till holder's phone. Here the admin can:
+//   * Request OTP        one due payout (or "Request OTPs" for the next 10): JamboPay texts a code;
+//   * Release            type that code on the payout; Resend OTP starts a fresh attempt;
+//   * Check              a payout being paid is checked with JamboPay;
+//   * Retry all failed   every failed payout is due again;
+//   * Refresh ledger     sweep new pay-ins into payouts and check those being paid.
 // Backend: payments/utils/till_payouts_admin.py (superuser only).
 
 import jambopayAccountsApi, { errorOf, isOk, type TillPayout, type TillPayouts, type TillSetupCheck } from '@/api/jambopayAccountsApi';
@@ -14,7 +16,7 @@ import { formatDateTime, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 const RED = '#f43f5e';
 const GREEN = '#10b981';
@@ -23,12 +25,13 @@ const BLUE = '#3b82f6';
 
 const FILTERS: { key: string; label: string }[] = [
     { key: 'OPEN', label: 'To pay' },
+    { key: 'AWAITING_OTP', label: 'Waiting for OTP' },
     { key: 'FAILED', label: 'Failed' },
     { key: 'PROCESSING', label: 'Being paid' },
     { key: 'NO_ACCOUNT', label: 'No account' },
     { key: 'PAID', label: 'Paid' },
 ];
-const STATUS_COLOR: Record<string, string> = { DUE: BLUE, PROCESSING: AMBER, PAID: GREEN, FAILED: RED, NO_ACCOUNT: AMBER };
+const STATUS_COLOR: Record<string, string> = { DUE: BLUE, AWAITING_OTP: '#8b5cf6', PROCESSING: AMBER, PAID: GREEN, FAILED: RED, NO_ACCOUNT: AMBER };
 
 const money = (v: unknown) => `KES ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -76,7 +79,7 @@ export default function TillPayoutsPanel() {
     );
 
     // While anything is due or being paid, follow it every 20 s.
-    const inFlight = !!data && ((data.summary.DUE?.count ?? 0) > 0 || (data.summary.PROCESSING?.count ?? 0) > 0);
+    const inFlight = !!data && (data.summary.PROCESSING?.count ?? 0) > 0;
     useEffect(() => {
         if (!inFlight) return;
         const t = setInterval(() => void load(), 20_000);
@@ -100,7 +103,7 @@ export default function TillPayoutsPanel() {
     };
 
     const s = data?.summary ?? {};
-    const owed = ['DUE', 'PROCESSING', 'NO_ACCOUNT', 'FAILED'].reduce((t, k) => t + Number(s[k]?.amount || 0), 0);
+    const owed = ['DUE', 'AWAITING_OTP', 'PROCESSING', 'NO_ACCOUNT', 'FAILED'].reduce((t, k) => t + Number(s[k]?.amount || 0), 0);
     const failed = s.FAILED?.count ?? 0;
 
     return (
@@ -111,14 +114,15 @@ export default function TillPayoutsPanel() {
                 {loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                Every pay-in is split into payouts to each payee's payout account, sent from till {data?.till ?? '—'} and released with the till's PIN.
-                Payouts run every 2 minutes and whenever this screen opens; use Pay out now to run them at once.
+                Every pay-in is split into payouts to each payee's payout account, paid from till {data?.till ?? '—'}. Each payout is released with the OTP JamboPay
+                texts to the till holder's phone: tap Request OTP, then type the code on that payout and Release. Nothing is paid without it.
             </Text>
 
             {/* Totals */}
             <View className="flex-row flex-wrap gap-2">
                 <Figure label="Still owed" value={money(owed)} strong theme={theme} border={border} />
                 <Figure label="Due" value={`${s.DUE?.count ?? 0} · ${money(s.DUE?.amount)}`} theme={theme} border={border} />
+                <Figure label="Waiting for OTP" value={`${s.AWAITING_OTP?.count ?? 0} · ${money(s.AWAITING_OTP?.amount)}`} theme={theme} border={border} />
                 <Figure label="Being paid" value={`${s.PROCESSING?.count ?? 0} · ${money(s.PROCESSING?.amount)}`} theme={theme} border={border} />
                 <Figure label="Failed" value={`${failed} · ${money(s.FAILED?.amount)}`} tone={failed ? RED : undefined} theme={theme} border={border} />
                 <Figure label="No payout account" value={`${s.NO_ACCOUNT?.count ?? 0} · ${money(s.NO_ACCOUNT?.amount)}`} theme={theme} border={border} />
@@ -126,7 +130,16 @@ export default function TillPayoutsPanel() {
 
             {/* Actions */}
             <View className="flex-row flex-wrap gap-2">
-                <Button label="Pay out now" icon="flash-outline" busy={busy === 'NOW'} disabled={!!busy} onPress={() => act('NOW', () => jambopayAccountsApi.payOutNow(status))} color={theme.primary} theme={theme} />
+                <Button
+                    label={`Request OTPs${s.DUE?.count ? ` (next ${Math.min(10, s.DUE.count)})` : ''}`}
+                    icon="chatbubble-ellipses-outline"
+                    busy={busy === 'OTPS'}
+                    disabled={!!busy || !s.DUE?.count}
+                    onPress={() => act('OTPS', () => jambopayAccountsApi.requestTillOtps(status))}
+                    color={theme.primary}
+                    theme={theme}
+                />
+                <Button label="Refresh ledger" icon="sync-outline" busy={busy === 'NOW'} disabled={!!busy} onPress={() => act('NOW', () => jambopayAccountsApi.payOutNow(status))} color={theme.primary} theme={theme} outline />
                 <Button
                     label={`Retry all failed${failed ? ` (${failed})` : ''}`}
                     icon="refresh-outline"
@@ -157,16 +170,25 @@ export default function TillPayoutsPanel() {
                 </Text>
             ) : null}
             {(data?.rows ?? []).map((r) => (
-                <PayoutRow key={r.id} row={r} busy={busy === r.id} disabled={!!busy} onRetry={() => act(r.id, () => jambopayAccountsApi.retryTillPayout(r.id, status))} />
+                <PayoutRow
+                    key={r.id}
+                    row={r}
+                    busy={busy === r.id}
+                    disabled={!!busy}
+                    onRetry={() => act(r.id, () => (r.status === 'DUE' || r.status === 'AWAITING_OTP' ? jambopayAccountsApi.requestTillOtp(r.id, status) : jambopayAccountsApi.retryTillPayout(r.id, status)))}
+                    onRelease={(otp) => act(r.id, () => jambopayAccountsApi.releaseTillPayout(r.id, otp, status))}
+                />
             ))}
         </View>
     );
 }
 
-function PayoutRow({ row, busy, disabled, onRetry }: { row: TillPayout; busy: boolean; disabled: boolean; onRetry: () => void }) {
-    const { theme, chipBg } = useListTokens();
+function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayout; busy: boolean; disabled: boolean; onRetry: () => void; onRelease: (otp: string) => void }) {
+    const { theme, chipBg, border } = useListTokens();
+    const [otp, setOtp] = useState('');
     const color = STATUS_COLOR[row.status] ?? theme.textDark;
-    const action = row.status === 'FAILED' ? 'Retry' : row.status === 'PROCESSING' ? 'Check' : row.status === 'DUE' ? 'Send now' : null;
+    const action =
+        row.status === 'FAILED' ? 'Retry' : row.status === 'PROCESSING' ? 'Check' : row.status === 'DUE' ? 'Request OTP' : row.status === 'AWAITING_OTP' ? 'Resend OTP' : null;
     return (
         <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg, gap: 4 }}>
             <View className="flex-row items-center gap-2">
@@ -196,11 +218,37 @@ function PayoutRow({ row, busy, disabled, onRetry }: { row: TillPayout; busy: bo
                 </Text>
                 {action ? (
                     <Pressable onPress={onRetry} disabled={disabled} className="flex-row items-center gap-1 px-3 h-8 rounded-lg" style={{ borderWidth: 1, borderColor: color, opacity: disabled && !busy ? 0.5 : 1 }}>
-                        {busy ? <ActivityIndicator size="small" color={color} /> : <Ionicons name={row.status === 'PROCESSING' ? 'search-outline' : 'refresh-outline'} size={14} color={color} />}
+                        {busy ? <ActivityIndicator size="small" color={color} /> : <Ionicons name={row.status === 'PROCESSING' ? 'search-outline' : row.status === 'DUE' || row.status === 'AWAITING_OTP' ? 'chatbubble-ellipses-outline' : 'refresh-outline'} size={14} color={color} />}
                         <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12 }}>{action}</Text>
                     </Pressable>
                 ) : null}
             </View>
+            {row.status === 'AWAITING_OTP' ? (
+                <View className="flex-row items-center gap-2">
+                    <TextInput
+                        value={otp}
+                        onChangeText={(v) => setOtp(v.replace(/[^0-9]/g, '').slice(0, 8))}
+                        placeholder="OTP from the till holder's phone"
+                        placeholderTextColor={theme.textDark}
+                        keyboardType="number-pad"
+                        autoComplete="one-time-code"
+                        textContentType="oneTimeCode"
+                        style={{ flex: 1, height: 36, borderRadius: 8, borderWidth: 1, borderColor: border, paddingHorizontal: 10, color: theme.text, fontFamily: theme.font.semibold, backgroundColor: theme.panel }}
+                    />
+                    <Pressable
+                        onPress={() => {
+                            onRelease(otp);
+                            setOtp('');
+                        }}
+                        disabled={disabled || otp.length < 4}
+                        className="flex-row items-center gap-1 px-3 h-9 rounded-lg"
+                        style={{ backgroundColor: GREEN, opacity: disabled || otp.length < 4 ? 0.5 : 1 }}
+                    >
+                        <Ionicons name="lock-open-outline" size={14} color="#fff" />
+                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>Release</Text>
+                    </Pressable>
+                </View>
+            ) : null}
         </View>
     );
 }

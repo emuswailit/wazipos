@@ -269,7 +269,7 @@ const PAYMENT_FLOW: { icon: IconName; title: string; text: string }[] = [
 const PAYMENT_SAFETY: { icon: IconName; title: string; text: string }[] = [
     { icon: 'ribbon', title: 'Powered by JamboPay', text: 'Every payment, wallet and payout runs on JamboPay, Kenya\'s leading fintech and payments platform.' },
     { icon: 'lock-closed', title: 'Held until hand-over', text: 'Money waits in WaziPOS escrow and moves only when each party has done their part — the quoted price, never more.' },
-    { icon: 'key', title: 'Code on every payout', text: 'No payout leaves without a one-time code to the account holder, or their wallet PIN.' },
+    { icon: 'key', title: 'Code on every payout', text: 'No payout leaves without a one-time code (OTP) sent to the account holder.' },
     { icon: 'finger-print', title: 'Verified accounts', text: 'Business collection accounts are opened only after a national ID check, on a confirmed phone.' },
     { icon: 'people', title: 'Maker & checker', text: 'Businesses can require a second and third person to approve every payout.' },
     { icon: 'phone-portrait', title: 'Pay your way', text: 'M-Pesa, Airtel Money, bank, till and paybill — straight to your account, no cash to strangers.' },

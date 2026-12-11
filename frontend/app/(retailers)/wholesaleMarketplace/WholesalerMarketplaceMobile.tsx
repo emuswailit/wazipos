@@ -793,7 +793,9 @@ export default function WholesalerMarketplaceMobile({
                                     color: theme.textDark,
                                 }}
                             >
-                                No products match your filters.
+                                {products.length === 0 && !loading
+                                    ? `${wholesalerTitle ?? 'This wholesaler'} hasn't listed any products for sale yet, so there is nothing to order. Check back later or pick another wholesaler.`
+                                    : 'No products match your filters.'}
                             </Text>
                         </View>
                     }

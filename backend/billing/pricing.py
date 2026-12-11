@@ -96,6 +96,8 @@ BILLING_EXEMPT = {"Publisher", "Church", "Charity"}
 # part of the monthly ceiling. code -> (label, tokens).
 SERVICES = {
     "IPRS_CHECK": ("ID check (IPRS)", Decimal("50")),
+    # Broadcasts (broadcasts app): per SMS part per person. App notifications and email are free.
+    "BROADCAST_SMS": ("broadcast SMS", Decimal("1")),
 }
 # Manufacturers don't add people themselves (WaziPOS super admins do), so they are never
 # charged for these.

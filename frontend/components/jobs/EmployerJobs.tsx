@@ -10,7 +10,7 @@ import jobsApi, { type AdvertInput, type AdvertStatus, type ApplicationStatus, t
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
-import { AdminFormSheet, AdminSheet, ChoiceChips, FormRow, FormSection } from '@/components/common/listScreen';
+import { AdminFormSheet, AdminSheet, ChoiceChips, FormRow, FormSection, SearchField, useTextFilter } from '@/components/common/listScreen';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { SwitchField } from '@/components/common/SwitchField';
 import { toast } from '@/components/common/Toast';
@@ -63,6 +63,8 @@ export default function EmployerJobs() {
     const [lookups, setLookups] = useState<JobLookups | null>(null);
     const [editing, setEditing] = useState<EmployerAdvert | 'new' | null>(null);
     const [pipelineFor, setPipelineFor] = useState<EmployerAdvert | null>(null);
+    const [q, setQ] = useState('');
+    const shownAdverts = useTextFilter(adverts.items, q, (a) => [a.title, a.designation, a.cadre?.title, a.location, a.work_location, a.county?.title, a.employment_type, a.status]);
 
     useEffect(() => {
         jobsApi.lookups().then((res: any) => isServerOk(res) && setLookups(res.data.lookups)).catch(() => undefined);
@@ -128,8 +130,12 @@ export default function EmployerJobs() {
                     </View>
                 ) : null}
 
+                {adverts.items.length ? <View style={{ marginBottom: 10 }}><SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search adverts by title, role, place…" /></View> : null}
+                {adverts.items.length && q.trim() && !shownAdverts.length ? (
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', marginVertical: 16 }}>{`No adverts match “${q.trim()}”.`}</Text>
+                ) : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
-                    {adverts.items.map((a) => (
+                    {shownAdverts.map((a) => (
                         <View key={a.id} style={{ width: `${100 / cols}%` as any, padding: 6 }}>
                             <AdvertCard
                                 advert={a}

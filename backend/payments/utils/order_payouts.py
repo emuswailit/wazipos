@@ -484,108 +484,149 @@ def _alert_ops(kind, subject, text):
         create_log("error", f"Payout alert not sent: {e}")
 
 
-def _send_due(token=None):
+# ---------------------------------------------------------------- releasing from the till (OTP)
+#
+# Since 2026-12-11 payouts from the WaziPOS system till are released with the OTP JamboPay SMSes to
+# the till holder (WAZIPOS_SYSTEM_TILL_PHONE), not with a PIN. Nothing leaves the till by itself:
+#   DUE            owed; waiting for the system super user (JamboPay screen → Payouts)
+#   AWAITING_OTP   request_till_otp: the payout was created at JamboPay ("verificationType": "OTP")
+#                  and JamboPay texted an OTP to the till holder's phone
+#   PROCESSING     release_till_payout(otp): authorised; the run checks it until PAID / FAILED
+# "Resend OTP" (request_till_otp on an AWAITING_OTP row) starts a new attempt with a new orderId;
+# the old held attempt is never authorised, so nothing is paid twice.
+
+OTP_BATCH = 10  # payouts one "Request OTPs" asks for at once (one SMS each to the till holder)
+
+
+def _hold_due():
+    """The run no longer sends: due payouts wait for the till OTP. Tell the super admin (hourly)."""
+    from django.db.models import Sum
+
+    note = "Waiting to be released with the till OTP (JamboPay screen → Payouts)"
+    due = OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE, amount__gte=MIN_PAYOUT)
+    due.exclude(note=note).filter(note__in=["", None]).update(note=note)
+    count = due.count()
+    if count:
+        total = due.aggregate(t=Sum("amount"))["t"] or 0
+        _alert_ops("awaiting-otp", f"{count} payout(s) waiting for the till OTP",
+                   f"{count} payout(s), KES {total:,.2f} in all, are due from the WaziPOS system till.\n\n"
+                   "Open WaziPOS → JamboPay → Payouts, tap Request OTP and enter the code JamboPay sends to the till holder's phone.")
+    return 0
+
+
+def _plan(row):
+    """(dest, account, wallet, narration) for a row; dest None when it can't be paid automatically."""
+    account = row.entity_account or row.user_account
+    wallet = row.wallet_number
+    narration = f"WaziPOS {row.get_payee_kind_display().lower()} {row.order_reference}"
+    dest = ("WALLET", wallet, None) if wallet else (_destination(row, account) if account else None)
+    return dest, account, wallet, narration
+
+
+def request_till_otp(row_id, who=""):
     """
-    Send every DUE payout from the WaziPOS system till through the one payout core
-    (payments/utils/payout_core.py): create (verificationType PIN), then authorise with the
-    till's PIN (WAZIPOS_SYSTEM_TILL_PIN). `token` is unused (the shared client holds the token).
+    DUE (or AWAITING_OTP: resend) -> create the payout at JamboPay with OTP verification; JamboPay
+    texts the OTP to the till holder. Returns (errors, row).
     """
+    from authentication.utils.platform_entity import platform_entity
     from payments.utils import payout_core
 
-    pin = payout_core.till_pin()
-    ok, reason = payout_core.till_pin_ready(pin)
-    if not ok:
-        # Nothing is sent or failed: payouts stay DUE (and say why) until the PIN is right.
-        create_log("error", f"Order payouts not sent this run: {reason}")
-        OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE).exclude(note=reason[:300]).update(note=reason[:300])
-        return 0
+    with transaction.atomic():
+        row = OrderPayouts.objects.select_for_update().filter(
+            id=row_id or None, status__in=[OrderPayouts.Status.DUE, OrderPayouts.Status.AWAITING_OTP]
+        ).first()
+        if row is None:
+            return ["Only a due payout (or one waiting for its OTP) can be sent an OTP"], None
+        if row.amount < MIN_PAYOUT:
+            return [f"JamboPay pays out from KES {MIN_PAYOUT}"], None
+        dest, account, wallet, narration = _plan(row)
+        if dest is None:
+            row.status = OrderPayouts.Status.FAILED if account else OrderPayouts.Status.NO_ACCOUNT
+            row.note = f"{account.account_type} accounts are paid manually" if account else "Waiting for a payout account"
+            row.save(update_fields=["status", "note", "updated"])
+            return [row.note], row
+        # A new attempt: a new orderId; any earlier held attempt is abandoned (never authorised).
+        row.reference_number = payout_core.new_order_id(platform_entity())
+        row.psp_reference = None
+        row.attempts += 1
+        row.save(update_fields=["reference_number", "psp_reference", "attempts", "updated"])
 
-    sent = 0
-    for row_id in list(OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE, amount__gte=MIN_PAYOUT).values_list("id", flat=True)[:100]):
-        with transaction.atomic():
-            row = OrderPayouts.objects.select_for_update(skip_locked=True).filter(id=row_id, status=OrderPayouts.Status.DUE).first()
-            if not row:
-                continue
-            account = row.entity_account or row.user_account
-            wallet = row.wallet_number
-            narration = f"WaziPOS {row.get_payee_kind_display().lower()} {row.order_reference}"
-            # One stable orderId per payout row: a retry never creates a second payout.
-            # A new orderId for every new attempt (row id + random part, so JamboPay never sees the
-            # same orderId twice, even after a refusal or an admin Retry). While an attempt is in
-            # flight it is stored and reused, so an unknown outcome is checked, never paid twice.
-            if not row.reference_number:
-                from authentication.utils.platform_entity import platform_entity
-                from payments.utils.payout_core import new_order_id
+    kind, number, ref = dest
+    try:
+        psp_ref = payout_core.create(
+            collection_account(), row.amount, kind, number, ref, row.reference_number, narration,
+            name=None if wallet else getattr(account, "account_name", None), verification="OTP",
+        )
+    except payout_core.PayoutUnreachable:
+        OrderPayouts.objects.filter(id=row.id).update(status=OrderPayouts.Status.DUE, reference_number=None, note="JamboPay could not be reached; request the OTP again", updated=timezone.now())
+        return ["Could not reach JamboPay. Try again shortly."], None
+    except payout_core.PayoutError as e:
+        reason = "; ".join(m for m in e.errors if m) or "Payout not accepted"
+        refused = _source_refused(reason)
+        note = (f"JamboPay refused to pay out from the WaziPOS system till ({reason}). JamboPay must allow payouts from it for our API credentials."
+                if refused else reason)
+        OrderPayouts.objects.filter(id=row.id).update(status=OrderPayouts.Status.DUE, reference_number=None, note=note[:300], updated=timezone.now())
+        return [note], None
+    OrderPayouts.objects.filter(id=row.id).update(
+        status=OrderPayouts.Status.AWAITING_OTP, psp_reference=psp_ref[:120],
+        note="OTP sent to the till holder's phone: enter it to release", updated=timezone.now(),
+    )
+    create_log("info", f"Till payout {row.reference_number}: OTP requested by {who} (ref {psp_ref})")
+    row.refresh_from_db()
+    return [], row
 
-                # Paid by WaziPOS from its till: an orderId from the reference register for the platform business.
-                row.reference_number = new_order_id(platform_entity())
-            # Order money goes wallet-to-wallet (vendor / courier collection wallet, rider's wallet).
-            dest = ("WALLET", wallet, None) if wallet else (_destination(row, account) if account else None)
-            if dest is None:
-                row.status = OrderPayouts.Status.FAILED if account else OrderPayouts.Status.NO_ACCOUNT
-                row.note = f"{account.account_type} accounts are paid manually" if account else "Waiting for a payout account"
-                row.save(update_fields=["status", "note", "reference_number", "updated"])
-                continue
-            row.status = OrderPayouts.Status.PROCESSING
-            row.attempts += 1
-            row.save(update_fields=["status", "attempts", "reference_number", "updated"])
 
-        kind, number, ref = dest
-        try:
-            psp_ref = payout_core.create(
-                collection_account(), row.amount, kind, number, ref, row.reference_number, narration,
-                name=None if wallet else getattr(account, "account_name", None),  # BANK: payTo.accountRef is the holder's name
-            )
-        except payout_core.PayoutUnreachable as e:
-            # Unknown outcome: stays PROCESSING under the same reference; the next run asks
-            # JamboPay before ever sending again.
-            create_log("error", f"Order payout {row.reference_number}: {e}")
-            continue
-        except payout_core.PayoutError as e:
-            reason = "; ".join(m for m in e.errors if m) or "Payout not accepted"
-            create_log("error", f"Order payout {row.reference_number} not accepted: {reason}")
-            # JamboPay won't let these credentials move money out of the till: retrying can't
-            # help until that is fixed at JamboPay, so stop at once.
-            refused = _source_refused(reason)
-            final = refused or row.attempts >= MAX_ATTEMPTS
-            note = (
-                f"JamboPay refused to pay out from the WaziPOS system till ({reason}). "
-                "JamboPay must allow payouts from it for our API credentials; then press Retry."
-                if refused else reason
-            )
-            if final:
-                OrderPayouts.objects.filter(id=row_id).update(reference_number=None)
-                # Our side (the till / JamboPay permissions): alert WaziPOS, don't trouble the payee.
-                _fail(row_id, note, notify=not refused)
-                if refused:
-                    _alert_ops("source-refused", "payouts from the system till are refused by JamboPay",
-                               f"JamboPay refused to pay out from the WaziPOS system till: {reason}.\n\n"
-                               "JamboPay must allow payouts from it for our API credentials. Failed payouts can then be retried from the JamboPay screen.")
-            else:
-                OrderPayouts.objects.filter(id=row_id).update(
-                    status=OrderPayouts.Status.DUE, reference_number=None, note=note[:300], updated=timezone.now(),
-                )
-            continue
+def request_till_otps(limit=OTP_BATCH, who=""):
+    """Request OTPs for the oldest due payouts (up to `limit`). Returns (sent, errors)."""
+    sent, errors = 0, []
+    ids = list(OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE, amount__gte=MIN_PAYOUT).order_by("due_at", "created").values_list("id", flat=True)[:limit])
+    for row_id in ids:
+        errs, row = request_till_otp(row_id, who)
+        if errs:
+            errors.extend(errs[:1])
+        elif row is not None:
+            sent += 1
+    return sent, errors
 
-        OrderPayouts.objects.filter(id=row_id).update(psp_reference=psp_ref[:120], updated=timezone.now())
-        try:
-            payout_core.authorize(psp_ref, account_from=collection_account(), kind=kind)  # the till: WAZIPOS_SYSTEM_TILL_PIN
-        except payout_core.PayoutUnreachable as e:
-            # Unknown outcome: stays PROCESSING; the next run asks JamboPay how it ended.
-            create_log("error", f"Order payout {row.reference_number}: authorise ref {psp_ref} failed ({e})")
-            continue
-        except payout_core.PayoutError as e:
-            # A wrong PIN must not be tried again and again (JamboPay may lock the till): stop here.
-            reason = "; ".join(m for m in e.errors if m)
-            create_log("error", f"Order payout {row.reference_number}: JamboPay refused to authorise ref {psp_ref}: {reason}")
-            _fail(row_id, f"JamboPay didn't authorise the payout (ref {psp_ref}): {reason}. Check WAZIPOS_SYSTEM_TILL_PIN, then press Retry.", notify=False)
-            _alert_ops("authorise-refused", "payouts from the system till are not being authorised",
-                       f"JamboPay didn't authorise payout {row.order_reference} (ref {psp_ref}): {reason}.\n\n"
-                       "Check WAZIPOS_SYSTEM_TILL_PIN in backend/.env and that the till's JamboPay profile releases payouts "
-                       "with its PIN, then retry the failed payouts from the JamboPay screen. Payees were not told.")
-            continue
-        sent += 1
-    return sent
+
+def release_till_payout(row_id, otp, who=""):
+    """AWAITING_OTP -> authorise with the OTP the till holder received -> PROCESSING. Returns (errors, row)."""
+    from payments.utils import payout_core
+
+    otp = str(otp or "").strip()
+    if not otp.isdigit():
+        return ["Enter the OTP JamboPay sent to the till holder's phone"], None
+    row = OrderPayouts.objects.filter(id=row_id or None, status=OrderPayouts.Status.AWAITING_OTP).exclude(psp_reference=None).first()
+    if row is None:
+        return ["This payout is not waiting for an OTP"], None
+    dest, _, _, _ = _plan(row)
+    kind = dest[0] if dest else None
+    # Claim it, so a double tap can't authorise twice.
+    if not OrderPayouts.objects.filter(id=row.id, status=OrderPayouts.Status.AWAITING_OTP, psp_reference=row.psp_reference).update(
+        status=OrderPayouts.Status.PROCESSING, note="Releasing…", updated=timezone.now()
+    ):
+        return ["This payout is already being released"], None
+    try:
+        payout_core.authorize(row.psp_reference, otp, account_from=collection_account(), kind=kind, verification="OTP")
+    except payout_core.PayoutUnreachable:
+        # Unknown outcome: stays PROCESSING; the run asks JamboPay how it ended (never re-sent blindly).
+        OrderPayouts.objects.filter(id=row.id).update(note="JamboPay could not be reached while releasing; checking its status", updated=timezone.now())
+        return ["Could not reach JamboPay; the payout will be checked shortly"], None
+    except payout_core.PayoutError as e:
+        reason = "; ".join(m for m in e.errors if m) or "Wrong or expired OTP"
+        OrderPayouts.objects.filter(id=row.id).update(
+            status=OrderPayouts.Status.AWAITING_OTP, note=f"Not released: {reason}. Check the OTP, or resend it."[:300], updated=timezone.now()
+        )
+        return [f"Not released: {reason}"], None
+    OrderPayouts.objects.filter(id=row.id).update(note="Released with the till OTP; waiting for JamboPay to confirm", updated=timezone.now())
+    create_log("info", f"Till payout {row.reference_number}: released with OTP by {who}")
+    row.refresh_from_db()
+    return [], row
+
+
+def _send_due(token=None):
+    """Kept for callers: payouts from the till are no longer sent automatically (see above)."""
+    return _hold_due()
 
 
 def run_payouts():

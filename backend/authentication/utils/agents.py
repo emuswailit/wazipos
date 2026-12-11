@@ -458,11 +458,13 @@ def onboarder_missing(user):
         missing.append("a phone number")
     if not has_real_email(user):
         missing.append("an email address")
-    if user.identifier_type not in ("NationalId", "Passport") or not user.identifier_number:
-        missing.append("an ID or passport number")
+    from authentication.utils.iprs import accepted_id_types
+
+    if user.identifier_type not in accepted_id_types() or not user.identifier_number:
+        missing.append("a national ID number")
     has_doc = user.documents.exists() or models.UserDocuments.objects.filter(owner=user).exists()
     if not has_doc:
-        missing.append("an uploaded ID or passport document")
+        missing.append("a photo of their national ID")
     if not has_payout_account(user):
         missing.append("a payout account (to be paid for days worked)")
     return missing
@@ -837,7 +839,9 @@ def request_payment(agent, data):
 def create_entity(data, agent, request_user):
     """
     AgentCreateEntity {entity_details: {..., owner}, onboarding: {terms}} — the
-    owner must be one of the agent's users. The entity is tied to the agent (for
+    owner must be one of the agent's users, with their phone confirmed by SMS code
+    and their national ID checked against IPRS (WaziPOS pays for the check). National IDs
+    only for now (iprs.PASSPORTS_ACCEPTED). The entity is tied to the agent (for
     commission) and gets the negotiated monthly subscription; a TRIAL start gives
     it one free month. The owner's entity changes to the new business — the only
     way an agent's user leaves WAZIPOS — so their next login opens it with its
@@ -852,6 +856,17 @@ def create_entity(data, agent, request_user):
         errors.append("Pick the owner from the users you registered")
     elif owner.pk == agent.user_id:
         errors.append("Agents can't register their own business; another agent or WaziPOS must onboard it")
+    elif not getattr(owner, "phone_verified_at", None):
+        # The owner's phone must be confirmed with the SMS code sent when the agent saved them
+        # (AgentConfirmConsent). Their ID is checked against IPRS below (require_verified_owner,
+        # at WaziPOS's cost) when the business is created.
+        errors.append("Confirm the owner's phone first: open the owner in Agent Panel → My users, tap Confirm next to the phone and enter the SMS code they received")
+    else:
+        from authentication.utils.admin_users import email_confirmed
+
+        if not email_confirmed(owner):
+            # Checked again in validate_create_local_entity_data; this wording points the agent to the fix.
+            errors.append("Confirm the owner's email first: in Agent Panel → My users, send them the verification link and have them open it")
     if details.get("entity_type") not in AGENT_ENTITY_TYPES:
         errors.append("Agents register retailers, wholesalers, restaurants, hotels, delivery companies and couriers only")
     term_errors, terms = clean_terms(agent, data.get("onboarding"), creating=True, entity_type=details.get("entity_type"))

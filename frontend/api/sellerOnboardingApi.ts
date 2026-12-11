@@ -64,6 +64,9 @@ export interface SellerReadiness {
     ready: boolean;
     identity?: MyIdentity;
     missing: SellerRequirement[];
+    /** A business also needs a confirmed (real) email: create_my_business refuses without it. */
+    email_confirmed?: boolean;
+    has_email?: boolean;
     phone: string | null;
     identifier_type: 'NationalId' | 'Passport' | null;
     identifier_number: string | null;

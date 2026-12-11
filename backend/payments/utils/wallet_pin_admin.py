@@ -251,8 +251,8 @@ def _pin_call(action, phone, pin, who):
     till_phone = normalise_phone(config("WAZIPOS_SYSTEM_TILL_PHONE", default=""))
     if till_phone == phone and action in ("SetWalletPin", "UpdateWalletPin"):
         result["note"] = (
-            "This is the system till's profile: put the new PIN in backend/.env as WAZIPOS_SYSTEM_TILL_PIN "
-            "and restart Celery, or payouts will stop."
+            "This is the system till's profile. Payouts from the till are released with an OTP (since 2026-12-11), "
+            "so this PIN isn't used for them."
         )
     messages = {
         "CheckWalletPin": "PIN status checked",

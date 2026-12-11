@@ -8,7 +8,7 @@
 
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { addDays, AMENITY_META, isoDate, nightsBetween, prettyDate, type HotelRoom, type HotelRooms, type RoomBooking } from '@/api/hotelApi';
-import { AdminSheet, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { AdminSheet, FormRow, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
 import { kes } from '@/components/restaurants/shared';
@@ -98,7 +98,9 @@ export default function RoomBooker({
         }
     };
 
-    const rooms = (data?.rooms ?? []).filter((r) => r.max_guests >= guests);
+    const [q, setQ] = useState('');
+    const fitting = (data?.rooms ?? []).filter((r) => r.max_guests >= guests);
+    const rooms = useTextFilter(fitting, q, (r) => [r.title, r.room_type, r.about, r.amenities.map((a) => AMENITY_META[a]?.label ?? a).join(' ')]);
     const free = rooms.filter((r) => r.is_free !== false);
     const stepper = (
         <View style={{ gap: 6 }}>
@@ -136,6 +138,8 @@ export default function RoomBooker({
                     </Text>
                 </View>
 
+                {/* No rooms listed at all: nothing to pick dates for (the note below says so). */}
+                {data && data.rooms.length === 0 ? null : (
                 <View className="rounded-2xl p-3" style={{ gap: 10, backgroundColor: theme.panel, borderWidth: 1, borderColor: border }}>
                     <FormRow>
                         <DateField label="Check-in" value={checkin} onChangeText={pickCheckin} />
@@ -148,15 +152,20 @@ export default function RoomBooker({
                         </Text>
                     ) : null}
                 </View>
+                )}
 
                 {loading && !data ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
-                {data && !rooms.length ? (
+                {fitting.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search rooms (type, view, Wi-Fi…)" /> : null}
+                {fitting.length && !rooms.length ? (
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 12 }}>{`No rooms match “${q.trim()}”.`}</Text>
+                ) : null}
+                {data && !fitting.length ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 20 }}>
                         {data.rooms.length ? `No room sleeps ${guests}. Try fewer guests per room.` : mode === 'staff' ? 'Add your rooms first (Rooms).' : 'This hotel hasn’t listed its rooms yet.'}
                     </Text>
                 ) : null}
-                {data && rooms.length && !free.length ? (
+                {data && rooms.length && !free.length && !q.trim() ? (
                     <Text style={{ color: '#d97706', fontFamily: theme.font.bold, fontSize: 13 }}>Every room is taken for these dates. Try other dates.</Text>
                 ) : null}
 

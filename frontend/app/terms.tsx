@@ -33,7 +33,7 @@ const BLOCKS: LegalBlock[] = [
         list: [
             'Payments, wallets and payouts are processed through our licensed payment partner, JamboPay, and mobile money and bank providers. Their terms also apply.',
             'Money owed to a business, rider or courier is paid to the payout account they set, at the points described in the app (for example when goods are released or delivered). Commission and charges shown in the app are deducted first.',
-            'Payouts need a one-time code or wallet PIN. Some accounts and wallets need identity verification first.',
+            'Payouts need a one-time code (OTP) sent to the account holder’s phone. Some accounts and wallets need identity verification first.',
             'If a payment fails or is disputed, we may hold the related payout until it is resolved.',
         ],
     },

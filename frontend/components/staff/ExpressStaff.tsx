@@ -27,6 +27,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Platform, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { PASSPORTS_ACCEPTED } from '@/utils/idPolicy';
 
 type Tab = 'ADD' | 'PENDING' | 'DONE';
 type Stage = 'FORM' | 'CODE' | 'DONE';
@@ -221,7 +222,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
     const transport = opts.entity.transport;
     const kenyan = opts.entity.kenyan;
     const [category, setCategory] = useState<ExpressCategory>(resume?.category ?? opts.categories[0]?.value ?? 'EMPLOYEE');
-    const [idType, setIdType] = useState<'NationalId' | 'Passport'>(resume?.identifier_type ?? (kenyan ? 'NationalId' : 'Passport'));
+    const [idType, setIdType] = useState<'NationalId' | 'Passport'>(resume?.identifier_type ?? (kenyan || !PASSPORTS_ACCEPTED ? 'NationalId' : 'Passport'));
     const [idNumber, setIdNumber] = useState(resume?.identifier_number ?? '');
     const [checked, setChecked] = useState<ExpressOnboarding | null>(resume && resume.iprs_checked ? resume : null);
     const [checking, setChecking] = useState(false);
@@ -318,7 +319,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                 {opts.international ? (
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                         {kenyan ? <Chip label="Kenyan national ID" active={idType === 'NationalId'} onPress={() => { setIdType('NationalId'); setChecked(null); }} /> : null}
-                        <Chip label="Passport (international)" active={idType === 'Passport'} onPress={() => { setIdType('Passport'); setChecked(null); }} />
+                        {PASSPORTS_ACCEPTED ? <Chip label="Passport (international)" active={idType === 'Passport'} onPress={() => { setIdType('Passport'); setChecked(null); }} /> : null}
                     </View>
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>

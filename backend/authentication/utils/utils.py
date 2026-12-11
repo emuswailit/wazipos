@@ -1010,6 +1010,10 @@ def create_local_entity(data, user):
             require_verified_owner(owner_obj, acting_user=user, override=bool(entity_details.get("iprs_override")))
         except IdentityError as e:
             errors.extend(e.errors)
+        # And their email confirmed (the link from admin_users.request_email_verification).
+        from authentication.utils.admin_users import owner_email_errors
+
+        errors.extend(owner_email_errors(owner_obj, own=owner_obj.pk == user.pk))
     
     # ---------------------------------------------------------
     # 4. VERIFY BANK (If provided)
@@ -1423,6 +1427,11 @@ def create_local_entity_by_agent(data, user):
         require_verified_owner(owner_obj, acting_user=user, override=bool(data["entity_details"].get("iprs_override")))
     except IdentityError as e:
         return e.errors, None
+    from authentication.utils.admin_users import owner_email_errors
+
+    email_errors = owner_email_errors(owner_obj)
+    if email_errors:
+        return email_errors, None
 
     try:
         created = Entities.objects.create(

@@ -17,7 +17,7 @@
 
 import hospitalApi, { errorOf, isOk, rows, type Admission, type OrderKind, type ServiceOrder } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
-import { SheetButton, useListTokens } from '@/components/common/listScreen';
+import { SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { Banner, Card, dateTime, day, Empty, Hero, HeroAction, KV, Loading, Pill, Row, Screen, Section, Tabs, type IconName } from '@/components/ui/mobileKit';
 import { useAuth } from '@/context/AuthContext';
@@ -36,6 +36,7 @@ export function Wards({ onOpen }: { onOpen: (a: Admission) => void }) {
     const [list, setList] = useState<Admission[] | null>(null);
     const [view, setView] = useState<'IN' | 'OUT'>('IN');
     const [ward, setWard] = useState('');
+    const [q, setQ] = useState('');
 
     const load = useCallback(async () => {
         const res: any = await hospitalApi.admissions().catch(() => null);
@@ -47,7 +48,8 @@ export function Wards({ onOpen }: { onOpen: (a: Admission) => void }) {
 
     const shown = (list ?? []).filter((a) => (view === 'IN' ? !a.discharge_date : !!a.discharge_date));
     const wards = useMemo(() => Array.from(new Map(shown.map((a) => [a.destination_department, a.destination_department_title])).entries()), [shown]);
-    const filtered = ward ? shown.filter((a) => a.destination_department === ward) : shown;
+    const inWard = ward ? shown.filter((a) => a.destination_department === ward) : shown;
+    const filtered = useTextFilter(inWard, q, (a) => [a.dependant_name, a.inpatient_number, a.bed_number, a.destination_department_title]);
 
     return (
         <>
@@ -64,7 +66,9 @@ export function Wards({ onOpen }: { onOpen: (a: Admission) => void }) {
             />
             {wards.length > 1 ? <Tabs<string> value={ward} onChange={setWard} options={[{ value: '', label: 'All wards' }, ...wards.map(([id, title]) => ({ value: id, label: title }))]} /> : null}
             {!list ? <Loading /> : null}
-            {list && !filtered.length ? <Empty icon="bed-outline" title={view === 'IN' ? 'No one admitted' : 'No discharges yet'} text="Admit patients from their patient file." /> : null}
+            {inWard.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search patient, IP number, bed…" /> : null}
+            {inWard.length && q.trim() && !filtered.length ? <Empty icon="search-outline" title={`No patients match “${q.trim()}”`} /> : null}
+            {list && !inWard.length ? <Empty icon="bed-outline" title={view === 'IN' ? 'No one admitted' : 'No discharges yet'} text="Admit patients from their patient file." /> : null}
             {filtered.map((a) => (
                 <Card key={a.id} onPress={() => onOpen(a)}>
                     <View className="flex-row items-center" style={{ gap: 10 }}>

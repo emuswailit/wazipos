@@ -174,8 +174,10 @@ def open_wallet(data, user):
     changed = []
     id_type = str(data.get("identifier_type") or "").strip()
     if id_type:
-        if id_type not in ID_TYPES:
-            raise WalletError("ID type must be a national ID or a passport")
+        from authentication.utils.iprs import NATIONAL_ID_ONLY, accepted_id_types
+
+        if id_type not in accepted_id_types():
+            raise WalletError(NATIONAL_ID_ONLY if id_type == "Passport" else "ID type must be a national ID")
         user.identifier_type = id_type
         changed.append("identifier_type")
     for field in ("identifier_number", "gender"):
@@ -680,24 +682,9 @@ def transaction_json(tx):
 
 def transfer_into_wallet(account_to, amount, reference, narration):
     """
-    Wallet-to-wallet transfer from the WaziPOS collection account into a user's
-    wallet (their payout account is their wallet). JamboPay asks for the paying
-    account's PIN, so this runs only when WAZIPOS_SYSTEM_TILL_PIN is set;
-    otherwise returns None and the payout stays for a person to pay.
-    Returns JamboPay's body (with "ref" when accepted) or None.
+    Unused. It released till -> wallet transfers with WAZIPOS_SYSTEM_TILL_PIN; since 2026-12-11
+    every payout from the till goes through the payout ledger and is released with the till OTP
+    (payments/utils/order_payouts.request_till_otp / release_till_payout). Returns None, so
+    anything that still calls it leaves the payout for the ledger.
     """
-    from payments.utils import payout_core
-    from payments.utils.collection import collection_account
-
-    pin = payout_core.till_pin()
-    if not pin:
-        return None
-    try:
-        ref = payout_core.create(collection_account(), amount, "WALLET", account_to, None, reference, narration)
-    except payout_core.PayoutError as e:
-        return {"message": e.errors[0]}
-    try:
-        payout_core.authorize(ref, account_from=collection_account(), kind="WALLET")  # the till: WAZIPOS_SYSTEM_TILL_PIN
-    except payout_core.PayoutError as e:
-        return {"message": e.errors[0], "ref_not_authorised": ref}
-    return {"ref": ref}
+    return None

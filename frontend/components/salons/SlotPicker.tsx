@@ -6,7 +6,7 @@
 // Used by clients booking, staff booking a walk-in, and both when rescheduling.
 
 import salonsApi, { dayLabel, errorText, isoDay, isOk, kes, minutesLabel, timeLabel, type SalonServiceItem, type SalonSettings, type Stylist } from '@/api/salonsApi';
-import { useListTokens } from '@/components/common/listScreen';
+import { SearchField, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -50,6 +50,10 @@ export default function SlotPicker({
     const { theme, border } = useListTokens();
     const [picked, setPicked] = useState<string[]>(fixedServices ?? []);
     const [stylist, setStylist] = useState<string | null>(initialStylist ?? null);
+    const [q, setQ] = useState('');
+    // Picked services stay visible while searching, so they can be unticked.
+    const matching = useTextFilter(services, q, (s) => [s.title, s.category]);
+    const shownServices = q.trim() ? services.filter((s) => picked.includes(s.id) || matching.includes(s)) : services;
     const days = useMemo(() => {
         const out: string[] = [];
         const d = new Date();
@@ -107,13 +111,24 @@ export default function SlotPicker({
     }, [slots]);
     const title = (t: string) => <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t}</Text>;
 
+    // Free times are worked out from the services picked: none listed means nothing to book.
+    if (!fixedServices && services.length === 0) {
+        return (
+            <Notice
+                text={staff ? 'No services yet. Add your services with prices in Services & hours, then book here.' : "This business hasn't listed its services yet, so there are no times to book."}
+                tone="info"
+            />
+        );
+    }
+
     return (
         <View style={{ gap: 14 }}>
             {!fixedServices ? (
                 <View style={{ gap: 8 }}>
                     {title('1. Services')}
-                    {services.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No services listed yet.</Text> : null}
-                    {services.map((s) => {
+                    <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search services…" />
+                    {q.trim() && !matching.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{`No services match “${q.trim()}”.`}</Text> : null}
+                    {shownServices.map((s) => {
                         const on = picked.includes(s.id);
                         return (
                             <Pressable
@@ -159,7 +174,7 @@ export default function SlotPicker({
 
             <View style={{ gap: 8 }}>
                 {title('Time')}
-                {!picked.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Pick a service to see free times.</Text> : null}
+                {!picked.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Tick a service above — its free times show here.</Text> : null}
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
                 {!loading && picked.length && !error && slots.length === 0 ? <Notice text="No free times that day — try another day, or anyone free." tone="info" /> : null}

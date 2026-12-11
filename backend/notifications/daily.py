@@ -69,7 +69,7 @@ def _payouts(start, end):
               .values("payee_entity_id").annotate(n=Count("id"), total=Sum("amount"))):
         out[r["payee_entity_id"]]["paid"] = r["total"] or ZERO
         out[r["payee_entity_id"]]["paid_n"] = r["n"]
-    for r in (OrderPayouts.objects.filter(payee_entity__isnull=False, status__in=(OrderPayouts.Status.DUE, OrderPayouts.Status.PROCESSING,
+    for r in (OrderPayouts.objects.filter(payee_entity__isnull=False, status__in=(OrderPayouts.Status.DUE, OrderPayouts.Status.AWAITING_OTP, OrderPayouts.Status.PROCESSING,
                                                                                    OrderPayouts.Status.FAILED, OrderPayouts.Status.NO_ACCOUNT))
               .values("payee_entity_id", "status").annotate(total=Sum("amount"))):
         out[r["payee_entity_id"]]["waiting"] += r["total"] or ZERO

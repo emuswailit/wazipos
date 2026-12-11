@@ -1,4 +1,5 @@
 // components/shoppers/RetailerShopFrontWeb.tsx
+import FollowButton from "@/components/broadcasts/FollowButton";
 import { Button } from '@/components/common/Button';
 import { ScreenTitle } from '@/components/common/ScreenTitle';
 import { SearchBar } from '@/components/common/SearchBar';
@@ -885,11 +886,15 @@ export default function RetailerShopFrontWeb({
                         onBack={onBack}
                         subtitle={`${retailerType ?? "Retailer"}${retailerLocation ? ` · ${retailerLocation}` : ""}`}
                         right={
-                            <View className="px-3 py-1.5 rounded-full" style={{ backgroundColor: subtleBg }}>
-                                <Text style={{ fontFamily: theme.font.semibold, color: theme.textDark, fontSize: 12 }}>
-                                    {filtered.length}
-                                    {filtered.length !== products.length ? ` / ${products.length}` : ""} items
-                                </Text>
+                            <View className="flex-row items-center" style={{ gap: 8 }}>
+                                {/* Follow = favourite + consent to its messages (components/broadcasts). */}
+                                {retailerId ? <FollowButton entityId={String(retailerId)} entityTitle={retailerName ?? "this shop"} source="shop_front" compact /> : null}
+                                <View className="px-3 py-1.5 rounded-full" style={{ backgroundColor: subtleBg }}>
+                                    <Text style={{ fontFamily: theme.font.semibold, color: theme.textDark, fontSize: 12 }}>
+                                        {filtered.length}
+                                        {filtered.length !== products.length ? ` / ${products.length}` : ""} items
+                                    </Text>
+                                </View>
                             </View>
                         }
                     />
@@ -1143,7 +1148,7 @@ export default function RetailerShopFrontWeb({
                                     color: theme.text,
                                 }}
                             >
-                                Nothing here yet
+                                {products.length === 0 ? "No products listed yet" : "Nothing here yet"}
                             </Text>
                             <Text
                                 className="mt-1 max-w-[320px] text-center text-sm"
@@ -1152,7 +1157,9 @@ export default function RetailerShopFrontWeb({
                                     color: theme.textDark,
                                 }}
                             >
-                                Try adjusting your search or filters.
+                                {products.length === 0
+                                    ? "This shop hasn't listed any products for sale yet, so there is nothing to order. Check back later or pick another shop."
+                                    : "Try adjusting your search or filters."}
                             </Text>
                         </View>
                     }

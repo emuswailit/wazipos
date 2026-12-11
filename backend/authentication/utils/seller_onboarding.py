@@ -49,7 +49,7 @@ SELF_SERVICE_TYPES = {
 }
 # Every self-opened business waits for WaziPOS to approve it (onboarding app);
 # the free month starts on approval.
-ID_TYPES = ("NationalId", "Passport")
+ID_TYPES = ("NationalId", "Passport")  # documents that may be on file; accepted now: iprs.accepted_id_types()
 
 
 def _document_on_file(user):
@@ -66,6 +66,7 @@ def _document_on_file(user):
 def seller_readiness(user, request=None):
     """What the user still needs before opening a shop."""
     from authentication.utils.admin_users import consent_status
+    from authentication.utils.admin_users import email_confirmed as _email_confirmed, has_real_email as _has_real_email
 
     # The identity gate (authentication/utils/iprs.py): a confirmed phone and a national ID
     # checked against IPRS. Non-social users may use a passport plus a copy of it instead
@@ -115,6 +116,9 @@ def seller_readiness(user, request=None):
         "ready": not missing,
         "identity": identity_out,
         "missing": missing,
+        # A business also needs a confirmed email (create_my_business).
+        "email_confirmed": _email_confirmed(user),
+        "has_email": _has_real_email(user),
         "phone": user.phone,
         "identifier_type": user.identifier_type if user.identifier_type in ID_TYPES else None,
         "identifier_number": user.identifier_number,
@@ -154,8 +158,10 @@ def profile_gaps(user):
         gaps.append({"key": "phone", "label": "Add your phone number"})
     elif str(user.phone_otp_verified).lower() != "true":
         gaps.append({"key": "phone_confirmed", "label": "Confirm your phone with the SMS code"})
-    # Phone sign-ups carry a placeholder email and can't add one yet: only real emails are confirmed.
-    if has_real_email(user) and str(user.is_email_verified).lower() != "true":
+    # A business needs a confirmed email (placeholder logins must add a real one first).
+    if not has_real_email(user):
+        gaps.append({"key": "email", "label": "Add your email address"})
+    elif str(user.is_email_verified).lower() != "true":
         gaps.append({"key": "email_confirmed", "label": "Confirm your email from the link we sent"})
     return {
         "sketch": is_social(user) and default_entity,
@@ -201,9 +207,13 @@ def complete_seller_profile(data, files, user):
         errors.append("Enter a valid phone number, e.g. 0712345678")
     elif models.Users.objects.filter(phone__in={phone, "0" + phone[3:], "+" + phone}).exclude(id=user.id).exists():
         errors.append("Another account already uses this phone number")
+    from authentication.utils.iprs import NATIONAL_ID_ONLY, PASSPORTS_ACCEPTED, accepted_id_types
+
     id_type = get("identifier_type")
-    if id_type not in ID_TYPES:
-        errors.append("Pick your identity document: National ID or passport")
+    if id_type == "Passport" and not PASSPORTS_ACCEPTED:
+        errors.append(NATIONAL_ID_ONLY)
+    elif id_type not in accepted_id_types():
+        errors.append("Pick your identity document: National ID" + (" or passport" if PASSPORTS_ACCEPTED else ""))
     id_number = get("identifier_number")
     if not id_number:
         errors.append("Enter your document number")
@@ -241,13 +251,19 @@ def create_my_business(data, user):
     """Open one of the user's shops (they may own several). Returns (errors, entity)."""
     from authentication.utils import utils
 
-    # A confirmed phone is enough to open a business (decided 2026-12-10). The national ID is checked
+    # A confirmed phone and email open a business (phone 2026-12-10, email 2026-12-11). The national ID is checked
     # with IPRS only when the business opens its own collection account (payments/utils/entity_wallets.py).
     readiness = seller_readiness(user)
     blocking = [m for m in readiness["missing"] if m in ("phone", "phone_confirmed")]
     if blocking:
         labels = {"phone": "your phone number", "phone_confirmed": "the SMS code sent to your phone"}
         return ["Confirm your phone first: " + ", ".join(labels[m] for m in blocking)], None
+    # The owner's email must be confirmed too (link emailed at sign-up; resend from the wizard or profile).
+    from authentication.utils.admin_users import owner_email_errors
+
+    email_errors = owner_email_errors(user, own=True)
+    if email_errors:
+        return email_errors, None
 
     details = dict(data.get("entity_details") or {})
     entity_type = str(details.get("entity_type") or "")

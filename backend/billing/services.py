@@ -210,24 +210,27 @@ def service_cost(entity, code):
     return pricing.SERVICES[code][1]
 
 
-def service_problem(entity, code):
-    """Why this business can't pay for the service now, or None."""
-    cost = service_cost(entity, code)
+def service_problem(entity, code, units=1):
+    """Why this business can't pay for the service now (`units` uses of it), or None."""
+    cost = service_cost(entity, code) * Decimal(str(units))
     if cost <= 0:
         return None
     wallet = wallet_for(entity)
     floor = -pricing.OVERDRAFT_TOKENS if wallet.has_topped_up else Decimal("0")
     if wallet.balance - cost < floor:
         label = pricing.SERVICES[code][0]
+        if units != 1:
+            return (f"{units} × {label} cost {pricing.q(cost)} WaziPOS tokens (KES {pricing.q(cost * pricing.TOKEN_KES)}); "
+                    f"{_name(entity)} has {pricing.q(wallet.balance)}. Top up from Billing.")
         return (f"An {label} costs {pricing.q(cost)} WaziPOS tokens (KES {pricing.q(cost * pricing.TOKEN_KES)}); "
                 f"{_name(entity)} has {pricing.q(wallet.balance)}. Top up from Billing.")
     return None
 
 
-def charge_service(entity, code, reference, note=""):
-    """Take a paid service's flat tokens from the business. Idempotent per reference.
+def charge_service(entity, code, reference, note="", units=1):
+    """Take a paid service's flat tokens (× units) from the business. Idempotent per reference.
     Returns the ledger row, or None when nothing is charged."""
-    cost = service_cost(entity, code)
+    cost = service_cost(entity, code) * Decimal(str(units))
     if cost <= 0:
         return None
     key = f"SVC:{code}:{reference}"

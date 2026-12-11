@@ -8,7 +8,7 @@
 
 import salonsApi, { APPOINTMENT_META, dayLabel, draftId, errorText, isoDay, isOk, kes, minutesLabel, timeLabel, type Appointment, type AppointmentStatus, type SalonDaySummary, type SalonPage, type SalonProduct, isVehicleType, salonTerms } from '@/api/salonsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
-import { AdminBadgePill, AdminSheet, SegmentedControl, SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
+import { AdminBadgePill, AdminSheet, SearchField, SegmentedControl, SheetButton, StatChip, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,6 +35,8 @@ export default function SalonAppointments() {
     const [scope, setScope] = useState<Scope>('day');
     const [day, setDay] = useState(isoDay(new Date()));
     const [rows, setRows] = useState<Appointment[]>([]);
+    const [q, setQ] = useState('');
+    const shown = useTextFilter(rows, q, (a) => [a.customer_name, a.customer_phone, a.reference, a.services.map((s) => s.title).join(' '), a.stylist?.name, a.vehicle_reg, a.status_label]);
     const [summary, setSummary] = useState<SalonDaySummary | null>(null);
     const [page, setPage] = useState<SalonPage | null>(null);
     const [products, setProducts] = useState<SalonProduct[]>([]);
@@ -120,7 +122,9 @@ export default function SalonAppointments() {
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
                 {!loading && !rows.length && !error ? <Notice text={scope === 'day' ? 'Nothing booked this day.' : 'Nothing here.'} tone="info" /> : null}
-                {rows.map((a) => (
+                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search client, phone, service, reference…" /> : null}
+                {q.trim() && !shown.length ? <Notice text={`No bookings match “${q.trim()}”.`} tone="info" /> : null}
+                {shown.map((a) => (
                     <Pressable key={a.id} onPress={() => setOpenId(a.id)} style={[{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, cardShadow]}>
                         <View style={{ width: 62, alignItems: 'center' }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{timeLabel(a.starts_at)}</Text>

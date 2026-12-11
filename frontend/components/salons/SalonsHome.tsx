@@ -5,6 +5,7 @@
 // for the vehicle. /salons?kind=MOTOR opens on garages and car washes. Pay now by mobile money or at the visit (one bill for the
 // services and anything you buy there). Your visits: /myAppointments.
 
+import FollowButton from '@/components/broadcasts/FollowButton';
 import salonsApi, { dayLabel, draftId, errorText, isOk, isVehicleType, kes, salonTerms, timeLabel, type Appointment, type SalonKind, type SalonPage, type SalonSummaryRow } from '@/api/salonsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SearchField, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -203,7 +204,10 @@ export function SalonBooking({ salonId, onBack, backLabel = 'Back' }: { salonId:
             {page ? (
                 <>
                     <View style={{ gap: 4 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{page.salon.title}</Text>
+                        <View className="flex-row items-center" style={{ gap: 10 }}>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{page.salon.title}</Text>
+                            <FollowButton entityId={String(page.salon.id)} entityTitle={page.salon.title} source="salon_page" compact />
+                        </View>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {[page.salon.building, page.salon.road, page.salon.town].filter(Boolean).join(', ')} · open {page.settings.opens_at}–{page.settings.closes_at}
                         </Text>
@@ -211,6 +215,12 @@ export function SalonBooking({ salonId, onBack, backLabel = 'Back' }: { salonId:
                     </View>
                     {!page.settings.accepts_online_booking ? (
                         <Notice text={`Not taking bookings in the app right now${page.salon.phone ? ` — call ${page.salon.phone}` : ''}.`} tone="info" />
+                    ) : page.services.length === 0 ? (
+                        // Free times depend on the services picked: with none listed there is nothing to book.
+                        <Notice
+                            text={`${page.salon.title} hasn't listed its services and prices yet, so it can't take bookings in the app${page.salon.phone ? ` — call ${page.salon.phone}` : ''}.`}
+                            tone="info"
+                        />
                     ) : (
                         <>
                             <SlotPicker salon={page.salon.id} services={page.services} stylists={page.stylists} settings={page.settings} value={choice} onChange={setChoice} />

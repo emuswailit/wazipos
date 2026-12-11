@@ -193,7 +193,11 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
             </View>
             <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120, gap: 10, maxWidth: 960, width: '100%', alignSelf: 'center' }}>
                 {lots === null ? <ActivityIndicator color={theme.primary} /> : null}
-                {lots && lots.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>Nothing in stock matches.</Text> : null}
+                {lots && lots.length === 0 ? (
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
+                        {q.trim() ? 'Nothing in stock matches.' : `${manufacturer.title} has nothing in stock to sell right now, so there is nothing to order. Check back later or pick another manufacturer.`}
+                    </Text>
+                ) : null}
                 {(lots ?? []).map((l) => {
                     const qty = cart[l.id]?.quantity ?? 0;
                     const offer = Number(l.discount_unit_price) > 0;

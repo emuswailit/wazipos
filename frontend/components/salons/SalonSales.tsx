@@ -6,7 +6,7 @@
 
 import salonsApi, { errorText, isOk, kes, type SalonInvoice, type SalonProduct, type SalonServiceItem } from '@/api/salonsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
-import { AdminBadgePill, AdminSheet, SegmentedControl, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { AdminBadgePill, AdminSheet, SearchField, SegmentedControl, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { when } from '@/components/restaurants/shared';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +23,8 @@ export default function SalonSales() {
     const { theme, border } = useListTokens();
     const [scope, setScope] = useState<Scope>('open');
     const [rows, setRows] = useState<SalonInvoice[]>([]);
+    const [q, setQ] = useState('');
+    const shown = useTextFilter(rows, q, (i) => [i.reference, i.customer_name, i.customer_phone]);
     const [products, setProducts] = useState<SalonProduct[]>([]);
     const [services, setServices] = useState<SalonServiceItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -67,7 +69,9 @@ export default function SalonSales() {
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
                 {!loading && !rows.length && !error ? <Notice text={scope === 'open' ? 'No bills waiting for payment.' : 'No paid bills yet.'} tone="info" /> : null}
-                {rows.map((inv) => (
+                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search client, phone, bill number…" /> : null}
+                {q.trim() && !shown.length ? <Notice text={`No bills match “${q.trim()}”.`} tone="info" /> : null}
+                {shown.map((inv) => (
                     <Pressable key={inv.id} onPress={() => setOpenId(inv.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                         <Ionicons name={inv.appointment ? 'cut-outline' : 'cart-outline'} size={20} color={theme.primary} />
                         <View style={{ flex: 1 }}>

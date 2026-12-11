@@ -31,7 +31,7 @@ from payments.utils.order_payouts import MIN_PAYOUT, _q, payout_out
 from utils.logging import create_log
 
 SETTLEMENT_KIND = "wazipos_settlement"
-OWED_STATUSES = (OrderPayouts.Status.DUE, OrderPayouts.Status.PROCESSING, OrderPayouts.Status.NO_ACCOUNT)
+OWED_STATUSES = (OrderPayouts.Status.DUE, OrderPayouts.Status.AWAITING_OTP, OrderPayouts.Status.PROCESSING, OrderPayouts.Status.NO_ACCOUNT)
 
 
 def wazipos_entity():

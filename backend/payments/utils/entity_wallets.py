@@ -33,9 +33,9 @@
 #   maker (optional) -> checker (optional) -> administrator generates the OTP -> enters it.
 #   The owner is the administrator by default. A business that wants extra gates sets a maker and/or
 #   a checker: then every payout needs their consent and is released ONLY with the OTP sent to the
-#   administrator's phone (the number confirmed when the wallet was opened). A wallet with no maker
-#   and no checker may also be released with the administrator's wallet PIN in one step
-#   (ReleaseCollectionWalletPayoutWithPin; off everywhere with COLLECTION_WALLET_PIN_PAYOUTS=false).
+#   administrator's phone (the number confirmed when the wallet was opened). The one-step release
+#   with the administrator's wallet PIN (ReleaseCollectionWalletPayoutWithPin) is switched off
+#   (2026-12-11): every payout is released with an OTP.
 #   Where a maker / checker is set, their consent is required before the OTP can be generated.
 #   Requested by the maker, or the administrator when there is no maker (the maker must still
 #   consent when the administrator requests it). Maker, checker and administrator are three
@@ -754,10 +754,9 @@ def send_payout_otp(data, user):
 
 
 def pin_payouts_allowed():
-    """PIN release of collection-wallet payouts (default on; COLLECTION_WALLET_PIN_PAYOUTS=false turns it off)."""
-    from decouple import config
-
-    return str(config("COLLECTION_WALLET_PIN_PAYOUTS", default="true") or "true").strip().lower() not in ("false", "0", "no", "off")
+    """PIN release of collection-wallet payouts: off (2026-12-11, payouts are released with an OTP only).
+    COLLECTION_WALLET_PIN_PAYOUTS is no longer read; the app hides "Release with PIN" (pin_option)."""
+    return False
 
 
 def _has_gates(row):

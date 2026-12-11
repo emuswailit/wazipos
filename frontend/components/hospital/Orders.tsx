@@ -9,7 +9,7 @@
 import hospitalApi, { errorOf, isOk, ORDER_META, rows, type EntityService, type OrderKind, type ServiceOrder } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
-import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { ChoiceChips, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { Banner, Card, dateTime, Empty, KV, Loading, money, Pill, Row, Section, Sheet, Tabs, type IconName } from '@/components/ui/mobileKit';
 import { useAuth } from '@/context/AuthContext';
@@ -39,6 +39,7 @@ export function OrdersDesk() {
     const [view, setView] = useState<'OPEN' | 'DONE' | 'CATALOGUE'>('OPEN');
     const [list, setList] = useState<ServiceOrder[] | null>(null);
     const [openOrder, setOpenOrder] = useState<ServiceOrder | null>(null);
+    const [q, setQ] = useState('');
     const lookups = useLookups(['departments']);
 
     const load = useCallback(async () => {
@@ -50,7 +51,8 @@ export function OrdersDesk() {
         if (view !== 'CATALOGUE') void load();
     }, [load, view]);
 
-    const shown = (list ?? []).filter((o) => (view === 'DONE' ? o.is_closed : !o.is_closed));
+    const inView = (list ?? []).filter((o) => (view === 'DONE' ? o.is_closed : !o.is_closed));
+    const shown = useTextFilter(inView, q, (o) => [o.dependant_name, o.reference_number, o.origin_department_title, o.destination_department_title]);
     return (
         <>
             <Tabs<OrderKind> value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k, label: ORDER_META[k].label, icon: ORDER_META[k].icon as IconName }))} />
@@ -68,7 +70,9 @@ export function OrdersDesk() {
             ) : (
                 <>
                     {!list ? <Loading /> : null}
-                    {list && !shown.length ? <Empty icon={ORDER_META[kind].icon as IconName} title={view === 'DONE' ? 'Nothing done yet' : 'No open orders'} text="Orders made from patient files and wards land here." /> : null}
+                    {inView.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search patient, reference, department…" /> : null}
+                    {inView.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={`No orders match “${q.trim()}”`} /> : null}
+                    {list && !inView.length ? <Empty icon={ORDER_META[kind].icon as IconName} title={view === 'DONE' ? 'Nothing done yet' : 'No open orders'} text="Orders made from patient files and wards land here." /> : null}
                     {shown.length ? (
                         <Card padded={false}>
                             {shown.map((o, i) => (

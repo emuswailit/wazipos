@@ -5,7 +5,7 @@
 
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { prettyDate, STAY_META, type RoomBooking } from '@/api/hotelApi';
-import { AdminBadgePill, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { AdminBadgePill, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { kes } from '@/components/restaurants/shared';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -82,6 +82,8 @@ export function MyStays() {
     const [error, setError] = useState<string | null>(null);
     const [refreshing, setRefreshing] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
+    const [q, setQ] = useState('');
+    const shown = useTextFilter(stays, q, (b) => [b.hotel_title, b.room_title, b.room_type, b.reference, b.status_label, b.guest_name, b.checkin_date, b.checkout_date]);
 
     const load = useCallback(async () => {
         setRefreshing(true);
@@ -111,7 +113,11 @@ export function MyStays() {
             {stays && stays.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>No hotel stays yet. Open a hotel in Discover to book a room.</Text>
             ) : null}
-            {(stays ?? []).map((b) => (
+            {stays && stays.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search by hotel, room, reference…" /> : null}
+            {stays && stays.length && q.trim() && !shown.length ? (
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 16 }}>No stays match “{q.trim()}”.</Text>
+            ) : null}
+            {shown.map((b) => (
                 <StayCard key={b.id} booking={b} expanded={openId === b.id} onToggle={() => setOpenId(openId === b.id ? null : b.id)} onChanged={replace} />
             ))}
         </ScrollView>

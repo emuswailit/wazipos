@@ -5,7 +5,7 @@
 // close when paid, or cancel an unpaid tab.
 
 import diningApi, { errorText, isOk, type BarTab } from '@/api/diningApi';
-import { AdminSheet, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { AdminSheet, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
@@ -21,6 +21,8 @@ export function BarTabs({ bar, onAddRound }: { bar: BarData; onAddRound: (t: Bar
     const { theme, border } = useListTokens();
     const [openId, setOpenId] = useState<string | null>(null);
     const [refreshing, setRefreshing] = useState(false);
+    const [q, setQ] = useState('');
+    const shown = useTextFilter(bar.tabs, q, (t) => [t.reference, t.customer_name, t.customer_phone, t.table, t.notes]);
     const selected = bar.tabs.find((t) => t.id === openId) ?? null;
 
     return (
@@ -32,7 +34,11 @@ export function BarTabs({ bar, onAddRound }: { bar: BarData; onAddRound: (t: Bar
                 {bar.tabs.length === 0 ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>No open tabs. Open one from Sell.</Text>
                 ) : null}
-                {bar.tabs.map((t) => (
+                {bar.tabs.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search name, table, phone, reference…" /> : null}
+                {bar.tabs.length && q.trim() && !shown.length ? (
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 16 }}>{`No tabs match “${q.trim()}”.`}</Text>
+                ) : null}
+                {shown.map((t) => (
                     <Pressable key={t.id} onPress={() => setOpenId(t.id)} className="flex-row items-center rounded-2xl p-3" style={{ gap: 12, backgroundColor: theme.panel, borderWidth: 1, borderColor: border }}>
                         <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
                             <Ionicons name="wine-outline" size={20} color={theme.primary} />

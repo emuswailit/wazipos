@@ -25,6 +25,7 @@ import { Formik } from 'formik';
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Yup from 'yup';
+import { acceptedIdOptions } from '@/utils/idPolicy';
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
 const MIN_AGE_YEARS = 18;
@@ -300,11 +301,11 @@ export default function RegisterScreen() {
                                                     label="Identity document"
                                                     hint={f.values.open_wallet ? 'Needed for your wallet.' : 'Optional — helps sellers trust your orders.'}
                                                     error={f.submitCount > 0 ? (f.errors.identifier_type as string | undefined) : undefined}
-                                                    options={[
+                                                    options={acceptedIdOptions<{ value: '' | 'NationalId' | 'Passport'; label: string; icon: any }>([
                                                         { value: '', label: 'None', icon: 'remove-circle-outline' },
                                                         { value: 'NationalId', label: 'National ID', icon: 'id-card-outline' },
                                                         { value: 'Passport', label: 'Passport', icon: 'airplane-outline' },
-                                                    ]}
+                                                    ])}
                                                     value={f.values.identifier_type}
                                                     onChange={(t) => {
                                                         f.setFieldValue('identifier_type', t);

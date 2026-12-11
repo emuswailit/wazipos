@@ -4,12 +4,12 @@
 // Facebook sign-ups and existing users too):
 //
 //   1. Phone      the 6-digit SMS code (verifyApi). Add / correct the number here. Needed for a business.
-//   2. Business   optional: "I'm here to shop" or pick a type of business → name, place, payout
-//                 (components/business/StartSelling BusinessStep). A confirmed phone is enough; no ID yet.
-//   3. Collection optional, for a business that can have one: the business's own collection account.
+//   2. Email      confirm the email link. Skippable, but a business needs it (2026-12-11).
+//   3. Business   optional: "I'm here to shop" or pick a type of business → name, place, payout
+//                 (components/business/StartSelling BusinessStep). Confirmed phone + email; no ID yet.
+//   4. Collection optional, for a business that can have one: the business's own collection account.
 //      account   National ID checked with IPRS + mobile-money number → SMS code → opened
 //                 (walletApi.openBusinessWallet = payments/utils/entity_wallets.open_for_user).
-//   4. Email      confirm the email link (skippable).
 //   5. Done       a summary; WaziPOS (info@wazipos.co.ke) is emailed what was set up — the server
 //                 builds the email from its own records (verifyApi.completeSignup).
 
@@ -32,9 +32,9 @@ type Outcome = 'done' | 'skipped' | null;
 
 const STEPS: { key: StepKey; label: string; icon: any }[] = [
     { key: 'phone', label: 'Phone', icon: 'chatbubble-ellipses-outline' },
+    { key: 'email', label: 'Email', icon: 'mail-outline' },
     { key: 'business', label: 'Business', icon: 'storefront-outline' },
     { key: 'collection', label: 'Collections', icon: 'wallet-outline' },
-    { key: 'email', label: 'Email', icon: 'mail-outline' },
     { key: 'done', label: 'Done', icon: 'checkmark-done-outline' },
 ];
 
@@ -84,8 +84,8 @@ export default function GetStartedWizard() {
             const v = await loadVerification();
             void loadReadiness();
             if (v?.phone_verified) {
-                setOutcomes((o) => ({ ...o, phone: 'done' }));
-                setStep('business');
+                setOutcomes((o) => ({ ...o, phone: 'done', ...(v.email_verified ? { email: 'done' } : {}) }));
+                setStep(v.email_verified ? 'business' : 'email');
             }
         })();
     }, [loadVerification, loadReadiness]);
@@ -113,12 +113,20 @@ export default function GetStartedWizard() {
         if (confirmed) {
             void loadVerification();
             void openPersonalWallet();
+        }
+        go('email');
+    };
+
+    /** A business needs a confirmed phone and email: without both, skip to the end. */
+    const afterEmail = (confirmed: boolean) => {
+        mark('email', confirmed ? 'done' : 'skipped');
+        if (confirmed && outcomes.phone === 'done') {
+            void loadReadiness();
             go('business');
         } else {
-            // A business needs a confirmed phone: go straight to email.
             mark('business', 'skipped');
             mark('collection', 'skipped');
-            go('email');
+            go('done');
         }
     };
 
@@ -126,7 +134,7 @@ export default function GetStartedWizard() {
         if (!token) {
             mark('business', 'skipped');
             mark('collection', 'skipped');
-            go('email');
+            go('done');
             return;
         }
         await login(token); // the new business's roles, and it becomes the current business
@@ -141,7 +149,7 @@ export default function GetStartedWizard() {
         if (cw?.rule) go('collection');
         else {
             mark('collection', 'skipped');
-            go('email');
+            go('done');
         }
     };
 
@@ -184,7 +192,7 @@ export default function GetStartedWizard() {
                             defaultPhone={verification?.phone || ''}
                             onDone={(opened) => {
                                 mark('collection', opened ? 'done' : 'skipped');
-                                go('email');
+                                go('done');
                             }}
                         />
                     ) : null}
@@ -192,10 +200,7 @@ export default function GetStartedWizard() {
                     {verification && step === 'email' ? (
                         <EmailStep
                             verification={verification}
-                            onDone={(confirmed) => {
-                                mark('email', confirmed ? 'done' : 'skipped');
-                                go('done');
-                            }}
+                            onDone={afterEmail}
                         />
                     ) : null}
 
@@ -613,7 +618,7 @@ export function CollectionStep({
     );
 }
 
-/* ------------------------------------------------------------------ 4. email (skippable) */
+/* ------------------------------------------------------------------ 2. email (skippable; a business needs it) */
 
 function EmailStep({ verification, onDone }: { verification: MyVerification; onDone: (confirmed: boolean) => void }) {
     const { theme } = useAuth() as any;
@@ -626,7 +631,7 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
         // No real email on the account (e.g. some social sign-ups): nothing to confirm.
         return (
             <View style={{ gap: 16 }}>
-                <Heading icon="mail-outline" title="Email" text="There's no email address on your account to confirm. Add one later from your profile." />
+                <Heading icon="mail-outline" title="Email" text="There's no email address on your account to confirm. Add one from your profile; you'll need a confirmed email to open a business." />
                 <PrimaryCTA label="Continue" icon={ArrowRight} onPress={() => onDone(false)} />
             </View>
         );
@@ -666,7 +671,7 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
                 icon={verified ? 'mail-open-outline' : 'mail-outline'}
                 tone={verified ? GREEN : undefined}
                 title={verified ? 'Email confirmed' : 'Confirm your email'}
-                text={verified ? `${verification.email} is confirmed.` : `We sent a link to ${verification.email}. Open it on any device. You can also do this later; the link works for 3 days.`}
+                text={verified ? `${verification.email} is confirmed.` : `We sent a link to ${verification.email}. Open it on any device. You need a confirmed email to open a business; if you're only here to shop you can do this later (the link works for 3 days).`}
             />
             {msg ? <InlineNotice tone={msg.ok ? 'success' : 'warning'} message={msg.text} /> : null}
             {!verified ? (

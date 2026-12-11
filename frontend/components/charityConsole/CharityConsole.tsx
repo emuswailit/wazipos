@@ -28,7 +28,7 @@ import charitiesApi, {
 import entitiesApi from '@/api/entitiesApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
-import { ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { ChoiceChips, FormRow, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { CampaignCard } from '@/components/community/Charities';
 import { Banner, Card, day, Empty, gradient, KV, Loading, money, Pill, Row, Screen, Section, Sheet, Stat, StatGrid, Tabs, type IconName } from '@/components/ui/mobileKit';
@@ -301,6 +301,8 @@ function CampaignEditor({ charity, campaign, onClose, onSaved }: { charity: stri
 function Donations({ charity, campaigns }: { charity: string; campaigns: Campaign[] }) {
     const [appeal, setAppeal] = useState('');
     const [list, setList] = useState<Donation[] | null>(null);
+    const [q, setQ] = useState('');
+    const shown = useTextFilter(list, q, (d) => [d.donor, d.reference, d.appeal_title, d.message, d.amount]);
     useEffect(() => {
         setList(null);
         charitiesApi.donations(charity, appeal ? { appeal } : {}).then((res: any) => setList(isOk(res) ? res.data.result ?? [] : []));
@@ -312,9 +314,11 @@ function Donations({ charity, campaigns }: { charity: string; campaigns: Campaig
             {!list ? <Loading /> : null}
             {list ? <KV label="Received (shown)" value={money(total)} strong /> : null}
             {list && !list.length ? <Empty icon="heart-outline" title="No donations yet" /> : null}
-            {list?.length ? (
+            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search donor, reference, campaign…" /> : null}
+            {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={`No donations match “${q.trim()}”`} /> : null}
+            {shown.length ? (
                 <Card padded={false}>
-                    {list.map((d, i) => (
+                    {shown.map((d, i) => (
                         <DonationRow key={d.id} d={d} first={i === 0} />
                     ))}
                 </Card>
@@ -329,6 +333,8 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
     const { theme } = useListTokens();
     const alert = useAlert();
     const [list, setList] = useState<Payout[] | null>(null);
+    const [q, setQ] = useState('');
+    const shown = useTextFilter(list, q, (p) => [p.destination_name, p.destination_number, p.destination_ref, p.reference, p.purpose, p.amount]);
     const [creating, setCreating] = useState(false);
     const [approving, setApproving] = useState<Payout | null>(null);
     const [pin, setPin] = useState('');
@@ -376,7 +382,9 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
             {!data.is_holder && active ? <Banner text={`Payouts you prepare are approved by ${data.wallet.holder ?? 'the wallet holder'} with the OTP JamboPay texts them.`} tone="info" /> : null}
             {!list ? <Loading /> : null}
             {list && !list.length ? <Empty icon="send-outline" title="No payouts yet" text="Send money from the charity wallet to mobile money, a till, paybill, bank or another JamboPay wallet." /> : null}
-            {list?.map((p) => {
+            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search recipient, number, reference…" /> : null}
+            {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={`No payouts match “${q.trim()}”`} /> : null}
+            {shown.map((p) => {
                 const st = MONEY_STATUS[p.status];
                 const meta = SEND_META[p.destination_type];
                 return (
@@ -605,6 +613,8 @@ export function CharityDesk() {
     const alert = useAlert();
     const [status, setStatus] = useState<'PENDING' | 'VERIFIED' | 'REJECTED'>('PENDING');
     const [list, setList] = useState<any[] | null>(null);
+    const [q, setQ] = useState('');
+    const shown = useTextFilter(list, q, (c) => [c.title, c.registration_number, c.town, c.code, c.category_label]);
     const [deciding, setDeciding] = useState<any | null>(null);
     const [note, setNote] = useState('');
     const load = useCallback(async () => {
@@ -636,7 +646,9 @@ export function CharityDesk() {
             />
             {!list ? <Loading /> : null}
             {list && !list.length ? <Empty icon="heart-outline" title="Nothing here" /> : null}
-            {list?.map((c) => (
+            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search name, registration, town…" /> : null}
+            {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={`No charities match “${q.trim()}”`} /> : null}
+            {shown.map((c) => (
                 <Card key={c.id} onPress={() => { setDeciding(c); setNote(c.verification_note ?? ''); }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.title}</Text>
                     <KV label="Registration" value={c.registration_number || 'Not given'} />

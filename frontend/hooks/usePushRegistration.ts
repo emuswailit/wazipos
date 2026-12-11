@@ -46,6 +46,9 @@ export function routeForAlert(data: Record<string, any> | undefined | null): str
             return '/credit?tab=lending';
         case 'insurance':
             return '/insurance?tab=policies';
+        case 'broadcast':
+            // A business's message (broadcasts app): open it in Messages.
+            return data?.message ? `/inbox?message=${encodeURIComponent(String(data.message))}` : '/inbox';
         case 'job_application':
             // Applicant: their application moved. Employer: someone applied.
             return data?.application ? '/jobs?tab=applications' : '/jobAdverts';

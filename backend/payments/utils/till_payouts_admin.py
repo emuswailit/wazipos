@@ -3,15 +3,17 @@
 # System super user (JamboPay screen): everything the WaziPOS system till owes and how it is
 # being paid. Every pay-in lands in the till (payments/utils/collection.py); the payout ledger
 # (payments.OrderPayouts, payments/utils/order_payouts.py) splits it into one row per payee and
-# their payout account, and the payout job sends each row from the till — checked with
-# /pin/validate and released with /payout/authorize {"otp": WAZIPOS_SYSTEM_TILL_PIN, "ref"}
-# (payments/utils/payout_core.py).
+# their payout account. Since 2026-12-11 each row is released from the till with the OTP JamboPay
+# texts to the till holder (WAZIPOS_SYSTEM_TILL_PHONE), entered here — never with a PIN:
 #
-#   summary + rows      by status (due, being paid, failed, no payout account, paid)
+#   summary + rows      by status (due, waiting for the OTP, being paid, failed, no account, paid)
+#   request_otp         one row: DUE -> created at JamboPay, OTP texted (AWAITING_OTP); again = resend
+#   request_otps        the oldest due rows, up to order_payouts.OTP_BATCH at once
+#   release             one row: AWAITING_OTP + the OTP -> released (PROCESSING, then PAID)
 #   pay_out_now         run the payout job now (sweeps new pay-ins into rows, checks the ones
-#                       being paid, sends what is due) instead of waiting for the 2-minute run
-#   retry               one row: FAILED -> DUE and send; PROCESSING -> ask JamboPay; DUE -> send
-#   retry_all_failed    every FAILED row back to DUE, then send
+#                       being paid); it no longer sends anything by itself
+#   retry               one row: FAILED -> DUE; PROCESSING -> ask JamboPay; DUE -> request its OTP
+#   retry_all_failed    every FAILED row back to DUE
 #
 # Money that is in the till but not yet owed to anyone (e.g. a vendor's share before the goods
 # are released, or WaziPOS's own commission) is deliberately NOT paid out here: it is paid when
@@ -26,7 +28,7 @@ from payments.models import OrderPayouts
 from utils.logging import create_log
 
 OPEN = (
-    OrderPayouts.Status.DUE, OrderPayouts.Status.PROCESSING,
+    OrderPayouts.Status.DUE, OrderPayouts.Status.AWAITING_OTP, OrderPayouts.Status.PROCESSING,
     OrderPayouts.Status.FAILED, OrderPayouts.Status.NO_ACCOUNT,
 )
 _RUN_LOCK_KEY = "wazipos:till-payouts:run-now"
@@ -98,16 +100,16 @@ def _start_job(reason):
 
 def check_till_setup(user, data):
     """
-    "Check till setup" (JamboPay screen): is everything payouts from the system till need in place,
-    and if JamboPay still says "invalid otp code", why? Never returns the PIN.
+    "Check till setup" (JamboPay screen): is everything payouts from the system till need in place?
+    Since 2026-12-11 the till releases payouts with an OTP JamboPay texts to its holder, so what
+    matters is that the till is on our profile, active, and whose phone gets the OTP.
     Returns {"checks": [{key, label, ok (True/False/None), detail}], "verdict": str, "holder": {...}}.
     """
     _require_superuser(user)
     from decouple import config
 
-    from payments.utils import payout_core
     from payments.utils.collection import collection_account_or_none
-    from payments.utils.wallet_pin_admin import PinError, _count_validate_try, normalise_phone
+    from payments.utils.wallet_pin_admin import normalise_phone
 
     checks = []
     state = {"holder": None}
@@ -120,22 +122,18 @@ def check_till_setup(user, data):
         return {"checks": checks, "verdict": text, "holder": state["holder"]}
 
     till = collection_account_or_none()
-    pin = payout_core.till_pin()
     env_phone = normalise_phone(config("WAZIPOS_SYSTEM_TILL_PHONE", default=""))
 
     if not add("till", "WAZIPOS_SYSTEM_TILL is set", bool(till), till or "Not set in backend/.env"):
         return verdict("Set WAZIPOS_SYSTEM_TILL in backend/.env to the account every payment lands in, then restart.")
-    pin_info = payout_core.describe_till_pin()  # masked: never the PIN itself
-    create_log("info", f"Check till setup by {getattr(user, 'email', None) or user.pk}: {pin_info}")
-    if not add("pin", "WAZIPOS_SYSTEM_TILL_PIN has a value", bool(pin), pin_info.replace("WAZIPOS_SYSTEM_TILL_PIN loaded: ", "") if pin else "Empty in backend/.env"):
-        return verdict("Set WAZIPOS_SYSTEM_TILL_PIN in backend/.env to the till holder's PIN, then restart gunicorn and Celery.")
+    create_log("info", f"Check till setup by {getattr(user, 'email', None) or user.pk}")
 
     # Who in WaziPOS owns the till account? It should belong to WaziPOS, not be a person's own wallet.
     owners = _till_owners(till)
     if owners:
         add("owner", "WaziPOS owner of the till account", None,
-            "; ".join(owners) + " — the system till is a person's wallet: they see its balance and can pay out of it "
-            "(and change its PIN) with their own PIN. Keep the till on a WaziPOS account instead.")
+            "; ".join(owners) + " — the system till is a person's wallet: they see its balance and can pay out of it. "
+            "Keep the till on a WaziPOS account instead.")
     else:
         add("owner", "WaziPOS owner of the till account", True, "No person's wallet record uses it")
 
@@ -172,49 +170,15 @@ def check_till_setup(user, data):
         add("phone", "WAZIPOS_SYSTEM_TILL_PHONE is the till holder's phone", env_phone == holder_phone,
             f".env: {env_phone} · JamboPay holder: {holder_phone or '?'}")
     else:
-        add("phone", "WAZIPOS_SYSTEM_TILL_PHONE is set", None,
-            f"Not set — set it to {holder_phone or 'the holder phone'} so each payout run checks the PIN first")
+        add("phone", "WAZIPOS_SYSTEM_TILL_PHONE is set", None, f"Not set — set it to {holder_phone or 'the holder phone'} for the records")
     if not holder_phone:
-        return verdict("JamboPay didn't return the till holder's phone, so the PIN can't be checked. Ask JamboPay which profile owns the till.")
-
-    has_pin = payout_core.pin_is_set(holder_phone)
-    add("has_pin", "The till holder has a wallet PIN", has_pin,
-        "Yes" if has_pin else ("No PIN set on that profile" if has_pin is False else "JamboPay didn't say clearly"))
-    if has_pin is False:
-        return verdict(f"The till holder ({holder_phone}) has no wallet PIN. Set one (Wallet PINs → Set PIN) and put it in WAZIPOS_SYSTEM_TILL_PIN.")
-
-    try:
-        _count_validate_try(holder_phone)  # max 3 PIN checks per phone per 15 minutes: never lock the till
-    except PinError as e:
-        add("pin_valid", "WAZIPOS_SYSTEM_TILL_PIN is the holder's PIN", None, e.errors[0])
-        return verdict("Too many PIN checks for the till just now; try again in 15 minutes.")
-    try:
-        status, body = payout_core._call("/pin/validate", {"phoneNumber": holder_phone, "pin": pin})
-    except payout_core.PayoutUnreachable as e:
-        add("pin_valid", "WAZIPOS_SYSTEM_TILL_PIN is the holder's PIN", None, str(e))
-        return verdict("JamboPay couldn't be reached to check the PIN; try again shortly.")
-    if status in (401, 403):
-        add("pin_valid", "WAZIPOS_SYSTEM_TILL_PIN is the holder's PIN", None,
-            f"JamboPay refused the PIN check itself (HTTP {status})")
-        return verdict(
-            "JamboPay won't let WaziPOS's API credentials use its PIN API (/pin/check, /pin/validate), so the till's "
-            f"PIN can't be checked from here (HTTP {status}). Ask JamboPay to enable the PIN API for our client, and to "
-            f"confirm payouts from account {till} are released with the wallet PIN (verificationType PIN)."
-        )
-    pin_ok = status < 400 and "statusCode" not in body
-    add("pin_valid", "WAZIPOS_SYSTEM_TILL_PIN is the holder's PIN", pin_ok,
-        "JamboPay accepted it" if pin_ok else "; ".join(payout_core.reasons(body, f"HTTP {status}")))
-    if not pin_ok:
-        return verdict(
-            f"WAZIPOS_SYSTEM_TILL_PIN is not the PIN of the till holder ({holder['name'] or holder_phone}). "
-            "Put that profile's PIN in backend/.env (or change it with Wallet PINs → Change PIN) and restart."
-        )
+        return verdict("JamboPay didn't return the till holder's phone. Ask JamboPay which phone gets the OTP for payouts from the till.")
+    add("otp_phone", "Payout OTPs go to", True, f"{holder['name'] or 'the till holder'} on {holder_phone}")
     if env_phone and env_phone != holder_phone:
-        return verdict(f"The PIN is right, but WAZIPOS_SYSTEM_TILL_PHONE ({env_phone}) isn't the till holder's phone: set it to {holder_phone}.")
+        return verdict(f"WAZIPOS_SYSTEM_TILL_PHONE ({env_phone}) isn't the till holder's phone: set it to {holder_phone}.")
     return verdict(
-        "Everything WaziPOS controls is right: the till is on our profile and WAZIPOS_SYSTEM_TILL_PIN is its holder's PIN. "
-        f"If JamboPay still answers \"invalid otp code\", it is releasing payouts from account {till} with an SMS code, not "
-        "the wallet PIN: ask JamboPay to enable PIN verification (verificationType PIN) for payouts from it."
+        f"Ready. Payouts from the till are released with the OTP JamboPay texts to {holder_phone}: "
+        "tap Request OTP on a payout, then enter the code that arrives."
     )
 
 
@@ -268,7 +232,43 @@ def retry(user, data):
         if errors:
             raise TillPayoutError(errors)
         create_log("info", f"Till payout {row.order_reference}: retry requested by {who}")
-    return _start_job(f"retry {row.order_reference}")
+        return "Back to due: tap Request OTP to send it."
+    return request_otp(user, data)
+
+
+def request_otp(user, data):
+    """One payout: create it at JamboPay with OTP verification (or resend the OTP)."""
+    _require_superuser(user)
+    from payments.utils.order_payouts import request_till_otp
+
+    errors, _ = request_till_otp((data or {}).get("payout"), getattr(user, "email", None) or user.pk)
+    if errors:
+        raise TillPayoutError(errors)
+    return "OTP sent to the till holder's phone. Enter it to release the payout."
+
+
+def request_otps(user, data):
+    _require_superuser(user)
+    from payments.utils.order_payouts import OTP_BATCH, request_till_otps
+
+    sent, errors = request_till_otps(OTP_BATCH, getattr(user, "email", None) or user.pk)
+    if not sent and errors:
+        raise TillPayoutError(errors[:3])
+    if not sent:
+        raise TillPayoutError(["No due payouts to send"])
+    extra = f" {len(errors)} could not be started: {errors[0]}" if errors else ""
+    return f"{sent} OTP(s) sent to the till holder's phone, one per payout. Enter each to release it.{extra}"
+
+
+def release(user, data):
+    _require_superuser(user)
+    from payments.utils.order_payouts import release_till_payout
+
+    errors, _ = release_till_payout((data or {}).get("payout"), (data or {}).get("otp"), getattr(user, "email", None) or user.pk)
+    if errors:
+        raise TillPayoutError(errors)
+    return "Released. JamboPay is paying it now."
+
 
 
 def retry_all_failed(user, data):
@@ -280,8 +280,7 @@ def retry_all_failed(user, data):
     if not n:
         raise TillPayoutError(["No failed payouts to retry"])
     create_log("info", f"Till payouts: {n} failed payout(s) retried by {getattr(user, 'email', None) or user.pk}")
-    started = _start_job("retry all failed")
-    return f"{n} payout(s) will be sent again. {started}"
+    return f"{n} payout(s) are due again: request their OTPs to send them."
 
 
 def _till_owners(till):

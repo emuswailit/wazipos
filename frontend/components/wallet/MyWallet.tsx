@@ -24,6 +24,7 @@ import { Formik } from 'formik';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import * as Yup from 'yup';
+import { acceptedIdOptions } from '@/utils/idPolicy';
 
 const money = (v: string | number | null | undefined) =>
     v === null || v === undefined || v === '' ? '—' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
@@ -182,10 +183,10 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                                 <ChoiceChips<'' | 'NationalId' | 'Passport'>
                                     label="Identity document"
                                     required
-                                    options={[
+                                    options={acceptedIdOptions<{ value: '' | 'NationalId' | 'Passport'; label: string; icon: any }>([
                                         { value: 'NationalId', label: 'National ID', icon: 'id-card-outline' },
                                         { value: 'Passport', label: 'Passport', icon: 'airplane-outline' },
-                                    ]}
+                                    ])}
                                     value={f.values.identifier_type}
                                     onChange={(x) => f.setFieldValue('identifier_type', x)}
                                     error={f.submitCount ? (f.errors.identifier_type as string | undefined) : undefined}

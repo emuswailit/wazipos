@@ -772,13 +772,13 @@ def jambopay_authorize_transaction(otp, ref):
     return result_json
 
 def jambopay_authorize_wallet_payout(otp, ref):
-    
+    # Payouts are released with the OTP JamboPay SMSes to the holder (2026-12-11), never a PIN.
     errors = []
     token = legacy_money_token("jambopay_authorize_wallet_payout")
     payload = json.dumps({
         "otp": otp,
         "ref": ref,
-        "verificationType":"PIN"
+        "verificationType":"OTP"
         })
 
     headers = {

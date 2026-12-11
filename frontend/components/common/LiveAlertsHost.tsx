@@ -19,6 +19,7 @@ const ICONS: Record<string, Banner['icon']> = {
     payment: 'cash',
     payout: 'wallet',
     room_booking: 'bed',
+    broadcast: 'megaphone',
 };
 
 export default function LiveAlertsHost() {

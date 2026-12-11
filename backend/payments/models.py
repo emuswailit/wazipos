@@ -1219,6 +1219,8 @@ class OrderPayouts(models.Model):
 
     class Status(models.TextChoices):
         DUE = "DUE", _("Due")
+        # Created at JamboPay; waiting for the OTP texted to the till holder (order_payouts.release_till_payout).
+        AWAITING_OTP = "AWAITING_OTP", _("Waiting for the till OTP")
         PROCESSING = "PROCESSING", _("Being paid")
         PAID = "PAID", _("Paid")
         FAILED = "FAILED", _("Failed")

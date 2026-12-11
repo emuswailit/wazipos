@@ -400,10 +400,15 @@ def saccoStaffAPIView(request):
             serializer = serializers.MemberAccountTransactionsSerializer(
                 member_account_transaction, many=False, context={"request": request}
             )
+            out = dict(serializer.data)
+            otp_ref = getattr(member_account_transaction, "otp_ref", None)
+            if otp_ref:
+                # Step 1 of 2: send this back with the OTP the account holder received.
+                out.update({"status": "AWAITING_OTP", "otp_ref": otp_ref, "message": "Enter the OTP sent to the account holder's phone"})
             return custom_success_message(
                 0,
-                "Sacco member account transaction created successfully",
-                serializer.data,
+                "Enter the OTP sent to the phone" if otp_ref else "Payout released",
+                out,
                 "member_account_transaction",
             )
 

@@ -7,7 +7,7 @@
 // till can replace this once that payout API is confirmed.)
 
 import deliveriesApi, { apiError, isOk, type PayableLeg } from '@/api/deliveriesApi';
-import { SheetButton, formatDateTime, useListTokens } from '@/components/common/listScreen';
+import { SearchField, SheetButton, formatDateTime, matchesQuery, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -34,6 +34,7 @@ export default function DeliveryPayouts() {
     const { theme, border, chipBg } = useListTokens();
     const [settled, setSettled] = useState(false);
     const [legs, setLegs] = useState<PayableLeg[] | null>(null);
+    const [q, setQ] = useState('');
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -130,7 +131,11 @@ export default function DeliveryPayouts() {
                     </Text>
                 ) : null}
 
-                {groups.map((g) => {
+                {groups.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search rider, courier, account…" /> : null}
+                {groups.length && q.trim() && !groups.some((g) => matchesQuery(q, [g.payee, g.account?.number])) ? (
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>{`No one matches “${q.trim()}”.`}</Text>
+                ) : null}
+                {groups.filter((g) => matchesQuery(q, [g.payee, g.account?.number])).map((g) => {
                     const ids = g.legs.map((l) => l.id);
                     const all = ids.every((id) => selected.has(id));
                     return (

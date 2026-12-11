@@ -26,6 +26,7 @@ import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import * as Yup from 'yup';
 
 import { METHOD_LABEL } from './usersConfig';
+import { acceptedIdOptions } from '@/utils/idPolicy';
 
 interface Props {
     visible: boolean;
@@ -71,11 +72,11 @@ const schema = Yup.object({
     entity: Yup.string().optional(),
 });
 
-const ID_TYPES: { value: IdentifierType | ''; label: string; icon: any }[] = [
+const ID_TYPES: { value: IdentifierType | ''; label: string; icon: any }[] = acceptedIdOptions<{ value: IdentifierType | ''; label: string; icon: any }>([
     { value: '', label: 'None', icon: 'remove-circle-outline' },
     { value: 'NationalId', label: 'National ID', icon: 'id-card-outline' },
     { value: 'Passport', label: 'Passport', icon: 'airplane-outline' },
-];
+]);
 
 const errText = (res: any, fallback: string) => {
     const e = res?.data?.errors;

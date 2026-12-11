@@ -3,8 +3,9 @@
 // One restaurant's menu: sections, dishes with photos and prices, +/- to build
 // an order, a sticky cart bar, and "Book a table" for dining in.
 
+import FollowButton from '@/components/broadcasts/FollowButton';
 import diningApi, { errorText, isOk, type FoodOrder, type MenuItem, type Restaurant, type ServiceType } from '@/api/diningApi';
-import { FilterChips, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { FilterChips, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -19,6 +20,7 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
     const [items, setItems] = useState<MenuItem[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [section, setSection] = useState('ALL');
+    const [q, setQ] = useState('');
     const [cart, setCart] = useState<Cart>({});
     const [checkout, setCheckout] = useState<ServiceType | null>(null);
     const [recipeOpen, setRecipeOpen] = useState(false);
@@ -53,7 +55,8 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
         }
         return Array.from(seen.entries());
     }, [items]);
-    const shown = (items ?? []).filter((i) => section === 'ALL' || (i.category || 'Menu') === section);
+    const matching = useTextFilter(items, q, (i) => [i.title, i.description, i.category]);
+    const shown = matching.filter((i) => section === 'ALL' || (i.category || 'Menu') === section);
     const count = Object.values(cart).reduce((s, n) => s + n, 0);
     const total = (items ?? []).reduce((s, i) => s + (cart[i.id] ?? 0) * Number(i.price), 0);
     const setQty = (id: string, n: number) =>
@@ -74,6 +77,7 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
                 <View className="flex-row items-start" style={{ gap: 12 }}>
                     <View style={{ flex: 1, gap: 4 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{restaurant.title}</Text>
+                        <FollowButton entityId={String(restaurant.id)} entityTitle={restaurant.title} source={restaurant.is_hotel ? 'hotel_page' : 'restaurant_page'} compact />
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {[restaurant.building, restaurant.road, restaurant.town].filter(Boolean).join(', ')}
                             {restaurant.distance_km != null ? ` · ${restaurant.distance_km.toFixed(1)} km away` : ''}
@@ -96,6 +100,8 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
                     </Pressable>
                 ) : null}
 
+                {items && items.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search the menu…" /> : null}
+
                 {sections.length > 1 ? (
                     <FilterChips<string>
                         value={section}
@@ -106,6 +112,11 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
 
                 {items === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+                {items && items.length > 0 && shown.length === 0 ? (
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 20 }}>
+                        {q.trim() ? `Nothing on the menu matches “${q.trim()}”.` : 'Nothing in this section.'}
+                    </Text>
+                ) : null}
                 {items && items.length === 0 ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>
                         This restaurant hasn't put its menu online yet. You can still book a table, or create your own dish.

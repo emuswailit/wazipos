@@ -4,7 +4,7 @@
 // visit to another free time, cancel it (unpaid), or pay the bill by mobile money.
 
 import salonsApi, { APPOINTMENT_META, dayLabel, errorText, isOk, kes, minutesLabel, timeLabel, type Appointment, type SalonPage } from '@/api/salonsApi';
-import { AdminBadgePill, AdminSheet, SheetButton, useListTokens } from '@/components/common/listScreen';
+import { AdminBadgePill, AdminSheet, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,6 +24,7 @@ export default function MyAppointments() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [openId, setOpenId] = useState<string | null>(null);
+    const [q, setQ] = useState('');
 
     const load = useCallback(async () => {
         try {
@@ -45,8 +46,9 @@ export default function MyAppointments() {
     );
 
     const replace = (a: Appointment) => setRows((p) => p.map((x) => (x.id === a.id ? a : x)));
-    const upcoming = rows.filter((a) => LIVE.includes(a.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-    const past = rows.filter((a) => !LIVE.includes(a.status));
+    const matching = useTextFilter(rows, q, (a) => [a.salon_title, a.services.map((s) => s.title).join(' '), a.stylist?.name, a.vehicle_reg, APPOINTMENT_META[a.status]?.label ?? a.status_label, dayLabel(a.starts_at)]);
+    const upcoming = matching.filter((a) => LIVE.includes(a.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    const past = matching.filter((a) => !LIVE.includes(a.status));
     const open = rows.find((a) => a.id === openId) ?? null;
 
     const card = (a: Appointment) => (
@@ -84,6 +86,8 @@ export default function MyAppointments() {
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
                 {!loading && !rows.length && !error ? <Notice text="No bookings yet. Book a barber, salon, garage or car wash near you." tone="info" /> : null}
+                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search by place, service, day…" /> : null}
+                {rows.length && q.trim() && !matching.length ? <Notice text={`No bookings match “${q.trim()}”.`} tone="info" /> : null}
                 {upcoming.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6 }}>COMING UP</Text> : null}
                 {upcoming.map(card)}
                 {past.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6, marginTop: 6 }}>PAST</Text> : null}

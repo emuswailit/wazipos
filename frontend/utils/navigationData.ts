@@ -1198,6 +1198,23 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         tint: TINTS.violet,
         subRoutes: [
             { id: 1, title: 'Add a person', route: '/addStaff', allowedRoles: TEAM_ADMINS, showInSidebar: true, icon: 'UserPlus', tint: TINTS.violet },
+            // Messages to staff and followers (app / SMS / email, scheduled): components/broadcasts/BroadcastsConsole.
+            { id: 2, title: 'Broadcasts', route: '/broadcasts', allowedRoles: TEAM_ADMINS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.violet },
+        ],
+    },
+    {
+        // Everyone: messages from businesses they follow (and where they work), and who they follow
+        // with how each may reach them (components/broadcasts/MessagesHub).
+        id: 38,
+        title: 'Messages',
+        route: '/inbox',
+        allowedRoles: ['Anyone'],
+        showInSidebar: true,
+        icon: 'MessageSquare',
+        tint: TINTS.violet,
+        subRoutes: [
+            { id: 1, title: 'Inbox', route: '/inbox', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'MessageSquare', tint: TINTS.violet },
+            { id: 2, title: 'Following', route: '/inbox?tab=following', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'HeartHandshake', tint: TINTS.violet },
         ],
     },
     {

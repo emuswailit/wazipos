@@ -20,3 +20,4 @@ export * from './useLookupOptions';
 export * from './DateRangeFilter';
 export * from './FilterSheetParts';
 export * from './ResponsiveRecords';
+export * from './textFilter';

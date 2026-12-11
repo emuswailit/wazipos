@@ -883,7 +883,9 @@ def create_member_account_transaction_transaction(data,user):
     externalAccountToRef = None
     memberAccountTo = None
     saccoAccountTo = None
-    walletPin=""
+    externalBankCode = None
+    memberAccounTo = None
+    saccoAccounTo = None
     transactionAmount = 0.00
     if not "memberAccount" in data or data["memberAccount"]=="":
         errors.append("Member account ID is required")
@@ -924,9 +926,35 @@ def create_member_account_transaction_transaction(data,user):
     if "saccoAccounTo" in data and not data["saccoAccounTo"]=="":
         saccoAccounTo= data["saccoAccounTo"]
 
-    if "walletPin" in data and not data["walletPin"]=="":
-        walletPin= data["walletPin"]
-    
+    # Released with the OTP JamboPay SMSes to the member account's holder (2026-12-11; no PINs),
+    # in two steps like every wallet payout (payments/utils/user_wallets.send_from_account):
+    #   1. without "otp": the payout is asked for; the reply carries "otp_ref";
+    #   2. the same action with {"otp_ref", "otp"}: it is released.
+    from payments.utils import user_wallets as uw
+
+    otp_ref, otp = str(data.get("otp_ref") or "").strip(), uw.otp_value(data)
+    if otp_ref:
+        if not otp:
+            return ["Enter the OTP sent to the account holder's phone"], None
+        try:
+            parked = uw.finish_send(otp_ref, otp, user, kind_check="sacco_member_payout")
+        except uw.WalletError as e:
+            return list(e.errors) or [str(e)], None
+        return [], models.MemberAccountTransactions.objects.filter(id=parked.get("transaction")).first()
+
+    kinds = {"MPESA": "MOBILE", "AIRTEL": "MOBILE", "PAYBILL": "PAYBILL", "BANK": "BANK", "TILL": "TILL"}
+    kind = kinds.get(str(destinationAccountType or "").upper())
+    if kind is None:
+        return ["Pick where the money goes: M-Pesa, Airtel Money, paybill, bank or till"], None
+    if not externalAccountToNumber:
+        return ["Enter the account number to pay"], None
+    # payout_core: PAYBILL number = the account at the paybill, ref = the paybill number; BANK ref = bank code.
+    number, ref, name = externalAccountToNumber, None, None
+    if kind == "PAYBILL":
+        number, ref = externalAccountToRef, externalAccountToNumber
+    elif kind == "BANK":
+        ref, name = externalBankCode, externalAccountToRef
+
     try:
         reference_number=generate_reference_number(memberAccount.entity,user)
         created = models.MemberAccountTransactions.objects.create(
@@ -942,99 +970,17 @@ def create_member_account_transaction_transaction(data,user):
             madeBy=user,
             reference_number = reference_number
         )
-        if created:
-            if created.destinationAccountType=="MPESA":
-                payload = json.dumps({
-                            "amount": int(transactionAmount),
-                            "accountFrom": memberAccount.accountNumber, 
-                            "orderId": reference_number,
-                            "provider": "MOMO_B2C",
-                            "payTo": {
-                                "accountRef": externalAccountToNumber,
-                                "accountNumber":externalAccountToNumber
-                            },
-                            "callBackUrl": jambopay_callback_url(),
-                            "narration": "Send Money to MPesa",
-                            "verificationType":"PIN"
-    
-                            })
-                errors, result = jambopay_wallet.payout_from_wallet_to_mpesa_2(payload)
-                if result:
-                      jambopay_wallet.jambopay_authorize_wallet_payout(walletPin, result["ref"])
-                      return [],created
-                else:
-                    return errors, None
-            elif created.destinationAccountType=="AIRTEL":
-                payload = json.dumps({
-                            "amount": int(transactionAmount),
-                            "accountFrom": memberAccount.accountNumber, 
-                            "orderId": reference_number,
-                            "provider": "MOMO_B2C",
-                            "payTo": {
-                                "accountRef": externalAccountToNumber,
-                                "accountNumber":externalAccountToNumber
-                            },
-                            "callBackUrl": jambopay_callback_url(),
-                            "narration": "Send Money to Airtel Money",
-                            "verificationType":"PIN"
-    
-                            })
-                errors, result = jambopay_wallet.payout_from_wallet_to_airtel(payload)
-                if result:
-                      jambopay_wallet.jambopay_authorize_wallet_payout(walletPin, result["ref"])
-                      return [],created
-                else:
-                    return errors, None
-            elif created.destinationAccountType=="PAYBILL":
-                payload = json.dumps({
-                    "amount": int(transactionAmount),
-                    "accountFrom": memberAccount.accountNumber, 
-                    "orderId": reference_number,
-                    "provider": "MOMO_B2B",
-                    "payTo": {
-                        "accountRef": externalAccountToRef,
-                        "accountNumber": externalAccountToNumber,
-                    },
-                    "callBackUrl": jambopay_callback_url(),
-                    "narration": "Payout to Paybill",
-                     "verificationType":"PIN"
-                })
-                errors, result = jambopay_wallet.payout_from_wallet_to_paybill(payload)
-                if result:
-                      jambopay_wallet.jambopay_authorize_wallet_payout(walletPin, result["ref"])
-                      return [],created
-                else:
-                    return errors, None
-            elif created.destinationAccountType=="BANK":
-                payload = json.dumps({
-                    "amount": int(transactionAmount),
-                    "accountFrom": memberAccount.accountNumber,
-                    "orderId": reference_number,
-                    "provider": "BANK",
-                    "payTo": {
-                        "accountRef": externalAccountToRef,
-                        "accountNumber":externalAccountToNumber,
-                        "bankCode": externalBankCode,
-                    },
-                    "callBackUrl": jambopay_callback_url(),
-                    "narration": "Wallet account withdrawal to bank",
-                    "verificationType":"PIN"
-            
-                })
-                errors, result = jambopay_wallet.payout_from_wallet_to_paybill(payload)
-                if result:
-                      jambopay_wallet.jambopay_authorize_wallet_payout(walletPin, result["ref"])
-                      return [],created
-                else:
-                    return errors, None
-            elif created.destinationAccountType=="TILL":
-      
-                errors, result = jambopay_wallet.payout_from_wallet_to_till(memberAccount.accountNumber,externalAccountToNumber,transactionAmount,reference_number)
-                if result:
-                      jambopay_wallet.jambopay_authorize_wallet_payout(walletPin, result["ref"])
-                      return [],created
-                else:
-                    return errors, None
+        try:
+            psp_ref = uw.send_from_account(
+                memberAccount.accountNumber, int(transactionAmount), kind, number, ref, reference_number,
+                f"Sacco account payout ({destinationAccountType})"[:60], name=name,
+            )
+        except uw.WalletError as e:
+            return list(e.errors) or [str(e)], None
+        uw.park_send(psp_ref, user, {"what": "sacco_member_payout", "reference": reference_number,
+                                      "amount": str(transactionAmount), "transaction": str(created.id)})
+        created.otp_ref = psp_ref  # the view returns it: step 2 sends it back with the OTP
+        return [], created
 
     except Exception as e:
         errors.append(str(e))

@@ -20,6 +20,16 @@ from django.utils import timezone
 
 log = logging.getLogger(__name__)
 
+# National IDs only for now (decided 2026-12-11); passports come later. While False, a
+# passport is refused wherever an ID is entered and never counts as an owner's identity.
+# Set True to accept passports again (checked by WaziPOS at approval, as before).
+PASSPORTS_ACCEPTED = False
+NATIONAL_ID_ONLY = "Only national IDs are accepted for now (passports are coming later)"
+
+
+def accepted_id_types():
+    return ("NationalId", "Passport") if PASSPORTS_ACCEPTED else ("NationalId",)
+
 
 class IdentityError(Exception):
     def __init__(self, message, errors=None, code="NOT_VERIFIED"):
@@ -184,7 +194,7 @@ def owner_identity_status(owner):
     """VERIFIED | PASSPORT (manual check at approval) | UNVERIFIED."""
     if is_verified(owner):
         return "VERIFIED"
-    if str(owner.identifier_type or "") == "Passport" and (owner.identifier_number or "").strip():
+    if PASSPORTS_ACCEPTED and str(owner.identifier_type or "") == "Passport" and (owner.identifier_number or "").strip():
         return "PASSPORT"
     return "UNVERIFIED"
 
@@ -277,6 +287,7 @@ def identity_gate(user, *, allow_passport=None):
 
     if allow_passport is None:
         allow_passport = not is_social(user)
+    allow_passport = allow_passport and PASSPORTS_ACCEPTED
     missing = []
     if not normalize_phone(user.phone or ""):
         missing.append("phone")

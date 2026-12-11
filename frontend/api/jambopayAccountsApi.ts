@@ -72,7 +72,7 @@ export interface TillPayout {
     gross_amount: string;
     commission_amount: string;
     amount: string;
-    status: 'DUE' | 'PROCESSING' | 'PAID' | 'FAILED' | 'NO_ACCOUNT' | 'SELLER_PAYS' | string;
+    status: 'DUE' | 'AWAITING_OTP' | 'PROCESSING' | 'PAID' | 'FAILED' | 'NO_ACCOUNT' | 'SELLER_PAYS' | string;
     status_label: string;
     note: string | null;
     account: string | null;
@@ -104,7 +104,12 @@ export default {
     payOutNow: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserPayOutNow', status }),
     retryTillPayout: (payout: string, status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserRetryTillPayout', payout, status }),
     retryAllFailed: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserRetryAllFailedPayouts', status }),
-    /** Till, its JamboPay holder, phone and PIN checked (never returns the PIN). */
+    /** Payouts from the till are released with the OTP JamboPay texts to the till holder (2026-12-11). */
+    requestTillOtp: (payout: string, status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserRequestTillOtp', payout, status }, { timeout: 60000 }),
+    /** OTPs for the oldest due payouts (up to 10 at once, one SMS each). */
+    requestTillOtps: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserRequestTillOtps', status }, { timeout: 120000 }),
+    releaseTillPayout: (payout: string, otp: string, status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserReleaseTillPayout', payout, otp, status }, { timeout: 60000 }),
+    /** The till on our JamboPay profile, active, and whose phone gets the payout OTPs. */
     checkTillSetup: () => client.post(ADMIN, { action: 'SuperuserCheckTillSetup' }, { timeout: 90000 }),
     getAccounts: () => client.post('/payments/admin', { action: 'SuperuserGetJambopayAccounts' }, { timeout: 120000 }),
     /** The PIN is sent to JamboPay through our server and never stored or returned. */

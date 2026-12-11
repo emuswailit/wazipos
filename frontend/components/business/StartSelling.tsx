@@ -15,6 +15,7 @@ import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } 
 import CollectionWalletPrompt from '@/components/business/CollectionWalletPrompt';
 import EntityPayoutFields, { PAYOUT_INITIAL_VALUES, PAYOUT_REQUIRED_TYPES, payoutSchema, toPayoutAccount } from '@/components/payouts/EntityPayoutFields';
 import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
+import verifyApi from '@/api/verifyApi';
 import { ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import LocationPinPicker from '@/components/common/LocationPinPicker';
@@ -35,6 +36,7 @@ import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, View }
 import * as Yup from 'yup';
 import LocationNotice from '@/components/common/LocationNotice';
 import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
+import { PASSPORTS_ACCEPTED } from '@/utils/idPolicy';
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
 
@@ -232,7 +234,7 @@ export default function StartSelling() {
  */
 export function ProfileStep({ readiness, onSaved }: { readiness: SellerReadiness; onSaved: (r: SellerReadiness) => void }) {
     const social = !!readiness.identity?.social;
-    const [passport, setPassport] = useState(!social && readiness.identifier_type === 'Passport' && readiness.identity?.status !== 'VERIFIED');
+    const [passport, setPassport] = useState(PASSPORTS_ACCEPTED && !social && readiness.identifier_type === 'Passport' && readiness.identity?.status !== 'VERIFIED');
 
     const reload = async () => {
         const res: any = await sellerApi.getReadiness().catch(() => null);
@@ -245,7 +247,7 @@ export function ProfileStep({ readiness, onSaved }: { readiness: SellerReadiness
             purpose="so we know who owns the business"
             continueLabel="Continue to my business"
             onVerified={() => void reload()}
-            onPassport={social ? undefined : () => setPassport(true)}
+            onPassport={social || !PASSPORTS_ACCEPTED ? undefined : () => setPassport(true)}
         />
     );
 }
@@ -412,6 +414,59 @@ const BUSINESS_STEPS = [
 
 const LOCATION_MISSING = 'Set the business location: tap "Use my current location" at the premises, or drop a pin on the map.';
 
+/** Shown instead of the business form until the owner's email link has been opened. */
+function EmailGate({ hasEmail, onConfirmed }: { hasEmail: boolean; onConfirmed: () => void }) {
+    const { theme } = useListTokens();
+    const [busy, setBusy] = useState<'check' | 'send' | null>(null);
+    const [msg, setMsg] = useState<string | null>(null);
+    const okRes = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
+    const check = async () => {
+        setBusy('check');
+        setMsg(null);
+        try {
+            const res: any = await verifyApi.status();
+            if (res?.data?.verification?.email_verified) onConfirmed();
+            else setMsg('Not confirmed yet. Open the link in the email, then check again.');
+        } catch (e: any) {
+            setMsg(e?.message || 'Could not reach the server.');
+        } finally {
+            setBusy(null);
+        }
+    };
+    const resend = async () => {
+        setBusy('send');
+        setMsg(null);
+        try {
+            const res: any = await verifyApi.sendEmailLink();
+            setMsg(okRes(res) ? 'A new link is on its way. Open it, then tap "I\'ve opened it".' : errorsOf(res, 'The email could not be sent.').join(' '));
+        } catch (e: any) {
+            setMsg(e?.message || 'Could not reach the server.');
+        } finally {
+            setBusy(null);
+        }
+    };
+    return (
+        <View style={{ gap: 12 }}>
+            <View className="flex-row items-center" style={{ gap: 8 }}>
+                <Ionicons name="mail-outline" size={20} color={theme.primary} />
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>Confirm your email first</Text>
+            </View>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 19 }}>
+                {hasEmail
+                    ? 'A business needs a confirmed email. Open the link we emailed you, then come back here.'
+                    : 'A business needs a confirmed email. Add your email address to your profile, then open the link we send.'}
+            </Text>
+            {msg ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{msg}</Text> : null}
+            {hasEmail ? (
+                <View className="flex-row" style={{ gap: 10 }}>
+                    <SheetButton label="I've opened it" variant="secondary" loading={busy === 'check'} loadingLabel="Checking…" disabled={!!busy} onPress={() => void check()} grow />
+                    <SheetButton label="Send a new link" variant="secondary" loading={busy === 'send'} loadingLabel="Sending…" disabled={!!busy} onPress={() => void resend()} grow />
+                </View>
+            ) : null}
+        </View>
+    );
+}
+
 export function BusinessStep({
     readiness,
     onEditProfile,
@@ -430,6 +485,9 @@ export function BusinessStep({
     const [step, setStep] = useState(0);
     const typeLabel = (v: string) => readiness.business_types.find((t) => t.value === v)?.label ?? v;
     const who = readiness.identity?.names || readiness.phone || '';
+    // A business needs the owner's email confirmed (create_my_business refuses without it).
+    const [emailOk, setEmailOk] = useState(readiness.email_confirmed !== false);
+    if (!emailOk) return <EmailGate hasEmail={readiness.has_email !== false} onConfirmed={() => setEmailOk(true)} />;
 
     return (
         <Formik

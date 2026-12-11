@@ -48,6 +48,9 @@ export const SearchBar = forwardRef<TextInput, SearchBarProps>(function SearchBa
             style={[
                 {
                     height,
+                    // grow uses flexBasis 0: in a column (a screen's list) that would squash the
+                    // height to nothing, leaving only the icon. Never shorter than its own height.
+                    minHeight: height,
                     minWidth: 0,
                     flexDirection: 'row',
                     alignItems: 'center',

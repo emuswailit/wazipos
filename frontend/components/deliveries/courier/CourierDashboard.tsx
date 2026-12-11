@@ -15,6 +15,7 @@
 import courierApi, { type CourierDashboard as Dashboard, type Parcel, type ParcelStage, type Rider } from '@/api/courierApi';
 import deliveriesApi, { apiError, isOk, type DeliveryAgent } from '@/api/deliveriesApi';
 import { SegmentedControl, SheetButton, useListTokens } from '@/components/admin/kit';
+import { SearchField, useTextFilter } from '@/components/common/listScreen';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
 import FleetManager from '@/components/deliveries/fleet/FleetManager';
@@ -172,6 +173,8 @@ function Parcels({ onChanged }: { onChanged: () => void }) {
     const alert = useAlert();
     const [stage, setStage] = useState<ParcelStage>('INCOMING');
     const [rows, setRows] = useState<Parcel[] | null>(null);
+    const [q, setQ] = useState('');
+    const shownParcels = useTextFilter(rows, q, (p) => [p.reference, p.seller, p.buyer, p.from_office, p.to_office]);
     const [refreshing, setRefreshing] = useState(false);
     const [input, setInput] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState<string | null>(null);
@@ -216,7 +219,9 @@ function Parcels({ onChanged }: { onChanged: () => void }) {
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{current.hint}</Text>
             {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
             {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No parcels here.</Text> : null}
-            {(rows ?? []).map((p) => (
+            {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search reference, sender, receiver, office…" /> : null}
+            {rows && rows.length && q.trim() && !shownParcels.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{`No parcels match “${q.trim()}”.`}</Text> : null}
+            {shownParcels.map((p) => (
                 <View key={p.leg} style={{ padding: 12, gap: 6, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Ionicons name="cube-outline" size={18} color={theme.primary} />
@@ -274,6 +279,8 @@ function Riders({ onChanged }: { onChanged: () => void }) {
     const { theme, border } = useListTokens();
     const alert = useAlert();
     const [rows, setRows] = useState<Rider[] | null>(null);
+    const [q, setQ] = useState('');
+    const shownRiders = useTextFilter(rows, q, (r) => [r.name, r.phone]);
     const [refreshing, setRefreshing] = useState(false);
     const [editing, setEditing] = useState<DeliveryAgent | null>(null);
     const [formOpen, setFormOpen] = useState(false);
@@ -341,7 +348,9 @@ function Riders({ onChanged }: { onChanged: () => void }) {
                 </View>
                 {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
                 {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No riders or drivers yet. Add your employees who deliver.</Text> : null}
-                {(rows ?? []).map((r) => {
+                {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search by name or phone…" /> : null}
+                {rows && rows.length && q.trim() && !shownRiders.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{`Nobody matches “${q.trim()}”.`}</Text> : null}
+                {shownRiders.map((r) => {
                     const st = RIDER_STATE[r.state];
                     return (
                         <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, opacity: r.is_active ? 1 : 0.6 }}>

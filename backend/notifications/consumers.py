@@ -38,3 +38,7 @@ class AlertsConsumer(AsyncJsonWebsocketConsumer):
 
     async def alert_created(self, event):
         await self.send_json({"event": "alert", "alert": event.get("alert", {})})
+
+    async def inbox_updated(self, event):
+        # A business broadcast landed in their inbox (broadcasts/services.py): refresh the badge.
+        await self.send_json({"event": "inbox", "message": event.get("message")})

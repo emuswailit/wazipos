@@ -166,6 +166,23 @@ def has_real_email(user) -> bool:
     return bool(user.email) and not user.email.lower().endswith(PLACEHOLDER_EMAIL_DOMAIN)
 
 
+def email_confirmed(user) -> bool:
+    """A real (not placeholder) email whose link was opened."""
+    return has_real_email(user) and str(getattr(user, "is_email_verified", "")).lower() == "true"
+
+
+def owner_email_errors(owner, *, own=False) -> list:
+    """A business owner's email must be confirmed before a business is created for them
+    (new businesses only; existing ones are left alone). own=True words it for the owner."""
+    if owner is None or email_confirmed(owner):
+        return []
+    if not has_real_email(owner):
+        return ["Add your email address to your profile and confirm it from the link we send" if own
+                else "The owner has no email address: add one to their profile and have them confirm it from the link we send"]
+    return [f"Confirm your email first: open the link we sent to {owner.email} (or send a new one)" if own
+            else f"The owner's email isn't confirmed: have them open the link sent to {owner.email} (send a new one if needed)"]
+
+
 def request_email_verification(user):
     """Email a one-time verification link. Returns (errors, sent)."""
     if not has_real_email(user):
@@ -372,8 +389,10 @@ def admin_save_user(data, files, admin, user=None, creating_agent=None, entity_l
             errors.append("Another user already has this phone number")
 
     id_type = _clean(data, "identifier_type")
-    if id_type and id_type not in ("NationalId", "Passport"):
-        errors.append("Identity document must be a National ID or a passport")
+    from authentication.utils.iprs import NATIONAL_ID_ONLY, accepted_id_types
+
+    if id_type and id_type not in accepted_id_types():
+        errors.append(NATIONAL_ID_ONLY if id_type == "Passport" else "Identity document must be a National ID")
     id_number = _clean(data, "identifier_number")
     if id_number and not id_type:
         errors.append("Pick the identity document type")
