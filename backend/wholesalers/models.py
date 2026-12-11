@@ -1267,14 +1267,16 @@ class RetailerOrders(EntityRelatedModel):
             return
 
         largest = max(line_values, key=lambda pair: pair[1])[0]
-        running_total = Decimal("0.00")
+        # Share every other line first, then the largest takes what is left, so the
+        # shares always add up to the shipping exactly, wherever the largest sits.
+        shares = {}
+        for r, value in line_values:
+            if r is not largest:
+                shares[id(r)] = _q(shipping * (value / total_value))
+        shares[id(largest)] = _q(shipping - sum(shares.values(), Decimal("0.00")))
 
         for r, value in line_values:
-            if r is largest:
-                share = _q(shipping - running_total)
-            else:
-                share = _q(shipping * (value / total_value))
-                running_total += share
+            share = shares[id(r)]
 
             r.allocated_shipping_total = share
             r.allocated_shipping_per_unit = (

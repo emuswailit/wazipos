@@ -26,16 +26,13 @@ def get_telco_by_phone_number(phone_number):
             formatted_phone_number = "254"+phone_number[1:]
 
     if formatted_phone_number:
-        print("Formatted msisdn", formatted_phone_number)
         telco_prefix_2 = formatted_phone_number[3:5]
-        print("Telco prefix 2", telco_prefix_2)
-        if telco_prefix_2:
-            if telco_prefix_2 =="10" or telco_prefix_2=="11":
-                return "AIRTELMONEY", formatted_phone_number
+        # 010x is Airtel; 011x is Safaricom (110-116 in safaricom_prefixes below).
+        if telco_prefix_2 == "10":
+            return "AIRTELMONEY", formatted_phone_number
 
         telco_prefix_3 = formatted_phone_number[3:6]
         if telco_prefix_3:
-            print("Telco prefix 3", telco_prefix_3)
             if telco_prefix_3 in safaricom_prefixes:
                 return "MPESA", formatted_phone_number
             elif telco_prefix_3 in airtel_prefixes:

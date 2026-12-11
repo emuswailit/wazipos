@@ -1,3 +1,206 @@
-from django.test import TestCase
+# payments/tests.py — money-moving rules that must never drift.
+#
+#   python manage.py test payments
+#
+# Logic tests (SimpleTestCase): no database, no JamboPay. What they cover:
+#   phone numbers -> mobile-money network (core/phone_number_utils, used for every payout)
+#   payout_core   amounts in JamboPay's formats, OTP-only release, JamboPay error messages
+#   JamboPay tariff bands (user wallet payouts)
+#   business wallets: who may have one, payout amounts, and the consent order (maker -> every
+#                     checker -> business administrator -> owner's OTP)
+#   order payouts: how JamboPay's transaction words map to PAID / FAILED
 
-# Create your tests here.
+from decimal import Decimal
+from types import SimpleNamespace
+from unittest import mock
+
+from django.test import SimpleTestCase
+
+from core.phone_number_utils import get_telco_by_phone_number
+from payments.utils import entity_wallets as ew
+from payments.utils import order_payouts as op
+from payments.utils import payout_core as pc
+from payments.utils.jambopay_tariff import get_tariff
+from payments.utils.user_wallets import WalletError, _amount as wallet_amount
+
+
+class TelcoTests(SimpleTestCase):
+    def test_safaricom_07_numbers(self):
+        self.assertEqual(get_telco_by_phone_number("0712345678"), ("MPESA", "254712345678"))
+        self.assertEqual(get_telco_by_phone_number("254722000111"), ("MPESA", "254722000111"))
+
+    def test_airtel_07_numbers(self):
+        self.assertEqual(get_telco_by_phone_number("0733123456")[0], "AIRTELMONEY")
+        self.assertEqual(get_telco_by_phone_number("0750123456")[0], "AIRTELMONEY")
+
+    def test_airtel_010_numbers(self):
+        self.assertEqual(get_telco_by_phone_number("0100123456")[0], "AIRTELMONEY")
+
+    def test_safaricom_011_numbers(self):
+        # Safaricom owns 0110-0115; paying them as Airtel Money would send money to the wrong network.
+        self.assertEqual(get_telco_by_phone_number("0110123456")[0], "MPESA")
+        self.assertEqual(get_telco_by_phone_number("254115123456")[0], "MPESA")
+
+    def test_unknown_network_still_normalised(self):
+        self.assertEqual(get_telco_by_phone_number("0771234567"), (None, "254771234567"))
+
+    def test_empty_or_foreign_numbers(self):
+        self.assertEqual(get_telco_by_phone_number(""), (None, ""))
+        self.assertEqual(get_telco_by_phone_number("+447700900123"), (None, ""))
+
+
+class PayoutCoreTests(SimpleTestCase):
+    def test_amount_formats_jambopay_expects(self):
+        with mock.patch.object(pc, "_network", return_value="MPESA"):
+            self.assertEqual(pc._payout_amount("MOBILE", Decimal("20.70"), "0712345678"), 20)
+        with mock.patch.object(pc, "_network", return_value="AIRTELMONEY"):
+            self.assertEqual(pc._payout_amount("MOBILE", Decimal("10"), "0733123456"), "10")
+        self.assertEqual(pc._payout_amount("PAYBILL", Decimal("10.9")), 10.0)
+        self.assertEqual(pc._payout_amount("BANK", 250), "250")
+        self.assertEqual(pc._payout_amount("TILL", 99), "99")
+
+    def test_payouts_are_released_with_otp_only(self):
+        self.assertEqual(pc._verification(None), "OTP")
+        self.assertEqual(pc._verification("otp"), "OTP")
+        with self.assertRaises(pc.PayoutError):
+            pc._verification("PIN")
+        with self.assertRaises(pc.PayoutError):
+            pc._verification("FINGERPRINT")
+
+    def test_reasons_from_jambopay_bodies(self):
+        self.assertEqual(pc.reasons({"message": ["Insufficient funds", ""]}, "x"), ["Insufficient funds"])
+        self.assertEqual(pc.reasons({"error": "Bad account"}, "x"), ["Bad account"])
+        self.assertEqual(pc.reasons({}, "Payout failed"), ["Payout failed"])
+        self.assertEqual(pc.reasons(None, "Payout failed"), ["Payout failed"])
+
+    def test_authorize_path_by_kind(self):
+        self.assertEqual(pc.authorize_path("WALLET"), pc.TRANSFER_AUTHORIZE_PATH)
+        self.assertEqual(pc.authorize_path("MOBILE"), pc.PAYOUT_AUTHORIZE_PATH)
+
+
+class TariffTests(SimpleTestCase):
+    def test_band_edges(self):
+        self.assertEqual(get_tariff(100, "JambopayWalletUser"), 0.00)
+        self.assertEqual(get_tariff(101, "JambopayWalletUser"), 7.00)
+        self.assertEqual(get_tariff(499, "UnregisteredUser"), 49.00)
+        self.assertEqual(get_tariff(500, "TillBusinessPayments"), 22.00)
+
+    def test_bank_transfers_free_in_low_bands(self):
+        for amount in (1, 150, 750):
+            self.assertEqual(get_tariff(amount, "TransferToBank"), 0.00)
+
+    def test_every_band_has_a_price_for_every_channel(self):
+        channels = ("JambopayWalletUser", "UnregisteredUser", "WithdrawAtAgent", "TransferToBank", "TillBusinessPayments")
+        for amount in (1, 100, 101, 499, 500, 999, 1000, 1499, 1500, 2499, 2500, 3499, 3500, 4999, 5000, 7499, 7500,
+                       9999, 10000, 14999, 15000, 19999, 20000, 34999, 35000, 49999, 50000, 69999, 70000, 150000):
+            for ch in channels:
+                self.assertIsNotNone(get_tariff(amount, ch), (amount, ch))
+
+    def test_outside_the_table_has_no_price(self):
+        self.assertIsNone(get_tariff(0, "JambopayWalletUser"))
+        self.assertIsNone(get_tariff(150001, "JambopayWalletUser"))
+
+
+class WalletAmountTests(SimpleTestCase):
+    def test_user_wallet_amounts_are_whole_shillings_within_limits(self):
+        self.assertEqual(wallet_amount("100.4", Decimal("10")), Decimal("100"))
+        with self.assertRaises(WalletError):
+            wallet_amount("5", Decimal("10"))
+        with self.assertRaises(WalletError):
+            wallet_amount("200000", Decimal("10"), Decimal("150000"))
+        with self.assertRaises(WalletError):
+            wallet_amount("abc", Decimal("10"))
+
+    def test_business_wallet_payout_minimum(self):
+        self.assertEqual(ew._amount("250"), Decimal("250"))
+        with self.assertRaises(ew.EntityWalletError):
+            ew._amount("9")
+        with self.assertRaises(ew.EntityWalletError):
+            ew._amount(None)
+
+
+class WalletRuleTests(SimpleTestCase):
+    def test_manufacturers_and_platform_have_none(self):
+        for t in ("GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer", "Default", "Bank", "Charity", "", None):
+            self.assertIsNone(ew.wallet_rule(t), t)
+
+    def test_super_agents_must_have_one(self):
+        self.assertEqual(ew.wallet_rule("SuperAgent"), "REQUIRED")
+
+    def test_everyone_else_may(self):
+        for t in ("GeneralRetailer", "PharmaceuticalWholesaler", "Restaurant", "Hotel", "TransportCompany"):
+            self.assertEqual(ew.wallet_rule(t), "OPTIONAL", t)
+
+    def test_wallet_name(self):
+        self.assertEqual(ew.wallet_name(SimpleNamespace(title="Mama Duka")), "Mama Duka - collection account")
+
+
+class PayoutConsentOrderTests(SimpleTestCase):
+    """waiting_for(): maker first (any one), then every checker, then the business administrator, then the owner's OTP."""
+
+    def setUp(self):
+        self.users = mock.patch("authentication.models.Users.objects.filter", side_effect=lambda pk__in: sorted(pk__in)).start()
+        self.addCleanup(mock.patch.stopall)
+        self.owner = SimpleNamespace(pk="owner")
+        mock.patch.object(ew, "administrator_of", return_value=self.owner).start()
+
+    def _wait(self, makers=(), checkers=(), biz_admin=None, consents=None, extra=None):
+        mock.patch.object(ew, "maker_ids", return_value=set(makers)).start()
+        mock.patch.object(ew, "checker_ids", return_value=set(checkers)).start()
+        mock.patch.object(ew, "business_admin", return_value=SimpleNamespace(pk=biz_admin) if biz_admin else None).start()
+        c = {"MAKER": set(), "CHECKER": set(), "BUSINESS_ADMIN": set()}
+        for role, ids in (consents or {}).items():
+            c[role] = set(ids)
+        mock.patch.object(ew, "_consents", return_value=c).start()
+        return ew.waiting_for(SimpleNamespace(wallet=SimpleNamespace(), entity=SimpleNamespace()), extra)
+
+    def test_no_gates_goes_straight_to_the_owner(self):
+        step, people = self._wait()
+        self.assertEqual(step, "PENDING_ADMIN")
+        self.assertEqual(people, [self.owner])
+
+    def test_a_maker_must_agree_first(self):
+        self.assertEqual(self._wait(makers={"m1", "m2"})[0], "PENDING_MAKER")
+
+    def test_any_one_maker_is_enough(self):
+        self.assertEqual(self._wait(makers={"m1", "m2"}, consents={"MAKER": {"m2"}})[0], "PENDING_ADMIN")
+
+    def test_every_checker_must_agree(self):
+        step, people = self._wait(checkers={"c1", "c2"}, consents={"CHECKER": {"c1"}})
+        self.assertEqual(step, "PENDING_CHECKER")
+        self.assertEqual(people, ["c2"])
+
+    def test_business_administrator_after_checkers(self):
+        step, people = self._wait(checkers={"c1"}, biz_admin="ba", consents={"CHECKER": {"c1"}})
+        self.assertEqual(step, "PENDING_BIZ_ADMIN")
+        self.assertEqual(people[0].pk, "ba")
+
+    def test_consents_about_to_be_recorded_count(self):
+        self.assertEqual(self._wait(makers={"m1"}, extra={"MAKER": {"m1"}})[0], "PENDING_ADMIN")
+
+
+class PayoutStateWordsTests(SimpleTestCase):
+    def test_paid_and_failed_words_never_overlap(self):
+        self.assertFalse(op.PAYOUT_PAID & op.PAYOUT_FAILED)
+
+    def test_reversed_and_cancelled_count_as_failed(self):
+        for word in ("REVERSED", "CANCELLED", "CANCELED", "DECLINED", "EXPIRED"):
+            self.assertIn(word, op.PAYOUT_FAILED)
+
+    def test_lookup_maps_jambopay_states(self):
+        row = SimpleNamespace(psp_reference="JP1", reference_number="WZ1")
+        for raw, state in (("successful", "PAID"), ("Reversed", "FAILED"), ("PENDING", "PENDING")):
+            with mock.patch("payments.utils.system_till.fetch_transaction", return_value={"status": raw}):
+                self.assertEqual(op.payout_lookup(row, "token")[0], state, raw)
+
+    def test_lookup_falls_back_to_our_order_id(self):
+        row = SimpleNamespace(psp_reference="", reference_number="WZ1")
+        with mock.patch("payments.utils.system_till.fetch_transaction", return_value={"status": "PAID"}) as fetch:
+            state, _tx, by = op.payout_lookup(row, "token")
+        self.assertEqual((state, by), ("PAID", "orderId WZ1"))
+        fetch.assert_called_once_with("WZ1", "token")
+
+    def test_lookup_unknown_when_jambopay_says_nothing(self):
+        row = SimpleNamespace(psp_reference="JP1", reference_number="WZ1")
+        with mock.patch("payments.utils.system_till.fetch_transaction", return_value=None):
+            self.assertEqual(op.payout_lookup(row, "token"), ("UNKNOWN", None, None))
