@@ -3199,6 +3199,43 @@ class UserPhones(models.Model):
         return f"{self.user_id} extra phone ({'confirmed' if self.verified_at else 'unconfirmed'})"
 
 
+class UserPhoneOtpLogs(models.Model):
+    """
+    Every OTP event for an additional phone number (authentication.UserPhones):
+    code sent / not sent, wrong code, expired, locked, confirmed, number removed,
+    wallet opened on it. Kept even when the number is removed. The code itself is
+    never stored here.
+    """
+
+    class Event(models.TextChoices):
+        SENT = "SENT", _("Code sent")
+        SEND_FAILED = "SEND_FAILED", _("Code not sent")
+        CONFIRMED = "CONFIRMED", _("Confirmed")
+        WRONG_CODE = "WRONG_CODE", _("Wrong code")
+        EXPIRED = "EXPIRED", _("Code expired")
+        LOCKED = "LOCKED", _("Too many wrong codes")
+        REFUSED = "REFUSED", _("Number belongs to someone else")
+        REMOVED = "REMOVED", _("Number removed")
+        WALLET_OPENED = "WALLET_OPENED", _("Wallet opened on it")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey("Users", related_name="phone_otp_logs", on_delete=models.CASCADE)
+    user_phone = models.ForeignKey(UserPhones, related_name="otp_logs", null=True, blank=True, on_delete=models.SET_NULL)
+    phone = EncryptedPhoneField(max_length=32)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    event = models.CharField(max_length=20, choices=Event.choices, db_index=True)
+    detail = models.CharField(max_length=255, blank=True, default="")
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name_plural = "User phone OTP logs"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.user_id} {self.event} {self.created:%Y-%m-%d %H:%M}"
+
+
 # ---------------------------------------------------------------- access logs
 
 from django.utils import timezone as django_timezone  # noqa: E402  (this module's `timezone` is datetime's)

@@ -682,6 +682,8 @@ def usersAPIView(request):
                 variants = {normalized, "0" + normalized[3:], "+" + normalized}
                 if models.Users.objects.filter(phone__in=variants).exclude(id=me.id).exists():
                     return custom_errors_response(1, "Code not sent", ["Another account already uses this phone number"])
+                if models.UserPhones.objects.filter(phone__in=variants, verified_at__isnull=False).exclude(user=me).exists():
+                    return custom_errors_response(1, "Code not sent", ["Another person has already added this phone number"])
                 if normalize_phone(me.phone or "") != normalized:
                     me.phone = normalized
                     me.phone_otp_verified = "false"
@@ -708,7 +710,9 @@ def usersAPIView(request):
 
     if action in extra_phones.ACTIONS:
         try:
-            message, payload = extra_phones.handle(action, request.data, request.user)
+            from core.access_log import client_ip
+
+            message, payload = extra_phones.handle(action, request.data, request.user, ip=client_ip(request) or None)
         except extra_phones.PhoneError as e:
             return custom_errors_response(1, str(e), e.errors)
         return custom_success_message(0, message, payload, "phones")

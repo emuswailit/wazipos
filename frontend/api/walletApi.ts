@@ -13,6 +13,7 @@
 import { ApiResponse } from 'apisauce';
 
 import client from './client';
+import type { MyPhones } from './verifyApi';
 import clientOpen from './clientOpen';
 
 export type WalletStatus = 'ACTIVE' | 'FAILED' | 'SUSPENDED';
@@ -36,7 +37,10 @@ export interface WalletTransaction {
 }
 
 export interface MyWallet {
-    wallet: { id: string; account_number: string | null; status: WalletStatus; note: string | null; currency: string; created: string } | null;
+    /** phone: the number the wallet is opened on. */
+    wallet: { id: string; account_number: string | null; status: WalletStatus; note: string | null; currency: string; created: string; phone?: string | null } | null;
+    /** Numbers the wallet can be opened on: the account phone + additional phones. */
+    phones?: MyPhones | null;
     /** User fields still needed before a wallet can be opened. */
     missing: string[];
     phone_verified: boolean;
@@ -56,6 +60,8 @@ export interface OpenWalletInput {
     identifier_number?: string;
     date_of_birth?: string;
     gender?: string;
+    /** "primary" (account phone) or the id of a confirmed additional phone. */
+    wallet_phone?: string;
 }
 
 export type PayoutDestination =

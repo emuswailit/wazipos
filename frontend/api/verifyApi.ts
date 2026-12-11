@@ -25,6 +25,25 @@ export interface MyVerification {
     email_link_sent_at: string | null;
 }
 
+/** One of my phone numbers: the account phone (id "primary") or an additional one. */
+export interface MyPhone {
+    id: string;
+    phone: string | null;
+    label?: string;
+    verified: boolean;
+    /** Additional phones: a code was sent and is still valid. */
+    code_pending?: boolean;
+    network: 'MPESA' | 'AIRTELMONEY' | string | null;
+    /** My WaziPOS wallet is opened on this number. */
+    is_wallet_phone: boolean;
+}
+
+export interface MyPhones {
+    primary: MyPhone;
+    extra: MyPhone[];
+    max_extra: number;
+}
+
 const PATH = '/authentication/users';
 const call = (action: string, data: Record<string, any> = {}, token?: string): Promise<ApiResponse<any>> =>
     token ? clientOpen.post(PATH, { action, ...data }, { headers: { Authorization: `Bearer ${token}` } }) : client.post(PATH, { action, ...data });
@@ -37,6 +56,13 @@ export default {
     completeSignup: (source?: Record<string, string> | null) => call('CompleteMySignup', source ? { source } : {}),
     confirmPhone: (code: string, token?: string) => call('ConfirmMyPhone', { code }, token),
     sendEmailLink: (token?: string) => call('SendMyEmailLink', {}, token),
+    // Additional phone numbers (backend authentication/utils/extra_phones.py; reply key: phones).
+    myPhones: () => call('GetMyPhones'),
+    /** Texts a 6-digit code to the new number; confirm it with confirmExtraPhone. */
+    addPhone: (phone: string, label?: string) => call('AddMyPhone', { phone, ...(label ? { label } : {}) }),
+    resendPhoneCode: (id: string) => call('ResendMyPhoneCode', { id }),
+    confirmExtraPhone: (id: string, code: string) => call('ConfirmMyExtraPhone', { id, code }),
+    removePhone: (id: string) => call('RemoveMyPhone', { id }),
     /** Delete my account: what still blocks it (owned business, wallet balance), masked contacts. */
     deleteStatus: () => call('GetDeleteAccountStatus'),
     /** Code to the account phone (email if no phone), valid 10 minutes. */

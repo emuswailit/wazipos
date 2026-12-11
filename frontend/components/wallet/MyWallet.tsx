@@ -25,6 +25,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import * as Yup from 'yup';
 import { acceptedIdOptions } from '@/utils/idPolicy';
+import { PhoneChooser } from '@/components/account/PhoneNumbers';
+import type { MyPhones } from '@/api/verifyApi';
 
 const money = (v: string | number | null | undefined) =>
     v === null || v === undefined || v === '' ? '—' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
@@ -144,7 +146,15 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
     const alert = useAlert();
     const [err, setErr] = useState<string | null>(null);
     const missing = data.missing.filter((m) => ['identifier_type', 'identifier_number', 'date_of_birth', 'gender'].includes(m));
-    const otherMissing = data.missing.filter((m) => !missing.includes(m));
+    // The phone is picked below (account phone or a confirmed additional number).
+    const otherMissing = data.missing.filter((m) => !missing.includes(m) && m !== 'phone');
+    const [phones, setPhones] = useState<MyPhones | null>(data.phones ?? null);
+    const firstConfirmed = phones ? [phones.primary, ...phones.extra].find((p) => p.verified)?.id ?? '' : 'primary';
+    const [walletPhone, setWalletPhone] = useState<string>(firstConfirmed);
+    useEffect(() => {
+        if (!walletPhone && firstConfirmed) setWalletPhone(firstConfirmed);
+    }, [firstConfirmed, walletPhone]);
+    const picked = phones ? [phones.primary, ...phones.extra].find((p) => p.id === walletPhone && p.verified) : null;
 
     return (
         <Card title={data.wallet?.status === 'FAILED' ? 'Finish opening your wallet' : 'Open your wallet'} icon="wallet-outline">
@@ -153,7 +163,7 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
             </Text>
             {data.wallet?.note ? <Banner text={`Last try: ${data.wallet.note}`} tone="error" /> : null}
             {data.wallet?.status === 'SUSPENDED' ? <Banner text="Your wallet was suspended. Contact WaziPOS support." tone="error" /> : null}
-            {!data.phone_verified ? (
+            {!phones && !data.phone_verified ? (
                 <View style={{ gap: 8 }}>
                     <Banner text="Confirm your phone number first: the wallet is opened on it." tone="info" />
                     <SheetButton label="Confirm my phone" icon="call-outline" variant="secondary" onPress={() => router.push('/(tabs)/profile' as any)} />
@@ -166,8 +176,12 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                     validationSchema={openSchema(missing)}
                     onSubmit={async (v) => {
                         setErr(null);
+                        if (phones && !picked) {
+                            setErr('Pick a confirmed phone number for your wallet.');
+                            return;
+                        }
                         try {
-                            const res: any = await walletApi.open(v);
+                            const res: any = await walletApi.open({ ...v, ...(phones ? { wallet_phone: walletPhone } : {}) });
                             if (isOk(res)) {
                                 onOpened(res.data.wallet);
                                 alert('Wallet open', 'Your WaziPOS wallet is ready. Load it any time.', undefined, 'success');
@@ -179,6 +193,18 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                 >
                     {(f) => (
                         <View style={{ gap: 12 }}>
+                            {phones ? (
+                                <View style={{ gap: 6 }}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>WALLET PHONE NUMBER *</Text>
+                                    <PhoneChooser
+                                        phones={phones}
+                                        onPhonesChanged={setPhones}
+                                        value={walletPhone}
+                                        onChange={setWalletPhone}
+                                        hint="Your wallet is opened on this number: JamboPay texts its one-time codes (OTPs) here. To use a different number, add it as an additional number first."
+                                    />
+                                </View>
+                            ) : null}
                             {missing.includes('identifier_type') ? (
                                 <ChoiceChips<'' | 'NationalId' | 'Passport'>
                                     label="Identity document"
@@ -250,7 +276,7 @@ function BalanceCard({ data, onRefresh, refreshing }: { data: MyWalletData; onRe
                 </Pressable>
             </View>
             <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30 }}>{data.balance === null ? 'Unavailable' : money(data.balance)}</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>Wallet {data.wallet?.account_number}</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>Wallet {data.wallet?.account_number}{data.wallet?.phone ? ` · on ${data.wallet.phone}` : ''}</Text>
             {data.uses_as_payout_account ? (
                 <View className="flex-row items-center" style={{ gap: 6 }}>
                     <Ionicons name="checkmark-circle" size={15} color="#fff" />

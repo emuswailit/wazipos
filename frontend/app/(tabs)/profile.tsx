@@ -6,6 +6,7 @@
 // Empty fields are left out rather than shown as "—".
 
 import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
+import PhoneNumbersCard from '@/components/account/PhoneNumbers';
 import DeleteAccountCard from '@/components/account/DeleteAccountCard';
 import DemoModeCard from '@/components/account/DemoModeCard';
 import ShopStatusCard from '@/components/account/ShopStatusCard';
@@ -449,6 +450,9 @@ export default function ProfileScreen() {
                     <RowList rows={personalRows} theme={theme} colors={colors} />
                 </Section>
             ) : null}
+            <Section title="Phone numbers" subtitle="Account phone + additional numbers" theme={theme} colors={colors}>
+                <PhoneNumbersCard />
+            </Section>
             {entityRows.length > 0 ? (
                 <Section title="Current business" theme={theme} colors={colors}>
                     <RowList rows={entityRows} theme={theme} colors={colors} />

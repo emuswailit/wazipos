@@ -436,3 +436,29 @@ class EntityOnboardingsAdmin(admin.ModelAdmin):
     list_filter = ("subscription_start", "stock_take_help", "stock_take_status")
     search_fields = ("entity__title",)
     filter_horizontal = ("onboarders",)
+
+
+@admin.register(models.UserPhones)
+class UserPhonesAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
+    """Additional phone numbers (authentication/utils/extra_phones.py)."""
+    list_display = ("user", "label", "verified_at", "created")
+    list_filter = ("verified_at",)
+    readonly_fields = ("code_hash", "attempts", "sms_sent_at", "verified_at", "code_expires_at")
+    raw_id_fields = ("user",)
+
+
+@admin.register(models.UserPhoneOtpLogs)
+class UserPhoneOtpLogsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
+    """Every OTP event for additional phones: read-only audit trail."""
+    list_display = ("created", "user", "event", "detail", "ip")
+    list_filter = ("event",)
+    raw_id_fields = ("user", "user_phone")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

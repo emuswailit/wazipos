@@ -258,6 +258,13 @@ def open_wallet(data, user):
     wallet.save()
     user.is_jp_profile_updated = True
     user.save(update_fields=["is_jp_profile_updated"])
+    if extra_msisdn:
+        from authentication.utils.extra_phones import confirmed_row, log
+
+        try:
+            log(user, confirmed_row(user, str(data.get("wallet_phone"))), "WALLET_OPENED", f"wallet {wallet.account_number}")
+        except Exception as e:
+            create_log("error", f"Wallet-phone log for user {user.id}: {e}")
     return wallet
 
 
