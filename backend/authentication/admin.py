@@ -1,4 +1,4 @@
-from authentication.pii import PiiAdminSearchMixin
+from authentication.pii import MaskedUserAdminMixin, PiiAdminSearchMixin
 from django.contrib import admin
 from . import models
 
@@ -48,14 +48,15 @@ admin.site.register(models.EntityDocuments)
 
 
 @admin.register(Users)
-class UsersAdmin(admin.ModelAdmin):
+class UsersAdmin(MaskedUserAdminMixin, admin.ModelAdmin):
+    # Names, phone and email are encrypted and shown masked (authentication/pii.py).
     list_display = (
         "id",
         "entity",
-        "first_name",
-        "last_name",
-        "phone",
-        "email",
+        "masked_first_name",
+        "masked_last_name",
+        "masked_phone",
+        "masked_email",
         "is_jp_profile_updated",
         "phone_otp_verified",
         "is_verified",

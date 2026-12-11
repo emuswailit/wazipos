@@ -248,3 +248,63 @@ class PiiAdminSearchMixin:
         if extra is None:
             return qs, may_have_duplicates
         return qs | queryset.filter(extra), True
+
+
+# ---------- masking (Django admin shows these instead of the decrypted values) ----------
+
+def mask_email(value) -> str:
+    v = str(value or "").strip()
+    if "@" not in v:
+        return mask_text(v)
+    local, domain = v.split("@", 1)
+    return f"{local[:1]}***@{domain}"
+
+
+def mask_phone(value) -> str:
+    v = str(value or "").strip()
+    digits = re.sub(r"\D", "", v)
+    if len(digits) < 7:
+        return mask_text(v)
+    return f"{v[:4]}****{v[-2:]}"
+
+
+def mask_text(value) -> str:
+    """Each word: first letter, then stars."""
+    words = str(value or "").split()
+    return " ".join(w[:1] + "*" * min(max(len(w) - 1, 2), 6) for w in words)
+
+
+def in_admin() -> bool:
+    """True while serving a Django admin page (users are then shown masked)."""
+    from core.current_request import get_current_request
+
+    request = get_current_request()
+    return bool(request is not None and str(getattr(request, "path", "")).startswith("/admin/"))
+
+
+class MaskedUserAdminMixin:
+    """UsersAdmin: names, phone and email shown masked, read-only, in the list and the form."""
+
+    masked_fields = ("masked_first_name", "masked_last_name", "masked_phone", "masked_email")
+
+    def get_exclude(self, request, obj=None):
+        return tuple(super().get_exclude(request, obj) or ()) + PII_FIELDS
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(super().get_readonly_fields(request, obj) or ()) + self.masked_fields
+
+    def masked_first_name(self, obj):
+        return mask_text(obj.first_name)
+    masked_first_name.short_description = "First name"
+
+    def masked_last_name(self, obj):
+        return mask_text(obj.last_name)
+    masked_last_name.short_description = "Last name"
+
+    def masked_phone(self, obj):
+        return mask_phone(obj.phone)
+    masked_phone.short_description = "Phone"
+
+    def masked_email(self, obj):
+        return mask_email(obj.email)
+    masked_email.short_description = "Email"

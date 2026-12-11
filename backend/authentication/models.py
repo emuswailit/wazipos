@@ -2007,6 +2007,10 @@ class Users(AbstractBaseUser, PermissionsMixin):
         super(Users, self).save(*args, **kwargs)
 
     def __str__(self):
+        from authentication.pii import in_admin, mask_phone, mask_text
+
+        if in_admin():  # Django admin lists, filters and dropdowns show users masked
+            return f"{mask_text(self.first_name)} {mask_text(self.last_name)} - {mask_phone(self.phone)}"
         return str(f"{self.first_name} {self.last_name} - {self.phone} ")
 
     def tokens(self):
