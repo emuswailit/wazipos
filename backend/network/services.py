@@ -188,7 +188,14 @@ def superagent_admin_profiles(user):
     """Super agents this user owns or administers (owner, Entities.administrator, or SuperAgentSuperAdmin role)."""
     if not user or not getattr(user, "pk", None):
         return nm.SuperAgentProfile.objects.none()
-    role_entities = user.roles.filter(value=SUPER_AGENT_ADMIN_ROLE).exclude(entity__isnull=True).values_list("entity_id", flat=True)
+    from employees.models import Employees
+
+    role_entities = set(user.roles.filter(value=SUPER_AGENT_ADMIN_ROLE).exclude(entity__isnull=True).values_list("entity_id", flat=True))
+    if role_entities:
+        # A role holder counts only while they still work there (active office staff) and hold no agent / FA role.
+        working = set(Employees.objects.filter(user=user, entity_id__in=list(role_entities), is_active="true").values_list("entity_id", flat=True))
+        in_field = nm.NetworkMembership.objects.filter(user=user, role__in=[Role.AGENT, Role.FIELD_ASSISTANT]).exclude(status=MStatus.ENDED).exists()
+        role_entities = set() if in_field else (role_entities & working)
     return nm.SuperAgentProfile.objects.filter(
         Q(entity__owner=user) | Q(entity__administrator=user) | Q(entity_id__in=list(role_entities))
     ).exclude(status=SAStatus.REJECTED).select_related("entity")
@@ -630,15 +637,33 @@ def _find_user(data):
     return None
 
 
+FIND_LIMITS = [(3600, 30), (86400, 100)]  # lookups per searcher: an hour, a day
+
+
+def mask_phone(phone):
+    p = str(phone or "")
+    return (p[:4] + "•" * max(0, len(p) - 7) + p[-3:]) if len(p) > 7 else ("•" * len(p))
+
+
 def find_person(sa_or_agent_user, data):
-    """FindPerson {phone | id_number}: someone to add — whether they can join, and their identity checks."""
+    """
+    FindPerson {phone | id_number}: someone to add — whether they can join, and their identity checks.
+    Rate-limited per searcher (no harvesting the user base) and only what's needed to recognise them:
+    the name, and the phone masked unless it is the number that was typed. Never the email.
+    """
+    from core.rate_limits import hit
+
+    msg = hit("network-find", sa_or_agent_user.pk, FIND_LIMITS)
+    if msg:
+        raise NetworkError(msg)
     user = _find_user(data)
     if user is None:
         return {"found": False}
     role = Role.FIELD_ASSISTANT if str(data.get("role") or "").upper() == Role.FIELD_ASSISTANT else Role.AGENT
     problem = join_problem(user, role)
-    return {"found": True, "user": {"id": str(user.pk), "name": _name(user), "phone": user.phone, "email": user.email},
-            "can_join": problem is None, "problem": problem, "identity": identity_checks(user)}
+    typed_phone = bool(str(data.get("phone") or "").strip()) and not str(data.get("id_number") or "").strip()
+    return {"found": True, "user": {"id": str(user.pk), "name": _name(user), "phone": user.phone if typed_phone else mask_phone(user.phone), "email": None},
+            "can_join": problem is None, "problem": problem, "identity": [{**c, "hint": ""} for c in identity_checks(user)]}
 
 
 def add_agent(sa_admin, data, profile=None):
@@ -1174,7 +1199,11 @@ def _superagent_admins(p):
 
     e = p.entity
     ids = {x for x in (e.owner_id, getattr(e, "administrator_id", None)) if x}
-    ids |= set(Users.objects.filter(roles__value=SUPER_AGENT_ADMIN_ROLE, roles__entity=e).values_list("pk", flat=True))
+    from employees.models import Employees
+
+    holders = set(Users.objects.filter(roles__value=SUPER_AGENT_ADMIN_ROLE, roles__entity=e).values_list("pk", flat=True))
+    # Role holders who left the office (no longer active staff) are no longer administrators.
+    ids |= holders & set(Employees.objects.filter(entity=e, is_active="true").values_list("user_id", flat=True))
     return list(Users.objects.filter(pk__in=ids))
 
 
@@ -1515,7 +1544,13 @@ def set_super_agent_vat(admin, data):
 # ---------------------------------------------------------------- disputes
 
 def dispute_out(d):
-    return {"id": str(d.id), "kind": d.kind, "kind_label": d.get_kind_display(), "status": d.status, "status_label": d.get_status_display(),
+    url = None
+    if d.attachment:
+        try:
+            url = d.attachment.url  # a signed link that expires (network/storage.py)
+        except Exception:  # noqa: BLE001
+            url = None
+    return {"attachment_url": url, "id": str(d.id), "kind": d.kind, "kind_label": d.get_kind_display(), "status": d.status, "status_label": d.get_status_display(),
             "details": d.details, "resolution": d.resolution, "raised_by": _name(d.raised_by), "raised_by_phone": d.raised_by.phone,
             "super_agent": d.super_agent.entity.title if d.super_agent_id else None,
             "entity": d.entity.title if d.entity_id else None, "earning": str(d.earning_id) if d.earning_id else None,
@@ -1523,8 +1558,8 @@ def dispute_out(d):
             "created": d.created.isoformat(), "resolved_at": d.resolved_at.isoformat() if d.resolved_at else None}
 
 
-def raise_dispute(user, data):
-    """RaiseDispute {kind, details, earning?, entity?}: anyone with a network role (or who had one)."""
+def raise_dispute(user, data, files=None):
+    """RaiseDispute {kind, details, earning?, entity?} (+ file attachment, a photo or PDF): anyone with a network role (or who had one)."""
     m = live_membership(user) or nm.NetworkMembership.objects.filter(user=user).order_by("-created").first()
     p = my_super_agent(user)
     if m is None and p is None:
@@ -1543,8 +1578,11 @@ def raise_dispute(user, data):
     entity = Entities.objects.filter(pk=str(data["entity"])).first() if data.get("entity") else None
     if nm.Disputes.objects.filter(raised_by=user, status=nm.Disputes.Status.OPEN).count() >= 10:
         raise NetworkError("You have 10 open disputes: wait for WaziPOS to answer them")
+    att = (files or {}).get("attachment")
+    if att is not None:
+        _doc(att, "attachment", required=False)
     d = nm.Disputes.objects.create(raised_by=user, super_agent=(m.super_agent if m else p), kind=kind, earning=earning, entity=entity,
-                                   details=details[:4000])
+                                   details=details[:4000], attachment=att)
     _notify(_platform_admins(), f"Network dispute: {d.get_kind_display()}", [f"From {_name(user)}.", details[:300], "Answer it under Admin → Super agents → Disputes."])
     return d
 
@@ -1564,3 +1602,242 @@ def resolve_dispute(admin, data):
     d.save(update_fields=["status", "resolution", "resolved_by", "resolved_at"])
     _notify([d.raised_by], f"Your dispute: {d.get_status_display().lower()}", [text[:500]])
     return d
+
+
+# ---------------------------------------------------------------- next of kin (members) and estates (WaziPOS)
+
+def set_next_of_kin(user, data):
+    """SetNextOfKin {name, phone, relationship}: who WaziPOS contacts if the member dies or can't work."""
+    m = live_membership(user)
+    if m is None:
+        raise NetworkError("Only people in the agent network add a next of kin here")
+    name = " ".join(str(data.get("name") or "").split())[:120]
+    phone = str(data.get("phone") or "").strip()[:20]
+    if not name or len(re.sub(r"\D", "", phone)) < 9:
+        raise NetworkError("Enter their name and phone number")
+    m.next_of_kin_name, m.next_of_kin_phone = name, phone
+    m.next_of_kin_relationship = str(data.get("relationship") or "").strip()[:40]
+    m.save(update_fields=["next_of_kin_name", "next_of_kin_phone", "next_of_kin_relationship", "updated"])
+    return {"name": m.next_of_kin_name, "phone": m.next_of_kin_phone, "relationship": m.next_of_kin_relationship}
+
+
+def next_of_kin_out(m):
+    if m is None or not m.next_of_kin_name:
+        return None
+    return {"name": m.next_of_kin_name, "phone": m.next_of_kin_phone, "relationship": m.next_of_kin_relationship}
+
+
+def set_estate_payout(admin, data):
+    """
+    PayEstate {membership, phone | id_number, note}: after a member's death or incapacity (death certificate,
+    letters of administration or a medical report checked offline), their unpaid earnings go to this WaziPOS
+    user's wallet. The role ends if it hasn't. Two admins (requested, then approved).
+    """
+    m = nm.NetworkMembership.objects.select_related("user", "super_agent__entity").filter(id=str(data.get("membership") or "")).first()
+    if m is None or m.role == Role.SUPER_AGENT:
+        raise NetworkError("Member not found")
+    payee = _find_user({"phone": data.get("phone"), "id_number": data.get("id_number")})
+    if payee is None:
+        raise NetworkError("The person receiving it needs a WaziPOS account (phone or ID number not found)")
+    if payee.pk == m.user_id:
+        raise NetworkError("Pick the next of kin or estate administrator, not the member")
+    note = str(data.get("note") or "").strip()
+    if not note:
+        raise NetworkError("Note the documents checked (death certificate, letters of administration, medical report)")
+    with transaction.atomic():
+        if m.status != MStatus.ENDED:
+            _end(m, f"Ended by WaziPOS: {note}")
+        m.payout_to, m.payout_to_note = payee, note[:300]
+        m.save(update_fields=["payout_to", "payout_to_note", "updated"])
+        nm.Earnings.objects.filter(user=m.user, status=nm.Earnings.Status.HELD).update(status=nm.Earnings.Status.PENDING, hold_reason="")
+    _notify([payee], "Network earnings will be paid to you", [f"WaziPOS will pay {_name(m.user)}'s unpaid network earnings into your WaziPOS wallet.",
+                                                             "Open your wallet (Profile → Wallet) if you haven't."], sms=True)
+    return m
+
+
+# ---------------------------------------------------------------- super agent administrators (owner only)
+
+def _sa_admin_role(entity):
+    from authentication.models import Roles
+
+    return Roles.objects.filter(value=SUPER_AGENT_ADMIN_ROLE, entity=entity).first()
+
+
+def administrators_out(p):
+    from authentication.models import Users
+    from employees.models import Employees
+
+    e = p.entity
+    holders = Users.objects.filter(roles__value=SUPER_AGENT_ADMIN_ROLE, roles__entity=e).exclude(pk=e.owner_id).distinct()
+    active = set(Employees.objects.filter(entity=e, is_active="true").values_list("user_id", flat=True))
+    out = [{"id": str(u.pk), "name": _name(u), "phone": u.phone, "is_owner": False,
+            "is_business_administrator": u.pk == getattr(e, "administrator_id", None), "active": u.pk in active} for u in holders]
+    owner = e.owner
+    if owner is not None:
+        out.insert(0, {"id": str(owner.pk), "name": _name(owner), "phone": owner.phone, "is_owner": True,
+                       "is_business_administrator": owner.pk == getattr(e, "administrator_id", None), "active": True})
+    return out
+
+
+def _owner_profile(user):
+    p = my_super_agent(user)
+    if p is None or p.entity.owner_id != user.pk:
+        raise NetworkError("Only the super agent's owner can change its administrators")
+    if p.status == SAStatus.CLOSED:
+        raise NetworkError("It's closed")
+    return p
+
+
+def add_administrator(owner, data):
+    """AddAdministrator {user | phone | id_number}: one of the super agent's active office staff becomes an administrator
+    (adds and approves agents, moves businesses). Never someone with an agent / field assistant role or another network."""
+    from employees.models import Employees
+
+    p = _owner_profile(owner)
+    u = _find_user(data)
+    if u is None:
+        raise NetworkError("No WaziPOS user with that phone or ID")
+    if not Employees.objects.filter(entity=p.entity, user=u, is_active="true").exists():
+        raise NetworkError(f"Add them as office staff of {p.entity.title} first (Express staff → Office staff)")
+    if live_membership(u) is not None and live_membership(u).role != Role.SUPER_AGENT:
+        raise NetworkError("They are an agent or field assistant: one person holds one network role")
+    other = superagent_admin_profiles(u).exclude(pk=p.pk).exclude(status=SAStatus.CLOSED)
+    if other.exists():
+        raise NetworkError(f"They already run {other.first().entity.title}: one network only")
+    from authentication.utils.utils import create_super_admin_role
+
+    role = _sa_admin_role(p.entity)
+    if role is None:
+        create_super_admin_role(p.entity)
+        role = _sa_admin_role(p.entity)
+    if role is None:
+        raise NetworkError("The administrator role could not be set up: contact WaziPOS")
+    u.roles.add(role)
+    _notify([u], f"You are an administrator of {p.entity.title}", ["You can now add and approve its agents and move their businesses (My network → super agent console)."])
+    return administrators_out(p)
+
+
+def remove_administrator(owner, data):
+    """RemoveAdministrator {user}: the owner takes the administrator role away (not from the owner or the business administrator)."""
+    from authentication.models import Users
+
+    p = _owner_profile(owner)
+    u = Users.objects.filter(pk=str(data.get("user") or "")).first()
+    if u is None or u.pk == p.entity.owner_id:
+        raise NetworkError("Pick an administrator other than the owner")
+    if u.pk == getattr(p.entity, "administrator_id", None):
+        raise NetworkError("They are the business administrator: change that first (Profile → Current business)")
+    role = _sa_admin_role(p.entity)
+    if role is not None:
+        u.roles.remove(role)
+    return administrators_out(p)
+
+
+# ---------------------------------------------------------------- WaziPOS admin actions: the log and two-admin approval
+
+AA = nm.AdminActions.Status
+TWO_ADMINS = {
+    "CloseSuperAgent": "Close a super agent",
+    "ChangeSuperAgentOwner": "Change a super agent's owner",
+    "TransferAgent": "Move an agent to another super agent",
+    "WriteOffDebt": "Write off what someone owes",
+    "PayEstate": "Pay a member's earnings to their next of kin",
+}
+
+
+def _two_admin_runner(action):
+    from network import earnings as en
+
+    return {
+        "CloseSuperAgent": lambda a, d: profile_out(close_super_agent(a, d)),
+        "ChangeSuperAgentOwner": lambda a, d: profile_out(change_super_agent_owner(a, d)),
+        "TransferAgent": lambda a, d: membership_out(transfer_agent(a, d)),
+        "WriteOffDebt": lambda a, d: en.write_off(a, d),
+        "PayEstate": lambda a, d: membership_out(set_estate_payout(a, d)),
+    }[action]
+
+
+def _clean_payload(data):
+    return {k: v for k, v in dict(data).items() if k != "action" and isinstance(v, (str, int, float, bool, type(None), list, dict))}
+
+
+def _summary(action, data):
+    bits = [TWO_ADMINS.get(action, action)]
+    for key in ("note", "reason"):
+        if data.get(key):
+            bits.append(str(data[key])[:150])
+    if action in ("CloseSuperAgent", "ChangeSuperAgentOwner", "SetSuperAgentVat", "ReviewSuperAgent") and data.get("super_agent"):
+        sa = nm.SuperAgentProfile.objects.select_related("entity").filter(id=str(data["super_agent"])).first()
+        if sa:
+            bits.insert(1, sa.entity.title)
+    if action in ("TransferAgent", "PayEstate") and data.get("membership"):
+        m = nm.NetworkMembership.objects.select_related("user").filter(id=str(data["membership"])).first()
+        if m:
+            bits.insert(1, _name(m.user))
+    return " · ".join(bits)[:300]
+
+
+def log_admin_action(admin, action, data, result=None):
+    """Every change a WaziPOS admin makes in the network, kept (the log)."""
+    try:
+        res = result if isinstance(result, (dict, list)) else {}
+        nm.AdminActions.objects.create(action=action[:40], summary=_summary(action, data), payload=_clean_payload(data), status=AA.DONE,
+                                       requested_by=admin, decided_by=admin, decided_at=timezone.now(), result={"data": res} if isinstance(res, list) else res)
+    except Exception as e:  # noqa: BLE001 - logging never blocks the action
+        log.warning("Network admin action not logged: %s", e)
+
+
+def request_two_admin_action(admin, action, data):
+    """The first admin asks; nothing changes until a second admin approves (ApproveAdminAction)."""
+    payload = _clean_payload(data)
+    if nm.AdminActions.objects.filter(action=action, status=AA.PENDING, payload=payload).exists():
+        raise NetworkError("The same request is already waiting for a second admin")
+    r = nm.AdminActions.objects.create(action=action, summary=_summary(action, data), payload=payload, status=AA.PENDING, requested_by=admin)
+    others = [u for u in _platform_admins() if u.pk != admin.pk]
+    if not others:
+        log.warning("Network action %s waits for a second WaziPOS admin, but there is none", action)
+    _notify(others, f"Approve: {TWO_ADMINS[action]}", [r.summary, f"Requested by {_name(admin)}.", "Approve or reject it under Admin → Super agents → Approvals."])
+    return r
+
+
+def admin_action_out(r):
+    return {"id": str(r.id), "action": r.action, "label": TWO_ADMINS.get(r.action, r.action), "summary": r.summary, "status": r.status,
+            "status_label": r.get_status_display(), "requested_by": _name(r.requested_by) if r.requested_by_id else None,
+            "requested_by_id": str(r.requested_by_id) if r.requested_by_id else None,
+            "decided_by": _name(r.decided_by) if r.decided_by_id else None, "decided_at": r.decided_at.isoformat() if r.decided_at else None,
+            "decision_note": r.decision_note, "created": r.created.isoformat(), "needs_second_admin": r.action in TWO_ADMINS}
+
+
+def decide_admin_action(admin, data):
+    """ApproveAdminAction / RejectAdminAction / CancelAdminAction {request, note?}."""
+    decision = str(data.get("decision") or "").upper()
+    with transaction.atomic():
+        r = nm.AdminActions.objects.select_for_update().filter(id=str(data.get("request") or ""), status=AA.PENDING).first()
+        if r is None:
+            raise NetworkError("Nothing waiting with that id")
+        note = str(data.get("note") or "").strip()[:300]
+        if decision == "CANCEL":
+            if r.requested_by_id != admin.pk:
+                raise NetworkError("Only the admin who asked can cancel it")
+            r.status = AA.CANCELLED
+        elif r.requested_by_id == admin.pk:
+            raise NetworkError("A second admin must decide: you asked for it")
+        elif decision == "REJECT":
+            if not note:
+                raise NetworkError("Say why it is rejected")
+            r.status = AA.REJECTED
+        elif decision == "APPROVE":
+            try:
+                with transaction.atomic():
+                    r.result = {"data": _two_admin_runner(r.action)(admin, dict(r.payload))}
+                r.status = AA.DONE
+            except NetworkError as e:
+                r.status, r.result = AA.FAILED, {"error": e.message}
+        else:
+            raise NetworkError("Approve, reject or cancel")
+        r.decided_by, r.decided_at, r.decision_note = admin, timezone.now(), note
+        r.save(update_fields=["status", "result", "decided_by", "decided_at", "decision_note"])
+    if r.requested_by_id and r.requested_by_id != admin.pk:
+        _notify([r.requested_by], f"{r.get_status_display()}: {TWO_ADMINS.get(r.action, r.action)}",
+                [r.summary] + ([note] if note else []) + ([r.result.get("error")] if r.status == AA.FAILED else []))
+    return r

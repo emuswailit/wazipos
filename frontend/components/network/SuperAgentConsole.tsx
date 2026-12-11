@@ -12,7 +12,7 @@
 //                      people have earned.
 // api/networkApi.ts, backend network/views.py superAgentAPIView.
 
-import networkApi, { day, errorOf, isOk, ksh, type Membership, type MemberStatus, type NetworkBusiness, type SuperAgentHome } from '@/api/networkApi';
+import networkApi, { day, errorOf, isOk, ksh, type Membership, type MemberStatus, type NetworkBusiness, type SuperAgentAdministrator, type SuperAgentHome } from '@/api/networkApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminSheet, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -183,6 +183,7 @@ export default function SuperAgentConsole() {
                             <ExpressStaff network />
                         </View>
                     </Card>
+                    <AdministratorsCard />
                 </>
             ) : null}
 
@@ -387,5 +388,79 @@ export function MemberSheet({
                 <CustomTextField label="Note (needed to suspend or end)" value={note} onChangeText={setNote} multiline />
             </View>
         </AdminSheet>
+    );
+}
+
+/** The super agent's administrators: the owner makes active office staff administrators (they add and approve agents). */
+function AdministratorsCard() {
+    const alert = useAlert();
+    const [rows, setRows] = useState<SuperAgentAdministrator[]>([]);
+    const [isOwner, setIsOwner] = useState(false);
+    const [phone, setPhone] = useState('');
+    const [idNumber, setIdNumber] = useState('');
+    const [busy, setBusy] = useState<string | null>(null);
+    const take = (res: any) => {
+        setRows(res.data.data?.administrators ?? []);
+        setIsOwner(!!res.data.data?.is_owner);
+    };
+    const load = useCallback(async () => {
+        const res: any = await networkApi.administrators();
+        if (isOk(res)) take(res);
+    }, []);
+    useFocusEffect(useCallback(() => void load(), [load]));
+    const add = async () => {
+        if (!phone.trim() && !idNumber.trim()) return alert('Who?', 'Enter their phone number or national ID number.');
+        setBusy('add');
+        try {
+            const res: any = await networkApi.addAdministrator(idNumber.trim() ? { id_number: idNumber.trim() } : { phone: phone.trim() });
+            if (isOk(res)) {
+                take(res);
+                setPhone('');
+                setIdNumber('');
+            } else alert('Not added', errorOf(res, 'Not added.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+    const remove = async (a: SuperAgentAdministrator) => {
+        setBusy(a.id);
+        try {
+            const res: any = await networkApi.removeAdministrator(a.id);
+            if (isOk(res)) take(res);
+            else alert('Not removed', errorOf(res, 'Not removed.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+    return (
+        <Card title="Administrators" icon="shield-checkmark-outline">
+            <Muted>
+                Administrators add and approve agents and move businesses. They must be active office staff here (register them above as “Office staff”) and can't be agents or field
+                assistants. Someone who stops working here stops being an administrator.
+            </Muted>
+            {rows.map((a) => (
+                <Row
+                    key={a.id}
+                    title={`${a.name}${a.is_owner ? ' · owner' : ''}${a.is_business_administrator ? ' · business administrator' : ''}`}
+                    sub={a.phone ?? ''}
+                    right={
+                        !a.active ? (
+                            <Pill status="ENDED" label="Left: not counted" />
+                        ) : isOwner && !a.is_owner && !a.is_business_administrator ? (
+                            <SheetButton variant="ghost" label="Remove" loading={busy === a.id} onPress={() => remove(a)} />
+                        ) : undefined
+                    }
+                />
+            ))}
+            {isOwner ? (
+                <>
+                    <CustomTextField label="Office staff member's phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+                    <CustomTextField label="or their national ID number" value={idNumber} onChangeText={setIdNumber} keyboardType="number-pad" />
+                    <SheetButton label="Make administrator" icon="add" loading={busy === 'add'} onPress={add} />
+                </>
+            ) : (
+                <Muted>Only the owner changes administrators.</Muted>
+            )}
+        </Card>
     );
 }

@@ -51,7 +51,8 @@ export async function openSuperAgentDocument(superAgent: string, doc: 'certifica
     return 'This phone cannot open the file. Open it on the web instead.';
 }
 
-export type NetworkCsv = 'my_statement' | 'super_agent_statement' | 'wht';
+/** CSV files, and wht_statement: a yearly withholding tax statement (HTML: print or save as PDF). */
+export type NetworkCsv = 'my_statement' | 'super_agent_statement' | 'wht' | 'wht_statement';
 
 /** Downloads a CSV (statement / withholding tax report) from POST /network/export. Returns null when done, or an error. */
 export async function downloadNetworkCsv(kind: NetworkCsv, params: Record<string, string | undefined>, filename: string): Promise<string | null> {
@@ -73,7 +74,7 @@ export async function downloadNetworkCsv(kind: NetworkCsv, params: Record<string
     const uri = `${FileSystem.cacheDirectory}${filename}`;
     await FileSystem.writeAsStringAsync(uri, toBase64(res.data as ArrayBuffer), { encoding: FileSystem.EncodingType.Base64 });
     if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri, { mimeType: 'text/csv', dialogTitle: filename });
+        await Sharing.shareAsync(uri, { mimeType: type || 'text/csv', dialogTitle: filename });
         return null;
     }
     return 'This phone cannot save the file. Download it on the web instead.';

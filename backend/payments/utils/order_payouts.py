@@ -691,7 +691,12 @@ def list_payouts(data, *, entity=None, user=None, admin=False):
 
 
 def retry_payout(row_id):
-    """Admin: a FAILED payout (confirmed failed, so nothing was paid) goes back to DUE."""
+    """Admin: a FAILED payout (confirmed failed, so nothing was paid) goes back to DUE.
+    Network payouts whose earnings were returned to the next cycle are never retried (they'd be paid twice)."""
+    from network.models import CyclePayouts
+
+    if CyclePayouts.objects.filter(order_payout_id=row_id or None, status=CyclePayouts.Status.RETURNED).exists():
+        return ["Its earnings went back into the next network payout: it can't be retried"]
     n = OrderPayouts.objects.filter(id=row_id or None, status=OrderPayouts.Status.FAILED).update(
         status=OrderPayouts.Status.DUE, attempts=0, reference_number=None, psp_reference=None, note="Retry requested", updated=timezone.now(),
     )

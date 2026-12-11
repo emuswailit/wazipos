@@ -12,7 +12,8 @@
 //   - business admins: the support visits their agent logged, to rate them
 // api/networkApi.ts, backend network/views.py meAPIView.
 
-import networkApi, { day, errorOf, isOk, type Check, type Dispute, type DisputeKind, type MyNetwork as MyNetworkData, type SupportVisit } from '@/api/networkApi';
+import networkApi, { day, errorOf, isOk, type Check, type Dispute, type DisputeKind, type MyNetwork as MyNetworkData, type NextOfKin, type SupportVisit } from '@/api/networkApi';
+import { type PickedImage } from '@/components/common/imagePicker';
 import verifyApi from '@/api/verifyApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -23,7 +24,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import { Banner, Body, Card, Checklist, EarningsCard, Muted, OptionPicker, Page, Pill, Row, StatementCard, TermsView, TONES } from './kit';
-import SuperAgentForm from './SuperAgentForm';
+import SuperAgentForm, { pickPdfOrImage } from './SuperAgentForm';
 
 const ID_KEYS = ['iprs', 'names', 'id_front', 'id_back', 'phone'];
 
@@ -176,6 +177,7 @@ export default function MyNetwork() {
                                     <SheetButton variant="ghost" label={m.kra_pin ? 'Change KRA PIN' : 'Add KRA PIN'} onPress={() => setPin(m.kra_pin || '')} />
                                 )}
                             </View>
+                            {m.role !== 'SUPER_AGENT' ? <NextOfKinBlock current={data.next_of_kin ?? null} onSaved={load} /> : null}
                             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                                 {m.role === 'AGENT' && m.status === 'ACTIVE' && m.working !== false ? <SheetButton label="Open my agent desk" icon="briefcase-outline" onPress={() => router.push('/agentNetwork' as any)} /> : null}
                                 {m.role === 'FIELD_ASSISTANT' && m.status === 'ACTIVE' && m.working !== false ? (
@@ -395,6 +397,7 @@ function DisputesCard() {
     const [open, setOpen] = useState(false);
     const [kind, setKind] = useState<DisputeKind>('EARNING');
     const [details, setDetails] = useState('');
+    const [file, setFile] = useState<PickedImage | null>(null);
     const [busy, setBusy] = useState(false);
     const load = useCallback(async () => {
         const res: any = await networkApi.myDisputes();
@@ -405,10 +408,11 @@ function DisputesCard() {
         if (details.trim().length < 10) return alert('More detail', 'Say what happened, which business and which amount.');
         setBusy(true);
         try {
-            const res: any = await networkApi.raiseDispute({ kind, details: details.trim() });
+            const res: any = await networkApi.raiseDispute({ kind, details: details.trim() }, file);
             if (isOk(res)) {
                 setOpen(false);
                 setDetails('');
+                setFile(null);
                 alert('Sent', res.data.response_message || 'Sent to WaziPOS.', undefined, 'success');
                 await load();
             } else alert('Not sent', errorOf(res, 'Not sent.'));
@@ -423,7 +427,7 @@ function DisputesCard() {
                 <Row
                     key={d.id}
                     title={`${d.kind_label} · ${day(d.created)}`}
-                    sub={d.status === 'OPEN' ? d.details.slice(0, 140) : `${d.status_label}: ${d.resolution}`}
+                    sub={`${d.status === 'OPEN' ? d.details.slice(0, 140) : `${d.status_label}: ${d.resolution}`}${d.attachment_url ? ' · attachment sent' : ''}`}
                     right={<Pill status={d.status} label={d.status_label} />}
                 />
             ))}
@@ -438,9 +442,59 @@ function DisputesCard() {
                     <View style={{ gap: 12 }}>
                         <OptionPicker label="About" options={DISPUTE_KINDS} value={kind} onChange={(v) => setKind(v as DisputeKind)} required />
                         <CustomTextField label="What happened (business, amount, dates)" value={details} onChangeText={setDetails} multiline />
+                        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <SheetButton
+                                variant="secondary"
+                                icon="attach-outline"
+                                label={file ? 'Change attachment' : 'Attach a screenshot or PDF (optional)'}
+                                onPress={async () => setFile((await pickPdfOrImage()) ?? file)}
+                            />
+                            {file ? <Pill status="ACTIVE" label={file.name} /> : null}
+                        </View>
                     </View>
                 </AdminSheet>
             ) : null}
         </Card>
+    );
+}
+
+/** Who WaziPOS contacts (and may pay what the member earned) if the member dies or can no longer work. */
+function NextOfKinBlock({ current, onSaved }: { current: NextOfKin | null; onSaved: () => void | Promise<void> }) {
+    const alert = useAlert();
+    const [edit, setEdit] = useState(false);
+    const [name, setName] = useState(current?.name ?? '');
+    const [phone, setPhone] = useState(current?.phone ?? '');
+    const [relationship, setRelationship] = useState(current?.relationship ?? '');
+    const [busy, setBusy] = useState(false);
+    const save = async () => {
+        setBusy(true);
+        try {
+            const res: any = await networkApi.setNextOfKin({ name: name.trim(), phone: phone.trim(), relationship: relationship.trim() });
+            if (isOk(res)) {
+                setEdit(false);
+                await onSaved();
+            } else alert('Not saved', errorOf(res, 'Not saved.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <View style={{ gap: 6 }}>
+            <Body bold>Next of kin</Body>
+            <Muted>
+                {current ? `${current.name}${current.relationship ? ` (${current.relationship})` : ''} · ${current.phone}` : 'Not given.'} If you die or can no longer work,
+                WaziPOS contacts them and may pay what you earned to them or your estate.
+            </Muted>
+            {edit ? (
+                <>
+                    <CustomTextField label="Their full name" value={name} onChangeText={setName} />
+                    <CustomTextField label="Their phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+                    <CustomTextField label="Relationship (e.g. spouse, parent)" value={relationship} onChangeText={setRelationship} />
+                    <SheetButton label="Save next of kin" onPress={save} loading={busy} />
+                </>
+            ) : (
+                <SheetButton variant="ghost" label={current ? 'Change next of kin' : 'Add next of kin'} onPress={() => setEdit(true)} />
+            )}
+        </View>
     );
 }

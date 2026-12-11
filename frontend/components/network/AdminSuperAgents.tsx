@@ -16,6 +16,9 @@
 //                  payment reference. The last daily run is shown: failed or late runs stand out.
 //   Performance:   per super agent: people, businesses by stage, activation, cost per trading business.
 //   Disputes:      raised by agents, field assistants and super agents; answered here.
+//   Approvals:     closing a super agent, changing its owner, moving an agent, writing off a debt and
+//                  paying a member's estate need a SECOND admin: asked by one, approved here by another.
+//                  The log lists every change admins made in the network.
 // api/networkApi.ts, backend network/views.py adminAPIView.
 
 import networkApi, {
@@ -23,8 +26,11 @@ import networkApi, {
     errorOf,
     isOk,
     ksh,
+    type AdminAction,
     type Dispute,
     type DisputeStatus,
+    type FailedPayout,
+    type NextOfKin,
     type Earning,
     type Membership,
     type NetworkBusiness,
@@ -47,7 +53,7 @@ import { Image, View } from 'react-native';
 import { Banner, Body, Card, Checklist, Muted, OptionPicker, Page, Pill, Row, Stats, Tabs, TONES } from './kit';
 import { downloadNetworkCsv, openSuperAgentDocument } from './openDocument';
 
-type Tab = 'super_agents' | 'businesses' | 'earnings' | 'payouts' | 'performance' | 'disputes';
+type Tab = 'super_agents' | 'businesses' | 'earnings' | 'payouts' | 'performance' | 'disputes' | 'approvals';
 type Cycle = PayoutCycle;
 
 export default function AdminSuperAgents() {
@@ -72,6 +78,7 @@ export default function AdminSuperAgents() {
                     { key: 'payouts', label: 'Payouts' },
                     { key: 'performance', label: 'Performance' },
                     { key: 'disputes', label: 'Disputes' },
+                    { key: 'approvals', label: 'Approvals' },
                 ]}
             />
             {tab === 'super_agents' ? (
@@ -84,8 +91,10 @@ export default function AdminSuperAgents() {
                 <PayoutsTab superuser={isSuperUser(user)} />
             ) : tab === 'performance' ? (
                 <PerformanceTab />
-            ) : (
+            ) : tab === 'disputes' ? (
                 <DisputesTab />
+            ) : (
+                <ApprovalsTab me={String(user?.id ?? user?.user_id ?? '')} />
             )}
         </Page>
     );
@@ -150,6 +159,8 @@ function SuperAgentSheet({ id, onClose, onChanged }: { id: string; onClose: () =
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [manage, setManage] = useState<{ kind: 'close' | 'owner' } | { kind: 'transfer'; member: Membership } | null>(null);
+    const [picked, setPicked] = useState<Membership | null>(null);
+    const [estate, setEstate] = useState<Membership | null>(null);
     const load = useCallback(async () => {
         const res: any = await networkApi.adminSuperAgent(id);
         if (isOk(res)) setP(res.data.super_agent);
@@ -279,14 +290,30 @@ function SuperAgentSheet({ id, onClose, onChanged }: { id: string; onClose: () =
                                     title={`${m.user.name} · ${m.role_label}`}
                                     sub={`${m.agent_name ? `for ${m.agent_name} · ` : ''}earned ${ksh(m.earned)} · paid ${ksh(m.paid)}${m.grace_until ? ` · checks due ${day(m.grace_until)}` : ''}`}
                                     right={<Pill status={m.status} />}
-                                    onPress={live && m.role === 'AGENT' && m.status !== 'ENDED' ? () => setManage({ kind: 'transfer', member: m }) : undefined}
+                                    onPress={m.role !== 'SUPER_AGENT' ? () => setPicked(m) : undefined}
                                 />
                             ))}
-                            {live && p.members.some((m) => m.role === 'AGENT' && m.status !== 'ENDED') ? <Muted>Tap an agent to move them to another super agent.</Muted> : null}
+                            <Muted>Tap a person to move an agent to another super agent, or to pay a member's earnings to their next of kin.</Muted>
                         </>
                     ) : null}
                 </View>
             )}
+            {picked ? (
+                <MemberAdminSheet
+                    member={picked}
+                    canMove={live && picked.role === 'AGENT' && picked.status !== 'ENDED'}
+                    onClose={() => setPicked(null)}
+                    onMove={() => {
+                        setManage({ kind: 'transfer', member: picked });
+                        setPicked(null);
+                    }}
+                    onEstate={() => {
+                        setEstate(picked);
+                        setPicked(null);
+                    }}
+                />
+            ) : null}
+            {estate ? <EstateSheet member={estate} onClose={() => setEstate(null)} /> : null}
             {p && manage ? (
                 <ManageSheet
                     profile={p}
@@ -686,6 +713,7 @@ function PayoutsTab({ superuser }: { superuser: boolean }) {
                 )}
                 {rows.some((c) => c.status === 'CLOSED') ? <Muted>Tap a closed cycle for its withholding tax report.</Muted> : null}
             </Card>
+            <FailedPayoutsCard />
             {tax ? <TaxSheet cycle={tax} onClose={() => setTax(null)} /> : null}
         </>
     );
@@ -925,6 +953,222 @@ function DisputesTab() {
                             <Banner tone={open.status === 'RESOLVED' ? 'green' : 'red'}>
                                 {open.status_label} {day(open.resolved_at)}: {open.resolution}
                             </Banner>
+                        )}
+                    </View>
+                </AdminSheet>
+            ) : null}
+        </>
+    );
+}
+
+// ---------------------------------------------------------------- a member: move, or pay their estate
+
+function MemberAdminSheet({ member, canMove, onClose, onMove, onEstate }: { member: Membership; canMove: boolean; onClose: () => void; onMove: () => void; onEstate: () => void }) {
+    const [kin, setKin] = useState<{ next_of_kin: NextOfKin | null; payout_to: string | null; payout_to_note: string } | null>(null);
+    React.useEffect(() => {
+        networkApi.memberNextOfKin(member.id).then((res: any) => {
+            if (isOk(res)) setKin(res.data.data);
+        });
+    }, [member.id]);
+    return (
+        <AdminSheet visible onClose={onClose} title={member.user.name} subtitle={`${member.role_label} · ${member.status}`} icon="person-outline">
+            <View style={{ gap: 12 }}>
+                <Muted>
+                    Next of kin:{' '}
+                    {kin?.next_of_kin ? `${kin.next_of_kin.name}${kin.next_of_kin.relationship ? ` (${kin.next_of_kin.relationship})` : ''} · ${kin.next_of_kin.phone}` : 'not given'}
+                </Muted>
+                {kin?.payout_to ? <Banner tone="blue">Earnings are paid to {kin.payout_to}: {kin.payout_to_note}</Banner> : null}
+                {canMove ? <SheetButton variant="secondary" icon="swap-horizontal-outline" label="Move to another super agent" onPress={onMove} /> : null}
+                <SheetButton variant="ghost" icon="heart-outline" label="Pay their earnings to next of kin (death or incapacity)" onPress={onEstate} />
+            </View>
+        </AdminSheet>
+    );
+}
+
+function EstateSheet({ member, onClose }: { member: Membership; onClose: () => void }) {
+    const alert = useAlert();
+    const [phone, setPhone] = useState('');
+    const [idNumber, setIdNumber] = useState('');
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const submit = async () => {
+        setError(null);
+        if (!phone.trim() && !idNumber.trim()) return setError("Enter the receiver's phone number or national ID number.");
+        if (!note.trim()) return setError('Note the documents checked (death certificate, letters of administration, medical report).');
+        setBusy(true);
+        try {
+            const res: any = await networkApi.payEstate(member.id, idNumber.trim() ? { id_number: idNumber.trim() } : { phone: phone.trim() }, note.trim());
+            if (isOk(res)) {
+                alert('Sent', res.data.response_message || 'Sent to a second admin to approve.', undefined, 'success');
+                onClose();
+            } else setError(errorOf(res, 'Not sent.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <AdminSheet
+            visible
+            onClose={onClose}
+            title="Pay earnings to next of kin"
+            subtitle={member.user.name}
+            icon="heart-outline"
+            footer={<SheetButton grow label="Ask a second admin to approve" loading={busy} onPress={submit} />}
+        >
+            <View style={{ gap: 12 }}>
+                <Banner>
+                    Check the documents first (death certificate and letters of administration, or a medical report). Once a second admin approves, the role ends and their
+                    unpaid earnings are paid into the receiver's WaziPOS wallet.
+                </Banner>
+                <CustomTextField label="Receiver's phone number (a WaziPOS user)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+                <CustomTextField label="or their national ID number" value={idNumber} onChangeText={setIdNumber} keyboardType="number-pad" />
+                <CustomTextField label="Documents checked" value={note} onChangeText={setNote} multiline />
+                {error ? <Banner tone="red">{error}</Banner> : null}
+            </View>
+        </AdminSheet>
+    );
+}
+
+// ---------------------------------------------------------------- payouts that failed
+
+function FailedPayoutsCard() {
+    const alert = useAlert();
+    const [rows, setRows] = useState<FailedPayout[]>([]);
+    const [busy, setBusy] = useState<string | null>(null);
+    const load = useCallback(async () => {
+        const res: any = await networkApi.failedPayouts();
+        if (isOk(res)) setRows(res.data.payouts ?? []);
+    }, []);
+    useFocusEffect(useCallback(() => void load(), [load]));
+    const act = async (f: FailedPayout, how: 'retry' | 'return') => {
+        setBusy(`${how}:${f.id}`);
+        try {
+            const res: any = how === 'retry' ? await networkApi.retryPayout(f.id) : await networkApi.returnPayout(f.id);
+            if (isOk(res)) {
+                alert('Done', res.data.response_message || 'Done', undefined, 'success');
+                await load();
+            } else alert('Not done', errorOf(res, 'Not done.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+    if (!rows.length) return null;
+    return (
+        <Card title="Failed payouts" icon="alert-circle-outline">
+            <Muted>
+                Every retry failed (closed or wrong wallet). Retry once the payee has fixed their wallet, or return the money to their next payout. A returned payout is never
+                retried.
+            </Muted>
+            {rows.map((f) => (
+                <View key={f.id} style={{ gap: 6 }}>
+                    <Row title={`${f.payee} · ${ksh(f.amount)}`} sub={[`cycle to ${day(f.cycle_end)}`, f.reason].filter(Boolean).join(' · ')} right={<Pill status="FAILED" />} />
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <SheetButton variant="secondary" label="Retry" loading={busy === `retry:${f.id}`} onPress={() => act(f, 'retry')} />
+                        <SheetButton variant="ghost" label="Return to next payout" loading={busy === `return:${f.id}`} onPress={() => act(f, 'return')} />
+                    </View>
+                </View>
+            ))}
+        </Card>
+    );
+}
+
+// ---------------------------------------------------------------- approvals (second admin) and the log
+
+function ApprovalsTab({ me }: { me: string }) {
+    const alert = useAlert();
+    const [status, setStatus] = useState<AdminAction['status'] | 'ALL'>('PENDING');
+    const [rows, setRows] = useState<AdminAction[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const [open, setOpen] = useState<AdminAction | null>(null);
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState<string | null>(null);
+    const load = useCallback(async () => {
+        const res: any = await networkApi.adminActions(status);
+        if (isOk(res)) {
+            setRows(res.data.actions ?? []);
+            setError(null);
+        } else setError(errorOf(res, 'Could not load.'));
+    }, [status]);
+    useFocusEffect(useCallback(() => void load(), [load]));
+    const decide = async (decision: 'APPROVE' | 'REJECT' | 'CANCEL') => {
+        if (!open) return;
+        if (decision === 'REJECT' && !note.trim()) return alert('Reason needed', 'Say why it is rejected.');
+        setBusy(decision);
+        try {
+            const res: any = await networkApi.decideAdminAction(open.id, decision, note.trim() || undefined);
+            if (isOk(res)) {
+                const r: AdminAction = res.data.request;
+                alert(r.status === 'FAILED' ? 'Not done' : 'Saved', res.data.response_message || r.status_label, undefined, r.status === 'FAILED' ? undefined : 'success');
+                setOpen(null);
+                setNote('');
+                await load();
+            } else alert('Not saved', errorOf(res, 'Not saved.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+    const mine = open?.requested_by_id === me;
+    return (
+        <>
+            <Muted>
+                Closing a super agent, changing its owner, moving an agent, writing off a debt and paying an estate wait here until a different admin approves them. The log keeps
+                every change admins made.
+            </Muted>
+            <Tabs<AdminAction['status'] | 'ALL'>
+                value={status}
+                onChange={setStatus}
+                options={[
+                    { key: 'PENDING', label: 'Waiting' },
+                    { key: 'DONE', label: 'Done' },
+                    { key: 'REJECTED', label: 'Rejected' },
+                    { key: 'FAILED', label: 'Failed' },
+                    { key: 'ALL', label: 'Full log' },
+                ]}
+            />
+            {error ? <Banner tone="red">{error}</Banner> : null}
+            <Card>
+                {rows.length ? (
+                    rows.map((r) => (
+                        <Row
+                            key={r.id}
+                            title={r.summary || r.label}
+                            sub={[`by ${r.requested_by ?? '—'}`, new Date(r.created).toLocaleString('en-KE'), r.decided_by && r.decided_by !== r.requested_by ? `decided by ${r.decided_by}` : null, r.decision_note]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            right={<Pill status={r.status === 'PENDING' ? 'PENDING' : r.status === 'DONE' ? 'PAID' : r.status === 'FAILED' ? 'FAILED' : 'CANCELLED'} label={r.status_label} />}
+                            onPress={r.status === 'PENDING' ? () => setOpen(r) : undefined}
+                        />
+                    ))
+                ) : (
+                    <Muted>{status === 'PENDING' ? 'Nothing waiting.' : 'None.'}</Muted>
+                )}
+            </Card>
+            {open ? (
+                <AdminSheet
+                    visible
+                    onClose={() => setOpen(null)}
+                    title={open.label}
+                    subtitle={`Asked by ${open.requested_by ?? '—'}`}
+                    icon="shield-checkmark-outline"
+                    footer={
+                        mine ? (
+                            <SheetButton grow variant="ghost" label="Cancel my request" loading={busy === 'CANCEL'} onPress={() => decide('CANCEL')} />
+                        ) : (
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                                <SheetButton variant="danger" label="Reject" loading={busy === 'REJECT'} onPress={() => decide('REJECT')} />
+                                <SheetButton grow label="Approve and do it" icon="checkmark" loading={busy === 'APPROVE'} onPress={() => decide('APPROVE')} />
+                            </View>
+                        )
+                    }
+                >
+                    <View style={{ gap: 10 }}>
+                        <Body>{open.summary}</Body>
+                        <Muted>Asked {new Date(open.created).toLocaleString('en-KE')}.</Muted>
+                        {mine ? (
+                            <Banner>A different WaziPOS admin must approve this.</Banner>
+                        ) : (
+                            <CustomTextField label="Note (needed to reject)" value={note} onChangeText={setNote} multiline />
                         )}
                     </View>
                 </AdminSheet>

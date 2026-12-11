@@ -91,12 +91,53 @@ def budget_left(now=None):
     return _q(_setting("network.monthly_budget_kes")) - budget_spent(now)
 
 
-def _bounty(idem, kind, amount, en, note):
+def _bounty(idem, kind, amount, en, note, paid_kes=None, bounties_so_far=Decimal("0")):
+    """A bounty for the agent. Held for WaziPOS when the month's budget is used up, or when the bounties on
+    this business would be more than the business itself paid for tokens (farming: buying tokens to earn more)."""
     if en.onboarded_by_id is not None:
         return None  # moved to another agent: bounties not yet earned are not paid (usage share follows the business)
-    held = budget_left() < _q(amount)
+    reason = ""
+    if budget_left() < _q(amount):
+        reason = "Monthly bounty budget reached: WaziPOS reviews it"
+    elif paid_kes is not None and bounties_so_far + _q(amount) > paid_kes:
+        reason = f"Bounty bigger than the KES {paid_kes:,.0f} of tokens the business paid for: WaziPOS reviews it"
     return earn(idem, kind, amount, user=en.agent.user, entity=en.entity, basis=amount, note=note,
-                status=S.HELD if held else S.PENDING, hold_reason="Monthly bounty budget reached: WaziPOS reviews it" if held else "")
+                status=S.HELD if reason else S.PENDING, hold_reason=reason)
+
+
+def _insiders(en):
+    """User ids who must not pay for a business's tokens: its agent, the agent's field assistants, the super agent's admins."""
+    from network.services import _superagent_admins
+
+    ids = {en.agent.user_id} if en.agent_id and en.agent.user_id else set()
+    ids |= set(nm.NetworkMembership.objects.filter(agent_id=en.agent_id, role="FIELD_ASSISTANT").values_list("user_id", flat=True))
+    ids |= {u.pk for u in _superagent_admins(en.super_agent)}
+    return ids
+
+
+def _outside_paid_kes(en, insiders):
+    """KES of tokens bought for the business by anyone outside the agent's network."""
+    from billing.models import TokenLedger
+    from billing.pricing import TOKEN_KES
+
+    t = (TokenLedger.objects.filter(entity=en.entity, kind=TokenLedger.Kind.TOPUP).exclude(created_by_id__in=list(insiders))
+         .aggregate(t=Sum("tokens"))["t"])
+    return _q(_q(t) * Decimal(str(TOKEN_KES)))
+
+
+INSIDER_FLAG = "Tokens bought by its agent, field assistant or super agent"
+
+
+def _insider_paid(en, insiders):
+    """Someone in the agent's network bought this business's tokens: flagged for WaziPOS (no bounty until cleared)."""
+    from billing.models import TokenLedger
+
+    if not TokenLedger.objects.filter(entity=en.entity, kind=TokenLedger.Kind.TOPUP, created_by_id__in=list(insiders)).exists():
+        return False
+    if INSIDER_FLAG not in (en.flags or []):
+        en.flags = list(en.flags or []) + [INSIDER_FLAG]
+        en.save(update_fields=["flags", "updated"])
+    return True
 
 
 # ---------------------------------------------------------------- facts about a business
@@ -112,9 +153,36 @@ def _orders(entity, since, until=None):
 
 
 def _paid_tokens(entity):
+    """Tokens the business paid for, less tokens WaziPOS took back (negative adjustments: refunds, reversed payments)."""
     from billing.models import TokenLedger
 
-    return _q(TokenLedger.objects.filter(entity=entity, kind=TokenLedger.Kind.TOPUP).aggregate(t=Sum("tokens"))["t"])
+    paid = _q(TokenLedger.objects.filter(entity=entity, kind=TokenLedger.Kind.TOPUP).aggregate(t=Sum("tokens"))["t"])
+    taken = _q(TokenLedger.objects.filter(entity=entity, kind=TokenLedger.Kind.ADJUST, tokens__lt=0).aggregate(t=Sum("tokens"))["t"])
+    return max(Decimal("0"), paid + taken)
+
+
+USAGE_KINDS = (K.USAGE_SHARE, K.TIER_BONUS, K.OVERRIDE)
+
+
+def _reverse_refunded(en, paid, stamp):
+    """
+    Tokens were refunded / taken back after commission was earned on them: the commission on the excess is
+    taken back from whoever earned it, in proportion (a CLAWBACK earning, netted from the next payout).
+    Returns the tokens reversed.
+    """
+    excess = _q(en.commissioned_tokens - paid)
+    if excess <= 0 or en.commissioned_tokens <= 0:
+        return Decimal("0")
+    share = excess / en.commissioned_tokens
+    rows = (nm.Earnings.objects.filter(entity=en.entity, kind__in=USAGE_KINDS).exclude(status=S.CANCELLED)
+            .values("user_id", "super_agent_id").annotate(t=Sum("amount")))
+    for r in rows:
+        amount = _q((r["t"] or 0) * share)
+        if amount > 0:
+            earn(f"refund:{en.id}:{r['user_id'] or r['super_agent_id']}:{stamp}", K.CLAWBACK, -amount,
+                 user=user_id_obj(r["user_id"]), super_agent=sa_obj(r["super_agent_id"]), entity=en.entity,
+                 note=f"{en.entity.title}: {excess:,.0f} tokens refunded after commission was paid on them")
+    return excess
 
 
 def _approved(entity):
@@ -146,6 +214,7 @@ def run_activation(now=None):
     first = _q(bounty * _setting("network.activation_first_pct") / Decimal("100"))
     window = timedelta(days=int(_setting("network.activation_window_days")))
     need = int(_setting("network.activation_min_orders"))
+    min_paid = _q(_setting("network.activation_min_paid_kes") or 0)
     n = 0
     working = _chain_cache()
     for en in nm.EntityNetwork.objects.filter(status=ES.ONBOARDED).select_related("entity", "agent__user")[:2000]:
@@ -156,10 +225,14 @@ def run_activation(now=None):
                 en.status = ES.LAPSED
                 en.save(update_fields=["status", "updated"])
             continue
-        if _orders(en.entity, en.onboarded_at, en.onboarded_at + window) >= need:
+        insiders = _insiders(en)
+        if _insider_paid(en, insiders):
+            continue  # flagged: WaziPOS decides
+        paid = _outside_paid_kes(en, insiders)
+        if _orders(en.entity, en.onboarded_at, en.onboarded_at + window) >= need and paid >= min_paid:
             en.status, en.activated_at = ES.ACTIVE, now
             en.save(update_fields=["status", "activated_at", "updated"])
-            _bounty(f"act:{en.id}", K.ACTIVATION, first, en, f"{en.entity.title} activated")
+            _bounty(f"act:{en.id}", K.ACTIVATION, first, en, f"{en.entity.title} activated", paid_kes=paid)
             n += 1
         elif now > en.onboarded_at + window:
             en.status = ES.LAPSED
@@ -173,15 +246,21 @@ def run_retention(now=None):
     rest = bounty - _q(bounty * _setting("network.activation_first_pct") / Decimal("100"))
     day = int(_setting("network.retention_day"))
     need = int(_setting("network.retention_min_orders"))
+    min_paid = _q(_setting("network.retention_min_paid_kes") or 0)
     n = 0
     working = _chain_cache()
     for en in nm.EntityNetwork.objects.filter(status=ES.ACTIVE, retained_at__isnull=True, onboarded_at__lte=now - timedelta(days=day)).select_related("entity", "agent__user")[:2000]:
         if not working(en.agent):
             continue  # waits until the agent is active again
-        if _orders(en.entity, now - timedelta(days=30)) >= need and _paid_tokens(en.entity) > 0 and not en.flags:
+        insiders = _insiders(en)
+        if _insider_paid(en, insiders):
+            continue  # flagged: WaziPOS decides
+        paid = _outside_paid_kes(en, insiders)
+        if _orders(en.entity, now - timedelta(days=30)) >= need and paid > 0 and paid >= min_paid and not en.flags:
             en.status, en.retained_at = ES.RETAINED, now
             en.save(update_fields=["status", "retained_at", "updated"])
-            _bounty(f"ret:{en.id}", K.RETENTION, rest, en, f"{en.entity.title} still trading at day {day}")
+            so_far = _q(nm.Earnings.objects.filter(entity=en.entity, kind=K.ACTIVATION).exclude(status=S.CANCELLED).aggregate(t=Sum("amount"))["t"])
+            _bounty(f"ret:{en.id}", K.RETENTION, rest, en, f"{en.entity.title} still trading at day {day}", paid_kes=paid, bounties_so_far=so_far)
             n += 1
         else:
             en.status = ES.LAPSED
@@ -234,6 +313,10 @@ def run_usage(now=None):
         stamp = now.strftime("%Y%m%d%H%M")
         with transaction.atomic():
             row = nm.EntityNetwork.objects.select_for_update().get(pk=en.pk)
+            reversed_tokens = _reverse_refunded(row, _paid_tokens(en.entity), stamp)
+            if reversed_tokens > 0:
+                row.commissioned_tokens = row.commissioned_tokens - reversed_tokens
+                basis = Decimal("0")  # nothing new to commission while it is below what was refunded
             row.usage_counted_to = now
             row.commissioned_tokens = row.commissioned_tokens + basis
             row.save(update_fields=["usage_counted_to", "commissioned_tokens", "updated"])
@@ -299,6 +382,8 @@ def _hold_reason(e):
     if e.entity_id and nm.EntityNetwork.objects.filter(entity_id=e.entity_id).exclude(flags=[]).exists():
         return "The business is under review"
     if e.user_id:
+        if _estate_payee(e.user) is not None:
+            return ""  # WaziPOS (two admins) decided who receives it; their wallet is checked when paying
         m = live_membership(e.user)
         # Earned while working, paid only while everyone above them is active (ended roles are paid out).
         if m is not None and m.status != nm.NetworkMembership.Status.PENDING:
@@ -324,6 +409,12 @@ def _hold_reason(e):
 
 # ---------------------------------------------------------------- cycles
 
+def _estate_payee(user):
+    """The WaziPOS user receiving this member's unpaid earnings after their death or incapacity, or None."""
+    m = nm.NetworkMembership.objects.filter(user=user, payout_to__isnull=False).select_related("payout_to").order_by("-created").first()
+    return m.payout_to if m is not None else None
+
+
 def current_cycle(now=None):
     now = now or timezone.now()
     c = nm.PayoutCycles.objects.filter(status=nm.PayoutCycles.Status.OPEN).order_by("starts").first()
@@ -338,12 +429,13 @@ def _destination_row(cp, cycle):
     from payments.utils.order_payouts import entity_destination, user_destination
 
     if cp.user_id:
-        wallet, account = user_destination(cp.user)
         from network.services import live_membership
 
+        payee = _estate_payee(cp.user) or cp.user
+        wallet, account = user_destination(payee)
         m = live_membership(cp.user)
         seller = m.super_agent.entity if m is not None else None
-        kw = {"payee_user": cp.user, "user_account": account}
+        kw = {"payee_user": payee, "user_account": account}
     else:
         wallet, account = entity_destination(cp.super_agent.entity)
         seller = cp.super_agent.entity
@@ -455,6 +547,9 @@ def run_daily(now=None):
         return close_cycle(cycle, now) if now >= cycle.ends else "not due"
 
     step("payouts", payouts)
+    step("failed_payouts", lambda: notice_failed_payouts(now))
+    step("disputes", lambda: remind_disputes(now))
+    step("id_photos", lambda: purge_old_id_photos(now))
     run.finished, run.ok = timezone.now(), not errors
     run.result = {k: (v if isinstance(v, (int, str, dict, list)) or v is None else str(v)) for k, v in done.items()}
     run.errors = errors
@@ -797,3 +892,176 @@ def performance():
             "cost_per_trading_business": str(_q((earned_people + earned_sa) / trading)) if trading else None,
         })
     return sorted(rows, key=lambda r: -r["businesses"])
+
+
+# ---------------------------------------------------------------- payouts that failed
+
+def notice_failed_payouts(now=None):
+    """Escrow payouts that failed for good (all retries used): marked FAILED here, payee and admins told once."""
+    from network.services import _notify, _platform_admins, _superagent_admins
+
+    now = now or timezone.now()
+    n = 0
+    qs = nm.CyclePayouts.objects.filter(status=nm.CyclePayouts.Status.DUE, order_payout__status="FAILED", failure_noticed_at__isnull=True)
+    for cp in qs.select_related("user", "super_agent__entity", "order_payout")[:200]:
+        cp.status, cp.failure_noticed_at = nm.CyclePayouts.Status.FAILED, now
+        cp.save(update_fields=["status", "failure_noticed_at"])
+        who = [cp.user] if cp.user_id else _superagent_admins(cp.super_agent)
+        _notify(who, "Your network earnings payout failed", [
+            f"KES {cp.amount:,.2f} could not be paid: {cp.order_payout.note or 'the wallet refused it'}.",
+            "Check that your WaziPOS wallet is open and active. WaziPOS will retry it or add it to your next payout.",
+        ], sms=True)
+        n += 1
+    if n:
+        _notify(_platform_admins(), f"{n} network payout(s) failed", ["Retry them or return them to the next cycle: Admin → Super agents → Payouts."])
+    return n
+
+
+def failed_payouts():
+    from network.services import _name
+
+    out = []
+    for cp in (nm.CyclePayouts.objects.filter(status=nm.CyclePayouts.Status.FAILED)
+               .select_related("user", "super_agent__entity", "order_payout", "cycle")[:200]):
+        out.append({"id": str(cp.id), "payee": _name(cp.user) if cp.user_id else cp.super_agent.entity.title,
+                    "amount": str(cp.amount), "cycle_end": cp.cycle.ends.isoformat(),
+                    "reason": cp.order_payout.note if cp.order_payout_id else "", "order_status": cp.order_payout.status if cp.order_payout_id else None,
+                    "noticed": cp.failure_noticed_at.isoformat() if cp.failure_noticed_at else None})
+    return out
+
+
+def retry_failed_payout(admin, data):
+    """RetryNetworkPayout {cycle_payout}: the escrow payout is tried again (it failed, so nothing was paid)."""
+    from network.services import NetworkError
+    from payments.utils.order_payouts import retry_payout
+
+    cp = nm.CyclePayouts.objects.filter(id=str(data.get("cycle_payout") or ""), status=nm.CyclePayouts.Status.FAILED).select_related("order_payout").first()
+    if cp is None or cp.order_payout_id is None:
+        raise NetworkError("No failed payout")
+    errs = retry_payout(str(cp.order_payout_id))
+    if errs:
+        raise NetworkError(errs[0])
+    cp.status, cp.failure_noticed_at = nm.CyclePayouts.Status.DUE, None
+    cp.save(update_fields=["status", "failure_noticed_at"])
+    return {"retried": True}
+
+
+def return_failed_payout(admin, data):
+    """ReturnNetworkPayout {cycle_payout}: a failed payout's earnings go back into the next cycle; the escrow row is closed for good."""
+    from network.services import NetworkError
+    from payments.models import OrderPayouts
+
+    cp = nm.CyclePayouts.objects.filter(id=str(data.get("cycle_payout") or ""), status=nm.CyclePayouts.Status.FAILED).first()
+    if cp is None:
+        raise NetworkError("No failed payout")
+    with transaction.atomic():
+        n = OrderPayouts.objects.filter(pk=cp.order_payout_id, status=OrderPayouts.Status.FAILED).update(
+            note=RETURNED_NOTE, updated=timezone.now())
+        if cp.order_payout_id and not n:
+            raise NetworkError("The escrow payout is no longer failed (it may be retrying): refresh")
+        cp.status = nm.CyclePayouts.Status.RETURNED
+        cp.save(update_fields=["status"])
+        back = nm.Earnings.objects.filter(payout=cp, status=S.PAYING).update(status=S.PENDING, payout=None, cycle=None, hold_reason="")
+    return {"returned": back}
+
+
+RETURNED_NOTE = "Returned to the network payout cycle: do not retry"
+
+
+# ---------------------------------------------------------------- withholding tax statement (per payee, per year)
+
+def wht_statement(year, *, user=None, super_agent=None):
+    """Every payout to one payee in a year with the tax withheld and when WaziPOS paid it to KRA."""
+    year = int(year)
+    owner = {"user": user} if user is not None else {"super_agent": super_agent}
+    rows = list(nm.CyclePayouts.objects.filter(**owner, status=nm.CyclePayouts.Status.PAID, paid_at__year=year)
+                .select_related("cycle").order_by("paid_at"))
+    payee = _payee(user, super_agent)
+    total = lambda f: str(_q(sum((getattr(r, f) for r in rows), Decimal("0"))))  # noqa: E731
+    return {"year": year, "payee": payee,
+            "rows": [{"paid_at": r.paid_at.date().isoformat(), "cycle_end": r.cycle.ends.date().isoformat(), "gross": str(r.gross_amount),
+                      "wht_rate": str(r.wht_rate), "wht": str(r.wht_amount), "net": str(r.amount),
+                      "remitted_at": r.wht_remitted_at.date().isoformat() if r.wht_remitted_at else None,
+                      "remittance_ref": r.wht_remittance_ref} for r in rows],
+            "totals": {"gross": total("gross_amount"), "wht": total("wht_amount"), "net": total("amount")}}
+
+
+def wht_statement_html(st):
+    from django.utils.html import escape
+
+    p = st["payee"]
+    lines = "".join(
+        f"<tr><td>{escape(r['paid_at'])}</td><td>{escape(r['cycle_end'])}</td><td class=n>{escape(r['gross'])}</td><td class=n>{escape(r['wht_rate'])}%</td>"
+        f"<td class=n>{escape(r['wht'])}</td><td class=n>{escape(r['net'])}</td>"
+        f"<td>{escape(r['remitted_at'] or 'not yet')}{(' · ' + escape(r['remittance_ref'])) if r['remittance_ref'] else ''}</td></tr>"
+        for r in st["rows"]) or "<tr><td colspan=7>No payouts this year.</td></tr>"
+    t = st["totals"]
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Withholding tax statement {st['year']}</title>
+<style>body{{font-family:Arial,sans-serif;margin:32px;color:#111}}table{{border-collapse:collapse;width:100%;font-size:13px}}
+td,th{{border:1px solid #ccc;padding:6px;text-align:left}}.n{{text-align:right}}small{{color:#555}}</style></head><body>
+<h2>Withholding tax statement, {st['year']}</h2>
+<p><b>From:</b> Wazipos Commercial Technologies (WaziPOS), the withholder<br>
+<b>To:</b> {escape(p['name'])} ({escape(p['kind'])}) · KRA PIN {escape(p['kra_pin'] or 'not given')}</p>
+<table><tr><th>Paid on</th><th>Cycle to</th><th class=n>Gross (KES)</th><th class=n>Rate</th><th class=n>Tax withheld (KES)</th><th class=n>Paid to you (KES)</th><th>Paid to KRA</th></tr>
+{lines}
+<tr><th colspan=2>Total</th><th class=n>{t['gross']}</th><th></th><th class=n>{t['wht']}</th><th class=n>{t['net']}</th><th></th></tr></table>
+<p><small>This statement lists the tax WaziPOS withheld from your network earnings and paid to KRA. The official withholding
+certificate is the one iTax issues when WaziPOS files the withholding return; ask WaziPOS for it if it hasn't reached you.
+Print or save this page as PDF.</small></p></body></html>"""
+
+
+# ---------------------------------------------------------------- disputes past their reply target
+
+def remind_disputes(now=None):
+    from network.services import _notify, _platform_admins
+
+    now = now or timezone.now()
+    days = int(_setting("network.dispute_reply_days") or 5)
+    late = nm.Disputes.objects.filter(status=nm.Disputes.Status.OPEN, created__lt=now - timedelta(days=days)).filter(
+        Q(last_reminded_at__isnull=True) | Q(last_reminded_at__lt=now - timedelta(hours=20)))
+    rows = list(late.select_related("raised_by")[:50])
+    if not rows:
+        return 0
+    from network.services import _name
+
+    _notify(_platform_admins(), f"{len(rows)} network dispute(s) waiting over {days} days",
+            [f"{d.get_kind_display()} from {_name(d.raised_by)}, raised {d.created:%d %b}" for d in rows[:15]]
+            + ["Answer them under Admin → Super agents → Disputes."])
+    nm.Disputes.objects.filter(pk__in=[d.pk for d in rows]).update(last_reminded_at=now)
+    return len(rows)
+
+
+# ---------------------------------------------------------------- data retention: ID photos of people who left
+
+def purge_old_id_photos(now=None):
+    """
+    ID photos (UserDocuments, national ID) of people who left the agent network more than
+    network.id_photo_retention_years ago, and who no longer need them anywhere on WaziPOS: no live
+    network role, no business owned, no active job, no WaziPOS wallet, not WaziPOS staff. Files and rows
+    are deleted (Data Protection Act: kept no longer than needed). They redo the photos if they come back.
+    """
+    from authentication.models import Entities, UserDocuments, Users
+    from employees.models import Employees
+    from payments.models import UserWallets
+
+    now = now or timezone.now()
+    years = int(_setting("network.id_photo_retention_years") or 7)
+    cutoff = now - timedelta(days=365 * years)
+    left = (nm.NetworkMembership.objects.filter(status="ENDED", ended_at__lt=cutoff).values_list("user_id", flat=True).distinct())
+    candidates = (Users.objects.filter(pk__in=list(left[:2000]), is_staff=False, is_superuser=False)
+                  .exclude(pk__in=nm.NetworkMembership.objects.exclude(status="ENDED").values("user_id"))
+                  .exclude(pk__in=nm.NetworkMembership.objects.filter(ended_at__gte=cutoff).values("user_id"))
+                  .exclude(pk__in=Entities.objects.filter(owner__isnull=False).values("owner_id"))
+                  .exclude(pk__in=Employees.objects.filter(is_active="true").values("user_id"))
+                  .exclude(pk__in=UserWallets.objects.values("user_id")))
+    n = 0
+    for doc in UserDocuments.objects.filter(owner_id__in=list(candidates.values_list("pk", flat=True)[:500]), document_type="NationalId")[:1000]:
+        for f in (doc.document, doc.thumbnail):
+            try:
+                if f and f.name:
+                    f.delete(save=False)
+            except Exception as e:  # noqa: BLE001 - the row still goes
+                log.warning("ID photo %s not deleted from storage: %s", doc.pk, e)
+        doc.delete()
+        n += 1
+    return n

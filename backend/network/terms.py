@@ -1,13 +1,13 @@
 # network/terms.py — the agent network terms each person accepts before they start.
 #
-# Plain-language DRAFT (2026-12-11): have it reviewed by a lawyer. Changing the wording means a new
+# Plain-language DRAFT (2026-12-11; personal data and next of kin added 2026-12-12): have it reviewed by a lawyer. Changing the wording means a new
 # TERMS_VERSION (and TERMS_PUBLISHED); people on an older version are asked to accept again (My network)
 # and their role pauses if they haven't within network.terms_grace_days.
 
-TERMS_VERSION = "2026-12-11"
+TERMS_VERSION = "2026-12-12"
 # The day this version took effect: people on an older version have network.terms_grace_days from
 # here to accept it (network.services.enforce_grace). Change both together.
-TERMS_PUBLISHED = "2026-12-11"
+TERMS_PUBLISHED = "2026-12-12"
 
 _COMMON = [
     ("Who we are", "WaziPOS (Wazipos Commercial Technologies) runs the agent network. You are an independent "
@@ -27,6 +27,16 @@ _COMMON = [
                  "are held while you, or anyone above you in the network, is suspended, or while a business is under review."),
     ("Clawbacks", "If a business you were paid for turns out to be fake, a duplicate or your own, what was paid for it is "
                   "taken back from your next earnings."),
+    ("Your personal data", "To run the network WaziPOS keeps your name, national ID number and ID photos (checked with IPRS), phone, "
+                           "email, KRA PIN, next of kin (if you add one), the businesses you bring in, and your earnings and "
+                           "payouts. It uses them to confirm who you are, pay you, withhold and report tax to KRA, prevent fraud and "
+                           "answer disputes, and shares them only with KRA, IPRS, the payment provider and your super agent (who sees "
+                           "your name, phone, status and earnings). Payout and tax records are kept as long as tax law requires; ID "
+                           "photos are deleted some years after you leave, unless you still use WaziPOS. You may ask WaziPOS "
+                           "(info@wazipos.co.ke) to see or correct your data, or object to its use, under the Data Protection Act, 2019. "
+                           "Accepting these terms is your consent."),
+    ("Next of kin", "You may name a next of kin in My network. If you die or can no longer work, WaziPOS may pay what you "
+                    "earned to them or to your estate's administrator, after checking the documents."),
     ("Suspension and leaving", "Your super agent (or your agent, for field assistants) or WaziPOS may suspend or end your "
                                "role. You may leave at any time from My network. What you earned before leaving is still "
                                "paid; nothing new is earned after."),

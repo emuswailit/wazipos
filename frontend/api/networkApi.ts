@@ -172,6 +172,7 @@ export interface SupportVisit {
 export interface Tier { name: string; min_active: number; bonus_pct: number }
 
 export interface MyNetwork {
+    next_of_kin?: NextOfKin | null;
     membership: Membership | null;
     identity: Check[];
     super_agent: SuperAgentProfile | null;
@@ -298,6 +299,47 @@ export interface Dispute {
     earning_label: string | null;
     created: string;
     resolved_at: string | null;
+    /** A signed link that expires (about 30 minutes): fetch the dispute again for a fresh one. */
+    attachment_url?: string | null;
+}
+
+export interface NextOfKin { name: string; phone: string; relationship: string }
+
+/** A WaziPOS admin's change in the network: logged, and the big ones wait for a second admin. */
+export interface AdminAction {
+    id: string;
+    action: string;
+    label: string;
+    summary: string;
+    status: 'PENDING' | 'DONE' | 'REJECTED' | 'CANCELLED' | 'FAILED';
+    status_label: string;
+    requested_by: string | null;
+    requested_by_id: string | null;
+    decided_by: string | null;
+    decided_at: string | null;
+    decision_note: string;
+    created: string;
+    needs_second_admin: boolean;
+}
+
+export interface FailedPayout {
+    id: string;
+    payee: string;
+    amount: string;
+    cycle_end: string;
+    reason: string;
+    order_status: string | null;
+    noticed: string | null;
+}
+
+export interface SuperAgentAdministrator {
+    id: string;
+    name: string;
+    phone: string | null;
+    is_owner: boolean;
+    is_business_administrator: boolean;
+    /** Still active office staff: role holders who left no longer count. */
+    active: boolean;
 }
 
 export interface RegisterSuperAgentInput {
@@ -357,7 +399,9 @@ export default {
     /** Signed up through an agent's referral link (?agent=<id>, utils/campaignSource). */
     setReferral: (ref: string | { agent?: string; agent_phone?: string }) =>
         post('me', 'SetMyReferral', typeof ref === 'string' ? { agent: ref } : ref),
-    raiseDispute: (input: { kind: DisputeKind; details: string; earning?: string; entity?: string }) => post('me', 'RaiseDispute', input),
+    raiseDispute: (input: { kind: DisputeKind; details: string; earning?: string; entity?: string }, attachment?: PickedImage | null) =>
+        attachment ? multipart('me', 'RaiseDispute', input, { attachment }) : post('me', 'RaiseDispute', input),
+    setNextOfKin: (input: NextOfKin) => post('me', 'SetNextOfKin', input),
     myDisputes: () => post('me', 'GetMyDisputes'),
     // ---- super agent owner / administrators
     superAgent: () => post('superagent', 'GetSuperAgent'),
@@ -369,6 +413,10 @@ export default {
     moveBusinesses: (from_agent: string, to_agent: string, businesses?: string[], note?: string) =>
         post('superagent', 'MoveBusinesses', { from_agent, to_agent, businesses: businesses?.length ? businesses : undefined, note }),
     superAgentStatement: (from?: string, to?: string) => post('superagent', 'GetStatement', { from, to }),
+    administrators: () => post('superagent', 'GetAdministrators'),
+    /** The owner makes one of its active office staff an administrator. */
+    addAdministrator: (q: { phone?: string; id_number?: string }) => post('superagent', 'AddAdministrator', q),
+    removeAdministrator: (user: string) => post('superagent', 'RemoveAdministrator', { user }),
     // ---- agents
     agentHome: () => post('agent', 'GetAgentHome'),
     findFieldAssistant: (q: { phone?: string; id_number?: string }) => post('agent', 'FindPerson', q),
@@ -403,5 +451,14 @@ export default {
     setSuperAgentVat: (super_agent: string, vat_registered: boolean) => post('admin', 'SetSuperAgentVat', { super_agent, vat_registered }),
     disputes: (status: DisputeStatus | 'ALL' = 'OPEN') => post('admin', 'GetDisputes', { status }),
     resolveDispute: (dispute: string, outcome: 'RESOLVED' | 'REJECTED', resolution: string) => post('admin', 'ResolveDispute', { dispute, outcome, resolution }),
+    /** PENDING: waiting for a second admin; ALL: the whole log. */
+    adminActions: (status: AdminAction['status'] | 'ALL' = 'PENDING') => post('admin', 'GetAdminActions', { status }),
+    decideAdminAction: (request: string, decision: 'APPROVE' | 'REJECT' | 'CANCEL', note?: string) => post('admin', 'DecideAdminAction', { request, decision, note }),
+    failedPayouts: () => post('admin', 'GetFailedPayouts'),
+    retryPayout: (cycle_payout: string) => post('admin', 'RetryNetworkPayout', { cycle_payout }),
+    returnPayout: (cycle_payout: string) => post('admin', 'ReturnNetworkPayout', { cycle_payout }),
+    memberNextOfKin: (membership: string) => post('admin', 'GetMemberNextOfKin', { membership }),
+    /** After a member's death or incapacity: their unpaid earnings go to this WaziPOS user (needs a second admin). */
+    payEstate: (membership: string, who: { phone?: string; id_number?: string }, note: string) => post('admin', 'PayEstate', { membership, ...who, note }),
     // Documents and CSV downloads: components/network/openDocument.ts (token-authenticated download).
 };

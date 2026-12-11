@@ -68,6 +68,11 @@ REGISTRY = {
                               "Days after onboarding when the second half of the bounty is decided."),
     "network.retention_min_orders": ("int", 20, 0, 10000, "Activation", "Orders in the last 30 days to be retained",
                                      "And at least one paid token top-up."),
+    "network.activation_min_paid_kes": ("money", 300, 0, 100000, "Activation", "Tokens paid to activate (KES)",
+                                        "Tokens the business itself must have bought (not the agent, their field assistants or super agent) "
+                                        "before the activation bounty. A bounty part bigger than what the business paid waits for WaziPOS."),
+    "network.retention_min_paid_kes": ("money", 600, 0, 100000, "Activation", "Tokens paid to be retained (KES)",
+                                       "Total tokens the business itself must have bought by the retention check."),
     # ---- usage share
     "network.usage_share_y1_pct": ("pct", 15, 0, 100, "Usage share", "Agent usage share, year 1 (%)",
                                    "Of the tokens the business actually uses, capped by what it has paid for."),
@@ -90,6 +95,10 @@ REGISTRY = {
                                "A registered lead belongs to its agent this long."),
     "network.terms_grace_days": ("int", 30, 0, 365, "Controls", "Days to accept new terms",
                                  "When the network terms change, people have this long to accept the new version before their role pauses."),
+    "network.dispute_reply_days": ("int", 5, 1, 60, "Controls", "Dispute reply target (days)",
+                                   "WaziPOS admins are reminded daily about disputes open longer than this."),
+    "network.id_photo_retention_years": ("int", 7, 1, 20, "Controls", "Keep ID photos of people who left (years)",
+                                         "ID photos of people who left the network, own no business and work for none are deleted this long after they left."),
     # ---- services
     "stocktake.bands": ("bands", DEFAULT_STOCKTAKE_BANDS, None, None, "Services", "Stock-take prices (tokens)",
                         "Price by the number of SKUs counted; the agent quotes within the band."),

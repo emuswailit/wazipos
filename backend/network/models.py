@@ -11,6 +11,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
+from authentication.pii import EncryptedNameField, EncryptedPhoneField
 from network.storage import private_storage
 
 
@@ -101,6 +102,14 @@ class NetworkMembership(models.Model):
     terms_accepted_at = models.DateTimeField(null=True, blank=True)
     # For withholding tax certificates (individuals' KRA PIN, e.g. A012345678Z).
     kra_pin = models.CharField(max_length=11, blank=True, default="")
+    # Who the member wants told (and considered) if they die or can't work. Encrypted (PII rule).
+    next_of_kin_name = EncryptedNameField(max_length=120, blank=True, default="")
+    next_of_kin_phone = EncryptedPhoneField(max_length=20, blank=True, default="")
+    next_of_kin_relationship = models.CharField(max_length=40, blank=True, default="")
+    # Set by WaziPOS (two admins) after the death or incapacity of the member: their unpaid earnings are
+    # paid to this WaziPOS user's wallet (next of kin / estate administrator, documents checked offline).
+    payout_to = models.ForeignKey("authentication.Users", related_name="network_estates", on_delete=models.SET_NULL, null=True, blank=True)
+    payout_to_note = models.CharField(max_length=300, blank=True, default="")
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -292,6 +301,8 @@ class CyclePayouts(models.Model):
         DUE = "DUE", _("Due (waiting for release)")
         PAID = "PAID", _("Paid")
         FAILED = "FAILED", _("Failed")
+        # Failed for good: its earnings went back into the next cycle (the escrow row is never retried).
+        RETURNED = "RETURNED", _("Returned to the next cycle")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     cycle = models.ForeignKey(PayoutCycles, related_name="payouts", on_delete=models.PROTECT)
@@ -309,6 +320,7 @@ class CyclePayouts(models.Model):
     vat_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     vat_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.DUE, db_index=True)
+    failure_noticed_at = models.DateTimeField(null=True, blank=True)  # payee and admins told it failed
     order_payout = models.ForeignKey("payments.OrderPayouts", related_name="network_payouts", on_delete=models.SET_NULL, null=True, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -357,6 +369,39 @@ class Disputes(models.Model):
     resolution = models.TextField(blank=True, default="")
     resolved_by = models.ForeignKey("authentication.Users", related_name="network_disputes_resolved", on_delete=models.SET_NULL, null=True, blank=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
+    # A screenshot, receipt or letter (private storage; WaziPOS admins and the person who raised it).
+    attachment = models.FileField(upload_to="network/disputes/", storage=private_storage, null=True, blank=True)
+    last_reminded_at = models.DateTimeField(null=True, blank=True)  # admins reminded it is past the reply target
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+
+class AdminActions(models.Model):
+    """
+    Every change a WaziPOS admin makes in the agent network (the log), and the big ones that need a
+    SECOND admin (closing a super agent, changing its owner, moving an agent, writing off a debt,
+    paying an estate): requested by one admin, approved (and then carried out) by another.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("Waiting for a second admin")
+        DONE = "DONE", _("Done")
+        REJECTED = "REJECTED", _("Rejected")
+        CANCELLED = "CANCELLED", _("Cancelled")
+        FAILED = "FAILED", _("Approved but could not be done")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    action = models.CharField(max_length=40, db_index=True)
+    summary = models.CharField(max_length=300, blank=True, default="")
+    payload = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DONE, db_index=True)
+    requested_by = models.ForeignKey("authentication.Users", related_name="network_admin_actions", on_delete=models.SET_NULL, null=True)
+    decided_by = models.ForeignKey("authentication.Users", related_name="network_admin_decisions", on_delete=models.SET_NULL, null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, blank=True, default="")
+    result = models.JSONField(default=dict, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

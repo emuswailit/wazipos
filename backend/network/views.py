@@ -69,6 +69,7 @@ def meAPIView(request):
             }
             if m is not None and m.role == Role.AGENT:
                 out["referral"] = {"agent": str(m.agent_id)}
+            out["next_of_kin"] = sv.next_of_kin_out(m)
             return _ok("My network", out)
         if action == "GetMyEarnings":
             return _ok("Earnings", en.summary(nm.Earnings.objects.filter(user=user)))
@@ -97,7 +98,9 @@ def meAPIView(request):
         if action == "GetMyStatement":
             return _ok("Statement", en.statement(data, user=user), "statement")
         if action == "RaiseDispute":
-            return _ok("Sent to WaziPOS: you'll be told the answer", sv.dispute_out(sv.raise_dispute(user, data)), "dispute")
+            return _ok("Sent to WaziPOS: you'll be told the answer", sv.dispute_out(sv.raise_dispute(user, data, request.FILES)), "dispute")
+        if action == "SetNextOfKin":
+            return _ok("Next of kin saved", sv.set_next_of_kin(user, data), "next_of_kin")
         if action == "GetMyDisputes":
             rows = nm.Disputes.objects.filter(raised_by=user).select_related("raised_by", "super_agent__entity", "entity", "earning")[:50]
             return _ok("Disputes", [sv.dispute_out(d) for d in rows], "disputes")
@@ -179,6 +182,12 @@ def superAgentAPIView(request):
             return _ok("Businesses moved", sv.move_businesses(user, data), "result")
         if action == "GetStatement":
             return _ok("Statement", en.statement(data, super_agent=p), "statement")
+        if action == "GetAdministrators":
+            return _ok("Administrators", {"administrators": sv.administrators_out(p), "is_owner": p.entity.owner_id == user.pk}, "data")
+        if action == "AddAdministrator":
+            return _ok("Administrator added", {"administrators": sv.add_administrator(user, data), "is_owner": True}, "data")
+        if action == "RemoveAdministrator":
+            return _ok("Administrator removed", {"administrators": sv.remove_administrator(user, data), "is_owner": True}, "data")
     except sv.NetworkError as e:
         return _err(e)
     return custom_errors_response(1, "Unknown action", [f"Action {action} is unknown"])
@@ -230,11 +239,29 @@ def agentAPIView(request):
 
 # ---------------------------------------------------------------- WaziPOS admins
 
+# Changes logged (AdminActions, status DONE); the TWO_ADMINS ones only ever run once a second admin approves.
+LOGGED = {"ReviewSuperAgent", "ClearFlags", "ClawBack", "ReleaseEarning", "MarkWhtRemitted", "SetSuperAgentVat", "ResolveDispute",
+          "RunNetworkNow", "RetryNetworkPayout", "ReturnNetworkPayout"}
+
+
 @api_view(["POST"])
 @permission_classes([PlatformAdminOnly])
 def adminAPIView(request):
     user, data = request.user, request.data
-    action = data.get("action")
+    action = str(data.get("action") or "")
+    if action in sv.TWO_ADMINS:
+        try:
+            r = sv.request_two_admin_action(user, action, data)
+        except sv.NetworkError as e:
+            return _err(e)
+        return _ok("Sent to a second WaziPOS admin to approve", sv.admin_action_out(r), "request")
+    resp = _admin(request, user, data, action)
+    if action in LOGGED and getattr(resp, "status_code", 500) < 300 and str((getattr(resp, "data", None) or {}).get("response_code")) == "0":
+        sv.log_admin_action(user, action, data, (resp.data or {}).get("result"))
+    return resp
+
+
+def _admin(request, user, data, action):
     try:
         if action == "GetSuperAgents":
             qs = nm.SuperAgentProfile.objects.select_related("entity__owner", "entity__county", "entity__sub_county")
@@ -289,16 +316,8 @@ def adminAPIView(request):
             return _ok("Marked as paid to KRA", en.mark_wht_remitted(user, data), "result")
         if action == "GetDebts":
             return _ok("Owed", en.debts(), "debts")
-        if action == "WriteOffDebt":
-            return _ok("Written off", en.write_off(user, data), "result")
         if action == "GetPerformance":
             return _ok("Performance", en.performance(), "rows")
-        if action == "TransferAgent":
-            return _ok("Agent moved", sv.membership_out(sv.transfer_agent(user, data)), "member")
-        if action == "CloseSuperAgent":
-            return _ok("Super agent closed", sv.profile_out(sv.close_super_agent(user, data)), "super_agent")
-        if action == "ChangeSuperAgentOwner":
-            return _ok("Owner changed", sv.profile_out(sv.change_super_agent_owner(user, data)), "super_agent")
         if action == "SetSuperAgentVat":
             return _ok("Saved", sv.profile_out(sv.set_super_agent_vat(user, data)), "super_agent")
         if action == "GetDisputes":
@@ -309,6 +328,28 @@ def adminAPIView(request):
             return _ok("Disputes", [sv.dispute_out(d) for d in qs[:300]], "disputes")
         if action == "ResolveDispute":
             return _ok("Answered", sv.dispute_out(sv.resolve_dispute(user, data)), "dispute")
+        if action == "GetAdminActions":
+            qs = nm.AdminActions.objects.select_related("requested_by", "decided_by")
+            status = str(data.get("status") or "PENDING").upper()
+            if status != "ALL":
+                qs = qs.filter(status=status)
+            return _ok("Admin actions", [sv.admin_action_out(r) for r in qs[:300]], "actions")
+        if action == "DecideAdminAction":
+            r = sv.decide_admin_action(user, data)
+            msg = {"DONE": "Approved and done", "FAILED": "Approved, but it could not be done", "REJECTED": "Rejected", "CANCELLED": "Cancelled"}
+            return _ok(msg.get(r.status, "Saved"), sv.admin_action_out(r), "request")
+        if action == "GetFailedPayouts":
+            return _ok("Failed payouts", en.failed_payouts(), "payouts")
+        if action == "RetryNetworkPayout":
+            return _ok("Sent to be paid again", en.retry_failed_payout(user, data), "result")
+        if action == "ReturnNetworkPayout":
+            return _ok("Its earnings go into the next payout", en.return_failed_payout(user, data), "result")
+        if action == "GetMemberNextOfKin":
+            m = nm.NetworkMembership.objects.filter(id=str(data.get("membership") or "")).select_related("payout_to").first()
+            if m is None:
+                raise sv.NetworkError("Member not found")
+            return _ok("Next of kin", {"next_of_kin": sv.next_of_kin_out(m), "payout_to": sv._name(m.payout_to) if m.payout_to_id else None,
+                                       "payout_to_note": m.payout_to_note}, "data")
         if action == "RunNetworkNow":
             if not user.is_superuser:
                 raise sv.NetworkError("Only the system super admin can run it by hand")
@@ -377,6 +418,20 @@ def exportAPIView(request):
         if not _is_platform(user):
             return custom_errors_response(1, "Not allowed", ["Only WaziPOS admins can download this"])
         body, name = en.wht_csv(en.wht_report(data)), "wazipos-withholding-tax.csv"
+    elif kind == "wht_statement":
+        from django.utils import timezone as tz
+
+        year = int(str(data.get("year") or tz.now().year)[:4])
+        if str(data.get("who") or "") == "super_agent":
+            p = sv.my_super_agent(user)
+            if p is None:
+                return custom_errors_response(1, "Not allowed", ["Only a super agent's owner or administrator can download this"])
+            st = en.wht_statement(year, super_agent=p)
+        else:
+            st = en.wht_statement(year, user=user)
+        resp = HttpResponse(en.wht_statement_html(st), content_type="text/html; charset=utf-8")
+        resp["Content-Disposition"] = f'attachment; filename="wazipos-withholding-tax-{year}.html"'
+        return resp
     else:
         return custom_errors_response(1, "Unknown", ["Pick what to download"])
     resp = HttpResponse(body, content_type="text/csv; charset=utf-8")

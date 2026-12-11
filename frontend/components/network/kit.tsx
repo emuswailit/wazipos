@@ -388,9 +388,21 @@ export function StatementCard({ who }: { who: 'me' | 'super_agent' }) {
     const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400000)));
     const [to, setTo] = useState(isoDay(new Date()));
     const [st, setSt] = useState<Statement | null>(null);
-    const [busy, setBusy] = useState<'view' | 'csv' | null>(null);
+    const [busy, setBusy] = useState<'view' | 'csv' | 'tax' | null>(null);
     const [error, setError] = useState<string | null>(null);
     const valid = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to);
+    const year = valid ? to.slice(0, 4) : String(new Date().getFullYear());
+    /** The year's withholding tax statement (the year of the "To" date): print it or save it as PDF. */
+    const tax = async () => {
+        setBusy('tax');
+        setError(null);
+        try {
+            const err = await downloadNetworkCsv('wht_statement', { year, who: who === 'me' ? undefined : 'super_agent' }, `wazipos-withholding-tax-${year}.html`);
+            if (err) setError(err);
+        } finally {
+            setBusy(null);
+        }
+    };
     const view = async () => {
         if (!valid) return setError('Dates as YYYY-MM-DD');
         setBusy('view');
@@ -428,6 +440,7 @@ export function StatementCard({ who }: { who: 'me' | 'super_agent' }) {
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <SheetButton label="View" icon="eye-outline" onPress={view} loading={busy === 'view'} />
                 <SheetButton variant="secondary" label="Download CSV" icon="download-outline" onPress={csv} loading={busy === 'csv'} />
+                <SheetButton variant="ghost" label={`Tax statement ${year}`} icon="receipt-outline" onPress={tax} loading={busy === 'tax'} />
             </View>
             {error ? <Banner tone="red">{error}</Banner> : null}
             {st ? (

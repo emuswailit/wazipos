@@ -21,7 +21,7 @@ const KENYA = 'b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f';
 const KRA_PIN = /^[AP]\d{9}[A-Z]$/;
 
 /** A PDF (or image) from the files app, shaped like a picked image so the upload code is shared. */
-async function pickPdfOrImage(): Promise<PickedImage | null> {
+export async function pickPdfOrImage(): Promise<PickedImage | null> {
     const res = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'], copyToCacheDirectory: true, multiple: false });
     if (res.canceled || !res.assets?.length) return null;
     const a = res.assets[0];
