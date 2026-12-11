@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 
 const CACHE_PREFIX = "cache_";
 const EXPIRY_IN_MINUTES = 5;

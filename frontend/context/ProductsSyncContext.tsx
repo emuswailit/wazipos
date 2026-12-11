@@ -1,5 +1,6 @@
 // context/ProductsSyncContext.tsx
 
+import { scopedLocal, scopedSecure } from '@/utils/storageScope';
 import { useSyncLoad } from '@/services/syncActivity';
 import productsApi from '@/api/drugs/productsApi';
 import { useSyncAuth } from '@/utils/syncPlan';
@@ -434,8 +435,8 @@ async function writeLocalProducts(list: ProductItem[]): Promise<void> {
 
 async function writeLastSync(ms: number): Promise<void> {
     try {
-        if (isWeb) localStorage.setItem(EXPO_PRODUCTS_LAST_SYNC_KEY, String(ms));
-        else await SecureStore.setItemAsync(EXPO_PRODUCTS_LAST_SYNC_KEY, String(ms));
+        if (isWeb) scopedLocal.setItem(EXPO_PRODUCTS_LAST_SYNC_KEY, String(ms));
+        else await scopedSecure.setItemAsync(EXPO_PRODUCTS_LAST_SYNC_KEY, String(ms));
     } catch {
         /* non-fatal */
     }
@@ -443,7 +444,7 @@ async function writeLastSync(ms: number): Promise<void> {
 
 async function readLastSync(): Promise<number | null> {
     try {
-        const raw = isWeb ? localStorage.getItem(EXPO_PRODUCTS_LAST_SYNC_KEY) : await SecureStore.getItemAsync(EXPO_PRODUCTS_LAST_SYNC_KEY);
+        const raw = isWeb ? scopedLocal.getItem(EXPO_PRODUCTS_LAST_SYNC_KEY) : await scopedSecure.getItemAsync(EXPO_PRODUCTS_LAST_SYNC_KEY);
         const n = Number(raw);
         return Number.isFinite(n) && n > 0 ? n : null;
     } catch {

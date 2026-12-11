@@ -1,5 +1,6 @@
 // @/context/CustomerOrdersSyncContext.tsx
 
+import { scopedLocal } from '@/utils/storageScope';
 import { trackSync } from '@/services/syncActivity';
 import { isTrueFlag, toFlagString } from '@/utils/flags';
 import retailersApi from '@/api/retailersApi';
@@ -14,7 +15,7 @@ import {
     CustomerOrderItem,
 } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import React, {
     createContext,
     useContext,
@@ -358,7 +359,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
             if (Platform.OS === 'web') {
                 const stored =
                     typeof window !== 'undefined'
-                        ? window.localStorage.getItem(
+                        ? scopedLocal.getItem(
                             NATIVE_SCHEMA_KEY
                         )
                         : null;
@@ -372,7 +373,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
                     await dbInstance.customerOrdersSyncCache.clear();
                 }
                 if (typeof window !== 'undefined') {
-                    window.localStorage.setItem(
+                    scopedLocal.setItem(
                         NATIVE_SCHEMA_KEY,
                         String(CACHE_SCHEMA_VERSION)
                     );

@@ -1,5 +1,6 @@
 // context/WholesalerReceiptsSyncContext.tsx
 
+import { scopedLocal } from '@/utils/storageScope';
 import { useSyncLoad } from '@/services/syncActivity';
 import { SaleUnit, takeLocal } from '@/utils/parts';
 import wholesalersApi from '@/api/wholesalersApi';
@@ -14,7 +15,7 @@ import {
 } from '@/services/wholesalerInventoryMigration';
 import { onPendingOrdersChanged } from '@/services/pendingOrdersSignal';
 import { pendingWholesaleSales, withPendingSales } from '@/services/pendingStockOverlay';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import React, {
     createContext,
     useCallback,
@@ -749,11 +750,11 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                 typeof window !== 'undefined'
             ) {
                 try {
-                    window.localStorage.setItem(
+                    scopedLocal.setItem(
                         NATIVE_WHOLESALER_RECEIPTS_KEY,
                         JSON.stringify(data)
                     );
-                    window.localStorage.setItem(
+                    scopedLocal.setItem(
                         WHOLESALER_RECEIPTS_SYNCED_AT,
                         new Date().toISOString()
                     );
@@ -838,7 +839,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
             ) {
                 try {
                     const raw =
-                        window.localStorage.getItem(
+                        scopedLocal.getItem(
                             NATIVE_WHOLESALER_RECEIPTS_KEY
                         );
                     webData = raw ? JSON.parse(raw) : [];
@@ -914,7 +915,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                 Platform.OS === 'web' &&
                 typeof window !== 'undefined'
             ) {
-                raw = window.localStorage.getItem(
+                raw = scopedLocal.getItem(
                     WHOLESALER_RECEIPTS_SYNCED_AT
                 );
             }

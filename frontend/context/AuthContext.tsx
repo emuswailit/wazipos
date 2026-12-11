@@ -1,6 +1,7 @@
 // context/AuthContext.tsx
 
-import { wipeDeviceData } from '@/utils/deviceWipe';
+import { setStorageScope } from '@/utils/storageScope';
+import { muteSessionEnded, onSessionEnded, resetSessionEnded } from '@/utils/sessionEvents';
 import { jwtDecode } from 'jwt-decode';
 import React, {
     createContext,
@@ -10,7 +11,7 @@ import React, {
     useMemo,
     useState,
 } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, StyleSheet, Text, View } from 'react-native';
 
 let SecureStore: any = null;
 if (Platform.OS !== 'web') {
@@ -202,6 +203,8 @@ interface AuthContextType {
     theme: ThemeShape;
     login: (token: string) => Promise<void>;
     logout: () => Promise<void>;
+    /** Signs this device out without telling the API (its session has already ended there). */
+    logoutLocal: () => Promise<void>;
     toggleTheme: () => void;
     /** Changes on every sign-in / business switch; the app tree is keyed on it so it remounts fresh. */
     sessionKey: number;
@@ -212,6 +215,22 @@ const AuthContext = createContext<
 >(undefined);
 
 const TOKEN_KEY = 'wazipos_auth_token';
+
+/** Yes / no (web: browser confirm). */
+function confirmAsync(title: string, message: string, okLabel: string): Promise<boolean> {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
+    return new Promise((resolve) =>
+        Alert.alert(
+            title,
+            message,
+            [
+                { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+                { text: okLabel, style: 'destructive', onPress: () => resolve(true) },
+            ],
+            { cancelable: true, onDismiss: () => resolve(false) }
+        )
+    );
+}
 
 /* =========================================================
  * Fonts
@@ -334,8 +353,12 @@ export function AuthProvider({
 
                 if (stored) {
                     const decoded: any = jwtDecode(stored);
+                    // This person + business's own space on the device (utils/storageScope).
+                    await setStorageScope(decoded);
                     setUser(decoded);
                     setToken(stored);
+                } else {
+                    await setStorageScope(null);
                 }
             } catch (e) {
                 console.error('Failed to restore token from persistent storage:', e);
@@ -360,13 +383,12 @@ export function AuthProvider({
             const decodedUser = jwtDecode<UserProfile>(rawToken);
 
             // A session already exists: switching business (My businesses, a new business
-            // from Start selling / the set-up wizard) or a stale session. Sign out of it
-            // completely before signing in with the new token:
+            // from Start selling / the set-up wizard) or a stale session:
             //   1. drop the token: every sync provider goes idle and closes its socket,
-            //   2. delete the stored token and wipe everything on the device
-            //      (utils/deviceWipe: storage, database, SecureStore keys, caches),
+            //   2. switch to the new person + business's own storage space (nothing is
+            //      wiped — the previous space stays on the device for when they return),
             //   3. then the new token is stored and the whole app remounts, so every
-            //      provider pulls fresh data for the new entity type (utils/syncPlan).
+            //      provider loads that space and syncs for the new entity type (utils/syncPlan).
             let previous: string | null = null;
             if (Platform.OS === 'web') previous = localStorage.getItem(TOKEN_KEY);
             else if (SecureStore) previous = await SecureStore.getItemAsync(TOKEN_KEY);
@@ -375,14 +397,17 @@ export function AuthProvider({
                 setToken('');
                 if (Platform.OS === 'web') localStorage.removeItem(TOKEN_KEY);
                 else if (SecureStore) await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => undefined);
-                await wipeDeviceData();
             }
+            // Nothing is wiped: this person + business gets their own space on the device and
+            // finds it as they left it, unsent work included (utils/storageScope).
+            await setStorageScope(decodedUser);
 
             if (Platform.OS === 'web') {
                 localStorage.setItem(TOKEN_KEY, rawToken);
             } else if (SecureStore) {
                 await SecureStore.setItemAsync(TOKEN_KEY, rawToken);
             }
+            resetSessionEnded(); // a fresh session: listen for it ending again
 
             console.log('Authentication profile session initialized successfully for:', decodedUser.name);
 
@@ -409,27 +434,65 @@ export function AuthProvider({
     /* ---------------------------------------------------------
      * Logout
      * ------------------------------------------------------- */
-    const logout = useCallback(async () => {
-        // Native: stop this device getting the account's order / payout notices
-        // (best effort, while the session is still valid; hooks/usePushRegistration.ts).
-        if (Platform.OS !== 'web') {
+    const signOut = useCallback(async (byUser: boolean) => {
+        if (byUser) {
+            const guard = require('@/utils/offlineGuard');
+            // 1. Send what was made offline while this sign-in still works.
             try {
-                const usersApi = require('@/api/usersApi').default;
-                await Promise.race([usersApi.updateNotificationToken(''), new Promise((r) => setTimeout(r, 3000))]);
+                const { uploadPendingCustomerOrders } = require('@/services/customerOrderUploader');
+                const { uploadPendingWholesaleOrders } = require('@/services/wholesaleOrderUploader');
+                const { flushDiningOutbox } = require('@/services/diningOutbox');
+                await Promise.race([
+                    Promise.allSettled([uploadPendingCustomerOrders(), uploadPendingWholesaleOrders(), flushDiningOutbox()]),
+                    new Promise((r) => setTimeout(r, 10000)),
+                ]);
             } catch {
-                // never block sign-out
+                // offline: said below
+            }
+            // 2. Nothing is deleted on sign-out (utils/storageScope), but say what is still waiting.
+            const pending = await guard.unsyncedSummary();
+            if (pending.total > 0) {
+                const ok = await confirmAsync(
+                    'Some work has not been sent yet',
+                    `${guard.describeUnsynced(pending.items)} on this device haven't reached the server yet.\n\nThey stay safely on this device and are sent the next time you sign in here. Sign out anyway?`,
+                    'Sign out'
+                );
+                if (!ok) return;
+            }
+
+            // Native: stop this device getting the account's order / payout notices
+            // (best effort, while the session is still valid; hooks/usePushRegistration.ts).
+            if (Platform.OS !== 'web') {
+                try {
+                    const usersApi = require('@/api/usersApi').default;
+                    await Promise.race([usersApi.updateNotificationToken(''), new Promise((r) => setTimeout(r, 3000))]);
+                } catch {
+                    // never block sign-out
+                }
+            }
+            // Signing out on purpose: requests still in flight may now get "session ended"; don't alert.
+            muteSessionEnded();
+            // End this device's sign-in session on the server (one device at a time;
+            // backend authentication/sessions_api.py). Best effort.
+            try {
+                const sessionsApi = require('@/api/sessionsApi').default;
+                await Promise.race([sessionsApi.logout(), new Promise((r) => setTimeout(r, 3000))]);
+            } catch {
+                // offline: the session simply ends when the account next signs in
             }
         }
+
+        // Only the sign-in goes. This person's data stays in their own space on the device
+        // (utils/storageScope); only uninstalling the app removes it.
         try {
             if (Platform.OS === 'web') {
                 localStorage.removeItem(TOKEN_KEY);
             } else if (SecureStore) {
                 await SecureStore.deleteItemAsync(TOKEN_KEY);
             }
-
-            await wipeDeviceData();
+            await setStorageScope(null);
         } catch (e) {
-            console.error('Storage clean up execution error details:', e);
+            console.error('Sign-out storage error:', e);
         } finally {
             setUser(null);
             setToken('');
@@ -439,6 +502,20 @@ export function AuthProvider({
             }
         }
     }, []);
+
+    const logout = useCallback(() => signOut(true), [signOut]);
+    const logoutLocal = useCallback(() => signOut(false), [signOut]);
+
+    /* -------- Signed out elsewhere: one device at a time (utils/sessionEvents.ts) -------- */
+    useEffect(
+        () =>
+            onSessionEnded((reason) => {
+                if (Platform.OS === 'web' && typeof window !== 'undefined') window.alert(reason);
+                else Alert.alert('Signed out', reason);
+                void logoutLocal();
+            }),
+        [logoutLocal]
+    );
 
     const toggleTheme = useCallback(() => {
         setIsDarkMode((prev) => !prev);
@@ -453,10 +530,11 @@ export function AuthProvider({
             theme,
             login,
             logout,
+            logoutLocal,
             toggleTheme,
             sessionKey,
         }),
-        [user, token, isDarkMode, isLoading, theme, login, logout, toggleTheme, sessionKey]
+        [user, token, isDarkMode, isLoading, theme, login, logout, logoutLocal, toggleTheme, sessionKey]
     );
 
     return (

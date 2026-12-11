@@ -8,7 +8,7 @@
 // the shop's product details, so a plan opens offline exactly as it was saved.
 
 import type { CustomerOrder, CustomerOrderItem } from '@/databases/types';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useCallback, useEffect, useState } from 'react';
 
 export interface ShoppingPlan {

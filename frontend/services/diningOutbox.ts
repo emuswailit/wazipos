@@ -9,7 +9,7 @@
 // Also a tiny per-restaurant cache so the bar and stock screens open offline.
 
 import diningApi from '@/api/diningApi';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 
 import { notifyPendingOrdersChanged } from './pendingOrdersSignal';
 
@@ -63,9 +63,16 @@ export async function submitDining(action: string, payload: Record<string, any>,
         await writeAll(list);
         return { ok: true, queued: true, res: null as any, error: null as string | null };
     };
-    if (!online) return queue();
+    // Offline only for businesses that keep stock, and for at most a day (utils/offlineGuard).
+    const queueIfAllowed = async () => {
+        const { canWorkOfflineNow } = require('@/utils/offlineGuard');
+        const allowed = await canWorkOfflineNow();
+        if (!allowed.ok) return { ok: false, queued: false, res: null as any, error: allowed.reason as string | null };
+        return queue();
+    };
+    if (!online) return queueIfAllowed();
     const res: any = await diningApi.write(action, body).catch(() => null);
-    if (isNetworkFailure(res)) return queue();
+    if (isNetworkFailure(res)) return queueIfAllowed();
     if (isAccepted(res)) return { ok: true, queued: false, res, error: null };
     return { ok: false, queued: false, res, error: errorOf(res) };
 }

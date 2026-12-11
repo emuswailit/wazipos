@@ -42,7 +42,7 @@ SKIP_PREFIXES = ("/static/", "/media/", "/__reload__/", "/favicon", "/api/v1/aut
 MAX_BODY_FOR_ACTION = 64 * 1024
 # Query-string values never written to the log.
 SECRET_PARAMS = {"token", "access", "refresh", "password", "otp", "code", "key", "secret", "signature", "pin"}
-SOURCES = {"WEB", "ANDROID", "IOS", "SCRIPT"}
+SOURCES = {"WEB", "DESKTOP", "ANDROID", "IOS", "SCRIPT"}
 
 _QUEUE: "queue.Queue[dict]" = queue.Queue(maxsize=20000)
 _BATCH = 200
@@ -137,7 +137,7 @@ def _user_label(user) -> str:
 
 
 def _source(request) -> str:
-    """WEB / ANDROID / IOS / SCRIPT / UNKNOWN: what the request came from."""
+    """WEB / DESKTOP / ANDROID / IOS / SCRIPT / UNKNOWN: what the request came from."""
     claimed = (request.META.get("HTTP_X_CLIENT_SOURCE") or "").strip().upper()
     if claimed in SOURCES:
         return claimed

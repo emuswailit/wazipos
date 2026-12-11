@@ -17,7 +17,7 @@ import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { useCachedList } from '@/hooks/useCachedList';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Bookmark, Briefcase, ChevronRight, FileText, Inbox, Megaphone, SearchX } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';

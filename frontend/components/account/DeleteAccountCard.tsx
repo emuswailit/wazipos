@@ -24,7 +24,7 @@ const errorsOf = (res: any, fallback: string): string[] => {
 
 export default function DeleteAccountCard() {
     const { theme } = useListTokens();
-    const { logout } = useAuth();
+    const { logoutLocal } = useAuth();
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [blockers, setBlockers] = useState<string[]>([]);
@@ -57,8 +57,15 @@ export default function DeleteAccountCard() {
     };
 
     const remove = async () => {
-        setBusy('delete');
         setErrors([]);
+        // Unsent work could never reach the server after the account is gone (utils/offlineGuard).
+        const { unsyncedSummary, describeUnsynced } = require('@/utils/offlineGuard');
+        const pending = await unsyncedSummary();
+        if (pending.total > 0) {
+            setErrors([`This device has ${describeUnsynced(pending.items)} that haven't reached the server. Connect and let them sync before deleting your account.`]);
+            return;
+        }
+        setBusy('delete');
         const res: any = await verifyApi.deleteMyAccount(code.trim(), confirm.trim()).catch(() => null);
         setBusy(null);
         if (!ok(res)) {
@@ -66,7 +73,7 @@ export default function DeleteAccountCard() {
             return;
         }
         setOpen(false);
-        await logout();
+        await logoutLocal(); // the account (and its sessions) are gone: no sign-out request, no prompt
         router.replace('/welcome' as any);
     };
 

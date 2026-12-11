@@ -3,6 +3,7 @@
 // Native background task: uploads customer orders created offline while the app is in
 // the background. Uses the same uploader as the foreground (services/customerOrderUploader).
 
+import { scopedSecure } from '@/utils/storageScope';
 import { storageService } from '@/components/retailers/customerOrders/storageService';
 import { uploadPendingCustomerOrders } from '@/services/customerOrderUploader';
 import * as BackgroundFetch from 'expo-background-fetch';
@@ -23,9 +24,9 @@ TaskManager.defineTask(SYNC_TASK_NAME, async () => {
         if (!netState.isConnected) {
             // Remind at most once an hour that orders are waiting for a connection.
             const now = Date.now();
-            const lastAlert = Number((await SecureStore.getItemAsync(LAST_OFFLINE_ALERT_KEY)) || '0');
+            const lastAlert = Number((await scopedSecure.getItemAsync(LAST_OFFLINE_ALERT_KEY)) || '0');
             if (now - lastAlert >= 60 * 60 * 1000) {
-                await SecureStore.setItemAsync(LAST_OFFLINE_ALERT_KEY, String(now));
+                await scopedSecure.setItemAsync(LAST_OFFLINE_ALERT_KEY, String(now));
                 await triggerLocalPushNotification(
                     '⚠️ Orders waiting to sync',
                     `You have ${pending.length} order(s) saved offline. They will upload when you're back online.`

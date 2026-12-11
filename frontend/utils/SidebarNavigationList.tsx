@@ -31,7 +31,8 @@ function cleanPath(path: string): string {
     return (path.replace(/\/\([^)]+\)/g, "").replace(/\/+$/, "") || "/");
 }
 
-const LUCIDE_ICONS: Record<string, LucideIcon> = {
+/** Menu icon names (utils/navigationData) -> icons; also used by the desktop console. */
+export const LUCIDE_ICONS: Record<string, LucideIcon> = {
     Activity, AlertTriangle, ArrowLeftRight, BadgePercent, BarChart3, BookOpen,
     Boxes, CalendarX, ClipboardCheck, ClipboardList, Clock, CreditCard,
     FileCheck, FileText, FlaskConical, FolderTree, Gift, LayoutDashboard,

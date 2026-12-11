@@ -9,7 +9,7 @@ import { errorText, isOk } from '@/api/diningApi';
 import qrMenuApi, { newOrderToken, type WalkInMenu, type WalkInOrder } from '@/api/qrMenuApi';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 

@@ -5,7 +5,7 @@
 // wizard finishes, they go to the server with CompleteMySignup and appear in the admin
 // "new sign-up" email as "CAME FROM: …". Native installs have no URL, so nothing is sent.
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { Platform } from 'react-native';
 
 const KEY = 'wazipos_campaign_source';

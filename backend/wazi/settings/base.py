@@ -253,7 +253,8 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 10000,
     "NON_FIELD_ERRORS_KEY": "error",
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # JWT + one device at a time (the token's sign-in session must be active).
+        "authentication.session_auth.SessionJWTAuthentication",
     ),
     "DATETIME_FORMAT": "%Y-%m-%d %H:%M:%S",
     "DEFAULT_FILTER_BACKENDS": (
@@ -315,14 +316,20 @@ SOCIALACCOUNT_PROVIDERS = {
 }
 
 # Browsers may call the API only from these sites (the phone apps send no Origin and
-# are unaffected). Override with CORS_ALLOWED_ORIGINS=https://a.com,... in .env;
+# are unaffected). Our sites and the desktop app are always allowed; .env
+# CORS_ALLOWED_ORIGINS=https://a.com,... adds others (it replaces the dev defaults).
 # CORS_ALLOW_ALL=True only for local debugging.
+#   http://localhost:47821  the WaziPOS desktop app (frontend/desktop): it serves the
+#                           web app on this computer-only address. Never change the port.
 CORS_ORIGIN_ALLOW_ALL = config("CORS_ALLOW_ALL", default=False, cast=bool)
-CORS_ALLOWED_ORIGINS = config(
-    "CORS_ALLOWED_ORIGINS",
-    default="https://wazipos.co.ke,https://www.wazipos.co.ke,https://app.wazipos.co.ke,http://localhost:8081,http://localhost:19006",
-    cast=Csv(),
-)
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys(
+    ["https://wazipos.co.ke", "https://www.wazipos.co.ke", "https://app.wazipos.co.ke", "http://localhost:47821"]
+    + config(
+        "CORS_ALLOWED_ORIGINS",
+        default="http://localhost:8081,http://localhost:19006,http://localhost:5173",
+        cast=Csv(),
+    )
+))
 CSRF_TRUSTED_ORIGINS = [
     "https://wazipos.co.ke",
     "https://api.wazipos.co.ke",
@@ -339,12 +346,6 @@ CORS_ORIGIN_WHITELIST = ("http://localhost:3000",)
 from corsheaders.defaults import default_headers  # noqa: E402
 
 CORS_ALLOW_HEADERS = (*default_headers, "x-client-source", "x-client-route")
-
-CORS_ALLOWED_ORIGINS = [
-    "https://wazipos.co.ke",
-    "http://localhost:5173",
-    "http://localhost:8081",
-]
 
 CELERY_BROKER_URL = 'redis://localhost:6379/0'
 CELERY_RESULT_BACKEND = "django-db"

@@ -21,7 +21,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Building2, Check, ChevronDown, ChevronRight, Clock, IdCard, Landmark, Mail, Package, PartyPopper, Phone, Send } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';

@@ -9,6 +9,7 @@ import qrMenuApi, { type MenuQrCode } from '@/api/qrMenuApi';
 import { AdminSheet, SheetButton, useListTokens } from '@/components/common/listScreen';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Share, Text, View } from 'react-native';
+import { publicSiteOrigin } from '@/utils/desktop';
 import { useDiningKind } from '../diningKind';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
@@ -27,8 +28,9 @@ export default function MenuQrSheet({ visible, onClose, table }: { visible: bool
         setQr(null);
         setError(null);
         setCopied(false);
-        // On the web the code points at this site, so it works wherever the app is hosted.
-        const base = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : undefined;
+        // On the web the code points at this site, so it works wherever the app is hosted;
+        // the desktop app runs on localhost, so its codes point at the public site.
+        const base = publicSiteOrigin();
         qrMenuApi
             .qrCode(tableId, base)
             .then((res: any) => {

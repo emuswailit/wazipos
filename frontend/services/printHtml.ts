@@ -4,12 +4,15 @@
 //
 //   Web:    expo-print ignores the HTML on web and prints the whole app window, so the
 //           document is rendered in a hidden iframe and only that iframe is printed.
+//   Desktop app: printed by the desktop (desktop/main.js) from its own hidden window.
 //   Native: expo-print opens the system print dialog with the HTML. If printing isn't
 //           available on the device, a PDF is generated and the share sheet opened.
 
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
+
+import { desktopBridge } from '@/utils/desktop';
 
 /** Escape text for safe insertion into HTML. */
 export function escapeHtml(value: unknown): string {
@@ -68,6 +71,13 @@ function printOnWeb(html: string, title: string): Promise<void> {
  */
 export async function printHtmlDocument(html: string, options: { title?: string } = {}): Promise<void> {
     const title = options.title || 'Document';
+
+    const desktop = desktopBridge();
+    if (desktop) {
+        const result = await desktop.printHtml(html, { title });
+        if (result.ok || result.cancelled) return;
+        throw new Error(result.error || 'Printing failed.');
+    }
 
     if (Platform.OS === 'web') {
         await printOnWeb(html, title);

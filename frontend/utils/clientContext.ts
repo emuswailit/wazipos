@@ -2,8 +2,9 @@
 //
 // Tells the API where each request comes from, for Admin -> Access logs
 // (backend core/access_log.py):
-//   X-Client-Source  WEB | ANDROID | IOS
+//   X-Client-Source  WEB | DESKTOP | ANDROID | IOS
 //   X-Client-Route   the screen the request was sent from, e.g. /retailers/orders
+// and watches for 401 "session_ended" (one device at a time, utils/sessionEvents.ts).
 // The backend allows these headers in CORS_ALLOW_HEADERS.
 
 import type { ApisauceInstance } from 'apisauce';
@@ -11,7 +12,11 @@ import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-const SOURCE = Platform.OS === 'web' ? 'WEB' : Platform.OS === 'ios' ? 'IOS' : Platform.OS === 'android' ? 'ANDROID' : 'UNKNOWN';
+import { isDesktop } from './desktop';
+import { recordServerContact } from './serverContact';
+import { reportSessionEnded, sessionEndedReason } from './sessionEvents';
+
+const SOURCE = Platform.OS === 'web' ? (isDesktop() ? 'DESKTOP' : 'WEB') : Platform.OS === 'ios' ? 'IOS' : Platform.OS === 'android' ? 'ANDROID' : 'UNKNOWN';
 
 let currentRoute = '';
 
@@ -35,6 +40,13 @@ export function withClientHeaders<T extends ApisauceInstance>(api: T): T {
         if (!request.headers) request.headers = {} as any;
         const headers = request.headers as any;
         for (const [k, v] of Object.entries(clientHeaders())) headers[k] = v;
+    });
+    // One device at a time: a 401 "session_ended" signs this device out (utils/sessionEvents.ts).
+    api.addMonitor((response) => {
+        // Any HTTP answer: this device is in touch with the server (offline limit, utils/offlineGuard).
+        if (response.status) recordServerContact();
+        const reason = sessionEndedReason(response.status, response.data);
+        if (reason) reportSessionEnded(reason);
     });
     return api;
 }

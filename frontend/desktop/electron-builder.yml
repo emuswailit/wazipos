@@ -1,0 +1,71 @@
+# desktop/electron-builder.yml — how the installers are made (npm run desktop:build[:mac|:linux]).
+# Output: desktop/release. Signing certificates come from the build machine's environment
+# (CSC_LINK / CSC_KEY_PASSWORD; Mac: APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID),
+# never from this file.
+
+appId: com.emuswailit.wazipos.desktop
+# Never rename: the saved data folder is named after it (see main.js).
+productName: WaziPOS
+copyright: Copyright © WaziPOS
+
+directories:
+  output: release
+  buildResources: build
+
+# Every top-level .js file is the app's own code (main.js requires the others), so a new
+# module is packaged without being listed here. scripts/ and build/ are not shipped.
+files:
+  - "*.js"
+  - package.json
+  - app/**/*
+
+protocols:
+  - name: WaziPOS
+    schemes:
+      - wazipos
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  artifactName: WaziPOS-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: WaziPOS
+
+mac:
+  category: public.app-category.business
+  icon: build/icon.png
+  target:
+    - target: dmg
+      arch: [universal]
+    - target: zip # used by auto-update
+      arch: [universal]
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  artifactName: WaziPOS-${version}-${arch}.${ext}
+  extendInfo:
+    NSCameraUsageDescription: WaziPOS uses the camera to scan barcodes and QR codes and to take photos of products and documents.
+    NSLocationWhenInUseUsageDescription: WaziPOS uses your location to pin your business on the map and to find shops near you.
+    NSLocationUsageDescription: WaziPOS uses your location to pin your business on the map and to find shops near you.
+
+linux:
+  target: [AppImage, deb]
+  category: Office
+  icon: build/icon.png
+  maintainer: WaziPOS <info@wazipos.co.ke>
+  artifactName: WaziPOS-${version}-${arch}.${ext}
+
+# Where installed apps look for updates: upload the new installer plus latest.yml
+# (Windows), latest-mac.yml + zip (Mac), latest-linux.yml (Linux) to this folder.
+publish:
+  provider: generic
+  url: https://wazipos.co.ke/desktop/

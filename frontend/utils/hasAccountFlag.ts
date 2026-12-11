@@ -11,7 +11,7 @@
 //
 // The flag is device-scoped, not account-scoped.
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 
 const KEY = 'wazipos_has_account_v1';
 

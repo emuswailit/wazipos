@@ -42,6 +42,12 @@ export default function GoogleSignInButton({ onIdToken, onError, loading, disabl
     useEffect(() => {
         if (!GOOGLE_WEB_CLIENT_ID) return;
         let cancelled = false;
+        if (__DEV__) {
+            // "no registered origin" / invalid_client = this exact origin is missing from the client in Google Cloud.
+            console.info(
+                `[Google sign-in] Add "${window.location.origin}" under Authorized JavaScript origins of OAuth client ${GOOGLE_WEB_CLIENT_ID} (type: Web application).`
+            );
+        }
 
         loadGoogleIdentityServices()
             .then(() => {

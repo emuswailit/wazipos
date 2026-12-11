@@ -10,7 +10,7 @@
 //   online; stops on login-failure close codes until the token changes.
 
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const WS_URL = 'wss://api.wazipos.co.ke/ws/retailers/orders/payments/list/';

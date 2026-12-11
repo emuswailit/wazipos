@@ -1,12 +1,13 @@
 // context/PreparationsSyncContext.tsx
 
+import { scopedLocal, scopedSecure } from '@/utils/storageScope';
 import preparationsApi from '@/api/drugs/preparationsApi';
 import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { dbInstance } from '@/databases/db';
 import { useApi } from '@/hooks/useApi';
 import { trackSync } from '@/services/syncActivity';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import * as SecureStore from 'expo-secure-store';
 import React, {
     createContext,
@@ -195,9 +196,9 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
 
             const nowStr = String(Date.now());
             if (isWeb) {
-                localStorage.setItem(EXPO_PREPARATIONS_LAST_SYNC_KEY, nowStr);
+                scopedLocal.setItem(EXPO_PREPARATIONS_LAST_SYNC_KEY, nowStr);
             } else {
-                await SecureStore.setItemAsync(EXPO_PREPARATIONS_LAST_SYNC_KEY, nowStr);
+                await scopedSecure.setItemAsync(EXPO_PREPARATIONS_LAST_SYNC_KEY, nowStr);
             }
         } catch (e) {
             log('Failed to save cache:', e);

@@ -16,7 +16,7 @@
 import { apiError } from '@/api/deliveriesApi';
 import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import type { ApiResponse } from 'apisauce';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 

@@ -1,5 +1,6 @@
 // context/EntitiesSyncContext.tsx
 
+import { scopedLocal, scopedSecure } from '@/utils/storageScope';
 import countiesApi from '@/api/countiesApi';
 import countriesApi from '@/api/countriesApi';
 import entitiesApi from '@/api/entitiesApi';
@@ -313,9 +314,9 @@ export const EntitiesSyncProvider: React.FC<{
 
             const nowStr = String(Date.now());
             if (isWeb) {
-                localStorage.setItem(EXPO_LOCATIONS_LAST_SYNC_KEY, nowStr);
+                scopedLocal.setItem(EXPO_LOCATIONS_LAST_SYNC_KEY, nowStr);
             } else {
-                await SecureStore.setItemAsync(EXPO_LOCATIONS_LAST_SYNC_KEY, nowStr);
+                await scopedSecure.setItemAsync(EXPO_LOCATIONS_LAST_SYNC_KEY, nowStr);
             }
         } catch (e) {
             console.warn('[LocationsSync] sync failed:', e);
@@ -370,9 +371,9 @@ export const EntitiesSyncProvider: React.FC<{
 
                 const nowStr = String(Date.now());
                 if (isWeb) {
-                    localStorage.setItem(EXPO_ENTITIES_LAST_SYNC_KEY, nowStr);
+                    scopedLocal.setItem(EXPO_ENTITIES_LAST_SYNC_KEY, nowStr);
                 } else {
-                    await SecureStore.setItemAsync(EXPO_ENTITIES_LAST_SYNC_KEY, nowStr);
+                    await scopedSecure.setItemAsync(EXPO_ENTITIES_LAST_SYNC_KEY, nowStr);
                 }
             } catch (error) {
                 console.error('Critical entity database storage commit failure:', error);

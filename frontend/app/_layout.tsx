@@ -80,6 +80,8 @@ import OfflinePill from '@/components/common/OfflinePill';
 import SyncProgressPill from '@/components/common/SyncProgressPill';
 import ScreenErrorBoundary from '@/components/common/ScreenErrorBoundary';
 import { usePendingJobRedirect } from '@/components/jobs/jobsShared';
+// Desktop app only (null elsewhere): the touch console's frames (components/shell/desktopConsole).
+import { DesktopConsole } from '@/components/shell/desktopConsole';
 import apiClientForToasts from '@/api/client';
 import cachedClientForToasts from '@/api/clientWithCache';
 import multipartClientForToasts from '@/api/multipartClient';
@@ -216,6 +218,20 @@ function GlobalAppShellLayout() {
   const inLegal = LEGAL_SEGMENTS.includes(segments[0]);
 
   if (inAuthGroup || inWelcome || inPublicMenu || inVerifyEmail || inPublicJob || inPublicChurch || inLegal) {
+    if (DesktopConsole && (inAuthGroup || inWelcome)) {
+      // Desktop console: sign-in / sign-up beside the console's brand panel.
+      return (
+        <View style={{ flex: 1, backgroundColor: theme.background }}>
+          <DesktopConsole.Auth>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
+              {inAuthGroup && <Stack.Screen name="(auth)" />}
+              {inWelcome && <Stack.Screen name="welcome" />}
+            </Stack>
+          </DesktopConsole.Auth>
+          <ToastHost />
+        </View>
+      );
+    }
     // Login / register / password reset / welcome: keep content clear of the status bar
     // and the system navigation bar (Android draws edge-to-edge).
     return (
@@ -396,6 +412,30 @@ function GlobalAppShellLayout() {
   );
 
   const needsBottomInset = Platform.OS !== 'web' && isLargeScreen && isOnline;
+
+  if (DesktopConsole) {
+    // Desktop console: touch rail + top bar + launcher around the same screens.
+    return (
+      <>
+        <DesktopConsole.SignedIn routeBlocked={routeBlocked}>
+          {user && <TokenBanner />}
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="client/orders" />
+          </Stack>
+        </DesktopConsole.SignedIn>
+        <LiveAlertsHost />
+        <OfflinePill />
+        <SyncProgressPill />
+        <ToastHost />
+      </>
+    );
+  }
 
   return (
     <>

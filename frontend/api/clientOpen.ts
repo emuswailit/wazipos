@@ -1,4 +1,5 @@
 import { create } from "apisauce";
+import { withClientHeaders } from "@/utils/clientContext";
 
 const apiClient = create({
     baseURL: "https://api.wazipos.co.ke/api/v1/",
@@ -8,5 +9,8 @@ const apiClient = create({
         Accept: "application/json",
     },
 });
+
+// Source (web / Android / iOS): sign-ins record which kind of device they came from.
+withClientHeaders(apiClient);
 
 export default apiClient;

@@ -41,7 +41,7 @@ import {
     WholesalerProductRequestTargetWholesaler,
 } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@/utils/scopedAsyncStorage';
 import React, {
     createContext,
     useCallback,

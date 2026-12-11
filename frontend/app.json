@@ -8,7 +8,8 @@
     "scheme": "wazipos",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.emuswailit.waziposbbc"
     },
     "android": {
       "package": "com.emuswailit.waziposbbc",

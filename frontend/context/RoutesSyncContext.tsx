@@ -1,5 +1,6 @@
 // context/RoutesSyncContext.tsx
 
+import { scopedLocal, scopedSecure } from '@/utils/storageScope';
 import drugsApi from '@/api/drugsApi'; // Ensure drugsApi has a `routesAction`
 import { useSyncAuth } from '@/utils/syncPlan';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
@@ -93,9 +94,9 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
             const nowStr = String(Date.now());
             if (isWeb) {
-                localStorage.setItem(EXPO_ROUTES_LAST_SYNC_KEY, nowStr);
+                scopedLocal.setItem(EXPO_ROUTES_LAST_SYNC_KEY, nowStr);
             } else {
-                await SecureStore.setItemAsync(EXPO_ROUTES_LAST_SYNC_KEY, nowStr);
+                await scopedSecure.setItemAsync(EXPO_ROUTES_LAST_SYNC_KEY, nowStr);
             }
         } catch (e) {
             log('Save cache failed:', e);

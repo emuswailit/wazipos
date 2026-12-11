@@ -61,9 +61,22 @@ def _s(x):
 def is_entity_admin(user, entity):
     if not user or not getattr(user, "is_authenticated", False) or not entity:
         return False
-    if getattr(entity, "owner_id", None) == user.pk:
+    if getattr(entity, "owner_id", None) == user.pk or getattr(entity, "administrator_id", None) == user.pk:
         return True
     return user.roles.filter(entity=entity, value=f"{entity.entity_type}SuperAdmin").exists()
+
+
+def staff_blocked_message(entity):
+    """What other staff see when the business can't operate: no balances, no buying — just who to ask."""
+    return (f"Sorry, selling at {_name(entity) or 'this business'} is paused for now. "
+            "Please contact your business admin.")
+
+
+def reason_for(user, entity, reason):
+    """The refusal in words for this person: the full reason for owners/admins, a polite note for staff."""
+    if not reason or is_entity_admin(user, entity) or is_platform_admin(user):
+        return reason
+    return staff_blocked_message(entity)
 
 
 def is_platform_admin(user):
@@ -593,6 +606,17 @@ def status(user):
     w = wallet_for(entity)
     m = mode_of(entity, w)
     ok, reason = can_operate(entity)
+    if not is_entity_admin(user, entity):
+        # Staff: only whether they can sell. Token balances, usage and buying are for the
+        # business's owner and admins.
+        return {
+            "entity": {"id": str(entity.id), "title": entity.title, "entity_type": entity.entity_type},
+            "mode": m,
+            "can_operate": ok,
+            "blocked_reason": reason_for(user, entity, reason) or None,
+            "approval": approval_status(entity),
+            "is_admin": False,
+        }
     now = _now()
     usage = _month_usage(entity, now)
     # Projection: this month's pace over a full month.
@@ -650,6 +674,8 @@ def ledger(user, data):
     entity = getattr(user, "entity", None)
     if not entity:
         raise BillingError("No business", ["You are not working in any business"])
+    if not is_entity_admin(user, entity):
+        raise BillingError("Not allowed", ["Only the business's owner and admins can see its tokens."])
     qs = TokenLedger.objects.filter(entity=entity)
     kind = str(data.get("kind") or "").upper()
     if kind == "IN":
