@@ -171,3 +171,20 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 node_modules
+
+# ---- never commit data, uploads or build output
+# Database and Redis dumps (real user data). Seed a dev DB with: python manage.py seed_demo
+*.sql
+*.sql.gz
+*.dump
+*.rdb
+# User uploads (IDs, licences, contracts, product photos) live on the server, not in git.
+backend/wazi/media/
+backend/mediafiles/
+# Vendored Redis source / tarballs: install Redis from your OS package manager.
+backend/redis-stable/
+backend/redis-stable.tar.gz*
+# Expo web build output
+frontend/dist/
+# Print / marketing files go in the project files, not the repo
+backend/*.pdf
