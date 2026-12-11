@@ -23,11 +23,6 @@
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
       ],
-      "config": {
-        "googleMaps": {
-          "apiKey": "AIzaSyABuQtL8qzxto4rY8DAtSOdPLXOaesiyvo"
-        }
-      },
       "adaptiveIcon": {
         "backgroundColor": "#2A72F3",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
