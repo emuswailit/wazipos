@@ -12,6 +12,7 @@
 # Usage is metered from successful order payments (billing/signals.py), once per
 # payment (idem_key), charged to the SELLING business.
 
+from authentication.pii import pii_q
 import string
 from datetime import timedelta
 from decimal import Decimal
@@ -738,12 +739,12 @@ def _token_payments_qs(data):
         qs = qs.filter(status=status_)
     term = str(data.get("q") or "").strip()
     if term:
-        qs = qs.filter(
+        qs = qs.filter(pii_q(
             Q(entity__title__icontains=term) | Q(reference_number__icontains=term)
             | Q(provider_reference_number__icontains=term) | Q(psp_reference_number__icontains=term)
             | Q(owner__phone__icontains=term) | Q(owner__email__icontains=term)
-            | Q(owner__first_name__icontains=term) | Q(owner__last_name__icontains=term)
-        )
+            | Q(owner__first_name__icontains=term) | Q(owner__last_name__icontains=term), "owner"
+        ))
     if data.get("entity"):
         qs = qs.filter(entity_id=data.get("entity"))
     days = str(data.get("days") or "").strip()

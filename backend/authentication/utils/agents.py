@@ -31,6 +31,7 @@
 #   are also taken off unfinished stock takes. Lifting it restores the agent and
 #   clears the onboarders' blacklist; the agent switches onboarders back on.
 
+from authentication.pii import pii_q
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
@@ -215,10 +216,10 @@ def list_agents(data):
     qs = models.Agents.objects.select_related("user").filter(user__isnull=False).order_by("-created")
     q = str(data.get("q") or "").strip()
     if q:
-        qs = qs.filter(
+        qs = qs.filter(pii_q(
             Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q)
-            | Q(user__email__icontains=q) | Q(user__phone__icontains=q)
-        )
+            | Q(user__email__icontains=q) | Q(user__phone__icontains=q), "user"
+        ))
     agents = list(qs[:1000])
     stats = _stats_for([a.id for a in agents])
     return [agent_out(a, stats.get(a.id)) for a in agents]

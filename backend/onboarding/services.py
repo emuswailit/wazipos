@@ -13,6 +13,7 @@
 # (is_verified) and its payout account, and tells the owner. Sending it back
 # needs a reason and texts the owner (they must act).
 
+from authentication.pii import pii_q
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
@@ -304,7 +305,7 @@ def admin_approvals(user, data, request=None):
         qs = qs.filter(status=status)
     term = str(data.get("q") or "").strip()
     if term:
-        qs = qs.filter(Q(entity__title__icontains=term) | Q(entity__owner__email__icontains=term) | Q(entity__owner__phone__icontains=term))
+        qs = qs.filter(pii_q(Q(entity__title__icontains=term) | Q(entity__owner__email__icontains=term) | Q(entity__owner__phone__icontains=term), "entity__owner"))
     qs = qs.order_by("submitted_at" if status == "PENDING" else "-updated")
     rows = []
     for r in qs[:150]:

@@ -1,3 +1,4 @@
+from authentication.pii import PiiAdminSearchMixin
 from django.contrib import admin
 from . import models
 
@@ -63,7 +64,7 @@ class UsersAdmin(admin.ModelAdmin):
         "updated_at"
       
     )
-    list_filter = ("entity", "first_name", "last_name", "phone", "email")
+    list_filter = ("entity",)  # names / phone / email are encrypted: search instead
     search_fields = ("phone","first_name","last_name")
     # list_per_page = 20
 
@@ -390,7 +391,7 @@ class AccessLogsAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.UserSessions)
-class UserSessionsAdmin(admin.ModelAdmin):
+class UserSessionsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
     list_display = ("created", "user", "source", "device", "ip", "last_seen_at", "ended_at", "end_reason")
     list_filter = ("source", "end_reason")
     search_fields = ("user__email", "user__phone", "ip", "device")
@@ -402,7 +403,7 @@ class UserSessionsAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.AgentCommissions)
-class AgentCommissionsAdmin(admin.ModelAdmin):
+class AgentCommissionsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
     list_display = ("created", "agent", "entity", "payment_amount", "percentage", "amount", "platform_amount", "status", "paid_at")
     list_filter = ("status",)
     search_fields = ("agent__user__email", "agent__user__phone", "entity__title", "subscription_payment__reference_number")
@@ -411,7 +412,7 @@ class AgentCommissionsAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.AgentOnboarders)
-class AgentOnboardersAdmin(admin.ModelAdmin):
+class AgentOnboardersAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
     """View only: agents manage their own onboarders (authentication/agents.py, agents/me)."""
 
     list_display = ("user", "agent", "is_active", "is_blacklisted", "created")

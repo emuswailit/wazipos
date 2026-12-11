@@ -1,3 +1,4 @@
+from authentication.pii import pii_q
 from urllib import request
 from authentication.validators import authentication_models_validators
 import datetime
@@ -362,13 +363,13 @@ def search_dependants(data):
     if len(search_param) < 3:
         return dependants
     # Patient's own ID number / name, or the account holder's phone / ID number.
-    return Dependants.objects.filter(
+    return Dependants.objects.filter(pii_q(
         Q(user__identifier_number__icontains=search_param)
         | Q(user__phone__icontains=search_param)
         | Q(identifier_number__icontains=search_param)
         | Q(first_name__icontains=search_param)
-        | Q(last_name__icontains=search_param)
-    ).select_related("user").order_by("first_name")[:50]
+        | Q(last_name__icontains=search_param), "user"
+    )).select_related("user").order_by("first_name")[:50]
 
 def add_services_to_departmental_visit(data, user):
     errors =[]

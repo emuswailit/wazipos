@@ -1,3 +1,4 @@
+from authentication.pii import PiiAdminSearchMixin
 from django.contrib import admin
 
 # Register your models here.
@@ -265,14 +266,14 @@ class BankFacilityAdmin(admin.ModelAdmin):
     # search_fields = ("",)    
 
 @admin.register(models.UserWallets)
-class UserWalletsAdmin(admin.ModelAdmin):
+class UserWalletsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
     list_display = ("user", "account_number", "status", "created")
     list_filter = ("status",)
     search_fields = ("user__email", "user__phone", "account_number")
 
 
 @admin.register(models.UserWalletTransactions)
-class UserWalletTransactionsAdmin(admin.ModelAdmin):
+class UserWalletTransactionsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
     list_display = ("reference_number", "wallet", "kind", "amount", "status", "created")
     list_filter = ("kind", "status")
     search_fields = ("reference_number", "psp_reference", "wallet__user__email")

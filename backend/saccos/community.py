@@ -25,6 +25,7 @@
 #
 # WaziPOS never holds sacco money.
 
+from authentication.pii import pii_q
 import calendar
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -762,9 +763,9 @@ def members(user, data):
         qs = qs.exclude(isActive="true")
     q = str(data.get("q") or "").strip()
     if q:
-        qs = qs.filter(Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q) | Q(user__phone__icontains=q))
+        qs = qs.filter(pii_q(Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q) | Q(user__phone__icontains=q), "user"))
     out = []
-    for m in qs.order_by("user__first_name")[:300]:
+    for m in sorted(qs.select_related("user")[:300], key=lambda m: (str(m.user.first_name or "").lower(), str(m.user.last_name or "").lower()) if m.user_id else ("", "")):
         total = SaccoContributions.objects.filter(member=m, status=SaccoContributions.Status.SUCCESS).aggregate(s=Sum("amount"))["s"] or 0
         out.append({**_member_json(m, with_phone=True), "total_paid": str(total)})
     return out

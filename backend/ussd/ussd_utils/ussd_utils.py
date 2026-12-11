@@ -1,3 +1,4 @@
+from authentication.pii import pii_q
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 
 from turtle import title
@@ -917,8 +918,9 @@ def handle_get_sacco_personnel_to_add_crew(splitted, phone_number):
 def get_sacco_personnel_by_phone_number(phone_number):
     telco, formatted_phone_number = get_telco_by_phone_number(phone_number) 
     pers = None
-    if SaccoPersonnel.objects.filter(user__phone=formatted_phone_number).exists():
-        pers = SaccoPersonnel.objects.filter(user__phone=formatted_phone_number).first()
+    by_phone = pii_q(Q(user__phone=formatted_phone_number), "user")
+    if SaccoPersonnel.objects.filter(by_phone).exists():
+        pers = SaccoPersonnel.objects.filter(by_phone).first()
     return pers
 
 def handle_select_crew_type(splitted, phone_number):

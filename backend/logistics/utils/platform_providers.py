@@ -226,7 +226,10 @@ def search_users(data, limit=20):
         return []
     qs = get_user_model().objects.filter(
         Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(phone__icontains=q) | Q(email__icontains=q)
-    ).order_by("first_name")[:limit]
+    )[:limit]
+    from authentication.pii import users_sorted_by_name
+
+    qs = users_sorted_by_name(qs)
     return [
         {"id": str(u.id), "title": f"{u.first_name or ''} {u.last_name or ''}".strip() or u.email, "phone": getattr(u, "phone", None), "email": u.email}
         for u in qs

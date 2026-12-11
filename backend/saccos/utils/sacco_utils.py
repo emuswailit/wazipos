@@ -1,3 +1,4 @@
+from authentication.pii import pii_q
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 import pyotp
 import json
@@ -1090,12 +1091,12 @@ def search_branch_sacco_members (data,user):
             telco, phone_number = get_telco_by_phone_number(searchQuery)
             if phone_number:
                 sacco_members= models.Members.objects.filter(
-                     Q(user__phone__iexact=phone_number)
+                     pii_q(Q(user__phone__iexact=phone_number), "user")
                 )
         else:
             telco, phone_number = get_telco_by_phone_number(searchQuery)
             sacco_members= models.Members.objects.filter(
-                Q(user__identifier_number__iexact=phone_number) |  Q(user__phone__iexact=phone_number)
+                pii_q(Q(user__identifier_number__iexact=phone_number) |  Q(user__phone__iexact=phone_number), "user")
             )
     
     return sacco_members

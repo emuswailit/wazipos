@@ -18,7 +18,14 @@ CELERY_IMPORT = ['properties.tasks', 'employees.tasks', 'distributors.tasks', 'h
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config("SECRET_KEY")
-FIELD_ENCRYPTION_KEY  = config("FIELD_ENCRYPTION_KEY")
+# Fields encrypted at rest (hospital records; Users names, phone, email: authentication/pii.py).
+# One key, or several comma-separated for rotation: the FIRST encrypts, all of them decrypt.
+# Rotate: put the new key first, keep the old ones, run `manage.py encrypt_user_pii`, then drop
+# the old key. Never lose a key in use: what it encrypted can't be read back.
+FIELD_ENCRYPTION_KEY = config("FIELD_ENCRYPTION_KEY", cast=Csv())
+# Keyed hashes for looking people up by email / phone / name (authentication/pii.py reads it).
+# Changing it means re-running `manage.py encrypt_user_pii` (every hash changes).
+PII_HASH_KEY = config("PII_HASH_KEY")
 ENCRYPT_KEY=config("ENCRYPT_KEY")
 
 # Hosts this API answers to. Our domains are always included; ALLOWED_HOSTS in .env

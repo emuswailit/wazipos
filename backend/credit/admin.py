@@ -1,3 +1,4 @@
+from authentication.pii import PiiAdminSearchMixin
 from django.contrib import admin
 
 from .models import CreditConsents, Facilities, FloatMovements, LenderProfiles, Repayments
@@ -10,7 +11,7 @@ class LenderProfilesAdmin(admin.ModelAdmin):
 
 
 @admin.register(Facilities)
-class FacilitiesAdmin(admin.ModelAdmin):
+class FacilitiesAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
     list_display = ("reference", "lender", "segment", "borrower_user", "principal", "total_due", "amount_repaid", "due_date", "status")
     list_filter = ("status", "segment")
     search_fields = ("reference", "order_reference", "borrower_user__email")

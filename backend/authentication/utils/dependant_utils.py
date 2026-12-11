@@ -1,3 +1,4 @@
+from authentication.pii import pii_q
 from .. import models
 from django.db.models import Q
 from core.phone_number_utils import get_telco_by_phone_number
@@ -15,12 +16,12 @@ def search_dependants (data):
             telco, phone_number = get_telco_by_phone_number(searchQuery)
             if phone_number:
                 dependants= models.Dependants.objects.filter(
-                     Q(user__phone__iexact=phone_number)
+                     pii_q(Q(user__phone__iexact=phone_number), "user")
                 )
         else:
 
             dependants= models.Dependants.objects.filter(
-                Q(user__identifier_number__iexact=searchQuery) |  Q(user__phone__iexact=searchQuery)
+                pii_q(Q(user__identifier_number__iexact=searchQuery) |  Q(user__phone__iexact=searchQuery), "user")
             )
     
     return dependants

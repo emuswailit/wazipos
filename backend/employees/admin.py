@@ -1,3 +1,4 @@
+from authentication.pii import PiiAdminSearchMixin
 from django.contrib import admin
 
 from .models import Employees
@@ -27,7 +28,7 @@ class AdvertsAdmin(admin.ModelAdmin):
 
 
 @admin.register(JobApplications)
-class JobApplicationsAdmin(admin.ModelAdmin):
+class JobApplicationsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
     list_display = ("applicant", "advert", "status", "years_experience", "created")
     list_filter = ("status",)
     search_fields = ("applicant__email", "advert__title", "phone")

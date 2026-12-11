@@ -983,8 +983,9 @@ def status_for(entity, user=None):
     }
     if can_manage:
         from authentication.models import Users
+        from authentication.pii import users_sorted_by_name
 
-        out["candidates"] = [_person(u) for u in Users.objects.filter(pk__in=_member_ids(entity)).order_by("first_name")]
+        out["candidates"] = [_person(u) for u in users_sorted_by_name(Users.objects.filter(pk__in=_member_ids(entity)))]
     if w is not None and (roles or (user is not None and user.is_staff)):
         bal = account_balance(w.entity_account_number)
         out["balance"] = str(bal) if bal is not None else None

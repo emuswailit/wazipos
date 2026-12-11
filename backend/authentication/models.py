@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from core.utils import send_email
 from django.db.models import Q
 from django.db import models
+from encrypted_model_fields.fields import EncryptedCharField, EncryptedEmailField
 from datetime import date, timedelta, timezone,datetime
 from django.db.models.fields.related import ManyToManyField
 from core.phone_number_utils import get_telco_by_phone_number
@@ -1634,6 +1635,11 @@ class UserImages(models.Model):
 
 # User
 class UserManager(BaseUserManager):
+    # Lookups on the encrypted personal details become hash lookups (authentication/pii.py).
+    def get_queryset(self):
+        from authentication.pii import PiiUserQuerySet
+
+        return PiiUserQuerySet(self.model, using=self._db)
 
     def create_user(self,email, **extra_fields):
         user = None
@@ -1847,16 +1853,22 @@ class Users(AbstractBaseUser, PermissionsMixin):
         null=True,
         blank=True,
     )
-    first_name = models.CharField(max_length=120)
+    # Personal details are encrypted at rest and read back decrypted (authentication/pii.py).
+    first_name = EncryptedCharField(max_length=120)
     middle_name = models.CharField(max_length=120, null=True, blank=True)
-    last_name = models.CharField(max_length=120)
+    last_name = EncryptedCharField(max_length=120)
     identifier_type = models.CharField(
         max_length=50, choices=DOCUMENT_TYPE_CHOICES, default="false"
     )
     identifier_number = models.CharField(max_length=50,null=True, blank=True)
     phone_or_email = models.CharField(null=True, blank=True, max_length=255)
-    phone = models.CharField(max_length=255, null=True,blank=True)
-    email = models.EmailField(max_length=255, unique=True, db_index=True)
+    phone = EncryptedCharField(max_length=255, null=True, blank=True)
+    # Unique as USERNAME_FIELD requires; the real one-account-per-email rule is email_hash.
+    email = EncryptedEmailField(max_length=255, unique=True)
+    # Keyed hashes of the normalised values, for lookups (authentication/pii.py). Never edit.
+    email_hash = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    name_tokens = models.TextField(blank=True, default="", editable=False)
     date_of_birth = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     phone_otp_verified = models.CharField(
@@ -1981,8 +1993,17 @@ class Users(AbstractBaseUser, PermissionsMixin):
     #     return Subscription.objects.filter(end_date__gte=datetime.date.today, user=self)
 
     def save(self, *args, **kwargs):
-        self.first_name = self.first_name.upper()
-        self.last_name = self.last_name.upper()
+        from authentication.pii import fill_hashes, PII_FIELDS
+
+        self.first_name = (self.first_name or "").upper()
+        self.last_name = (self.last_name or "").upper()
+        changed = fill_hashes(self)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and changed:
+            fields = set(update_fields)
+            # Saving a personal detail saves its hash with it.
+            if fields & set(PII_FIELDS) or fields & set(changed):
+                kwargs["update_fields"] = list(fields | set(changed))
         super(Users, self).save(*args, **kwargs)
 
     def __str__(self):
