@@ -1119,6 +1119,34 @@ class Journies(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Intercity Jounies"
 
+class OfficeFare(EntityRelatedModel):
+    """
+    The passenger fare between two of a bus company's offices (entity = the company;
+    offices are its authentication.CollectionPoints). Long-distance operators list all
+    their offices nationwide and set a fare for EVERY pair, each direction its own row
+    (the console can save both ways at once). fare_peak, when set, applies at peak times.
+    is_approximate: filled in from distance for demos / a first draft
+    (transport/utils/office_fares.fill_approximate); saving a fare by hand clears it.
+    """
+
+    origin_office = models.ForeignKey("authentication.CollectionPoints", related_name="fares_from", on_delete=models.CASCADE)
+    destination_office = models.ForeignKey("authentication.CollectionPoints", related_name="fares_to", on_delete=models.CASCADE)
+    fare = models.DecimalField(max_digits=10, decimal_places=2)
+    fare_peak = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    is_approximate = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Office fares"
+        constraints = [
+            models.UniqueConstraint(fields=["entity", "origin_office", "destination_office"], name="one_fare_per_office_pair"),
+        ]
+
+    def __str__(self):
+        return f"{self.origin_office.title} → {self.destination_office.title}: {self.fare}"
+
+
 class JourneyBookings(EntityRelatedModel):
     journey = models.ForeignKey(
         Journies,

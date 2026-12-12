@@ -41,6 +41,8 @@ export interface UserProfile {
     entity_id?: string;
     entity_type?: string;
     entity_title?: string;
+    /** The business is a demo one (backend core/demo.py): demo-only tools show only here. */
+    entity_is_demo?: boolean;
     monthly_subscription?: string | number;
     entity_registration_fee?: string | number;
     entity_trial_done?: string | boolean;

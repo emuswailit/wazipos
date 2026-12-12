@@ -32,8 +32,9 @@ const ROUTES: { key: string; label: string }[] = [
     { key: 'FALLBACK', label: 'Via WaziPOS' },
     { key: 'USER_WALLET', label: "Person's wallet" },
     { key: 'WAZIPOS', label: 'WaziPOS (tokens)' },
+    { key: 'DEMO', label: 'Demo businesses' },
 ];
-const ROUTE_COLOR: Record<string, string> = { DIRECT: GREEN, ESCROW: VIOLET, FALLBACK: AMBER, USER_WALLET: BLUE, WAZIPOS: '#0ea5e9' };
+const ROUTE_COLOR: Record<string, string> = { DIRECT: GREEN, ESCROW: VIOLET, FALLBACK: AMBER, USER_WALLET: BLUE, WAZIPOS: '#0ea5e9', DEMO: '#94a3b8' };
 const SHARE_COLOR: Record<string, string> = { HELD: AMBER, RELEASED: GREEN, REFUNDED: RED };
 const DESTINATION: Record<string, string> = { ENTITY_WALLET: 'business wallet', USER_WALLET: "person's wallet", PAYOUT_ACCOUNT: 'payout account' };
 

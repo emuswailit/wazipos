@@ -13,6 +13,7 @@
 # Every function either returns plain dicts or raises JobError(message, [reasons]),
 # which the view turns into the standard {response_code: 1, response_message, errors}.
 
+from core.access import is_entity_super_admin  # current business + its type; superusers act as its admin
 import logging
 import re
 from datetime import date, datetime
@@ -139,7 +140,7 @@ def is_entity_admin(user, entity):
     """
     if not user or not getattr(user, "is_authenticated", False) or not entity or not entity.entity_type:
         return False
-    return user.roles.filter(entity=entity, value=f"{entity.entity_type}SuperAdmin").exists()
+    return is_entity_super_admin(user, entity)
 
 
 def _employer_entity(user):

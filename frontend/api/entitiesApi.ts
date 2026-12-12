@@ -27,6 +27,9 @@ const verifyEntity = (data: any) => {
 /** WaziPOS admins: turn a business on / off (deactivated = nobody can work in it). */
 const setEntityActive = (entity: string, active: boolean, reason?: string) =>
   client.post("/authentication/entities/admin", { action: "SetEntityActive", entity, active, reason });
+/** WaziPOS admins: mark / unmark a demo business (seen only in Demo mode, no real money). */
+const setEntityDemo = (entity: string, is_demo: boolean) =>
+  client.post("/authentication/entities/admin", { action: "SetEntityDemo", entity, is_demo });
 
 const addEntity = (switchEntity: any, onUploadProgress: any) => {
   const data = new FormData();
@@ -315,6 +318,7 @@ const createUserEntity = (data: any) => {
 
 export default {
   setEntityActive,
+  setEntityDemo,
   entitiesAction,
   getBanks,
   searchWholesalers,

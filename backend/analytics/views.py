@@ -1,3 +1,4 @@
+from core.access import is_entity_super_admin  # current business + its type; superusers act as its admin
 from django.shortcuts import render
 
 # Create your views here.
@@ -271,7 +272,7 @@ def _analyst(action, request):
     if action in ("GetKitchenOutlook", "GetKitchenInsights"):
         if not entity or entity.entity_type not in kf.RESTAURANT_TYPES:
             return custom_errors_response(1, "Not available", ["Sign in to your restaurant or hotel to see its forecasts"])
-        is_admin = user.roles.filter(entity=entity, value=f"{entity.entity_type}SuperAdmin").exists()
+        is_admin = is_entity_super_admin(user, entity)
         try:
             if action == "GetKitchenOutlook":
                 return custom_success_message(0, "Outlook", kf.kitchen_outlook(entity), "outlook")
@@ -287,7 +288,7 @@ def _analyst(action, request):
     tier = data.get("tier") or (tier_of(entity.entity_type) if entity else None)
     if not entity or tier not in ("WHOLESALER", "RETAILER"):
         return custom_errors_response(1, "Not available", ["Sign in to your shop or wholesale business to see forecasts"])
-    is_admin = user.roles.filter(entity=entity, value=f"{entity.entity_type}SuperAdmin").exists()
+    is_admin = is_entity_super_admin(user, entity)
     try:
         if action == "GetProfitOutlook":
             return custom_success_message(0, "Outlook", an.profit_outlook(entity.id, tier), "outlook")

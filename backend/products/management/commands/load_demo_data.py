@@ -1,4 +1,4 @@
-# python manage.py load_demo_data [--create-missing --owner <email or phone>] [--mark --prefix Test]
+# python manage.py load_demo_data [--create-missing [--owner <email or phone>]] [--keep-owners] [--mark --prefix Test]
 #                                 [--entity <id> ...] [--only retail,hospitality,services]
 #                                 [--images-dir fixtures/demo_images] [--no-images] [--no-pin] [--dry-run]
 # python manage.py load_demo_data --purge [--yes]
@@ -6,9 +6,10 @@
 # Demo data for DEMO businesses only (Entities.is_demo), so the whole app can be tried and shown
 # to vendors and buyers. Data: fixtures/demo_data.json. The sandbox (core/demo.py) keeps it apart
 # from real data: demo businesses are seen only in Demo mode, never trade with real businesses,
-# never take real money; demo products (Products.is_demo) are hidden from real businesses.
+# take money only into the WaziPOS collection account (never paid on); demo products (Products.is_demo) are hidden from real businesses.
 #
-#   --create-missing  makes a demo business of each type that has none ("Test Grocery"...).
+#   --create-missing  makes a demo business of EVERY entity type that has none ("Test Grocery",
+#                     "Test Courier", "Test Bus Company"...): one per type, purposely for demos.
 #   --mark            flags existing businesses whose name starts with --prefix as demo (listed
 #                     first). Nothing is loaded into a business that isn't flagged.
 #   --purge           deletes everything this command ever created (DemoRecord), newest first;
@@ -87,8 +88,9 @@ class Command(BaseCommand):
         parser.add_argument("--yes", action="store_true", help="Don't ask before --mark / --purge")
         parser.add_argument("--entity", action="append", default=[], help="Only this business id (repeatable)")
         parser.add_argument("--only", default="", help="Comma list of parts: retail, hospitality, services (default all)")
-        parser.add_argument("--create-missing", action="store_true", help="Create a test business for each type that has none (needs --owner)")
-        parser.add_argument("--owner", help="Owner (email or phone) of businesses made with --create-missing")
+        parser.add_argument("--create-missing", action="store_true", help="Create a test business for each type that has none")
+        parser.add_argument("--owner", help="Owner (email or phone) of businesses made with --create-missing (default: the super admin)")
+        parser.add_argument("--keep-owners", action="store_true", help="Don't hand demo businesses to the super admin")
         parser.add_argument("--file", default=DATA_FILE)
         parser.add_argument("--images-dir", default="fixtures/demo_images", help="Your own photos, named after the item (slug).jpg/.png")
         parser.add_argument("--no-images", action="store_true")
@@ -109,7 +111,7 @@ class Command(BaseCommand):
         parts = {p.strip().lower() for p in o["only"].split(",") if p.strip()} or {"retail", "hospitality", "services"}
 
         # The user recorded as creating demo catalogue items (never a business).
-        self.admin = Users.objects.filter(is_superuser=True).first()
+        self.admin = Users.objects.filter(is_superuser=True).order_by("date_joined").first()
         if self.admin is None and not o["purge"]:
             raise CommandError("No superuser to record as creating the demo catalogue")
 
@@ -119,6 +121,8 @@ class Command(BaseCommand):
             self._mark(o)
         if o["create_missing"]:
             self._create_missing(o)
+        if not o["keep_owners"] and not o["dry_run"]:
+            self._give_to_super_admin(o)
 
         qs = Entities.objects.filter(is_demo=True)
         if o["entity"]:
@@ -128,7 +132,7 @@ class Command(BaseCommand):
                 raise CommandError(f"Not demo businesses: {', '.join(not_demo)}. Flag them first (--mark or the admin).")
         entities = list(qs.exclude(entity_type__iexact="Default").select_related("owner").order_by("entity_type", "title"))
         if not entities:
-            raise CommandError("No demo businesses. Use --create-missing --owner <you>, or --mark --prefix Test.")
+            raise CommandError("No demo businesses. Use --create-missing, or --mark --prefix Test.")
 
         self.by_type = {}
         for e in entities:
@@ -183,7 +187,7 @@ class Command(BaseCommand):
         from authentication.models import Entities
 
         if not o.get("owner"):
-            raise CommandError("--create-missing needs --owner <email or phone>")
+            o["owner"] = self.admin.email or self.admin.phone  # test businesses belong to the super admin
         labels = {
             "GeneralManufacturer": "Manufacturer", "GeneralDistributor": "Distributor", "GeneralWholesaler": "Wholesaler",
             "GeneralRetailer": "Shop", "Grocery": "Grocery", "PharmaceuticalManufacturer": "Pharma Manufacturer",
@@ -192,7 +196,18 @@ class Command(BaseCommand):
             "AgrovetDistributor": "Agrovet Distributor", "AgrovetWholesaler": "Agrovet Wholesaler",
             "AgrovetRetailer": "Agrovet", "Boutique": "Boutique", "Bar": "Bar", "Restaurant": "Restaurant",
             "Hotel": "Hotel", "Barbershop": "Barbershop", "Salon": "Salon", "Garage": "Garage", "CarWash": "Car Wash",
+            # Long-haul courier and bus company (offices + approximate prices: fill_approximate_prices).
+            "Courier": "Courier", "TransportCompany": "Bus Company",
         }
+        # One demo business for EVERY entity type (core.constants.EntityType), not only those with
+        # demo catalogue data; the platform's own business ("Default") never.
+        import re
+
+        from core.constants import EntityType
+
+        for t in EntityType.values():
+            if t != "Default" and t not in labels:
+                labels[t] = re.sub(r"(?<!^)(?=[A-Z])", " ", t)
         prefix = o["prefix"]
         for t, label in labels.items():
             if Entities.objects.filter(entity_type=t, is_demo=True).exists():
@@ -203,11 +218,32 @@ class Command(BaseCommand):
             except CommandError as e:
                 self.stdout.write(self.style.WARNING(f"  {title} not created: {e}"))
                 continue
-            made = Entities.objects.filter(entity_type=t, title=title, is_demo=False).order_by("-created").first()
+            made = Entities.objects.filter(entity_type=t, title=title).order_by("-created").first()
             if made is not None:
                 Entities.objects.filter(pk=made.pk).update(is_demo=True)
                 self._n("demo businesses created")
                 self.stdout.write(f"  created demo business {title}")
+
+    def _give_to_super_admin(self, o):
+        """
+        Every demo (test) business belongs to the super admin (user rule, 2026-12-12): they own
+        it, hold its <Type>SuperAdmin role and switch into it from My businesses with their
+        password. Real businesses are never touched.
+        """
+        from authentication.models import Entities
+        from authentication.utils.my_entities import _ensure_owner_role
+
+        qs = Entities.objects.filter(is_demo=True).exclude(entity_type__iexact="Default")
+        if o["entity"]:
+            qs = qs.filter(pk__in=o["entity"])
+        for e in qs.exclude(owner=self.admin):
+            Entities.objects.filter(pk=e.pk).update(owner=self.admin)
+            self._n("demo businesses handed to the super admin")
+        for e in qs:
+            try:
+                _ensure_owner_role(self.admin, e)
+            except Exception as ex:  # noqa: BLE001 - report, carry on
+                self.stdout.write(self.style.WARNING(f"  {e.title}: super admin role not given ({ex})"))
 
     def _mark(self, o):
         from authentication.models import Entities

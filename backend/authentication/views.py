@@ -1595,6 +1595,10 @@ def entitiesAdminAPIView(request):
         raise exceptions.ValidationError("Action is not supplied")
 
     if request.data["action"] == "VerifyEntity":
+        from core.access import is_platform_admin
+
+        if not is_platform_admin(request.user):
+            return custom_errors_response(1, "Not allowed", ["Only WaziPOS admins verify businesses"])
         errors, entity = utils.verify_entity(request.data, request.user)
         if entity:
             serializer = EntitySerializer(
@@ -1606,9 +1610,35 @@ def entitiesAdminAPIView(request):
         else:
             return custom_errors_response(1, "Entity could not be verified",errors)
 
+    elif request.data["action"] == "SetEntityDemo":
+        # Mark / unmark a demo business {entity, is_demo: true|false} (core/demo.py: seen only in
+        # Demo mode, trades only with demo businesses, never takes real money). WaziPOS staff only.
+        from core.access import is_platform_admin
+
+        if not is_platform_admin(request.user):
+            return custom_errors_response(1, "Not allowed", ["Only WaziPOS admins mark demo businesses"])
+        entity = models.Entities.objects.filter(pk=request.data.get("entity")).exclude(entity_type__iexact="Default").first()
+        if entity is None:
+            return custom_errors_response(1, "Not found", ["That entity does not exist"])
+        raw = request.data.get("is_demo")
+        entity.is_demo = raw is True or str(raw).lower() in ("true", "1", "yes")
+        entity.save(update_fields=["is_demo"])
+        from utils.logging import create_log
+
+        create_log("warning", f"Entity {entity.pk} ({entity.title}) is_demo={entity.is_demo} by {request.user.pk}")
+        serializer = EntitySerializer(entity, many=False, context={"request": request})
+        return custom_success_message(
+            0, f"{entity.title} {'marked as a demo business' if entity.is_demo else 'is a real business again'}", serializer.data, "entity"
+        )
+
     elif request.data["action"] == "SetEntityActive":
-        # Activate / deactivate a business {entity, active: true|false, reason?}.
+        # Activate / deactivate a business {entity, active: true|false, reason?}. WaziPOS staff only:
+        # AdminsOnlyPermissions also lets businesses' own admins in, and they must not switch others off.
         from authentication.utils.my_entities import set_entity_active
+        from core.access import is_platform_admin
+
+        if not is_platform_admin(request.user):
+            return custom_errors_response(1, "Not allowed", ["Only WaziPOS admins activate or deactivate businesses"])
 
         entity = models.Entities.objects.filter(pk=request.data.get("entity")).first()
         if entity is None:
@@ -3108,7 +3138,7 @@ class EntityRegisterView(CreateModelMixin, generics.GenericAPIView):
                 # Generate token
                 token = RefreshToken.for_user(user).access_token
                 # Get current site
-                # TODO: Ensure current site settings have been updated in the django admin panel
+                # The link uses the Sites framework domain: keep Django admin → Sites set to the API host.
                 current_site = get_current_site(request).domain
                 # current_site = 'wazipos.com'
                 relativeLink = reverse("email-verify")
@@ -4472,19 +4502,27 @@ class UserUpdate(generics.RetrieveUpdateAPIView):
             context["documents"] = [file.id for file in uploaded_documents]
         data = request.data
         # print("received data", data.get("favorite_entities", None))
-        print("received data mike", data.get("entity", None))
         if data.get("favorite_entities", None):
             items = data.get("favorite_entities", None)
             instance.favorite_entities.add(data.get("favorite_entities", None))
 
-        if data.get("entity", None):
-            print("Changing to", data.get("entity", None))
-            instance.entity_id = data.get("entity", None)
+        if data.get("entity", None) and str(data.get("entity")) != str(instance.entity_id):
+            # The current business decides every role and permission (core/access.py), so
+            # nobody may point their account at a business they don't own or work at.
+            from core.access import is_platform_admin
+            from employees.models import Employees
+
+            target = str(data.get("entity"))
+            # The super admin / WaziPOS staff move THEMSELVES only through My businesses ->
+            # SwitchMyEntity, which asks for their password (authentication/utils/my_entities.py).
+            if str(instance.pk) == str(request.user.pk) and is_platform_admin(request.user):
+                raise exceptions.PermissionDenied("Switch business from My businesses: it asks for your password")
+            allowed = is_platform_admin(request.user) or models.Entities.objects.filter(pk=target, owner=instance).exists() \
+                or Employees.objects.filter(user=instance, entity_id=target, is_active="true").exists()
+            if not allowed:
+                raise exceptions.PermissionDenied("You can only switch to a business you own or work at")
+            instance.entity_id = target
             instance.save()
-        else:
-            print("Not changed")
-            pass
-        print("All in all", instance.entity_id)
         instance.date_of_birth = data.get("date_of_birth", instance.date_of_birth)
         instance.first_name = data.get("first_name", instance.first_name)
         instance.last_name = data.get("last_name", instance.last_name)

@@ -9,6 +9,11 @@
 # (deliveries.courier_quote). The price list must be COMPLETE for a route —
 # line and both office charges — or the courier isn't offered on it; there is no
 # fallback rate. gaps() lists what is still missing.
+#
+# Long-haul couriers list ALL their offices nationwide and price EVERY pair of them.
+# fill_approximate() gives a starting point: an "Approximate prices" card with a line for
+# each missing office pair (priced from road distance, core/kenya_geo.py) and charges for
+# each office. DEMO businesses only (Entities.is_demo): real couriers enter their own tariff.
 
 from datetime import date
 from decimal import Decimal
@@ -33,6 +38,9 @@ def _dec(v, label, errors, required=False, minimum=Decimal("0")):
         errors.append(f"The {label} can't be below {minimum}")
         return None
     return d
+
+
+LINES_SHOWN = 50
 
 
 def line_out(l):
@@ -62,7 +70,11 @@ def card_out(c):
         "effective_from": c.effective_from.isoformat() if c.effective_from else None,
         "value_percent": str(c.value_percent),
         "notes": c.notes,
-        "lines": [line_out(l) for l in c.lines.select_related("origin_office", "origin_county", "destination_office", "destination_county")],
+        # A national courier's card holds a line per office pair (hundreds of thousands):
+        # only the first LINES_SHOWN come with the card; GetRateCardLines pages the rest.
+        "lines_count": c.lines.count(),
+        "lines": [line_out(l) for l in c.lines.select_related("origin_office", "origin_county", "destination_office", "destination_county")
+                  .order_by("origin_office__title", "destination_office__title", "min_kg")[:LINES_SHOWN]],
         "office_charges": [charge_out(x) for x in c.office_charges.select_related("office").order_by("office__title")],
     }
 
@@ -96,17 +108,15 @@ def delete_office_charge(courier, data):
     return [] if n else ["Office charge not found"]
 
 
-def _covers(line, o, d):
-    """The line prices parcels from office o to office d (any weight band)."""
-    if line.origin_office_id and line.origin_office_id != o.id:
-        return False
-    if line.origin_county_id and line.origin_county_id != getattr(o, "county_id", None):
-        return False
-    if line.destination_office_id and line.destination_office_id != d.id:
-        return False
-    if line.destination_county_id and line.destination_county_id != getattr(d, "county_id", None):
-        return False
-    return True
+def _specs(office):
+    """The ways a line can name this office: itself, its county, or anywhere."""
+    return (("o", office.id), ("c", office.county_id), ("*", None))
+
+
+def _line_keys(line):
+    o = ("o", line.origin_office_id) if line.origin_office_id else ("c", line.origin_county_id) if line.origin_county_id else ("*", None)
+    d = ("o", line.destination_office_id) if line.destination_office_id else ("c", line.destination_county_id) if line.destination_county_id else ("*", None)
+    return o, d
 
 
 def gaps(courier, limit=200):
@@ -114,6 +124,8 @@ def gaps(courier, limit=200):
     What the courier's in-use price lists still miss — routes on them aren't offered to buyers:
       offices without dispatch / pickup charges, office pairs with no route line, and
       routes with no open weight band (heavier parcels can't be priced).
+    Built from sets (office / county / anywhere keys), so a national courier's few hundred
+    offices — every pair of them — are checked quickly.
     """
     from django.db.models import Q
 
@@ -121,35 +133,139 @@ def gaps(courier, limit=200):
     cards = list(
         CourierRateCard.objects.filter(entity=courier, is_active=True)
         .filter(Q(effective_from__isnull=True) | Q(effective_from__lte=today))
-        .prefetch_related("lines", "office_charges")
     )
     offices = list(CollectionPoints.objects.filter(entity=courier, is_active=True, location__isnull=False).order_by("title"))
     if not cards:
         return {"complete": False, "summary": "No rate card in use: buyers can't be offered your service yet.",
                 "offices_without_charges": [o.title for o in offices], "missing_routes": [], "missing_routes_count": 0, "no_open_band": []}
-    charged = {x.office_id for c in cards for x in c.office_charges.all()}
-    lines = [l for c in cards for l in c.lines.all()]
+    charged = set(CourierOfficeCharge.objects.filter(card__in=cards).values_list("office_id", flat=True))
+    covered, open_band = set(), set()
+    for line in CourierRateCardLine.objects.filter(card__in=cards).only(
+            "origin_office_id", "origin_county_id", "destination_office_id", "destination_county_id", "max_kg").iterator(chunk_size=5000):
+        key = _line_keys(line)
+        covered.add(key)
+        if line.max_kg is None:
+            open_band.add(key)
     no_charge = [o.title for o in offices if o.id not in charged]
-    missing, count, open_band = [], 0, set()
+    missing, count, no_open = [], 0, []
+    specs = {o.id: _specs(o) for o in offices}
     for o in offices:
+        so = specs[o.id]
         for d in offices:
             if o.id == d.id:
                 continue
-            covering = [l for l in lines if _covers(l, o, d)]
-            if not covering:
+            keys = [(x, y) for x in so for y in specs[d.id]]
+            if not any(k in covered for k in keys):
                 count += 1
                 if len(missing) < limit:
                     missing.append({"from": o.title, "to": d.title})
-            elif not any(l.max_kg is None for l in covering):
-                open_band.add(f"{o.title} → {d.title}")
+            elif len(no_open) < limit and not any(k in open_band for k in keys):
+                no_open.append(f"{o.title} → {d.title}")
     complete = not no_charge and count == 0
     summary = "Your price list is complete." if complete else (
         f"{len(no_charge)} office(s) without charges, {count} route(s) without a price. Buyers aren't offered those routes."
     )
     return {
         "complete": complete, "summary": summary, "offices_without_charges": no_charge,
-        "missing_routes": missing, "missing_routes_count": count, "no_open_band": sorted(open_band)[:limit],
+        "missing_routes": missing, "missing_routes_count": count, "no_open_band": no_open,
+        "offices": len(offices), "pairs": len(offices) * max(len(offices) - 1, 0),
     }
+
+
+def card_lines(courier, data):
+    """GetRateCardLines {card, office?, page?}: one page of a card's lines (office: from or to it)."""
+    from django.db.models import Q
+
+    card = CourierRateCard.objects.filter(id=data.get("card") or None, entity=courier).first() if data.get("card") else None
+    if not card:
+        return ["Rate card not found"], None
+    qs = card.lines.select_related("origin_office", "origin_county", "destination_office", "destination_county")
+    if data.get("office"):
+        qs = qs.filter(Q(origin_office_id=data["office"]) | Q(destination_office_id=data["office"]))
+    try:
+        page = max(int(data.get("page") or 1), 1)
+    except (TypeError, ValueError):
+        page = 1
+    size = 100
+    total = qs.count()
+    rows = qs.order_by("origin_office__title", "destination_office__title", "min_kg")[(page - 1) * size: page * size]
+    return [], {"count": total, "page": page, "pages": max((total + size - 1) // size, 1), "lines": [line_out(l) for l in rows]}
+
+
+APPROX_CARD_TITLE = "Approximate prices (demo)"
+
+
+def approximate_line(km):
+    """(price, extra_per_kg, lead_time_days) for one office pair, from road km. Rough Kenyan parcel rates."""
+    from core.kenya_geo import round_to
+
+    price = round_to(250 + 0.9 * km, 10)
+    extra = round_to(20 + 0.05 * km, 5)
+    days = 1 if km <= 200 else 2 if km <= 500 else 3
+    return Decimal(price), Decimal(extra), days
+
+
+def fill_approximate(courier, user=None, overwrite=False):
+    """
+    FillApproximatePrices {overwrite?}: price every pair of the courier's active offices that
+    no in-use card covers yet (overwrite: redo the approximate card's lines). Lines go on the
+    "Approximate prices (demo)" card (one open band per pair: price + per extra kg), with
+    dispatch / pickup charges for offices that have none. Distances from core/kenya_geo.py
+    (office pin, else county headquarters). Returns a summary.
+    """
+    from core.demo import is_demo_entity
+    from core.kenya_geo import road_km
+
+    # Approximate prices are for demo businesses only (core/demo.py): a real courier
+    # publishes its own tariff.
+    if not is_demo_entity(courier):
+        return ["Approximate prices are for demo businesses only. Enter your real prices."], None
+    offices = list(CollectionPoints.objects.filter(entity=courier, is_active=True).select_related("county").order_by("title"))
+    if len(offices) < 2:
+        return ["Add at least two offices first"], None
+    with transaction.atomic():
+        card, created = CourierRateCard.objects.get_or_create(
+            entity=courier, title=APPROX_CARD_TITLE,
+            defaults={"is_active": True, "notes": "Approximate prices from distance, for demos. Replace with your real tariff."},
+        )
+        if overwrite:
+            card.lines.all().delete()
+        # Which pairs are priced already (by any in-use card)?
+        from django.db.models import Q
+
+        cards = list(CourierRateCard.objects.filter(entity=courier, is_active=True).filter(Q(effective_from__isnull=True) | Q(effective_from__lte=date.today())))
+        covered = set()
+        for line in CourierRateCardLine.objects.filter(card__in=cards).only(
+                "origin_office_id", "origin_county_id", "destination_office_id", "destination_county_id").iterator(chunk_size=5000):
+            covered.add(_line_keys(line))
+        new_lines, skipped, added = [], 0, 0
+        for o in offices:
+            for d in offices:
+                if o.id == d.id:
+                    continue
+                if any((x, y) in covered for x in _specs(o) for y in _specs(d)):
+                    continue
+                km = road_km(o, d)
+                if km is None:
+                    skipped += 1
+                    continue
+                price, extra, days = approximate_line(km)
+                new_lines.append(CourierRateCardLine(card=card, origin_office=o, destination_office=d, min_kg=0, max_kg=None,
+                                                     price=price, extra_per_kg=extra, lead_time_days=days))
+                if len(new_lines) >= 5000:
+                    CourierRateCardLine.objects.bulk_create(new_lines)
+                    added += len(new_lines)
+                    new_lines.clear()
+        if new_lines:
+            CourierRateCardLine.objects.bulk_create(new_lines)
+            added += len(new_lines)
+        charged = set(CourierOfficeCharge.objects.filter(card__in=cards + [card]).values_list("office_id", flat=True))
+        CourierOfficeCharge.objects.bulk_create([
+            CourierOfficeCharge(card=card, office=o, dispatch_fee=Decimal("50"), pickup_fee=Decimal("50"))
+            for o in offices if o.id not in charged
+        ])
+    return [], {"card": str(card.id), "lines_added": added, "offices": len(offices),
+                "skipped_pairs": skipped, "note": "Approximate prices from distance. Review and replace them with your real tariff."}
 
 
 def list_cards(courier):

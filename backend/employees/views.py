@@ -155,6 +155,17 @@ def designationsAPIView(request):
             f'Action { request.data["action"]} is unknown')
 
 
+def _visible_employees(user):
+    """Staff records the user may open: their current business's (salaries included),
+    their own, or any for platform admins (core/access.py)."""
+    from django.db.models import Q
+    from core.access import is_platform_admin
+
+    if is_platform_admin(user):
+        return models.Employees.objects.all()
+    return models.Employees.objects.filter(Q(entity_id=user.entity_id) | Q(user=user))
+
+
 @api_view(["POST"])
 @permission_classes([app_permissions.AdminsOnlyPermissions])
 def employeesAdminAPIView(request):
@@ -232,7 +243,11 @@ def employeesAdminAPIView(request):
         """Retrieve delivery staff for a particular entity"""
         
         entity_id = request.data.get("entity")
-        
+        from core.access import can_manage_entity
+
+        if not can_manage_entity(request.user, entity_id):
+            raise exceptions.PermissionDenied("You can't see this business's staff")
+
         # We query the Employees model directly using the new can_deliver flag
         employees = models.Employees.objects.filter(
             entity_id=entity_id,
@@ -272,6 +287,10 @@ def employeesAdminAPIView(request):
         
     elif request.data["action"] == "RetrieveEntityEmployeesById":
         """Retrieve employees for a particular entity by ID"""
+        from core.access import can_manage_entity
+
+        if not can_manage_entity(request.user, request.data.get("entity")):
+            raise exceptions.PermissionDenied("You can't see this business's staff")
         employees = utils.get_entity_employees_by_id(request.data)
 
         paginator = PageNumberPagination()
@@ -309,8 +328,8 @@ def employeesAdminAPIView(request):
         try:
             employee_id = request.data["employee"]
             if employee_id:
-                if models.Employees.objects.filter(id=employee_id).exists():
-                    employee = models.Employees.objects.filter(
+                if _visible_employees(request.user).filter(id=employee_id).exists():
+                    employee = _visible_employees(request.user).filter(
                         id=employee_id).first()
                     serializer = serializers.EmployeesSerializer(
                         employee, many=False, context={"request": request}
@@ -342,8 +361,8 @@ def employeesJointAPIView(request):
         employee = None
         try:
             employee_id = request.data["employee"]
-            if models.Employees.objects.filter(id=employee_id).exists():
-                employee = models.Employees.objects.filter(
+            if _visible_employees(request.user).filter(id=employee_id).exists():
+                employee = _visible_employees(request.user).filter(
                     id=employee_id).first()
                 serializer = serializers.EmployeesSerializer(
                     employee, many=False, context={"request": request}

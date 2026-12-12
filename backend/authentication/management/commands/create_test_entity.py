@@ -10,17 +10,30 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 
+# Every other business type (couriers, bus companies, hospitals, saccos, charities...) is
+# onboarded by WaziPOS admins, never self-service; a TEST one can still be made here, always
+# as a demo business. The platform's own business ("Default") never.
+def _demo_only_types():
+    import re
+
+    from core.constants import EntityType
+    from authentication.utils.seller_onboarding import SELF_SERVICE_TYPES
+
+    return {t: re.sub(r"(?<!^)(?=[A-Z])", " ", t) for t in EntityType.values() if t != "Default" and t not in SELF_SERVICE_TYPES}
+
+
 class Command(BaseCommand):
     help = "Create a test business (default: an events organiser) for an existing user."
 
     def add_arguments(self, parser):
-        parser.add_argument("--owner", required=True, help="Owner's email or phone")
+        parser.add_argument("--owner", help="Owner's email or phone (default: the super admin, who owns every test business)")
         parser.add_argument("--type", default="EventOrganizer", help="Entity type (default EventOrganizer)")
         parser.add_argument("--title", default="Test Events", help='Business name (default "Test Events")')
         parser.add_argument("--town", default="Nairobi")
         parser.add_argument("--road", default="Moi Avenue")
         parser.add_argument("--building", default="Test House")
         parser.add_argument("--switch", action="store_true", help="Also move the owner into the new business")
+        parser.add_argument("--not-demo", action="store_true", help="Make a real business (default: a DEMO business, core/demo.py)")
 
     def handle(self, *args, **o):
         from django.db.models import Q
@@ -29,6 +42,13 @@ class Command(BaseCommand):
         from authentication.utils import utils
         from authentication.utils.seller_onboarding import SELF_SERVICE_TYPES
 
+        if not o.get("owner"):
+            # Test businesses belong to the super admin (user rule, 2026-12-12): they switch into
+            # each one from My businesses, with their password.
+            admin = Users.objects.filter(is_superuser=True).order_by("date_joined").first()
+            if admin is None:
+                raise CommandError("No superuser: create one, or pass --owner")
+            o["owner"] = admin.email or admin.phone
         who = str(o["owner"]).strip()
         digits = "".join(ch for ch in who if ch.isdigit())
         q = Q(email__iexact=who)
@@ -42,8 +62,14 @@ class Command(BaseCommand):
         owner = owners[0]
 
         entity_type = o["type"]
-        if entity_type not in SELF_SERVICE_TYPES:
-            raise CommandError(f"Unknown type {entity_type}. Choose one of: {', '.join(SELF_SERVICE_TYPES)}")
+        # Couriers and bus companies are onboarded by WaziPOS admins, never self-service; a
+        # TEST one can still be made here, always as a demo business.
+        DEMO_ONLY_TYPES = _demo_only_types()
+        allowed = {**SELF_SERVICE_TYPES, **DEMO_ONLY_TYPES}
+        if entity_type not in allowed:
+            raise CommandError(f"Unknown type {entity_type}. Choose one of: {', '.join(allowed)}")
+        if entity_type in DEMO_ONLY_TYPES and o["not_demo"]:
+            raise CommandError(f"A real {entity_type} is onboarded by WaziPOS admins (Admin Panel → Entities), not here")
 
         payload = {"entity_details": {
             "title": o["title"].strip(),
@@ -63,6 +89,10 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             entity = utils.create_local_entity(payload, owner)
+            # Test businesses are demo businesses: seen only in Demo mode, no real money (core/demo.py).
+            if not o["not_demo"]:
+                entity.is_demo = True
+                entity.save(update_fields=["is_demo"])
             utils.create_super_admin_role(entity)
             if o["switch"]:
                 owner.entity = entity
@@ -72,7 +102,7 @@ class Command(BaseCommand):
             open_setup(entity, owner)
 
         self.stdout.write(self.style.SUCCESS(
-            f"Created {entity.title} ({SELF_SERVICE_TYPES[entity_type]}) for {owner.email or owner.phone}: id {entity.pk}"
+            f"Created {entity.title} ({allowed[entity_type]}{'' if o['not_demo'] else ', demo'}) for {owner.email or owner.phone}: id {entity.pk}"
         ))
         self.stdout.write(
             "The owner is its super admin. "

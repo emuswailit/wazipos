@@ -78,6 +78,8 @@ class Command(BaseCommand):
         # <Type>SuperAdmin role and an active employee row, as creating it in the app does.
         from authentication.utils.utils import create_super_admin_role, ensure_owner_employee
 
+        # The sample businesses are test businesses: demo ones (core/demo.py).
+        Entities.objects.filter(pk__in=fixture_entities).exclude(entity_type__iexact="Default").update(is_demo=True)
         for entity in Entities.objects.filter(pk__in=fixture_entities).select_related("owner"):
             if entity.owner_id:
                 create_super_admin_role(entity)

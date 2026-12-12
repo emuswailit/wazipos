@@ -288,7 +288,6 @@ def update_distributor_receipt(data, user):
 
 
 def search_distributor_receipts(data, user):
-    # TODO: reference search with Q
     search_param = None
     try:
         search_param = data["search_param"]

@@ -260,6 +260,9 @@ export interface PriceListGaps {
     missing_routes: { from: string; to: string }[];
     missing_routes_count: number;
     no_open_band: string[];
+    /** Active offices with a location, and the office pairs between them (each must be priced). */
+    offices?: number;
+    pairs?: number;
 }
 
 /** A courier's published rate chart (logistics.CourierRateCard). */
@@ -287,8 +290,18 @@ export interface RateCard {
     effective_from: string | null;
     value_percent: string;
     notes: string;
+    /** The first lines only: a national courier's card has one per office pair (getRateCardLines pages them). */
     lines: RateCardLine[];
+    lines_count?: number;
     office_charges: OfficeCharge[];
+}
+
+/** One page of a rate card's lines. */
+export interface RateCardLinesPage {
+    count: number;
+    page: number;
+    pages: number;
+    lines: RateCardLine[];
 }
 
 /** A courier's office / collection point. */
@@ -468,6 +481,9 @@ export default {
     saveOfficeCharge: (details: { card: string; office: string; dispatch_fee: string; pickup_fee: string }) => call('SaveOfficeCharge', details),
     deleteOfficeCharge: (charge: string) => call('DeleteOfficeCharge', { charge }),
     getPriceListGaps: () => call('GetPriceListGaps'),
+    getRateCardLines: (card: string, page = 1, office?: string) => call('GetRateCardLines', { card, page, ...(office ? { office } : {}) }),
+    /** Approximate prices from distance for every office pair not yet priced (demo / first draft). */
+    fillApproximatePrices: (overwrite = false) => call('FillApproximatePrices', { overwrite }),
     saveOffice: (details: Record<string, any>) => call('SaveOffice', { details }),
     // platform admins: delivery payouts
     getDeliveryPayouts: (settled = false) => call('GetDeliveryPayouts', { settled }),

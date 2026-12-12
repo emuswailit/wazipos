@@ -1,5 +1,7 @@
 from rest_framework import permissions
 from rest_framework import exceptions
+
+from core import access  # roles count only for the current business and its type
 from employees.models import Employees
 
 class SaccoStaffPermission(permissions.BasePermission):
@@ -17,7 +19,7 @@ class SaccoStaffPermission(permissions.BasePermission):
             # Sacco entities are stored as "Sacco" (core.constants.EntityType.SACCO).
             if str(request.user.entity.entity_type or "").upper() == "SACCO":
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists():
-                    for x in request.user.roles.filter(entity=request.user.entity):
+                    for x in access.current_roles(request.user):
                         roles.append(x.value)
                     if set(roles).intersection(allowed_roles):
                         return True

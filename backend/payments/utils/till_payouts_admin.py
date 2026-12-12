@@ -324,7 +324,7 @@ def _till_owners(till):
 
 # ---------------------------------------------------------------- pay-ins (where each payment went)
 
-PAY_IN_ROUTES = ("DIRECT", "ESCROW", "FALLBACK", "USER_WALLET", "WAZIPOS")
+PAY_IN_ROUTES = ("DIRECT", "ESCROW", "FALLBACK", "USER_WALLET", "WAZIPOS", "DEMO")
 
 
 def _mask(phone):

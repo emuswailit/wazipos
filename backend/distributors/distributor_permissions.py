@@ -1,6 +1,8 @@
 from rest_framework import permissions
 from rest_framework import exceptions
 
+from core import access  # roles count only for the current business and its type
+
 # from utils.permission_errors import raise_validation_error
 
 
@@ -11,7 +13,7 @@ class DistributorAdminPermission(permissions.BasePermission):
         roles = []
         allowed_roles = ['DISTRIBUTION_SUPER_ADMIN', ]
         if request.user.is_authenticated:
-            for x in request.user.roles.all():
+            for x in access.current_roles(request.user):
                 # Check if role is indeed for the logged on user entity
                 if x.entity == request.user.entity:
                     print(

@@ -154,8 +154,7 @@ def verify_otp(user, data):
         if validate:
             user.phone_otp_verified = "true"
             user.save()
-
-            #TODO Create jambopay wallet after OTP verification success
+            # User wallets are opened separately (open to all, no entity needed).
             return True
 
         else:
@@ -201,8 +200,6 @@ def verify_corporate_user_otp(data):
             user.is_profile_verified=True   
             user.save()
 
-            #TODO Create jambopay wallet after OTP verification success
-            
             if  user.entity.entity_type=="HOSPITAL":
                 return [], user
             else:

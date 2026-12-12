@@ -104,7 +104,7 @@ export interface PayInShare {
 export interface PayIn {
     id: string;
     reference: string;
-    route: 'DIRECT' | 'ESCROW' | 'FALLBACK' | 'USER_WALLET' | 'WAZIPOS';
+    route: 'DIRECT' | 'ESCROW' | 'FALLBACK' | 'USER_WALLET' | 'WAZIPOS' | 'DEMO';
     route_label: string;
     channel: string;
     to: string | null;
@@ -158,7 +158,7 @@ export default {
     /** Platform owner: record the till as the platform business's collection account, held by them. */
     createCollectionAccount: (account_name?: string) => client.post(ADMIN, { action: 'SuperuserCreateWaziposCollectionAccount', ...(account_name ? { account_name } : {}) }),
     /** status: 'OPEN' (due, being paid, failed, no account) | a single status. */
-    /** Every pay-in and where it went (direct to a wallet, or escrow with each recipient's share). route: ALL | DIRECT | ESCROW | FALLBACK | USER_WALLET. */
+    /** Every pay-in and where it went (direct to a wallet, or escrow with each recipient's share). route: ALL | DIRECT | ESCROW | FALLBACK | USER_WALLET | WAZIPOS | DEMO. */
     getPayIns: (route = 'ALL', q = '') => client.post(ADMIN, { action: 'SuperuserGetPayIns', route, ...(q ? { q } : {}) }),
     getTillPayouts: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserGetTillPayouts', status }),
     payOutNow: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserPayOutNow', status }),

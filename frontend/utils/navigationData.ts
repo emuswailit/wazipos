@@ -1281,6 +1281,8 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 6, title: 'Takings', route: '/transport?tab=takings', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Banknote', tint: TINTS.sky },
             { id: 7, title: 'Dues', route: '/transport?tab=dues', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'CalendarDays', tint: TINTS.sky },
             { id: 8, title: 'Intercity', route: '/transport?tab=intercity', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Map', tint: TINTS.sky },
+            // Long-distance operators: every office nationwide and the fare between each pair.
+            { id: 9, title: 'Offices & fares', route: '/transport?tab=offices', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Building2', tint: TINTS.sky },
             { id: 9, title: 'Crew desk', route: '/crewDesk', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'Receipt', tint: TINTS.sky },
         ],
     },

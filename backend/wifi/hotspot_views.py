@@ -180,8 +180,12 @@ def hotspot_login_view(request):
         telco, formatted_phone_number = get_telco_by_phone_number(phone)
         reference_number = generate_reference_number(tariff_obj.entity, tariff_obj.owner)
 
+        from payments.utils.entity_wallets import pay_in_target
+
         payload_data = {
-            "orderId": reference_number, "amount": int(tariff_obj.price), "accountTo": collection_account(),
+            "orderId": reference_number, "amount": int(tariff_obj.price),
+            "accountTo": pay_in_target(tariff_obj.entity, reference_number, collection_account(), "FALLBACK", amount=int(tariff_obj.price),
+                                       payer=formatted_phone_number, order_kind="wifi", order_id=str(tariff_obj.pk)),
             "description": f"WiFi Sub - {mac}", "modeOfPayment": "MOBILE_MONEY",
             "provider": "Mpesa" if telco == "MPESA" else "AIRTELMONEY",
             "data": {"phoneNumber": formatted_phone_number, "serviceType": "TOPUP"}, "callBackUrl": jambopay_callback_url()

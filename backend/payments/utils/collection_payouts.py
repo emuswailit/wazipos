@@ -49,6 +49,10 @@ def _pay(kind, oid, reference, seller, *, gross, payee_entity=None, payee_user=N
     """One payout row for one collected source (once)."""
     if seller is None or (payee_entity is None and payee_user is None) or _exists(kind, oid):
         return None
+    from core.demo import is_demo_entity
+
+    if is_demo_entity(seller) or is_demo_entity(payee_entity):
+        return None  # demo money stays in the WaziPOS collection account
     gross = _q(gross)
     if gross <= 0:
         return None

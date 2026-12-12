@@ -23,6 +23,7 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
+from core.access import holds_platform_role as _holds_platform_role
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
@@ -86,7 +87,7 @@ def _wallets():
 
 
 def _is_platform_admin(user):
-    return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser or user.roles.filter(value="Admin").exists()))
+    return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser or _holds_platform_role(user)))
 
 
 def _charity(charity_id):
@@ -335,7 +336,10 @@ def donate(user, data):
 
     if method == CharityDonations.Method.WALLET:
         try:
-            tx = uw.start_payout(user, amount, "WALLET", w.account_number, None, c.title, narration=f"Donation {what}", note=f"Enter the OTP sent to your phone to give to {c.title}")
+            from payments.utils.entity_wallets import demo_account, is_demo_pay_in
+
+            # A demo charity: the gift terminates in the WaziPOS collection account.
+            tx = uw.start_payout(user, amount, "WALLET", demo_account() if is_demo_pay_in(c) else w.account_number, None, c.title, narration=f"Donation {what}", note=f"Enter the OTP sent to your phone to give to {c.title}")
         except uw.WalletError as e:
             raise CharityError(str(e), e.errors)
         d = CharityDonations.objects.create(
@@ -351,7 +355,12 @@ def donate(user, data):
         if not telco:
             raise CharityError("Give from a Safaricom or Airtel number")
         reference = _ref("WZCD")
-        errors, result, _ = push_to_account(w.account_number, reference, amount, msisdn, "DONATION")
+        from payments.utils.entity_wallets import pay_in_target
+
+        # Into the charity's wallet; a demo charity's into the WaziPOS collection account.
+        account_to = pay_in_target(c, reference, w.account_number, "DIRECT", amount=amount, payer=msisdn, user=user,
+                                   order_kind="donation", order_id=str(appeal.pk) if appeal else "")
+        errors, result, _ = push_to_account(account_to, reference, amount, msisdn, "DONATION")
         if errors:
             raise CharityError("The payment prompt was not sent", errors)
         d = CharityDonations.objects.create(

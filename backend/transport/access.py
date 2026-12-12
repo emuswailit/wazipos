@@ -38,6 +38,8 @@ OPERATOR_ACTIONS = frozenset({
     "GetAllTransferBookings", "CreateJourney", "UpdateJourney", "GetAllJourneys", "GetAllJourneyBookings",
     # console (transport/utils/console.py)
     "GetTransportOverview", "GetVehicleWallets",
+    # offices and the fare between every pair (transport/utils/office_fares.py)
+    "SaveFareOffice", "SaveOfficeFares", "FillApproximateFares", "GetFareGaps",
 })
 
 CREW_ACTIONS = frozenset({
@@ -48,6 +50,8 @@ CREW_ACTIONS = frozenset({
     "CreateSingleTicket", "CreateBatchedTickets", "GetUserTickets",
     "GetEntityTransferPoints", "GetCityTransferPoints", "GetTowns",
     "SearchVehicleByRegistration",
+    # offices and fares, to sell seats between offices
+    "GetFareOffices", "GetOfficeFares",
 })
 
 STAFF_ACTIONS = frozenset({"SearchAllTrips", "FilterAllVehicles", "GetUserTicketsById"})
@@ -69,7 +73,7 @@ def is_operator(user, entity=None):
         return False
     if entity.owner_id == user.pk or getattr(entity, "administrator_id", None) == user.pk:
         return True
-    return user.roles.filter(entity=entity, value=f"{entity.entity_type}SuperAdmin").exists()
+    return _entity_admin(user, entity)
 
 
 def is_crew(user, entity=None):
@@ -95,3 +99,10 @@ def check(action, user):
     if action in CREW_ACTIONS:
         return f"Only {entity.title}'s admins and active crew can do this", None
     return f"Only {entity.title}'s admins can do this", None
+
+
+def _entity_admin(user, entity):
+    """Holds the business's own SuperAdmin role (superusers: the business they're set to)."""
+    from core.access import is_entity_super_admin
+
+    return is_entity_super_admin(user, entity)

@@ -15,6 +15,7 @@ from employees.models import Employees
 from subscriptions.models import Subscription
 from django.utils import timezone
 from core.responses import custom_error_response
+from core import access
 
 
 class EntitySubscriptionPermission(permissions.BasePermission):
@@ -49,31 +50,16 @@ from employees.serializers import Users
 
 
 class MedicineRolesOnly(permissions.BasePermission):
-    """Only employees whose facilities are either clinics or hospitals"""
+    """Clinical staff roles, held in the business the user is working in now."""
 
     def has_permission(self, request, view):
-        user_roles = []
         allowed_roles = ["PharmaceuticalRetailerPharmaceuticalTechnologist",
                          "ClinicNurse", "PharmaceuticalRetailerNurse"]
-        similars = []
-        if request.user.is_authenticated:
-            print("user roles", request.user.allowed_roles.all())
-            print("allowed roles", allowed_roles)
-            for x in request.user.allowed_roles.all():
-                user_roles.append(x.value)
-            # TODO : Refer to this on comparing role arrays
-            for ur in user_roles:
-                for ar in allowed_roles:
-                    if ur == ar:
-                        similars.append(ur)
-            if len(similars) > 0:
-                return True
-            else:
-                raise exceptions.ValidationError(
-                    "Not authorized to carry out this operation"
-                )
-        else:
+        if not request.user.is_authenticated:
             raise exceptions.ValidationError("Not authenticated")
+        if access.holds_any(request.user, allowed_roles):
+            return True
+        raise exceptions.ValidationError("Not authorized to carry out this operation")
 
 
 class PharmacyRolesOnly(permissions.BasePermission):
@@ -108,8 +94,6 @@ class AdminsOnlyPermissions(permissions.BasePermission):
     """Allow selected array of roles to access a resource"""
 
     def has_permission(self, request, view):
-        roles = []
-        errors = []
         allowed_roles = [
             "GeneralDistributorSuperAdmin",
             "HospitalSuperAdmin",
@@ -128,68 +112,36 @@ class AdminsOnlyPermissions(permissions.BasePermission):
             "AgrovetDistributorSuperAdmin",
             "AgrovetManufacturerSuperAdmin",
             "PharmaceuticalDistributorSuperAdmin",
-            "PharmaceuticalManufaturerSuperAdmin",
-            "GeneralManufaturerSuperAdmin",
+            "PharmaceuticalManufacturerSuperAdmin",
+            "GeneralManufacturerSuperAdmin",
+            "PublisherSuperAdmin",
             "Admin",
             "TransportSuperAdmin",
             "RealtySuperAdmin",
             # Sacco owners manage the sacco's payout account (where members pay).
             "SaccoSuperAdmin",
         ]
-        if request.user.is_authenticated:
-            # if request.user.entity.company_type == 'Default':
-            #     raise NotAcceptable("You are not added to a entity")
-            # TODO: REVISIT IMPACT OF THIS CHECK
-            for x in request.user.roles.all():
-                create_log("INFO", f"User role: {x}")
-                # if x.entity==request.user.entity:
-                #     print("Role entity", x.entity)
-                #     print("User entity", request.user.entity)
-                roles.append(x.value)
-
-            print("User roles", roles)
-            print("Allowed roles", allowed_roles)
-            # Check if role is indeed for the logged on user entity
-            #     if x.entity == request.user.entity:
-            #         roles.append(x.value)
-
-            # Check if content of one array in another array
-
-            if set(roles).intersection(allowed_roles):
-                print('User is allowed')
-                print('User is inter',set(roles).intersection(allowed_roles))
-
-                return True
-            else:
-                print('User Not allowed')
-                errors.append("Not authorized")
-                raise exceptions.ValidationError(errors)
+        user = request.user
+        if not user or not user.is_authenticated:
+            raise exceptions.ValidationError("Please log in")
+        # WaziPOS staff, or the admin of the business they are working in now. Roles from
+        # their other businesses don't count, and a SuperAdmin role must match this
+        # business's type (core/access.py).
+        if access.is_platform_admin(user) or access.holds_any(user, allowed_roles):
+            return True
+        raise exceptions.ValidationError(["Not authorized"])
 
 
 class MedicsOnlyPermissions(permissions.BasePermission):
     """Allow selected array of roles to access a resource"""
 
     def has_permission(self, request, view):
-        roles = []
-        allowed_roles = [
-            "PHARMACY_SUPER_ADMIN",
-            "MEDICINE",
-        ]
-        if request.user.is_authenticated:
-            if request.user.entity.company_type == "Default":
-                raise NotAcceptable("You are not added to a entity")
-
-        for x in request.user.roles.all():
-            # Check if role is indeed for the logged on user entity
-            if x.entity == request.user.entity:
-                roles.append(x.value)
-
-        print(roles)
-        # Check if content of one array in another array
-        if set(roles).intersection(allowed_roles):
+        allowed_roles = ["PHARMACY_SUPER_ADMIN", "MEDICINE"]
+        if not request.user.is_authenticated:
+            raise exceptions.ValidationError("Please log in")
+        if access.holds_any(request.user, allowed_roles):
             return True
-        else:
-            raise exceptions.ValidationError("Not authorized")
+        raise exceptions.ValidationError("Not authorized")
 
 
 class VerifiedEntitiesPermissions(permissions.BasePermission):
@@ -471,12 +423,8 @@ class EntityObjectPermission(permissions.BasePermission):
     """
 
     def has_object_permission(self, request, view, obj):
-        # Read permissions are allowed to any request,
-        print(f"Objei {obj}")
-
         if request.user.is_authenticated:
-
-            if obj.entity == request.user.entity:
+            if request.user.entity_id and getattr(obj, "entity_id", None) == request.user.entity_id:
                 return True
             else:
                 raise exceptions.ValidationError("Not authorized")

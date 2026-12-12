@@ -257,7 +257,7 @@ class ProductListAPIView(generics.ListAPIView):
         if self.request.user.is_staff:
             return super().get_queryset().all()
         else:
-            # TODO : Return only products in user entity categories: reference
+            # Non-staff see only products in their entity's categories.
             return self.queryset.filter(
                 category__in=self.request.user.entity.categories.all()
             )
@@ -614,7 +614,6 @@ class ProductImageList(generics.ListCreateAPIView):
     permission_classes = (permissions.IsAuthenticated,)
     serializer_class = serializers.ProductImageSerializer
     queryset = models.ProductImages.objects.all()
-    # TODO: Set  details to context
 
     def get_serializer_context(self):
         context = None

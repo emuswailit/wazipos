@@ -564,7 +564,6 @@ def get_entity_details(data, user):
 
 
 def search_entities(data, user):
-    # TODO: reference search with Q
     searchQuery = None
     try:
         searchQuery = data["searchQuery"]
@@ -3059,6 +3058,10 @@ def get_entity_roles_by_id(data, user):
     else:
         entity_id = data["entity"]
         entity = authentication_models_validators.validate_entity(entity_id)
+    from core.access import can_manage_entity
+
+    if not can_manage_entity(user, entity):
+        raise exceptions.PermissionDenied("You can't see this business's roles")
     try:
         if Roles.objects.filter(entity_id=entity).exists():
             return Roles.objects.filter(entity=entity).all()
@@ -3144,8 +3147,12 @@ def update_role(data, user):
         if data["role_details"]["id"] == "":
             errors.append("Role ID is required")
             return errors, None
-        if Roles.objects.filter(id=role_id).exists():
-            role = Roles.objects.get(id=role_id)
+        # Only the business's own roles (platform admins: any).
+        from core.access import is_platform_admin
+
+        scope = Roles.objects.all() if is_platform_admin(user) else Roles.objects.filter(entity_id=user.entity_id)
+        if scope.filter(id=role_id).exists():
+            role = scope.get(id=role_id)
 
             if "title" in data["role_details"]:
                 title =  data["role_details"]["title"]

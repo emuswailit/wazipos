@@ -84,6 +84,8 @@ def provider_out(entity, row):
         "rated_at": row.rated_at.isoformat() if row.rated_at else None,
         "vehicles": FleetVehicle.objects.filter(entity=entity).exclude(status=FleetVehicle.Status.RETIRED).count(),
         "offices": CollectionPoints.objects.filter(entity=entity, is_active=True).count(),
+        # Dispatch / collection offices without a location are never offered to senders.
+        "offices_without_location": CollectionPoints.objects.filter(entity=entity, is_active=True, location__isnull=True).count(),
         # A bodaboda sacco onboarded whole: its riders come from its Sacco personnel.
         "is_sacco": entity.entity_type == SACCO_TYPE,
         "sacco_riders": _sacco_riders(entity).count() if entity.entity_type == SACCO_TYPE else None,
@@ -109,7 +111,12 @@ def list_providers(data):
 
 
 def set_status(user, data):
-    """SetDeliveryProvider {provider, status?, service_radius_km?, notes?}. Whitelisting needs a base location and people / offices."""
+    """
+    SetDeliveryProvider {provider, status?, service_radius_km?, notes?}.
+    Whitelisting needs people (delivery companies) or offices (couriers). The head office's
+    own location is NOT required: jobs are matched on each rider's live location and on the
+    couriers' dispatch / collection offices, which must have theirs.
+    """
     entity = _provider(data)
     if not entity:
         return ["Delivery company or courier not found"], None
@@ -119,8 +126,6 @@ def set_status(user, data):
     if status and status not in PlatformDeliveryProvider.Status.values:
         errors.append("Unknown status")
     if status == PlatformDeliveryProvider.Status.WHITELISTED:
-        if entity_point(entity) is None:
-            errors.append(f"Set {entity.title}'s location first")
         if row.kind == PlatformDeliveryProvider.Kind.DELIVERY_COMPANY and not DeliveryAgent.objects.filter(entity=entity, is_active=True).exists():
             errors.append("Add at least one active rider or driver first")
         if row.kind == PlatformDeliveryProvider.Kind.COURIER and not CollectionPoints.objects.filter(entity=entity, is_active=True, location__isnull=False).exists():

@@ -85,11 +85,6 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
             return errors, retailer_order
 
     elif payment_method.title == "MOBILE MONEY":
-        from core.demo import DEMO_PAYMENT_MESSAGE, refuses_money
-
-        if refuses_money(retailer_order.wholesaler):
-            errors.append(DEMO_PAYMENT_MESSAGE)
-            return errors, retailer_order
         payout_account = None
         if PayoutAccounts.objects.filter(entity=retailer_order.wholesaler).exists():
             payout_account = PayoutAccounts.objects.filter(entity=retailer_order.wholesaler).first()
@@ -100,13 +95,19 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
         payload = None
         telco, formatted_phone_number = get_telco_by_phone_number(mobile_money_phone)
         create_log("info", f"{formatted_phone_number} {telco}")
+        # Demo wholesalers: into the WaziPOS collection account; every pay-in logged to its order.
+        from payments.utils.entity_wallets import pay_in_target
+
+        account_to = pay_in_target(retailer_order.wholesaler, reference_number, collection_account(), "FALLBACK",
+                                   amount=int(retailer_order.final_price_total + retailer_order.shipping_amount),
+                                   payer=formatted_phone_number, order=retailer_order, order_kind="retailer", user=user)
         
         if telco == "MPESA":
             payload = json.dumps({
                 "orderId": reference_number,
                 "amount": int(retailer_order.final_price_total + retailer_order.shipping_amount),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo": collection_account(),
+                "accountTo": account_to,
                 "description": "Merchant payment",
                 "modeOfPayment": "MOBILE_MONEY",
                 "provider": "Mpesa",
@@ -120,7 +121,7 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
                 "orderId": reference_number,
                 "amount": int(retailer_order.final_price_total + retailer_order.shipping_amount),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo": collection_account(),
+                "accountTo": account_to,
                 "currency": "KES",
                 "description": "TOPUP",
                 "modeOfPayment": "MOBILE_MONEY",
@@ -213,7 +214,9 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
                 "orderId": reference_number,
                 "amount": int(retailer_order.final_price_total),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo": collection_account(),
+                "accountTo": __import__("payments.utils.entity_wallets", fromlist=["pay_in_target"]).pay_in_target(
+                    retailer_order.wholesaler, reference_number, collection_account(), "FALLBACK",
+                    amount=int(retailer_order.final_price_total), order=retailer_order, order_kind="retailer", user=user, channel="WALLET"),
                 "description": "Test_Wallet Checkout",
                 "modeOfPayment": "WALLET_AS_SERVICE",
                 "provider": "JAMBOPAY",
@@ -262,7 +265,6 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
         return errors, retailer_order
 
 def search_retailer_orders(data,user):
-    # TODO: reference search with Q
     """ Filter with Q  """
     search_param = None
     errors=[]

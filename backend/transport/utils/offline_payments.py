@@ -16,6 +16,7 @@ from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
 
+from core.access import holds_platform_role
 from transport import models
 
 PAGE = 50
@@ -29,7 +30,7 @@ class OfflineError(Exception):
 
 
 def _admin(user):
-    if not (user and user.is_authenticated and (user.is_staff or user.is_superuser or user.roles.filter(value="Admin").exists())):
+    if not (user and user.is_authenticated and (user.is_staff or user.is_superuser or holds_platform_role(user))):
         raise OfflineError("Only WaziPOS admins can see offline payments")
 
 

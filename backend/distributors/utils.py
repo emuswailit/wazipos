@@ -378,15 +378,6 @@ def create_distributor_receipts(receipt, distributor_order_obj, user):
         id=receipt["distributor_order_item"]
     )
 
-    # TODO: REmove this
-    unit_quantity = (
-        distributor_order_item_obj.item_total_quantity
-        * distributor_order_item_obj.manufacturer_variation.product.units_per_pack
-    )
-    unit_selling_price = float(pack_selling_price) / int(
-        distributor_order_item_obj.manufacturer_variation.product.units_per_pack
-    )
-
     try:
         distributor_receipt = DistributorReceipts.objects.create(
             pack_selling_price=pack_selling_price,

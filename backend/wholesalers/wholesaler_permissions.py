@@ -1,5 +1,7 @@
 from rest_framework import permissions
 from rest_framework import exceptions
+
+from core import access  # roles count only for the current business and its type
 from employees.models import Employees
 
 
@@ -12,7 +14,7 @@ class WholesalerAdminPermission(permissions.BasePermission):
 
         print("Allowed roles", allowed_roles)
         if request.user.is_authenticated:
-            for x in request.user.roles.filter(entity=request.user.entity):
+            for x in access.current_roles(request.user):
                 roles.append(x.value)
                 # Check if role is indeed for the logged on user entity
                 # if x.entity == request.user.entity:

@@ -36,6 +36,8 @@ export interface AdminDeliveryProvider {
     rating_details?: { active_verified_riders?: number; verified_riders?: number; riders?: number; note?: string };
     vehicles: number;
     offices: number;
+    /** Active dispatch / collection offices with no location (never offered to senders). */
+    offices_without_location?: number;
     /** A bodaboda sacco onboarded whole: its riders come from its Sacco personnel. */
     is_sacco?: boolean;
     sacco_riders?: number | null;

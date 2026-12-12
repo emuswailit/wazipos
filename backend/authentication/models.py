@@ -531,6 +531,8 @@ class CollectionPoints(EntityRelatedModel):
         COURIER_DEPOT = "COURIER_DEPOT", _("Courier Depot (Fargo, Sendy, etc.)")
         RETAILER_HUB = "RETAILER_HUB", _("Retailer Pickup Hub")
         MTAANI_AGENT = "MTAANI_AGENT", _("Mtaani / Agent Collection Point")
+        # Bus companies' booking offices / stages (passenger fares between every pair: transport.OfficeFare).
+        BUS_OFFICE = "BUS_OFFICE", _("Bus office / stage")
         OTHER = "OTHER", _("Other")
 
     title = models.CharField(
@@ -1007,8 +1009,8 @@ class Entities(models.Model):
         title = self.title
         title = title.replace(" ", "")
         title = re.sub('[^A-Za-z0-9]+', '', title)
-        title = re.sub("\(.*?\)", "", title)
-        title = re.sub("\[.*?\]", "", title)
+        title = re.sub(r"\(.*?\)", "", title)
+        title = re.sub(r"\[.*?\]", "", title)
         title = re.sub(r"[-()\"#/@;:<>{}`+=~|.!?,]", "", title)
         sames =[]
         count = 0
@@ -1920,10 +1922,6 @@ class Users(AbstractBaseUser, PermissionsMixin):
     ]
 
     objects = UserManager()
-    # TODO : To retain this code while still considering a subscription business model
-    # def is_subscribed(self):
-    #     return Subscription.objects.filter(end_date__gte=datetime.date.today, user=self)
-
     def save(self, *args, **kwargs):
         # The lookup hashes are filled by the project-wide save hook (authentication/pii.py).
         self.first_name = (self.first_name or "").upper()
@@ -2029,7 +2027,13 @@ class Users(AbstractBaseUser, PermissionsMixin):
                 )
                 roles.append(role_item)
 
+        from core.access import role_fits_entity
+
+        # Only roles issued by the business they're working in now, and fitting its type
+        # (same rule as the server's checks, core/access.py).
         for role in self.roles.all().filter(entity=self.entity):
+            if not role_fits_entity(role.value, self.entity):
+                continue
             role_item = dict(
                 id=str(role.id),
                 cluster=str(role.cluster_id),
@@ -2041,6 +2045,18 @@ class Users(AbstractBaseUser, PermissionsMixin):
                 value=role.value,
             )
             roles.append(role_item)
+
+        # For now a system superuser sees every layout and flow of the business type they
+        # are set to: they act as its SuperAdmin (same rule on the server, core/access.py).
+        from core.access import superuser_admin_value
+
+        acting = superuser_admin_value(self)
+        if acting and not any(r.get("value") == acting for r in roles):
+            roles.append(dict(
+                id="", cluster="", owner=str(self.id), entity=str(self.entity_id),
+                entity_title=str(getattr(self.entity, "title", "")), level=str(self.entity.entity_type),
+                title="SUPER ADMIN (SUPERUSER)", value=acting,
+            ))
 
         decodeJTW["roles"] = roles
         decodeJTW["first_name"] = f"{self.first_name}"
@@ -2072,6 +2088,8 @@ class Users(AbstractBaseUser, PermissionsMixin):
         decodeJTW["entity_registration_paid"] = f"{entity_registration_paid}"
         decodeJTW["entity_trial_done"] = f"{entity_trial_done}"
         decodeJTW["entity_title"] = f"{self.entity.title}"
+        # A demo business (core/demo.py): demo-only tools (e.g. approximate prices) show only here.
+        decodeJTW["entity_is_demo"] = bool(getattr(self.entity, "is_demo", False))
         decodeJTW["monthly_subscription"] = f"{self.entity.monthly_subscription}"
         decodeJTW["marital_status"] = f"{self.marital_status}"
         decodeJTW["education_level"] = f"{self.education_level}"

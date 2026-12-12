@@ -11,7 +11,8 @@
 #       lead time) and office charges (logistics.CourierRateCard, rate_charts.card_out)
 #   FareChartOf {entity}
 #       a transport operator's fare chart: its routes, each with from -> to, fare,
-#       peak fare and extra charges (transport.OperationRoutes / Destinations / Charges)
+#       peak fare and extra charges (transport.OperationRoutes / Destinations / Charges),
+#       plus office_fares: how many of its office pairs have a fare (transport/utils/office_fares.gaps)
 #   IntracityCourierOf {entity}
 #       an intracity courier (delivery company, bodaboda sacco): platform status, rating,
 #       its delivery rates per mode (logistics.DeliveryRate) and its riders with their
@@ -227,7 +228,10 @@ def fare_chart(entity):
     if loose.exists():
         routes.append({"id": None, "title": "No route", "description": None, "peak_hours": None,
                        "fares": [fare_out(d) for d in loose]})
-    return {"operator": _operator(entity), "routes": routes}
+    # Long-distance operators: the fare between every pair of their offices (transport.OfficeFare).
+    from transport.utils.office_fares import gaps as office_fare_gaps
+
+    return {"operator": _operator(entity), "routes": routes, "office_fares": office_fare_gaps(entity, limit=20)}
 
 
 @api_view(["POST"])

@@ -237,7 +237,6 @@ def get_manufacturer_variations(user):
 
 
 def search_manufacturer_variations(data, user):
-    # TODO: reference search with Q
     search_param = None
     try:
         search_param = data["search_param"]

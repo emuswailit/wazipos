@@ -12,6 +12,7 @@
 # Usage is metered from successful order payments (billing/signals.py), once per
 # payment (idem_key), charged to the SELLING business.
 
+from core.access import is_entity_super_admin  # current business + its type; superusers act as its admin
 from authentication.pii import pii_q
 import string
 from datetime import timedelta
@@ -64,7 +65,7 @@ def is_entity_admin(user, entity):
         return False
     if getattr(entity, "owner_id", None) == user.pk or getattr(entity, "administrator_id", None) == user.pk:
         return True
-    return user.roles.filter(entity=entity, value=f"{entity.entity_type}SuperAdmin").exists()
+    return is_entity_super_admin(user, entity)
 
 
 def staff_blocked_message(entity):

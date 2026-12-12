@@ -170,8 +170,12 @@ def start_stk(entity, router, tariff, phone, mac):
     if telco not in ("MPESA", "AIRTELMONEY"):
         return ["Use an M-Pesa or Airtel Money number"], None
     reference = generate_reference_number(entity, tariff.owner)
+    from payments.utils.entity_wallets import pay_in_target
+
+    account_to = pay_in_target(entity, reference, collection_account(), "FALLBACK", amount=int(tariff.price),
+                               payer=formatted, order_kind="wifi_device", order_id=str(tariff.pk))
     payload = {
-        "orderId": reference, "amount": int(tariff.price), "accountTo": collection_account(),
+        "orderId": reference, "amount": int(tariff.price), "accountTo": account_to,
         "description": f"WiFi TV - {mac}", "modeOfPayment": "MOBILE_MONEY",
         "provider": "Mpesa" if telco == "MPESA" else "AIRTELMONEY",
         "data": {"phoneNumber": formatted, "serviceType": "TOPUP"}, "callBackUrl": jambopay_callback_url(),

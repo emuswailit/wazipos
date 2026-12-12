@@ -631,6 +631,8 @@ def route_for(entity, order=None):
     """(route, account_to) for a pay-in to this business: DIRECT / ESCROW / FALLBACK."""
     from payments.utils.collection import collection_account
 
+    if is_demo_pay_in(entity):
+        return "DEMO", demo_account()
     if needs_escrow(order):
         return "ESCROW", collection_account()
     wallet = collection_wallet(entity)
@@ -657,8 +659,48 @@ def order_kind_of(order):
     return type(order).__name__[:20]
 
 
+def is_demo_pay_in(entity):
+    """A pay-in to a demo business (core/demo.py): it terminates in WaziPOS's collection account."""
+    from core.demo import is_demo_entity
+
+    return is_demo_entity(entity)
+
+
+def demo_account():
+    """Where every demo pay-in goes (user rule, 2026-12-12): the WaziPOS collection account
+    (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT, else the till). Nothing is ever paid on from it."""
+    from payments.utils.collection import revenue_account
+
+    return revenue_account()
+
+
+def _keep_off_ledger(reference, entity, account_to):
+    """The payout ledger and escrow skip this reference (already where it belongs / demo money)."""
+    if not reference or entity is None:
+        return
+    from payments.models import WalletCollections
+
+    WalletCollections.objects.get_or_create(reference=str(reference)[:64], defaults={"entity": entity, "account_number": str(account_to)[:64]})
+
+
+def pay_in_target(entity, reference, account_to, route, *, amount=None, payer=None, order=None, order_kind="",
+                  order_id="", user=None, origin="", channel="STK"):
+    """
+    For pay-ins that don't go through collection_target (donations, loan repayments, lending float,
+    cover premiums, staff commission funding, fares, tokens): a demo business's pay-in is redirected
+    to demo_account() and kept off the payout ledger; every pay-in is recorded in PayInRoutes with
+    its business, payer and what it pays for (order_kind + order_id). Returns the account to pay into.
+    """
+    if is_demo_pay_in(entity):
+        route, account_to = "DEMO", demo_account()
+        _keep_off_ledger(reference, entity, account_to)
+    record_route(reference, route, account_to, entity=entity, order=order, amount=amount, payer=payer,
+                 origin=origin, channel=channel, user=user, order_kind=order_kind, order_id=order_id)
+    return account_to
+
+
 def record_route(reference, route, account_to, entity=None, order=None, amount=None, payer=None,
-                 origin="", channel="STK", user=None, order_kind=""):
+                 origin="", channel="STK", user=None, order_kind="", order_id=""):
     """Write the PayInRoutes row for a pay-in (origin, destination, amount). Never fails the payment."""
     if not reference:
         return None
@@ -673,7 +715,7 @@ def record_route(reference, route, account_to, entity=None, order=None, amount=N
                 amt = None
         row, _ = PayInRoutes.objects.update_or_create(reference=str(reference)[:64], defaults={
             "route": route, "channel": channel, "entity": entity, "user": user,
-            "order_kind": order_kind or order_kind_of(order), "order_id": str(getattr(order, "pk", "") or "")[:64],
+            "order_kind": order_kind or order_kind_of(order), "order_id": str(order_id or getattr(order, "pk", "") or "")[:64],
             "payer_phone": str(payer or "")[:20] or None, "origin_account": str(origin or "")[:64],
             "account_to": str(account_to)[:64], "amount": amt,
         })
@@ -690,15 +732,14 @@ def collection_target(entity, reference=None, order=None, amount=None, payer=Non
         recipient is paid from there on fulfilment (payments/utils/escrow.py);
       * fulfilment assured (in-store, on the premises, pickup, no shipping) -> the business's
         own collection wallet; the reference goes in WalletCollections so the ledger skips it;
-      * assured but the business has no wallet -> WaziPOS, and the ledger pays the business.
+      * assured but the business has no wallet -> WaziPOS, and the ledger pays the business;
+      * a DEMO business (any case) -> the WaziPOS collection account, kept off the ledger and escrow.
     Every routed pay-in is recorded in PayInRoutes (payer, account paid into, amount).
     """
     route, account_to = route_for(entity, order)
     if reference:
-        if route == "DIRECT":
-            from payments.models import WalletCollections
-
-            WalletCollections.objects.get_or_create(reference=str(reference)[:64], defaults={"entity": entity, "account_number": account_to})
+        if route in ("DIRECT", "DEMO"):  # with the business already / demo money: never paid on
+            _keep_off_ledger(reference, entity, account_to)
         record_route(reference, route, account_to, entity=entity, order=order, amount=amount, payer=payer, origin=origin, channel=channel)
     return account_to
 

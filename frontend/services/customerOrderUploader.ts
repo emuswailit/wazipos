@@ -11,7 +11,8 @@
 // Everything that uploads (the global sync hook, CustomerOrdersSyncContext, the native
 // background task) calls uploadPendingCustomerOrders(); only one run happens at a time.
 
-import { scopedSecure } from '@/utils/storageScope';
+import { currentScope, currentScopeEntity, scopedSecure } from '@/utils/storageScope';
+import { sessionStillOwns, stillIn } from '@/utils/spaceGuard';
 import retailersApi from '@/api/retailersApi';
 import { storageService } from '@/components/retailers/customerOrders/storageService';
 import { readAllLocal } from '@/services/inventoryLocalStore';
@@ -191,6 +192,12 @@ async function migrateLegacyNativeOrders(): Promise<void> {
 async function doUpload(): Promise<UploadSummary> {
     const summary: UploadSummary = { uploaded: 0, failed: 0, remaining: 0, offline: false };
 
+    // Pending sales belong to the business whose storage space is open (utils/storageScope).
+    // Signed out (no space): nothing is sent.
+    const space = currentScope();
+    const soldIn = currentScopeEntity();
+    if (!space) return summary;
+
     try {
         await migrateLegacyNativeOrders();
     } catch (e) {
@@ -203,6 +210,11 @@ async function doUpload(): Promise<UploadSummary> {
     const priceOf = await buildPriceLookup();
 
     for (const row of pending) {
+        if (!(await sessionStillOwns(space))) {
+            // Switched business or signed out mid-run: stop; these stay for when they're back.
+            summary.offline = true;
+            break;
+        }
         const { payload, error } = buildUploadPayload(row, priceOf);
         if (!payload) {
             summary.failed += 1;
@@ -210,12 +222,21 @@ async function doUpload(): Promise<UploadSummary> {
             continue;
         }
 
+        // sold_in: the server refuses the sale if it isn't for the business signed in now.
         const res: any = await retailersApi
-            .retailStaffAction({ action: 'CreateCustomerOrder', customer_order_details: payload })
+            .retailStaffAction({ action: 'CreateCustomerOrder', customer_order_details: { ...payload, ...(soldIn ? { sold_in: soldIn } : {}) } })
             .catch(() => null);
 
         // Couldn't reach the server: stop and keep everything pending for the next run.
         if (!res || NETWORK_PROBLEMS.includes(res.problem) || res.status === 401) {
+            summary.offline = true;
+            break;
+        }
+
+        // The space changed while this sale was in flight: don't write its result into
+        // the new business's store. The server is idempotent on draft_id, so the next run
+        // in the original space picks it up again.
+        if (!stillIn(space)) {
             summary.offline = true;
             break;
         }
@@ -237,7 +258,8 @@ async function doUpload(): Promise<UploadSummary> {
         }
     }
 
-    summary.remaining = (await storageService.getPendingOrders()).length;
+    // Only count what's left if this is still the same space (else it's another business's store).
+    summary.remaining = stillIn(space) ? (await storageService.getPendingOrders()).length : 0;
     notifyPendingOrdersChanged();
     return summary;
 }

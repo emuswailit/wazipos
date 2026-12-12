@@ -68,6 +68,13 @@ def charge_fare(vehicle, amount, phone, reference, description="FARE"):
 
     try:
         account_to, row = fare_destination(vehicle)
+        from payments.utils.entity_wallets import is_demo_pay_in, pay_in_target
+
+        entity = getattr(vehicle, "entity", None) if vehicle is not None else None
+        if is_demo_pay_in(entity):
+            row = None  # demo fares never reach a vehicle / rider wallet
+        account_to = pay_in_target(entity, reference, account_to, "DIRECT" if row is not None else "FALLBACK", amount=amount,
+                                   payer=phone, order_kind="fare", order_id=str(getattr(vehicle, "pk", "") or ""))
     except Exception as e:  # noqa: BLE001 - e.g. collection account not configured
         return [str(e)], None, None, None
     errors, result, telco = push_to_account(account_to, reference, Decimal(str(amount)), phone, description)

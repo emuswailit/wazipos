@@ -234,8 +234,10 @@ def start_subscription_payment(entity, payer, phone, months=1, amount=None, purp
             from payments.utils.collection import revenue_account_or_none
             from payments.utils.entity_wallets import record_route
 
+            from core.demo import is_demo_entity
+
             own = bool(revenue_account_or_none()) and system_till == revenue_account_or_none()
-            record_route(reference_number, "WAZIPOS" if own else "FALLBACK", system_till, entity=entity, amount=amount,
+            record_route(reference_number, "DEMO" if is_demo_entity(entity) else ("WAZIPOS" if own else "FALLBACK"), system_till, entity=entity, amount=amount,
                          payer=mobile_money_phone, order_kind=str(purpose or "").lower()[:20])
         except Exception as e:  # noqa: BLE001 - only the record
             create_log("warning", f"Pay-in route for {reference_number} not recorded: {e}")

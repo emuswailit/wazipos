@@ -754,7 +754,7 @@ class SaccoUserRegisterView(CreateModelMixin, generics.GenericAPIView):
                     # Generate token
                     token = RefreshToken.for_user(user_obj).access_token
                     # Get current site
-                    # TODO: Ensure current site settings have been updated in the django admin panel
+                    # The link uses the Sites framework domain: keep Django admin → Sites set to the API host.
                     current_site = get_current_site(request).domain
                     # current_site = 'wazipos.com'
                     relativeLink = reverse("email-verify")

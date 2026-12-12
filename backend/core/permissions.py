@@ -6,19 +6,13 @@ from django.utils import timezone
 
 
 class IsOwner(permissions.BasePermission):
-    errors = []
+    """Only the record's owner. (It used to return a Response on refusal, which is truthy,
+    so it let everyone through.)"""
+
+    message = "Permission denied"
 
     def has_object_permission(self, request, view, obj):
-        if obj.owner == request.user:
-            return True
-        else:
-            errors.append("Permission denied")
-            return Response(
-                data={
-                    "errors": errors,
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        return bool(request.user and request.user.is_authenticated and getattr(obj, "owner_id", None) == request.user.pk)
 
 
 class EntitySubscriptionPermission(permissions.BasePermission):

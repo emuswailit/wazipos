@@ -393,7 +393,6 @@ class PaymentMethodImages(EntityRelatedModel):
 
 
 class PaymentMethods(EntityRelatedModel):
-    # TODO : Create views and urls for this model
     """
     Model for all payment methods
     """
@@ -1440,6 +1439,8 @@ class PayInRoutes(models.Model):
       USER_WALLET  straight into a person's own wallet (e.g. Lipa na M-Pesa to the paybill).
       WAZIPOS      WaziPOS's own charges (tokens, subscriptions, stock-take fees) into its
                    collection account; commissions and bonuses are paid on from there.
+      DEMO         any pay-in to a demo business (core/demo.py): into the WaziPOS collection
+                   account, never paid on (kept off the payout ledger and escrow).
     Written by payments/utils/entity_wallets.collection_target and the paybill confirmation.
     """
 
@@ -1449,6 +1450,7 @@ class PayInRoutes(models.Model):
         FALLBACK = "FALLBACK", _("Via WaziPOS (business has no wallet)")
         USER_WALLET = "USER_WALLET", _("Straight to a person's wallet")
         WAZIPOS = "WAZIPOS", _("WaziPOS's own collection account")
+        DEMO = "DEMO", _("Demo business: WaziPOS collection account")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     reference = models.CharField(max_length=64, unique=True)
@@ -1476,9 +1478,9 @@ class PayInRoutes(models.Model):
 
 class WalletCollections(models.Model):
     """
-    A pay-in that went straight into a business's own collection wallet (not the WaziPOS
-    collection account). The payout ledger leaves these out: the money is already with
-    the business. Written by payments/utils/entity_wallets.collection_target.
+    A pay-in the payout ledger (and escrow) must leave out: it went straight into the business's
+    own collection wallet (the money is already with the business), or it was a demo pay-in that
+    terminated in the WaziPOS collection account (core/demo.py). Written by payments/utils/entity_wallets.collection_target.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

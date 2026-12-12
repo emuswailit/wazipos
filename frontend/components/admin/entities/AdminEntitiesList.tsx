@@ -14,8 +14,9 @@ import AdminEntitiesWebView from './AdminEntitiesWebView';
 import AdminEntityDetailsModal from './AdminEntityDetailsModal'; // 🟢 Import Details
 import AdminEntityEditModal, { toEntityDetails } from './AdminEntityEditModal';
 import TrialTokensSheet from './TrialTokensSheet';
-import { isSuperUser } from '@/utils/platformAdmin';
-
+import { isPlatformAdmin, isSuperUser } from '@/utils/platformAdmin';
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
@@ -75,6 +76,7 @@ export default function AdminEntitiesList() {
 
     // Activate / deactivate from the details sheet (backend SetEntityActive).
     const [togglingActive, setTogglingActive] = useState(false);
+    const [togglingDemo, setTogglingDemo] = useState(false);
     // 🟢 Modals state
     const [isFormModalOpen, setIsFormModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<EntityItem | null>(null);
@@ -198,6 +200,42 @@ export default function AdminEntitiesList() {
         );
     };
 
+    // Demo businesses (backend core/demo.py): seen only in Demo mode, trade only with demo
+    // businesses, never take real money; demo-only tools (approximate prices) work only there.
+    const toggleDemo = (item: EntityItem) => {
+        const makeDemo = (item as any).is_demo !== true;
+        const id = String((item as any).remote_id || item.id);
+        const go = async () => {
+            setTogglingDemo(true);
+            try {
+                const res: any = await entitiesApi.setEntityDemo(id, makeDemo);
+                if (res?.ok && String(res.data?.response_code) === '0') {
+                    setViewingItem({ ...item, is_demo: makeDemo } as any);
+                    alert(makeDemo ? 'Marked as demo' : 'Real business', res.data?.response_message || '', undefined, 'success');
+                    forceEntitiesRefresh();
+                } else {
+                    const errs = res?.data?.errors;
+                    alert('Not changed', (Array.isArray(errs) && errs.join(' ')) || res?.data?.response_message || 'Please try again.', undefined, 'danger');
+                }
+            } catch (e: any) {
+                alert('Error', e?.message || 'Please try again.', undefined, 'danger');
+            } finally {
+                setTogglingDemo(false);
+            }
+        };
+        alert(
+            makeDemo ? `Make ${item.title} a demo business?` : `Make ${item.title} a real business?`,
+            makeDemo
+                ? 'Only people in Demo mode will see it. It can trade only with demo businesses and can never take real money.'
+                : 'Everyone will see it again and it can take real money. Remove any demo data from it first.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                { text: makeDemo ? 'Make demo' : 'Make real', style: makeDemo ? 'default' : 'destructive', onPress: () => void go() },
+            ],
+            makeDemo ? 'default' : 'danger',
+        );
+    };
+
     const isRefreshing = isEntitiesSyncing || isEntitiesRefreshing;
 
     const sharedProps: AdminEntitiesSharedProps = {
@@ -244,6 +282,16 @@ export default function AdminEntitiesList() {
                                 icon="gift-outline"
                                 variant="secondary"
                                 onPress={() => setTrialFor({ id: String((viewingItem as any).remote_id || viewingItem.id), title: viewingItem.title || 'this business' })}
+                            />
+                        ) : null}
+                        {isPlatformAdmin(user) ? (
+                            <SheetButton
+                                label={(viewingItem as any).is_demo === true ? 'Demo · make real' : 'Mark as demo'}
+                                icon="flask-outline"
+                                variant="secondary"
+                                loading={togglingDemo}
+                                loadingLabel="Saving…"
+                                onPress={() => toggleDemo(viewingItem)}
                             />
                         ) : null}
                         <SheetButton

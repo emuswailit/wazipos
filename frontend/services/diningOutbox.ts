@@ -10,6 +10,8 @@
 
 import diningApi from '@/api/diningApi';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
+import { sessionStillOwns, stillIn } from '@/utils/spaceGuard';
+import { currentScope } from '@/utils/storageScope';
 
 import { notifyPendingOrdersChanged } from './pendingOrdersSignal';
 
@@ -83,16 +85,22 @@ let running: Promise<{ sent: number; failed: number; remaining: number }> | null
 export function flushDiningOutbox() {
     if (!running) {
         running = (async () => {
+            // The outbox belongs to the business whose storage space is open (utils/spaceGuard).
+            const space = currentScope();
+            if (!space) return { sent: 0, failed: 0, remaining: 0 };
             const list = await readAll();
             if (!list.length) return { sent: 0, failed: 0, remaining: 0 };
             const done = new Set<string>();
             const failed = new Map<string, string>();
             for (const e of list) {
+                if (!(await sessionStillOwns(space))) break;
                 const res: any = await diningApi.write(e.action, e.payload).catch(() => null);
                 if (isNetworkFailure(res)) break;
                 if (isAccepted(res)) done.add(e.draft_id);
                 else failed.set(e.draft_id, errorOf(res));
             }
+            // Switched business mid-run: don't write this outbox into the new space.
+            if (!stillIn(space)) return { sent: done.size, failed: failed.size, remaining: list.length - done.size };
             const next = (await readAll()).filter((e) => !done.has(e.draft_id)).map((e) => (failed.has(e.draft_id) ? { ...e, error: failed.get(e.draft_id)! } : e));
             await writeAll(next);
             return { sent: done.size, failed: failed.size, remaining: next.length };

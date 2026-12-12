@@ -549,4 +549,6 @@ def can_watch(user, entity):
         return False
     if getattr(entity, "owner_id", None) == user.pk or getattr(entity, "administrator_id", None) == user.pk:
         return True
-    return user.roles.filter(entity=entity, value__endswith="SuperAdmin").exists()
+    from core.access import is_entity_super_admin
+
+    return is_entity_super_admin(user, entity)

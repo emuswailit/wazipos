@@ -102,6 +102,14 @@ def _transport_action(request, scope=None):
     if request.data["action"] in console.ACTIONS:
         message, result = console.handle(request.data["action"], request.data, request.user)
         return custom_success_message(0, message, result, "result")
+    from .utils import office_fares
+
+    if request.data["action"] in office_fares.ACTIONS:
+        try:
+            message, result = office_fares.handle(request.data["action"], request.data, request.user)
+        except office_fares.FareError as e:
+            return custom_errors_response(1, str(e), e.errors)
+        return custom_success_message(0, message, result, "result")
     if request.data["action"] == "GetAssignedRoutes":
         assigned_routes = transport_utils.get_assigned_routes(request.user)
         if assigned_routes:

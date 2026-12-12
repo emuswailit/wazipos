@@ -11,6 +11,8 @@
 
 import wholesalersApi, { type CreateStaffRetailerOrderPayload } from '@/api/wholesalersApi';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
+import { sessionStillOwns, stillIn } from '@/utils/spaceGuard';
+import { currentScope } from '@/utils/storageScope';
 
 import { notifyPendingOrdersChanged } from './pendingOrdersSignal';
 
@@ -74,12 +76,19 @@ export function uploadPendingWholesaleOrders(): Promise<WholesaleUploadSummary> 
 
 async function doUpload(): Promise<WholesaleUploadSummary> {
     const summary: WholesaleUploadSummary = { uploaded: 0, failed: 0, remaining: 0, offline: false };
+    // These orders belong to the business whose storage space is open (utils/spaceGuard).
+    const space = currentScope();
+    if (!space) return summary;
     const pending = await readAll();
     if (!pending.length) return summary;
 
     const done = new Set<string>();
     const errors = new Map<string, string>();
     for (const order of pending) {
+        if (!(await sessionStillOwns(space))) {
+            summary.offline = true;
+            break;
+        }
         const res: any = await wholesalersApi.wholesaleRetailerOrdersStaffAction(order.payload).catch(() => null);
         if (!res || NETWORK_PROBLEMS.includes(res.problem) || res.status === 401) {
             summary.offline = true;
@@ -101,6 +110,12 @@ async function doUpload(): Promise<WholesaleUploadSummary> {
         }
     }
 
+    // Switched business mid-run: this queue isn't the open one any more. Leave both alone;
+    // the server ignores a draft_id it already has, so the next run here tidies up.
+    if (!stillIn(space)) {
+        summary.offline = true;
+        return summary;
+    }
     // Re-read: an order may have been queued while uploading.
     const now = new Date().toISOString();
     const next = (await readAll())

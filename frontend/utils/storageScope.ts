@@ -39,6 +39,7 @@ export const GLOBAL_KEYS = new Set<string>([
 ]);
 
 let scope = ''; // "ws_<user>_<entity>__", or '' when signed out
+let scopeEntity = ''; // the business of the open space (its entity id), or ''
 
 const clean = (v: any) => String(v ?? '').replace(/[^A-Za-z0-9-]/g, '');
 
@@ -51,6 +52,11 @@ export function scopeOf(claims: any): string {
 
 export function currentScope(): string {
     return scope;
+}
+
+/** The business whose space is open. Work stored in this space belongs to it alone. */
+export function currentScopeEntity(): string {
+    return scopeEntity;
 }
 
 /** The key as stored for the current space (device keys and already-scoped keys unchanged). */
@@ -71,6 +77,7 @@ export async function setStorageScope(claims: any | null): Promise<void> {
     if (next && next !== scope) await migrateLegacy(next).catch((e) => console.warn('[storageScope] migration failed:', e));
     if (next === scope) return;
     scope = next;
+    scopeEntity = next ? String(claims?.entity_id ?? '') : '';
     try {
         require('@/utils/menuPrefs').resetMenuPrefsCache?.();
     } catch {
@@ -209,6 +216,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
             );
             const claims = JSON.parse(json);
             scope = scopeOf(claims);
+            scopeEntity = scope ? String(claims?.entity_id ?? '') : '';
             // Old data (no prefix) moves into this space synchronously, before any store reads it.
             const ls = window.localStorage;
             if (scope && !ls.getItem(MIGRATED_KEY)) {

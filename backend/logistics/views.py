@@ -690,9 +690,32 @@ def deliveriesAPIView(request):
         return _shipment_response(deliveries.confirm_collected(request.data, request.user), request, "Collection confirmed")
     # ---- offices (a courier's collection points, where parcels are handed over / collected) ----
     # ---- couriers: published rate charts (logistics/utils/rate_charts.py) ----
-    if action in ("GetRateCards", "SaveRateCard", "SaveRateCardLine", "DeleteRateCardLine", "SaveOfficeCharge", "DeleteOfficeCharge", "GetPriceListGaps"):
+    if action in ("GetRateCards", "SaveRateCard", "SaveRateCardLine", "DeleteRateCardLine", "SaveOfficeCharge", "DeleteOfficeCharge",
+                  "GetPriceListGaps", "GetRateCardLines", "FillApproximatePrices"):
+        from core.access import is_entity_super_admin, is_platform_admin
         from logistics.utils import rate_charts as rc
 
+        # Only couriers keep rate charts, and only their own admins change them.
+        if str(getattr(entity, "entity_type", "")) != "Courier":
+            return custom_errors_response(1, "Not available", ["Rate charts are for courier businesses"])
+        if action not in ("GetRateCards", "GetPriceListGaps", "GetRateCardLines") and not (
+            is_platform_admin(request.user) or is_entity_super_admin(request.user, entity)
+            or entity.owner_id == request.user.pk or getattr(entity, "administrator_id", None) == request.user.pk
+        ):
+            return custom_errors_response(1, "Not allowed", ["Only your courier's admins change its prices"])
+
+        if action == "GetRateCardLines":
+            errors, page = rc.card_lines(entity, request.data)
+            if errors:
+                return custom_errors_response(1, "Lines not loaded", errors)
+            return custom_success_message(0, "Rate card lines", page, "result")
+        if action == "FillApproximatePrices":
+            # Long-haul couriers price every pair of their offices: approximate prices from
+            # distance give demos and new couriers a starting point (rate_charts.fill_approximate).
+            errors, out = rc.fill_approximate(entity, request.user, overwrite=str(request.data.get("overwrite", "")).lower() == "true")
+            if errors:
+                return custom_errors_response(1, "Prices not filled", errors)
+            return custom_success_message(0, "Approximate prices filled", out, "result")
         if action == "GetRateCards":
             return custom_success_message(0, "Rate charts", rc.list_cards(entity), "cards")
         if action == "SaveOfficeCharge":

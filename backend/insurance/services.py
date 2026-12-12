@@ -13,6 +13,7 @@
 # no money taken) so demand is captured; switch it on and the same button takes
 # payment. Every function returns data or raises CoverError(message, [reasons]).
 
+from core.access import is_entity_super_admin  # current business + its type; superusers act as its admin
 import logging
 import secrets
 from datetime import timedelta
@@ -77,7 +78,7 @@ def _quote(product, inputs, **extra):
 def _is_entity_admin(user, entity):
     if not entity or not getattr(entity, "entity_type", None):
         return False
-    return user.roles.filter(entity=entity, value=f"{entity.entity_type}SuperAdmin").exists()
+    return is_entity_super_admin(user, entity)
 
 
 def _rider(user):
@@ -433,10 +434,17 @@ def buy(user, data):
         _tell(user, "You're on the list", [f"{q['name']} isn't on sale yet — we've saved your quote of KES {q['premium']:,} ({q['period']}).", "We'll let you know the moment you can switch it on."], push=True)
         return policy_out(p)
 
-    from payments.utils.system_till import push_to_system_till
-
     reference = _code("INS")
-    errors, _result, _telco = push_to_system_till(reference, int(q["premium"]), phone, description=f"{q['name']} {p.policy_number}"[:60])
+    from payments.utils.collection import collection_account
+    from payments.utils.entity_wallets import pay_in_target
+    from payments.utils.system_till import push_to_account
+
+    try:
+        account_to = pay_in_target(p.entity, reference, collection_account(), "FALLBACK", amount=int(q["premium"]), payer=phone,
+                                   user=user, order_kind="cover_premium", order_id=str(p.pk))
+        errors, _result, _telco = push_to_account(account_to, reference, int(q["premium"]), phone, description=f"{q['name']} {p.policy_number}"[:60])
+    except Exception as ex:  # noqa: BLE001 - e.g. the till is not configured
+        errors = [str(ex)]
     if errors:
         p.status = "FAILED"
         p.save(update_fields=["status", "updated"])

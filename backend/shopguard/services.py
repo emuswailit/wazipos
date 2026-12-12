@@ -488,7 +488,6 @@ def pay_commissions(entity, user, data):
     import math
 
     from employees.models import Employees
-    from payments.utils.system_till import push_to_system_till
     from authentication.utils.utils import generate_reference_number, use_reference_number
 
     if not settings_for(entity).commissions_enabled:
@@ -516,7 +515,16 @@ def pay_commissions(entity, user, data):
         return ["Nothing is owed for that month"], None
     total = _q(sum((Decimal(st["amount"]) for _, st, _ in due), Decimal("0")))
     reference = generate_reference_number(entity, user)
-    errors, result, _telco = push_to_system_till(reference, math.ceil(total), phone, description=f"Staff commission {period}"[:60])
+    from payments.utils.collection import collection_account
+    from payments.utils.entity_wallets import pay_in_target
+    from payments.utils.system_till import push_to_account
+
+    try:
+        account_to = pay_in_target(entity, reference, collection_account(), "FALLBACK", amount=math.ceil(total), payer=phone,
+                                   user=user, order_kind="staff_commission", order_id=str(period)[:64])
+        errors, result, _telco = push_to_account(account_to, reference, math.ceil(total), phone, description=f"Staff commission {period}"[:60])
+    except Exception as ex:  # noqa: BLE001 - e.g. the till is not configured
+        errors, result = [str(ex)], None
     if errors:
         return errors, None
     use_reference_number(reference)

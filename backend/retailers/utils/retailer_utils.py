@@ -2709,11 +2709,7 @@ def update_wholesaler_stock(retailer_order):
 def process_retailer_order_payment(
     retailer_order, payment_method, user, mobile_money_phone
 ):
-    from core.demo import DEMO_PAYMENT_MESSAGE, refuses_money
-
-    # Demo wholesalers take cash only (no real money moves in the demo sandbox).
-    if refuses_money(retailer_order.wholesaler) and getattr(payment_method, "title", "") != "CASH":
-        return [DEMO_PAYMENT_MESSAGE], None
+    # Demo wholesalers: mobile money terminates in the WaziPOS collection account (collection_target).
     retailer_order_payment = None
 
     if RetailerOrderPayments.objects.filter(
@@ -2792,6 +2788,8 @@ def process_retailer_order_payment(
 
         errors, wallet = get_account_by_phone(mobile_money_phone)
         if wallet:
+            from payments.utils.entity_wallets import collection_target
+
             data = {
                 "orderId": reference_number,
                 "amount": int(
@@ -2801,7 +2799,10 @@ def process_retailer_order_payment(
                 "callBackUrl": (
                     jambopay_callback_url()
                 ),
-                "accountTo": collection_account(),
+                # Escrow / wallet / WaziPOS (demo) per the routing rule, logged to the order.
+                "accountTo": collection_target(retailer_order.wholesaler, reference_number, order=retailer_order,
+                                               amount=int(retailer_order.order_price_total + retailer_order.shipping_amount),
+                                               origin=wallet, channel="WALLET"),
                 "description": "Customer order payment",
                 "modeOfPayment": "WALLET_AS_SERVICE",
                 "provider": "JAMBOPAY",
@@ -3007,11 +3008,7 @@ def process_customer_order_payment(
     entity, customer_order, payment_method, user,
     mobile_money_phone, order_items,
 ):
-    from core.demo import DEMO_PAYMENT_MESSAGE, refuses_money
-
-    # Demo shops take cash only (no real money moves in the demo sandbox).
-    if refuses_money(customer_order.entity) and getattr(payment_method, "title", "") != "CASH":
-        return [DEMO_PAYMENT_MESSAGE], None
+    # Demo shops: mobile money terminates in the WaziPOS collection account (collection_target).
     customer_order.selected_payment_method = payment_method
     customer_order.save(update_fields=[
         "selected_payment_method", "updated",
@@ -3082,10 +3079,6 @@ def process_customer_order_payment(
         return [], customer_order
 
     elif payment_method.title == "MOBILE MONEY":
-        from core.demo import DEMO_PAYMENT_MESSAGE, refuses_money
-
-        if refuses_money(customer_order.entity):
-            return [DEMO_PAYMENT_MESSAGE], None
         if not mobile_money_phone or str(mobile_money_phone).strip() == "":
             errors.append("Mobile money phone number is required for this payment method.")
             return errors, None
@@ -3436,6 +3429,15 @@ def create_customer_order(data, user):
 
     recipient_name = details.get("recipient_name")
     recipient_phone = details.get("recipient_phone")
+
+    # Offline sales say which business they were made in (sold_in: the device storage
+    # space they came from). The current business decides everything, so a sale made in
+    # another business is refused, never filed here: the app keeps it and sends it after
+    # switching back (frontend services/customerOrderUploader.ts).
+    sold_in = details.get("sold_in")
+    if sold_in and str(sold_in) != str(getattr(user, "entity_id", "")):
+        errors.append("This sale was made in another business. Switch back to it to send the sale.")
+        return errors, None
 
     entity_id = details.get("entity")
     if entity_id:

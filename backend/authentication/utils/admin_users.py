@@ -60,7 +60,9 @@ def can_add_employees(user, entity) -> bool:
         return False
     if is_platform_admin(user):
         return True
-    return user.roles.filter(entity=entity, value__endswith="SuperAdmin").exists()
+    from core.access import is_entity_super_admin
+
+    return is_entity_super_admin(user, entity)
 
 
 def default_entity():

@@ -1,7 +1,8 @@
 # authentication/utils/my_entities.py — "My businesses": the signed-in user's OWN entities,
 # and switching between them after signing in again.
 #
-#   GetMyEntities                 strictly entities whose owner is the signed-in user
+#   GetMyEntities                 strictly entities whose owner is the signed-in user (the super
+#                                 admin owns every test business and sees every type)
 #   SendSwitchCode {entity}       accounts without a password (Google / Facebook sign-up):
 #                                 a 6-digit code by SMS to confirm the switch
 #   SwitchMyEntity {entity, password | code}
@@ -43,7 +44,15 @@ class SwitchError(Exception):
 
 
 def _owned(user):
-    return models.Entities.objects.filter(owner=user).exclude(entity_type__in=HIDDEN_TYPES)
+    """
+    Entities this user owns. The super admin owns every test / demo business (one per entity
+    type, load_demo_data) and sees ALL of them here, every type included, so they can look at
+    each type's layouts and flows; like everyone, they switch with their password.
+    """
+    qs = models.Entities.objects.filter(owner=user)
+    if getattr(user, "is_superuser", False):
+        return qs
+    return qs.exclude(entity_type__in=HIDDEN_TYPES)
 
 
 def _label(entity_type):

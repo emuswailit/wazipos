@@ -1,7 +1,8 @@
 // components/transport/TransportConsole.tsx
 //
 // Transport console for saccos and transport companies' own admins (/transport, tabs by
-// ?tab=): Overview, Routes & fares, Vehicles, Crew, Trips, Takings, Dues, Intercity.
+// ?tab=): Overview, Routes & fares, Offices & fares (every office pair), Vehicles, Crew, Trips,
+// Takings, Dues, Intercity.
 // The server decides who may do what (backend transport/access.py): the business's
 // owner / administrator or its {type}SuperAdmin; drivers and conductors use the crew desk.
 
@@ -15,16 +16,18 @@ import { RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'rea
 import Crew from './Crew';
 import Fleet from './Fleet';
 import Intercity from './Intercity';
+import OfficeFares from './OfficeFares';
 import RoutesFares from './RoutesFares';
 import Subscriptions from './Subscriptions';
 import Takings from './Takings';
 import Trips from './Trips';
 import { Card, Muted, Status, useLoad } from './ui';
 
-type Tab = 'overview' | 'routes' | 'fleet' | 'crew' | 'trips' | 'takings' | 'dues' | 'intercity';
+type Tab = 'overview' | 'routes' | 'offices' | 'fleet' | 'crew' | 'trips' | 'takings' | 'dues' | 'intercity';
 const TABS: [Tab, string][] = [
     ['overview', 'Overview'],
     ['routes', 'Routes & fares'],
+    ['offices', 'Offices & fares'],
     ['fleet', 'Vehicles'],
     ['crew', 'Crew'],
     ['trips', 'Trips'],
@@ -72,6 +75,7 @@ export default function TransportConsole() {
             </ScrollView>
             {tab === 'overview' ? <Overview go={go} /> : null}
             {tab === 'routes' ? <RoutesFares /> : null}
+            {tab === 'offices' ? <OfficeFares /> : null}
             {tab === 'fleet' ? <Fleet /> : null}
             {tab === 'crew' ? <Crew /> : null}
             {tab === 'trips' ? <Trips /> : null}

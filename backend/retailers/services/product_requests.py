@@ -201,11 +201,15 @@ def _split_role_value(raw) -> list[str]:
 
 
 def _get_user_roles(user) -> list[str]:
-    """Flatten every role token the user holds into one array."""
+    """Flatten the role tokens the user holds in the business they are working in now.
+    Roles from their other businesses don't count (a wholesaler role must not open
+    retailer actions, nor the reverse) — core/access.py."""
     if user is None:
         return []
 
-    raw_roles = user.roles.all()
+    from core.access import current_roles
+
+    raw_roles = current_roles(user)
     if not raw_roles:
         return []
 

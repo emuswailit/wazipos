@@ -20,6 +20,7 @@
 # can't cover it, the participant waits (INSUFFICIENT_FUNDS) and the organisers are told;
 # RetryStipends files the waiting ones once the wallet is topped up.
 
+from core.access import is_entity_super_admin  # current business + its type; superusers act as its admin
 from authentication.pii import sorted_by
 import base64
 import math
@@ -138,7 +139,7 @@ class EventError(Exception):
 def _is_organiser(user, entity):
     if user.is_staff or entity.owner_id == user.pk:
         return True
-    return user.roles.filter(entity=entity, value=f"{ENTITY_TYPE}SuperAdmin").exists()
+    return is_entity_super_admin(user, entity)
 
 
 def _is_staff(user, entity):

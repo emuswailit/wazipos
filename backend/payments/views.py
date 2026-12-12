@@ -1640,7 +1640,7 @@ class EntitySubscriptionsListAPIView(generics.ListAPIView):
         if self.request.user.is_staff:
             return super().get_queryset().all()
         else:
-            # TODO : Return only subscription for user entity
+            # Non-staff see only their own entity's subscriptions.
             return self.queryset.filter(
                 entity=self.request.user.entity
             )

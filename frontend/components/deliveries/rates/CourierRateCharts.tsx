@@ -9,8 +9,13 @@
 // them to buyers). Quote = dispatch + route + pickup + the card's % of the goods'
 // value (insurance). The price list must be complete for a route, or buyers aren't
 // offered it; there is no fallback rate. Backend: logistics/utils/rate_charts.py.
+//
+// Long-haul couriers list all their offices nationwide and price EVERY pair of them.
+// In DEMO businesses only, "Fill approximate prices" adds a card with a price for each
+// pair still missing (from distance). A national courier's card has a line
+// per office pair, so lines come a page at a time.
 
-import deliveriesApi, { apiError, isOk, type Office, type OfficeCharge, type PriceListGaps, type RateCard, type RateCardLine } from '@/api/deliveriesApi';
+import deliveriesApi, { apiError, isOk, type Office, type OfficeCharge, type PriceListGaps, type RateCard, type RateCardLine, type RateCardLinesPage } from '@/api/deliveriesApi';
 import { AdminFormSheet, ChoiceChips, FormRow, FormSection, SheetButton, useListTokens } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -42,12 +47,17 @@ export default function CourierRateCharts() {
     const [editingLine, setEditingLine] = useState<{ card: RateCard; line: RateCardLine | null } | null>(null);
     const [editingCharge, setEditingCharge] = useState<{ card: RateCard; charge: OfficeCharge | null } | null>(null);
     const [gaps, setGaps] = useState<PriceListGaps | null>(null);
+    const [pages, setPages] = useState<Record<string, RateCardLinesPage>>({});
+    const [filling, setFilling] = useState(false);
+    // Approximate prices are for demo businesses only (backend core/demo.py, rate_charts.fill_approximate).
+    const isDemo = useAuth().user?.entity_is_demo === true;
 
     const load = useCallback(async () => {
         setRefreshing(true);
         try {
             const [c, o, g]: any[] = await Promise.all([deliveriesApi.getRateCards(), deliveriesApi.getMyOffices(), deliveriesApi.getPriceListGaps()]);
             setCards(isOk(c) ? c.data.cards ?? [] : []);
+            setPages({});
             if (isOk(o)) setOffices(o.data.offices ?? []);
             if (isOk(g)) setGaps(g.data.gaps ?? null);
         } finally {
@@ -55,6 +65,31 @@ export default function CourierRateCharts() {
         }
     }, []);
     useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+    const openPage = async (card: RateCard, page: number) => {
+        const res: any = await deliveriesApi.getRateCardLines(card.id, page);
+        if (isOk(res)) setPages((p) => ({ ...p, [card.id]: res.data.result }));
+        else alert('Not loaded', apiError(res, 'Could not load the lines.'), undefined, 'danger');
+    };
+
+    const fillApproximate = async () => {
+        setFilling(true);
+        try {
+            const res: any = await deliveriesApi.fillApproximatePrices(false);
+            if (isOk(res)) {
+                const r = res.data.result ?? {};
+                alert(
+                    'Approximate prices filled',
+                    `${Number(r.lines_added ?? 0).toLocaleString()} office pairs priced from distance${r.skipped_pairs ? ` (${r.skipped_pairs} skipped: office or county not placed)` : ''}. ${r.note ?? ''}`,
+                    undefined,
+                    'success'
+                );
+                void load();
+            } else alert('Not filled', apiError(res, 'Could not fill approximate prices.'), undefined, 'danger');
+        } finally {
+            setFilling(false);
+        }
+    };
 
     const remove = async (line: RateCardLine) => {
         const res: any = await deliveriesApi.deleteRateCardLine(line.id);
@@ -81,8 +116,17 @@ export default function CourierRateCharts() {
                             Every charge from dispatch office to pickup office, by route and weight. Buyers are offered only routes your price list fully covers.
                         </Text>
                     </View>
+                    {isDemo ? (
+                        <SheetButton label="Fill approximate prices" icon="flash-outline" variant="secondary" loading={filling} loadingLabel="Filling…" onPress={() => void fillApproximate()} />
+                    ) : null}
                     <SheetButton label="New rate card" icon="add" onPress={() => setEditingCard('new')} />
                 </View>
+                {gaps?.pairs ? (
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        {gaps.offices} offices with a location · {gaps.pairs.toLocaleString()} office pairs to price: every pair needs a price.
+                        {isDemo ? ' This demo business can fill missing pairs with approximate prices from distance.' : ''}
+                    </Text>
+                ) : null}
                 {gaps ? <GapsPanel gaps={gaps} /> : null}
                 {cards === null ? <ActivityIndicator color={theme.primary} /> : null}
                 {cards && cards.length === 0 ? (
@@ -94,13 +138,13 @@ export default function CourierRateCharts() {
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.title}{c.is_active ? '' : ' (off)'}</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                    {Number(c.value_percent) ? `+${Number(c.value_percent)}% of goods' value · ` : ''}{c.effective_from ? `from ${c.effective_from} · ` : ''}{c.lines.length} line(s)
+                                    {Number(c.value_percent) ? `+${Number(c.value_percent)}% of goods' value · ` : ''}{c.effective_from ? `from ${c.effective_from} · ` : ''}{(c.lines_count ?? c.lines.length).toLocaleString()} line(s)
                                 </Text>
                             </View>
                             <SheetButton label="Edit" variant="ghost" onPress={() => setEditingCard(c)} />
                             <SheetButton label="Add line" icon="add" variant="secondary" onPress={() => setEditingLine({ card: c, line: null })} />
                         </View>
-                        {c.lines.map((l) => (
+                        {(pages[c.id]?.lines ?? c.lines).map((l) => (
                             <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
                                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                                     {place(l.origin_office_title, l.origin_county_title)} → {place(l.destination_office_title, l.destination_county_title)} · {band(l)}
@@ -113,6 +157,19 @@ export default function CourierRateCharts() {
                                 <SheetButton label="" icon="trash-outline" variant="ghost" onPress={() => void remove(l)} />
                             </View>
                         ))}
+                        {(c.lines_count ?? 0) > c.lines.length ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6 }}>
+                                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                    {pages[c.id]
+                                        ? `Page ${pages[c.id].page} of ${pages[c.id].pages} · ${pages[c.id].count.toLocaleString()} lines`
+                                        : `Showing the first ${c.lines.length} of ${(c.lines_count ?? 0).toLocaleString()} lines`}
+                                </Text>
+                                {pages[c.id] && pages[c.id].page > 1 ? <SheetButton label="Previous" variant="ghost" onPress={() => void openPage(c, pages[c.id].page - 1)} /> : null}
+                                {!pages[c.id] || pages[c.id].page < pages[c.id].pages ? (
+                                    <SheetButton label={pages[c.id] ? 'Next' : 'Browse all'} variant="secondary" onPress={() => void openPage(c, pages[c.id] ? pages[c.id].page + 1 : 1)} />
+                                ) : null}
+                            </View>
+                        ) : null}
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: border }}>
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Office charges</Text>
                             <SheetButton label="Set office charges" icon="add" variant="secondary" onPress={() => setEditingCharge({ card: c, charge: null })} />

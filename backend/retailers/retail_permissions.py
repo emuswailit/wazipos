@@ -1,5 +1,7 @@
 from rest_framework import permissions
 from rest_framework import exceptions
+
+from core import access  # roles count only for the current business and its type
 from employees.models import Employees
 from subscriptions.models import Subscription
 from django.utils import timezone
@@ -44,7 +46,7 @@ class RetailAdminPermission(permissions.BasePermission):
             "GrocerySuperAdmin", "DispensarySuperAdmin",
         ]
         if request.user.is_authenticated:
-            for x in request.user.roles.all():
+            for x in access.current_roles(request.user):
                 roles.append(x.value)
             if set(roles).intersection(allowed_roles):
                 return True
@@ -67,7 +69,7 @@ class RetaillointPermission(permissions.BasePermission):
         if request.user.is_authenticated:
             if request.user.entity.entity_type in ("GeneralRetailer", "AgrovetRetailer", "Boutique", "Grocery"):
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists() or request.user.entity.owner == request.user:
-                    for x in request.user.roles.filter(entity=request.user.entity):
+                    for x in access.current_roles(request.user):
                         roles.append(x.value)
                     if set(roles).intersection(allowed_roles):
                         return True
@@ -96,7 +98,7 @@ class RetailEmployeePermission(permissions.BasePermission):
         if request.user.is_authenticated:
             if request.user.entity.entity_type in ("GeneralRetailer", "Restaurant", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique", "Grocery", "Dispensary"):
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists():
-                    for x in request.user.roles.filter(entity=request.user.entity):
+                    for x in access.current_roles(request.user):
                         roles.append(x.value)
                     if set(roles).intersection(allowed_roles):
                         return True
@@ -127,7 +129,7 @@ class RetailStaffPermission(permissions.BasePermission):
         if request.user.is_authenticated:
             if request.user.entity.entity_type in ("GeneralRetailer", "AgrovetRetailer", "Boutique", "Grocery"):
                 if Employees.objects.filter(user=request.user, entity=request.user.entity, is_active='true').exists():
-                    for x in request.user.roles.filter(entity=request.user.entity):
+                    for x in access.current_roles(request.user):
                         roles.append(x.value)
                     if set(roles).intersection(allowed_roles):
                         return True

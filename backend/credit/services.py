@@ -18,6 +18,7 @@
 # SASRA SACCO); every offer shows the full cost of credit, an APR, and the 20% excise
 # duty on fees; consent is explicit (in the app, or an SMS code with the terms).
 
+from core.access import is_entity_super_admin  # current business + its type; superusers act as its admin
 import hashlib
 import logging
 import secrets
@@ -77,7 +78,7 @@ def _mask(phone):
 def _is_admin(user, entity):
     if not user or not entity or not getattr(entity, "entity_type", None):
         return False
-    return user.roles.filter(entity=entity, value=f"{entity.entity_type}SuperAdmin").exists()
+    return is_entity_super_admin(user, entity)
 
 
 def _platform_admin(user):
@@ -431,6 +432,10 @@ def repay(user, data, source="APP", facility=None):
     if Repayments.objects.filter(facility=f, status="PENDING", created__gte=timezone.now() - timedelta(minutes=3)).exists():
         raise CreditError("Prompt already sent", ["Check your phone — a payment prompt was just sent"])
     ref = _code("RP")
+    from payments.utils.entity_wallets import pay_in_target
+
+    wallet = pay_in_target(f.lender.entity, ref, wallet, "DIRECT", amount=int(amount), payer=phone, user=user,
+                           order_kind="loan_repayment", order_id=str(f.pk))
     errors, result, _telco = push_to_account(wallet, ref, int(amount), phone, description=f"Loan {f.reference} {f.lender.display_name}"[:60])
     if errors:
         raise CreditError("Prompt not sent", errors)
@@ -652,8 +657,6 @@ def lender_book(user, data):
 
 
 def topup_float(user, data):
-    from payments.utils.system_till import push_to_system_till
-
     e = _my_lender_entity(user)
     p = LenderProfiles.objects.filter(entity=e).first()
     if not p or p.status == "SUSPENDED":
@@ -665,7 +668,16 @@ def topup_float(user, data):
     if not phone or len(phone) < 11:
         raise CreditError("Check the details", ["Enter the M-Pesa / Airtel Money number to pay from"])
     ref = _code("FL")
-    errors, _res, _telco = push_to_system_till(ref, int(_whole(amount)), phone, description=f"Lending float {p.display_name}"[:60])
+    from payments.utils.collection import collection_account
+    from payments.utils.entity_wallets import pay_in_target
+    from payments.utils.system_till import push_to_account
+
+    try:
+        account_to = pay_in_target(e, ref, collection_account(), "FALLBACK", amount=int(_whole(amount)), payer=phone, user=user,
+                                   order_kind="lending_float", order_id=str(p.pk))
+    except Exception as ex:  # noqa: BLE001 - e.g. the till is not configured
+        raise CreditError("Prompt not sent", [str(ex)])
+    errors, _res, _telco = push_to_account(account_to, ref, int(_whole(amount)), phone, description=f"Lending float {p.display_name}"[:60])
     if errors:
         raise CreditError("Prompt not sent", errors)
     m = FloatMovements.objects.create(lender=p, kind="TOPUP", amount=_whole(amount), reference=ref, phone=phone, by=user, note="Mobile money top-up")

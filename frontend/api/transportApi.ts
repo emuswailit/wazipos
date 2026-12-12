@@ -390,6 +390,43 @@ async function one<T>(action: string, data: Record<string, any>, key: string, fa
 
 const raw = call;
 
+/** A bus company's office (authentication.CollectionPoints): passengers board and alight there. */
+export interface FareOffice {
+    id: string;
+    title: string;
+    code: string | null;
+    point_type: string;
+    county: string | null;
+    county_title: string | null;
+    physical_address: string | null;
+    phone_number: string | null;
+    is_active: boolean;
+    latitude: number | null;
+    longitude: number | null;
+    fares_from: number | null;
+}
+
+/** The fare from one office to another (null: not set, so seats can't be sold). */
+export interface OfficeFareRow {
+    destination: string;
+    destination_title: string;
+    county_title: string | null;
+    fare: string | null;
+    fare_peak: string | null;
+    is_approximate: boolean;
+}
+
+export interface FareGaps {
+    complete: boolean;
+    offices: number;
+    pairs: number;
+    priced: number;
+    approximate: number;
+    missing_count: number;
+    missing: { from: string; to: string }[];
+    summary: string;
+}
+
 export default {
     raw,
     // console
@@ -397,6 +434,16 @@ export default {
     vehicleWallets: () => one<VehicleWallet[]>('GetVehicleWallets', {}, 'result', 'Could not load vehicle wallets.'),
     towns: (q: string) => one<{ id: string; title: string }[]>('GetTowns', { q }, 'result', 'Could not load towns.'),
     crewDesk: () => one<CrewDesk>('GetCrewDesk', {}, 'result', 'Could not load your desk.'),
+    // offices and the fare between every pair (backend transport/utils/office_fares.py)
+    fareOffices: () => one<FareOffice[]>('GetFareOffices', {}, 'result', 'Could not load your offices.'),
+    saveFareOffice: (details: Record<string, any>) => one<FareOffice>('SaveFareOffice', { details }, 'result', 'The office was not saved.'),
+    officeFares: (origin: string) =>
+        one<{ origin: FareOffice; fares: OfficeFareRow[]; missing: number }>('GetOfficeFares', { origin }, 'result', 'Could not load the fares.'),
+    saveOfficeFares: (origin: string, fares: { destination: string; fare: string; fare_peak?: string }[], both_ways = true) =>
+        one<{ saved: number }>('SaveOfficeFares', { origin, fares, both_ways }, 'result', 'The fares were not saved.'),
+    fareGaps: () => one<FareGaps>('GetFareGaps', {}, 'result', 'Could not check your fares.'),
+    fillApproximateFares: (overwrite = false) =>
+        one<{ added: number; updated: number; skipped_pairs: number; note: string }>('FillApproximateFares', { overwrite }, 'result', 'Approximate fares were not filled.'),
     openSaccoWallet: () => one<any>('OpenEntityCollectionAccount', {}, 'collection_account', 'The collection wallet was not opened.'),
 
     // routes, fares, charges

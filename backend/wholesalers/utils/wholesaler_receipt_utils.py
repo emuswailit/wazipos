@@ -418,7 +418,6 @@ def get_wholesaler_receipt_by_id_and_discount(data):
 
 
 def search_wholesaler_receipts(data, user):
-    # TODO: reference search with Q
     search_param = None
     try:
         search_param = data["search_param"]

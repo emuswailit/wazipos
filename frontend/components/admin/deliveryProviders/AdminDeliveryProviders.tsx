@@ -109,7 +109,7 @@ export default function AdminDeliveryProviders() {
                     <SearchBar value={search} onChangeText={setSearch} onSubmit={() => void load()} placeholder="Search by name…" size="sm" style={{ minWidth: 180 }} />
                 </View>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    Add a company first as a business of type Delivery or Courier (Admin Panel → Entities), with its location; it then appears here as pending. Bodaboda saccos are onboarded whole with “Onboard a sacco”: all their riders come along.
+                    Add a company first as a business of type Delivery or Courier (Admin Panel → Entities); it then appears here as pending. The head office needs no location: couriers' dispatch and collection offices do, and riders share theirs live. Bodaboda saccos are onboarded whole with “Onboard a sacco”: all their riders come along.
                 </Text>
                 {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
                 {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No delivery companies or couriers match.</Text> : null}
@@ -128,7 +128,7 @@ export default function AdminDeliveryProviders() {
                                         {courier
                                             ? ` · ${p.offices} office${p.offices === 1 ? '' : 's'}`
                                             : ` · ${p.agents} rider${p.agents === 1 ? '' : 's'} / driver${p.agents === 1 ? '' : 's'} (${p.agents_checked_in ?? p.agents_on_duty} checked in, ${p.agents_live} live) · ${p.vehicles} vehicle${p.vehicles === 1 ? '' : 's'} · within ${Number(p.service_radius_km)} km`}
-                                        {p.has_location ? '' : ' · no location'}
+                                        {courier && p.offices_without_location ? ` · ${p.offices_without_location} without location` : ''}
                                     </Text>
                                     {!courier && p.rating != null ? (
                                         <Text style={{ color: Number(p.rating) >= 3.5 ? '#10b981' : Number(p.rating) > 0 ? '#f59e0b' : '#f43f5e', fontFamily: theme.font.bold, fontSize: 12 }}>

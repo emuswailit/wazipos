@@ -14,8 +14,10 @@
 #      (viewer_is_demo). Real users never see demo businesses; Demo mode shows only them.
 #   2. Trade: a buyer business and a seller business must be on the same side (check_trade).
 #   3. Stock: a real business can't stock a demo product (check_stock — every stock line).
-#   4. Money: a demo business never takes a real payment (push_to_seller refuses; see
-#      DEMO_PAYMENT_MESSAGE) and has nothing to pay out.
+#   4. Money (user rule, 2026-12-12): every pay-in to a demo business terminates in the WaziPOS
+#      collection account (payments/utils/entity_wallets: route_for / pay_in_target, route DEMO),
+#      recorded in PayInRoutes against the business, order and payer, and kept off the payout
+#      ledger and escrow (till_paid is 0 for a demo seller), so a demo business is never paid out.
 
 from django.core.exceptions import ValidationError
 
@@ -77,7 +79,8 @@ def check_stock(entity, product):
 
 
 def refuses_money(entity) -> bool:
-    return is_demo_entity(entity)
+    """Kept for old callers. Demo payments are no longer refused: they go to WaziPOS (rule 4)."""
+    return False
 
 
 def record(obj, entity=None):

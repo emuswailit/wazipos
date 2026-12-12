@@ -116,6 +116,12 @@ def _till_payments_raw(kind, order):
 
 
 def till_paid(kind, order):
+    """What WaziPOS holds for this order. Nothing for a demo seller: demo money terminates in the
+    WaziPOS collection account and is never paid on (no vendor, leg or escrow payouts)."""
+    from core.demo import is_demo_entity
+
+    if order is not None and kind in ORDER_LINK and is_demo_entity(seller_of(kind, order)):
+        return Decimal("0")
     qs = _till_payments(kind, order)
     if qs is None:
         return Decimal("0")
