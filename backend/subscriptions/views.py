@@ -123,16 +123,16 @@ def start_subscription_payment(entity, payer, phone, months=1, amount=None, purp
     if not payment_method:
         return custom_error_response(1, "Mobile Money payment method not configured")
 
-    # Token / subscription / stock-take money is collected into the WaziPOS system till
-    # (WAZIPOS_SYSTEM_TILL in backend/.env, payments/utils/collection.py),
-    # the same account the payout ledger pays it out of to the WAZIPOS business's active payout
-    # account (read from the database: payments.PayoutAccounts). Never a separate till.
-    from payments.utils.collection import collection_account
+    # Token / subscription / stock-take money is WaziPOS's own: it is paid into the WaziPOS
+    # collection account (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT, user rule 2026-12-12), not the
+    # escrow till; commissions and bonuses to the agent network are paid out of it. Falls back
+    # to the till (WAZIPOS_SYSTEM_TILL) only while that key is not set.
+    from payments.utils.collection import revenue_account
 
     try:
-        system_till = collection_account()
+        system_till = revenue_account()
     except Exception:
-        create_log("error", "Subscription/token payment refused: WAZIPOS_SYSTEM_TILL is not set")
+        create_log("error", "Subscription/token payment refused: no WaziPOS collection account is set")
         return custom_error_response(1, "Payments are not set up yet. Nothing was charged.")
 
     try:
@@ -230,6 +230,15 @@ def start_subscription_payment(entity, payer, phone, months=1, amount=None, purp
         )
         create_log("info", f"sub_payment created: {sub_payment.id}")
         use_reference_number(reference_number)
+        try:
+            from payments.utils.collection import revenue_account_or_none
+            from payments.utils.entity_wallets import record_route
+
+            own = bool(revenue_account_or_none()) and system_till == revenue_account_or_none()
+            record_route(reference_number, "WAZIPOS" if own else "FALLBACK", system_till, entity=entity, amount=amount,
+                         payer=mobile_money_phone, order_kind=str(purpose or "").lower()[:20])
+        except Exception as e:  # noqa: BLE001 - only the record
+            create_log("warning", f"Pay-in route for {reference_number} not recorded: {e}")
 
         # Return immediately, WebSocket will handle the rest
         return custom_success_message(

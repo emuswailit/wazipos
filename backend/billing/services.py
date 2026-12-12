@@ -383,10 +383,13 @@ def buy(user, data):
         if kes < pricing.MIN_CUSTOM_KES or kes > pricing.MAX_CUSTOM_KES:
             raise BillingError("Check the details", [f"Pay between KES {pricing.MIN_CUSTOM_KES:,.2f} and KES {pricing.MAX_CUSTOM_KES:,.2f}"])
         p = pricing.custom_pack_paid(kes)
-    # Token payments are collected into the WaziPOS collection account and paid on to the WAZIPOS
-    # business's payout account: without one, don't take the money.
+    # Token payments go into WaziPOS's own collection account (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT).
+    # Only while it isn't set do they land in the escrow till and get paid on to the WAZIPOS
+    # business's payout account: then, without that payout account, don't take the money.
+    from payments.utils.collection import revenue_account_or_none
+
     wazipos, account = platform_payout_account()
-    if wazipos is None or account is None:
+    if not revenue_account_or_none() and (wazipos is None or account is None):
         create_log("error", "Token purchase refused: the WAZIPOS business has no active payout account")
         raise BillingError("Payments not set up", [
             "WaziPOS can't take token payments right now — its payout account isn't set up yet. "
@@ -446,6 +449,10 @@ def refresh_topup(user, data):
     return {"payment_id": str(p.pk), "status": p.status, "description": p.description, "tokens": _s(p.tokens), "kes": _s(p.amount), "balance": _s(w.balance)}
 
 
+class _AlreadyWazipos(Exception):
+    """The top-up went straight into WaziPOS's own collection account: no payout to queue."""
+
+
 def credit_topup(payment):
     """A token top-up was paid: credit the wallet (once) and pay the agent's commission."""
     tokens = Decimal(str(getattr(payment, "tokens", 0) or 0)) or Decimal(str(payment.amount or 0))
@@ -475,18 +482,24 @@ def credit_topup(payment):
             w.save()
     except IntegrityError:
         return None
-    # The money is paid on from the collection account to the WAZIPOS business's payout account
-    # (the payout ledger, products of payments/utils/collection_payouts.py).
+    # Paid into WaziPOS's own collection account (user rule, 2026-12-12): the money is already
+    # WaziPOS's, so nothing is paid on; commissions and bonuses leave that account. Only top-ups
+    # that landed in the escrow till (before the account was set) are paid on to the WAZIPOS
+    # business's payout account by the payout ledger (payments/utils/collection_payouts.py).
     try:
-        from payments.models import OrderPayouts
+        from payments.models import OrderPayouts, PayInRoutes
         from payments.utils.collection_payouts import _pay
 
+        if PayInRoutes.objects.filter(reference=str(payment.reference_number or "")[:64], route=PayInRoutes.Route.WAZIPOS).exists():
+            raise _AlreadyWazipos()
         wazipos, _account = platform_payout_account()
         if wazipos is not None:
             _pay("token_topup", payment.pk, payment.reference_number, wazipos, gross=paid,
                  payee_entity=wazipos, payee_kind=OrderPayouts.PayeeKind.VENDOR, note="WaziPOS tokens bought")
         else:
             create_log("error", f"Token top-up {payment.pk}: no WAZIPOS business to pay out to")
+    except _AlreadyWazipos:
+        pass
     except Exception as e:  # noqa: BLE001 — the tokens are already credited
         create_log("error", f"Token top-up {payment.pk} payout not queued: {e}")
     try:

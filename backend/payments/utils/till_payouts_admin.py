@@ -141,6 +141,27 @@ def check_till_setup(user, data):
     from payments.utils.jambopay_accounts import _fetch_all
 
     error, accounts = _fetch_all()
+
+    # WaziPOS's own collection account: tokens in; agent network commissions and bonuses out.
+    from payments.utils.collection import revenue_account_or_none
+
+    revenue = revenue_account_or_none()
+    if not revenue:
+        add("revenue", "WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT is set", False,
+            "Not set: token payments land in the escrow till and commissions are paid from the till")
+    elif revenue == till:
+        add("revenue", "WaziPOS collection account is separate from the till", False,
+            f"Both are {till}: WaziPOS's own money and escrow money would mix")
+    else:
+        rev = next((a for a in accounts if str(a.get("accountNo") or "").strip() == revenue), None)
+        if rev is None:
+            add("revenue", "WaziPOS collection account is on our JamboPay profile", False,
+                f"{revenue} is not among our profile's accounts: tokens can't be collected into it or commissions paid from it")
+        else:
+            rp = rev.get("profile") or {}
+            add("revenue", "WaziPOS collection account (tokens in, commissions out)", bool(rev.get("isActive")),
+                f"{rev.get('name') or revenue} · {'active' if rev.get('isActive') else 'INACTIVE'} · OTPs to {normalise_phone(rp.get('phoneNumber')) or '?'}")
+
     row = next((a for a in accounts if str(a.get("accountNo") or "").strip() == till), None)
     if row is None:
         add("on_profile", "The till is on our JamboPay profile", False,
@@ -303,7 +324,7 @@ def _till_owners(till):
 
 # ---------------------------------------------------------------- pay-ins (where each payment went)
 
-PAY_IN_ROUTES = ("DIRECT", "ESCROW", "FALLBACK", "USER_WALLET")
+PAY_IN_ROUTES = ("DIRECT", "ESCROW", "FALLBACK", "USER_WALLET", "WAZIPOS")
 
 
 def _mask(phone):

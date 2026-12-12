@@ -114,8 +114,9 @@ export default function TillPayoutsPanel() {
                 {loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                Every pay-in is split into payouts to each payee's payout account, paid from till {data?.till ?? '—'}. Each payout is released with the OTP JamboPay
-                texts to the till holder's phone: tap Request OTP, then type the code on that payout and Release. Nothing is paid without it.
+                Escrow money is paid to each payee from till {data?.till ?? '—'}; agent network commissions, bonuses and stocktaker pay are paid from the WaziPOS
+                collection account, where token payments land. Each payout is released with the OTP JamboPay texts to the holder of the account it leaves: tap
+                Request OTP, then type the code on that payout and Release. Nothing is paid without it.
             </Text>
 
             {/* Totals */}
@@ -198,6 +199,7 @@ function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayou
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1} selectable>
                         {row.order_reference}
+                        {row.source_account ? ` · from ${row.from_wazipos_account ? 'WaziPOS account' : 'till'} ${row.source_account}` : ''}
                         {row.account ? ` · to ${row.account}` : ''}
                         {row.psp_reference ? ` · JamboPay ref ${row.psp_reference}` : ''}
                     </Text>
@@ -228,7 +230,7 @@ function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayou
                     <TextInput
                         value={otp}
                         onChangeText={(v) => setOtp(v.replace(/[^0-9]/g, '').slice(0, 8))}
-                        placeholder="OTP from the till holder's phone"
+                        placeholder="OTP from the account holder's phone"
                         placeholderTextColor={theme.textDark}
                         keyboardType="number-pad"
                         autoComplete="one-time-code"

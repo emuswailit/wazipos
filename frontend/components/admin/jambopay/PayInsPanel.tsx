@@ -7,7 +7,9 @@
 //   Escrow        the vendor or a carrier still has to deliver: into WaziPOS escrow, then each
 //                 recipient's share to its wallet on fulfilment (listed under the pay-in);
 //   Via WaziPOS   no escrow needed but the business has no wallet: the payout ledger pays it;
-//   Person's wallet  Lipa na M-Pesa to the paybill with a person's wallet number.
+//   Person's wallet  Lipa na M-Pesa to the paybill with a person's wallet number;
+//   WaziPOS       tokens (and subscriptions, stock-take fees) into WaziPOS's own collection
+//                 account, which pays the agent network's commissions and bonuses.
 // Read-only. Backend: payments/utils/till_payouts_admin.pay_ins (superuser only).
 
 import jambopayAccountsApi, { errorOf, isOk, type PayIn, type PayInShare, type PayIns } from '@/api/jambopayAccountsApi';
@@ -29,8 +31,9 @@ const ROUTES: { key: string; label: string }[] = [
     { key: 'ESCROW', label: 'Escrow' },
     { key: 'FALLBACK', label: 'Via WaziPOS' },
     { key: 'USER_WALLET', label: "Person's wallet" },
+    { key: 'WAZIPOS', label: 'WaziPOS (tokens)' },
 ];
-const ROUTE_COLOR: Record<string, string> = { DIRECT: GREEN, ESCROW: VIOLET, FALLBACK: AMBER, USER_WALLET: BLUE };
+const ROUTE_COLOR: Record<string, string> = { DIRECT: GREEN, ESCROW: VIOLET, FALLBACK: AMBER, USER_WALLET: BLUE, WAZIPOS: '#0ea5e9' };
 const SHARE_COLOR: Record<string, string> = { HELD: AMBER, RELEASED: GREEN, REFUNDED: RED };
 const DESTINATION: Record<string, string> = { ENTITY_WALLET: 'business wallet', USER_WALLET: "person's wallet", PAYOUT_ACCOUNT: 'payout account' };
 

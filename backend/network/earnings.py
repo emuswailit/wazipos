@@ -20,8 +20,9 @@
 #
 # CYCLES. Every network.payout_cycle_days (default 30) the open cycle closes: each payee's earnings
 # that are clear (identity checks + wallet complete, membership active, business not flagged) are
-# added up and paid as ONE payout from the escrow till (payments.OrderPayouts, kind
-# "network_earnings", released with the till OTP like every escrow payout): people into their user
+# added up and paid as ONE payout from WaziPOS's own collection account, where token payments land
+# (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT, user rule 2026-12-12; the till only while it isn't set):
+# payments.OrderPayouts, kind "network_earnings", released with an OTP from the JamboPay screen. People into their user
 # wallet (else their payout account), super agents into their collection wallet (else their payout
 # account). Totals under network.min_payout, and held earnings, carry to the next cycle.
 

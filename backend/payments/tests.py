@@ -236,3 +236,63 @@ class PayInRouteTests(SimpleTestCase):
         with mock.patch("payments.utils.collection.collection_account", return_value="TILL"), \
                 mock.patch.object(ew, "collection_wallet", return_value=None):
             self.assertEqual(ew.route_for(None, None), ("FALLBACK", "TILL"))
+
+
+class RevenueAccountTests(SimpleTestCase):
+    """User rule (2026-12-12): tokens into WaziPOS's collection account; network commissions and bonuses out of it."""
+
+    def _env(self, revenue):
+        from payments.utils import collection
+
+        return mock.patch.object(collection, "config", side_effect=lambda key, default="": {
+            "WAZIPOS_SYSTEM_TILL": "TILL", "WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT": revenue}.get(key, default))
+
+    def test_tokens_go_to_the_wazipos_account(self):
+        from payments.utils import collection
+
+        with self._env("REV"):
+            self.assertEqual(collection.revenue_account(), "REV")
+        with self._env(""):
+            self.assertEqual(collection.revenue_account(), "TILL")  # not set yet: as before
+
+    def test_commissions_and_bonuses_leave_the_wazipos_account(self):
+        from payments.utils import collection
+
+        with self._env("REV"):
+            for kind in ("network_earnings", "agent_commission", "stocktaker_pay"):
+                self.assertEqual(collection.payout_source_for(kind), "REV")
+            for kind in ("customer", "retailer", "food", "fare_payment", "token_topup"):
+                self.assertEqual(collection.payout_source_for(kind), "")  # escrow till
+        with self._env(""):
+            self.assertEqual(collection.payout_source_for("network_earnings"), "")
+
+    def test_a_payout_is_sent_from_its_own_source(self):
+        with mock.patch.object(op, "collection_account", return_value="TILL"):
+            self.assertEqual(op.source_of(SimpleNamespace(source_account="REV")), "REV")
+            self.assertEqual(op.source_of(SimpleNamespace(source_account="")), "TILL")
+
+
+class SettlementSurplusTests(SimpleTestCase):
+    """User rule (2026-12-12): the admin pays out only the surplus of WaziPOS's collection account."""
+
+    def test_owed_keeps_back_unpaid_payouts_and_network_earnings(self):
+        from payments.utils import wazipos_settlement as ws
+
+        qs = mock.MagicMock()
+        qs.filter.return_value = qs
+        qs.aggregate.return_value = {"s": Decimal("300")}
+        with mock.patch.object(ws, "_own_account", return_value="REV"), \
+                mock.patch.object(ws, "_network_reserve", return_value=Decimal("1200")), \
+                mock.patch.object(ws.OrderPayouts.objects, "filter", return_value=qs):
+            self.assertEqual(ws._owed(), Decimal("1500.00"))
+            qs.filter.assert_called_with(source_account="REV")  # only payouts from this account
+
+    def test_without_the_account_the_till_rule_stands(self):
+        from payments.utils import wazipos_settlement as ws
+
+        qs = mock.MagicMock()
+        qs.aggregate.return_value = {"s": Decimal("300")}
+        with mock.patch.object(ws, "_own_account", return_value=None), \
+                mock.patch.object(ws, "_network_reserve", return_value=Decimal("1200")), \
+                mock.patch.object(ws.OrderPayouts.objects, "filter", return_value=qs):
+            self.assertEqual(ws._owed(), Decimal("300.00"))

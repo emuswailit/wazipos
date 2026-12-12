@@ -4,18 +4,22 @@
 #
 #   Bank accounts   the WAZIPOS business is paid out to a BANK account only: the
 #                   admin picks the bank and types the account name and number
-#                   (branch optional). One account is active (the default); token
-#                   top-ups (billing/services.py) already pay out to it on their own.
-#   Settle          moves an amount from the WaziPOS JamboPay collection account
-#                   (payments/utils/collection.py) to the active bank account. It is
+#                   (branch optional). One account is active (the default).
+#   Settle          the SURPLUS is paid out by hand by an admin (user rule, 2026-12-12):
+#                   token payments land in the WaziPOS collection account
+#                   (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT, collection.revenue_account), the
+#                   agent network's commissions and bonuses are paid out of it, and what is
+#                   left can be moved from it to the active bank account. It is
 #                   one row on the payout ledger (OrderPayouts, payee_kind SETTLEMENT)
 #                   and goes out through the usual JamboPay payout job
 #                   (order_payouts.run_payouts), so retries, status checks and
 #                   failure handling are the same as every other payout.
 #
-# Only what nobody else is owed can be settled: available = collection balance
-# - every payout not yet paid (DUE / PROCESSING / NO_ACCOUNT). The check runs under
-# a lock so two settlements can't both spend the same shillings.
+# Only the surplus can be settled: available = the account's balance - every payout from it
+# not yet paid (DUE / AWAITING_OTP / PROCESSING / NO_ACCOUNT) - network earnings already earned
+# but not yet in a payout (PENDING / HELD). The check runs under a lock so two settlements
+# can't both spend the same shillings. While WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT is not set,
+# it works on the till as before (everything unpaid from the till counts as owed).
 
 import uuid
 from decimal import Decimal, InvalidOperation
@@ -171,21 +175,60 @@ def set_active(data, user):
 
 # ---------------------------------------------------------------- money
 
+def _source():
+    """The account WaziPOS settles from: its own collection account, else (not set) the till."""
+    from payments.utils.collection import revenue_account
+
+    return revenue_account()
+
+
+def _own_account():
+    from payments.utils.collection import revenue_account_or_none
+
+    return revenue_account_or_none()
+
+
 def _collection_balance():
-    """The WaziPOS collection account's balance at JamboPay, or None when it can't be read."""
-    from payments.utils.collection import collection_account
+    """The balance of the account WaziPOS settles from, at JamboPay, or None when it can't be read."""
     from payments.utils.user_wallets import account_balance
 
     try:
-        return account_balance(collection_account())
+        return account_balance(_source())
     except Exception as e:  # noqa: BLE001 — not configured / JamboPay down
         create_log("error", f"WaziPOS collection balance: {e}")
         return None
 
 
+def _network_reserve():
+    """Agent network earnings already earned but not yet in a payout: they will be paid from this account."""
+    try:
+        from network.models import Earnings
+
+        total = Earnings.objects.filter(status__in=[Earnings.Status.PENDING, Earnings.Status.HELD]).aggregate(s=Sum("amount"))["s"]
+        return max(Decimal("0"), _q(total))
+    except Exception as e:  # noqa: BLE001 — never let a settlement through on a guess
+        create_log("error", f"Network earnings reserve not read: {e}")
+        raise
+
+
 def _owed():
-    """Every payout taken out of the collection account but not yet paid (settlements in flight included)."""
-    return _q(OrderPayouts.objects.filter(status__in=OWED_STATUSES).aggregate(s=Sum("amount"))["s"])
+    """
+    What the settlement account still has to pay: unpaid payouts from it (settlements in flight
+    included) plus, for WaziPOS's own collection account, network earnings not yet in a payout.
+    """
+    own = _own_account()
+    unpaid = OrderPayouts.objects.filter(status__in=OWED_STATUSES)
+    if own:
+        unpaid = unpaid.filter(source_account=own)
+    owed = _q(unpaid.aggregate(s=Sum("amount"))["s"])
+    return _q(owed + _network_reserve()) if own else owed
+
+
+def _source_or_none():
+    try:
+        return _source()
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def summary(user):
@@ -210,6 +253,8 @@ def summary(user):
         # Only the platform business's owner (the system super user) adds / changes its bank accounts.
         "can_change_accounts": not account_manager_errors(user),
         "collection_balance": str(_q(balance)) if balance is not None else None,
+        "source_account": _source_or_none(),
+        "network_reserved": str(_network_reserve()) if _own_account() else "0",
         "owed": str(owed),
         "available": str(available) if available is not None else None,
         "min_amount": str(MIN_PAYOUT),
@@ -256,13 +301,13 @@ def settle(data, user):
             return ["The active bank account's bank has no bank code"], None
         available = _q(balance - _owed())
         if amount > available:
-            return [f"Only KES {max(available, Decimal('0')):,.0f} can be settled; the rest of the collection account is owed to others"], None
+            return [f"Only KES {max(available, Decimal('0')):,.0f} can be settled; the rest is owed to payees and the agent network"], None
         now = timezone.now()
         settlement_id = uuid.uuid4()
         row = OrderPayouts.objects.create(
             payee_kind=OrderPayouts.PayeeKind.SETTLEMENT, order_kind=SETTLEMENT_KIND, order_id=str(settlement_id),
             order_reference=f"SETTLE-{now:%Y%m%d}-{settlement_id.hex[:6].upper()}",
-            seller=wazipos, payee_entity=wazipos, entity_account=account,
+            seller=wazipos, payee_entity=wazipos, entity_account=account, source_account=_own_account() or "",
             gross_amount=amount, amount=amount, status=OrderPayouts.Status.DUE,
             note=(note or f"Settlement by {user.email or user.pk}")[:300], due_at=now,
         )

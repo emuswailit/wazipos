@@ -32,6 +32,34 @@ def collection_account():
     return account
 
 
+# WaziPOS's OWN money (user rule, 2026-12-12): token payments (and the other WaziPOS charges
+# taken by subscriptions/views.start_subscription_payment: subscriptions, stock-take fees) go to
+# the WaziPOS collection account, WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT, not to the escrow till.
+# Commissions and bonuses to super agents, agents and field assistants (and stocktaker pay)
+# are paid out of it. When the key is not set, both fall back to the till (as before).
+REVENUE_ACCOUNT_KEY = "WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"
+REVENUE_PAYOUT_KINDS = {"network_earnings", "agent_commission", "stocktaker_pay"}
+
+
+def revenue_account_or_none():
+    """WaziPOS's own collection account (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT), or None when it isn't set."""
+    account = str(config(REVENUE_ACCOUNT_KEY, default="") or "").strip()
+    return account or None
+
+
+def revenue_account():
+    """Where WaziPOS's own charges (tokens…) are paid: its collection account, else the till."""
+    return revenue_account_or_none() or collection_account()
+
+
+def payout_source_for(order_kind):
+    """The account a new payout of this kind leaves from: commissions / bonuses / stocktaker pay
+    from WaziPOS's collection account; everything else (escrow, order money) from the till."""
+    if str(order_kind or "") in REVENUE_PAYOUT_KINDS:
+        return revenue_account_or_none() or ""
+    return ""
+
+
 def jambopay_callback_url():
     """
     Where JamboPay posts payment / payout results: our own endpoint

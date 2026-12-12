@@ -1,11 +1,11 @@
 // components/payouts/WaziposSettlementCard.tsx
 //
 // Profile → WaziPOS settlement, for WaziPOS admins (whichever business they are signed in to):
-//   - the collection account: its balance, what is owed onward, what can be settled;
-//   - WaziPOS's bank accounts (bank, account name, number). One is active: it is where
-//     settlements and token top-ups are paid;
-//   - "Settle to bank": an amount from the collection account to the active bank
-//     account, paid by the usual JamboPay payout job (backend wazipos_settlement.py);
+//   - the WaziPOS collection account (token payments land there; the agent network's commissions
+//     and bonuses are paid from it): its balance, what is still owed from it, the surplus;
+//   - WaziPOS's bank accounts (bank, account name, number). One is active: settlements go there;
+//   - "Settle to bank": the admin pays the surplus out by hand (user rule, 2026-12-12) to the
+//     active bank account, released with an OTP like every payout (backend wazipos_settlement.py);
 //   - recent payouts to WaziPOS and their status.
 
 import payoutAccountsApi, { type PayoutAccount, type WaziposSettlement } from '@/api/payoutAccountsApi';
@@ -242,8 +242,14 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                     <View className="flex-row" style={{ gap: 8 }}>
                         <Figure label="Collection balance" value={kes(data!.collection_balance)} theme={theme} />
                         <Figure label="Owed onward" value={kes(data!.owed)} theme={theme} />
-                        <Figure label="Can settle" value={kes(data!.available)} theme={theme} strong />
+                        <Figure label="Surplus (can settle)" value={kes(data!.available)} theme={theme} strong />
                     </View>
+                    <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        {data!.source_account ? `Account ${data!.source_account}. ` : ''}
+                        Owed onward is every unpaid payout from it
+                        {Number(data!.network_reserved || 0) > 0 ? `, including ${kes(data!.network_reserved)} the agent network has earned and not yet been paid` : ''}. Only the
+                        surplus can be settled.
+                    </Text>
                     {data!.collection_balance === null ? (
                         <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>
                             The collection account balance couldn't be read from JamboPay, so settling is paused. Open this page again shortly.

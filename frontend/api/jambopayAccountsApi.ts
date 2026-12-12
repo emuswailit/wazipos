@@ -76,6 +76,9 @@ export interface TillPayout {
     status_label: string;
     note: string | null;
     account: string | null;
+    /** The account it is paid from: the escrow till, or WaziPOS's own collection account (commissions, bonuses). */
+    source_account?: string | null;
+    from_wazipos_account?: boolean;
     reference_number: string | null;
     psp_reference: string | null;
     due_at: string | null;
@@ -101,7 +104,7 @@ export interface PayInShare {
 export interface PayIn {
     id: string;
     reference: string;
-    route: 'DIRECT' | 'ESCROW' | 'FALLBACK' | 'USER_WALLET';
+    route: 'DIRECT' | 'ESCROW' | 'FALLBACK' | 'USER_WALLET' | 'WAZIPOS';
     route_label: string;
     channel: string;
     to: string | null;

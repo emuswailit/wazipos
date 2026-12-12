@@ -104,7 +104,11 @@ export interface WaziposSettlement {
     can_change_accounts?: boolean;
     /** Collection account balance at JamboPay; null when it couldn't be read. */
     collection_balance: string | null;
-    /** Payouts not yet paid (owed to businesses, people, and settlements in flight). */
+    /** The account settlements leave from: WaziPOS's collection account (tokens in), else the till. */
+    source_account?: string | null;
+    /** Agent network earnings earned but not yet paid out (kept back from settling). */
+    network_reserved?: string;
+    /** Payouts not yet paid from this account (commissions, bonuses, settlements in flight) plus network_reserved. */
     owed: string;
     /** What can be settled now: balance - owed; null when the balance is unknown. */
     available: string | null;

@@ -1249,6 +1249,9 @@ class OrderPayouts(models.Model):
     # Order money goes wallet-to-wallet from the WaziPOS till: the vendor's / courier's entity
     # collection wallet, or the rider's own user wallet. Empty -> the payout account above.
     wallet_number = models.CharField(max_length=64, blank=True, default="")
+    # The account it is paid FROM. Empty = the WaziPOS system till (escrow). Commissions, bonuses and
+    # stocktaker pay leave WaziPOS's own collection account (payments/utils/collection.payout_source_for).
+    source_account = models.CharField(max_length=64, blank=True, default="")
     gross_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -1265,6 +1268,13 @@ class OrderPayouts(models.Model):
     class Meta:
         verbose_name_plural = "Order payouts"
         ordering = ["-created"]
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and not self.source_account:
+            from payments.utils.collection import payout_source_for
+
+            self.source_account = payout_source_for(self.order_kind)
+        super().save(*args, **kwargs)
         constraints = [
             models.UniqueConstraint(
                 fields=["order_kind", "order_id"], condition=models.Q(payee_kind="VENDOR"), name="uniq_vendor_payout_per_order",
@@ -1428,6 +1438,8 @@ class PayInRoutes(models.Model):
       FALLBACK     no escrow needed, but the business has no collection wallet: WaziPOS collects
                    it and the payout ledger pays the business.
       USER_WALLET  straight into a person's own wallet (e.g. Lipa na M-Pesa to the paybill).
+      WAZIPOS      WaziPOS's own charges (tokens, subscriptions, stock-take fees) into its
+                   collection account; commissions and bonuses are paid on from there.
     Written by payments/utils/entity_wallets.collection_target and the paybill confirmation.
     """
 
@@ -1436,6 +1448,7 @@ class PayInRoutes(models.Model):
         ESCROW = "ESCROW", _("Held in WaziPOS escrow")
         FALLBACK = "FALLBACK", _("Via WaziPOS (business has no wallet)")
         USER_WALLET = "USER_WALLET", _("Straight to a person's wallet")
+        WAZIPOS = "WAZIPOS", _("WaziPOS's own collection account")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     reference = models.CharField(max_length=64, unique=True)
