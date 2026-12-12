@@ -13,6 +13,7 @@
 import { locationRequired } from '@/utils/entityLocation';
 import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } from '@/components/payouts/CollectionWalletField';
 import CollectionWalletPrompt from '@/components/business/CollectionWalletPrompt';
+import TaxIdentityFields, { TAX_INITIAL, taxSchema, taxSummary, toTaxDetails } from '@/components/taxes/TaxIdentityFields';
 import EntityPayoutFields, { PAYOUT_INITIAL_VALUES, PAYOUT_REQUIRED_TYPES, payoutSchema, toPayoutAccount } from '@/components/payouts/EntityPayoutFields';
 import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
 import verifyApi from '@/api/verifyApi';
@@ -54,6 +55,7 @@ const businessSchema = Yup.object({
     road: Yup.string().trim().required('Enter the road / street'),
     building: Yup.string().trim().required('Enter the building'),
     description: Yup.string().trim().optional(),
+    ...taxSchema,
 });
 
 const errorsOf = (res: any, fallback: string): string[] => {
@@ -406,7 +408,7 @@ function BusinessLocation({ pin, onChange, retail, required = true }: { pin: Lat
 
 /** The business form, one short screen at a time. */
 const BUSINESS_STEPS = [
-    { key: 'what', label: 'Business', fields: ['title', 'entity_type', 'description'] },
+    { key: 'what', label: 'Business', fields: ['title', 'entity_type', 'description', 'legal_form', 'registration_number', 'kra_pin'] },
     { key: 'where', label: 'Location', fields: ['town', 'road', 'building'] },
     { key: 'money', label: 'Payments', fields: Object.keys(PAYOUT_INITIAL_VALUES).concat(Object.keys(COLLECTION_WALLET_INITIAL)) },
     { key: 'review', label: 'Review', fields: [] as string[] },
@@ -491,7 +493,7 @@ export function BusinessStep({
 
     return (
         <Formik
-            initialValues={{ title: '', entity_type: '', town: '', road: '', building: '', description: '', ...PAYOUT_INITIAL_VALUES, ...COLLECTION_WALLET_INITIAL }}
+            initialValues={{ title: '', entity_type: '', town: '', road: '', building: '', description: '', ...TAX_INITIAL, ...PAYOUT_INITIAL_VALUES, ...COLLECTION_WALLET_INITIAL }}
             validationSchema={businessSchema}
             onSubmit={async (v) => {
                 setErrors([]);
@@ -513,6 +515,7 @@ export function BusinessStep({
                         longitude: pin?.longitude ?? null,
                         payout_account: toPayoutAccount(v),
                         ...toCollectionWallet(v),
+                        tax: toTaxDetails(v),
                     });
                     const token = res.data?.business?.tokens?.access;
                     if (res.ok && String(res.data?.response_code) === '0' && token) await onCreated(token);
@@ -545,6 +548,7 @@ export function BusinessStep({
                     { k: 'Owner', v: who || '-', go: 'me' },
                     { k: 'Business', v: f.values.title, go: 0 },
                     { k: 'Kind', v: typeLabel(f.values.entity_type), go: 0 },
+                    { k: 'Tax', v: taxSummary(f.values), go: 0 },
                     { k: 'Address', v: [f.values.building, f.values.road, f.values.town].filter(Boolean).join(', '), go: 1 },
                     { k: 'Map pin', v: pin ? `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}` : 'Not set', go: 1 },
                     ...(hideCollectionWallet
@@ -589,6 +593,7 @@ export function BusinessStep({
                                     onChange={(t) => f.setFieldValue('entity_type', t)}
                                 />
                                 <CustomTextField name="description" label="About the business" placeholder="Optional: what you sell or do" multiline />
+                                <TaxIdentityFields />
                             </>
                         ) : null}
 

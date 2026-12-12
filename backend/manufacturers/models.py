@@ -440,6 +440,9 @@ class DistributorPurchaseOrderItems(models.Model):
     item_final_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # charged per unit
     item_discount_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     item_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    # VAT on this line and its eTIMS tax code when ordered (core/tax.py).
+    item_tax_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    tax_code = models.CharField(max_length=1, blank=True, default="")
     is_received = models.BooleanField(default=False)
     received_at = models.DateTimeField(null=True, blank=True)
 

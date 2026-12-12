@@ -255,6 +255,12 @@ class Products(EntityRelatedModel):
         choices=IS_VATABLE_OPTIONS,
         default="false",
     )
+    # VAT class as KRA eTIMS codes it (core/tax.py): B standard 16%, E reduced 8%, C zero-rated,
+    # A exempt. "" = not classified yet (then B when is_vatable is "true", else A). Setting it keeps
+    # is_vatable in step for older code. etims_item_class_code: KRA's item classification (eTIMS).
+    tax_code = models.CharField(max_length=1, blank=True, default="", choices=(
+        ("B", "Standard rate (16%)"), ("E", "Reduced rate (8%)"), ("C", "Zero-rated (0%)"), ("A", "Exempt")))
+    etims_item_class_code = models.CharField(max_length=20, blank=True, default="")
     manufacturer = models.ForeignKey(
         Entities,
         related_name="product_manufacturer",
@@ -429,6 +435,10 @@ class Products(EntityRelatedModel):
 
         if self.supply_class:
             self.is_pom = self.supply_class in ("POM", "CONTROLLED")
+
+        if self.tax_code:
+            self.tax_code = self.tax_code.strip().upper()[:1]
+            self.is_vatable = "true" if self.tax_code in ("B", "E") else "false"
 
         super().save(*args, **kwargs)
 

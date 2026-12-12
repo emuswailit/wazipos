@@ -1,6 +1,7 @@
 // components/salons/shared.tsx — pieces shared by the barbershop / salon screens:
 // a chip, the one bill (services + products), and the mobile money payment box.
 
+import { BillTaxNote } from '@/components/taxes/SaleTax';
 import salonsApi, { errorText, isOk, kes, type SalonInvoice } from '@/api/salonsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -83,6 +84,7 @@ export function InvoiceView({ invoice, onVoid, busyLine }: { invoice: SalonInvoi
                 </>
             ) : null}
             <Row label="Total" value={kes(invoice.total)} bold />
+            <BillTaxNote tax={(invoice as any).tax} />
             {Number(invoice.paid) > 0 ? <Row label="Paid" value={kes(invoice.paid)} /> : null}
         </View>
     );

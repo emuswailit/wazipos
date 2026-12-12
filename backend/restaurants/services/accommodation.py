@@ -502,6 +502,8 @@ def booking_out(booking, request=None):
         "total": str(booking.total),
         "bill": bill,
         "bill_total": bill["total"],
+        # The stay is one bill (room, services, food, drinks); VAT is inside its prices.
+        "tax": _bill_tax(booking.entity, bill["total"]),
         "paid": str(paid_amount(booking)),
         "amount_due": str(amount_due(booking)),
         "is_paid": booking.is_paid == "true",
@@ -688,3 +690,10 @@ def remove_from_room(data, user):
         item.save(update_fields=["stay", "updated"])
     _mark_paid(booking)
     return [], booking
+
+
+def _bill_tax(seller, amount):
+    """VAT inside the stay's bill, for receipts (taxes/invoices.py)."""
+    from taxes.invoices import bill_tax
+
+    return bill_tax(seller, amount)

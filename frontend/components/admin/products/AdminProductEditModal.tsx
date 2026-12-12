@@ -138,6 +138,8 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                 manufacturer_title: initialData?.manufacturer_title || '',
                 category: initialData?.category || DEFAULT_CATEGORY_ID,
                 is_vatable: initialData?.is_vatable !== undefined ? String(initialData.is_vatable) : 'false',
+                // VAT class (backend core/tax.py); unset products follow is_vatable (B or A).
+                tax_code: initialData?.tax_code || (String(initialData?.is_vatable) === 'true' ? 'B' : 'A'),
                 allowed_entities: Array.isArray(initialData?.allowed_entities) ? initialData.allowed_entities : [],
                 bar_code: initialData?.bar_code || '',
                 supply_class: initialData?.supply_class || '',
@@ -230,13 +232,17 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                             placeholder="Search entity types…"
                             noMatchText="No entity types match."
                         />
-                        <FormPanel tint={f.values.is_vatable === 'true' ? '#8b5cf6' : undefined}>
-                            <SwitchField
-                                label="Charge VAT"
-                                hint="Turn on if this product is VAT-able."
-                                row
-                                value={f.values.is_vatable === 'true'}
-                                onChange={(v) => f.setFieldValue('is_vatable', v ? 'true' : 'false')}
+                        <FormPanel tint={f.values.tax_code === 'B' || f.values.tax_code === 'E' ? '#8b5cf6' : undefined}>
+                            <SelectDropdown
+                                name="tax_code"
+                                label="VAT class"
+                                options={[
+                                    { value: 'B', label: 'Standard rate VAT (16%)' },
+                                    { value: 'E', label: 'Reduced rate VAT (8%): fuel' },
+                                    { value: 'C', label: 'Zero-rated (0%)' },
+                                    { value: 'A', label: 'Exempt from VAT' },
+                                ]}
+                                placeholder="Pick the VAT class"
                             />
                         </FormPanel>
                     </FormSection>

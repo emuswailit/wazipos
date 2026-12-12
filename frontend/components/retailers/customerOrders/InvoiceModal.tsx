@@ -18,6 +18,8 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { CreditReminderPanel, isUnpaidCredit, serverOrderId } from './CreditReminderPanel';
 import { formatDate, formatKES, orderAmount, orderItemCount, orderRef } from './CustomerOrdersWebView';
 import { buildCustomerOrderInvoiceHtml } from './invoiceHtml';
+import SaleTax, { saleTaxHtml, useSaleTax } from '@/components/taxes/SaleTax';
+import { escapeHtml } from '@/services/printHtml';
 
 interface InvoiceModalProps {
     order: CustomerOrder | null;
@@ -52,6 +54,8 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
     const [printError, setPrintError] = useState<string | null>(null);
 
     const orderKey = order?.remote_id || order?.draft_id || '';
+    // Seller's KRA PIN, VAT per rate and the tax invoice number (synced orders only).
+    const saleTax = useSaleTax('customer', order ? serverOrderId(order) || null : null);
     useEffect(() => {
         setIsPayOpen(false);
         setPrintError(null);
@@ -80,7 +84,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
         setPrinting(true);
         setPrintError(null);
         try {
-            const html = buildCustomerOrderInvoiceHtml(order, { customerName });
+            const html = buildCustomerOrderInvoiceHtml(order, { customerName, taxHtml: saleTaxHtml(saleTax, escapeHtml) });
             await printHtmlDocument(html, { title: `Invoice ${order.order_number || ''}`.trim() });
         } catch (e: any) {
             setPrintError(`Couldn't print the invoice: ${e?.message || 'unknown error'}`);
@@ -170,7 +174,16 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
                             ),
                         }]
                         : []),
-                    { title: 'Invoice', icon: 'receipt-outline', children: <Totals order={order} amount={amount} /> },
+                    {
+                        title: 'Invoice',
+                        icon: 'receipt-outline',
+                        children: (
+                            <View style={{ gap: 10 }}>
+                                <Totals order={order} amount={amount} />
+                                <SaleTax kind="customer" tax={saleTax} />
+                            </View>
+                        ),
+                    },
                 ]}
                 actions={
                     <>

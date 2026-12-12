@@ -11,6 +11,8 @@ export interface ProductDetails {
     withdrawal_milk_days?: string | number | null;
     withdrawal_eggs_days?: string | number | null;
     size_scale?: string;
+    /** VAT class (backend core/tax.py): B 16%, E 8%, C zero-rated, A exempt; "" follows is_vatable. */
+    tax_code?: string;
     sizes?: string[];
     colors?: { name: string; hex?: string }[];
     title: string;

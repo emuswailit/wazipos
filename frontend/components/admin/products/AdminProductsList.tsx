@@ -35,7 +35,8 @@ import {
     type PageSize,
     type ProductItem,
 } from "./types";
-
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 function formatHumanDate(dateString: string): string {
     if (!dateString) return "—";
@@ -137,6 +138,7 @@ export default function AdminProductsList() {
                 weight_captured: item.weight_captured !== false,
                 bar_code: item.bar_code || "",
                 is_vatable: item.is_vatable ? String(item.is_vatable) : "false",
+                tax_code: (item as any).tax_code || "",
                 sold_in_parts: !!item.sold_in_parts,
                 measure: item.measure ?? null,
                 content_per_unit: item.content_per_unit ?? null,
@@ -251,7 +253,8 @@ export default function AdminProductsList() {
                 height_cm: String(values.height_cm ?? "").trim(),
                 manufacturer: String(values.manufacturer ?? "").trim(),
                 category: String(values.category ?? "").trim(),
-                is_vatable: String(values.is_vatable ?? "false"),
+                is_vatable: values.tax_code ? String(values.tax_code === "B" || values.tax_code === "E") : String(values.is_vatable ?? "false"),
+                tax_code: values.tax_code || "",
                 allowed_entities: Array.isArray(values.allowed_entities)
                     ? values.allowed_entities.filter(Boolean)
                     : [],

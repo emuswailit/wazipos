@@ -30,6 +30,8 @@ export interface ProductItem {
     weight_captured?: boolean;
     bar_code: string;
     is_vatable: string;
+    /** VAT class (KRA eTIMS code): B 16%, E 8%, C zero-rated, A exempt; "" = follows is_vatable. */
+    tax_code?: string;
     /** Sold in parts (utils/parts.ts) */
     sold_in_parts?: boolean;
     measure?: string | null;

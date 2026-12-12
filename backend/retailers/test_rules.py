@@ -6,7 +6,7 @@
 #
 # Logic tests (SimpleTestCase): no database. Model methods run on stand-ins (SimpleNamespace)
 # carrying only the fields they read. What they cover:
-#   VAT (core/tax.py)                 16% on the price paid after discounts, VAT-able products only
+#   VAT (core/tax.py)                 16% on the price paid after discounts, VAT-able products, VAT-registered shops only
 #   customer orders                   order total = goods + VAT + delivery - discounts
 #   customer order lines              placement (consignment) stock: what the wholesaler is owed
 #   indent items (restock plans)      supplier price, offers, buy-X-get-Y bonuses, RRP vs markup, margin
@@ -24,22 +24,35 @@ from retailers.models import CustomerOrderItems, CustomerOrders, RetailerIndentI
 from retailers.utils import prescription_schedule as ps
 
 
+def _seller(status="VERIFIED", since=None):
+    """A seller stand-in with its tax profile (taxes.EntityTaxProfile)."""
+    return SimpleNamespace(tax_profile=SimpleNamespace(vat_status=status, vat_registered_from=since))
+
+
 class VatTests(SimpleTestCase):
+    """Detailed VAT rules are in taxes/tests.py; these are the ones shops rely on."""
+
     def test_vatable_flag_is_a_string(self):
         self.assertTrue(tax.is_vatable(SimpleNamespace(is_vatable="true")))
         self.assertTrue(tax.is_vatable(SimpleNamespace(is_vatable=" TRUE ")))
         self.assertFalse(tax.is_vatable(SimpleNamespace(is_vatable="false")))
         self.assertFalse(tax.is_vatable(None))
 
-    def test_sixteen_percent_rounded_to_cents(self):
+    def test_sixteen_percent_rounded_to_cents_for_a_vat_registered_shop(self):
         vatable = SimpleNamespace(is_vatable="true")
-        self.assertEqual(tax.unit_vat(Decimal("99.99"), vatable), Decimal("16.00"))
-        self.assertEqual(tax.line_vat(Decimal("1234.56"), vatable), Decimal("197.53"))
+        self.assertEqual(tax.unit_vat(Decimal("99.99"), vatable, _seller()), Decimal("16.00"))
+        self.assertEqual(tax.line_vat(Decimal("1234.56"), vatable, _seller()), Decimal("197.53"))
+
+    def test_no_vat_from_a_shop_that_is_not_vat_registered(self):
+        vatable = SimpleNamespace(is_vatable="true")
+        self.assertEqual(tax.unit_vat(100, vatable, _seller("NOT_REGISTERED")), Decimal("0.00"))
+        self.assertEqual(tax.unit_vat(100, vatable, _seller("DECLARED")), Decimal("0.00"))
+        self.assertEqual(tax.unit_vat(100, vatable, None), Decimal("0.00"))
 
     def test_no_vat_on_exempt_products(self):
         exempt = SimpleNamespace(is_vatable="false")
-        self.assertEqual(tax.unit_vat(100, exempt), Decimal("0.00"))
-        self.assertEqual(tax.line_vat(None, exempt), Decimal("0.00"))
+        self.assertEqual(tax.unit_vat(100, exempt, _seller()), Decimal("0.00"))
+        self.assertEqual(tax.line_vat(None, exempt, _seller()), Decimal("0.00"))
 
 
 class CustomerOrderTotalTests(SimpleTestCase):
@@ -97,6 +110,7 @@ class _Indent:
     _resolve_recommended_rrp = RetailerIndentItem._resolve_recommended_rrp
     _compute_bonus = RetailerIndentItem._compute_bonus
     _retailer_markup_percentage = RetailerIndentItem._retailer_markup_percentage
+    _unclaimable_vat = RetailerIndentItem._unclaimable_vat
 
     def __init__(self, qty, list_price="100", offer=None, bonus=None, rrp=None, indent_markup=None, supplier_price=None):
         self.required_quantity = qty
@@ -150,6 +164,24 @@ class IndentPricingTests(SimpleTestCase):
         it = _Indent(1, supplier_price=Decimal("90"))
         it.recalculate()
         self.assertEqual(it.profit_estimate["list_unit_price"], "90.00")
+
+    def _vat_indent(self, retailer_status):
+        it = _Indent(10)
+        it.wholesale_receipt.product = SimpleNamespace(is_vatable="true", tax_code="")
+        it.wholesale_receipt.entity = _seller()  # a VAT-registered wholesaler
+        it.entity = _seller(retailer_status)
+        it.recalculate()
+        return it.profit_estimate
+
+    def test_unregistered_retailer_marks_up_on_the_price_with_vat(self):
+        e = self._vat_indent("NOT_REGISTERED")  # 100 + 16 VAT it can't claim back
+        self.assertEqual((e["unclaimable_vat_per_unit"], e["landed_cost_per_unit"], e["sell_per_unit"], e["total_cost"]),
+                         ("16.00", "116.00", "150.80", "1160.00"))
+        self.assertEqual(e["cost_per_unit"], "100.00")  # what the wholesaler is paid before VAT
+
+    def test_vat_registered_retailer_marks_up_on_the_net_price(self):
+        e = self._vat_indent("VERIFIED")  # claims the 16 back as input VAT
+        self.assertEqual((e["unclaimable_vat_per_unit"], e["landed_cost_per_unit"], e["sell_per_unit"]), ("0.00", "100.00", "130.00"))
 
     def test_zero_quantity_does_not_divide_by_zero(self):
         it = _Indent(0)

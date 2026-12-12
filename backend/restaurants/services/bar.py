@@ -547,6 +547,8 @@ def tab_out(order):
         "paid": str(tab_paid_amount(order)),
         "due": str(tab_due(order)),
         "is_paid": order.is_paid == "true",
+        # VAT inside the drinks prices; on the room bill when charged to a room.
+        "tax": None if order.stay_id else _bill_tax(order.entity, order.order_total or 0),
         "charged_to_room": {
             "booking": str(order.stay_id), "reference": order.stay.document_number,
             "room": order.stay.room.title if order.stay.room_id else None, "guest": order.stay.guest_name,
@@ -568,3 +570,10 @@ def list_tabs(data, user):
     if data.get("scope") == "done":
         return qs.exclude(status="OPEN")[:150]
     return qs.filter(status="OPEN")[:200]
+
+
+def _bill_tax(seller, amount):
+    """VAT inside a bill's prices, for receipts (taxes/invoices.py)."""
+    from taxes.invoices import bill_tax
+
+    return bill_tax(seller, amount)

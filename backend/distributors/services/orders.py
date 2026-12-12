@@ -275,10 +275,12 @@ def place_order(user, data, *, wholesaler=None, distributor=None):
         if plan_errors:
             return plan_errors, None
 
-    # VAT on each line's price paid (core/tax.py): the goods total the buyer pays includes it.
-    from core.tax import line_vat
+    # VAT on each line's price paid (core/tax.py): only when the distributor's VAT registration is
+    # verified, at each product's rate. The goods total the buyer pays includes it.
+    from core.tax import line_code, vat_on
 
-    vat = {id(ln): line_vat(ln[4], ln[0].product) for ln in lines}
+    codes = {id(ln): line_code(ln[0].product, distributor) for ln in lines}
+    vat = {id(ln): vat_on(ln[4], codes[id(ln)]) for ln in lines}
     tax = sum(vat.values(), Decimal("0"))
 
     with transaction.atomic():
@@ -302,6 +304,7 @@ def place_order(user, data, *, wholesaler=None, distributor=None):
                 item_final_price=_money(total / qty), item_price_discount_total=_money(list_price * qty - total),
                 item_final_price_total=_money(total), item_gross_price=_money(list_price * qty), item_net_price=_money(total),
                 item_pending_amount=_money(total), item_tax=_money(vat[id(ln)] / qty) if qty else Decimal("0"),
+                tax_code=codes[id(ln)],
             )
         if chosen:
             from logistics.utils import deliveries as dl

@@ -22,7 +22,7 @@ const date = (raw: unknown): string => {
         : d.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
-export function buildCustomerOrderInvoiceHtml(order: CustomerOrder, opts: { customerName?: string } = {}): string {
+export function buildCustomerOrderInvoiceHtml(order: CustomerOrder, opts: { customerName?: string; taxHtml?: string } = {}): string {
     const o: any = order;
     const paid = isTrueFlag(o.is_paid);
     const items: any[] = Array.isArray(o.order_items) ? o.order_items : [];
@@ -104,6 +104,7 @@ export function buildCustomerOrderInvoiceHtml(order: CustomerOrder, opts: { cust
     ${discount > 0 ? `<div><span>Discount</span><span>- ${escapeHtml(money(discount))}</span></div>` : ''}
     ${shipping > 0 ? `<div><span>Shipping</span><span>${escapeHtml(money(shipping))}</span></div>` : ''}
     <div class="grand"><span>${paid ? 'Total paid' : 'Total due'}</span><span>${escapeHtml(money(total))}</span></div>
+    ${opts.taxHtml || ''}
   </div>
 
   <div class="foot">Thank you for your business · Printed ${escapeHtml(date(new Date().toISOString()))}</div>

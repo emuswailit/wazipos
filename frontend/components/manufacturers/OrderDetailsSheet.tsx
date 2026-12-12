@@ -1,4 +1,5 @@
 import { errorText } from '@/utils/apiFeedback';
+import SaleTax from '@/components/taxes/SaleTax';
 import InsuranceOffer from '@/components/insurance/InsuranceOffer';
 // components/manufacturers/OrderDetailsSheet.tsx
 //
@@ -159,6 +160,9 @@ export default function OrderDetailsSheet({
                         </Text>
                     </View>
                 </View>
+
+                {/* Seller's KRA PIN, VAT per rate, tax invoice number (backend taxes/invoices.py). */}
+                <SaleTax kind="manufacturer" order={String(order.id)} />
 
                 {/* WaziPOS Cover: the buyer can insure goods on their way (until delivered). */}
                 {role === 'buyer' && order.delivery_method === 'COURIER' && !arrived && s !== 'REJECTED' && s !== 'CANCELLED' ? (

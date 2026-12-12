@@ -4,7 +4,7 @@
 #
 # Logic tests (SimpleTestCase): no database. Model methods run on stand-ins (SimpleNamespace)
 # carrying only the fields they read. What they cover:
-#   retailer order lines    list price, discount, net, VAT on the net price, totals
+#   retailer order lines    list price, discount, net, VAT on the net price (VAT-registered wholesalers only), totals
 #   retailer orders         order total = net of discounts + VAT (delivery added once at payment)
 #   delivery split          shipping shared across received lines by value, to the cent
 #   paying an order         what is still due after successful payments
@@ -53,17 +53,29 @@ class OrderLineTests(SimpleTestCase):
         RetailerOrderItems.recalculate(line, save=False)
         self.assertEqual(line.item_price_discount_total, Decimal("0.00"))
 
-    def test_vat_charged_on_the_net_price_of_vatable_products(self):
-        receipt = SimpleNamespace(product_id=1, product=SimpleNamespace(is_vatable="true"))
-        line = order_line(wholesaler_receipt_id=1, wholesaler_receipt=receipt, item_net_price=Decimal("90"))
+    def _vat_line(self, vatable="true", wholesaler_status="VERIFIED", tax_code=""):
+        wholesaler = SimpleNamespace(tax_profile=SimpleNamespace(vat_status=wholesaler_status, vat_registered_from=None))
+        receipt = SimpleNamespace(product_id=1, product=SimpleNamespace(is_vatable=vatable, tax_code=""), entity_id=2, entity=wholesaler)
+        line = order_line(wholesaler_receipt_id=1, wholesaler_receipt=receipt, item_net_price=Decimal("90"), tax_code=tax_code)
         RetailerOrderItems._apply_vat(line)
-        self.assertEqual((line.item_tax, line.item_tax_total), (Decimal("14.40"), Decimal("144.00")))
+        return line
+
+    def test_vat_charged_on_the_net_price_of_vatable_products(self):
+        line = self._vat_line()
+        self.assertEqual((line.item_tax, line.item_tax_total, line.tax_code), (Decimal("14.40"), Decimal("144.00"), "B"))
 
     def test_no_vat_on_exempt_products(self):
-        receipt = SimpleNamespace(product_id=1, product=SimpleNamespace(is_vatable="false"))
-        line = order_line(wholesaler_receipt_id=1, wholesaler_receipt=receipt, item_net_price=Decimal("90"))
-        RetailerOrderItems._apply_vat(line)
-        self.assertEqual(line.item_tax_total, Decimal("0.00"))
+        line = self._vat_line(vatable="false")
+        self.assertEqual((line.item_tax_total, line.tax_code), (Decimal("0.00"), "A"))
+
+    def test_no_vat_from_a_wholesaler_not_vat_registered(self):
+        line = self._vat_line(wholesaler_status="DECLARED")
+        self.assertEqual((line.item_tax_total, line.tax_code), (Decimal("0.00"), "D"))
+
+    def test_a_saved_lines_code_never_changes(self):
+        # Sold before the wholesaler's VAT was verified: saving it again later keeps it VAT-free.
+        line = self._vat_line(tax_code="D")
+        self.assertEqual((line.item_tax_total, line.tax_code), (Decimal("0.00"), "D"))
 
 
 class OrderTotalTests(SimpleTestCase):

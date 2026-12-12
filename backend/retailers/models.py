@@ -1027,6 +1027,21 @@ class RetailerIndentItem(EntityRelatedModel):
         blocks = qty // buy_qty
         return blocks * free_qty, blocks, buy_qty, free_qty
 
+    def _unclaimable_vat(self, unit_price) -> Decimal:
+        """VAT per unit the retailer pays and can't claim back (core/tax.py); 0 when unknown."""
+        from core.tax import unclaimable_vat
+
+        receipt = getattr(self, "wholesale_receipt", None)
+        product = getattr(receipt, "product", None) if receipt is not None else None
+        seller = getattr(receipt, "entity", None) if receipt is not None else None
+        buyer = getattr(self, "entity", None)
+        if product is None or seller is None or buyer is None:
+            return Decimal("0.00")
+        try:
+            return unclaimable_vat(unit_price, product, seller, buyer)
+        except Exception:  # noqa: BLE001 - pricing must never fail on tax lookups
+            return Decimal("0.00")
+
     def recalculate(self, markup_override: Decimal = None):
         qty = int(self.required_quantity or 0)
 
@@ -1044,25 +1059,30 @@ class RetailerIndentItem(EntityRelatedModel):
         markup_pct = self._retailer_markup_percentage(markup_override)
         self.markup_percentage_used = markup_pct
 
+        # A retailer that is not VAT-registered can't claim back the VAT the wholesaler charges:
+        # it is part of its cost, so markup and profit are worked out on the price with VAT.
+        vat_unit = self._unclaimable_vat(final_price)
+        landed = _q(final_price + vat_unit)
+
         rrp = self._resolve_recommended_rrp()
         if rrp is not None:
             sell_per_unit = rrp
             pricing_source = "rrp"
         else:
             sell_per_unit = _q(
-                final_price * (Decimal("1") + markup_pct / Decimal("100"))
+                landed * (Decimal("1") + markup_pct / Decimal("100"))
             )
             pricing_source = "markup"
 
-        total_cost = _q(final_price * qty)
+        total_cost = _q(landed * qty)
         total_revenue = _q(sell_per_unit * self.total_quantity)
         total_profit = _q(total_revenue - total_cost)
 
         effective_cost = (
             _q(total_cost / self.total_quantity)
-            if self.total_quantity else _q(final_price)
+            if self.total_quantity else _q(landed)
         )
-        profit_per_unit = _q(sell_per_unit - final_price)
+        profit_per_unit = _q(sell_per_unit - landed)
         margin_percent = (
             _q((total_profit / total_revenue) * Decimal("100"))
             if total_revenue else Decimal("0.00")
@@ -1071,6 +1091,8 @@ class RetailerIndentItem(EntityRelatedModel):
         self.profit_estimate = {
             "list_unit_price": str(list_price),
             "cost_per_unit": str(final_price),
+            "unclaimable_vat_per_unit": str(vat_unit),
+            "landed_cost_per_unit": str(landed),
             "effective_cost_per_unit": str(effective_cost),
             "sell_per_unit": str(sell_per_unit),
             "profit_per_unit": str(profit_per_unit),
@@ -1982,6 +2004,8 @@ class CustomerOrderItems(EntityRelatedModel):
 
     # ---- whole unit or parts (products/units.py)
     sale_unit = models.CharField(max_length=4, default="FULL")  # FULL / PART
+    # eTIMS tax code of the line when sold (core/tax.py): A, B, C, D (seller not VAT-registered) or E.
+    tax_code = models.CharField(max_length=1, blank=True, default="")
     part_quantity = models.DecimalField(max_digits=12, decimal_places=3, default=0)
 
     class Meta:

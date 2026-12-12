@@ -100,6 +100,8 @@ export interface MyBusinessInput {
     /** Required for shops, groceries, wholesalers, restaurants and hotels (utils/entityLocation); else optional. */
     latitude: number | null;
     longitude: number | null;
+    /** Optional: legal form, registration number, KRA PIN (components/taxes/TaxIdentityFields). */
+    tax?: { legal_form?: string; registration_number?: string; kra_pin?: string };
 }
 
 const ENDPOINT = '/authentication/users';

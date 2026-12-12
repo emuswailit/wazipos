@@ -273,10 +273,13 @@ def place_order(user, data, *, distributor=None, manufacturer=None):
         if plan_errors:
             return plan_errors, None
 
-    # VAT on each line's price paid (core/tax.py): the goods total the buyer pays includes it.
-    from core.tax import line_vat
+    # VAT on each line's price paid (core/tax.py): only when the manufacturer's VAT registration is
+    # verified, at each product's rate. The goods total the buyer pays includes it.
+    from core.tax import line_code, vat_on
 
-    tax = sum((line_vat(total, b.product) for b, _qty, _free, _lp, total in lines), Decimal("0"))
+    codes = [line_code(b.product, manufacturer) for b, _qty, _free, _lp, _total in lines]
+    line_tax = [vat_on(total, code) for (_b, _qty, _free, _lp, total), code in zip(lines, codes)]
+    tax = sum(line_tax, Decimal("0"))
 
     with transaction.atomic():
         order = DistributorPurchaseOrders.objects.create(
@@ -287,11 +290,12 @@ def place_order(user, data, *, distributor=None, manufacturer=None):
             gross_price_total=_money(gross), discount_total=_money(discount), final_price_total=_money(gross - discount + tax),
             tax_total=_money(tax), notes=str(data.get("notes") or "")[:300],
         )
-        for b, qty, free, list_price, total in lines:
+        for (b, qty, free, list_price, total), code, vat in zip(lines, codes, line_tax):
             DistributorPurchaseOrderItems.objects.create(
                 order=order, batch=b, unit_of_issue=b.unit_of_issue, purchased_quantity=qty, free_quantity=free,
                 total_quantity=qty + free, item_price=_money(list_price), item_final_price=_money(total / qty),
                 item_discount_total=_money(list_price * qty - total), item_total=_money(total),
+                item_tax_total=_money(vat), tax_code=code,
             )
         if chosen:
             from logistics.utils import deliveries as dl

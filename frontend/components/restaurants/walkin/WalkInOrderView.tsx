@@ -3,6 +3,7 @@
 // A walk-in order after it's placed: the food (kitchen status) and the drinks,
 // what's due, and — for guests — paying each bill with mobile money.
 
+import { BillTaxNote } from '@/components/taxes/SaleTax';
 import { STATUS_META } from '@/api/diningApi';
 import qrMenuApi, { type GuestPayment, type WalkInOrder } from '@/api/qrMenuApi';
 import { errorText, isOk } from '@/api/diningApi';
@@ -98,6 +99,7 @@ export default function WalkInOrderView({
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(food.total)}</Text>
                         {food.status === 'CANCELLED' ? null : paidPill(foodDue <= 0)}
                     </View>
+                    <BillTaxNote tax={(food as any).tax} />
                     {mode === 'guest' && foodDue > 0 ? (
                         <SheetButton label={`Pay food with mobile money · ${kes(foodDue)}`} icon="phone-portrait-outline" loading={paying === 'FOOD'} loadingLabel="Sending prompt…" disabled={waiting || !!paying} onPress={() => void pay('FOOD')} />
                     ) : null}
@@ -116,6 +118,7 @@ export default function WalkInOrderView({
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(tab.total)}</Text>
                         {tab.status === 'CANCELLED' ? null : paidPill(tabDue <= 0)}
                     </View>
+                    <BillTaxNote tax={(tab as any).tax} />
                     {mode === 'guest' && tabDue > 0 ? (
                         <SheetButton label={`Pay drinks with mobile money · ${kes(tabDue)}`} icon="phone-portrait-outline" loading={paying === 'DRINKS'} loadingLabel="Sending prompt…" disabled={waiting || !!paying} onPress={() => void pay('DRINKS')} />
                     ) : null}

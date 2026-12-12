@@ -920,6 +920,10 @@ def validate_create_international_entity_data(data):
     # Every new entity must have its location (GPS) captured.
     if "entity_details" in data:
         errors += entity_location_errors(data["entity_details"])
+        # Tax details are optional; checked when given (taxes/profiles.py).
+        from taxes.profiles import details_errors as tax_details_errors
+
+        errors += tax_details_errors(data["entity_details"])
 
     if len(errors) > 0:
         raise exceptions.ValidationError(errors)
@@ -1112,6 +1116,11 @@ def create_local_entity(data, user):
         # Non-model or specific mapping
         # plan = None (Assuming plan is handled elsewhere or empty string maps to None)
     )
+
+    # What kind of business it is, its registration number and KRA PIN (all optional; taxes app).
+    from taxes.profiles import apply_creation_details
+
+    apply_creation_details(entity, entity_details)
 
     # ---------------------------------------------------------
     # 9. ATTACH CATEGORIES
@@ -1459,6 +1468,9 @@ def create_local_entity_by_agent(data, user):
             is_verified = True
         )
         if created:
+            from taxes.profiles import apply_creation_details
+
+            apply_creation_details(created, data.get("entity_details") or {})
 # Set default roless
             # The owner's <EntityType>SuperAdmin role (e.g. GeneralRetailerSuperAdmin): the
             # value the menus and permissions check. (This used to create

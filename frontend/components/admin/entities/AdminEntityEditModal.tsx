@@ -17,6 +17,7 @@ import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { locationRequired } from '@/utils/entityLocation';
 import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } from '@/components/payouts/CollectionWalletField';
 import EntityPayoutFields, { PAYOUT_INITIAL_VALUES, PAYOUT_REQUIRED_TYPES, payoutSchema, toPayoutAccount } from '@/components/payouts/EntityPayoutFields';
+import TaxIdentityFields, { TAX_INITIAL, taxSchema, toTaxDetails } from '@/components/taxes/TaxIdentityFields';
 import { useListTokens, webPointer } from '@/components/common/listScreen/tokens';
 import { useAuth } from '@/context/AuthContext';
 import { useEntitiesSync } from '@/context/EntitiesSyncContext';
@@ -73,6 +74,8 @@ export function toEntityDetails(values: any, editingRemoteId?: string | null) {
         ...(!editingRemoteId && toPayoutAccount(values) ? { payout_account: toPayoutAccount(values) } : {}),
         // New entities: their own collection wallet (optional or required by type).
         ...(!editingRemoteId ? toCollectionWallet(values) : {}),
+        // New entities: legal form, registration number, KRA PIN (optional; later on the Tax screen).
+        ...(!editingRemoteId && toTaxDetails(values) ? { tax: toTaxDetails(values) } : {}),
         ...(values.owner ? { owner: values.owner } : {}),
         ...(editingRemoteId ? { id: editingRemoteId } : {}),
     };
@@ -116,6 +119,7 @@ const schema = Yup.object({
         then: (s) => s.required('Enter the town'),
         otherwise: (s) => s.notRequired().nullable(),
     }),
+    ...taxSchema,
 });
 
 export default function AdminEntityEditModal({ visible, onClose, isSubmittingRemote, onSubmitTrigger, initialData, ownerOptions, allowedTypes, extraInitialValues, extraSchema, renderExtra }: Props) {
@@ -231,6 +235,7 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                 categories: Array.isArray(initialData?.categories) ? initialData.categories : [],
                 ...PAYOUT_INITIAL_VALUES,
                 ...COLLECTION_WALLET_INITIAL,
+                ...TAX_INITIAL,
                 owner: initialData?.owner || '',
                 expanded: false,
                 plan: '',
@@ -282,6 +287,12 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                                 {isBank ? <CustomTextField name="code" label="Bank code (routing / SWIFT)" required placeholder="e.g. 01-123-456" /> : null}
                             </FormRow>
                         </FormSection>
+
+                        {!isEdit ? (
+                            <FormSection title="Tax (optional)" hint="What kind of business it is and its KRA PIN. Certificates and VAT registration go on the business's Tax screen." zIndex={65}>
+                                <TaxIdentityFields />
+                            </FormSection>
+                        ) : null}
 
                         <FormSection
                             title="Owner"

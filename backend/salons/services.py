@@ -190,6 +190,7 @@ def invoice_out(inv):
         "products_total": str(_q(sum((l.amount for l in lines if l.kind == "PRODUCT" and not l.is_void), Decimal("0")))),
         "total": str(inv.total), "paid": str(paid_amount(inv)), "amount_due": str(amount_due(inv)),
         "is_paid": inv.status == "PAID",
+        "tax": _bill_tax(inv.entity, inv.total),  # VAT inside the prices (taxes/invoices.py)
         "last_payment": {"reference": last.reference_number, "status": last.status, "description": last.description} if last else None,
         "created": inv.created.isoformat() if inv.created else None,
         "paid_at": inv.paid_at.isoformat() if inv.paid_at else None,
@@ -1264,3 +1265,10 @@ def summary(user):
         "open_bills": sm.SalonInvoice.objects.filter(entity=e, status="OPEN", total__gt=0).count(),
         "low_stock": sum(1 for p in sm.SalonProduct.objects.filter(entity=e, is_available=True) if Decimal(p.stock or 0) <= Decimal(p.reorder_level or 0)),
     }
+
+
+def _bill_tax(seller, amount):
+    """VAT inside a bill's prices, for receipts (taxes/invoices.py)."""
+    from taxes.invoices import bill_tax
+
+    return bill_tax(seller, amount)

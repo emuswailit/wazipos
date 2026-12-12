@@ -5,6 +5,7 @@
 // remove one (with a reason) while the guest is in house; the guest pays the
 // whole bill once, before check-out.
 
+import { BillTaxNote } from '@/components/taxes/SaleTax';
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { type HotelService, type RoomBooking, type StayBillLine } from '@/api/hotelApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -81,6 +82,7 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
             {Number(bill.food) > 0 ? row('Food', kes(bill.food)) : null}
             {Number(bill.drinks) > 0 ? row('Drinks', kes(bill.drinks)) : null}
             {row('Total', kes(bill.total), true)}
+            <BillTaxNote tax={(booking as any).tax} />
             {Number(booking.paid) > 0 ? row('Paid', kes(booking.paid)) : null}
 
             {voiding ? (

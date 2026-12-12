@@ -467,6 +467,7 @@ class WholesalerOrderItems(EntityRelatedModel):
     item_discount = models.IntegerField(default=0)
     # Priced by the server when the order is placed (distributors/services/orders.py):
     unit_of_issue = models.CharField(max_length=20, blank=True, default="")
+    tax_code = models.CharField(max_length=1, blank=True, default="")  # eTIMS tax code when sold (core/tax.py)
     item_price = models.DecimalField(max_digits=10, decimal_places=2, default=0)          # list price per unit
     item_final_price = models.DecimalField(max_digits=10, decimal_places=2, default=0)    # price per unit charged
     item_price_discount_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)

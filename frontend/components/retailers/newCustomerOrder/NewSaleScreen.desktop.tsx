@@ -15,7 +15,20 @@ import PendingSyncBanner from '@/components/common/PendingSyncBanner';
 import { toast } from '@/components/common/Toast';
 import { UniversalScannerModal } from '@/components/common/UniversalScannerModal';
 import { beep } from '@/components/console/ConsoleShell';
-import { openCashDrawer, printReceipt, type ReceiptData } from '@/components/console/receipt';
+import { openCashDrawer, printReceipt, type ReceiptData, type ReceiptTaxBlock } from '@/components/console/receipt';
+import taxesApi, { isOk as taxOk } from '@/api/taxesApi';
+
+/** The sale's tax block for the receipt, or null (offline, or the server is not reachable). */
+async function receiptTaxFor(order: any): Promise<ReceiptTaxBlock | null> {
+    const id = order?.id ?? order?.remote_id;
+    if (!id) return null;
+    try {
+        const res: any = await taxesApi.receiptTax('customer', String(id));
+        return taxOk(res) ? (res.data.tax as ReceiptTaxBlock) : null;
+    } catch {
+        return null;
+    }
+}
 import { useScan } from '@/components/console/scanner';
 import { getConsoleSettings } from '@/components/console/settings';
 import { BigButton, Chip, Keypad, kes, Label, Segments, Sheet, Tap, tileColor } from '@/components/console/ui';
@@ -239,8 +252,11 @@ export default function NewSaleScreenDesktop() {
                 const d = await openCashDrawer(false);
                 if (!d.ok) toast.warning('Drawer did not open', d.error);
             }
+            // The tax block (seller's KRA PIN, VAT per rate, tax invoice number): online sales only.
+            const tax = offline ? null : await receiptTaxFor(lastOrder);
+            if (tax) setDone((d) => (d ? { ...d, data: { ...d.data, tax } } : d));
             if (s.autoPrint) {
-                const r = await printReceipt({ ...snap.data, orderNumber, offline }, false);
+                const r = await printReceipt({ ...snap.data, tax, orderNumber, offline }, false);
                 if (!r.ok) toast.error('Receipt not printed', r.error);
                 else if (r.skipped && r.error) tellOnce(r.error, 'Receipts are skipped until it is plugged in. Print receipt still opens the print dialog.');
             }

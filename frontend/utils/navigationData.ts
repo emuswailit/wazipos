@@ -119,6 +119,8 @@ const TEAM_ADMINS = ['Admin', 'BankSuperAdmin', 'BarSuperAdmin', 'BarbershopSupe
 // WaziPOS "Admin" role (a platform session has no business to send from).
 const BROADCASTERS: string[] = [...TEAM_ADMINS.filter((r) => r !== 'Admin'), 'GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin'];
 const TEAM_SECTION: string[] = Array.from(new Set([...TEAM_ADMINS, ...BROADCASTERS]));
+/** Tax details, invoices and returns (backend taxes app): every business's own admins, manufacturers and super agents included. */
+const TAX_ADMINS: string[] = Array.from(new Set([...BROADCASTERS, 'SuperAgentSuperAdmin']));
 
 const JOB_EMPLOYERS: string[] = Array.from(new Set([...BUSINESS_ADMINS_BILLED, ...TEAM_ADMINS.filter((r) => r !== 'Admin'), 'GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin']));
 
@@ -704,6 +706,16 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.violet,
             },
             {
+                // Businesses' VAT declarations and KRA PIN certificates to check, eTIMS set-up (backend taxes app).
+                id: 131,
+                title: 'Tax checks',
+                route: '/taxChecks?tab=taxChecks',
+                allowedRoles: ['Admin'],
+                showInSidebar: true,
+                icon: 'FileCheck',
+                tint: TINTS.violet,
+            },
+            {
                 // Earnings, payout cycle and stock-take constants; OTP for every change (authentication/system_settings.py).
                 id: 98,
                 title: 'System settings',
@@ -1276,6 +1288,17 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             // Messages to staff and followers (app / SMS / email, scheduled): components/broadcasts/BroadcastsConsole.
             { id: 2, title: 'Broadcasts', route: '/broadcasts', allowedRoles: BROADCASTERS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.violet },
         ],
+    },
+    {
+        // Tax: what kind of business it is, KRA PIN and certificates, VAT registration, tax
+        // invoices, monthly VAT / turnover summaries, products' VAT classes (components/taxes).
+        id: 121,
+        title: 'Tax',
+        route: '/taxDetails',
+        allowedRoles: TAX_ADMINS,
+        showInSidebar: true,
+        icon: 'Landmark',
+        tint: TINTS.slate,
     },
     {
         // Super agents' owners / administrators: their network of agents and field assistants (components/network/SuperAgentConsole).

@@ -1,4 +1,5 @@
 import { errorText } from '@/utils/apiFeedback';
+import SaleTax from '@/components/taxes/SaleTax';
 import InsuranceOffer from '@/components/insurance/InsuranceOffer';
 import CreditOffer from '@/components/credit/CreditOffer';
 // components/distributors/OrderDetailsSheet.tsx
@@ -160,6 +161,9 @@ export default function OrderDetailsSheet({
                         </Text>
                     </View>
                 </View>
+
+                {/* Seller's KRA PIN, VAT per rate, tax invoice number (backend taxes/invoices.py). */}
+                <SaleTax kind="wholesaler" order={String(order.id)} />
 
                 {/* WaziPOS Credit: a lender pays the distributor now; the wholesaler repays later. */}
                 {role === 'buyer' && unpaid ? (

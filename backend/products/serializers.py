@@ -316,6 +316,7 @@ class ProductsSerializer(serializers.ModelSerializer):
             "category",
             "sub_category",
             "is_vatable",
+            "tax_code", "etims_item_class_code",
             "is_pom",
             "supply_class", "use_domain", "target_species",
             "withdrawal_meat_days", "withdrawal_milk_days", "withdrawal_eggs_days",

@@ -6,6 +6,7 @@
 // person from the Delivery section (paid + ready). Cash at the counter is
 // recorded here. Refreshes every 15 s.
 
+import { BillTaxNote } from '@/components/taxes/SaleTax';
 import diningApi, { errorText, isOk, SERVICE_META, STATUS_META, type FoodOrder } from '@/api/diningApi';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
 import { AdminListView, AdminSheet, SheetButton, useListTokens, type AdminListConfig } from '@/components/common/listScreen';
@@ -19,7 +20,8 @@ import StaffWalkIn from '../walkin/StaffWalkIn';
 import { useDiningKind } from '../diningKind';
 import ChargeToRoom from '@/components/hotels/ChargeToRoom';
 import hotelApi from '@/api/hotelApi';
-
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 type Filter = 'ALL' | 'RECEIVED' | 'PROCESSING' | 'READY' | 'OUT' | 'BOOKINGS' | 'DONE';
 
@@ -274,6 +276,7 @@ function OrderSheet({ order, onClose, onChanged, onReload }: { order: FoodOrder 
                     )}
                     {Number(order.shipping_cost) > 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Delivery {kes(order.shipping_cost)}</Text> : null}
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5, marginTop: 4 }}>Total {kes(order.total)}</Text>
+                    <BillTaxNote tax={(order as any).tax} />
                 </View>
                 {(order.custom_recipes ?? []).map((r) => (
                     <View key={r.id} className="rounded-2xl p-3" style={{ gap: 3, backgroundColor: 'rgba(245,158,11,0.10)' }}>

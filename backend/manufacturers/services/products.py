@@ -68,6 +68,12 @@ def _units(p):
 
     return [r.out() for r in ladder(p)]
 
+def _tax_code_of(p):
+    from core.tax import product_tax_code
+
+    return product_tax_code(p)
+
+
 def product_out(p, stock=None, market=None):
     s = stock or {}
     return {
@@ -82,6 +88,9 @@ def product_out(p, stock=None, market=None):
         "description": p.description,
         "units_per_pack": p.units_per_pack,
         "is_vatable": str(p.is_vatable).lower() == "true",
+        "tax_code": _tax_code_of(p),
+        "tax_code_set": bool(p.tax_code),
+        "etims_item_class_code": p.etims_item_class_code,
         "is_pom": p.is_pom,
         "supply_class": p.effective_supply_class,
         "use_domain": p.effective_use_domain,
@@ -135,7 +144,7 @@ def list_products(manufacturer, data):
 def save_product(manufacturer, user, data):
     """
     SaveProduct {product?, title, category, sub_category?, units_per_pack, packaging?, bar_code?,
-    description?, is_vatable?, is_pom?, preparation? (pharmaceutical manufacturers),
+    description?, is_vatable?, tax_code? (A|B|C|E), etims_item_class_code?, is_pom?, preparation? (pharmaceutical manufacturers),
     weight_kg, pack_weight_kg?, length_cm?, width_cm?, height_cm?, allowed_entities?, active?,
     sold_in_parts / measure / content_per_unit / part_size / part_label?}.
     """
@@ -221,6 +230,14 @@ def save_product(manufacturer, user, data):
                 product.description = str(data.get("description") or "")
             if "is_vatable" in data:
                 product.is_vatable = "true" if _bool(data.get("is_vatable")) else "false"
+            if "tax_code" in data:
+                # The VAT class every seller of this product uses (core/tax.py); keeps is_vatable in step on save.
+                code = str(data.get("tax_code") or "").strip().upper()
+                if code not in ("A", "B", "C", "E"):
+                    return ["Pick the product's VAT class: standard 16%, reduced 8%, zero-rated or exempt"], None
+                product.tax_code = code
+            if "etims_item_class_code" in data:
+                product.etims_item_class_code = str(data.get("etims_item_class_code") or "").strip()[:20]
             if "is_pom" in data:
                 product.is_pom = _bool(data.get("is_pom"))
             if "preparation" in data:

@@ -613,6 +613,8 @@ def order_out(order, request=None, for_customer=False):
         "shipping_cost": str(order.shipping_cost or 0),
         "total": str(order.order_total or 0),
         "amount_due": "0" if order.stay_id else str(amount_due(order)),
+        # VAT inside the food price (delivery is the rider's, not taxed here); on the room bill when charged to a room.
+        "tax": None if order.stay_id else _bill_tax(order.entity, order.order_items_cost or 0),
         "party_size": order.party_size,
         "reservation_at": order.reservation_at.isoformat() if order.reservation_at else None,
         "table": order.table.title if order.table_id else None,
@@ -658,3 +660,10 @@ def _notify_restaurant(order):
     kind = {"DINE_IN": "table booking", "DELIVERY": "delivery order", "PICKUP": "pickup order"}.get(order.service_type, "order")
     when = f" for {timezone.localtime(order.reservation_at):%a %d %b %H:%M} ({order.party_size} people)" if order.reservation_at else ""
     _push(order.entity.owner if order.entity_id else None, "New " + kind, f"{order.document_number}{when} · KES {order.order_total}", {"type": "FOOD_ORDER", "order": str(order.id)})
+
+
+def _bill_tax(seller, amount):
+    """VAT inside a bill's prices, for receipts (taxes/invoices.py)."""
+    from taxes.invoices import bill_tax
+
+    return bill_tax(seller, amount)

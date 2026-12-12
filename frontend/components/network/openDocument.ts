@@ -79,3 +79,29 @@ export async function downloadNetworkCsv(kind: NetworkCsv, params: Record<string
     }
     return 'This phone cannot save the file. Download it on the web instead.';
 }
+
+/** Downloads a file any POST endpoint returns (e.g. /taxes/ ExportTaxInvoices). Returns null when done, or an error. */
+export async function downloadPostedFile(path: string, body: Record<string, any>, filename: string): Promise<string | null> {
+    const web = Platform.OS === 'web';
+    const res: any = await client.post(path, body, { responseType: web ? 'blob' : 'arraybuffer' } as any);
+    const type = String(res?.headers?.['content-type'] || '').split(';')[0];
+    if (!res?.ok || type.includes('json')) return 'Could not download it. Try again.';
+    if (web) {
+        const url = URL.createObjectURL(res.data as Blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        return null;
+    }
+    const uri = `${FileSystem.cacheDirectory}${filename}`;
+    await FileSystem.writeAsStringAsync(uri, toBase64(res.data as ArrayBuffer), { encoding: FileSystem.EncodingType.Base64 });
+    if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: type || 'text/csv', dialogTitle: filename });
+        return null;
+    }
+    return 'This phone cannot save the file. Download it on the web instead.';
+}

@@ -72,6 +72,7 @@ urlpatterns = [
     path("api/v1/products/", include("products.urls")),
     path("api/v1/payments/", include("payments.urls")),
     path("api/v1/network/", include("network.urls")),
+    path("api/v1/taxes/", include("taxes.urls")),
     path("api/v1/parking/", include("parking.urls")),
     path("api/v1/properties/", include("properties.urls")),
     path("api/v1/retailers/", include("retailers.urls")),

@@ -455,10 +455,13 @@ def create_draft_retailer_order(data, user):
                         )
                         print("item_price", item_price)
                         print("item_price_total", item_price_total)
-                        if wholesaler_receipt.product.is_vatable:
-                            item_tax = float(wholesaler_receipt.pack_selling_price) * float(
-                                0.16
-                            )
+                        # VAT only from a VAT-registered wholesaler, at the product's rate (core/tax.py);
+                        # RetailerOrderItems.save works it out again on the net price.
+                        from core.tax import unit_vat as _unit_vat
+
+                        _vat = _unit_vat(wholesaler_receipt.pack_selling_price, wholesaler_receipt.product, wholesaler_receipt.entity)
+                        if _vat > 0:
+                            item_tax = float(_vat)
 
                             item_tax_total = float(item_tax) * purchased_quantity
                             print("Item tax", item_tax)

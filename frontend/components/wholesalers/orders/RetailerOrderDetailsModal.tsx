@@ -1,6 +1,7 @@
 // components/wholesalers/orders/RetailerOrderDetailsModal.tsx
 
 import { isTrueFlag } from '@/utils/flags';
+import SaleTax from '@/components/taxes/SaleTax';
 import { useAuth } from '@/context/AuthContext';
 import type {
     RetailerOrder,
@@ -197,6 +198,13 @@ export function RetailerOrderDetailsModal({
                                 />
                             ) : null}
                         </View>
+
+                        {/* -------- Tax: seller's KRA PIN, VAT per rate, tax invoice (backend taxes/invoices.py) -------- */}
+                        {order.remote_id ? (
+                            <View className="mb-4">
+                                <SaleTax kind="retailer" order={String(order.remote_id)} />
+                            </View>
+                        ) : null}
 
                         {/* -------- Payment summary -------- */}
                         <SectionTitle label="Payment" />

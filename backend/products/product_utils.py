@@ -162,6 +162,12 @@ def get_product_details(data, user):
         raise exceptions.ValidationError("Product ID is required")
 
 
+def _tax_code(details):
+    """The product's VAT class (core/tax.py): A, B, C or E; "" when not sent (is_vatable decides)."""
+    code = str(details.get("tax_code") or "").strip().upper()
+    return code if code in ("A", "B", "C", "E") else ""
+
+
 def create_product(data, user):
     preparation = None
     if data["product_details"]["preparation"]:
@@ -179,6 +185,7 @@ def create_product(data, user):
             title=data["product_details"]["title"],
             units_per_pack=data["product_details"]["units_per_pack"],
             is_vatable=data["product_details"]["is_vatable"],
+            tax_code=_tax_code(data["product_details"]),
             preparation=preparation,
             category_id=data["product_details"]["category"],
             manufacturer_id=data["product_details"]["manufacturer"],

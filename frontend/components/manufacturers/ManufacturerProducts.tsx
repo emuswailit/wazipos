@@ -25,8 +25,17 @@ import { errorText, ok } from './OrderDetailsSheet';
 import UnitLadderFields, { ladderInitialValues, ladderPayload } from '@/components/common/units/UnitLadderFields';
 import VariantGridFields from '@/components/common/variants/VariantGridFields';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
-
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
+
+/** Products' VAT classes (KRA eTIMS codes). Sellers that are not VAT-registered never charge VAT, whatever the class. */
+const VAT_CLASS_OPTIONS = [
+    { value: 'B', label: 'Standard rate VAT (16%)' },
+    { value: 'E', label: 'Reduced rate VAT (8%): fuel' },
+    { value: 'C', label: 'Zero-rated (0%)' },
+    { value: 'A', label: 'Exempt from VAT' },
+];
 const kg = (v: string | null | undefined) => (v ? `${Number(v).toLocaleString()} kg` : '—');
 
 export const productsConfig: AdminListConfig<ManufacturerProduct> = {
@@ -193,6 +202,9 @@ function ProductSheet({ product, onClose, onSaved }: { product: ManufacturerProd
                 description: p?.description ?? '',
                 preparation: p?.preparation ?? '',
                 is_vatable: p ? p.is_vatable : true,
+                // VAT class every seller uses (backend core/tax.py): B 16%, E 8%, C zero-rated, A exempt.
+                tax_code: (p as any)?.tax_code ?? 'B',
+                etims_item_class_code: (p as any)?.etims_item_class_code ?? '',
                 is_pom: p ? p.is_pom : false,
                 active: p ? p.active : true,
                 // Sizes / colours (products/variants.py): added on save; existing ones are kept.
@@ -227,7 +239,9 @@ function ProductSheet({ product, onClose, onSaved }: { product: ManufacturerProd
                         height_cm: v.height_cm,
                         description: v.description,
                         ...(lookups?.pharmaceutical ? { preparation: v.preparation || '', is_pom: v.is_pom } : {}),
-                        is_vatable: v.is_vatable,
+                        is_vatable: v.tax_code === 'B' || v.tax_code === 'E',
+                        tax_code: v.tax_code,
+                        etims_item_class_code: v.etims_item_class_code.trim(),
                         active: v.active,
                         size_scale: v.size_scale || '',
                         ...ladderPayload(v),
@@ -283,7 +297,17 @@ function ProductSheet({ product, onClose, onSaved }: { product: ManufacturerProd
                             <VariantGridFields />
                         </FormSection>
                         <FormSection title="Selling">
-                            <SwitchField name="is_vatable" label="Charges VAT" />
+                            <SelectDropdown
+                                name="tax_code"
+                                label="VAT class"
+                                options={VAT_CLASS_OPTIONS}
+                                placeholder="Pick the VAT class"
+                            />
+                            <CustomTextField
+                                name="etims_item_class_code"
+                                label="KRA item classification code (optional)"
+                                placeholder="For eTIMS, when you have it"
+                            />
                             <SwitchField name="active" label="Active" hint="Inactive products can't be sold in new batches or orders." />
                         </FormSection>
                     </AdminFormSheet>

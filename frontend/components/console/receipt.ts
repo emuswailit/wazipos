@@ -36,6 +36,35 @@ export interface ReceiptData {
     change?: number | null;
     customer?: string | null;
     offline?: boolean;
+    /** The sale's tax block (POST /taxes/ GetReceiptTax): seller's KRA PIN, VAT per rate, invoice number. */
+    tax?: ReceiptTaxBlock | null;
+}
+
+export interface ReceiptTaxBlock {
+    invoice_number: string | null;
+    seller_kra_pin: string;
+    vat_registered: boolean;
+    prices_include_vat: boolean;
+    tax_total: string;
+    by_code: { code: string; label: string; rate: string; net: string; tax: string }[];
+}
+
+function taxSection(t: ReceiptTaxBlock | null | undefined, row: (l: string, r: string, cls?: string) => string): string {
+    if (!t) return '';
+    const out: string[] = ['<hr>'];
+    if (t.seller_kra_pin) out.push(row('KRA PIN', escapeHtml(t.seller_kra_pin)));
+    if (t.invoice_number) out.push(row('Tax invoice', escapeHtml(t.invoice_number)));
+    if (t.vat_registered) {
+        for (const c of t.by_code) {
+            const rate = Number(c.rate) ? ` ${Number(c.rate)}%` : '';
+            out.push(row(`${escapeHtml(c.code)} ${escapeHtml(c.label)}${rate}`, fmt(Number(c.net))));
+            if (Number(c.tax)) out.push(row('&nbsp;&nbsp;VAT', fmt(Number(c.tax)), 'muted'));
+        }
+        out.push(row(t.prices_include_vat ? 'VAT included' : 'VAT', fmt(Number(t.tax_total))));
+    } else {
+        out.push('<div class="c muted">Seller not VAT-registered: no VAT charged</div>');
+    }
+    return out.join('\n');
 }
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -88,6 +117,7 @@ ${row('Subtotal', fmt(r.subtotal + r.discount))}
 ${r.discount > 0 ? row('Discount', `−${fmt(r.discount)}`) : ''}
 ${r.delivery > 0 ? row('Delivery', fmt(r.delivery)) : ''}
 ${row('TOTAL KES', fmt(r.total), 'total')}
+${taxSection(r.tax, row)}
 <hr>
 ${row('Paid by', escapeHtml(r.paymentMethod))}
 ${r.tendered != null && r.tendered > 0 ? row('Cash given', fmt(r.tendered)) : ''}
@@ -101,7 +131,8 @@ ${r.offline ? '<div class="c muted" style="margin-top:2mm">Saved offline — syn
 
 /** About how long the receipt is, in mm (for printers that need the page length). */
 function estimateHeightMm(r: ReceiptData): number {
-    return Math.ceil(95 + r.lines.length * 9 + r.lines.filter((l) => l.discount > 0).length * 4 + (r.customer ? 5 : 0));
+    const tax = r.tax ? 12 + (r.tax.vat_registered ? r.tax.by_code.length * 8 : 0) : 0;
+    return Math.ceil(95 + r.lines.length * 9 + r.lines.filter((l) => l.discount > 0).length * 4 + (r.customer ? 5 : 0) + tax);
 }
 
 export interface PrintOutcome {

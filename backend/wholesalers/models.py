@@ -1342,6 +1342,8 @@ class RetailerOrderItems(EntityRelatedModel):
         choices=UNITS_OF_ISSUE_CHOICES,
         default="Pack",
     )
+    # eTIMS tax code of the line (core/tax.py): set with the VAT by _apply_vat.
+    tax_code = models.CharField(max_length=1, blank=True, default="")
 
     item_tax = models.DecimalField(
         max_digits=7, decimal_places=2, null=True, blank=True,
@@ -1497,15 +1499,23 @@ class RetailerOrderItems(EntityRelatedModel):
     # ------------------------------------------------------------------
 
     def _apply_vat(self):
-        """VAT from the product, on the net unit price, whichever code wrote the line (core/tax.py)."""
-        from core.tax import unit_vat
+        """
+        VAT on the net unit price, whichever code wrote the line (core/tax.py): only when the
+        wholesaler's VAT registration is verified, at the product's rate.
+        """
+        from core.tax import line_code, vat_on
 
         receipt = self.wholesaler_receipt if self.wholesaler_receipt_id else None
         product = receipt.product if receipt is not None and receipt.product_id else None
         if product is None:
             return
+        seller = receipt.entity if getattr(receipt, "entity_id", None) else None
         net_unit = self.item_net_price if self.item_net_price not in (None, 0) else (self.item_final_price or self.item_price or 0)
-        self.item_tax = unit_vat(net_unit, product)
+        # The code is fixed when the line is first saved: later saves never re-price an old sale
+        # because the seller's VAT status changed since.
+        if not self.tax_code:
+            self.tax_code = line_code(product, seller)
+        self.item_tax = vat_on(net_unit, self.tax_code)
         self.item_tax_total = _q(self.item_tax * Decimal(str(self.purchased_quantity or 0)))
 
     def save(self, *args, **kwargs):
@@ -1515,7 +1525,7 @@ class RetailerOrderItems(EntityRelatedModel):
             self.recalculate(save=False)
         self._apply_vat()
         if "update_fields" in kwargs and kwargs["update_fields"] is not None:
-            kwargs["update_fields"] = list(set(kwargs["update_fields"]) | {"item_tax", "item_tax_total"})
+            kwargs["update_fields"] = list(set(kwargs["update_fields"]) | {"item_tax", "item_tax_total", "tax_code"})
 
         super().save(*args, **kwargs)
 

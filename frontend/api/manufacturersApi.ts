@@ -37,6 +37,10 @@ export interface ManufacturerProduct {
     description: string | null;
     units_per_pack: number | null;
     is_vatable: boolean;
+    /** VAT class (backend core/tax.py): B 16%, E 8%, C zero-rated, A exempt. tax_code_set: chosen, not inferred. */
+    tax_code?: 'A' | 'B' | 'C' | 'E';
+    tax_code_set?: boolean;
+    etims_item_class_code?: string;
     is_pom: boolean;
     preparation: string | null;
     preparation_title: string | null;

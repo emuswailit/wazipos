@@ -2544,20 +2544,6 @@ def close_indent(data, user):
                     receipt.pack_selling_price or 0
                 )
 
-                is_vatable = (
-                    receipt.product is not None
-                    and str(
-                        getattr(
-                            receipt.product, "is_vatable", "false"
-                        )
-                    ).lower()
-                    == "true"
-                )
-                unit_tax = (
-                    _q_local(unit_price * Decimal("0.16"))
-                    if is_vatable
-                    else Decimal("0.00")
-                )
 
                 pd = (
                     WholesalerPriceDiscounts.objects
@@ -2574,6 +2560,11 @@ def close_indent(data, user):
                     unit_discount = Decimal("0.00")
 
                 unit_net = _q_local(unit_price - unit_discount)
+                # VAT on the price paid after discount, only when the wholesaler's VAT is verified (core/tax.py).
+                from core.tax import line_code as _line_code, vat_on as _vat_on
+
+                line_tax_code = _line_code(receipt.product, receipt.entity)
+                unit_tax = _vat_on(unit_net, line_tax_code)
 
                 discount_qty = 0
                 for qd in (
@@ -2613,6 +2604,7 @@ def close_indent(data, user):
                     item_tax_total=_q_local(
                         unit_tax * purchased_qty
                     ),
+                    tax_code=line_tax_code,
                     item_price_discount=unit_discount,
                     item_price_discount_total=_q_local(
                         unit_discount * purchased_qty
@@ -3740,8 +3732,11 @@ def create_customer_order(data, user):
                 part_price = _to_decimal(part_receipt.part_selling_price)
                 part_discount = _to_decimal(item.get("item_price_discount") or item.get("item_discount") or 0) if pricing_staff else Decimal("0.00")
                 part_discount = min(max(part_discount, Decimal("0.00")), part_price)
-                vat = str(getattr(part_receipt.product, "is_vatable", "false")).lower() == "true"
-                part_tax = _q((part_price - part_discount) * Decimal("0.16")) if vat else Decimal("0.00")  # VAT on the price paid
+                # VAT on the price paid, only when the shop's VAT is verified (core/tax.py).
+                from core.tax import line_code as _line_code, vat_on as _vat_on
+
+                part_code = _line_code(part_receipt.product, part_receipt.entity)
+                part_tax = _vat_on(part_price - part_discount, part_code)
                 CustomerOrderItems.objects.create(
                     customer_order=order_created,
                     retailer_receipt=part_receipt,
@@ -3760,6 +3755,7 @@ def create_customer_order(data, user):
                     item_net_price_total=_q((part_price - part_discount) * part_qty),
                     item_tax=part_tax,
                     item_tax_total=_q(part_tax * part_qty),
+                    tax_code=part_code,
                     entity=user.entity,
                     owner=user,
                 )
@@ -3812,12 +3808,12 @@ def create_customer_order(data, user):
             item_net_price = _q(final_unit - discount_unit)
             item_net_price_total = _q(item_net_price * purchased_qty)
 
-            if str(retailer_receipt.product.is_vatable).lower() == "true":
-                item_tax = _q(item_net_price * Decimal("0.16"))  # VAT on the price paid (core/tax.py)
-                item_tax_total = _q(item_tax * purchased_qty)
-            else:
-                item_tax = Decimal("0.00")
-                item_tax_total = Decimal("0.00")
+            # VAT on the price paid, only when the shop's VAT is verified (core/tax.py).
+            from core.tax import line_code as _line_code, vat_on as _vat_on
+
+            item_tax_code = _line_code(retailer_receipt.product, retailer_receipt.entity)
+            item_tax = _vat_on(item_net_price, item_tax_code)
+            item_tax_total = _q(item_tax * purchased_qty)
 
             CustomerOrderItems.objects.create(
                 customer_order=order_created,
@@ -3835,6 +3831,7 @@ def create_customer_order(data, user):
                 item_net_price_total=item_net_price_total,
                 item_tax=item_tax,
                 item_tax_total=item_tax_total,
+                tax_code=item_tax_code,
                 entity=user.entity,
                 owner=user,
             )
@@ -3983,12 +3980,12 @@ def create_express_customer_order_data(data, user):
             item_net_price = _q(final_unit - discount_unit)
             item_net_price_total = _q(item_net_price * purchased_qty)
 
-            if str(retailer_receipt.product.is_vatable).lower() == "true":
-                item_tax = _q(item_net_price * Decimal("0.16"))  # VAT on the price paid (core/tax.py)
-                item_tax_total = _q(item_tax * purchased_qty)
-            else:
-                item_tax = Decimal("0.00")
-                item_tax_total = Decimal("0.00")
+            # VAT on the price paid, only when the shop's VAT is verified (core/tax.py).
+            from core.tax import line_code as _line_code, vat_on as _vat_on
+
+            item_tax_code = _line_code(retailer_receipt.product, retailer_receipt.entity)
+            item_tax = _vat_on(item_net_price, item_tax_code)
+            item_tax_total = _q(item_tax * purchased_qty)
 
             CustomerOrderItems.objects.create(
                 unit_of_issue=retailer_receipt.unit_of_receipt,
@@ -4006,6 +4003,7 @@ def create_express_customer_order_data(data, user):
                 item_net_price_total=item_net_price_total,
                 item_tax=item_tax,
                 item_tax_total=item_tax_total,
+                tax_code=item_tax_code,
                 owner=user,
                 entity=user.entity,
             )
