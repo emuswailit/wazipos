@@ -271,16 +271,24 @@ class Command(BaseCommand):
             if Entities.objects.filter(entity_type=t, is_demo=True).exists():
                 continue
             title = f"{prefix} {label}"
+            # Left over from an earlier, interrupted run (names are stored in capitals): the same
+            # type and name, owned by the super admin -> adopt it as the demo business, don't recreate.
+            leftover = Entities.objects.filter(entity_type=t, title__iexact=title, owner=self.admin).order_by("created").first()
+            if leftover is not None:
+                Entities.objects.filter(pk=leftover.pk).update(is_demo=True)
+                self._n("demo businesses adopted")
+                self.stdout.write(f"  {leftover.title} already existed: marked as the demo {label.lower()}")
+                continue
             try:
                 call_command("create_test_entity", owner=o["owner"], type=t, title=title, stdout=io.StringIO())
-            except CommandError as e:
+            except Exception as e:  # noqa: BLE001 - one type failing never stops the others
                 self.stdout.write(self.style.WARNING(f"  {title} not created: {e}"))
                 continue
-            made = Entities.objects.filter(entity_type=t, title=title).order_by("-created").first()
+            made = Entities.objects.filter(entity_type=t, title__iexact=title).order_by("-created").first()
             if made is not None:
                 Entities.objects.filter(pk=made.pk).update(is_demo=True)
                 self._n("demo businesses created")
-                self.stdout.write(f"  created demo business {title}")
+                self.stdout.write(f"  created demo business {made.title}")
 
     def _give_to_super_admin(self, o):
         """

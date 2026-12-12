@@ -7,7 +7,7 @@
 # Approve it from the WaziPOS admin (Approvals) like any other business.
 
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 
 # Every other business type (couriers, bus companies, hospitals, saccos, charities...) is
@@ -109,6 +109,8 @@ class Command(BaseCommand):
         except ApiValidationError as e:
             detail = e.detail.get("errors", e.detail) if isinstance(e.detail, dict) else e.detail
             raise CommandError("; ".join(str(x) for x in (detail if isinstance(detail, list) else [detail])))
+        except IntegrityError:
+            raise CommandError(f"{o['owner']} already has a business called {o['title']}: pick another --title")
 
         self.stdout.write(self.style.SUCCESS(
             f"Created {entity.title} ({allowed[entity_type]}{'' if o['not_demo'] else ', demo'}) for {owner.email or owner.phone}: id {entity.pk}"
