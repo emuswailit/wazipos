@@ -27,7 +27,8 @@
     {"title": "VETERINARY MEDICINES", "match": ["Veterinary medicines", "Veterinary"]},
     {"title": "AGROCHEMICALS", "match": ["Agrochemicals", "Fertilisers", "Fertilizers", "Pesticides"]},
     {"title": "SEEDS AND FEEDS", "match": ["Seeds and planting", "Animal feeds and supplements", "Seeds", "Animal feeds"]},
-    {"title": "CLOTHING AND SHOES", "match": ["Clothing", "Footwear", "Bags and accessories", "Fashion"]}
+    {"title": "CLOTHING AND SHOES", "match": ["Clothing", "Footwear", "Bags and accessories", "Fashion"]},
+    {"title": "BOOKS AND STATIONERY", "match": ["Books", "Stationery", "Books and stationery", "Educational materials", "Publications"]}
   ],
 
   "chains": {
@@ -82,7 +83,7 @@
       "manufacturer": ["PharmaceuticalManufacturer"],
       "distributor": ["PharmaceuticalDistributor"],
       "wholesaler": ["PharmaceuticalWholesaler"],
-      "retailer": ["PharmaceuticalRetailer"],
+      "retailer": ["PharmaceuticalRetailer", "Dispensary"],
       "products": [
         {"title": "Paracetamol 500mg tablets x100", "category": "MEDICINES", "retail": 150, "carton": 50, "weight_kg": 0.08, "supply_class": "OTC", "preparation": "Paracetamol 500mg", "bar_code": "6009900002015", "expires_days": 900},
         {"title": "Ibuprofen 400mg tablets x100", "category": "MEDICINES", "retail": 250, "carton": 50, "weight_kg": 0.08, "supply_class": "OTC", "preparation": "Ibuprofen 400mg", "bar_code": "6009900002022", "expires_days": 900},
@@ -118,6 +119,23 @@
       ]
     },
 
+    "books": {
+      "manufacturer": ["Publisher"],
+      "products": [
+        {"title": "Grade 4 Mathematics Learner's Book", "category": "BOOKS AND STATIONERY", "retail": 650, "carton": 10, "weight_kg": 0.45, "bar_code": "6009900004000", "description": "Grade 4 Mathematics Learner's Book (demo book)"},
+        {"title": "Grade 4 English Activity Book", "category": "BOOKS AND STATIONERY", "retail": 550, "carton": 10, "weight_kg": 0.4, "bar_code": "6009900004007", "description": "Grade 4 English Activity Book (demo book)"},
+        {"title": "Grade 6 Science and Technology Learner's Book", "category": "BOOKS AND STATIONERY", "retail": 720, "carton": 10, "weight_kg": 0.5, "bar_code": "6009900004014", "description": "Grade 6 Science and Technology Learner's Book (demo book)"},
+        {"title": "Grade 7 Integrated Science Learner's Book", "category": "BOOKS AND STATIONERY", "retail": 850, "carton": 10, "weight_kg": 0.55, "bar_code": "6009900004021", "description": "Grade 7 Integrated Science Learner's Book (demo book)"},
+        {"title": "Kiswahili Darasa la Tano Kitabu cha Mwanafunzi", "category": "BOOKS AND STATIONERY", "retail": 600, "carton": 10, "weight_kg": 0.42, "bar_code": "6009900004028", "description": "Kiswahili Darasa la Tano Kitabu cha Mwanafunzi (demo book)"},
+        {"title": "Form 3 Chemistry Revision Guide", "category": "BOOKS AND STATIONERY", "retail": 900, "carton": 10, "weight_kg": 0.5, "bar_code": "6009900004035", "description": "Form 3 Chemistry Revision Guide (demo book)"},
+        {"title": "KCSE Mathematics Past Papers and Answers", "category": "BOOKS AND STATIONERY", "retail": 750, "carton": 10, "weight_kg": 0.45, "bar_code": "6009900004042", "description": "KCSE Mathematics Past Papers and Answers (demo book)"},
+        {"title": "Primary School Atlas for Kenya", "category": "BOOKS AND STATIONERY", "retail": 950, "carton": 10, "weight_kg": 0.6, "bar_code": "6009900004049", "description": "Primary School Atlas for Kenya (demo book)"},
+        {"title": "English-Kiswahili Pocket Dictionary", "category": "BOOKS AND STATIONERY", "retail": 450, "carton": 10, "weight_kg": 0.3, "bar_code": "6009900004056", "description": "English-Kiswahili Pocket Dictionary (demo book)"},
+        {"title": "Short Stories from the Rift Valley", "category": "BOOKS AND STATIONERY", "retail": 500, "carton": 10, "weight_kg": 0.35, "bar_code": "6009900004063", "description": "Short Stories from the Rift Valley (demo book)"},
+        {"title": "Exercise books A4 200 pages", "category": "BOOKS AND STATIONERY", "retail": 120, "carton": 20, "weight_kg": 0.4, "bar_code": "6009900004070", "description": "Exercise books A4 200 pages (demo book)"},
+        {"title": "Children's Picture Book: Simba and the Rain", "category": "BOOKS AND STATIONERY", "retail": 350, "carton": 10, "weight_kg": 0.25, "bar_code": "6009900004077", "description": "Children's Picture Book: Simba and the Rain (demo book)"}
+      ]
+    },
     "boutique": {
       "manufacturer": ["GeneralManufacturer"],
       "distributor": [],

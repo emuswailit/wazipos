@@ -171,3 +171,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 node_modules
+
+# Demo product photos downloaded by load_demo_data (Open Food Facts family, CC BY-SA)
+backend/fixtures/demo_images/kenya/

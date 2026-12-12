@@ -32,6 +32,8 @@ class Command(BaseCommand):
         parser.add_argument("--town", default="Nairobi")
         parser.add_argument("--road", default="Moi Avenue")
         parser.add_argument("--building", default="Test House")
+        parser.add_argument("--lat", type=float, help="Latitude (default: central Nairobi, nudged per type)")
+        parser.add_argument("--lng", type=float, help="Longitude")
         parser.add_argument("--switch", action="store_true", help="Also move the owner into the new business")
         parser.add_argument("--not-demo", action="store_true", help="Make a real business (default: a DEMO business, core/demo.py)")
 
@@ -79,27 +81,34 @@ class Command(BaseCommand):
             "road": o["road"].strip(),
             "building": o["building"].strip(),
             "description": "Test business",
-            "latitude": None,
-            "longitude": None,
+            # A pin is required for hotels, restaurants, shops… (entity_location_errors).
+            "latitude": o["lat"] if o.get("lat") is not None else _pin(entity_type)[0],
+            "longitude": o["lng"] if o.get("lng") is not None else _pin(entity_type)[1],
             "owner": None,  # the owner below
         }}
-        errors = utils.validate_create_local_entity_data(payload, owner)
-        if errors:
-            raise CommandError("; ".join(str(e) for e in errors))
+        from rest_framework.exceptions import ValidationError as ApiValidationError
 
-        with transaction.atomic():
-            entity = utils.create_local_entity(payload, owner)
-            # Test businesses are demo businesses: seen only in Demo mode, no real money (core/demo.py).
-            if not o["not_demo"]:
-                entity.is_demo = True
-                entity.save(update_fields=["is_demo"])
-            utils.create_super_admin_role(entity)
-            if o["switch"]:
-                owner.entity = entity
-                owner.save()
-            from onboarding.services import open_setup
+        try:
+            errors = utils.validate_create_local_entity_data(payload, owner)
+            if errors:
+                raise CommandError("; ".join(str(e) for e in errors))
+            with transaction.atomic():
+                # demo_test: a demo test business skips the owner IPRS / email gates (never real money).
+                entity = utils.create_local_entity(payload, owner, demo_test=not o["not_demo"])
+                # Test businesses are demo businesses: seen only in Demo mode (core/demo.py).
+                if not o["not_demo"]:
+                    entity.is_demo = True
+                    entity.save(update_fields=["is_demo"])
+                utils.create_super_admin_role(entity)
+                if o["switch"]:
+                    owner.entity = entity
+                    owner.save()
+                from onboarding.services import open_setup
 
-            open_setup(entity, owner)
+                open_setup(entity, owner)
+        except ApiValidationError as e:
+            detail = e.detail.get("errors", e.detail) if isinstance(e.detail, dict) else e.detail
+            raise CommandError("; ".join(str(x) for x in (detail if isinstance(detail, list) else [detail])))
 
         self.stdout.write(self.style.SUCCESS(
             f"Created {entity.title} ({allowed[entity_type]}{'' if o['not_demo'] else ', demo'}) for {owner.email or owner.phone}: id {entity.pk}"
@@ -109,3 +118,11 @@ class Command(BaseCommand):
             + ("They are now working in it." if o["switch"] else "They switch into it from My businesses.")
             + " Approve it in the WaziPOS admin (Approvals) to start its free month."
         )
+
+
+def _pin(entity_type):
+    """Central Nairobi, nudged a few hundred metres per type so test businesses don't stack on maps."""
+    import zlib
+
+    h = zlib.crc32(str(entity_type).encode())
+    return round(-1.286 + ((h % 61) - 30) * 0.0002, 6), round(36.817 + (((h // 61) % 61) - 30) * 0.0002, 6)

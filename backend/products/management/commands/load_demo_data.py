@@ -29,9 +29,17 @@
 #               mirrored onto stock lines like the app does (products/unify.py).
 #   services    barbershops, salons, garages, car washes: settings, staff, services and
 #               consumables (salons app), consumables mirrored onto stock lines.
+#   types       every other type (products/management/commands/_demo_types.py): events, charities,
+#               sacco matatu routes, bus routes, Wi-Fi packages, parking, lenders, hospital services,
+#               rental properties, delivery fleets, super agents, churches. Publisher gets a books
+#               catalogue (chain "books"), Dispensary joins the pharmacy chain.
 #   location    test businesses without a map pin get one around Nairobi CBD (shops near you).
+#   kenya       fixtures/demo_kenya_products.json: ~300 REAL products sold in Kenya (Open Food Facts
+#               family: data ODbL, photos CC BY-SA, credit kept in each description; approximate
+#               prices) join the general / drinks chains. --no-kenya leaves them out.
 #   images      products, menu items and rooms get a picture: your own photo if one is in
-#               --images-dir named after the item (e.g. maize-flour-2kg.jpg), else a generated one.
+#               --images-dir named after the item (e.g. maize-flour-2kg.jpg), else the real
+#               product photo (downloaded once into fixtures/demo_images/kenya/), else a generated one.
 #
 # Every row created while loading is recorded (products.DemoRecord) for --purge.
 # Safe to run again: whatever a business already has (same product / title) is skipped.
@@ -50,6 +58,10 @@ from django.db import transaction
 from django.utils.text import slugify
 
 DATA_FILE = "fixtures/demo_data.json"
+# Real products sold in Kenya, with photos (scripts/build_kenya_products.py; Open Food Facts family,
+# data ODbL, photos CC BY-SA). Added to the matching chains; photos cached in KENYA_IMAGES.
+KENYA_FILE = "fixtures/demo_kenya_products.json"
+KENYA_IMAGES = "fixtures/demo_images/kenya"
 NAIROBI = (-1.2864, 36.8172)
 
 TIERS = ("manufacturer", "distributor", "wholesaler", "retailer")
@@ -64,8 +76,24 @@ PALETTE = {
     "PERSONAL CARE": ("#EC4899", "#9D174D"), "ALCOHOLIC DRINKS": ("#B45309", "#78350F"), "MEDICINES": ("#10B981", "#047857"),
     "MEDICAL SUPPLIES": ("#14B8A6", "#0F766E"), "VETERINARY MEDICINES": ("#22C55E", "#15803D"), "AGROCHEMICALS": ("#84CC16", "#4D7C0F"),
     "SEEDS AND FEEDS": ("#A3E635", "#65A30D"), "CLOTHING AND SHOES": ("#F43F5E", "#9F1239"), "MENU": ("#F97316", "#C2410C"),
-    "ROOM": ("#2A6FF3", "#1E3A8A"),
+    "ROOM": ("#2A6FF3", "#1E3A8A"), "BOOKS AND STATIONERY": ("#0EA5E9", "#075985"),
 }
+
+
+def _description(spec):
+    """Product description; real Kenyan products keep their brand, source and photo credit (CC BY-SA)."""
+    if spec.get("description"):
+        return spec["description"]
+    if spec.get("source_url"):
+        parts = [spec["title"]]
+        if spec.get("brand"):
+            parts.append(f"Brand: {spec['brand']}")
+        if spec.get("made_in_kenya"):
+            parts.append("Made in Kenya")
+        parts.append("Demo product; price approximate")
+        parts.append(f"{spec.get('image_credit') or 'Photo: Open Food Facts contributors, CC BY-SA'} ({spec['source_url']})")
+        return ". ".join(parts)
+    return f"{spec['title']} (demo product)"
 
 
 def money(v):
@@ -87,13 +115,14 @@ class Command(BaseCommand):
         parser.add_argument("--purge", action="store_true", help="Delete all demo data this command created")
         parser.add_argument("--yes", action="store_true", help="Don't ask before --mark / --purge")
         parser.add_argument("--entity", action="append", default=[], help="Only this business id (repeatable)")
-        parser.add_argument("--only", default="", help="Comma list of parts: retail, hospitality, services (default all)")
+        parser.add_argument("--only", default="", help="Comma list of parts: retail, hospitality, services, types (default all)")
         parser.add_argument("--create-missing", action="store_true", help="Create a test business for each type that has none")
         parser.add_argument("--owner", help="Owner (email or phone) of businesses made with --create-missing (default: the super admin)")
         parser.add_argument("--keep-owners", action="store_true", help="Don't hand demo businesses to the super admin")
         parser.add_argument("--file", default=DATA_FILE)
         parser.add_argument("--images-dir", default="fixtures/demo_images", help="Your own photos, named after the item (slug).jpg/.png")
         parser.add_argument("--no-images", action="store_true")
+        parser.add_argument("--no-kenya", action="store_true", help=f"Leave out the real Kenyan products ({KENYA_FILE})")
         parser.add_argument("--no-pin", action="store_true", help="Don't pin test businesses that have no location")
         parser.add_argument("--dry-run", action="store_true", help="Show what would be loaded, then roll back")
 
@@ -105,10 +134,12 @@ class Command(BaseCommand):
         if not os.path.exists(o["file"]):
             raise CommandError(f"{o['file']} not found: run from the backend folder")
         self.data = json.load(open(o["file"], encoding="utf-8"))
+        if not o["no_kenya"]:
+            self._add_kenya_products()
         self.images = not o["no_images"]
         self.images_dir = o["images_dir"]
         self.counts = {}
-        parts = {p.strip().lower() for p in o["only"].split(",") if p.strip()} or {"retail", "hospitality", "services"}
+        parts = {p.strip().lower() for p in o["only"].split(",") if p.strip()} or {"retail", "hospitality", "services", "types"}
 
         # The user recorded as creating demo catalogue items (never a business).
         self.admin = Users.objects.filter(is_superuser=True).order_by("created_at").first()
@@ -157,6 +188,12 @@ class Command(BaseCommand):
                     for t in SERVICE_TYPES:
                         for e in self.by_type.get(t, []):
                             self._services(e)
+                if "types" in parts:
+                    # Every other type: events, charities, saccos, buses, Wi-Fi, parking, lenders,
+                    # hospitals, realty, delivery, super agents, churches (_demo_types.py).
+                    from products.management.commands import _demo_types
+
+                    _demo_types.seed(self.by_type, self.admin, self._n, lambda m: self.stdout.write(self.style.WARNING(m)))
                 if o["dry_run"]:
                     raise _DryRun()
         except _DryRun:
@@ -171,11 +208,32 @@ class Command(BaseCommand):
             self.stdout.write(f"No demo catalogue for: {', '.join(skipped)} (they keep their own data).")
         self.stdout.write(self.style.SUCCESS("Demo data loaded." if not o["dry_run"] else "Done."))
 
+    def _add_kenya_products(self):
+        """Append fixtures/demo_kenya_products.json to the matching chains (titles not already there)."""
+        if not os.path.exists(KENYA_FILE):
+            self.stdout.write(self.style.WARNING(f"{KENYA_FILE} not found: only the generic demo catalogue is loaded"))
+            return
+        extra = json.load(open(KENYA_FILE, encoding="utf-8")).get("chains") or {}
+        added = 0
+        for key, products in extra.items():
+            chain = self.data["chains"].get(key)
+            if chain is None:
+                continue
+            have = {p["title"].upper() for p in chain["products"]}
+            for spec in products:
+                if spec["title"].upper() not in have:
+                    chain["products"].append(spec)
+                    have.add(spec["title"].upper())
+                    added += 1
+        self.stdout.write(f"Real Kenyan products added to the demo catalogue: {added}")
+
     def _n(self, key, n=1):
         self.counts[key] = self.counts.get(key, 0) + n
 
     def _covered_types(self):
-        covered = set(HOSPITALITY) | set(SERVICE_TYPES)
+        from products.management.commands._demo_types import PROFILE_ONLY, SEEDERS
+
+        covered = set(HOSPITALITY) | set(SERVICE_TYPES) | set(SEEDERS) | PROFILE_ONLY
         for chain in self.data["chains"].values():
             for t in TIERS:
                 covered |= set(chain.get(t) or [])
@@ -353,7 +411,7 @@ class Command(BaseCommand):
             p = Products(
                 entity=manufacturer or self.demo_home, owner=self.admin, title=title, category=self.categories.get(spec["category"]),
                 packaging=f"Carton of {spec['carton']}" if spec.get("carton", 1) > 1 else "Single item",
-                bar_code=spec.get("bar_code") or "", description=spec.get("description") or f"{spec['title']} (demo product)",
+                bar_code=spec.get("bar_code") or "", description=_description(spec),
                 manufacturer=manufacturer, preparation=prep, units_per_pack=1,
                 supply_class=spec.get("supply_class"), use_domain=spec.get("use_domain"),
                 target_species=spec.get("target_species"),
@@ -693,6 +751,31 @@ class Command(BaseCommand):
                 return buf.getvalue()
         return None
 
+    def _kenya_photo(self, spec):
+        """The product's real photo (image_url, CC BY-SA), downloaded once into KENYA_IMAGES."""
+        url = spec.get("image_url")
+        if not url:
+            return None
+        os.makedirs(KENYA_IMAGES, exist_ok=True)
+        path = os.path.join(KENYA_IMAGES, f"{spec.get('bar_code') or slugify(spec['title'])}.jpg")
+        if not os.path.exists(path):
+            import urllib.request
+
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "demo-catalogue-loader/1.0"})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    raw = r.read()
+                from PIL import Image
+
+                im = Image.open(io.BytesIO(raw)).convert("RGB")
+                im.thumbnail((1000, 1000))
+                im.save(path, "JPEG", quality=85, optimize=True)
+            except Exception as e:  # noqa: BLE001 - the generated card is used instead
+                self.stdout.write(self.style.WARNING(f"  {spec['title']}: photo not downloaded ({e})"))
+                return None
+        with open(path, "rb") as f:
+            return f.read()
+
     def _picture(self, title, label, palette_key, sub=""):
         return self._own_photo(title) or _render_card(title, label, PALETTE.get(palette_key, ("#2A6FF3", "#1E3A8A")), sub)
 
@@ -702,7 +785,8 @@ class Command(BaseCommand):
         if not self.images or ProductImages.objects.filter(product=p).exists():
             return
         try:
-            data = self._picture(spec["title"], spec["category"].title(), spec["category"], spec.get("description") or "")
+            data = self._own_photo(spec["title"]) or self._kenya_photo(spec) or \
+                self._picture(spec["title"], spec["category"].title(), spec["category"], spec.get("description") or "")
             img = ProductImages(entity=p.entity, owner=self.admin, product=p)
             img.image.save(f"{slugify(spec['title']) or 'product'}.jpg", ContentFile(data), save=False)
             img.save()

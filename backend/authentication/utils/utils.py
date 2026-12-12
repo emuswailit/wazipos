@@ -942,7 +942,12 @@ ENTITY_CREATION_PAYOUT_TYPES = {"MOBILE", "TILL", "PAYBILL", "BANK"}
 
 
 @transaction.atomic
-def create_local_entity(data, user):
+def create_local_entity(data, user, *, demo_test=False):
+    """
+    demo_test: only from manage.py create_test_entity (never from a request): a DEMO test
+    business for the super admin, so the owner identity (IPRS) and email gates are skipped —
+    no real money ever reaches a demo business (core/demo.py).
+    """
     entity_details = data.get("entity_details", {})
     if not entity_details:
         raise exceptions.ValidationError("Entity details are required.")
@@ -1007,7 +1012,7 @@ def create_local_entity(data, user):
     # The owner must be identified: national ID checked against IPRS (names and gender
     # are then taken from IPRS), or a passport left for a manual check at approval.
     # WaziPOS staff may override when IPRS is down (entity_details.iprs_override).
-    if owner_obj is not None:
+    if owner_obj is not None and not demo_test:
         from authentication.utils.iprs import IdentityError, require_verified_owner
 
         try:
@@ -1057,7 +1062,7 @@ def create_local_entity(data, user):
     payout_details = entity_details.get("payout_account") or None
     payout_fields = None
     # Saccos: members pay into the payout account from their wallets, so it is required.
-    if entity_type == "Sacco" and not (isinstance(payout_details, dict) and (payout_details.get("account_number") or "").strip()):
+    if entity_type == "Sacco" and not demo_test and not (isinstance(payout_details, dict) and (payout_details.get("account_number") or "").strip()):
         errors.append("A sacco needs its payout account: the mobile number, till, paybill or bank account members pay into.")
     if isinstance(payout_details, dict) and (payout_details.get("account_number") or "").strip():
         from payments.utils.admin_payout_accounts import validate_new_entity_payout_account
