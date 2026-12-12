@@ -14,6 +14,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.throttling import UserRateThrottle
 
 from core.responses import custom_errors_response, custom_success_message
+from farms import accounts as ac
 from farms import agrovets as ag
 from farms import books as bk
 from farms import crops as cr
@@ -104,6 +105,21 @@ ROUTES = {
     "GetBalanceItems": (bk.get_balance_items, "Balance items", "result"),
     "SaveBalanceItem": (bk.save_balance_item, "Saved", "result"),
     "RemoveBalanceItem": (bk.remove_balance_item, "Removed", "result"),
+    # monthly customers (standing orders, deliveries, bills, payments, reminders)
+    "GetFarmCustomers": (ac.get_customers, "Customers", "result"),
+    "GetFarmCustomer": (ac.get_customer, "Customer", "result"),
+    "SaveFarmCustomer": (ac.save_customer, "Customer saved", "result"),
+    "SaveFarmBillingSettings": (ac.save_billing_settings, "Saved", "result"),
+    "GetDeliveryRound": (ac.get_round, "Delivery round", "result"),
+    "RecordFarmDelivery": (ac.record_delivery, "Delivery recorded", "result"),
+    "RecordFarmMissedDrop": (ac.record_missed, "Marked not delivered", "result"),
+    "ClearFarmCarry": (ac.clear_carry, "Make-up dropped", "result"),
+    "RemoveFarmDelivery": (ac.remove_delivery, "Delivery removed", "result"),
+    "GetFarmBills": (ac.get_bills, "Bills", "result"),
+    "BillFarmCustomerNow": (ac.bill_now, "Bill made", "result"),
+    "VoidFarmBill": (ac.void_bill, "Bill cancelled", "result"),
+    "RecordFarmCustomerPayment": (ac.record_payment, "Payment recorded", "result"),
+    "SendFarmBillReminder": (ac.send_reminder, "Reminder sent", "result"),
 }
 
 

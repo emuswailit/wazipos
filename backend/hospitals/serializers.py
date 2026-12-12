@@ -1113,14 +1113,25 @@ class HospitalPrescriptionItemSerializer(serializers.ModelSerializer):
                     "key",
                     "administrations",
                     "administration_progresss",
+                    "source", "is_verified", "verified_at", "verified_by_name",
+                    "ai_written", "ai_confidence", "ai_note",
                     "created",  
                     'updated'
                     )
 
-        read_only_fields = ("id", "entity", "created", "updated", )
+        read_only_fields = ("id", "entity", "created", "updated", "source", "is_verified", "verified_at",
+                            "ai_written", "ai_confidence", "ai_note")
+
+    verified_by_name = serializers.SerializerMethodField()
+
+    def get_verified_by_name(self, obj):
+        u = obj.verified_by_user
+        if not u:
+            return None
+        return " ".join(filter(None, [getattr(u, "first_name", ""), getattr(u, "last_name", "")])).strip() or None
 
     def get_title(self,obj):
-        return obj.preparation.title
+        return obj.preparation.title if obj.preparation_id else (obj.ai_written or "Drug")
     
     def get_frequency_title(self,obj):
         return obj.frequency.title
@@ -1165,12 +1176,17 @@ class HospitalPrescriptionSerializer(serializers.ModelSerializer):
     items = serializers.SerializerMethodField()
     prescription_orders = serializers.SerializerMethodField()
     key = serializers.SerializerMethodField()
+    ai_reading = serializers.SerializerMethodField()
+    can_verify = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()
+    unverified_count = serializers.SerializerMethodField()
     class Meta:
         ordering = ['-id']
         model = models.HospitalPrescription
         fields = ("id", 
                     "entity",
                     "entity_sub_store",
+                    "dependant",
                     "dependant_name",
                     "dependant_gender",
                     "dependant_date_of_birth",
@@ -1185,11 +1201,38 @@ class HospitalPrescriptionSerializer(serializers.ModelSerializer):
                     "created_by",
                     "key",
                     "prescription_orders",
+                    "ai_status", "ai_error", "ai_notes", "ai_reading", "can_verify", "images", "unverified_count",
                     "created",  
                     'updated'
                     )
 
-        read_only_fields = ("id", "entity", "created", "updated", )
+        read_only_fields = ("id", "entity", "created", "updated", "ai_status", "ai_error", "ai_notes")
+
+    # Scanned paper prescriptions (hospitals/rx_scan.py)
+    def get_ai_reading(self, obj):
+        from hospitals.rx_scan import reading
+
+        return bool(reading(obj))
+
+    def get_can_verify(self, obj):
+        from hospitals.rx_scan import can_verify
+
+        user = (self.context or {}).get("user") or getattr((self.context or {}).get("request"), "user", None)
+        return bool(user and can_verify(user))
+
+    def get_images(self, obj):
+        request = (self.context or {}).get("request")
+        out = []
+        for img in obj.images.all().order_by("created"):
+            try:
+                url = img.image.url
+            except ValueError:
+                continue
+            out.append(request.build_absolute_uri(url) if request else url)
+        return out
+
+    def get_unverified_count(self, obj):
+        return models.HospitalPrescriptionItem.objects.filter(hospital_prescription=obj, is_verified=False).count()
 
     def get_dependant_name(self,obj):
         return f"{obj.dependant.first_name} {obj.dependant.last_name}"

@@ -31,9 +31,15 @@ const isDigitized = (p: PrescriptionNormalized) => p.status === 'DIGITIZED';
 export const canEditItems = (p: PrescriptionNormalized) => isQueued(p) || isDigitized(p);
 export const aiReading = (p: PrescriptionNormalized) => p.ai_extraction_status === 'PENDING' || p.ai_extraction_status === 'PROCESSING';
 export const needsVerification = (p: PrescriptionNormalized) =>
-    p.ai_extraction_status === 'COMPLETED' && prescriptionItems(p).some((i) => i.is_verified === 'false');
+    p.status === 'QUEUING' && prescriptionItems(p).some((i) => i.is_verified === 'false');
 
-export const itemTitle = (i: any) => i?.product_title || i?.preparation_title || 'Unknown medicine';
+/** The AI couldn't read / map it (or its reader failed): a pharmacist transcribes it by hand. */
+export const needsTranscribing = (p: PrescriptionNormalized) =>
+    p.status === 'QUEUING' && (p.ai_extraction_status === 'NEEDS_HUMAN' || p.ai_extraction_status === 'FAILED');
+/** Medicines that block approval: not matched to a WaziPOS drug, or not verified. */
+export const unverifiedItems = (p: PrescriptionNormalized | null | undefined) => prescriptionItems(p).filter((i) => i.is_verified !== 'true' && i.is_verified !== true);
+
+export const itemTitle = (i: any) => i?.product_title || i?.preparation_title || (i?.ai_written ? `“${i.ai_written}” (not matched)` : 'Unknown medicine');
 export const allowsPartial = (i: any) => i?.allow_partial_purchase === true || i?.allow_partial_purchase === 'true';
 
 /* ------------------------------------------------------------------ */
@@ -151,7 +157,8 @@ export function prescriptionBadges(p: PrescriptionNormalized, scope: 'pharmacy' 
     else badges.push({ label: titleCase(p.status) || 'Unknown', tone: 'neutral' });
 
     if (aiReading(p)) badges.push({ label: 'AI reading', tone: 'info', icon: 'sparkles' });
-    else if (needsVerification(p)) badges.push({ label: 'Needs verification', tone: 'warning', icon: 'alert-circle' });
+    else if (needsTranscribing(p)) badges.push({ label: 'Transcribe by hand', tone: 'danger', icon: 'create-outline' });
+    else if (needsVerification(p)) badges.push({ label: 'AI draft to approve', tone: 'warning', icon: 'alert-circle' });
 
     if (scope === 'pharmacy') {
         const qb = quotationBadge(myQuotation(p));
@@ -173,6 +180,7 @@ export function makePrescriptionsConfig(scope: 'pharmacy' | 'admin'): AdminListC
     return {
         title: scope === 'admin' ? 'User prescriptions' : 'Prescriptions',
         noun: ['prescription', 'prescriptions'],
+        addLabel: 'Paper prescription',
         icon: 'document-text-outline',
         searchPlaceholder: 'Search patient name…',
         emptyMessage: scope === 'admin' ? 'Prescriptions customers upload appear here for digitizing.' : 'Prescriptions shoppers send to your pharmacy appear here.',

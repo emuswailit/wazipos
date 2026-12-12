@@ -16,6 +16,8 @@ from django.http import JsonResponse
 from rest_framework.views import APIView
 from hospitals.validators import hospitals_model_validators
 
+RX_SCAN_ACTIONS = ("ScanHospitalPrescription", "VerifyHospitalPrescriptionItem", "VerifyHospitalPrescription", "UpdateHospitalPrescriptionItem")
+
 # Create your views here.
 
 
@@ -675,6 +677,24 @@ def hospitalStaffAPIView(request):
             )
         if len(errors)>0:
             return custom_errors_response(1,"Hospital prescription item not created",errors)   
+    elif request.data["action"] in RX_SCAN_ACTIONS:
+        # Scanned paper prescriptions (hospitals/rx_scan.py): AI draft, pharmacist verifies.
+        from . import rx_scan
+
+        action = request.data["action"]
+        fn, done, failed = {
+            "ScanHospitalPrescription": (lambda: rx_scan.scan(request.data, request.FILES, request.user), "Scanned — the AI is reading it", "Prescription not scanned"),
+            "VerifyHospitalPrescriptionItem": (lambda: rx_scan.verify_item(request.data, request.user), "Verified", "Not verified"),
+            "VerifyHospitalPrescription": (lambda: rx_scan.verify_all(request.data, request.user), "All scanned drugs verified", "Not verified"),
+            "UpdateHospitalPrescriptionItem": (lambda: rx_scan.update_item(request.data, request.user), "Saved and verified", "Not saved"),
+        }[action]
+        errors, hospital_prescription = fn()
+        if hospital_prescription:
+            serializer = serializers.HospitalPrescriptionSerializer(
+                hospital_prescription, many=False, context={"request": request, "user": request.user}
+            )
+            return custom_success_message(0, done, serializer.data, "hospital_prescription")
+        return custom_errors_response(1, failed, errors or ["Try again"])
     elif request.data["action"] == "DeleteHospitalPrescriptionItem":
         errors, hospital_prescription = order_utils.delete_hospital_prescription_item(
             request.data, request.user

@@ -7,6 +7,9 @@
 //   - Pharmacy mode only: pick one of your stock batches to quote it in the same
 //     step (admins have no inventory, so they never quote).
 // Adding a medicine that is already on the prescription offers to update it.
+// Edit mode (editItem): correct any item — an AI draft or one typed earlier. A medicine may be
+// just a preparation or a product; swapping or clearing either is sent as clear_product /
+// clear_preparation, and saving verifies the item under the pharmacist's name.
 
 import { pharmacyRxClient, type PrescriptionsClient } from '@/api/retailerPrescriptionsApi';
 import ApiErrorModal, { FlatFieldError } from '@/components/common/ApiErrorModal';
@@ -20,6 +23,7 @@ import { useProductsSync } from '@/context/ProductsSyncContext';
 import { useRoutesSync } from '@/context/RoutesSyncContext';
 import { Formik, FormikHelpers } from 'formik';
 import React, { useMemo, useState } from 'react';
+import { StockAdviceCard, useLiveAdvice } from './StockAdvice';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import * as Yup from 'yup';
 
@@ -92,6 +96,8 @@ interface Props {
     client?: PrescriptionsClient;
     onSuccess: () => void;
     onCancel?: () => void;
+    /** Edit this item instead of adding a new one. */
+    editItem?: any | null;
 }
 
 const idOf = (v: any): string => (v && typeof v === 'object' ? String(v.remote_id ?? v.id ?? '') : v ? String(v) : '');
@@ -119,7 +125,34 @@ function notify(title: string, message: string) {
     else Alert.alert(title, message);
 }
 
-export function AddPrescriptionItemForm({ prescription, existingItems = [], client = pharmacyRxClient, onSuccess, onCancel }: Props) {
+/** Form values for an existing item. A quantity only goes with a product. */
+function valuesFromItem(item: any, productsList: any[]): FormValues {
+    const productId = idOf(item.product);
+    const product = productId
+        ? productsList.find((p: any) => String(p.remote_id ?? p.id) === productId) ?? {
+              id: productId,
+              remote_id: productId,
+              title: item.product_title || 'Product',
+              preparation: idOf(item.preparation) || null,
+          }
+        : null;
+    const qty = Number(item.required_unit_quantity) || 0;
+    return {
+        ...INITIAL_VALUES,
+        preparation: idOf(item.preparation),
+        product,
+        dose: item.dose ? String(item.dose) : '',
+        days: item.days ? String(item.days) : '',
+        frequency: idOf(item.frequency),
+        route: idOf(item.route),
+        required_unit_quantity: product && qty > 0 ? String(qty) : '',
+        instruction: item.instruction ? String(item.instruction) : '',
+        unit_of_issue: item.unit_of_issue || 'Piece',
+        allow_partial_purchase: String(item.allow_partial_purchase) === 'true' || item.allow_partial_purchase === true,
+    };
+}
+
+export function AddPrescriptionItemForm({ prescription, existingItems = [], client = pharmacyRxClient, onSuccess, onCancel, editItem = null }: Props) {
     const { theme } = useAuth();
     const isAdmin = client.scope === 'admin';
 
@@ -135,6 +168,12 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
     const [apiErrorMessage, setApiErrorMessage] = useState<string | null>(null);
     const [apiErrors, setApiErrors] = useState<FlatFieldError[]>([]);
     const [batches, setBatches] = useState<StockBatch[]>([]);
+
+    const initialValues = useMemo(
+        () => (editItem ? valuesFromItem(editItem, productsList) : INITIAL_VALUES),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [editItem?.id, editItem?.updated, productsList.length > 0]
+    );
 
     const preparationOptions = useMemo(() => preparationsList.map((p) => ({ value: p.remote_id, label: p.long_title || p.title })), [preparationsList]);
     const routeOptions = useMemo(() => routesList.map((r) => ({ value: r.remote_id, label: r.title })), [routesList]);
@@ -194,6 +233,26 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
         }
 
         try {
+            if (editItem) {
+                const hadProduct = !!idOf(editItem.product);
+                const hadPreparation = !!idOf(editItem.preparation);
+                const res = await client.post({
+                    action: 'UpdateRetailPrescriptionItem',
+                    prescription_item_id: String(editItem.id),
+                    ...fields,
+                    ...(hadProduct && !productId ? { clear_product: 'true' } : {}),
+                    ...(hadPreparation && !values.preparation && productId ? { clear_preparation: 'true' } : {}),
+                });
+                if (!res.ok) throw new Error('Network request failed');
+                if (res.data?.response_code === 0) {
+                    notify('Saved', fields.retailer_receipt ? 'Saved, verified and added to your quotation.' : 'Saved and verified.');
+                    resetForm();
+                    onSuccess();
+                } else {
+                    showError(res.data?.response_message || 'Failed to save the item.', Array.isArray(res.data?.errors) ? res.data.errors : []);
+                }
+                return;
+            }
             const existing = findExistingItem(existingItems, productId, values.preparation || undefined);
             let res;
             if (existing) {
@@ -222,7 +281,14 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
 
     return (
         <>
-            <Formik initialValues={INITIAL_VALUES} validationSchema={VALIDATION_SCHEMA} onSubmit={handleSubmit} validateOnMount>
+            <Formik
+                key={editItem ? `edit-${editItem.id}` : 'add'}
+                initialValues={initialValues}
+                enableReinitialize
+                validationSchema={VALIDATION_SCHEMA}
+                onSubmit={handleSubmit}
+                validateOnMount
+            >
                 {(formik) => {
                     const isSubmitDisabled = formik.isSubmitting || isProductsSyncing || !prescriptionId;
                     const hasProduct = !!formik.values.product;
@@ -246,6 +312,30 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                     </Text>
                                 </View>
 
+                                {editItem ? (
+                                    <View className="p-3 rounded-xl border mb-3" style={{ borderColor: theme.primary, backgroundColor: theme.surfaceAlt }}>
+                                        <Text className="uppercase tracking-widest font-bold text-[11px]" style={{ color: theme.primary, fontFamily: theme.font.bold }}>
+                                            Editing {editItem.source === 'AI' ? 'AI draft' : 'medicine'}
+                                        </Text>
+                                        <Text className="font-bold text-[14px] mt-0.5" style={{ color: theme.text, fontFamily: theme.font.bold }}>
+                                            {editItem.product_title || editItem.preparation_title || 'Not matched yet'}
+                                        </Text>
+                                        {editItem.ai_written ? (
+                                            <Text className="text-[12px] mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
+                                                Written on the prescription: “{editItem.ai_written}”
+                                            </Text>
+                                        ) : null}
+                                        {editItem.ai_note ? (
+                                            <Text className="text-[11.5px] mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
+                                                AI: {editItem.ai_note}
+                                            </Text>
+                                        ) : null}
+                                        <Text className="text-[11px] mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
+                                            Choose a preparation, a product, or both. Saving verifies it under your name.
+                                        </Text>
+                                    </View>
+                                ) : null}
+
                                 <View className="mb-3" style={{ zIndex: 40 }}>
                                     <SelectDropdown
                                         name="preparation"
@@ -254,6 +344,19 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                         placeholder={isPreparationsSyncing ? 'Loading preparations…' : 'Filter by preparation…'}
                                         disabled={formik.isSubmitting || isPreparationsSyncing}
                                     />
+                                    {formik.values.preparation ? (
+                                        <Pressable
+                                            onPress={() => formik.setFieldValue('preparation', '')}
+                                            disabled={formik.isSubmitting}
+                                            hitSlop={8}
+                                            className="self-end mt-1"
+                                            accessibilityLabel="Clear preparation"
+                                        >
+                                            <Text className="text-[11px] font-bold" style={{ color: theme.primary, fontFamily: theme.font.bold }}>
+                                                Clear preparation
+                                            </Text>
+                                        </Pressable>
+                                    ) : null}
                                 </View>
 
                                 <Text className="text-[11px] mb-3 -mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
@@ -284,6 +387,23 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                         disabled={formik.isSubmitting || isProductsSyncing}
                                     />
                                 </View>
+
+                                {/* Pharmacy: stock + cost as you pick; alternatives and wholesalers when short */}
+                                {!isAdmin ? (
+                                    <LiveStock
+                                        product={formik.values.product ? String(formik.values.product?.remote_id || formik.values.product?.id || '') : null}
+                                        preparation={formik.values.preparation || null}
+                                        quantity={parseInt(formik.values.required_unit_quantity || '0', 10) || 0}
+                                        onPick={(productId) => {
+                                            const hit = productsList.find((p: any) => String(p.remote_id || p.id) === productId);
+                                            if (hit) {
+                                                formik.setFieldValue('product', hit);
+                                                if (hit.preparation) formik.setFieldValue('preparation', String(hit.preparation));
+                                                formik.setFieldValue('retailer_receipt', '');
+                                            }
+                                        }}
+                                    />
+                                ) : null}
 
                                 {/* Quantity + partial purchase */}
                                 <View className="flex-row gap-3 mb-3">
@@ -397,7 +517,7 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                 >
                                     {formik.isSubmitting ? <ActivityIndicator size="small" color="#ffffff" /> : null}
                                     <Text className="uppercase tracking-wide font-bold text-[11px]" style={{ color: '#ffffff', fontFamily: theme.font.bold }}>
-                                        {formik.isSubmitting ? 'Saving…' : 'Add item'}
+                                        {formik.isSubmitting ? 'Saving…' : editItem ? 'Save & verify' : 'Add item'}
                                     </Text>
                                 </Pressable>
                             </View>
@@ -408,5 +528,16 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
 
             <ApiErrorModal visible={isErrorModalVisible} message={apiErrorMessage} errors={apiErrors} onClose={() => setIsErrorModalVisible(false)} />
         </>
+    );
+}
+
+/** Live stock for the medicine being added (StockAdvice.tsx). */
+function LiveStock({ product, preparation, quantity, onPick }: { product: string | null; preparation: string | null; quantity: number; onPick: (productId: string) => void }) {
+    const { advice, loading } = useLiveAdvice(product, preparation, quantity);
+    if (!product && !preparation) return null;
+    return (
+        <View className="mb-3">
+            <StockAdviceCard advice={advice} loading={loading} onPickAlternative={(a) => a.product && onPick(a.product)} defaultOpen />
+        </View>
     );
 }

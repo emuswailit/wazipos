@@ -1,5 +1,5 @@
 from django.urls import path
-from . import boutique_views, views
+from . import boutique_views, rx_counter_views, views
 
 urlpatterns = [
     # Boutiques: sizes & colours (retailers/boutique.py); pharmacies / agrovets: dispensing register.
@@ -76,6 +76,12 @@ urlpatterns = [
         "prescriptions/admin/",
         views.adminRetailPrescriptionsAPIView,
         name="admin-retail-prescriptions-apiview",
+    ),
+    # Paper prescriptions photographed at the counter (retailers/utils/rx_counter.py)
+    path(
+        "prescriptions/counter/",
+        rx_counter_views.prescriptionCounterAPIView,
+        name="retail-prescriptions-counter",
     ),
     path(
         "prescriptions/create",

@@ -14,7 +14,8 @@ import { DigitizePrescriptionModal } from './DigitizePrescriptionModal';
 import { RetailerPrescriptionDetailsModal } from './RetailerPrescriptionDetailsModal';
 import { RetailerPrescriptionsMobileView } from './RetailerPrescriptionsMobileView';
 import { RetailerPrescriptionsWebView } from './RetailerPrescriptionsWebView';
-
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
@@ -185,6 +186,8 @@ export default function RetailerPrescriptionsList() {
 
     // --- Shared Props ---
     const sharedProps = {
+        // Paper prescription at the counter: the Scan prescription screen.
+        onCounter: () => router.push('/scanPrescription' as any),
         query,
         setQuery,
         onlyPending,

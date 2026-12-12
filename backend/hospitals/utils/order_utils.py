@@ -1079,6 +1079,12 @@ def create_prescription_order(data,user):
     else:
         errors, hospital_prescription = hospitals_model_validators.validate_hospital_prescription(data["hospital_prescription"])
 
+        # Scanned prescriptions: nothing is dispensed until a pharmacist verifies the AI draft.
+        from hospitals.rx_scan import dispense_blocker
+        blocker = dispense_blocker(hospital_prescription)
+        if blocker:
+            return [blocker], None
+
         if models.PrescriptionOrders.objects.filter(hospital_prescription=hospital_prescription,status="OPEN", created__gte=get_today()).exists():
             existing_prescription_order=models.PrescriptionOrders.objects.filter(hospital_prescription=hospital_prescription,status="OPEN", created__gte=get_today()).first()
             return [],existing_prescription_order
@@ -1387,6 +1393,8 @@ def create_or_update_prescription_order_item(data,user):
         errors, hospital_prescription_item=hospitals_model_validators.validate_hospital_prescription_item(data["hospital_prescription_item"])
         if errors:
             return errors, None
+        if not hospital_prescription_item.is_verified:
+            return ["This scanned drug must be verified by a pharmacist or pharmaceutical technologist first"], None
         else:
             print("hospital_prescription_item",hospital_prescription_item)
         

@@ -31,6 +31,11 @@ app.conf.beat_schedule = {
     "send_due_broadcasts": {"task": "broadcasts.tasks.send_due_broadcasts", "schedule": 60.0},
     # Farms: the morning brief (tasks, vaccinations, temperature, egg / milk drops, withdrawals) at 06:00.
     "farm_morning_brief": {"task": "farms.tasks.farm_morning_brief", "schedule": crontab(hour=6, minute=0)},
+    # Farms' monthly customers: bills on each customer's bill day (07:00), payment reminders (09:00).
+    "farm_monthly_bills": {"task": "farms.tasks.farm_monthly_bills", "schedule": crontab(hour=7, minute=0)},
+    "farm_bill_reminders": {"task": "farms.tasks.farm_bill_reminders", "schedule": crontab(hour=9, minute=0)},
+    # WaziPOS AI daily check (opt-in): what is due or not recorded, sent to the business at 06:30.
+    "assistant_daily_checks": {"task": "assistant.tasks.assistant_daily_checks", "schedule": crontab(hour=6, minute=30)},
     # JamboPay accounts screen (system super user): new balances every 5 minutes, only while it is open.
     "refresh_jambopay_accounts": {"task": "payments.tasks.refresh_jambopay_accounts", "schedule": 300.0},
     # Charities: donations into charity wallets and payouts out of them followed to done / failed.
@@ -203,7 +208,7 @@ app.conf.beat_schedule = {
         "args": None,
     },
 
-    # ── DeepRead AI Prescription Safety Net ────────────────────────
+    # ── AI prescription drafts safety net (retailers/utils/rx_ai.py) ──
     "retry-pending-prescription-extractions": {
         "task": "retailers.tasks.retry_pending_prescription_extractions",
         "schedule": 300.0, 

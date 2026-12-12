@@ -119,6 +119,8 @@ INSTALLED_APPS = [
     "events",
     # Farms: dairy, poultry, crops, inputs from agrovets, projects with P&L, balance sheet (farms/)
     "farms",
+    # WaziPOS AI: business admins ask Claude about their own business, paid in WaziPOS tokens (assistant/)
+    "assistant",
     # Broadcasts: businesses message staff and followers (app / SMS / email, scheduled), inbox, consent (broadcasts/models.py)
     "broadcasts",
     "onboarding",

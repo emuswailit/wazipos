@@ -24,6 +24,7 @@ EVENT_DIGITIZED = "prescription.digitized"
 EVENT_QUOTED = "prescription.quoted"
 EVENT_REQUESTED = "prescription.quotation_requested"
 EVENT_DISPENSED = "prescription.dispensed"
+EVENT_AI_DRAFT = "prescription.ai_draft"  # the AI drafted it, or says it needs transcribing by hand
 
 
 def user_group(user_id):
@@ -117,6 +118,17 @@ def notify_quotation_requested(quotation):
         prescription = quotation.prescription
         _send(entity_group(quotation.entity_id), EVENT_REQUESTED, _for_pharmacy(prescription, quotation.entity_id))
         _send(user_group(prescription.owner_id), EVENT_REQUESTED, _for_owner(prescription))
+
+    transaction.on_commit(_go)
+
+
+def notify_ai_draft(prescription):
+    """Pharmacies that have it (and the owner's screens): refresh — a draft to approve, or one to transcribe."""
+
+    def _go():
+        _send(user_group(prescription.owner_id), EVENT_AI_DRAFT, _for_owner(prescription))
+        for entity_id in _pharmacy_ids(prescription):
+            _send(entity_group(entity_id), EVENT_AI_DRAFT, _for_pharmacy(prescription, entity_id))
 
     transaction.on_commit(_go)
 

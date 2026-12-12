@@ -271,6 +271,10 @@ def balance_sheet(e, as_of):
                                                 retailer_receipt__source="PRODUCE").exclude(customer_order__status="CANCELLED"):
         unpaid += _d(it.item_net_price_total if it.item_net_price_total is not None else it.item_price_total)
     add(assets, "Current", "Owed by buyers (unpaid orders)", unpaid)
+    from farms.accounts import receivables
+
+    owed, advance = receivables(e, as_of)
+    add(assets, "Current", "Owed by monthly customers", owed, "delivered, not paid yet")
 
     birds = ZERO
     for f in Flock.objects.filter(entity=e, status="ACTIVE"):
@@ -294,6 +298,8 @@ def balance_sheet(e, as_of):
         group = {"CASH": "Current", "RECEIVABLE": "Current", "LAND": "Fixed", "OTHER_ASSET": "Other",
                  "PAYABLE": "Current", "LOAN": "Long-term", "OTHER_LIABILITY": "Other"}.get(i.kind, "Other")
         add(assets if i.side == "ASSET" else liabilities, group, i.title, i.amount, f"{i.get_kind_display()} · as of {i.as_of:%d %b %Y}")
+
+    add(liabilities, "Current", "Monthly customers' advance payments", advance)
 
     total_a = sum((_d(r["amount"]) for r in assets), ZERO)
     total_l = sum((_d(r["amount"]) for r in liabilities), ZERO)

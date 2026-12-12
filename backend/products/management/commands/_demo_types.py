@@ -25,7 +25,8 @@
 #   Farm                     plots, agrovet inputs, equipment, layers (14 days of records) and broilers,
 #                            a dairy herd (one cow due, one under withdrawal, a week of milk), maize and
 #                            greenhouse tomatoes, projects, expenses, a balance sheet; eggs, milk and
-#                            tomatoes priced and listed so shoppers find the farm
+#                            tomatoes priced and listed so shoppers find the farm; three monthly
+#                            customers (milk / egg standing orders, one bill paid, the hotel's overdue)
 # Insurance and Telco have no screens of their own yet beyond the team: they get their
 # business profile, team and approval only.
 
@@ -440,6 +441,44 @@ def farm(e, admin, out):
             services.save_produce(u, {"produce": str(p.pk), "unit_price": price, "is_listed": True,
                                       "min_order": "1", "description": f"Fresh from the farm (demo): {p.title.lower()}."})
             out("farm produce listed", 1)
+
+    # Monthly customers: milk every morning, eggs on Fridays; one bill paid, one overdue (demo farms never SMS).
+    from farms import accounts
+    from farms.models import FarmCustomer
+
+    milk = FarmProduce.objects.filter(entity=e, category="DAIRY").first()
+    eggs = FarmProduce.objects.filter(entity=e, category="EGGS").first()
+    if milk and eggs and not FarmCustomer.objects.filter(entity=e).exists():
+        accounts.save_billing_settings(u, {"pay_instructions": "Pay to M-Pesa till 000000 (demo), account: your phone"})
+        plans = [
+            ("Grace Wanjiru", "HOUSEHOLD", "Morning round", [(milk, "2", "1234567", None)], 1),
+            ("Mama Oliech Hotel", "HOTEL", "Morning round", [(milk, "10", "123456", "55"), (eggs, "2", "5", "370")], 5),
+            ("Kiambu Day School", "SCHOOL", "School run", [(milk, "15", "12345", "55")], 1),
+        ]
+        for n, (name, kind, route, lines, bill_day) in enumerate(plans):
+            c = FarmCustomer.objects.get(pk=accounts.save_customer(u, {
+                "name": name, "phone": demo_phone(900 + n), "kind": kind, "route": route, "address": f"{route}, demo address",
+                "bill_day": bill_day, "pay_within_days": 7, "hold_after_days": 14 if kind == "HOTEL" else 0,
+                "credit_limit": "20000" if kind != "HOUSEHOLD" else "0", "started_on": ago(70),
+                "lines": [{"produce": str(p.pk), "quantity": q, "days": d, "unit_price": pr} for p, q, d, pr in lines]})["id"])
+            # Last month's drops (billed: the hotel's bill is now overdue), then this week's.
+            for back in list(range(40, 33, -1)) + list(range(6, 0, -1)):
+                day = today - timedelta(days=back)
+                items = [{"produce": str(p.pk), "quantity": q} for p, q, d, pr in lines if str(day.isoweekday()) in d]
+                if items:
+                    try:
+                        if n == 0 and back == 2:  # Grace was away: missed, so today's round brings double
+                            accounts.record_missed(u, {"customer": str(c.pk), "day": day.isoformat(), "reason": "CUSTOMER_AWAY",
+                                                       "note": "Gate locked, neighbour says she travelled", "carry": True})
+                        else:
+                            accounts.record_delivery(u, {"customer": str(c.pk), "day": day.isoformat(), "items": items, "despite_hold": True})
+                    except services.FarmError:
+                        pass  # store ran short that day
+            bill = accounts.make_bill(c, today - timedelta(days=33), user=u, notify=False)
+            if bill is not None and kind != "HOTEL":
+                accounts.record_payment(u, {"customer": str(c.pk), "amount": str(bill.amount), "method": "MOBILE_MONEY",
+                                            "reference": f"DEMO{rnd.randint(100000, 999999)}", "paid_on": ago(28)})
+            out("farm monthly customers", 1)
 
     # Close out past tasks so the to-do list looks lived in; the rest stay due.
     from farms.models import FarmTask

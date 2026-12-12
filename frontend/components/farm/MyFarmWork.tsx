@@ -6,6 +6,7 @@ import { useListTokens } from '@/components/common/listScreen';
 import { Card, Muted, Row, Status, useLoad } from '@/components/transport/ui';
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { Round } from './Customers';
 import Dairy from './Dairy';
 import Poultry from './Poultry';
 import { TaskList } from './Tasks';
@@ -41,6 +42,7 @@ export default function MyFarmWork() {
                     </Card>
                 </>
             )}
+            <Round />
             <Card title="Poultry">
                 <Poultry />
             </Card>

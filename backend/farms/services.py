@@ -798,8 +798,18 @@ def produce_sales(e, frm=None, to=None, project=None):
         row["amount"] += amount
         orders.add(it.customer_order_id)
         total += amount
+    # Drops to monthly customers (farms/accounts.py) are sales on the day delivered, paid or not yet.
+    from farms.accounts import delivered_value
+
+    dv = delivered_value(e, frm, to, project)
+    for pid, r in dv["by_produce"].items():
+        row = by.setdefault(pid, {"produce": r["produce"], "unit": r["unit"], "quantity": ZERO, "amount": ZERO})
+        row["quantity"] += r["quantity"]
+        row["amount"] += r["amount"]
+    total += dv["total"]
     rows = [{**r, "quantity": _q3(r["quantity"]), "amount": _q2(r["amount"])} for r in by.values()]
-    return {"total": total, "by_produce": sorted(rows, key=lambda r: -Decimal(r["amount"])), "orders": len(orders)}
+    return {"total": total, "by_produce": sorted(rows, key=lambda r: -Decimal(r["amount"])), "orders": len(orders),
+            "deliveries": dv["count"], "delivered": dv["total"]}
 
 
 def _open_orders(e):
@@ -818,7 +828,8 @@ def get_sales(user, data):
     out = produce_sales(e, frm, to, project)
     return {"from": frm.isoformat(), "to": to.isoformat(), "total": _q2(out["total"]), "orders": out["orders"],
             "by_produce": out["by_produce"],
-            "note": "Sales are shop orders and point-of-sale receipts of your listed produce."}
+            "deliveries": out["deliveries"], "delivered": _q2(out["delivered"]),
+            "note": "Sales are shop orders, point-of-sale receipts and deliveries to monthly customers."}
 
 
 # Farm expense categories (expenses.EntityExpenseCategories of the farm, made on first use).

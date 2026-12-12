@@ -18,6 +18,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Books from './Books';
+import Customers from './Customers';
 import Crops from './Crops';
 import Dairy from './Dairy';
 import Poultry from './Poultry';
@@ -26,7 +27,7 @@ import Projects from './Projects';
 import Store from './Store';
 import Tasks from './Tasks';
 
-type Tab = 'today' | 'projects' | 'poultry' | 'dairy' | 'crops' | 'store' | 'produce' | 'tasks' | 'books';
+type Tab = 'today' | 'projects' | 'poultry' | 'dairy' | 'crops' | 'store' | 'produce' | 'customers' | 'tasks' | 'books';
 const TABS: [Tab, string][] = [
     ['today', 'Today'],
     ['projects', 'Projects'],
@@ -36,6 +37,7 @@ const TABS: [Tab, string][] = [
     ['store', 'Store & agrovets'],
     ['produce', 'Produce & sales'],
     ['tasks', 'Tasks & plots'],
+    ['customers', 'Monthly customers'],
     ['books', 'Money & books'],
 ];
 const isTab = (x: any): x is Tab => TABS.some(([k]) => k === x);
@@ -84,6 +86,7 @@ export default function FarmConsole() {
             {tab === 'crops' ? <Crops /> : null}
             {tab === 'store' ? <Store /> : null}
             {tab === 'produce' ? <Produce /> : null}
+            {tab === 'customers' ? <Customers /> : null}
             {tab === 'tasks' ? <Tasks /> : null}
             {tab === 'books' ? <Books /> : null}
         </ScrollView>

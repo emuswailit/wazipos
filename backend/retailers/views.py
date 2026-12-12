@@ -73,7 +73,6 @@ from .utils import (
     stock_report_utils,
     low_stock_report_utils,
     product_movement_report_utils,
-    deep_read_utils,
 )
 
 logger = logging.getLogger(__name__)
@@ -1728,6 +1727,32 @@ def _prescription_flow_action(action, request):
         if errors:
             return custom_errors_response(1, "Wholesale sources not retrieved", errors)
         return custom_success_message(0, "Wholesale sources retrieved", sources, "items")
+    if action == "VerifyPrescriptionItem":
+        errors, item = retail_prescriptions_utils.verify_item(data, user)
+        if item:
+            return _rx_ok("Medicine verified.", item.prescription, request)
+        return custom_errors_response(1, "Not verified", errors)
+    if action == "GetPrescriptionStockAdvice":
+        from .utils import rx_stock
+
+        errors, advice = rx_stock.stock_advice(data, user)
+        if errors:
+            return custom_errors_response(1, "Stock not checked", errors)
+        return custom_success_message(0, "Stock checked", advice, "result")
+    if action == "OrderPrescriptionItemFromWholesaler":
+        from .utils import rx_stock
+
+        errors, result = rx_stock.order_from_wholesaler(data, user)
+        if errors:
+            return custom_errors_response(1, "Not added to your order", errors)
+        return custom_success_message(0, f"Added to your order from {result['wholesaler_title']}", result, "result")
+    if action == "ReadPrescriptionWithAI":
+        from .utils import rx_ai
+
+        errors, prescription = rx_ai.reread(data, user)
+        if prescription:
+            return _rx_ok("The AI is reading the prescription. Its draft will appear here for you to check.", prescription, request)
+        return custom_errors_response(1, "Not sent to the AI", errors)
     if action == "RemovePrescriptionQuoteLine":
         item = models.PrescriptionItems.objects.filter(id=data.get("prescription_item")).first() if data.get("prescription_item") else None
         if not item:
@@ -1746,6 +1771,8 @@ ADMIN_PRESCRIPTION_ACTIONS = {
     "UpdateRetailPrescriptionItem",
     "RemoveRetailPrescriptionItem",
     "MarkPrescriptionDigitized",
+    "VerifyPrescriptionItem",
+    "ReadPrescriptionWithAI",
 }
 
 
@@ -2263,35 +2290,12 @@ class RetailPrescriptionsCreateAPIView(generics.GenericAPIView):
         except IntegrityError as exc:
             raise exceptions.ValidationError(exc)
 
-        extracted_data = None
-        
-        try:
-            if saved_images:
-                first_image_file = saved_images[0].image
-                
-                if hasattr(first_image_file, 'seek'):
-                    first_image_file.seek(0)
-                
-                item.ai_extraction_status = "PROCESSING"
-                item.save(update_fields=["ai_extraction_status"])
-                    
-                extracted_data = deep_read_utils.extract_prescription_data(first_image_file)
+        # The AI drafts it in the background; a pharmacist / pharmaceutical technologist must
+        # approve the draft before anything else happens (retailers/utils/rx_ai.py).
+        if saved_images:
+            from .utils import rx_ai
 
-                if extracted_data and extracted_data.get("medications"):
-                    deep_read_utils.map_extracted_medications_to_prescription_items(
-                        extracted_data, item, retailer, request.user
-                    )
-                
-                item.ai_extraction_status = "COMPLETED"
-                item.ai_extracted_at = timezone.now()
-                item.save(update_fields=["ai_extraction_status", "ai_extracted_at"])
-                    
-        except Exception as e:
-            logger.error(f"DeepRead AI Extraction failed for prescription {item.id}: {e}")
-            item.ai_extraction_status = "FAILED"
-            item.ai_extraction_error = str(e)
-            item.ai_extracted_at = timezone.now()
-            item.save(update_fields=["ai_extraction_status", "ai_extraction_error", "ai_extracted_at"])
+            rx_ai.queue(item)
 
         return Response(
             data={

@@ -10,6 +10,7 @@ from uuid import UUID
 from datetime import timedelta
 from django.utils import timezone
 from django.db import transaction
+from django.db.models import Q
 import json
 import logging
 
@@ -479,67 +480,56 @@ def update_variation_metrics_for_entity(entity_id):
 
 
 # =====================================================================
-# DeepRead AI Prescription Processing
+# AI prescription drafts (retailers/utils/rx_ai.py): the AI reads the photos into a draft that a
+# pharmacist / pharmaceutical technologist must approve.
 # =====================================================================
 
-@app.task(
-    name="retailers.tasks.process_prescription_with_deepread",
-    time_limit=60 * 5, 
-)
-def process_prescription_with_deepread(prescription_id, image_id):
-    from .utils import deep_read_utils
+@app.task(name="retailers.tasks.draft_prescription_with_ai", time_limit=60 * 6, soft_time_limit=60 * 5)
+def draft_prescription_with_ai(prescription_id, force=False):
+    from retailers.utils.rx_ai import draft
 
-    logger.info(f"Starting DeepRead extraction for Prescription {prescription_id}")
-    
-    try:
-        prescription = models.Prescriptions.objects.get(id=prescription_id)
-        image_obj = models.PrescriptionImages.objects.get(id=image_id)
-        
-        extracted_data = deep_read_utils.extract_prescription_data(image_obj.image)
-        
-        if extracted_data and extracted_data.get("medications"):
-            deep_read_utils.map_extracted_medications_to_prescription_items(
-                extracted_data=extracted_data,
-                prescription=prescription,
-                retailer=prescription.entity,
-                user=prescription.created_by
-            )
-            logger.info(f"DeepRead successfully extracted {len(extracted_data['medications'])} items for Prescription {prescription_id}")
-            
-        load_user_prescriptions.delay()
-        
-        return {"status": "success", "prescription_id": str(prescription_id)}
-        
-    except Exception as e:
-        logger.error(f"DeepRead Task failed for Prescription {prescription_id}: {e}")
-        return {"status": "failed", "error": str(e)}
+    return draft(prescription_id, force=force)
+
+
+@app.task(name="retailers.tasks.draft_hospital_prescription_with_ai", time_limit=60 * 6, soft_time_limit=60 * 5)
+def draft_hospital_prescription_with_ai(prescription_id):
+    """Hospitals / clinics: read a scanned paper prescription (hospitals/rx_scan.py)."""
+    from hospitals.rx_scan import draft
+
+    return draft(prescription_id)
+
+
+@app.task(name="retailers.tasks.process_prescription_with_deepread", time_limit=60 * 6)
+def process_prescription_with_deepread(prescription_id, image_id=None):
+    """Old name, kept for jobs already queued."""
+    from retailers.utils.rx_ai import draft
+
+    return draft(str(prescription_id))
 
 
 @app.task(
     name="retailers.tasks.retry_pending_prescription_extractions",
-    time_limit=60 * 10, 
+    time_limit=60 * 10,
 )
 def retry_pending_prescription_extractions():
+    """Sweeper: prescriptions of the last day still waiting for the AI (or whose read failed for a
+    technical reason) are read again. NEEDS_HUMAN ones wait for a pharmacist."""
     yesterday = timezone.now() - timedelta(days=1)
-    
-    pending_prescriptions = models.Prescriptions.objects.filter(
-        created__gte=yesterday,
-        status="QUEUING",
-        prescription_items__isnull=True
-    ).distinct()
-    
+    stale = timezone.now() - timedelta(minutes=15)
+    hour_ago = timezone.now() - timedelta(hours=1)
+    qs = (models.Prescriptions.objects.filter(created__gte=yesterday, status="QUEUING", is_closed="false",
+                                              prescription_images__isnull=False, updated__lt=stale)
+          .filter(Q(ai_extraction_status__in=("PENDING", "PROCESSING"))
+                  | Q(ai_extraction_status="FAILED", ai_extracted_at__lt=hour_ago))  # failed: hourly
+          .exclude(prescription_items__source="MANUAL").distinct())
     count = 0
-    for prescription in pending_prescriptions:
-        image = prescription.prescription_images.first()
-        if image:
-            process_prescription_with_deepread.delay(
-                prescription_id=prescription.id,
-                image_id=image.id
-            )
-            count += 1
-            
-    logger.info(f"Sweeper found and triggered {count} pending prescription extractions.")
-    return f"Triggered {count} tasks"
+    for p in qs[:200]:
+        if p.ai_extraction_status == "PROCESSING":  # a worker died mid-read
+            models.Prescriptions.objects.filter(pk=p.pk, ai_extraction_status="PROCESSING").update(ai_extraction_status="FAILED")
+        draft_prescription_with_ai.delay(str(p.pk))
+        count += 1
+    logger.info("Prescription AI sweeper queued %s", count)
+    return f"Queued {count}"
 
 
 @app.task

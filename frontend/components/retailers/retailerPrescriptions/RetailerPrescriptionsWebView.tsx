@@ -16,6 +16,8 @@ export interface RetailerPrescriptionsViewProps {
     setOnlyPending: (fn: (v: boolean) => boolean) => void;
     onRefresh: () => void;
     onDigitize: (item: PrescriptionNormalized) => void;
+    /** A paper prescription at the counter (CounterPrescriptionSheet). */
+    onCounter?: () => void;
     refreshing: boolean;
     counts: PrescriptionCounts;
     items: PrescriptionNormalized[];
@@ -57,6 +59,7 @@ export function prescriptionsListProps(p: RetailerPrescriptionsViewProps, varian
         items: p.items,
         allItems: p.allItems,
         onPressItem: p.onPressItem,
+        onOpenCreate: p.onCounter,
         rowActions: (rx) =>
             canEditItems(rx)
                 ? [{ icon: 'sparkles-outline', label: prescriptionItemsLabel(rx), tone: 'primary', onPress: () => p.onDigitize(rx) }]

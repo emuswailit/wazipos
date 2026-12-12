@@ -318,6 +318,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 6, title: 'Store & agrovets', route: '/farm?tab=store', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Tractor', tint: TINTS.emerald },
             { id: 7, title: 'Produce & sales', route: '/farm?tab=produce', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ShoppingBasket', tint: TINTS.emerald },
             { id: 8, title: 'Tasks & plots', route: '/farm?tab=tasks', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ClipboardList', tint: TINTS.emerald },
+            { id: 15, title: 'Monthly customers', route: '/farm?tab=customers', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Users', tint: TINTS.emerald },
             { id: 9, title: 'Money & books', route: '/farm?tab=books', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Banknote', tint: TINTS.emerald },
             { id: 10, title: 'Sell at the gate', route: '/newCustomerOrder?tab=newCustomerOrder', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ShoppingCart', tint: TINTS.emerald },
             { id: 11, title: 'Buyers’ orders', route: '/customerOrders?tab=customerOrders', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Receipt', tint: TINTS.emerald },
@@ -1369,6 +1370,17 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         tint: TINTS.emerald,
     },
     {
+        // WaziPOS AI: business admins ask Claude about their own business (read-only tools for its
+        // type), paid per answer in WaziPOS tokens; opt-in daily check (components/assistant).
+        id: 133,
+        title: 'WaziPOS AI',
+        route: '/assistant',
+        allowedRoles: BROADCASTERS,
+        showInSidebar: true,
+        icon: 'Sparkles',
+        tint: TINTS.violet,
+    },
+    {
         // Everyone: messages from businesses they follow (and where they work), and who they follow
         // with how each may reach them (components/broadcasts/MessagesHub).
         id: 38,
@@ -1794,6 +1806,19 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardPlus',
+                tint: TINTS.sky,
+            },
+            {
+                id: 17,
+                // Pharmacy counter: photograph a paper prescription, find / create the patient,
+                // the AI drafts it, a pharmacist approves (components/retailers/retailerPrescriptions/ScanPrescription).
+                // Pharmacists / pharmaceutical technologists only — the screen checks with the server.
+                title: 'Scan prescription',
+                entityTypes: ['PharmaceuticalRetailer'],
+                route: '/scanPrescription',
+                allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin'],
+                showInSidebar: true,
+                icon: 'ScanLine',
                 tint: TINTS.sky,
             },
         ],

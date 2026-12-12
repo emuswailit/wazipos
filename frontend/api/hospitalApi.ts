@@ -11,6 +11,9 @@
 // Lists are DRF pages: { count, next, previous, results }.
 
 import { ApiResponse } from 'apisauce';
+import { Platform } from 'react-native';
+
+import type { PrescriptionPage } from '@/components/common/scanner/PrescriptionCamera';
 
 import client from './client';
 
@@ -180,10 +183,23 @@ export interface PrescriptionItem {
     balance_unit_quantity: number | null;
     administrations?: any[];
     administration_progresss?: any;
+    preparation?: string | null;
+    product?: string | null;
+    route?: string | null;
+    frequency?: string | null;
+    instruction?: string | null;
+    /** MANUAL, or AI when drafted from a scanned paper prescription. */
+    source?: 'MANUAL' | 'AI';
+    is_verified?: boolean;
+    verified_by_name?: string | null;
+    ai_written?: string;
+    ai_confidence?: string;
+    ai_note?: string;
 }
 
 export interface Prescription {
     id: string;
+    dependant?: string;
     dependant_name: string;
     dependant_age: number | string | null;
     dependant_gender: string | null;
@@ -197,6 +213,15 @@ export interface Prescription {
     prescription_orders: any[];
     is_closed: boolean;
     created: string;
+    /** Scanned paper prescription: '' (never), PENDING, PROCESSING, COMPLETED, NEEDS_HUMAN, FAILED. */
+    ai_status?: string;
+    ai_error?: string;
+    ai_notes?: string;
+    ai_reading?: boolean;
+    /** The signed-in user is a pharmacist / pharmaceutical technologist here. */
+    can_verify?: boolean;
+    images?: string[];
+    unverified_count?: number;
 }
 
 export interface PrescriptionOrder {
@@ -321,6 +346,22 @@ const hospitalApi = {
     prescriptionQueue: (page?: number) => staff('GetQueuingHospitalPrescriptions', {}, page),
     createPrescription: (input: { dependant: string; origin_department: string; entity_sub_store: string; nature?: string; admission?: string }) => staff('CreateHospitalPrescription', input),
     addPrescriptionItem: (input: { hospital_prescription: string; preparation: string; route: string; frequency: string; dose: string | number; days: string | number; product?: string }) => staff('CreateHospitalPrescriptionItem', input),
+    /** Photograph a paper prescription into an open prescription; the AI drafts its drugs. */
+    scanPrescription: (prescription: string, pages: PrescriptionPage[]) => {
+        const form = new FormData();
+        form.append('action', 'ScanHospitalPrescription');
+        form.append('hospital_prescription', prescription);
+        pages.forEach((p, i) => {
+            if (Platform.OS === 'web') {
+                if ((p as any).file) form.append('images', (p as any).file);
+            } else form.append('images', { uri: p.uri, name: p.fileName || `prescription_${i + 1}.jpg`, type: p.mimeType || 'image/jpeg' } as any);
+        });
+        return client.post('/hospitals/staff', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+    },
+    verifyPrescriptionItem: (item: string) => staff('VerifyHospitalPrescriptionItem', { hospital_prescription_item: item }),
+    verifyPrescription: (prescription: string) => staff('VerifyHospitalPrescription', { hospital_prescription: prescription }),
+    updatePrescriptionItem: (input: { hospital_prescription_item: string; preparation?: string; route?: string; frequency?: string; dose?: string; days?: string; instruction?: string }) =>
+        staff('UpdateHospitalPrescriptionItem', input),
     removePrescriptionItem: (item: string) => staff('DeleteHospitalPrescriptionItem', { hospital_prescription_item: item }),
     closePrescription: (prescription: string, by: string) => staff('UpdateHospitalPrescription', { hospital_prescription: prescription, reported_by: by, is_closed: true }),
     openPharmacyOrder: (prescription: string, subStore: string) => staff('GetOrCreatePrescriptionOrder', { hospital_prescription: prescription, entity_sub_store: subStore }),

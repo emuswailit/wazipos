@@ -1668,6 +1668,20 @@ class RetailPrescriptionsSerializer(serializers.ModelSerializer):
     has_long_term_items = serializers.SerializerMethodField(read_only=True)
     digitized_by_name = serializers.SerializerMethodField(read_only=True)
     digitized_by_entity_title = serializers.SerializerMethodField(read_only=True)
+    # The viewer may digitize / approve it: a pharmacist or pharmaceutical technologist with access.
+    can_approve = serializers.SerializerMethodField(read_only=True)
+
+    def get_can_approve(self, obj):
+        request = self.context.get("request") if self.context else None
+        user = getattr(request, "user", None)
+        if not getattr(user, "is_authenticated", False):
+            return False
+        from .utils.prescription_flow import can_digitize
+
+        try:
+            return can_digitize(user, obj)
+        except Exception:  # noqa: BLE001
+            return False
 
     class Meta:
         ordering = ["-created"]
@@ -1681,13 +1695,14 @@ class RetailPrescriptionsSerializer(serializers.ModelSerializer):
             "images", "items", "items_count",
             "patient", "patient_name", "patient_gender",
             "patient_date_of_birth", "patient_age", "comment",
-            "ai_extraction_status",
+            "ai_extraction_status", "ai_extraction_error", "ai_notes", "can_approve",
             "digitized_at", "digitized_by_name", "digitized_by_entity", "digitized_by_entity_title", "quotations",
             # A medicine prescribed for a month or longer: advise a follow-up with the prescriber.
             "has_long_term_items",
             "key", "created", "updated",
         )
-        read_only_fields = ("id", "created_by", "created", "updated", "ai_extraction_status", "digitized_at", "digitized_by_entity")
+        read_only_fields = ("id", "created_by", "created", "updated", "ai_extraction_status", "ai_extraction_error", "ai_notes",
+                            "digitized_at", "digitized_by_entity")
         extra_kwargs = {"images": {"required": False}}
 
     def get_key(self, obj):
@@ -1813,12 +1828,14 @@ class PrescriptionItemsSerializer(serializers.ModelSerializer):
             "administrations", "administration_progress",
             "is_divisible", "key",
             "is_verified", "verified_by", "verified_by_name", "verified_at", # ADDED
+            "source", "ai_written", "ai_confidence", "ai_note",
             "allow_partial_purchase", "bought_quantity",
             "created_by", "created", "updated",
         )
         read_only_fields = (
             "id", "created_by", "created", "updated",
-            "is_verified", "verified_by", "verified_by_name", "verified_at"
+            "is_verified", "verified_by", "verified_by_name", "verified_at",
+            "source", "ai_written", "ai_confidence", "ai_note",
         )
 
     def get_key(self, obj):
@@ -1836,6 +1853,8 @@ class PrescriptionItemsSerializer(serializers.ModelSerializer):
     def get_verified_by_name(self, obj):
         if obj.verified_by and obj.verified_by.user:
             return f"{obj.verified_by.user.first_name} {obj.verified_by.user.last_name}".strip()
+        if obj.verified_by_user_id and obj.verified_by_user:
+            return f"{obj.verified_by_user.first_name} {obj.verified_by_user.last_name}".strip()
         return None
 
     def _unit_price(self, obj):

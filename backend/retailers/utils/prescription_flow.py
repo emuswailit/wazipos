@@ -148,8 +148,89 @@ def pharmacy_has_access(user, prescription):
     ).exists()
 
 
+# Only a pharmacist or a pharmaceutical technologist digitizes a prescription or approves an AI
+# draft of one (user decision 2026-12-12) — at a pharmacy that has it, or on WaziPOS's own staff.
+# Owners, super admins, cashiers and riders can't, unless they are one.
+#   - a verified profile whose cadre is a pharmacist / pharmaceutical technologist, or
+#   - (at that pharmacy) an active job there whose designation is one of them.
+def _pharm_title(title):
+    t = str(title or "").upper()
+    return "PHARMACIST" in t or "PHARMACEUTICAL TECH" in t or "PHARM TECH" in t or "PHARMTECH" in t
+
+
+def is_rx_professional(user, pharmacy=None):
+    if not getattr(user, "is_authenticated", False):
+        return False
+    from authentication.models import Profiles
+    from employees.models import Employees
+
+    profile = Profiles.objects.filter(owner=user, is_verified=True).select_related("cadre").first()
+    if profile and profile.cadre_id and _pharm_title(profile.cadre.title):
+        return True
+    if pharmacy is not None:
+        for job in Employees.objects.filter(user=user, entity=pharmacy, is_active="true").select_related("designation", "designation__cadre"):
+            d = job.designation
+            if d and (_pharm_title(d.title) or (d.cadre_id and _pharm_title(d.cadre.title))):
+                return True
+    return False
+
+
+NOT_PROFESSIONAL = (
+    "Only a Pharmacist or Pharmaceutical Technologist can digitize or approve prescriptions. "
+    "Ask the pharmacy's super admin to set your job as one, or get your profile's cadre verified."
+)
+
+
 def can_digitize(user, prescription):
-    return is_admin(user) or pharmacy_has_access(user, prescription)
+    if is_admin(user):
+        return is_rx_professional(user)
+    return pharmacy_has_access(user, prescription) and is_rx_professional(user, pharmacy_of(user))
+
+
+def _why_not_digitize(user, prescription):
+    if is_admin(user) or pharmacy_has_access(user, prescription):
+        return NOT_PROFESSIONAL
+    return "You can't digitize this prescription"
+
+
+def _verify(item, user):
+    """Mark an item checked by this Pharmacist or Pharmaceutical Technologist."""
+    employee = employees_models_validators.validate_employee(user) if pharmacy_of(user) else None
+    item.is_verified = "true"
+    item.verified_by = employee
+    item.verified_by_user = user
+    item.verified_at = timezone.now()
+
+
+def unready_items(prescription):
+    """Medicines that stop a prescription being marked digitized: unmatched or unverified."""
+    out = []
+    for item in models.PrescriptionItems.objects.filter(prescription=prescription).select_related("preparation", "product"):
+        name = (item.product.title if item.product_id else item.preparation.title if item.preparation_id else item.ai_written) or "A medicine"
+        if not item.product_id and not item.preparation_id:
+            out.append(f"{name}: choose the preparation or product")
+        elif item.is_verified != "true":
+            out.append(f"{name}: not verified yet")
+    return out
+
+
+def verify_item(data, user):
+    """A Pharmacist or Pharmaceutical Technologist confirms one (AI-drafted) medicine is right."""
+    if not _present(data, "prescription_item"):
+        return ["Prescription item ID is required"], None
+    item = models.PrescriptionItems.objects.filter(id=data["prescription_item"]).select_related("prescription").first()
+    if not item:
+        return ["Prescription item not found"], None
+    if not can_digitize(user, item.prescription):
+        return [_why_not_digitize(user, item.prescription)], None
+    errors = _not_editable(item.prescription)
+    if errors:
+        return errors, None
+    if not item.product_id and not item.preparation_id:
+        return ["Choose the preparation or product before verifying"], None
+    _verify(item, user)
+    item.save(update_fields=["is_verified", "verified_by", "verified_by_user", "verified_at", "updated"])
+    return [], item
 
 
 def _paid_quantity(item, exclude_order_id=None):
@@ -223,6 +304,8 @@ def upsert_quote_line(item, receipt, quantity, user):
         return ["Only pharmacy staff can quote; admins have no inventory"], None
     if receipt.entity_id != pharmacy.id:
         return ["Stock item belongs to another pharmacy"], None
+    if item.is_verified != "true":
+        return ["A Pharmacist or Pharmaceutical Technologist must verify this medicine before it is quoted"], None
     if not _receipt_matches_item(receipt, item):
         return ["That stock item doesn't match this medicine"], None
     errors = _validate_quote_quantity(item, quantity)
@@ -356,7 +439,7 @@ def create_prescription_item(data, user):
     if errors:
         return errors, None
     if not can_digitize(user, prescription):
-        return ["You can't digitize this prescription"], None
+        return [_why_not_digitize(user, prescription)], None
     errors = _not_editable(prescription)
     if errors:
         return errors, None
@@ -377,15 +460,18 @@ def create_prescription_item(data, user):
     employee = employees_models_validators.validate_employee(user) if pharmacy_of(user) else None
     try:
         with transaction.atomic():
-            item = models.PrescriptionItems.objects.create(
+            item = models.PrescriptionItems(
                 prescription=prescription,
                 entity=prescription.entity,
                 owner=user,
                 created_by=employee,
                 prescribed_by=employee,
                 balance_unit_quantity=fields.get("required_unit_quantity", 0),
+                source="MANUAL",
                 **fields,
             )
+            _verify(item, user)  # typed by a Pharmacist or Pharmaceutical Technologist
+            item.save()
             errors = _quote_from_data(item, data, user)
             if errors:
                 raise _Rollback(errors)
@@ -405,7 +491,7 @@ def update_prescription_item(data, user):
         return ["Prescription item with provided ID not found"], None
     prescription = item.prescription
     if not can_digitize(user, prescription):
-        return ["You can't edit this prescription"], None
+        return [_why_not_digitize(user, prescription)], None
     errors = _not_editable(prescription)
     if errors:
         return errors, None
@@ -413,10 +499,26 @@ def update_prescription_item(data, user):
     errors, fields = _read_item_fields(data)
     if errors:
         return errors, None
+    before = (item.product_id, item.preparation_id)
     for key, value in fields.items():
         setattr(item, key, value)
+    # Correcting a medicine (e.g. the AI's draft): it may be just a preparation, or a product.
+    # clear_product / clear_preparation remove one; a new product brings its own preparation.
+    if _as_bool(data.get("clear_product")) and "product" not in fields:
+        item.product = None
+    if _as_bool(data.get("clear_preparation")) and "preparation" not in fields:
+        item.preparation = None
+    if "product" in fields and "preparation" not in fields and fields["product"].preparation_id:
+        item.preparation = fields["product"].preparation
     if not item.product_id and not item.preparation_id:
         return ["Select a preparation, a product, or both"], None
+    same = {"product_id": item.product_id} if item.product_id else {"product__isnull": True, "preparation_id": item.preparation_id}
+    if models.PrescriptionItems.objects.filter(prescription=prescription, **same).exclude(pk=item.pk).exists():
+        return ["That medicine is already on this prescription"], None
+    changed_medicine = (item.product_id, item.preparation_id) != before
+    if changed_medicine and _paid_quantity(item):
+        return ["This medicine has already been paid for; it can't be changed to another one"], None
+    _verify(item, user)  # a Pharmacist or Pharmaceutical Technologist has checked and corrected it
     if "required_unit_quantity" in fields:
         paid = _paid_quantity(item)
         if item.required_unit_quantity and item.required_unit_quantity < paid:
@@ -426,7 +528,11 @@ def update_prescription_item(data, user):
     try:
         with transaction.atomic():
             item.save()
-            if "required_unit_quantity" in fields or "allow_partial_purchase" in fields:
+            if changed_medicine:
+                # Unpaid quotes were for the old medicine.
+                for line in models.CustomerOrderItems.objects.filter(prescription_item=item).exclude(customer_order__is_paid="true"):
+                    line.delete()  # keeps the order totals right
+            elif "required_unit_quantity" in fields or "allow_partial_purchase" in fields:
                 _drop_invalid_unpaid_lines(item)
             errors = _quote_from_data(item, data, user)
             if errors:
@@ -447,7 +553,7 @@ def remove_prescription_item(data, user):
         return ["No prescription item for provided ID"], None
     prescription = item.prescription
     if not can_digitize(user, prescription):
-        return ["You can't edit this prescription"], None
+        return [_why_not_digitize(user, prescription)], None
     errors = _not_editable(prescription)
     if errors:
         return errors, None
@@ -628,12 +734,22 @@ def mark_prescription_digitized(data, user):
     if errors:
         return errors, None
     if not can_digitize(user, prescription):
-        return ["You can't digitize this prescription"], None
+        return [_why_not_digitize(user, prescription)], None
     errors = _not_editable(prescription)
     if errors:
         return errors, None
     if not models.PrescriptionItems.objects.filter(prescription=prescription).exists():
         return ["Add at least one medicine before marking the prescription digitized"], None
+    # AI drafts: nothing goes further until a pharmacist / pharmaceutical technologist has
+    # checked every medicine. `approve_all` = "I have checked them all against the image".
+    if _as_bool(data.get("approve_all")):
+        for item in models.PrescriptionItems.objects.filter(prescription=prescription, is_verified="false"):
+            if item.product_id or item.preparation_id:
+                _verify(item, user)
+                item.save(update_fields=["is_verified", "verified_by", "verified_by_user", "verified_at", "updated"])
+    problems = unready_items(prescription)
+    if problems:
+        return ["Check every medicine before approving: " + "; ".join(problems)], None
 
     errors, pickup_required, reason = _read_pickup_policy(data)
     if errors:

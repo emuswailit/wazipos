@@ -2,13 +2,17 @@
 //
 // Prescriptions and the pharmacy desk (api/hospitalApi.ts):
 //   PrescriptionSheet  write a prescription: pharmacy store, then drugs (preparation,
-//                      route, frequency, dose, days); used from the patient file and wards
+//                      route, frequency, dose, days); used from the patient file and wards.
+//                      Or scan a paper one: the AI drafts its drugs (hospitals/rx_scan.py),
+//                      and a pharmacist / pharmaceutical technologist edits and verifies
+//                      them before anything is dispensed or put on the ward round.
 //   PrescriptionCard   a prescription with its items
 //   PharmacyDesk       the queue: open the pharmacy order for a prescription, then close
 //                      it with the payment method (mobile money number when needed)
 
-import hospitalApi, { errorOf, isOk, rows, type Prescription, type PrescriptionOrder } from '@/api/hospitalApi';
+import hospitalApi, { errorOf, isOk, rows, type Prescription, type PrescriptionItem, type PrescriptionOrder } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
+import { PrescriptionCamera, type PrescriptionPage } from '@/components/common/scanner/PrescriptionCamera';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
@@ -16,7 +20,7 @@ import { Banner, Card, dateTime, Empty, KV, Loading, money, Pill, Row, Sheet, Ta
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { GenderAge, useLookups, type Lookups } from './hospitalShared';
 
@@ -54,11 +58,17 @@ export function PrescriptionSheet({
     const [days, setDays] = useState('');
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState<string | null>(null);
+    const [camera, setCamera] = useState(false);
+    const [scanning, setScanning] = useState(false);
+    const [verifying, setVerifying] = useState<string | null>(null);
+    /** A scanned (AI) drug being corrected with the form below. */
+    const [editing, setEditing] = useState<PrescriptionItem | null>(null);
 
     useEffect(() => {
         if (!visible) return;
         setRx(existing ?? null);
         setErr(null);
+        setEditing(null);
         setStore((s) => s || lookups.subStores[0]?.id || '');
         const clinics = lookups.departments.filter((d) => !['PHARMACY', 'LABORATORY', 'RADIOLOGY'].includes(String(d.department_type)));
         setOrigin((o) => o || clinics[0]?.id || '');
@@ -97,13 +107,98 @@ export function PrescriptionSheet({
         }
     };
 
+    const apply = (p: Prescription) => {
+        setRx(p);
+        onChanged(p);
+    };
+
+    // While the AI reads a scan, refresh every 5 s.
+    const reading = !!rx?.ai_reading;
+    useEffect(() => {
+        if (!visible || !reading || !rx) return;
+        const id = rx.id;
+        const t = setInterval(async () => {
+            const res: any = await hospitalApi.prescriptions(dependant).catch(() => null);
+            const fresh = rows<Prescription>(res).find((p) => p.id === id);
+            if (fresh) apply(fresh);
+        }, 5000);
+        return () => clearInterval(t);
+    }, [visible, reading, rx?.id, dependant]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const scan = async (pages: PrescriptionPage[]) => {
+        setCamera(false);
+        if (!rx || !pages.length) return;
+        setScanning(true);
+        setErr(null);
+        try {
+            const res: any = await hospitalApi.scanPrescription(rx.id, pages);
+            if (isOk(res)) apply(res.data.hospital_prescription);
+            else setErr(errorOf(res, 'The prescription could not be scanned.'));
+        } catch {
+            setErr('Network error while uploading the photos.');
+        } finally {
+            setScanning(false);
+        }
+    };
+
+    const verify = async (item?: PrescriptionItem) => {
+        if (!rx) return;
+        setVerifying(item?.id ?? 'all');
+        setErr(null);
+        try {
+            const res: any = item ? await hospitalApi.verifyPrescriptionItem(item.id) : await hospitalApi.verifyPrescription(rx.id);
+            if (isOk(res)) apply(res.data.hospital_prescription);
+            else setErr(errorOf(res, 'Not verified.'));
+        } finally {
+            setVerifying(null);
+        }
+    };
+
+    const startEdit = (it: PrescriptionItem) => {
+        setEditing(it);
+        setPrep(it.preparation || '');
+        setPrepQ(it.preparation ? it.title : '');
+        setRoute(it.route || '');
+        setFreq(it.frequency || '');
+        setDose(it.dose != null ? String(it.dose) : '');
+        setDays(it.days ? String(it.days) : '');
+        setErr(null);
+    };
+
+    const cancelEdit = () => {
+        setEditing(null);
+        setPrep('');
+        setPrepQ('');
+        setDose('');
+        setDays('');
+    };
+
+    const saveEdit = async () => {
+        if (!editing) return;
+        setBusy(true);
+        setErr(null);
+        try {
+            const res: any = await hospitalApi.updatePrescriptionItem({ hospital_prescription_item: editing.id, preparation: prep, route, frequency: freq, dose, days });
+            if (isOk(res)) {
+                apply(res.data.hospital_prescription);
+                cancelEdit();
+            } else setErr(errorOf(res, 'Not saved.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const remove = async (item: string) => {
         const res: any = await hospitalApi.removePrescriptionItem(item);
         if (isOk(res)) {
             setRx(res.data.hospital_prescription);
             onChanged(res.data.hospital_prescription);
+            if (editing?.id === item) cancelEdit();
         } else alert('Not removed', errorOf(res, 'Try again.'));
     };
+
+    const pendingCount = rx?.unverified_count ?? rx?.items.filter((i) => i.is_verified === false).length ?? 0;
+    const canVerify = !!rx?.can_verify;
 
     const preps = lookups.preparations.filter((p) => !prepQ.trim() || p.title.toLowerCase().includes(prepQ.trim().toLowerCase())).slice(0, 12);
     const clinics = lookups.departments.filter((d) => !['PHARMACY', 'LABORATORY', 'RADIOLOGY'].includes(String(d.department_type)));
@@ -115,7 +210,16 @@ export function PrescriptionSheet({
             title={rx ? 'Prescription' : 'New prescription'}
             subtitle={`For ${patientName}${rx?.entity_sub_store_name ? ` · filled at ${rx.entity_sub_store_name}` : ''}`}
             footer={
-                rx ? (
+                rx && editing ? (
+                    <View className="flex-row" style={{ gap: 8 }}>
+                        <View style={{ flex: 1 }}>
+                            <SheetButton label="Cancel" icon="close-outline" variant="secondary" onPress={cancelEdit} />
+                        </View>
+                        <View style={{ flex: 2 }}>
+                            <SheetButton label="Save & verify" icon="shield-checkmark-outline" loading={busy} disabled={!prep || !route || !freq || !dose || !days} onPress={saveEdit} />
+                        </View>
+                    </View>
+                ) : rx ? (
                     <SheetButton label="Add drug" icon="add-circle-outline" loading={busy} disabled={!prep || !route || !freq || !dose || !days} onPress={addItem} />
                 ) : (
                     <SheetButton label="Start prescription" icon="arrow-forward" loading={busy} disabled={!store || !origin} onPress={start} />
@@ -133,28 +237,93 @@ export function PrescriptionSheet({
                 </>
             ) : (
                 <>
+                    {/* Scanned paper prescription */}
+                    {scanning ? <Banner text="Uploading the photos…" tone="info" icon="cloud-upload-outline" /> : null}
+                    {reading ? <Banner text="The AI is reading the scanned prescription. Its drugs appear here in a moment, for a Pharmacist or Pharmaceutical Technologist to check." tone="info" icon="sparkles" /> : null}
+                    {!reading && (rx.ai_status === 'NEEDS_HUMAN' || rx.ai_status === 'FAILED') ? (
+                        <Banner
+                            text={`${rx.ai_error || 'The AI could not read the photo'}. Read the photo and add the drugs by hand.`}
+                            tone="danger"
+                            action={{ label: 'Scan again', onPress: () => setCamera(true) }}
+                        />
+                    ) : null}
+                    {!reading && rx.ai_notes ? <Banner text={rx.ai_notes} tone="info" icon="document-text-outline" /> : null}
+                    {pendingCount > 0 && !reading ? (
+                        <Banner
+                            text={
+                                canVerify
+                                    ? `${pendingCount} scanned drug${pendingCount === 1 ? '' : 's'} to check against the photo. Edit any that are wrong, then verify. Nothing is dispensed or put on the ward round until then.`
+                                    : `${pendingCount} scanned drug${pendingCount === 1 ? '' : 's'} waiting for a Pharmacist or Pharmaceutical Technologist to verify.`
+                            }
+                            tone="warning"
+                            action={canVerify ? { label: verifying === 'all' ? 'Verifying…' : 'Verify all', onPress: () => void verify() } : undefined}
+                        />
+                    ) : null}
+                    {rx.images?.length ? (
+                        <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+                            {rx.images.map((url, i) => (
+                                <Pressable key={url} onPress={() => void Linking.openURL(url)} className="flex-row items-center rounded-full px-3 py-1.5" style={{ backgroundColor: `${theme.primary}12`, gap: 5 }}>
+                                    <Ionicons name="image-outline" size={13} color={theme.primary} />
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>Photo {i + 1}</Text>
+                                </Pressable>
+                            ))}
+                        </View>
+                    ) : null}
+
                     {rx.items.length ? (
                         <Card padded={false}>
-                            {rx.items.map((it, i) => (
-                                <Row
-                                    key={it.id}
-                                    first={i === 0}
-                                    icon="medkit-outline"
-                                    color="#f97316"
-                                    title={it.title || it.product_title || 'Drug'}
-                                    subtitle={[it.dose, it.frequency_title, it.route_title, it.days ? `${it.days} days` : null].filter(Boolean).join(' · ')}
-                                    right={
-                                        <Pressable onPress={() => remove(it.id)} hitSlop={8}>
-                                            <Ionicons name="close-circle" size={18} color="#f43f5e" />
-                                        </Pressable>
-                                    }
-                                />
-                            ))}
+                            {rx.items.map((it, i) => {
+                                const fromAI = it.source === 'AI';
+                                const pending = it.is_verified === false;
+                                // Two lines: the dosing, then (scanned drugs) status · what was written · what to check.
+                                const sub = [
+                                    [it.dose, it.frequency_title, it.route_title, it.days ? `${it.days} days` : null].filter(Boolean).join(' · ') || 'Dose, route, frequency or days missing',
+                                    fromAI
+                                        ? [
+                                              pending ? 'AI draft, not verified' : `Verified${it.verified_by_name ? ` by ${it.verified_by_name}` : ''}`,
+                                              it.ai_written ? `written “${it.ai_written}”` : null,
+                                              pending && it.ai_note ? `check: ${it.ai_note}` : null,
+                                          ].filter(Boolean).join(' · ')
+                                        : null,
+                                ].filter(Boolean).join('\n');
+                                return (
+                                    <Row
+                                        key={it.id}
+                                        first={i === 0}
+                                        icon={fromAI ? 'sparkles' : 'medkit-outline'}
+                                        color={pending ? '#f59e0b' : '#f97316'}
+                                        title={it.title || it.product_title || 'Drug'}
+                                        subtitle={sub}
+                                        right={
+                                            <View className="flex-row items-center" style={{ gap: 12 }}>
+                                                {pending && canVerify ? (
+                                                    <>
+                                                        <Pressable onPress={() => startEdit(it)} hitSlop={8} accessibilityLabel={`Edit ${it.title}`}>
+                                                            <Ionicons name="create-outline" size={18} color={editing?.id === it.id ? '#f59e0b' : theme.primary} />
+                                                        </Pressable>
+                                                        <Pressable onPress={() => void verify(it)} hitSlop={8} disabled={verifying === it.id} accessibilityLabel={`Verify ${it.title}`}>
+                                                            <Ionicons name="shield-checkmark-outline" size={18} color="#10b981" />
+                                                        </Pressable>
+                                                    </>
+                                                ) : null}
+                                                <Pressable onPress={() => remove(it.id)} hitSlop={8} accessibilityLabel={`Remove ${it.title}`}>
+                                                    <Ionicons name="close-circle" size={18} color="#f43f5e" />
+                                                </Pressable>
+                                            </View>
+                                        }
+                                    />
+                                );
+                            })}
                         </Card>
-                    ) : (
-                        <Banner text="Add the drugs below." tone="info" />
-                    )}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, marginTop: 4 }}>Add a drug</Text>
+                    ) : !reading ? (
+                        <Banner text="Add the drugs below, or scan a paper prescription." tone="info" />
+                    ) : null}
+                    {!reading && !scanning ? (
+                        <SheetButton label={rx.images?.length ? 'Scan the paper prescription again' : 'Scan a paper prescription'} icon="scan-outline" variant="secondary" onPress={() => setCamera(true)} />
+                    ) : null}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, marginTop: 4 }}>
+                        {editing ? `Editing: ${editing.ai_written || editing.title}` : 'Add a drug'}
+                    </Text>
                     <CustomTextField label="Drug (preparation)" value={prepQ} onChangeText={(v) => { setPrepQ(v); setPrep(''); }} placeholder="Search, e.g. Amoxicillin 500mg" />
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {preps.map((p) => (
@@ -172,6 +341,7 @@ export function PrescriptionSheet({
                 </>
             )}
             {err ? <Banner text={err} tone="danger" /> : null}
+            <PrescriptionCamera visible={camera} title="Scan paper prescription" onDone={(pages) => void scan(pages)} onClose={() => setCamera(false)} />
         </Sheet>
     );
 }
@@ -195,6 +365,7 @@ export function PrescriptionCard({ rx, onPress }: { rx: Prescription; onPress?: 
                 </View>
                 <Pill label={rx.is_closed ? 'Closed' : rx.status || 'Open'} tone={rx.is_closed ? 'success' : 'warning'} />
             </View>
+            <ScanPills rx={rx} />
             {rx.items.slice(0, 4).map((it) => (
                 <Text key={it.id} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                     • {it.title || it.product_title} — {[it.dose, it.frequency_title, it.days ? `${it.days}d` : null].filter(Boolean).join(' ')}
@@ -208,7 +379,8 @@ export function PrescriptionCard({ rx, onPress }: { rx: Prescription; onPress?: 
 
 export function PharmacyDesk() {
     const { theme } = useListTokens();
-    const lookups = useLookups(['stores', 'payments']);
+    // Drugs and departments too: pharmacists verify scanned prescriptions from the desk.
+    const lookups = useLookups(['stores', 'payments', 'drugs', 'departments']);
     const [view, setView] = useState<'QUEUE' | 'ALL'>('QUEUE');
     const [list, setList] = useState<Prescription[] | null>(null);
     const [open, setOpen] = useState<Prescription | null>(null);
@@ -242,6 +414,7 @@ export function PharmacyDesk() {
                         </View>
                         <GenderAge gender={rx.dependant_gender} age={rx.dependant_age} />
                     </View>
+                    <ScanPills rx={rx} />
                     <PrescriptionLines rx={rx} />
                 </Card>
             ))}
@@ -250,13 +423,27 @@ export function PharmacyDesk() {
     );
 }
 
+/** Scanned prescriptions: being read, or drugs waiting for a pharmacist. */
+function ScanPills({ rx }: { rx: Prescription }) {
+    const pending = rx.unverified_count ?? 0;
+    if (!rx.ai_reading && !pending && rx.ai_status !== 'NEEDS_HUMAN' && rx.ai_status !== 'FAILED') return null;
+    return (
+        <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+            {rx.ai_reading ? <Pill label="AI reading scan" tone="info" icon="sparkles" /> : null}
+            {pending ? <Pill label={`${pending} to verify`} tone="warning" icon="shield-outline" /> : null}
+            {!rx.ai_reading && (rx.ai_status === 'NEEDS_HUMAN' || rx.ai_status === 'FAILED') ? <Pill label="Enter scan by hand" tone="danger" icon="create-outline" /> : null}
+        </View>
+    );
+}
+
 function PrescriptionLines({ rx }: { rx: Prescription }) {
     const { theme } = useListTokens();
     return (
         <View style={{ gap: 3 }}>
             {rx.items.map((it) => (
-                <Text key={it.id} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text key={it.id} style={{ color: it.is_verified === false ? '#b45309' : theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                     • {it.title || it.product_title} — {[it.dose, it.frequency_title, it.route_title, it.days ? `${it.days} days` : null].filter(Boolean).join(' · ')}
+                    {it.is_verified === false ? ' (scanned, not verified)' : ''}
                 </Text>
             ))}
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
@@ -266,7 +453,14 @@ function PrescriptionLines({ rx }: { rx: Prescription }) {
     );
 }
 
-function DispenseSheet({ rx, lookups, onClose, onDone }: { rx: Prescription | null; lookups: Lookups; onClose: () => void; onDone: () => void }) {
+function DispenseSheet({ rx: given, lookups, onClose, onDone }: { rx: Prescription | null; lookups: Lookups; onClose: () => void; onDone: () => void }) {
+    const [fresh, setFresh] = useState<Prescription | null>(null);
+    const [reviewing, setReviewing] = useState(false);
+    useEffect(() => {
+        setFresh(null);
+        setReviewing(false);
+    }, [given?.id]);
+    const rx = fresh && fresh.id === given?.id ? fresh : given;
     const alert = useAlert();
     const { user } = useAuth() as any;
     const [order, setOrder] = useState<PrescriptionOrder | null>(null);
@@ -285,6 +479,7 @@ function DispenseSheet({ rx, lookups, onClose, onDone }: { rx: Prescription | nu
     const store = rx.entity_sub_store || lookups.subStores[0]?.id || '';
     const methodTitle = lookups.paymentMethods.find((m) => m.id === method)?.title ?? '';
     const needsPhone = /m-?pesa|mobile|airtel/i.test(methodTitle);
+    const blocked = !!rx.ai_reading || (rx.unverified_count ?? 0) > 0;
 
     const openOrder = async () => {
         setBusy('open');
@@ -316,8 +511,32 @@ function DispenseSheet({ rx, lookups, onClose, onDone }: { rx: Prescription | nu
     return (
         <Sheet visible={!!rx} onClose={onClose} title={rx.dependant_name} subtitle={`Prescription · ${rx.entity_sub_store_name ?? 'pharmacy'}`}>
             <PrescriptionLines rx={rx} />
+            {blocked ? (
+                <Banner
+                    tone="warning"
+                    icon="shield-outline"
+                    text={
+                        rx.ai_reading
+                            ? 'The AI is still reading the scanned prescription.'
+                            : `${rx.unverified_count} scanned drug${rx.unverified_count === 1 ? '' : 's'} must be verified by a Pharmacist or Pharmaceutical Technologist before dispensing.`
+                    }
+                    action={rx.dependant ? { label: rx.can_verify ? 'Check & verify' : 'Open prescription', onPress: () => setReviewing(true) } : undefined}
+                />
+            ) : null}
+            {rx.dependant ? (
+                <PrescriptionSheet
+                    visible={reviewing}
+                    onClose={() => setReviewing(false)}
+                    dependant={rx.dependant}
+                    patientName={rx.dependant_name}
+                    admission={rx.admission ?? undefined}
+                    lookups={lookups}
+                    existing={rx}
+                    onChanged={setFresh}
+                />
+            ) : null}
             {!order ? (
-                <SheetButton label="Open pharmacy order" icon="cart-outline" loading={busy === 'open'} disabled={!store} onPress={openOrder} />
+                <SheetButton label="Open pharmacy order" icon="cart-outline" loading={busy === 'open'} disabled={!store || blocked} onPress={openOrder} />
             ) : (
                 <>
                     <Card>

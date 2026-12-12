@@ -955,10 +955,28 @@ class HospitalPrescription(EntityRelatedModel):
     )
     owner = models.ForeignKey(
         User, on_delete=models.CASCADE,null=True,blank=True)
+    # Scanned paper prescriptions read by the AI (hospitals/rx_scan.py). Blank = never scanned.
+    AI_STATUS_CHOICES = (("PENDING", "PENDING"), ("PROCESSING", "PROCESSING"), ("COMPLETED", "COMPLETED"),
+                         ("NEEDS_HUMAN", "NEEDS_HUMAN"), ("FAILED", "FAILED"))
+    ai_status = models.CharField(max_length=12, choices=AI_STATUS_CHOICES, blank=True, default="")
+    ai_error = models.CharField(max_length=300, blank=True, default="")
+    ai_notes = models.TextField(blank=True, default="")
+    ai_extracted_at = models.DateTimeField(null=True, blank=True)
+    ai_scanned_by = models.ForeignKey(
+        "employees.Employees", related_name="hospital_prescriptions_scanned", on_delete=models.SET_NULL, null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
     def __str__(self):
         return f"{self.dependant.first_name} {self.dependant.last_name} on {self.created}"
+
+
+class HospitalPrescriptionImages(EntityRelatedModel):
+    """A photo of a paper prescription scanned into a hospital prescription."""
+    hospital_prescription = models.ForeignKey(
+        HospitalPrescription, related_name="images", on_delete=models.CASCADE)
+    image = models.ImageField(upload_to="hospital_prescriptions/")
+    owner = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
     
 class HospitalPrescriptionItem(EntityRelatedModel):
     """Model for hospital prescription item"""
@@ -985,6 +1003,16 @@ class HospitalPrescriptionItem(EntityRelatedModel):
     issued_unit_quantity=models.IntegerField(default=0)
     balance_unit_quantity=models.IntegerField(default=0)
     instruction = models.CharField(max_length=256,null=True,blank=True)
+    # AI drafts (from a scanned paper prescription) wait for a pharmacist / pharmaceutical
+    # technologist: no ward doses are scheduled and nothing is dispensed until verified.
+    source = models.CharField(max_length=6, choices=(("MANUAL", "MANUAL"), ("AI", "AI")), default="MANUAL")
+    is_verified = models.BooleanField(default=True)
+    verified_by_user = models.ForeignKey(
+        User, related_name="hospital_prescription_items_verified", on_delete=models.SET_NULL, null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    ai_written = models.CharField(max_length=255, blank=True, default="")
+    ai_confidence = models.CharField(max_length=6, blank=True, default="")
+    ai_note = models.TextField(blank=True, default="")
     created_by = models.ForeignKey(
             "employees.Employees",related_name="hospital_prescription_item_created_by", on_delete=models.CASCADE,null=True,blank=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -1019,8 +1047,14 @@ def convert_time(time_str):
 
 @receiver(post_save, sender=HospitalPrescriptionItem)
 def create_hospital_presciption_item_administrations_model(sender, instance, created, **kwargs):
+    # AI drafts get their ward doses when a pharmacist verifies them (hospitals/rx_scan.verify_item).
+    if created and instance and instance.is_verified:
+        schedule_administrations(instance)
+
+
+def schedule_administrations(instance):
     from datetime import datetime,date, timedelta
-    if created and instance:
+    if instance:
         try:
             print("Am at receiver")
             date_count=-1

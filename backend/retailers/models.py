@@ -142,6 +142,7 @@ class IndentItemSource(models.TextChoices):
     WHOLESALER_ADDED = "WHOLESALER_ADDED", "Added from a wholesaler's catalogue"
     IMPORTED = "IMPORTED", "Imported from an external source"
     PRODUCT_REQUEST = "PRODUCT_REQUEST", "Confirmed from a retailer product request"
+    PRESCRIPTION = "PRESCRIPTION", "Ordered for a prescription being digitized"
 
 
 class NarrationOptions(models.TextChoices):
@@ -1407,6 +1408,8 @@ class Prescriptions(EntityRelatedModel):
         ("PROCESSING", "PROCESSING"),
         ("COMPLETED", "COMPLETED"),
         ("FAILED", "FAILED"),
+        # The AI couldn't read or map it: a pharmacist / pharmaceutical technologist transcribes it.
+        ("NEEDS_HUMAN", "NEEDS_HUMAN"),
     )
 
     created_by = models.ForeignKey(
@@ -1494,6 +1497,9 @@ class Prescriptions(EntityRelatedModel):
         null=True, blank=True,
         help_text="Timestamp the extraction last completed (success or failure).",
     )
+    # What the AI read besides the medicines (prescriber, date, anything unclear) for the
+    # pharmacist who verifies the draft (retailers/utils/rx_ai.py).
+    ai_notes = models.TextField(blank=True, default="")
 
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
@@ -1618,6 +1624,20 @@ class PrescriptionItems(EntityRelatedModel):
         null=True, blank=True,
         help_text="Timestamp of when the item was verified.",
     )
+    # Who verified it when they are not an employee of the pharmacy (WaziPOS pharmaceutical staff).
+    verified_by_user = models.ForeignKey(
+        User,
+        related_name="prescription_items_verified",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    # AI drafts (retailers/utils/rx_ai.py): MANUAL items are typed by a pharmacist / pharmaceutical
+    # technologist; AI items stay unverified until one of them checks and approves them.
+    source = models.CharField(max_length=6, choices=(("MANUAL", "MANUAL"), ("AI", "AI")), default="MANUAL")
+    ai_written = models.CharField(max_length=255, blank=True, default="")  # as written on the paper
+    ai_confidence = models.CharField(max_length=6, blank=True, default="")  # HIGH / MEDIUM / LOW
+    ai_note = models.TextField(blank=True, default="")  # what to check
 
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)

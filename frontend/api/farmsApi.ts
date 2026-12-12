@@ -333,4 +333,126 @@ export default {
     balanceItems: () => call<{ items: any[]; kinds: { key: string; label: string }[] }>('GetBalanceItems'),
     saveBalanceItem: (d: Record<string, any>) => call('SaveBalanceItem', d),
     removeBalanceItem: (item: string) => call('RemoveBalanceItem', { item }),
+    // monthly customers: standing orders, the delivery round, bills, payments, reminders (farms/accounts.py)
+    customers: (d: Record<string, any> = {}) => call<CustomersList>('GetFarmCustomers', d),
+    customer: (customer: string) => call<FarmCustomer>('GetFarmCustomer', { customer }),
+    saveCustomer: (d: Record<string, any>) => call<FarmCustomer>('SaveFarmCustomer', d),
+    saveBillingSettings: (d: Record<string, any>) => call('SaveFarmBillingSettings', d),
+    round: (day?: string) => call<DeliveryRound>('GetDeliveryRound', day ? { day } : {}),
+    deliver: (d: { customer: string; day?: string; items: { produce: string; quantity: string; unit_price?: string; carry?: boolean }[]; despite_hold?: boolean; note?: string }) =>
+        call<{ customer: FarmCustomer; warnings: string[] }>('RecordFarmDelivery', d),
+    missed: (d: { customer: string; day?: string; reason: string; note?: string; carry?: boolean; produce?: string[] }) =>
+        call<{ customer: FarmCustomer; note: string }>('RecordFarmMissedDrop', d),
+    clearCarry: (customer: string, produce: string) => call('ClearFarmCarry', { customer, produce }),
+    removeDelivery: (delivery: string) => call('RemoveFarmDelivery', { delivery }),
+    bills: (d: Record<string, any> = {}) => call<{ bills: FarmBill[]; total_open: string }>('GetFarmBills', d),
+    billNow: (customer: string) => call<{ bill: FarmBill }>('BillFarmCustomerNow', { customer }),
+    voidBill: (bill: string) => call('VoidFarmBill', { bill }),
+    pay: (d: Record<string, any>) => call<{ customer: FarmCustomer }>('RecordFarmCustomerPayment', d),
+    remind: (bill: string) => call<{ bill: FarmBill }>('SendFarmBillReminder', { bill }),
 };
+
+export interface StandingLine {
+    id?: string;
+    produce: { id: string; title: string; unit: string };
+    quantity: string;
+    days: string; // ISO weekdays "1234567"
+    unit_price: string;
+    agreed_price: string | null;
+    note?: string;
+}
+
+export interface FarmBill {
+    id: string;
+    number: string;
+    customer: { id: string; name: string; phone: string };
+    period_from: string;
+    period_to: string;
+    issued_on: string;
+    due_on: string;
+    amount: string;
+    paid: string;
+    balance: string;
+    status: 'OPEN' | 'PAID' | 'VOID';
+    status_label: string;
+    days_overdue: number;
+    reminders_sent: number;
+    reminder_stage: string;
+    last_reminder_at: string | null;
+}
+
+export interface FarmCustomer {
+    id: string;
+    name: string;
+    phone: string;
+    kind: string;
+    address: string;
+    route: string;
+    bill_day: number;
+    pay_within_days: number;
+    credit_limit: string;
+    hold_after_days: number;
+    status: 'ACTIVE' | 'PAUSED' | 'STOPPED';
+    status_label: string;
+    reminders_on: boolean;
+    started_on: string | null;
+    notes: string;
+    is_user: boolean;
+    next_bill_on: string;
+    lines: StandingLine[];
+    owes: string;
+    billed: string;
+    unbilled: string;
+    overdue: string;
+    days_overdue: number;
+    credit: string;
+    held: boolean;
+    over_limit: boolean;
+    bills?: FarmBill[];
+    deliveries?: {
+        id: string;
+        produce: { id: string; title: string; unit: string };
+        status: 'DELIVERED' | 'MISSED';
+        reason: string;
+        reason_label: string;
+        ordered: string;
+        carried_in: string;
+        carry_forward: string;
+        quantity: string;
+        unit_price: string;
+        amount: string;
+        delivered_on: string;
+        recorded_at: string | null;
+        billed: boolean;
+        note: string;
+    }[];
+    payments?: { id: string; amount: string; method: string; method_label: string; reference: string; paid_on: string; allocations: any[]; note: string }[];
+}
+
+export interface CustomersList {
+    customers: FarmCustomer[];
+    total_owed: string;
+    total_overdue: string;
+    defaulters: number;
+    routes: string[];
+    kinds: string[];
+    settings: { pay_instructions: string; sms_bills: boolean; sms_reminders: boolean };
+}
+
+export interface RoundStop {
+    customer: { id: string; name: string; phone: string; address: string; route: string; status: string; owes: string; days_overdue: number; held: boolean; over_limit: boolean };
+    // quantity = ordered (this day's subscription) + carried_in (owed from a missed / short drop)
+    items: { line: string | null; produce: { id: string; title: string; unit: string; in_store: string }; ordered: string; carried_in: string; quantity: string; unit_price: string; records: any[]; delivered: any[] }[];
+    done: boolean;
+    state: 'TO_DO' | 'PARTLY' | 'DELIVERED' | 'MISSED';
+    missed: any[];
+}
+
+export interface DeliveryRound {
+    day: string;
+    stops: RoundStop[];
+    to_load: { produce: string; unit: string; quantity: string; in_store: string }[];
+    routes: string[];
+    reasons: { key: string; label: string }[];
+    summary: { stops: number; delivered: number; missed: number; to_do: number };
+}

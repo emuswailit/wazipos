@@ -1,4 +1,9 @@
 // components/shopping/prescriptions/CreatePrescriptionModal.tsx
+//
+// A customer sends their prescription: scan its pages with the shared document camera
+// (components/common/scanner/PrescriptionCamera, also used at pharmacy counters) or pick photos,
+// optionally choose a pharmacy, and say who it is for. The AI drafts it in the background and a
+// pharmacist checks and approves it before any quotation (backend retailers/utils/rx_ai.py).
 
 import retailerPrescriptionsApi, {
     CreateRetailPrescriptionPayload,
@@ -13,7 +18,7 @@ import { EntityAutocomplete } from '@/components/common/EntityAutocomplete';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
+import { PrescriptionCamera, type PrescriptionPage } from '@/components/common/scanner/PrescriptionCamera';
 import LocationNotice from '@/components/common/LocationNotice';
 import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 import { Formik, FormikHelpers } from 'formik';
@@ -48,7 +53,7 @@ interface FormValues {
     dob: string;
     relationship: PrescriptionRelationship;
     nature: PrescriptionNature;
-    image: ImagePicker.ImagePickerAsset | null;
+    images: PrescriptionPage[];
 }
 
 const INITIAL_VALUES: FormValues = {
@@ -59,14 +64,14 @@ const INITIAL_VALUES: FormValues = {
     dob: '',
     relationship: 'SELF',
     nature: 'ACUTE',
-    image: null,
+    images: [],
 };
 
 const VALIDATION_SCHEMA = Yup.object().shape({
     entity: Yup.string(), // optional: without a pharmacy, WaziPOS digitizes it and the owner then sends it to one pharmacy
     patientName: Yup.string().trim().required('Patient name is required'),
     dob: Yup.string().required('Date of birth is required'),
-    image: Yup.mixed().required('A prescription image is required'),
+    images: Yup.array().min(1, 'Scan or choose at least one photo of the prescription'),
 });
 
 interface Props {
@@ -83,6 +88,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
     const [apiErrors, setApiErrors] = useState<FlatFieldError[]>([]);
 
     const [nearbyEntities, setNearbyEntities] = useState<any[]>([]);
+    const [cameraOpen, setCameraOpen] = useState(false);
     const [loadingEntities, setLoadingEntities] = useState(false);
 
     // The uploader's location is required: the pharmacy prices delivery
@@ -143,7 +149,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
         values: FormValues,
         { setSubmitting, resetForm }: FormikHelpers<FormValues>
     ) => {
-        if (!values.image) return;
+        if (!values.images.length) return;
 
         // Refresh the position at upload time; refuse to upload without one.
         const here = (await captureLocation()) ?? coords;
@@ -156,7 +162,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
             entity: values.entity,
             origin_latitude: here.latitude,
             origin_longitude: here.longitude,
-            images: [values.image],
+            images: values.images,
             patient_name: values.patientName.trim(),
             patient_gender: values.gender,
             patient_date_of_birth: values.dob.trim(),
@@ -212,7 +218,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                         <View className="flex-row items-center justify-between p-4 border-b" style={{ borderBottomColor: theme.border }}>
                             <View className="flex-1">
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.lg }}>New Prescription</Text>
-                                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: theme.fontSize.xs }}>Upload an image and let AI extract details.</Text>
+                                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: theme.fontSize.xs }}>Scan it and a pharmacist will check what the AI reads.</Text>
                             </View>
                             <Pressable onPress={onClose} hitSlop={10} className="p-1.5">
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: theme.fontSize.base }}>✕</Text>
@@ -230,78 +236,54 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                     {/* Body */}
                                     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
 
-                                        {/* Image Picker */}
+                                        {/* Prescription pages: the shared document camera */}
                                         <View className="mb-4">
                                             <Text className="uppercase tracking-widest mb-1.5" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10 }}>
-                                                Prescription Image *
+                                                Prescription *{formik.values.images.length ? ` · ${formik.values.images.length} page${formik.values.images.length === 1 ? '' : 's'}` : ''}
                                             </Text>
-                                            {formik.values.image ? (
-                                                <View className="relative self-start">
-                                                    <Image
-                                                        source={{ uri: formik.values.image.uri }}
-                                                        style={{ width: 120, height: 120, borderRadius: 12, borderWidth: 1, borderColor: theme.border }}
-                                                    />
-                                                    <Pressable
-                                                        onPress={() => {
-                                                            formik.setFieldValue('image', null);
-                                                            formik.setFieldTouched('image', true);
-                                                        }}
-                                                        className="absolute -top-2 -right-2 rounded-full"
-                                                        style={{ backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.border }}
-                                                    >
-                                                        <Ionicons name="close-circle" size={28} color={theme.danger} />
-                                                    </Pressable>
-                                                </View>
-                                            ) : (
-                                                <View className="flex-row gap-3">
-                                                    <Pressable
-                                                        onPress={async () => {
-                                                            const result = await ImagePicker.launchImageLibraryAsync({
-                                                                mediaTypes: ImagePicker.MediaTypeOptions.Images,
-                                                                allowsMultipleSelection: false,
-                                                                quality: 0.7,
-                                                            });
-                                                            if (!result.canceled && result.assets.length > 0) {
-                                                                formik.setFieldValue('image', result.assets[0]);
-                                                                formik.setFieldTouched('image', true);
-                                                            }
-                                                        }}
-                                                        className="w-[100px] h-[100px] rounded-xl items-center justify-center border-2 border-dashed"
-                                                        style={{ borderColor: theme.primary, backgroundColor: theme.primarySoft }}
-                                                    >
-                                                        <Ionicons name="images" size={28} color={theme.primary} />
-                                                        <Text className="text-[10px] uppercase mt-1" style={{ color: theme.primary, fontFamily: theme.font.bold }}>Gallery</Text>
-                                                    </Pressable>
-
-                                                    {Platform.OS !== 'web' && (
-                                                        <Pressable
-                                                            onPress={async () => {
-                                                                const perm = await ImagePicker.requestCameraPermissionsAsync();
-                                                                if (!perm.granted) return Alert.alert("Permission denied", "Camera access is required.");
-                                                                const result = await ImagePicker.launchCameraAsync({
-                                                                    mediaTypes: ImagePicker.MediaTypeOptions.Images,
-                                                                    allowsMultipleSelection: false,
-                                                                    quality: 0.7,
-                                                                });
-                                                                if (!result.canceled && result.assets.length > 0) {
-                                                                    formik.setFieldValue('image', result.assets[0]);
-                                                                    formik.setFieldTouched('image', true);
-                                                                }
-                                                            }}
-                                                            className="w-[100px] h-[100px] rounded-xl items-center justify-center border-2 border-dashed"
-                                                            style={{ borderColor: theme.primary, backgroundColor: theme.primarySoft }}
-                                                        >
-                                                            <Ionicons name="camera" size={28} color={theme.primary} />
-                                                            <Text className="text-[10px] uppercase mt-1" style={{ color: theme.primary, fontFamily: theme.font.bold }}>Camera</Text>
+                                            {formik.values.images.length ? (
+                                                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                                                    {formik.values.images.map((p, i) => (
+                                                        <Pressable key={`${p.uri.slice(-24)}${i}`} onPress={() => setCameraOpen(true)}>
+                                                            <Image source={{ uri: p.uri }} style={{ width: 90, height: 120, borderRadius: 12, borderWidth: 1, borderColor: theme.border }} />
                                                         </Pressable>
-                                                    )}
-                                                </View>
+                                                    ))}
+                                                    <Pressable
+                                                        onPress={() => setCameraOpen(true)}
+                                                        className="items-center justify-center border-2 border-dashed rounded-xl"
+                                                        style={{ width: 90, height: 120, borderColor: theme.primary, backgroundColor: theme.primarySoft }}
+                                                    >
+                                                        <Ionicons name="camera-outline" size={24} color={theme.primary} />
+                                                        <Text className="text-[10px] uppercase mt-1" style={{ color: theme.primary, fontFamily: theme.font.bold }}>Rescan</Text>
+                                                    </Pressable>
+                                                </ScrollView>
+                                            ) : (
+                                                <Pressable
+                                                    onPress={() => setCameraOpen(true)}
+                                                    className="rounded-2xl items-center justify-center border-2 border-dashed"
+                                                    style={{ height: 150, borderColor: theme.primary, backgroundColor: theme.primarySoft, gap: 6 }}
+                                                >
+                                                    <Ionicons name="scan-outline" size={34} color={theme.primary} />
+                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 15 }}>Tap to scan</Text>
+                                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>Camera, gallery or files · up to 5 pages</Text>
+                                                </Pressable>
                                             )}
-                                            {formik.touched.image && formik.errors.image && (
+                                            {formik.touched.images && formik.errors.images ? (
                                                 <Text className="mt-1.5" style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 11 }}>
-                                                    {formik.errors.image}
+                                                    {String(formik.errors.images)}
                                                 </Text>
-                                            )}
+                                            ) : null}
+                                            <PrescriptionCamera
+                                                visible={cameraOpen}
+                                                pages={formik.values.images}
+                                                title="Scan your prescription"
+                                                onClose={() => setCameraOpen(false)}
+                                                onDone={(pages) => {
+                                                    formik.setFieldValue('images', pages);
+                                                    formik.setFieldTouched('images', true);
+                                                    setCameraOpen(false);
+                                                }}
+                                            />
                                         </View>
 
                                         {/* Pharmacy Entity Selector */}

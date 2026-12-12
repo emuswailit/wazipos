@@ -31,6 +31,7 @@ import uuid
 from django.db import models
 
 from authentication.models import Users
+from authentication.pii import EncryptedNameField, EncryptedPhoneField
 from core.models import EntityRelatedModel
 
 D = dict(max_digits=14, decimal_places=2)
@@ -651,3 +652,157 @@ class FarmBalanceItem(EntityRelatedModel):
 
     class Meta:
         ordering = ["side", "kind", "title"]
+
+
+# ---------------------------------------------------------------- regular customers (monthly accounts)
+#
+# Households, hotels, schools… that take produce on a standing order (milk every morning, eggs
+# on Fridays) and pay once a month. Each drop is a FarmDelivery (stock leaves at once, like a
+# sale); on the customer's bill day the month's unbilled deliveries become one FarmBill, due a
+# few days later. Payments are booked against the oldest open bills first (anything over is
+# kept as the customer's credit). farms/accounts.py sends the bill and the reminders.
+
+class FarmBillingSettings(models.Model):
+    """How a farm's monthly customers pay (one row per farm, made on first use)."""
+
+    entity = models.OneToOneField("authentication.Entities", related_name="farm_billing", on_delete=models.CASCADE)
+    pay_instructions = models.CharField(max_length=160, blank=True, default="")  # "M-Pesa till 123456, account: your phone"
+    sms_bills = models.BooleanField(default=True)  # SMS each bill when it is made
+    sms_reminders = models.BooleanField(default=True)  # SMS before the due date and while overdue
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+
+class FarmCustomer(EntityRelatedModel):
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        PAUSED = "PAUSED", "Paused (away / on hold)"
+        STOPPED = "STOPPED", "Stopped"
+
+    name = EncryptedNameField(max_length=120)
+    name_tokens = models.TextField(blank=True, default="", editable=False)
+    phone = EncryptedPhoneField(max_length=20)  # 2547XXXXXXXX
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    user = models.ForeignKey(Users, related_name="farm_accounts", on_delete=models.SET_NULL, null=True, blank=True)  # emailed too
+    kind = models.CharField(max_length=20, blank=True, default="HOUSEHOLD")  # HOUSEHOLD, HOTEL, SCHOOL, SHOP, OTHER
+    address = models.CharField(max_length=200, blank=True, default="")
+    route = models.CharField(max_length=60, blank=True, default="")  # delivery round: "Kiambu road", "Morning round"
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    bill_day = models.PositiveSmallIntegerField(default=1)  # 1-28: the month is billed on this day
+    pay_within_days = models.PositiveSmallIntegerField(default=7)  # due date = bill day + this
+    credit_limit = models.DecimalField(**D, default=0)  # 0 = no limit
+    hold_after_days = models.PositiveSmallIntegerField(default=0)  # stop the round when this many days overdue (0 = never)
+    credit = models.DecimalField(**D, default=0)  # paid in advance / overpaid, used on the next bill
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    reminders_on = models.BooleanField(default=True)
+    started_on = models.DateField(null=True, blank=True)
+    notes = models.TextField(blank=True, default="")
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["route", "created"]
+
+
+class FarmCustomerLine(models.Model):
+    """A standing order line: this much of this produce on these weekdays."""
+
+    customer = models.ForeignKey(FarmCustomer, related_name="lines", on_delete=models.CASCADE)
+    produce = models.ForeignKey(FarmProduce, related_name="standing_lines", on_delete=models.CASCADE)
+    quantity = models.DecimalField(**Q3)
+    days = models.CharField(max_length=7, default="1234567")  # ISO weekdays: 1 = Monday … 7 = Sunday
+    unit_price = models.DecimalField(**D, null=True, blank=True)  # agreed price; empty = the produce's price
+    note = models.CharField(max_length=120, blank=True, default="")
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class FarmBill(EntityRelatedModel):
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "Open"
+        PAID = "PAID", "Paid"
+        VOID = "VOID", "Cancelled"
+
+    customer = models.ForeignKey(FarmCustomer, related_name="bills", on_delete=models.CASCADE)
+    number = models.CharField(max_length=24)
+    period_from = models.DateField()
+    period_to = models.DateField()
+    issued_on = models.DateField()
+    due_on = models.DateField(db_index=True)
+    amount = models.DecimalField(**D)
+    paid = models.DecimalField(**D, default=0)
+    status = models.CharField(max_length=4, choices=Status.choices, default=Status.OPEN, db_index=True)
+    reminder_stage = models.CharField(max_length=8, blank=True, default="")  # last reminder sent: D-3, DUE, OD1, OD3…
+    reminders_sent = models.PositiveSmallIntegerField(default=0)
+    last_reminder_at = models.DateTimeField(null=True, blank=True)
+    by = models.ForeignKey(Users, related_name="farm_bills_made", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-issued_on", "-created"]
+        constraints = [models.UniqueConstraint(fields=["entity", "number"], name="farm_bill_number_unique")]
+
+
+class FarmDelivery(EntityRelatedModel):
+    """One customer × produce × day on the round: delivered, or missed with the reason.
+
+    What was owed that day is kept alongside what arrived, so short and missed drops are never
+    lost: owed = the standing order's quantity (`ordered_quantity`, the subscription as it stood
+    that day) + what earlier misses carried in; whatever wasn't delivered and is to be made up is
+    `carry_forward`, which the next round adds to the stop (e.g. double milk the next morning)."""
+
+    class Status(models.TextChoices):
+        DELIVERED = "DELIVERED", "Delivered"
+        MISSED = "MISSED", "Not delivered"
+
+    class Reason(models.TextChoices):
+        CUSTOMER_AWAY = "CUSTOMER_AWAY", "Customer not in / away"
+        NO_ACCESS = "NO_ACCESS", "Gate locked / no access"
+        REFUSED = "REFUSED", "Customer refused it"
+        NOT_ENOUGH = "NOT_ENOUGH", "Not enough in the store"
+        TRANSPORT = "TRANSPORT", "Bike / vehicle problem"
+        WEATHER = "WEATHER", "Rain / road impassable"
+        OTHER = "OTHER", "Other"
+
+    customer = models.ForeignKey(FarmCustomer, related_name="deliveries", on_delete=models.CASCADE)
+    produce = models.ForeignKey(FarmProduce, related_name="deliveries", on_delete=models.PROTECT)
+    line = models.ForeignKey(FarmCustomerLine, related_name="deliveries", on_delete=models.SET_NULL, null=True, blank=True)
+    status = models.CharField(max_length=9, choices=Status.choices, default=Status.DELIVERED, db_index=True)
+    reason = models.CharField(max_length=14, choices=Reason.choices, blank=True, default="")
+    ordered_quantity = models.DecimalField(**Q3, default=0)  # the standing order that day (0 = an extra)
+    carried_in = models.DecimalField(**Q3, default=0)  # owed from earlier misses / short drops
+    carry_forward = models.DecimalField(**Q3, default=0)  # still owed after this drop, added to the next round
+    quantity = models.DecimalField(**Q3, default=0)  # delivered (0 when missed)
+    unit_price = models.DecimalField(**D)
+    amount = models.DecimalField(**D)
+    delivered_on = models.DateField(db_index=True)
+    bill = models.ForeignKey(FarmBill, related_name="deliveries", on_delete=models.SET_NULL, null=True, blank=True)
+    employee = models.ForeignKey("employees.Employees", related_name="farm_deliveries", on_delete=models.SET_NULL, null=True, blank=True)
+    note = models.CharField(max_length=200, blank=True, default="")
+    by = models.ForeignKey(Users, related_name="farm_deliveries_recorded", on_delete=models.SET_NULL, null=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-delivered_on", "-created"]
+
+
+class FarmCustomerPayment(EntityRelatedModel):
+    class Method(models.TextChoices):
+        MOBILE_MONEY = "MOBILE_MONEY", "M-Pesa / mobile money"
+        CASH = "CASH", "Cash"
+        BANK = "BANK", "Bank"
+        OTHER = "OTHER", "Other"
+
+    customer = models.ForeignKey(FarmCustomer, related_name="payments", on_delete=models.CASCADE)
+    amount = models.DecimalField(**D)
+    method = models.CharField(max_length=12, choices=Method.choices, default=Method.MOBILE_MONEY)
+    reference = models.CharField(max_length=60, blank=True, default="")
+    paid_on = models.DateField(db_index=True)
+    allocations = models.JSONField(default=list, blank=True)  # [{"bill": id, "amount": "…"}], "credit" for any left over
+    note = models.CharField(max_length=200, blank=True, default="")
+    by = models.ForeignKey(Users, related_name="farm_customer_payments", on_delete=models.SET_NULL, null=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-paid_on", "-created"]

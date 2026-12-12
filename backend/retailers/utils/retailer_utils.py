@@ -4895,38 +4895,11 @@ def delete_sales_return(data, user):
 # ===========================================================================
 
 def verify_prescription_item(data, user):
-    """
-    Marks a specific prescription item as verified by the current employee.
-    Expects payload: {"prescription_item": <id>}
-    """
-    errors = []
-    item_id = data.get("prescription_item") or data.get("item_id")
-    
-    if not item_id:
-        errors.append("Prescription item ID is required")
-        return errors, None
+    """Kept for old callers: verifying is only for pharmacists / pharmaceutical technologists
+    (retailers/utils/prescription_flow.verify_item)."""
+    from .prescription_flow import verify_item
 
-    item = models.PrescriptionItems.objects.filter(id=item_id).first()
-    if not item:
-        errors.append("Prescription item not found")
-        return errors, None
-
-    employee = Employees.objects.filter(
-        user=user, 
-        entity=item.entity,
-        is_active="true"
-    ).first()
-    
-    if not employee:
-        errors.append("You are not an active employee of this pharmacy")
-        return errors, None
-
-    item.is_verified = "true"
-    item.verified_by = employee
-    item.verified_at = timezone.now()
-    item.save(update_fields=["is_verified", "verified_by", "verified_at", "updated"])
-
-    return [], item
+    return verify_item(data, user)
 
 
 def get_retailers_by_county_and_categories(data, user):
