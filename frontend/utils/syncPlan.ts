@@ -19,7 +19,8 @@ export type SyncDataset =
     | 'prescriptions';    // dosage frequencies and routes for the pharmacy prescriptions screen
 
 const RETAILERS = ['GeneralRetailer', 'PharmaceuticalRetailer', 'AgrovetRetailer', 'Boutique', 'Grocery', 'Dispensary'];
-const RETAIL_LIKE = [...RETAILERS, 'Restaurant', 'Bar', 'Hotel', 'Hospital', 'Clinic'];
+// Farm: its produce sells at the gate through the same POS (stock lines source PRODUCE).
+const RETAIL_LIKE = [...RETAILERS, 'Restaurant', 'Bar', 'Hotel', 'Hospital', 'Clinic', 'Farm'];
 const WHOLESALE = ['GeneralWholesaler', 'PharmaceuticalWholesaler', 'AgrovetWholesaler'];
 
 /** Entity types that use each dataset (datasets not listed: every type). */

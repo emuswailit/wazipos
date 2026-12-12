@@ -813,12 +813,16 @@ export const RetailerOrdersSyncProvider: React.FC<{
                         ? 'idle'
                         : 'offline'
                 );
+                ordersLoad.finish();
                 return;
             }
 
+            // Nobody here places or receives retailer orders (a shopper, a farm, a salon…):
+            // nothing to load, so the "Loading data on this device" banner mustn't wait on it.
             if (!wsUrl) {
                 setIsLiveConnected(false);
                 setSyncStatus('idle');
+                ordersLoad.finish();
                 return;
             }
 

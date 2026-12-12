@@ -178,7 +178,7 @@ class RetailerInventoryConsumer(AsyncJsonWebsocketConsumer):
         retailer_receipts = RetailerReceipts.objects.filter(
             entity=self.user.entity,
             current_unit_quantity__gte=0,
-        )
+        ).exclude(source="FARM")  # a farm's own store (feed, fertiliser) is used, not sold at the gate
         sers = RetailerReceiptsSerializer(
             retailer_receipts,
             many=True,

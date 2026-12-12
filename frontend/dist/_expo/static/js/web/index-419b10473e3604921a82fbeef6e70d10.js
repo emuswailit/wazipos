@@ -1,0 +1,1 @@
+__d(function(g,r,i,a,m,_e,d){"use strict";Object.defineProperty(_e,'__esModule',{value:!0}),Object.defineProperty(_e,"default",{enumerable:!0,get:function(){return l}});var e,t=r(d[0]),u=(e=t)&&e.__esModule?e:{default:e},n=r(d[1]),f=r(d[2]),c=r(d[3]);function l(){return n.TAXES_ACTIVE?(0,c.jsx)(u.default,{}):(0,c.jsx)(f.Redirect,{href:"/"})}},3103,[3104,3062,82,2762]);
