@@ -2,7 +2,8 @@
 # and switching between them after signing in again.
 #
 #   GetMyEntities                 strictly entities whose owner is the signed-in user (the super
-#                                 admin owns every test business and sees every type)
+#                                 admin owns every test business and sees every type but
+#                                 manufacturers and distributors)
 #   SendSwitchCode {entity}       accounts without a password (Google / Facebook sign-up):
 #                                 a 6-digit code by SMS to confirm the switch
 #   SwitchMyEntity {entity, password | code}
@@ -35,6 +36,16 @@ HIDDEN_TYPES = (
     "AgrovetDistributor",
 )
 
+# The super admin sees every type they own in My businesses except these.
+SUPERUSER_HIDDEN_TYPES = (
+    "GeneralManufacturer",
+    "PharmaceuticalManufacturer",
+    "AgrovetManufacturer",
+    "GeneralDistributor",
+    "PharmaceuticalDistributor",
+    "AgrovetDistributor",
+)
+
 
 class SwitchError(Exception):
     def __init__(self, message, errors=None):
@@ -46,12 +57,14 @@ class SwitchError(Exception):
 def _owned(user):
     """
     Entities this user owns. The super admin owns every test / demo business (one per entity
-    type, load_demo_data) and sees ALL of them here, every type included, so they can look at
-    each type's layouts and flows; like everyone, they switch with their password.
+    type, load_demo_data) and sees them here, every type except manufacturers and distributors
+    (SUPERUSER_HIDDEN_TYPES), so they can look at each type's layouts and flows; like everyone,
+    they switch with their password.
     """
     qs = models.Entities.objects.filter(owner=user)
     if getattr(user, "is_superuser", False):
-        return qs
+        # Never manufacturers or distributors, even the ones they own (user rule, 2026-12-12).
+        return qs.exclude(entity_type__in=SUPERUSER_HIDDEN_TYPES)
     return qs.exclude(entity_type__in=HIDDEN_TYPES)
 
 
