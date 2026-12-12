@@ -82,6 +82,46 @@ export interface TillPayout {
     paid_at: string | null;
 }
 
+/** One recipient's share of an escrow pay-in (payments.EscrowEntries). */
+export interface PayInShare {
+    payee_kind: string;
+    payee_kind_label: string;
+    payee: string | null;
+    destination_kind: '' | 'ENTITY_WALLET' | 'USER_WALLET' | 'PAYOUT_ACCOUNT';
+    destination: string | null;
+    amount: string;
+    released_amount: string;
+    retained_amount: string;
+    status: 'HELD' | 'RELEASED' | 'REFUNDED';
+    status_label: string;
+    released_at: string | null;
+}
+
+/** A pay-in and where it was sent (payments.PayInRoutes). */
+export interface PayIn {
+    id: string;
+    reference: string;
+    route: 'DIRECT' | 'ESCROW' | 'FALLBACK' | 'USER_WALLET';
+    route_label: string;
+    channel: string;
+    to: string | null;
+    account_to: string;
+    payer: string;
+    origin_account: string | null;
+    amount: string | null;
+    order_kind: string;
+    order_id: string;
+    created: string;
+    recipients: PayInShare[];
+}
+
+/** Summary counts cover the last 30 days. */
+export interface PayIns {
+    summary: Record<string, { count: number; amount: string }>;
+    rows: PayIn[];
+    route: string;
+}
+
 export interface TillPayouts {
     summary: Record<string, { count: number; amount: string }>;
     rows: TillPayout[];
@@ -115,6 +155,8 @@ export default {
     /** Platform owner: record the till as the platform business's collection account, held by them. */
     createCollectionAccount: (account_name?: string) => client.post(ADMIN, { action: 'SuperuserCreateWaziposCollectionAccount', ...(account_name ? { account_name } : {}) }),
     /** status: 'OPEN' (due, being paid, failed, no account) | a single status. */
+    /** Every pay-in and where it went (direct to a wallet, or escrow with each recipient's share). route: ALL | DIRECT | ESCROW | FALLBACK | USER_WALLET. */
+    getPayIns: (route = 'ALL', q = '') => client.post(ADMIN, { action: 'SuperuserGetPayIns', route, ...(q ? { q } : {}) }),
     getTillPayouts: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserGetTillPayouts', status }),
     payOutNow: (status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserPayOutNow', status }),
     retryTillPayout: (payout: string, status = 'OPEN') => client.post(ADMIN, { action: 'SuperuserRetryTillPayout', payout, status }),

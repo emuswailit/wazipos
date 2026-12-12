@@ -1311,6 +1311,7 @@ def adminsPaymentsAPIView(request):
     elif request.data["action"] in (
         "SuperuserGetTillPayouts", "SuperuserPayOutNow", "SuperuserRetryTillPayout", "SuperuserRetryAllFailedPayouts",
         "SuperuserCheckTillSetup", "SuperuserRequestTillOtp", "SuperuserRequestTillOtps", "SuperuserReleaseTillPayout",
+        "SuperuserGetPayIns",
     ):
         from payments.utils import till_payouts_admin as tpa
 
@@ -1318,6 +1319,8 @@ def adminsPaymentsAPIView(request):
         try:
             if action == "SuperuserCheckTillSetup":
                 return custom_success_message(0, "Till setup checked", tpa.check_till_setup(request.user, request.data), "till_setup")
+            if action == "SuperuserGetPayIns":
+                return custom_success_message(0, "Pay-ins", tpa.pay_ins(request.user, request.data), "pay_ins")
             if action == "SuperuserGetTillPayouts":
                 return custom_success_message(0, "Payouts", tpa.overview(request.user, request.data), "till_payouts")
             handler = {

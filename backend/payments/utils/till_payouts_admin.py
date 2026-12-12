@@ -299,3 +299,80 @@ def _till_owners(till):
     for w in UserWallets.objects.filter(account_number=till).select_related("user")[:5]:
         found.append(f"WaziPOS wallet of {who(w.user)}")
     return found
+
+
+# ---------------------------------------------------------------- pay-ins (where each payment went)
+
+PAY_IN_ROUTES = ("DIRECT", "ESCROW", "FALLBACK", "USER_WALLET")
+
+
+def _mask(phone):
+    p = str(phone or "")
+    return f"{p[:5]}****{p[-3:]}" if len(p) >= 9 else (p and "****")
+
+
+def _person(user):
+    if user is None:
+        return None
+    try:
+        name = (user.get_full_name() or "").strip()
+    except Exception:  # noqa: BLE001
+        name = ""
+    return name or "A WaziPOS user"
+
+
+def pay_ins(user, data):
+    """
+    Every routed pay-in (payments.PayInRoutes, user rule 2026-12-12): who paid (masked), the
+    account it went into, the amount and route; escrow pay-ins list each recipient's share,
+    its destination wallet / account and whether it was released. Filter data["route"], search data["q"].
+    """
+    _require_superuser(user)
+    from datetime import timedelta
+
+    from django.db.models import Q
+
+    from payments.models import EscrowEntries, PayInRoutes
+
+    data = data or {}
+    since = timezone.now() - timedelta(days=30)
+    summary = {
+        r["route"]: {"count": r["n"], "amount": str(r["total"] or 0)}
+        for r in PayInRoutes.objects.filter(created__gte=since).values("route").annotate(n=Count("id"), total=Sum("amount"))
+    }
+    route = str(data.get("route") or "ALL").upper()
+    qs = PayInRoutes.objects.select_related("entity", "user")
+    if route in PAY_IN_ROUTES:
+        qs = qs.filter(route=route)
+    q = str(data.get("q") or "").strip()
+    if q:
+        qs = qs.filter(Q(reference__icontains=q) | Q(order_id__icontains=q) | Q(account_to__icontains=q) | Q(entity__title__icontains=q))
+    rows = list(qs.order_by("-created")[:100])
+
+    keys = {(r.order_kind, r.order_id) for r in rows if r.route == "ESCROW" and r.order_id}
+    shares = {}
+    if keys:
+        cond = Q()
+        for kind, oid in keys:
+            cond |= Q(order_kind=kind, order_id=oid)
+        for e in EscrowEntries.objects.filter(cond).select_related("payee_entity", "payee_user", "leg"):
+            shares.setdefault((e.order_kind, e.order_id), []).append({
+                "payee_kind": e.payee_kind, "payee_kind_label": e.get_payee_kind_display(),
+                "payee": getattr(e.payee_entity, "title", None) or _person(e.payee_user) or ("Not assigned yet" if e.leg_id else None),
+                "destination_kind": e.destination_kind, "destination": e.destination_account or None,
+                "amount": str(e.amount), "released_amount": str(e.released_amount), "retained_amount": str(e.retained_amount),
+                "status": e.status, "status_label": e.get_status_display(),
+                "released_at": e.released_at.isoformat() if e.released_at else None,
+            })
+
+    out = []
+    for r in rows:
+        out.append({
+            "id": str(r.id), "reference": r.reference, "route": r.route, "route_label": r.get_route_display(), "channel": r.channel,
+            "to": getattr(r.entity, "title", None) or _person(r.user), "account_to": r.account_to,
+            "payer": _mask(r.payer_phone), "origin_account": r.origin_account or None,
+            "amount": str(r.amount) if r.amount is not None else None,
+            "order_kind": r.order_kind, "order_id": r.order_id, "created": r.created.isoformat(),
+            "recipients": shares.get((r.order_kind, r.order_id), []) if r.route == "ESCROW" else [],
+        })
+    return {"summary": summary, "rows": out, "route": route}

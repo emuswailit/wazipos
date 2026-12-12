@@ -18,6 +18,7 @@ import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type Jambopay
 import { CellText, formatDateTime, ResponsiveRecords, useListTokens, type RecordColumn } from '@/components/common/listScreen';
 import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
 import { useSystemTillBalanceSocket, type TillBalance } from '@/hooks/useSystemTillBalanceSocket';
+import PayInsPanel from './PayInsPanel';
 import TillPayoutsPanel from './TillPayoutsPanel';
 import WalletPinPanel from './WalletPinPanel';
 import { Ionicons } from '@expo/vector-icons';
@@ -150,6 +151,9 @@ export default function JambopayAccountsList() {
 
             {/* What the till owes, paid out to each payee's payout account; manual retry. */}
             <TillPayoutsPanel />
+
+            {/* Every pay-in and where it went: straight to a wallet, or escrow with each recipient's share. */}
+            <PayInsPanel />
 
             {/* Wallet PINs: check / validate / set / change a profile's PIN by phone. */}
             <WalletPinPanel />
