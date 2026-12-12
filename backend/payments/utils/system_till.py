@@ -82,7 +82,7 @@ def push_to_seller(entity, order_id, amount, phone, description="TOPUP", order=N
     if refuses_money(entity):
         return [DEMO_PAYMENT_MESSAGE], None, None
     try:
-        account_to = collection_target(entity, order_id, order=order)
+        account_to = collection_target(entity, order_id, order=order, amount=amount, payer=phone)
     except Exception as e:  # noqa: BLE001 - e.g. the collection account is not configured
         return [str(e)], None, None
     return push_to_account(account_to, order_id, amount, phone, description)

@@ -1315,6 +1315,14 @@ class EscrowEntries(models.Model):
     retained_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # kept by WaziPOS (commission)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.HELD, db_index=True)
     payout = models.ForeignKey(OrderPayouts, related_name="escrow_entries", on_delete=models.SET_NULL, null=True, blank=True)
+    # Where the money sits and where it goes (user rule, 2026-12-12): the origin is the WaziPOS
+    # escrow account it was paid into; the destination is filled as soon as the payee is known
+    # (the vendor at once, a carrier once the leg is assigned) and fixed when it is released.
+    origin_account = models.CharField(max_length=64, blank=True, default="")
+    payee_entity = models.ForeignKey(Entities, related_name="escrow_payee_entries", on_delete=models.SET_NULL, null=True, blank=True)
+    payee_user = models.ForeignKey("authentication.Users", related_name="escrow_payee_entries", on_delete=models.SET_NULL, null=True, blank=True)
+    destination_kind = models.CharField(max_length=20, blank=True, default="")  # ENTITY_WALLET / USER_WALLET / PAYOUT_ACCOUNT
+    destination_account = models.CharField(max_length=140, blank=True, default="")
     note = models.CharField(max_length=300, blank=True, default="")
     held_at = models.DateTimeField(auto_now_add=True)
     released_at = models.DateTimeField(null=True, blank=True)
@@ -1408,6 +1416,49 @@ class UserWalletTransactions(models.Model):
     def __str__(self):
         return f"{self.kind} {self.amount} ({self.status}) {self.reference_number}"
 
+
+
+class PayInRoutes(models.Model):
+    """
+    Every customer pay-in to a business or a person, and where it was sent (user rule, 2026-12-12):
+      DIRECT       fulfilment is assured (in-store, on the premises, collected by the buyer, no
+                   shipping): straight into the business's own collection wallet.
+      ESCROW       the vendor or a carrier still has to deliver: into the WaziPOS escrow account;
+                   each recipient's share and wallet is in EscrowEntries, paid out on fulfilment.
+      FALLBACK     no escrow needed, but the business has no collection wallet: WaziPOS collects
+                   it and the payout ledger pays the business.
+      USER_WALLET  straight into a person's own wallet (e.g. Lipa na M-Pesa to the paybill).
+    Written by payments/utils/entity_wallets.collection_target and the paybill confirmation.
+    """
+
+    class Route(models.TextChoices):
+        DIRECT = "DIRECT", _("Straight to the business wallet")
+        ESCROW = "ESCROW", _("Held in WaziPOS escrow")
+        FALLBACK = "FALLBACK", _("Via WaziPOS (business has no wallet)")
+        USER_WALLET = "USER_WALLET", _("Straight to a person's wallet")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    reference = models.CharField(max_length=64, unique=True)
+    route = models.CharField(max_length=12, choices=Route.choices, db_index=True)
+    channel = models.CharField(max_length=20, blank=True, default="STK")  # STK / PAYBILL / WALLET
+    entity = models.ForeignKey(Entities, related_name="pay_in_routes", on_delete=models.SET_NULL, null=True, blank=True)
+    user = models.ForeignKey("authentication.Users", related_name="pay_in_routes", on_delete=models.SET_NULL, null=True, blank=True)
+    order_kind = models.CharField(max_length=20, blank=True, default="")
+    order_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    # Origin: the number (or wallet) the buyer paid from. Destination: the account it was paid into.
+    payer_phone = EncryptedPhoneField(max_length=20, null=True, blank=True)
+    payer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    origin_account = models.CharField(max_length=64, blank=True, default="")
+    account_to = models.CharField(max_length=64)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Pay-in routes"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.route} {self.amount} -> {self.account_to} ({self.reference})"
 
 
 class WalletCollections(models.Model):

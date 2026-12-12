@@ -204,3 +204,35 @@ class PayoutStateWordsTests(SimpleTestCase):
         row = SimpleNamespace(psp_reference="JP1", reference_number="WZ1")
         with mock.patch("payments.utils.system_till.fetch_transaction", return_value=None):
             self.assertEqual(op.payout_lookup(row, "token"), ("UNKNOWN", None, None))
+
+
+class PayInRouteTests(SimpleTestCase):
+    """User rule (2026-12-12): assured fulfilment -> the business wallet; delivery still to come -> WaziPOS escrow."""
+
+    def _order(self, **kw):
+        return SimpleNamespace(pk=1, shipment=None, **kw)
+
+    def test_collected_and_on_premises_orders_need_no_escrow(self):
+        self.assertFalse(ew.needs_escrow(None))  # bills paid on the premises (bar, stay, salon)
+        self.assertFalse(ew.needs_escrow(self._order(delivery_method="PICKUP", shipping_cost=0)))
+        self.assertFalse(ew.needs_escrow(self._order(delivery_method="SELF", shipping_amount=Decimal("0"))))
+        self.assertFalse(ew.needs_escrow(self._order(service_type="DINE_IN")))
+
+    def test_orders_still_to_be_delivered_go_to_escrow(self):
+        self.assertTrue(ew.needs_escrow(self._order(delivery_method="DELIVERY")))
+        self.assertTrue(ew.needs_escrow(self._order(delivery_method="courier")))
+        self.assertTrue(ew.needs_escrow(self._order(service_type="DELIVERY")))
+        self.assertTrue(ew.needs_escrow(self._order(delivery_method="PICKUP", shipping_cost=Decimal("150"))))
+
+    def test_a_booked_shipment_always_means_escrow(self):
+        self.assertTrue(ew.needs_escrow(SimpleNamespace(pk=1, shipment=object(), delivery_method="PICKUP")))
+
+    def test_route_by_wallet(self):
+        wallet = SimpleNamespace(entity_account_number="1600001")
+        with mock.patch("payments.utils.collection.collection_account", return_value="TILL"), \
+                mock.patch.object(ew, "collection_wallet", return_value=wallet):
+            self.assertEqual(ew.route_for(None, self._order(delivery_method="PICKUP")), ("DIRECT", "1600001"))
+            self.assertEqual(ew.route_for(None, self._order(delivery_method="DELIVERY")), ("ESCROW", "TILL"))
+        with mock.patch("payments.utils.collection.collection_account", return_value="TILL"), \
+                mock.patch.object(ew, "collection_wallet", return_value=None):
+            self.assertEqual(ew.route_for(None, None), ("FALLBACK", "TILL"))

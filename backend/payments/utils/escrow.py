@@ -51,13 +51,57 @@ def leg_quote(leg):
     return Decimal(str(leg.quoted_cost if leg.quoted_cost is not None else (leg.cost or 0)))
 
 
+TRACKED = ("amount", "origin_account", "payee_entity", "payee_user", "destination_kind", "destination_account")
+
+
 def _upsert(key, defaults):
-    """Create the entry, or update its amount while it is still HELD (never touch a released one)."""
+    """Create the entry, or bring its amount and destination up to date while it is still HELD (never touch a released one)."""
     row, created = EscrowEntries.objects.select_for_update().get_or_create(key=key, defaults=defaults)
-    if not created and row.status == EscrowEntries.Status.HELD and row.amount != defaults["amount"]:
-        row.amount = defaults["amount"]
-        row.save(update_fields=["amount", "updated"])
+    if created or row.status != EscrowEntries.Status.HELD:
+        return row
+    changed = [f for f in TRACKED if f in defaults and getattr(row, f) != defaults[f]]
+    for f in changed:
+        setattr(row, f, defaults[f])
+    if changed:
+        row.save(update_fields=changed + ["updated"])
     return row
+
+
+def destination(entity=None, user=None):
+    """
+    {payee_entity, payee_user, destination_kind, destination_account} for an escrow entry:
+    the business's collection wallet (else its payout account), or the person's own wallet
+    (else their payout account). Empty while the payee is not known yet (leg not assigned).
+    """
+    oq = _helpers()
+    out = {"payee_entity": entity, "payee_user": user, "destination_kind": "", "destination_account": ""}
+    try:
+        if entity is not None:
+            wallet, account = oq.entity_destination(entity)
+            kind = "ENTITY_WALLET"
+        elif user is not None:
+            wallet, account = oq.user_destination(user)
+            kind = "USER_WALLET"
+        else:
+            return out
+    except Exception as e:  # noqa: BLE001 - a missing account never stops the hold
+        create_log("warning", f"Escrow destination lookup failed: {e}")
+        return out
+    if wallet:
+        out.update(destination_kind=kind, destination_account=str(wallet)[:140])
+    elif account is not None:
+        out.update(destination_kind="PAYOUT_ACCOUNT", destination_account=str(getattr(account, "account_number", "") or "")[:140])
+    return out
+
+
+def leg_payee(leg):
+    """(entity, user) a leg's money goes to: the courier business, or the rider / driver; (None, None) until assigned."""
+    from logistics.models import ShipmentLeg
+
+    if leg.kind == ShipmentLeg.Kind.TRANSIT:
+        return (leg.provider if leg.provider_id else None), None
+    agent = leg.agent if leg.agent_id else None
+    return None, (getattr(agent, "user", None) if agent is not None else None)
 
 
 def hold(kind, order):
@@ -74,11 +118,14 @@ def hold(kind, order):
         return []
     shipment = shipment_of(kind, order)
     shipping = oq._q(shipment.total_cost) if shipment is not None else ZERO
-    base = {"order_kind": kind, "order_id": str(order.pk), "order_reference": oq._reference(order), "seller": seller, "shipment": shipment}
+    from payments.utils.collection import collection_account_or_none
+
+    base = {"order_kind": kind, "order_id": str(order.pk), "order_reference": oq._reference(order), "seller": seller, "shipment": shipment,
+            "origin_account": str(collection_account_or_none() or "")[:64]}
     prefix = f"{kind}:{order.pk}"
     rows = []
     with transaction.atomic():
-        rows.append(_upsert(f"{prefix}:vendor", {**base, "payee_kind": EscrowEntries.PayeeKind.VENDOR, "amount": oq._q(paid - min(paid, shipping))}))
+        rows.append(_upsert(f"{prefix}:vendor", {**base, **destination(entity=seller), "payee_kind": EscrowEntries.PayeeKind.VENDOR, "amount": oq._q(paid - min(paid, shipping))}))
         if shipment is None or shipping <= 0 or paid < shipping:
             return rows  # no delivery, free delivery, or not yet paid in full
         from logistics.models import LegStatus, ShipmentLeg
@@ -91,8 +138,9 @@ def hold(kind, order):
             quote = oq._q(leg_quote(leg))
             allocated += quote
             courier = leg.kind == ShipmentLeg.Kind.TRANSIT
+            payee_entity, payee_user = leg_payee(leg)
             rows.append(_upsert(f"{prefix}:leg:{leg.id}", {
-                **base, "leg": leg, "amount": quote,
+                **base, **destination(entity=payee_entity, user=payee_user), "leg": leg, "amount": quote,
                 "payee_kind": EscrowEntries.PayeeKind.COURIER if courier else EscrowEntries.PayeeKind.DELIVERY_PERSON,
             }))
         rest = oq._q(shipping - allocated)
@@ -113,9 +161,21 @@ def _release(row, payout, released, retained=ZERO, note=""):
     row.released_amount = released
     row.retained_amount = retained
     row.released_at = timezone.now()
+    # The destination is final now: exactly where this payout is sent.
+    row.payee_entity_id = getattr(payout, "payee_entity_id", None) or row.payee_entity_id
+    row.payee_user_id = getattr(payout, "payee_user_id", None) or row.payee_user_id
+    if getattr(payout, "wallet_number", ""):
+        row.destination_kind = "USER_WALLET" if row.payee_user_id and not getattr(payout, "payee_entity_id", None) else "ENTITY_WALLET"
+        row.destination_account = str(payout.wallet_number)[:140]
+    else:
+        acct = getattr(payout, "entity_account", None) or getattr(payout, "user_account", None)
+        if acct is not None:
+            row.destination_kind = "PAYOUT_ACCOUNT"
+            row.destination_account = str(getattr(acct, "account_number", "") or "")[:140]
     if note:
         row.note = note[:300]
-    row.save(update_fields=["status", "payout", "released_amount", "retained_amount", "released_at", "note", "updated"])
+    row.save(update_fields=["status", "payout", "released_amount", "retained_amount", "released_at", "note",
+                            "payee_entity", "payee_user", "destination_kind", "destination_account", "updated"])
     return row
 
 
@@ -164,7 +224,26 @@ def sweep():
                 done += 1
         except Exception as e:  # one bad order never stops the others
             create_log("error", f"Escrow hold for shipment {shipment.id}: {e}")
+    fill_destinations()
     return done
+
+
+def fill_destinations(limit=500):
+    """HELD leg entries whose carrier was assigned after payment: record the carrier and its wallet."""
+    filled = 0
+    rows = EscrowEntries.objects.filter(status=EscrowEntries.Status.HELD, leg__isnull=False, destination_account="").select_related("leg")[:limit]
+    for row in rows:
+        entity, user = leg_payee(row.leg)
+        if entity is None and user is None:
+            continue
+        dest = destination(entity=entity, user=user)
+        if not dest["destination_account"] and dest["payee_entity"] == row.payee_entity and dest["payee_user"] == row.payee_user:
+            continue
+        for f, v in dest.items():
+            setattr(row, f, v)
+        row.save(update_fields=list(dest) + ["updated"])
+        filled += 1
+    return filled
 
 
 # ---------------------------------------------------------------- signals

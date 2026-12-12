@@ -3096,7 +3096,7 @@ def process_customer_order_payment(
         # The shop's own collection wallet when it has one (payments/utils/entity_wallets.py).
         from payments.utils.entity_wallets import collection_target
 
-        jambopay_collection_account = collection_target(customer_order.entity, reference_number, order=customer_order)
+        jambopay_collection_account = collection_target(customer_order.entity, reference_number, order=customer_order, amount=amount_int, payer=mobile_money_phone)
 
         telco, formatted_phone_number = get_telco_by_phone_number(
             mobile_money_phone

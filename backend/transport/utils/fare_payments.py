@@ -245,7 +245,19 @@ def capture_paybill_payment(data):
     if amount <= 0:
         return None
     if sacco_row:
+        from transport.access import TRANSPORT_TYPES
+
+        if str(sacco_row.entity.entity_type or "") not in TRANSPORT_TYPES:
+            _capture_business(data, trans_id, account, amount, sacco_row)
+            return None  # a business's own wallet, not a fare
         return _capture_sacco(data, trans_id, account, shortcode, amount, sacco_row)
+    if not row:
+        from payments.models import UserWallets
+
+        person = UserWallets.objects.filter(account_number__iexact=account, status=UserWallets.Status.ACTIVE).select_related("user").first()
+        if person is not None:
+            _capture_user_wallet(data, trans_id, account, amount, person)
+            return None  # money for a person's own wallet, not a fare
     if not row:
         rider_vehicle = vehicle_for_code(account)
         if rider_vehicle is not None and str(rider_vehicle.vehicle_type) == "Bodaboda":
@@ -298,6 +310,34 @@ def _capture_rider(data, trans_id, account, shortcode, amount, vehicle):
         )
     create_log("info", f"Paybill boda fare {trans_id}: KES {amount} to the rider of {vehicle.registration}")
     return payment
+
+
+def _capture_user_wallet(data, trans_id, account, amount, wallet):
+    """
+    Lipa na M-Pesa to the paybill with a person's wallet number as the account: the money is
+    for their own wallet (user rule, 2026-12-12). Recorded as a top-up and a pay-in route.
+    Idempotent on TransID.
+    """
+    from payments.models import UserWalletTransactions
+    from payments.utils.entity_wallets import record_route
+
+    msisdn = str(data.get("MSISDN") or "")[:20] or None
+    UserWalletTransactions.objects.get_or_create(reference_number=trans_id[:64], defaults={
+        "wallet": wallet, "kind": UserWalletTransactions.Kind.TOPUP, "amount": amount,
+        "status": UserWalletTransactions.Status.SUCCESS, "psp_reference": trans_id[:120], "phone": msisdn,
+        "note": f"Lipa na M-Pesa paybill {paybill_number()} acc {account}"[:300],
+    })
+    record_route(trans_id, "USER_WALLET", account, user=wallet.user, amount=amount, payer=msisdn, channel="PAYBILL", order_kind="wallet")
+    create_log("info", f"Paybill {trans_id}: KES {amount} into a user wallet")
+
+
+def _capture_business(data, trans_id, account, amount, wallet_row):
+    """Lipa na M-Pesa to the paybill with a business's collection wallet as the account: a direct pay-in."""
+    from payments.utils.entity_wallets import record_route
+
+    msisdn = str(data.get("MSISDN") or "")[:20] or None
+    record_route(trans_id, "DIRECT", account, entity=wallet_row.entity, amount=amount, payer=msisdn, channel="PAYBILL", order_kind="paybill")
+    create_log("info", f"Paybill {trans_id}: KES {amount} into {wallet_row.entity.title}'s collection wallet")
 
 
 def _capture_sacco(data, trans_id, account, shortcode, amount, sacco_row):

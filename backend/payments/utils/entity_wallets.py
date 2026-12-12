@@ -44,9 +44,11 @@
 #   is no longer an active employee is ignored (cannot block payouts). No PINs: every
 #   payout is released with an OTP (ReleaseCollectionWalletPayoutWithPin is switched off).
 #
-# Routing: collection_target(entity, reference) is the account a pay-in goes to. When it
-# is the business's own wallet the reference is recorded in WalletCollections, and the
-# payout ledger leaves those payments out: they are already with the business.
+# Routing (user rule, 2026-12-12): collection_target(entity, reference, order) is the account a
+# pay-in goes to. Fulfilment assured (in-store, on the premises, pickup / SELF, no shipping) ->
+# the business's own wallet, recorded in WalletCollections so the payout ledger leaves it out.
+# Vendor or carrier still to deliver (needs_escrow) -> WaziPOS escrow, paid out per recipient on
+# fulfilment. Every pay-in is recorded in PayInRoutes: payer, account paid into, amount, route.
 
 import logging
 from decimal import Decimal, InvalidOperation
@@ -599,23 +601,106 @@ def _has_shipment(order):
     return bool(exists()) if callable(exists) else True
 
 
-def collection_target(entity, reference=None, order=None):
+DELIVERED = {"DELIVERY", "COURIER"}
+
+
+def needs_escrow(order):
     """
-    The account a customer pay-in for this business goes to: its own collection wallet if
-    it has one (the reference is recorded so the payout ledger skips it), else the WaziPOS
-    main collection account. Orders being delivered always go to WaziPOS: the buyer pays
-    goods and shipping at once, and riders / couriers are paid from that account.
+    Fulfilment is not assured yet (user rule, 2026-12-12): the vendor or a courier still has to
+    deliver, so the money waits in WaziPOS escrow. In-store, on-the-premises and collected
+    (pickup / SELF) orders, with no shipping, are assured: they are paid straight to the business.
     """
+    if order is None:
+        return False
+    if _has_shipment(order):
+        return True
+    if str(getattr(order, "delivery_method", "") or "").upper() in DELIVERED:
+        return True
+    if str(getattr(order, "service_type", "") or "").upper() == "DELIVERY":
+        return True
+    for field in ("shipping_cost", "shipping_amount", "delivery_fee"):
+        try:
+            if Decimal(str(getattr(order, field, 0) or 0)) > 0:
+                return True
+        except (InvalidOperation, TypeError, ValueError):
+            continue
+    return False
+
+
+def route_for(entity, order=None):
+    """(route, account_to) for a pay-in to this business: DIRECT / ESCROW / FALLBACK."""
     from payments.utils.collection import collection_account
 
+    if needs_escrow(order):
+        return "ESCROW", collection_account()
     wallet = collection_wallet(entity)
-    if not wallet or _has_shipment(order):
-        return collection_account()
-    if reference:
-        from payments.models import WalletCollections
+    if not wallet:
+        return "FALLBACK", collection_account()
+    return "DIRECT", wallet.entity_account_number
 
-        WalletCollections.objects.get_or_create(reference=str(reference)[:64], defaults={"entity": entity, "account_number": wallet.entity_account_number})
-    return wallet.entity_account_number
+
+def order_kind_of(order):
+    """The payout ledger's name for this order's kind ("customer", "retailer"…), or ""."""
+    if order is None:
+        return ""
+    try:
+        from payments.utils.order_payouts import ORDER_LINK
+        from logistics.models import Shipment
+
+        model = type(order)
+        for kind, link in ORDER_LINK.items():
+            field = Shipment._meta.get_field(link.split("__")[0])
+            if getattr(field, "related_model", None) is model:
+                return kind
+    except Exception:  # noqa: BLE001 - only a label
+        pass
+    return type(order).__name__[:20]
+
+
+def record_route(reference, route, account_to, entity=None, order=None, amount=None, payer=None,
+                 origin="", channel="STK", user=None, order_kind=""):
+    """Write the PayInRoutes row for a pay-in (origin, destination, amount). Never fails the payment."""
+    if not reference:
+        return None
+    try:
+        from payments.models import PayInRoutes
+
+        amt = None
+        if amount is not None:
+            try:
+                amt = Decimal(str(amount)).quantize(Decimal("0.01"))
+            except (InvalidOperation, TypeError, ValueError):
+                amt = None
+        row, _ = PayInRoutes.objects.update_or_create(reference=str(reference)[:64], defaults={
+            "route": route, "channel": channel, "entity": entity, "user": user,
+            "order_kind": order_kind or order_kind_of(order), "order_id": str(getattr(order, "pk", "") or "")[:64],
+            "payer_phone": str(payer or "")[:20] or None, "origin_account": str(origin or "")[:64],
+            "account_to": str(account_to)[:64], "amount": amt,
+        })
+        return row
+    except Exception as e:  # noqa: BLE001
+        log.warning("Pay-in route %s not recorded: %s", reference, e)
+        return None
+
+
+def collection_target(entity, reference=None, order=None, amount=None, payer=None, origin="", channel="STK"):
+    """
+    The account a customer pay-in for this business goes to (user rule, 2026-12-12):
+      * the vendor or a carrier still has to deliver -> the WaziPOS escrow account; each
+        recipient is paid from there on fulfilment (payments/utils/escrow.py);
+      * fulfilment assured (in-store, on the premises, pickup, no shipping) -> the business's
+        own collection wallet; the reference goes in WalletCollections so the ledger skips it;
+      * assured but the business has no wallet -> WaziPOS, and the ledger pays the business.
+    Every routed pay-in is recorded in PayInRoutes (payer, account paid into, amount).
+    """
+    route, account_to = route_for(entity, order)
+    if reference:
+        if route == "DIRECT":
+            from payments.models import WalletCollections
+
+            WalletCollections.objects.get_or_create(reference=str(reference)[:64], defaults={"entity": entity, "account_number": account_to})
+        record_route(reference, route, account_to, entity=entity, order=order, amount=amount, payer=payer, origin=origin, channel=channel)
+    return account_to
 
 
 def wallet_collected_refs():
