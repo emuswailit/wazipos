@@ -74,7 +74,7 @@ def events(e, admin, out):
     ]
     rnd = random.Random(str(e.pk))
     for n, (title, venue, day, days, stipend) in enumerate(plans):
-        if Event.objects.filter(entity=e, title=title).exists():
+        if Event.objects.filter(entity=e, title__iexact=title).exists():
             continue
         start = (now + timedelta(days=day)).replace(hour=8)
         ev = make(Event, e, admin, title=title, venue=venue, description=f"{title} (demo event)",
@@ -108,7 +108,7 @@ def charity(e, admin, out):
         ("School lunches for 200 children", "KES 50 feeds a child for a day at our partner schools in Kibera.", 300000, 50),
         ("Back-to-school uniforms", "A full uniform costs KES 1,500. Help a child start the term with dignity.", 150000, 100),
     ]:
-        if not CharityAppeals.objects.filter(charity=e, title=title).exists():
+        if not CharityAppeals.objects.filter(charity=e, title__iexact=title).exists():
             CharityAppeals.objects.create(charity=e, title=title, story=story, target_amount=Decimal(target), minimum_amount=Decimal(mins),
                                           suggested_amounts="100,500,1000", ends_on=(timezone.now() + timedelta(days=60)).date(), created_by=admin)
             out("charity campaigns", 1)
@@ -131,7 +131,7 @@ def _routes(e, admin, out, routes, vehicle_type, scope, seats, plates, peak):
 
     made = []
     for title, stops in routes:
-        route = OperationRoutes.objects.filter(entity=e, title=title).first()
+        route = OperationRoutes.objects.filter(entity=e, title__iexact=title).first()
         if route is None:
             route = make(OperationRoutes, e, admin, title=title, description="Demo route",
                          morning_peak_start=time(6, 0), morning_peak_end=time(9, 0),
@@ -173,7 +173,7 @@ def isp(e, admin, out):
                       contact=demo_phone(900), brand="MikroTik", model="hAP ac2", description="Demo router: no real hotspot behind it")
         out("wifi routers", 1)
     for title, price, length, unit in [("1 hour", 20, 1, "HOUR"), ("1 day", 50, 1, "DAY"), ("1 week", 250, 1, "WEEK"), ("1 month", 800, 1, "MONTH")]:
-        if not WifiTarrifs.objects.filter(entity=e, title=title).exists():
+        if not WifiTarrifs.objects.filter(entity=e, title__iexact=title).exists():
             make(WifiTarrifs, e, admin, title=title, price=Decimal(price), length=length, duration=unit, router=router,
                  description=f"Unlimited browsing for {title}")
             out("wifi packages", 1)
@@ -251,7 +251,7 @@ def realty(e, admin, out):
         ("Demo Court Apartments", "APARTMENT", "Kilimani", [("A1", "APARTMENT", 2, 45000), ("A2", "APARTMENT", 2, 45000), ("B1", "APARTMENT", 3, 65000), ("B2", "BEDSITTER", 0, 15000)]),
         ("Demo Business Park", "COMMERCIAL", "Industrial Area", [("Shop 1", "OTHER", 0, 30000), ("Shop 2", "OTHER", 0, 30000), ("Warehouse", "WAREHOUSE", 0, 120000)]),
     ]:
-        prop = Property.objects.filter(entity=e, title=title).first()
+        prop = Property.objects.filter(entity=e, title__iexact=title).first()
         if prop is None:
             prop = make(Property, e, admin, title=title, description=f"{title} (demo property)", town="Nairobi", estate=estate,
                         street_address="Demo Road", property_number="1", property_type=ptype, disposal_type="RENTAL",
@@ -338,7 +338,7 @@ def farm(e, admin, out):
         ("Dairy unit", "DAIRY", "0.50", "Friesian & Ayrshire cows"), ("Block A", "FIELD", "3.00", "Maize H614"),
         ("Greenhouse 1", "GREENHOUSE", "0.12", "Tomatoes Anna F1"),
     ]:
-        plots[title] = FarmPlot.objects.filter(entity=e, title=title).first() or FarmPlot.objects.get(
+        plots[title] = FarmPlot.objects.filter(entity=e, title__iexact=title).first() or FarmPlot.objects.get(
             pk=services.save_plot(u, {"title": title, "kind": kind, "size_acres": acres, "current_use": use})["id"])
     out("farm plots", len(plots))
 
@@ -355,7 +355,7 @@ def farm(e, admin, out):
         ("Mancozeb fungicide 1kg", "AGROCHEMICAL", "packet", "900", "5", "1", {"phi_days": 7}),
         ("Egg trays (pack of 140)", "PACKAGING", "pack", "1300", "4", "1", {}),
     ]:
-        item = FarmInput.objects.filter(entity=e, title=title).first()
+        item = FarmInput.objects.filter(entity=e, title__iexact=title).first()
         if item is None:
             item = FarmInput.objects.get(pk=services.save_input(u, {"title": title, "category": cat, "unit": unit, "reorder_level": reorder})["id"])
             for k, v in extra.items():
@@ -370,7 +370,7 @@ def farm(e, admin, out):
 
     for title, cat, cost in [("Knapsack sprayer 16L", "SPRAYER", "4500"), ("Milking machine (2 bucket)", "MILKING", "95000"),
                              ("Water pump 2 inch", "PUMP", "28000"), ("Wheelbarrow", "TOOL", "6500")]:
-        if not FarmEquipment.objects.filter(entity=e, title=title).exists():
+        if not FarmEquipment.objects.filter(entity=e, title__iexact=title).exists():
             services.save_equipment(u, {"title": title, "category": cat, "purchase_cost": cost, "purchase_date": ago(200),
                                         "record_expense": True, "supplier": "Demo hardware"})
             out("farm equipment", 1)

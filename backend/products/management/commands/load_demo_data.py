@@ -643,7 +643,7 @@ class Command(BaseCommand):
         kind = e.entity_type
 
         for title, seats in h["tables"]:
-            if not Table.objects.filter(entity=e, title=title).exists():
+            if not Table.objects.filter(entity=e, title__iexact=title).exists():
                 Table.objects.create(entity=e, owner=owner, title=title, seats=seats, description=f"{seats} seats")
                 self._n("tables")
 
@@ -671,20 +671,20 @@ class Command(BaseCommand):
 
         if kind in ("Restaurant", "Hotel"):
             for m in h["menus"]:
-                menu = Menu.objects.filter(entity=e, title=m["title"]).first()
+                menu = Menu.objects.filter(entity=e, title__iexact=m["title"]).first()
                 if menu is None:
                     menu = Menu.objects.create(entity=e, owner=owner, title=m["title"], served_on="Daily",
                                                served_from=m["served_from"], served_to=m["served_to"], description=m["title"][:48])
                     self._n("menus")
                 for title, desc, price, cat, minutes in m["items"]:
-                    if MenuItem.objects.filter(entity=e, title=title).exists():
+                    if MenuItem.objects.filter(entity=e, title__iexact=title).exists():
                         continue
                     mi = MenuItem.objects.create(entity=e, owner=owner, menu=menu, title=title, description=desc[:256],
                                                  price=money(price), category=cat, preparation_minutes=minutes, is_available=True)
                     self._menu_image(mi, cat)
                     self._n("menu items")
             for title, cat, unit, qty, cost in h["kitchen_stock"]:
-                if RestaurantStock.objects.filter(entity=e, title=title).exists():
+                if RestaurantStock.objects.filter(entity=e, title__iexact=title).exists():
                     continue
                 s = RestaurantStock.objects.create(entity=e, owner=owner, title=title, category=cat, unit=unit,
                                                    quantity=Decimal(qty), unit_cost=money(cost), reorder_level=Decimal(qty) / 4)
@@ -704,7 +704,7 @@ class Command(BaseCommand):
                 self._room_image(room, r)
                 self._n("rooms")
             for title, cat, unit, price, desc in h["hotel_services"]:
-                if not HotelService.objects.filter(entity=e, title=title).exists():
+                if not HotelService.objects.filter(entity=e, title__iexact=title).exists():
                     HotelService.objects.create(entity=e, owner=owner, title=title, category=cat, unit_label=unit,
                                                 price=money(price), description=desc, is_available=True)
                     self._n("hotel services")
@@ -727,7 +727,7 @@ class Command(BaseCommand):
             self._n("booking settings")
         services = []
         for title, cat, price, minutes in spec["services"]:
-            s = SalonService.objects.filter(entity=e, title=title).first()
+            s = SalonService.objects.filter(entity=e, title__iexact=title).first()
             if s is None:
                 s = SalonService.objects.create(entity=e, owner=owner, title=title, category=cat, price=money(price),
                                                 duration_minutes=minutes, is_available=True)
@@ -741,7 +741,7 @@ class Command(BaseCommand):
             st.services.set(services)
             self._n("staff")
         for title, unit, cost, price, stock in spec["consumables"]:
-            if SalonProduct.objects.filter(entity=e, title=title).exists():
+            if SalonProduct.objects.filter(entity=e, title__iexact=title).exists():
                 continue
             p = SalonProduct.objects.create(entity=e, owner=owner, title=title, unit=unit, cost=money(cost), price=money(price),
                                             stock=Decimal(stock), reorder_level=Decimal(max(1, stock // 4)), sells_retail=True)
