@@ -31,6 +31,7 @@ Prescription flow
 Every public function returns (errors, result) like the rest of retail_prescriptions_utils.
 """
 import logging
+import re
 from decimal import Decimal
 
 from django.db import transaction
@@ -148,36 +149,71 @@ def pharmacy_has_access(user, prescription):
     ).exists()
 
 
-# Only a pharmacist or a pharmaceutical technologist digitizes a prescription or approves an AI
-# draft of one (user decision 2026-12-12) — at a pharmacy that has it, or on WaziPOS's own staff.
-# Owners, super admins, cashiers and riders can't, unless they are one.
-#   - a verified profile whose cadre is a pharmacist / pharmaceutical technologist, or
-#   - (at that pharmacy) an active job there whose designation is one of them.
+# Only a Pharmacist or Pharmaceutical Technologist digitizes a prescription or approves an AI
+# draft of one (user decisions 2026-12-12/13). At a business that means holding one of its
+# roles, built from entity type + cluster (authentication.utils.utils.create_role):
+#   PharmaceuticalRetailerPharmacist, PharmaceuticalRetailerPharmaceuticalTechnologist,
+#   HospitalPharmacist, HospitalPharmaceuticalTechnologist,
+#   ClinicPharmacist, ClinicPharmaceuticalTechnologist
+# — issued by the business the user is working in now (core.access). Matched on the role's
+# cluster, ignoring case (create_role saves cluster.value.capitalize(), e.g. "...Pharmaceuticaltechnologist").
+# Owners, super admins, cashiers and riders can't, unless they also hold one of these roles.
+# WaziPOS's own staff (no pharmacy: digitizing for patients who chose none) still qualify by a
+# verified profile whose cadre is a pharmacist / pharmaceutical technologist.
+RX_ROLE_TYPES = ("PharmaceuticalRetailer", "Hospital", "Clinic")
+
+
+def _rx_cluster(text):
+    t = re.sub(r"[^a-z]", "", str(text or "").lower())
+    return t == "pharmacist" or t.startswith("pharmaceuticaltech")
+
+
+def rx_role(role, entity):
+    """Is this Roles row a Pharmacist / Pharmaceutical Technologist role of `entity`?"""
+    etype = str(getattr(entity, "entity_type", "") or "")
+    if etype not in RX_ROLE_TYPES or role.entity_id != entity.pk:
+        return False
+    value = str(role.value or "")
+    if value.lower().startswith(etype.lower()) and _rx_cluster(value[len(etype):]):
+        return True
+    return bool(role.cluster_id and _rx_cluster(getattr(role.cluster, "value", "")))
+
+
+def rx_role_users(entity):
+    """Active people holding a Pharmacist / Pharmaceutical Technologist role at `entity`."""
+    from authentication.models import Roles, Users
+
+    roles = [r.pk for r in Roles.objects.filter(entity=entity).select_related("cluster") if rx_role(r, entity)]
+    if not roles:
+        return []
+    return list(Users.objects.filter(roles__in=roles, is_active=True).distinct())
+
+
 def _pharm_title(title):
     t = str(title or "").upper()
     return "PHARMACIST" in t or "PHARMACEUTICAL TECH" in t or "PHARM TECH" in t or "PHARMTECH" in t
 
 
 def is_rx_professional(user, pharmacy=None):
+    """At `pharmacy` (a pharmacy, hospital or clinic): holds its Pharmacist / Pharmaceutical
+    Technologist role there, working in it now. With no pharmacy (WaziPOS staff): verified cadre."""
     if not getattr(user, "is_authenticated", False):
         return False
+    if pharmacy is not None:
+        if str(getattr(user, "entity_id", "")) != str(pharmacy.pk):
+            return False
+        from core.access import current_roles
+
+        return any(rx_role(r, pharmacy) for r in current_roles(user))
     from authentication.models import Profiles
-    from employees.models import Employees
 
     profile = Profiles.objects.filter(owner=user, is_verified=True).select_related("cadre").first()
-    if profile and profile.cadre_id and _pharm_title(profile.cadre.title):
-        return True
-    if pharmacy is not None:
-        for job in Employees.objects.filter(user=user, entity=pharmacy, is_active="true").select_related("designation", "designation__cadre"):
-            d = job.designation
-            if d and (_pharm_title(d.title) or (d.cadre_id and _pharm_title(d.cadre.title))):
-                return True
-    return False
+    return bool(profile and profile.cadre_id and _pharm_title(profile.cadre.title))
 
 
 NOT_PROFESSIONAL = (
     "Only a Pharmacist or Pharmaceutical Technologist can digitize or approve prescriptions. "
-    "Ask the pharmacy's super admin to set your job as one, or get your profile's cadre verified."
+    "Ask your super admin to give you the Pharmacist or Pharmaceutical Technologist role."
 )
 
 

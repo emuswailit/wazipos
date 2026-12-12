@@ -306,7 +306,7 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                 {error ? <Banner tone="danger" text={error} /> : null}
                 {locked ? <Banner tone="warning" text="The customer is paying for your quotation, so it can no longer be changed." /> : null}
                 {!canApprove && !digitized ? (
-                    <Banner tone="warning" text="Only a Pharmacist or Pharmaceutical Technologist can digitize or approve prescriptions. Ask your super admin to set your job as one." />
+                    <Banner tone="warning" text="Only a Pharmacist or Pharmaceutical Technologist can digitize or approve prescriptions. Ask your super admin to give you the Pharmacist or Pharmaceutical Technologist role." />
                 ) : null}
                 {reading ? <Banner tone="info" text="The AI is reading the prescription. Its draft will appear here in a minute — you can also start typing the medicines in." /> : null}
                 {transcribe ? (

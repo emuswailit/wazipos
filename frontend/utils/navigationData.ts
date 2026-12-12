@@ -104,6 +104,11 @@ const CHURCH_EVERYONE: string[] = ['Client', 'Admin', 'Agent', 'Onboarder', 'Chu
 const CHURCH_ADMINS: string[] = ['ChurchSuperAdmin', 'ChurchOfficial'];
 /* Hospitals and clinics: their owners / super admins (hospital staff roles can be added here). */
 const HOSPITAL_STAFF: string[] = ['HospitalSuperAdmin', 'ClinicSuperAdmin', 'Admin'];
+// Pharmacist / Pharmaceutical Technologist roles (entity type + cluster). create_role saves the
+// cluster with .capitalize(), so both spellings of the technologist role are listed.
+const rxRoles = (type: string): string[] => [`${type}Pharmacist`, `${type}PharmaceuticalTechnologist`, `${type}Pharmaceuticaltechnologist`];
+const PHARMACY_RX_ROLES: string[] = rxRoles('PharmaceuticalRetailer');
+const HOSPITAL_RX_ROLES: string[] = [...rxRoles('Hospital'), ...rxRoles('Clinic')];
 /* Community: every signed-in user (member of any number of saccos); sacco owners and officers run theirs. */
 const COMMUNITY_EVERYONE: string[] = ['Client', 'Admin', 'Agent', 'Onboarder', 'SaccoSuperAdmin', 'SaccoOfficial', 'CharitySuperAdmin', 'CharityOfficial'];
 const CHARITY_RUNNERS: string[] = ['CharitySuperAdmin', 'CharityOfficial'];
@@ -284,7 +289,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         entityTypes: ['Hospital', 'Clinic'],
         titleFor: { Clinic: 'Clinic' },
         route: '/hospital',
-        allowedRoles: HOSPITAL_STAFF,
+        allowedRoles: [...HOSPITAL_STAFF, ...HOSPITAL_RX_ROLES],
         showInSidebar: true,
         icon: 'Activity',
         tint: TINTS.red,
@@ -292,7 +297,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 1, title: 'Reception', route: '/hospital?tab=reception', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Users', tint: TINTS.red },
             { id: 2, title: 'Queues', route: '/hospital?tab=queue', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'ListOrdered', tint: TINTS.red },
             { id: 3, title: 'Lab & imaging', route: '/hospital?tab=orders', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Activity', tint: TINTS.red },
-            { id: 4, title: 'Pharmacy', route: '/hospital?tab=pharmacy', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Pill', tint: TINTS.red },
+            { id: 4, title: 'Pharmacy', route: '/hospital?tab=pharmacy', allowedRoles: [...HOSPITAL_STAFF, ...HOSPITAL_RX_ROLES], showInSidebar: true, icon: 'Pill', tint: TINTS.red },
             { id: 5, title: 'Wards', route: '/hospital?tab=wards', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'BedDouble', tint: TINTS.red },
             { id: 6, title: 'Visitors', route: '/hospital?tab=visitors', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'UserCircle', tint: TINTS.red },
         ],
@@ -1592,7 +1597,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         entityTypes: RETAIL_SHOPS,
         titleFor: SHOP_NAMES,
         route: '/routes',
-        allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
+        allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', ...PHARMACY_RX_ROLES],
         showInSidebar: true,
         icon: 'Users',
         tint: TINTS.sky,
@@ -1803,7 +1808,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 entityTypes: ['PharmaceuticalRetailer', 'Dispensary', 'AgrovetRetailer'],
                 titleFor: { AgrovetRetailer: 'Vet Prescriptions' },
                 route: '/entityPrescriptions?tab=entityPrescriptions',
-                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
+                allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', ...PHARMACY_RX_ROLES],
                 showInSidebar: true,
                 icon: 'ClipboardPlus',
                 tint: TINTS.sky,
@@ -1816,7 +1821,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 title: 'Scan prescription',
                 entityTypes: ['PharmaceuticalRetailer'],
                 route: '/scanPrescription',
-                allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin'],
+                allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin', ...PHARMACY_RX_ROLES],
                 showInSidebar: true,
                 icon: 'ScanLine',
                 tint: TINTS.sky,

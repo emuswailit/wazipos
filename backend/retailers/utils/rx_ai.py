@@ -366,21 +366,17 @@ def _create_items(p, meds, lists, routes, freqs, picks):
 # ---------------------------------------------------------------- who is told
 
 def reviewers(p):
-    """Pharmacists / pharmaceutical technologists who may approve it: at its pharmacy, else WaziPOS's."""
+    """Who may approve it: its pharmacy's / hospital's / clinic's Pharmacist or Pharmaceutical
+    Technologist role holders (else its admins, so they can give someone the role); with no
+    pharmacy, WaziPOS staff with a verified pharmacist / pharmaceutical technologist cadre."""
     from authentication.models import Users
-    from employees.models import Employees
 
-    from .prescription_flow import _pharm_title, is_rx_professional
+    from .prescription_flow import is_rx_professional, rx_role_users
 
     if p.entity_id:
-        people = {}
-        for job in Employees.objects.filter(entity=p.entity, is_active="true").select_related("user", "designation", "designation__cadre"):
-            d = job.designation
-            if job.user and d and (_pharm_title(d.title) or (d.cadre_id and _pharm_title(d.cadre.title))):
-                people[job.user.pk] = job.user
+        people = rx_role_users(p.entity)
         if people:
-            return list(people.values())
-        # No one's job says so: the pharmacy's admins are told so they can assign one.
+            return people
         from core.notify import entity_admins
 
         return entity_admins(p.entity)

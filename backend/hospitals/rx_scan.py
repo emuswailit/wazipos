@@ -61,7 +61,7 @@ def can_verify(user):
 
 
 NOT_PHARMACIST = ("Only a Pharmacist or Pharmaceutical Technologist can verify, edit or approve scanned prescriptions. "
-                  "Ask the facility's super admin to set your job as one, or get your profile's cadre verified.")
+                  "Ask your super admin to give you the Pharmacist or Pharmaceutical Technologist role.")
 
 
 def unverified(p):
