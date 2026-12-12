@@ -22,7 +22,11 @@
 #                            manage.py fill_approximate_prices --couriers)
 #   SuperAgent               an APPROVED super agent profile
 #   Church (hidden)          profile, groups and notices
-# Insurance, Telco and Farm have no screens of their own yet beyond the team: they get their
+#   Farm                     plots, agrovet inputs, equipment, layers (14 days of records) and broilers,
+#                            a dairy herd (one cow due, one under withdrawal, a week of milk), maize and
+#                            greenhouse tomatoes, projects, expenses, a balance sheet; eggs, milk and
+#                            tomatoes priced and listed so shoppers find the farm
+# Insurance and Telco have no screens of their own yet beyond the team: they get their
 # business profile, team and approval only.
 
 import random
@@ -308,14 +312,165 @@ def church(e, admin, out):
         out("church notices", 1)
 
 
+# ---------------------------------------------------------------- farm
+
+def farm(e, admin, out):
+    """A working mixed farm: layers + broilers, a small dairy herd, maize and greenhouse tomatoes.
+
+    Driven through the farm's own services (as its admin, acting in this business, never saved on
+    the user), so stock, projects, schedules, expenses and the shop listing all behave like the app."""
+    import copy
+
+    from farms import books, crops, livestock, services
+    from farms.models import Animal, FarmBalanceItem, FarmEquipment, FarmInput, FarmPlot, FarmProduce, Flock, Planting
+
+    if Flock.objects.filter(entity=e).exists():
+        return  # already a working farm
+    u = copy.copy(admin)
+    u.entity = e  # in memory only: the farm services act in the current business
+    today = timezone.localdate()
+    ago = lambda n: (today - timedelta(days=n)).isoformat()  # noqa: E731
+    rnd = random.Random(str(e.pk))
+
+    plots = {}
+    for title, kind, acres, use in [
+        ("Layers house", "POULTRY", "0.10", "Isa Brown layers"), ("Broiler house", "POULTRY", "0.08", "Cobb 500 broilers"),
+        ("Dairy unit", "DAIRY", "0.50", "Friesian & Ayrshire cows"), ("Block A", "FIELD", "3.00", "Maize H614"),
+        ("Greenhouse 1", "GREENHOUSE", "0.12", "Tomatoes Anna F1"),
+    ]:
+        plots[title] = FarmPlot.objects.filter(entity=e, title=title).first() or FarmPlot.objects.get(
+            pk=services.save_plot(u, {"title": title, "kind": kind, "size_acres": acres, "current_use": use})["id"])
+    out("farm plots", len(plots))
+
+    # Store: inputs bought from the agrovet (each receipt books its expense, like the app).
+    inputs = {}
+    for title, cat, unit, cost, qty, reorder, extra in [
+        ("Layers mash 70kg", "FEED", "bag", "3400", "30", "6", {}),
+        ("Broiler finisher 70kg", "FEED", "bag", "3800", "12", "3", {}),
+        ("Dairy meal 70kg", "FEED", "bag", "2900", "15", "4", {}),
+        ("DAP fertiliser 50kg", "FERTILISER", "bag", "3500", "6", "2", {}),
+        ("CAN fertiliser 50kg", "FERTILISER", "bag", "2800", "6", "2", {}),
+        ("Newcastle (Lasota) vaccine 100 doses", "VET", "vial", "350", "6", "2", {"withdrawal_eggs_days": 0}),
+        ("Oxytetracycline 20% injection 100ml", "VET", "bottle", "650", "4", "1", {"withdrawal_milk_days": 4, "withdrawal_meat_days": 28}),
+        ("Mancozeb fungicide 1kg", "AGROCHEMICAL", "packet", "900", "5", "1", {"phi_days": 7}),
+        ("Egg trays (pack of 140)", "PACKAGING", "pack", "1300", "4", "1", {}),
+    ]:
+        item = FarmInput.objects.filter(entity=e, title=title).first()
+        if item is None:
+            item = FarmInput.objects.get(pk=services.save_input(u, {"title": title, "category": cat, "unit": unit, "reorder_level": reorder})["id"])
+            for k, v in extra.items():
+                setattr(item, k, v)
+            if extra:
+                item.save()
+            services.receive_input(u, {"item": str(item.pk), "quantity": qty, "unit_cost": cost,
+                                       "supplier": "Demo agrovet", "receipt_number": f"DEMO-{rnd.randint(1000, 9999)}"})
+            item.refresh_from_db()
+        inputs[title] = item
+    out("farm inputs", len(inputs))
+
+    for title, cat, cost in [("Knapsack sprayer 16L", "SPRAYER", "4500"), ("Milking machine (2 bucket)", "MILKING", "95000"),
+                             ("Water pump 2 inch", "PUMP", "28000"), ("Wheelbarrow", "TOOL", "6500")]:
+        if not FarmEquipment.objects.filter(entity=e, title=title).exists():
+            services.save_equipment(u, {"title": title, "category": cat, "purchase_cost": cost, "purchase_date": ago(200),
+                                        "record_expense": True, "supplier": "Demo hardware"})
+            out("farm equipment", 1)
+
+    # Poultry: a laying flock with two weeks of records (eggs go to the store as trays), broilers growing.
+    layers = Flock.objects.get(pk=livestock.save_flock(u, {
+        "title": "Layers batch 1 (Isa Brown)", "kind": "LAYERS", "breed": "Isa Brown", "house": str(plots["Layers house"].pk),
+        "hatched_on": ago(210), "placed_on": ago(208), "placed_count": "500", "chick_cost": "120", "supplier": "Demo hatchery"})["id"])
+    broilers = Flock.objects.get(pk=livestock.save_flock(u, {
+        "title": "Broilers batch 4 (Cobb 500)", "kind": "BROILERS", "breed": "Cobb 500", "house": str(plots["Broiler house"].pk),
+        "hatched_on": ago(24), "placed_on": ago(24), "placed_count": "300", "chick_cost": "95", "supplier": "Demo hatchery"})["id"])
+    out("farm flocks", 2)
+    for n in range(14, 0, -1):
+        livestock.record_flock_day(u, {"flock": str(layers.pk), "day": ago(n), "mortality": rnd.choice([0, 0, 0, 1]),
+                                       "feed_kg": str(55 + rnd.randint(-3, 3)), "feed_input": str(inputs["Layers mash 70kg"].pk),
+                                       "eggs": str(rnd.randint(395, 430)), "eggs_broken": str(rnd.randint(2, 8)),
+                                       "temp_min_c": "17.5", "temp_max_c": str(24 + rnd.randint(0, 3))})
+        livestock.record_flock_day(u, {"flock": str(broilers.pk), "day": ago(n), "mortality": rnd.choice([0, 0, 1, 2]),
+                                       "feed_kg": str(round(8 + (24 - n) * 1.6, 1)), "feed_input": str(inputs["Broiler finisher 70kg"].pk),
+                                       "avg_weight_g": str(int(500 + (24 - n) * 60)), "temp_min_c": "22", "temp_max_c": "28"})
+    out("farm flock days", 28)
+
+    # Dairy: four cows, one pregnant and due soon, one under antibiotic withdrawal, a week of milk.
+    unit = str(plots["Dairy unit"].pk)
+    cows = []
+    for tag, name, breed, calved, cost in [("KE-101", "Wanjiku", "Friesian", 60, "120000"), ("KE-102", "Neema", "Ayrshire", 120, "95000"),
+                                           ("KE-103", "Baraka", "Friesian", 200, "110000"), ("KE-104", "Zawadi", "Jersey", 45, "85000")]:
+        if Animal.objects.filter(entity=e, tag=tag).exists():
+            continue
+        cows.append(Animal.objects.get(pk=livestock.save_animal(u, {
+            "tag": tag, "name": name, "breed": breed, "sex": "F", "species": "CATTLE", "purpose": "DAIRY", "unit": unit,
+            "born_on": ago(365 * 4), "in_milk": True, "lactation_number": 2, "last_calved_on": ago(calved), "purchase_cost": cost,
+            "weight_kg": "480"})["id"]))
+    out("farm animals", len(cows))
+    if len(cows) == 4:
+        due = cows[2]
+        livestock.record_animal_event(u, {"animal": str(due.pk), "kind": "SERVICE", "happened_on": ago(255), "details": {"straw": "Demo AI straw"}})
+        livestock.record_animal_event(u, {"animal": str(due.pk), "kind": "PREG_CHECK", "happened_on": ago(190), "details": {"result": "POSITIVE"}})
+        livestock.record_animal_event(u, {"animal": str(cows[1].pk), "kind": "HEAT", "happened_on": ago(3)})
+        livestock.record_animal_event(u, {"animal": str(cows[3].pk), "kind": "TREATMENT", "happened_on": ago(2), "note": "Mastitis, left front quarter",
+                                          "input": str(inputs["Oxytetracycline 20% injection 100ml"].pk), "quantity": "1"})
+        base = {cows[0].pk: 14, cows[1].pk: 10, cows[2].pk: 6, cows[3].pk: 9}
+        for n in range(7, -1, -1):
+            for session in ("AM", "PM"):
+                livestock.record_milk(u, {"milked_on": ago(n), "session": session, "records": [
+                    {"animal": str(c.pk), "litres": str(base[c.pk] + rnd.randint(-1, 1)), "to_calves": "0"} for c in cows]})
+        out("farm milk sessions", 16)
+
+    # Crops: maize in Block A (top-dressed), greenhouse tomatoes sprayed and picking.
+    maize = Planting.objects.get(pk=crops.save_planting(u, {
+        "plot": str(plots["Block A"].pk), "crop": "Maize", "variety": "H614", "season": "Long rains 2026", "area_acres": "3",
+        "planted_on": ago(70), "expected_harvest_on": ago(-80), "expected_yield": "90", "yield_unit": "bag"})["id"])
+    services.issue_input(u, {"item": str(inputs["DAP fertiliser 50kg"].pk), "quantity": "3", "planting": str(maize.pk), "plot": str(maize.plot_id), "note": "Planting fertiliser"})
+    services.issue_input(u, {"item": str(inputs["CAN fertiliser 50kg"].pk), "quantity": "3", "planting": str(maize.pk), "plot": str(maize.plot_id), "note": "Top-dressing"})
+    tomato = Planting.objects.get(pk=crops.save_planting(u, {
+        "plot": str(plots["Greenhouse 1"].pk), "crop": "Tomatoes", "variety": "Anna F1", "season": "2026", "area_acres": "0.12",
+        "planted_on": ago(95), "expected_harvest_on": ago(-60), "expected_yield": "4000", "yield_unit": "kg"})["id"])
+    crops.record_spray(u, {"planting": str(tomato.pk), "input": str(inputs["Mancozeb fungicide 1kg"].pk), "quantity": "1", "sprayed_on": ago(12)})
+    for n in (9, 6, 3):
+        services.record_harvest(u, {"planting": str(tomato.pk), "quantity": str(rnd.randint(110, 150)), "harvested_on": ago(n), "grade": "Grade 1"})
+    out("farm plantings", 2)
+
+    # Produce on the market: priced and listed, so shoppers searching "eggs", "milk", "tomatoes" find the farm.
+    for p in FarmProduce.objects.filter(entity=e):
+        price = {"EGGS": "390", "DAIRY": "60", "VEGETABLES": "80"}.get(p.category)
+        if price:
+            services.save_produce(u, {"produce": str(p.pk), "unit_price": price, "is_listed": True,
+                                      "min_order": "1", "description": f"Fresh from the farm (demo): {p.title.lower()}."})
+            out("farm produce listed", 1)
+
+    # Close out past tasks so the to-do list looks lived in; the rest stay due.
+    from farms.models import FarmTask
+
+    for t in FarmTask.objects.filter(entity=e, status="TODO", due_on__lt=today - timedelta(days=1))[:60]:
+        services.set_task_status(u, {"task": str(t.pk), "status": "DONE"})
+
+    # Running costs (EntityExpenses) and the opening balance sheet.
+    for cat, amount, days, payee, note, proj in [
+        ("LABOUR", "18000", 20, "Farm hands", "Casual labour (weeding Block A)", maize.project),
+        ("VET & DRUGS", "2500", 10, "Demo vet", "Vet visit: herd check", None),
+        ("WATER & POWER", "4200", 15, "Kenya Power", "Electricity (brooder, milking machine)", None),
+        ("TRANSPORT", "1500", 5, "Boda rider", "Eggs to the market", layers.project),
+    ]:
+        services.add_expense(e, u, cat, Decimal(amount), today - timedelta(days=days), payee=payee, note=note, project=proj)
+    out("farm expenses", 4)
+    if not FarmBalanceItem.objects.filter(entity=e).exists():
+        for kind, title, amount in [("CASH", "Cash and M-Pesa", "86000"), ("LAND", "Farm land (5 acres)", "4500000"),
+                                    ("RECEIVABLE", "Hotel owes for milk", "12000"), ("LOAN", "Equipment loan (demo bank)", "150000"),
+                                    ("PAYABLE", "Agrovet credit", "18500")]:
+            books.save_balance_item(u, {"kind": kind, "title": title, "amount": amount, "as_of": ago(0)})
+        out("farm balance items", 5)
+
 SEEDERS = {
     "EventOrganizer": events, "Charity": charity, "Sacco": sacco, "TransportCompany": transport_company,
     "InternetServiceProvider": isp, "Park": parking, "Parking": parking, "Bank": lender, "Facilitator": lender,
     "Hospital": hospital, "Clinic": hospital, "Realty": realty, "Courier": delivery, "Delivery": delivery,
-    "SuperAgent": super_agent, "Church": church,
+    "SuperAgent": super_agent, "Church": church, "Farm": farm,
 }
 # Types whose demo business is complete with its profile, team and approval (no screens of their own yet).
-PROFILE_ONLY = {"Insurance", "Telco", "Farm"}
+PROFILE_ONLY = {"Insurance", "Telco"}
 
 
 def seed(by_type, admin, out, warn):

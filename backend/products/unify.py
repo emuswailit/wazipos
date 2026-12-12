@@ -1,8 +1,9 @@
 # products/unify.py — one inventory for every business.
 #
 # Bars / restaurants / hotels (drinks: restaurants.BarInventory), kitchens (supplies:
-# restaurants.RestaurantStock) and barbershops / salons / garages / car washes (consumables:
-# salons.SalonProduct) keep their own screens, but their stock now lives in the same engine
+# restaurants.RestaurantStock), barbershops / salons / garages / car washes (consumables:
+# salons.SalonProduct) and farms (inputs: farms.FarmInput, source FARM; produce:
+# farms.FarmProduce, source PRODUCE) keep their own screens, but their stock now lives in the same engine
 # as shops: a stock line (retailers.RetailerReceipts, source = BAR / KITCHEN / SALON) for each
 # item, under the business's SKU, counted with the product's unit ladder, logged in the stock
 # movement log (products/movements.py), priced once on the SKU.
@@ -22,11 +23,14 @@ from decimal import ROUND_FLOOR, Decimal
 
 log = logging.getLogger(__name__)
 
-SOURCES = ("BAR", "KITCHEN", "SALON")
+SOURCES = ("BAR", "KITCHEN", "SALON", "FARM", "PRODUCE")
 KIND_MAP = {
     "BAR": {"RECEIVE": "RECEIPT", "SALE": "ISSUE", "VOID": "RESTORE", "ADJUST": "COUNT", "WASTE": "WASTE"},
     "KITCHEN": {"RECEIVE": "RECEIPT", "ISSUE": "USE", "WASTE": "WASTE", "ADJUST": "COUNT"},
     "SALON": {"RECEIVE": "RECEIPT", "SALE": "ISSUE", "USE": "USE", "WASTE": "WASTE", "ADJUST": "COUNT", "VOID": "RESTORE"},
+    # Farms (farms/services.py): inputs used on the farm, and produce harvested and sold.
+    "FARM": {"RECEIVE": "RECEIPT", "ISSUE": "USE", "RETURN": "RESTORE", "WASTE": "WASTE", "ADJUST": "COUNT"},
+    "PRODUCE": {"HARVEST": "RECEIPT", "SALE": "ISSUE", "ORDER": "ISSUE", "RESTORE": "RESTORE", "WASTE": "WASTE", "ADJUST": "COUNT"},
 }
 CONTINUOUS = {"kg": ("g", 1000, "MASS"), "kilogram": ("g", 1000, "MASS"), "litre": ("ml", 1000, "VOLUME"),
               "liter": ("ml", 1000, "VOLUME"), "l": ("ml", 1000, "VOLUME")}
@@ -64,6 +68,10 @@ def _ladder_for(source, item):
                      {"name": unit, "base_qty": n, "is_stock_unit": True}], Decimal(1), measure)
         return [{"name": unit, "base_qty": 1, "is_stock_unit": True}], None, "COUNT"
     unit = str(getattr(item, "unit", "piece") or "piece").strip().lower()
+    if source in ("FARM", "PRODUCE") and unit in CONTINUOUS:
+        small, n, measure = CONTINUOUS[unit]
+        return ([{"name": small, "base_qty": 1, "can_buy": False},
+                 {"name": unit, "base_qty": n, "is_stock_unit": True}], Decimal(1), measure)
     return [{"name": unit, "base_qty": 1, "is_stock_unit": True}], None, "COUNT"
 
 
@@ -112,6 +120,8 @@ def _domain_prices(source, item):
         return item.bottle_price, (item.tot_price if item.sells_tots else None), item.bottle_cost
     if source == "SALON":
         return item.price, None, item.cost
+    if source == "PRODUCE":
+        return item.unit_price, None, item.unit_cost
     return None, None, item.unit_cost
 
 
@@ -130,7 +140,7 @@ def mirror(source, item, kind="ADJUST", user=None, reference="", note=""):
             item = type(item).objects.select_related("entity").get(pk=item.pk)
             product = ensure_product(source, item, user)
             line = RetailerReceipts.objects.select_for_update().filter(pk=item.stock_line_id).first() if item.stock_line_id else None
-            qty_field = {"BAR": "stock_bottles", "KITCHEN": "quantity", "SALON": "stock"}[source]
+            qty_field = {"BAR": "stock_bottles", "KITCHEN": "quantity", "SALON": "stock", "FARM": "quantity", "PRODUCE": "quantity"}[source]
             whole, open_ = _split(product, getattr(item, qty_field))
             price, part_price, cost = _domain_prices(source, item)
             if line is None:
@@ -162,11 +172,82 @@ def mirror(source, item, kind="ADJUST", user=None, reference="", note=""):
         return None
 
 
+# ---------------------------------------------------------------- what shoppers may see
+
+# Stock a business keeps for its own use, never sold to shoppers: a farm's inputs (FARM) and a
+# kitchen's supplies (KITCHEN). A farm's produce (PRODUCE) shows only once the farm lists it.
+INTERNAL_SOURCES = ("FARM", "KITCHEN")
+
+
+def shopper_visible():
+    """Q for stock lines a shopper may see and order."""
+    from django.db.models import Q
+
+    return (Q(source__isnull=True) | ~Q(source__in=INTERNAL_SOURCES)) & ~Q(source="PRODUCE", farm_produce__is_listed=False)
+
+
+def for_shoppers(qs):
+    return qs.filter(shopper_visible()).distinct()
+
+
+def sellable_to_shoppers(line):
+    src = getattr(line, "source", None)
+    if src in INTERNAL_SOURCES:
+        return False
+    if src == "PRODUCE":
+        from farms.models import FarmProduce
+
+        return FarmProduce.objects.filter(stock_line=line, is_listed=True).exists()
+    return True
+
+
+# ---------------------------------------------------------------- the line changed elsewhere
+
+def follow_line(sender, instance, created=False, **kwargs):
+    """
+    A farm's produce line changed outside the farm (a shop order or the POS sold it, a cancelled
+    order put it back): the farm's own produce count follows, with a SALE / RESTORE move.
+    """
+    if created or getattr(instance, "_from_domain", False) or getattr(instance, "source", None) != "PRODUCE":
+        return
+    try:
+        from farms.models import FarmProduce, FarmProduceMove
+        from products.movements import _reason
+        from products.units import content_per_unit, sells_in_parts
+
+        produce = FarmProduce.objects.filter(stock_line=instance).first()
+        if not produce:
+            return
+        qty = Decimal(str(instance.current_unit_quantity or 0))
+        open_ = Decimal(str(getattr(instance, "open_content", 0) or 0))
+        if open_ and sells_in_parts(instance.product):
+            qty += (open_ / Decimal(content_per_unit(instance.product))).quantize(Decimal("0.001"))
+        delta = qty - Decimal(str(produce.quantity))
+        if delta == 0:
+            return
+        ctx = _reason.get() or {}
+        FarmProduce.objects.filter(pk=produce.pk).update(quantity=qty)
+        FarmProduceMove.objects.create(
+            produce=produce, kind="SALE" if delta < 0 else "RESTORE", quantity=delta,
+            reference=str(ctx.get("reference", ""))[:64], note="Shop order / point of sale", by=ctx.get("user"),
+        )
+    except Exception as e:  # noqa: BLE001 - the sale already stands
+        log.warning("Farm produce not updated from stock line %s: %s", getattr(instance, "pk", None), e)
+
+
+def connect_signals():
+    from django.db.models.signals import post_save
+
+    from retailers.models import RetailerReceipts
+
+    post_save.connect(follow_line, sender=RetailerReceipts, dispatch_uid="unify-follow-line")
+
+
 def prices_to_domain(sku):
     """Items & prices changed the SKU's price: the bar / salon items on it follow."""
     from retailers.models import RetailerReceipts
 
-    for line in RetailerReceipts.objects.filter(sku=sku, source__in=("BAR", "SALON")):
+    for line in RetailerReceipts.objects.filter(sku=sku, source__in=("BAR", "SALON", "PRODUCE")):
         try:
             if line.source == "BAR":
                 from restaurants.models import BarInventory
@@ -178,6 +259,10 @@ def prices_to_domain(sku):
                     fields["tot_price"] = sku.part_price
                 if fields:
                     BarInventory.objects.filter(stock_line=line).update(**fields)
+            elif line.source == "PRODUCE" and sku.selling_price is not None:
+                from farms.models import FarmProduce
+
+                FarmProduce.objects.filter(stock_line=line).update(unit_price=sku.selling_price)
             elif sku.selling_price is not None:
                 from salons.models import SalonProduct
 

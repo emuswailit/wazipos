@@ -29,6 +29,8 @@ def debug_task(self):
 app.conf.beat_schedule = {
     # Broadcasts: scheduled business messages go out when their time comes.
     "send_due_broadcasts": {"task": "broadcasts.tasks.send_due_broadcasts", "schedule": 60.0},
+    # Farms: the morning brief (tasks, vaccinations, temperature, egg / milk drops, withdrawals) at 06:00.
+    "farm_morning_brief": {"task": "farms.tasks.farm_morning_brief", "schedule": crontab(hour=6, minute=0)},
     # JamboPay accounts screen (system super user): new balances every 5 minutes, only while it is open.
     "refresh_jambopay_accounts": {"task": "payments.tasks.refresh_jambopay_accounts", "schedule": 300.0},
     # Charities: donations into charity wallets and payouts out of them followed to done / failed.

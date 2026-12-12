@@ -2230,6 +2230,27 @@ class Users(AbstractBaseUser, PermissionsMixin):
                     ))
         except Exception:  # noqa: BLE001 - never block signing in
             pass
+        # Farm workers: their tasks, equipment and inputs (Farm → My farm work).
+        try:
+            from farms.services import is_farm_staff
+
+            if is_farm_staff(self):
+                from authentication.utils.agents import _system_role
+
+                role = _system_role("FarmStaff", "FARM STAFF", "Works on a farm: tasks, harvests, inputs and equipment")
+                if role and not any(r.get("value") == role.value for r in roles):
+                    roles.append(dict(
+                        id=str(role.id),
+                        cluster=str(role.cluster_id),
+                        owner=str(role.owner_id),
+                        entity=str(role.entity_id),
+                        entity_title=str(role.entity.title),
+                        level=role.level,
+                        title=role.title,
+                        value=role.value,
+                    ))
+        except Exception:  # noqa: BLE001 - never block signing in
+            pass
         # Staff of an events organiser check participants in and out (Events → Check-in desk).
         try:
             from events.services import is_event_staff

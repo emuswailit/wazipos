@@ -1,0 +1,179 @@
+// components/farm/FarmConsole.tsx
+//
+// The farm console (/farm, tabs by ?tab=) for a farm's admins, and "My farm work" for its staff.
+//   Today     what to do now (alerts: vaccinations due, house temperature, egg / milk drops, drug
+//             withdrawals, restocking), this month's money, quick records
+//   Projects  each batch / herd / season with its profit and loss; close → frozen statement
+//   Poultry · Dairy · Crops · Store (inputs, agrovets, equipment) · Produce · Tasks & plots ·
+//   Money & books (sales, expenses, balance sheet)
+// Backend: farms app (api/farmsApi.ts). Selling and buying reuse the shops: listed produce sells
+// through shop orders / the point of sale; inputs come from agrovet shop fronts.
+
+import farmsApi, { ksh, type Alert } from '@/api/farmsApi';
+import { SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
+import { Pressable } from '@/components/common/StablePressable';
+import { Card, Muted, Pill, Status, useLoad } from '@/components/transport/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import Books from './Books';
+import Crops from './Crops';
+import Dairy from './Dairy';
+import Poultry from './Poultry';
+import Produce from './Produce';
+import Projects from './Projects';
+import Store from './Store';
+import Tasks from './Tasks';
+
+type Tab = 'today' | 'projects' | 'poultry' | 'dairy' | 'crops' | 'store' | 'produce' | 'tasks' | 'books';
+const TABS: [Tab, string][] = [
+    ['today', 'Today'],
+    ['projects', 'Projects'],
+    ['poultry', 'Poultry'],
+    ['dairy', 'Dairy'],
+    ['crops', 'Crops'],
+    ['store', 'Store & agrovets'],
+    ['produce', 'Produce & sales'],
+    ['tasks', 'Tasks & plots'],
+    ['books', 'Money & books'],
+];
+const isTab = (x: any): x is Tab => TABS.some(([k]) => k === x);
+
+export const LEVEL_COLOR: Record<Alert['level'], string> = { URGENT: '#ef4444', WARN: '#f59e0b', INFO: '#0ea5e9' };
+
+export default function FarmConsole() {
+    const { theme } = useListTokens();
+    const { width } = useWindowDimensions();
+    const params = useLocalSearchParams<{ tab?: string }>();
+    const router = useRouter();
+    const [tab, setTab] = useState<Tab>(isTab(params.tab) ? params.tab : 'today');
+    useEffect(() => {
+        if (isTab(params.tab)) setTab(params.tab);
+    }, [params.tab]);
+    const go = (t: Tab) => {
+        setTab(t);
+        router.setParams({ tab: t } as any);
+    };
+
+    return (
+        <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48, maxWidth: 1200, width: '100%', alignSelf: 'center' }}>
+            <View style={{ gap: 4 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Farm</Text>
+                <Muted>Poultry, dairy and crops; inputs from agrovets; produce on the market; each project’s profit.</Muted>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                {TABS.map(([k, label]) => {
+                    const on = tab === k;
+                    return (
+                        <Pressable
+                            key={k}
+                            onPress={() => go(k)}
+                            className="rounded-full px-3.5 py-2"
+                            style={{ borderWidth: 1, borderColor: on ? theme.primary : '#cbd5e1', backgroundColor: on ? `${theme.primary}18` : 'transparent' }}
+                        >
+                            <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: width < 500 ? 12 : 13 }}>{label}</Text>
+                        </Pressable>
+                    );
+                })}
+            </ScrollView>
+            {tab === 'today' ? <Today go={go} /> : null}
+            {tab === 'projects' ? <Projects /> : null}
+            {tab === 'poultry' ? <Poultry /> : null}
+            {tab === 'dairy' ? <Dairy /> : null}
+            {tab === 'crops' ? <Crops /> : null}
+            {tab === 'store' ? <Store /> : null}
+            {tab === 'produce' ? <Produce /> : null}
+            {tab === 'tasks' ? <Tasks /> : null}
+            {tab === 'books' ? <Books /> : null}
+        </ScrollView>
+    );
+}
+
+export function AlertList({ alerts, empty }: { alerts: Alert[]; empty?: string }) {
+    const { theme } = useListTokens();
+    if (!alerts.length) return <Muted>{empty ?? 'Nothing needs you right now.'}</Muted>;
+    return (
+        <View style={{ gap: 8 }}>
+            {alerts.map((a, i) => (
+                <View key={`${a.kind}-${i}`} className="flex-row rounded-xl p-3" style={{ gap: 10, backgroundColor: `${LEVEL_COLOR[a.level]}12`, borderWidth: 1, borderColor: `${LEVEL_COLOR[a.level]}40` }}>
+                    <Ionicons name={a.level === 'URGENT' ? 'alert-circle' : a.level === 'WARN' ? 'warning-outline' : 'information-circle-outline'} size={18} color={LEVEL_COLOR[a.level]} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{a.title}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{a.text}</Text>
+                    </View>
+                </View>
+            ))}
+        </View>
+    );
+}
+
+function Today({ go }: { go: (t: Tab) => void }) {
+    const ov = useLoad(() => farmsApi.overview());
+    const al = useLoad(() => farmsApi.alerts());
+    const d: any = ov.data;
+    if (!d) return <Status error={ov.error} loading={ov.loading} />;
+    const urgent = (al.data ?? []).filter((a) => a.level === 'URGENT').length;
+    return (
+        <View style={{ gap: 12 }}>
+            <Card
+                title={`Today on ${d.farm.title}`}
+                sub={urgent ? `${urgent} urgent` : 'Your morning brief is also emailed at 06:00.'}
+                tint={urgent ? '#ef4444' : undefined}
+                right={<SheetButton label="Refresh" variant="ghost" onPress={() => { void ov.reload(); void al.reload(); }} />}
+            >
+                {al.data ? <AlertList alerts={al.data} /> : <Status error={al.error} loading={al.loading} />}
+            </Card>
+            <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+                <StatChip label="Tasks due" value={String(d.tasks_due_today)} color={d.tasks_overdue ? '#ef4444' : undefined} />
+                <StatChip label="Overdue" value={String(d.tasks_overdue)} color={d.tasks_overdue ? '#ef4444' : undefined} />
+                <StatChip label="Plots" value={`${d.plots} · ${d.acres} acres`} />
+                <StatChip label="Equipment out" value={String(d.equipment_out)} />
+                <StatChip label="Open orders" value={String(d.orders_waiting)} color={d.orders_waiting ? '#f59e0b' : undefined} />
+            </View>
+            {d.month ? (
+                <Card title="This month" sub={`From ${d.month.from}`} right={<SheetButton label="Books" variant="secondary" onPress={() => go('books')} />}>
+                    <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+                        <StatChip label="Sales" value={ksh(d.month.income)} color="#10b981" />
+                        <StatChip label="Expenses" value={ksh(d.month.expenses)} color="#f43f5e" />
+                        <StatChip label="Labour (tasks)" value={ksh(d.month.labour_from_tasks)} />
+                        <StatChip label="Profit" value={ksh(d.month.profit)} color={Number(d.month.profit) >= 0 ? '#10b981' : '#ef4444'} />
+                    </View>
+                    {d.stock_value ? (
+                        <Muted>
+                            In store: inputs {ksh(d.stock_value.inputs)} · produce {ksh(d.stock_value.produce)} · equipment {ksh(d.stock_value.equipment)}
+                        </Muted>
+                    ) : null}
+                </Card>
+            ) : null}
+            <View className="flex-row flex-wrap" style={{ gap: 12 }}>
+                <Tile icon="egg-outline" title="Record the flock’s day" sub="Eggs, deaths, feed, temperature" onPress={() => go('poultry')} />
+                <Tile icon="water-outline" title="Record milking" sub="Litres per cow, AM / PM" onPress={() => go('dairy')} />
+                <Tile icon="leaf-outline" title="Crops" sub="Sprays, safe-harvest dates, harvests" onPress={() => go('crops')} />
+                <Tile icon="storefront-outline" title="Buy inputs" sub="Agrovets near you, restock" onPress={() => go('store')} />
+                <Tile icon="pricetags-outline" title="Sell produce" sub="List on the market, sell at the gate" onPress={() => go('produce')} />
+                <Tile icon="pie-chart-outline" title="Project profit" sub="Each batch, herd and season" onPress={() => go('projects')} />
+            </View>
+            {d.low_inputs?.length ? (
+                <Card title="Running low" sub="Buy from an agrovet near you (Store & agrovets)." tint="#f59e0b">
+                    <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+                        {d.low_inputs.map((i: any) => (
+                            <Pill key={i.id} label={`${i.title}: ${i.quantity} ${i.unit}`} color="#f59e0b" />
+                        ))}
+                    </View>
+                </Card>
+            ) : null}
+        </View>
+    );
+}
+
+export function Tile({ icon, title, sub, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub?: string; onPress: () => void }) {
+    const t = useListTokens();
+    return (
+        <Pressable onPress={onPress} className="rounded-2xl p-4" style={[{ flexGrow: 1, flexBasis: 220, gap: 6, backgroundColor: t.theme.panel, borderWidth: 1, borderColor: t.cardBorder }, t.cardShadow]}>
+            <Ionicons name={icon} size={20} color={t.theme.primary} />
+            <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 14 }}>{title}</Text>
+            {sub ? <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 12 }}>{sub}</Text> : null}
+        </Pressable>
+    );
+}

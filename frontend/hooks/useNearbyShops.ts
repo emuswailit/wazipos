@@ -10,6 +10,9 @@
 //      retailers/utils/retailer_utils.py).
 //   3. Second line: pick a county (and sub-county) to browse further afield;
 //      distances still show when the location is known.
+//   4. Search ("eggs", "shave", "pilau"): the server lists every business near the shopper
+//      selling it — shops and farms with stock, barbers, restaurants, hotels, clinics — and
+//      says what matched, cheapest first (backend core/market_search.py).
 
 import retailersApi from '@/api/retailersApi';
 import { apiError } from '@/api/deliveriesApi';
@@ -43,6 +46,9 @@ export interface NearbyShop {
     openToday: boolean;
     takesDelivery: boolean;
     closedNote?: string;
+    isFarm: boolean;
+    /** What matched the search in this shop's stock (cheapest first), when searching. */
+    matches: { count: number; items: { id: string; title: string; price: number; kind: string; unit: string }[] } | null;
 }
 
 /** How the shop can get an order to the shopper at this distance (backend logistics tiers). */
@@ -87,6 +93,13 @@ function normalize(x: any): NearbyShop {
         openToday: x.open_today !== false,
         takesDelivery: x.takes_delivery !== false,
         closedNote: x.closed_note || undefined,
+        isFarm: x.entity_type === 'Farm',
+        matches: x.matches
+            ? {
+                  count: Number(x.matches.count) || 0,
+                  items: (x.matches.items ?? []).map((i: any) => ({ id: String(i.id), title: String(i.title ?? ''), price: Number(i.price) || 0, kind: String(i.kind ?? 'product'), unit: String(i.unit ?? '') })),
+              }
+            : null,
     };
 }
 
@@ -126,6 +139,13 @@ export function useNearbyShops() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [refreshTick, setRefreshTick] = useState(0);
+    const [search, setSearchNow] = useState('');
+    const [searchTyped, setSearch] = useState('');
+    // Ask the server only once typing pauses.
+    useEffect(() => {
+        const t = setTimeout(() => setSearchNow(searchTyped.trim().length >= 2 ? searchTyped.trim() : ''), 400);
+        return () => clearTimeout(t);
+    }, [searchTyped]);
     const reqId = useRef(0);
 
     /** Ask for the location (prompts the shopper to turn it on / allow it). */
@@ -168,8 +188,8 @@ export function useNearbyShops() {
                 const location = coords ? { latitude: coords.latitude, longitude: coords.longitude } : undefined;
                 const payload =
                     mode === 'NEARBY'
-                        ? { action: 'GetAdjacentRetailersByLocation', location, categories: categoryIds, radius_km: 30 }
-                        : { action: 'GetRetailersByCountyAndCategories', county, categories: categoryIds, ...(location ? { location } : {}) };
+                        ? { action: 'GetAdjacentRetailersByLocation', location, categories: categoryIds, radius_km: 30, ...(search ? { q: search } : {}) }
+                        : { action: 'GetRetailersByCountyAndCategories', county, categories: categoryIds, ...(location ? { location } : {}), ...(search ? { q: search } : {}) };
                 // Shopper endpoint: any signed-in user, no business subscription needed.
                 let res: any = await retailersApi.clientOrdersAction(payload);
                 // A server not yet updated doesn't know these actions there: use the
@@ -191,7 +211,7 @@ export function useNearbyShops() {
             }
         };
         void run();
-    }, [mode, coords, county, categoryIds, refreshTick]);
+    }, [mode, coords, county, categoryIds, refreshTick, search]);
 
     const visible = useMemo(() => {
         const list = mode === 'COUNTY' && subCounty ? shops.filter((s) => s.subCountyId === subCounty || s.subCountyTitle === subCounty) : shops;
@@ -219,6 +239,9 @@ export function useNearbyShops() {
         setSubCounty,
         categoryIds,
         setCategoryIds,
+        /** What the shopper typed: the server finds shops and farms stocking it. */
+        search,
+        setSearch,
         shops: visible,
         loading,
         error,

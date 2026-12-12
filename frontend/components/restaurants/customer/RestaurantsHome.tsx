@@ -12,8 +12,8 @@ import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
 import { SearchField, SegmentedControl, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { FoodStatusPill, kes, PaidPill, when } from '../shared';
@@ -34,6 +34,8 @@ export default function RestaurantsHome({ kind = 'restaurant' }: { kind?: Dining
     const router = useRouter();
     const [tab, setTab] = useState<View_>('DISCOVER');
     const [open, setOpen] = useState<Restaurant | null>(null);
+    // ?place=<id>&placeTitle=…: opened from the home page search ("pilau") straight onto that place.
+    const params = useLocalSearchParams<{ place?: string; placeTitle?: string }>();
     // Each tab offers to run the matching business (Hotel section / Restaurant section).
     const runsHotel = String(user?.entity_type || '') === 'Hotel';
     const runsRestaurant = String(user?.entity_type || '') === 'Restaurant';
@@ -90,17 +92,18 @@ export default function RestaurantsHome({ kind = 'restaurant' }: { kind?: Dining
                     }
                 />
             </View>
-            {tab === 'DISCOVER' ? <Discover kind={kind} onOpen={setOpen} /> : tab === 'STAYS' && isHotelTab ? <MyStays /> : <MyOrders />}
+            {tab === 'DISCOVER' ? <Discover kind={kind} onOpen={setOpen} placeId={params.place ? String(params.place) : undefined} placeTitle={params.placeTitle ? String(params.placeTitle) : undefined} /> : tab === 'STAYS' && isHotelTab ? <MyStays /> : <MyOrders />}
         </View>
     );
 }
 
 /* ------------------------------------------------------------ discover */
 
-function Discover({ kind, onOpen }: { kind: DiningPlaceKind; onOpen: (r: Restaurant) => void }) {
+function Discover({ kind, onOpen, placeId, placeTitle }: { kind: DiningPlaceKind; onOpen: (r: Restaurant) => void; placeId?: string; placeTitle?: string }) {
     const isHotelTab = kind === 'hotel';
     const { theme, border, cardShadow } = useListTokens();
-    const [q, setQ] = useState('');
+    const [q, setQ] = useState(placeTitle ?? '');
+    const opened = useRef<string | null>(null);
     const [here, setHere] = useState<{ latitude: number; longitude: number } | null>(null);
     const [list, setList] = useState<Restaurant[] | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -128,6 +131,16 @@ function Discover({ kind, onOpen }: { kind: DiningPlaceKind; onOpen: (r: Restaur
         const t = setTimeout(() => void load(), 300);
         return () => clearTimeout(t);
     }, [load]);
+
+    // Arrived from the home page search: open that place once it's in the list.
+    useEffect(() => {
+        if (!placeId || opened.current === placeId || !list) return;
+        const hit = list.find((r) => String(r.id) === placeId);
+        if (hit) {
+            opened.current = placeId;
+            onOpen(hit);
+        }
+    }, [placeId, list, onOpen]);
 
     const nearMe = async () => {
         setLocating(true);

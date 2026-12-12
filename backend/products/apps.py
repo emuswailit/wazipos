@@ -19,6 +19,11 @@ class ProductsConfig(AppConfig):
 
         connect_movements()
 
+        # A farm's produce sold through a shop order or the POS: the farm's count follows (products/unify.py).
+        from .unify import connect_signals as connect_unify
+
+        connect_unify()
+
         # The demo sandbox: demo data never mixes with real businesses (core/demo.py).
         from core.demo import connect_signals as connect_demo_fence
 

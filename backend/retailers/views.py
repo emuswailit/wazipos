@@ -457,7 +457,14 @@ def clientOrdersAPIView(request):
         paginator = PageNumberPagination()
         page = paginator.paginate_queryset(entities, request)
         serializer = EntitySerializer(page, many=True, context={"request": request})
-        return paginator.get_paginated_response(serializer.data)
+        rows = serializer.data
+        q = str(request.data.get("q") or "").strip()
+        if len(q) >= 2:
+            # What each shop / farm has that matches the search ("eggs": Tray of eggs KES 420…).
+            found = retailer_utils.stock_matches([e.pk for e in page], q)
+            for row in rows:
+                row["matches"] = found.get(str(row.get("id")), {"count": 0, "items": []})
+        return paginator.get_paginated_response(rows)
 
     elif action == "RetrieveOwnOrders":
         own_orders = retailer_utils.get_own_orders(request.data, request.user)

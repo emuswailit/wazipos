@@ -117,6 +117,8 @@ INSTALLED_APPS = [
     "salons",
     # Events organisers: events, participants, QR check-in / check-out, stipends (events/models.py)
     "events",
+    # Farms: dairy, poultry, crops, inputs from agrovets, projects with P&L, balance sheet (farms/)
+    "farms",
     # Broadcasts: businesses message staff and followers (app / SMS / email, scheduled), inbox, consent (broadcasts/models.py)
     "broadcasts",
     "onboarding",

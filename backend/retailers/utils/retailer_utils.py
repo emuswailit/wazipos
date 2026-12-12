@@ -462,6 +462,10 @@ def get_retailer_receipts_for_entity(data, user):
             )
             .order_by("-created")
         )
+        if getattr(user, "entity_id", None) != entity.pk:
+            from products.unify import for_shoppers
+
+            qs = for_shoppers(qs)
         if qs.exists():
             return qs
         raise exceptions.ValidationError(
@@ -510,6 +514,10 @@ def get_retailer_receipts_by_catgory(data, user):
         retailer_receipts = RetailerReceipts.objects.filter(
             entity=entity, product__category_id=category
         )
+        if getattr(user, "entity_id", None) != entity.pk:
+            from products.unify import for_shoppers
+
+            retailer_receipts = for_shoppers(retailer_receipts)
     except KeyError:
         raise exceptions.ValidationError("Category ID is required")
 
@@ -572,15 +580,18 @@ def search_receipts_by_customer(data, user):
             | Q(product__preparation__title__icontains=search_param),
             current_unit_quantity__gte=1,
         ).exists():
+            from products.unify import shopper_visible
+
             return (
                 RetailerReceipts.objects
                 .filter(
                     Q(product__title__icontains=search_param)
                     | Q(product__manufacturer__title__icontains=search_param)
                     | Q(product__preparation__title__icontains=search_param),
+                    shopper_visible(),
                     current_unit_quantity__gte=1,
                 )
-                .all()
+                .distinct()
                 .order_by("unit_selling_price")[:4]
             )
         return []
@@ -1724,6 +1735,15 @@ def validate_customer_order_data(data, user):
                     retailer_receipt = RetailerReceipts.objects.filter(
                         id=retailer_receipt_id
                     ).first()
+                    from products.unify import sellable_to_shoppers
+
+                    if (
+                        retailer_receipt.entity_id != getattr(user, "entity_id", None)
+                        and not sellable_to_shoppers(retailer_receipt)
+                    ):
+                        errors.append(
+                            f"{getattr(retailer_receipt.product, 'title', 'This item')} is not for sale"
+                        )
                 else:
                     raise exceptions.ValidationError(
                         "Retailer receipt for supplied ID does not exist"
@@ -4921,16 +4941,15 @@ def get_retailers_by_county_and_categories(data, user):
     if not county_id:
         return ["County ID is required"], None
 
-    # Define the allowed entity types
-    allowed_types = ["GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "Dispensary", "AgrovetRetailer", "Boutique"]
-
-    # Base queryset: active entities in the county with allowed types
+    # Base queryset: active shops and farms in the county (SHOP_TYPES)
+    q = str(data.get("q") or "").strip()
     entities = Entities.objects.filter(
         county_id=county_id,
         is_active=True,
-        entity_type__in=allowed_types,
+        entity_type__in=_market_types(q),
         is_demo=viewer_is_demo(user),  # demo shops only in Demo mode (core/demo.py)
     )
+    entities = _market_filter(entities, q)
 
     if category_ids and isinstance(category_ids, list):
         # Get unique entity IDs that have receipts for products in the selected categories
@@ -4973,8 +4992,27 @@ from django.contrib.gis.measure import D
 from django.db.models import Q
 from authentication.models import Entities
 
-# Businesses a shopper buys from: shops, supermarkets / groceries and pharmacies.
-SHOP_TYPES = ("GeneralRetailer", "PharmaceuticalRetailer", "Grocery", "Dispensary", "AgrovetRetailer", "Boutique")
+# Businesses a shopper buys from: shops, supermarkets / groceries, pharmacies, and farms (their
+# listed produce: eggs, milk, vegetables… sold through the same shop orders, delivery and payouts).
+# While the shopper searches ("eggs", "shave", "pilau"), every business selling it is listed:
+# barbers, restaurants, hotels, clinics… (core/market_search.py).
+from core.market_search import MARKET_TYPES, SHOP_TYPES, matches_for, matching_entities  # noqa: E402
+
+
+def _market_types(q):
+    """Searching: every kind of business that sells things (MARKET_TYPES); else the shops."""
+    return tuple(set(SHOP_TYPES) | set(MARKET_TYPES)) if len(q) >= 2 else SHOP_TYPES
+
+
+def _market_filter(entities, q):
+    """Searching: only the businesses that sell something matching, or are named it."""
+    if len(q) < 2:
+        return entities
+    return entities.filter(Q(id__in=list(matching_entities(q))) | Q(title__icontains=q))
+
+
+def stock_matches(entity_ids, q, per_shop=3):
+    return matches_for(entity_ids, q, per_business=per_shop)
 
 
 def get_adjacent_retailer_by_location(data, user):
@@ -4991,7 +5029,10 @@ def get_adjacent_retailer_by_location(data, user):
     except (TypeError, ValueError):
         radius = 30
 
-    entities = Entities.objects.filter(is_active=True, entity_type__in=SHOP_TYPES, locations__point__isnull=False, is_demo=viewer_is_demo(user))
+    # "eggs" / "shave": every business near the shopper selling it (with what matched: stock_matches).
+    q = str(data.get("q") or "").strip()
+    entities = Entities.objects.filter(is_active=True, entity_type__in=_market_types(q), locations__point__isnull=False, is_demo=viewer_is_demo(user))
+    entities = _market_filter(entities, q)
     category_ids = data.get("categories", [])
     if category_ids and isinstance(category_ids, list):
         entities = entities.filter(categories__id__in=category_ids)

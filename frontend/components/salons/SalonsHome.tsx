@@ -25,7 +25,8 @@ const KINDS: Kind[] = ['ALL', 'BEAUTY', 'MOTOR', 'BARBERSHOP', 'SALON', 'GARAGE'
 
 export default function SalonsHome() {
     const { theme, border, cardShadow } = useListTokens();
-    const params = useLocalSearchParams<{ kind?: string }>();
+    // ?salon=<id>: opened from the home page search ("shave") straight onto that business.
+    const params = useLocalSearchParams<{ kind?: string; salon?: string }>();
     const initial = String(params.kind ?? '').toUpperCase() as Kind;
     const [kind, setKind] = useState<Kind>(KINDS.includes(initial) ? initial : 'ALL');
     const motor = kind === 'MOTOR' || kind === 'GARAGE' || kind === 'CARWASH';
@@ -36,7 +37,7 @@ export default function SalonsHome() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
-    const [open, setOpen] = useState<string | null>(null);
+    const [open, setOpen] = useState<string | null>(params.salon ? String(params.salon) : null);
 
     useEffect(() => {
         (async () => {

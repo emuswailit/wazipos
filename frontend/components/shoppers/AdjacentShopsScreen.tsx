@@ -22,7 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getPlan, type ShoppingPlan } from '@/utils/shoppingPlans';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
 
 import { Button } from '@/components/common/Button';
@@ -30,6 +30,23 @@ import { CustomMapView } from './CustomMapView';
 import { openLocationSettings } from '@/utils/deviceLocation';
 
 type View_ = 'LIST' | 'MAP';
+
+const SALON_TYPES = new Set(['Barbershop', 'Salon', 'Garage', 'CarWash']);
+/** Card icon by business type (search lists every kind of business). */
+function typeIcon(t: string): React.ComponentProps<typeof Ionicons>['name'] {
+    if (t === 'Farm') return 'leaf';
+    if (t === 'Barbershop' || t === 'Salon') return 'cut';
+    if (t === 'Garage' || t === 'CarWash') return 'car';
+    if (t === 'Restaurant') return 'restaurant';
+    if (t === 'Bar') return 'wine';
+    if (t === 'Hotel') return 'bed';
+    if (t === 'Hospital' || t === 'Clinic') return 'medical';
+    return 'storefront';
+}
+const TYPE_LABEL: Record<string, string> = {
+    Farm: 'Farm', Barbershop: 'Barbershop', Salon: 'Salon', Garage: 'Garage', CarWash: 'Car wash',
+    Restaurant: 'Restaurant', Bar: 'Bar', Hotel: 'Hotel', Hospital: 'Hospital', Clinic: 'Clinic',
+};
 
 /** Smaller label text on narrow phones so button labels fit their buttons. */
 function useLabelSize() {
@@ -86,6 +103,10 @@ function Btn({
     );
 }
 
+const KIND_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
+    product: 'pricetag-outline', service: 'cut-outline', dish: 'fast-food-outline', room: 'bed-outline', test: 'flask-outline',
+};
+
 function ShopCard({ shop, onOpen }: { shop: NearbyShop; onOpen: () => void }) {
     const { theme, border, chipBg } = useListTokens();
     const hint = deliveryHint(shop.distanceKm);
@@ -103,7 +124,7 @@ function ShopCard({ shop, onOpen }: { shop: NearbyShop; onOpen: () => void }) {
                     <Image source={{ uri: shop.image }} style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: chipBg }} accessibilityIgnoresInvertColors />
                 ) : (
                     <View className="items-center justify-center" style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: shop.isPharmacy ? '#10b9811a' : `${theme.primary}14` }}>
-                        <Ionicons name={shop.isPharmacy ? 'medkit' : 'storefront'} size={24} color={shop.isPharmacy ? '#10b981' : theme.primary} />
+                        <Ionicons name={shop.isPharmacy ? 'medkit' : typeIcon(shop.entityType)} size={24} color={shop.isPharmacy || shop.isFarm ? '#10b981' : theme.primary} />
                     </View>
                 )}
                 <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -111,7 +132,7 @@ function ShopCard({ shop, onOpen }: { shop: NearbyShop; onOpen: () => void }) {
                         {shop.name}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
-                        {[shop.isPharmacy ? 'Pharmacy' : shop.primaryCategory, place].filter(Boolean).join(' · ')}
+                        {[shop.isPharmacy ? 'Pharmacy' : TYPE_LABEL[shop.entityType] ?? shop.primaryCategory, place].filter(Boolean).join(' · ')}
                     </Text>
                     {shop.rating > 0 ? (
                         <View className="flex-row items-center" style={{ gap: 3 }}>
@@ -129,6 +150,27 @@ function ShopCard({ shop, onOpen }: { shop: NearbyShop; onOpen: () => void }) {
                     </View>
                 ) : null}
             </View>
+            {shop.matches && shop.matches.count > 0 ? (
+                <View style={{ gap: 4 }}>
+                    {shop.matches.items.map((m) => (
+                        <View key={m.id} className="flex-row items-center" style={{ gap: 8 }}>
+                            <Ionicons name={KIND_ICON[m.kind] ?? 'pricetag-outline'} size={13} color={theme.primary} />
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
+                                {m.title}
+                            </Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                KES {m.price.toLocaleString()}
+                                {m.unit ? ` ${m.unit}` : ''}
+                            </Text>
+                        </View>
+                    ))}
+                    {shop.matches.count > shop.matches.items.length ? (
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            +{shop.matches.count - shop.matches.items.length} more
+                        </Text>
+                    ) : null}
+                </View>
+            ) : null}
             {!shop.openToday ? (
                 <View className="flex-row items-center self-start rounded-full px-2.5 py-1" style={{ gap: 5, backgroundColor: '#f59e0b1f' }}>
                     <Ionicons name="moon-outline" size={13} color="#b45309" />
@@ -177,10 +219,14 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
     const located = nearby.locationState === 'granted' && !!nearby.coords;
     const asking = nearby.locationState === 'asking';
 
+    const { setSearch } = nearby;
+    useEffect(() => setSearch(query), [query, setSearch]);
     const shown = useMemo(() => {
         const q = query.trim().toLowerCase();
+        // Server search already ran ("eggs" → shops and farms stocking eggs); one letter filters names here.
+        if (nearby.search) return nearby.shops;
         return nearby.shops.filter((s) => !q || `${s.name} ${s.primaryCategory} ${s.categories.join(' ')} ${s.town}`.toLowerCase().includes(q));
-    }, [nearby.shops, query]);
+    }, [nearby.shops, nearby.search, query]);
 
     const pickCategory = (key: string) => {
         setCategory(key);
@@ -189,6 +235,19 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
 
     const open = (shop: NearbyShop) => {
         const place = [shop.town, shop.subCountyTitle, shop.countyTitle].filter(Boolean).join(', ');
+        // Search results of every kind open where that business sells: bookings, menus, rooms.
+        if (SALON_TYPES.has(shop.entityType)) {
+            router.push({ pathname: '/salons', params: { salon: shop.id } } as any);
+            return;
+        }
+        if (shop.entityType === 'Restaurant' || shop.entityType === 'Bar' || shop.entityType === 'Hotel') {
+            router.push({ pathname: shop.entityType === 'Hotel' ? '/hotels' : '/restaurants', params: { place: shop.id, placeTitle: shop.name } } as any);
+            return;
+        }
+        if (shop.entityType === 'Hospital' || shop.entityType === 'Clinic') {
+            if (shop.phone) void Linking.openURL(`tel:${shop.phone}`);
+            return;
+        }
         router.push({
             pathname: '/shopFront/[id]',
             params: {
@@ -286,7 +345,7 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
             ) : null}
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchField value={query} onChangeText={setQuery} placeholder="Search shops, pharmacies…" variant="mobile" />
+                    <SearchField value={query} onChangeText={setQuery} placeholder="Search anything: eggs, shave, pilau, a room…" variant="mobile" />
                 </View>
                 <SegmentedControl<View_>
                     value={view}
@@ -312,7 +371,7 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
     ) : (nearby.mode === 'NEARBY' && located) || nearby.mode === 'COUNTY' ? (
         <View className="items-center" style={{ gap: 10, marginTop: 24 }}>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center' }}>
-                {query || category !== 'ALL' ? 'No shops match.' : nearby.mode === 'NEARBY' ? 'No shops within 30 km of you yet.' : 'No shops in this area yet.'}
+                {query || category !== 'ALL' ? (nearby.search ? `Nothing near you matches “${nearby.search}” yet.` : 'No shops match.') : nearby.mode === 'NEARBY' ? 'No shops within 30 km of you yet.' : 'No shops in this area yet.'}
             </Text>
             {nearby.mode === 'NEARBY' ? <Btn label="Browse by county" icon="map-outline" variant="secondary" onPress={() => nearby.setMode('COUNTY')} /> : null}
         </View>

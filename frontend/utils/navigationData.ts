@@ -69,7 +69,7 @@ const BOOKING_TYPES = ['Salon', 'Barbershop', 'Garage', 'CarWash'];
 /** What a retail shop's own section is called. */
 const SHOP_NAMES: Record<string, string> = { GeneralRetailer: 'Shop', PharmaceuticalRetailer: 'Pharmacy', AgrovetRetailer: 'Agrovet', Boutique: 'Boutique', Grocery: 'Grocery', Dispensary: 'Dispensary' };
 /** Business types with no screens of their own yet: a section with the tools every business has. */
-const GENERAL_BUSINESS_NAMES: Record<string, string> = { TransportCompany: 'Transport', Insurance: 'Insurer', Farm: 'Farm', Park: 'Park', Parking: 'Parking', Realty: 'Realty', Telco: 'Telco' };
+const GENERAL_BUSINESS_NAMES: Record<string, string> = { TransportCompany: 'Transport', Insurance: 'Insurer', Park: 'Park', Parking: 'Parking', Realty: 'Realty', Telco: 'Telco' };
 const GENERAL_BUSINESS_TYPES = Object.keys(GENERAL_BUSINESS_NAMES);
 const GENERAL_BUSINESS_ADMINS = [...GENERAL_BUSINESS_TYPES.map((t) => `${t}SuperAdmin`), 'Admin'];
 /* Saccos and transport companies: their own admins run the Transport console (backend
@@ -107,6 +107,9 @@ const HOSPITAL_STAFF: string[] = ['HospitalSuperAdmin', 'ClinicSuperAdmin', 'Adm
 /* Community: every signed-in user (member of any number of saccos); sacco owners and officers run theirs. */
 const COMMUNITY_EVERYONE: string[] = ['Client', 'Admin', 'Agent', 'Onboarder', 'SaccoSuperAdmin', 'SaccoOfficial', 'CharitySuperAdmin', 'CharityOfficial'];
 const CHARITY_RUNNERS: string[] = ['CharitySuperAdmin', 'CharityOfficial'];
+/* Farms: admins run the console; FarmStaff (system role from the login token) record their work. */
+const FARM_ADMINS: string[] = ['FarmSuperAdmin', 'Admin'];
+const FARM_PEOPLE: string[] = ['FarmSuperAdmin', 'FarmStaff', 'Admin'];
 /** Events organisers: their admins and desk staff (EventStaff is a system role from the login token). */
 const EVENT_RUNNERS: string[] = ['EventOrganizerSuperAdmin', 'EventStaff'];
 const SACCO_RUNNERS: string[] = ['SaccoSuperAdmin', 'SaccoOfficial'];
@@ -292,6 +295,35 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 4, title: 'Pharmacy', route: '/hospital?tab=pharmacy', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Pill', tint: TINTS.red },
             { id: 5, title: 'Wards', route: '/hospital?tab=wards', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'BedDouble', tint: TINTS.red },
             { id: 6, title: 'Visitors', route: '/hospital?tab=visitors', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'UserCircle', tint: TINTS.red },
+        ],
+    },
+    {
+        // Farms (components/farm, backend farms app): poultry, dairy, crops, inputs from agrovets,
+        // produce on the market, projects with profit and loss, the year-end balance sheet.
+        // Selling reuses the shop screens (point of sale, orders, fulfilment).
+        id: 122,
+        title: 'Farm',
+        entityTypes: ['Farm'],
+        route: '/farm',
+        allowedRoles: FARM_PEOPLE,
+        showInSidebar: true,
+        icon: 'Sprout',
+        tint: TINTS.emerald,
+        subRoutes: [
+            { id: 1, title: 'Today', route: '/farm?tab=today', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'LayoutDashboard', tint: TINTS.emerald },
+            { id: 2, title: 'Projects (profit)', route: '/farm?tab=projects', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'LineChart', tint: TINTS.emerald },
+            { id: 3, title: 'Poultry', route: '/farm?tab=poultry', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Egg', tint: TINTS.emerald },
+            { id: 4, title: 'Dairy', route: '/farm?tab=dairy', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Milk', tint: TINTS.emerald },
+            { id: 5, title: 'Crops', route: '/farm?tab=crops', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Sprout', tint: TINTS.emerald },
+            { id: 6, title: 'Store & agrovets', route: '/farm?tab=store', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Tractor', tint: TINTS.emerald },
+            { id: 7, title: 'Produce & sales', route: '/farm?tab=produce', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ShoppingBasket', tint: TINTS.emerald },
+            { id: 8, title: 'Tasks & plots', route: '/farm?tab=tasks', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ClipboardList', tint: TINTS.emerald },
+            { id: 9, title: 'Money & books', route: '/farm?tab=books', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Banknote', tint: TINTS.emerald },
+            { id: 10, title: 'Sell at the gate', route: '/newCustomerOrder?tab=newCustomerOrder', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ShoppingCart', tint: TINTS.emerald },
+            { id: 11, title: 'Buyers’ orders', route: '/customerOrders?tab=customerOrders', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Receipt', tint: TINTS.emerald },
+            { id: 12, title: 'My farm work', route: '/myFarmWork', allowedRoles: FARM_PEOPLE, showInSidebar: true, icon: 'UserCircle', tint: TINTS.emerald },
+            { id: 13, title: 'Add a person', route: '/addStaff', allowedRoles: ['FarmSuperAdmin'], showInSidebar: true, icon: 'UserPlus', tint: TINTS.emerald },
+            { id: 14, title: 'Post & hire', route: '/jobAdverts', allowedRoles: ['FarmSuperAdmin'], showInSidebar: true, icon: 'Megaphone', tint: TINTS.emerald },
         ],
     },
     {

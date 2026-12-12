@@ -16,7 +16,7 @@ import {
     AlertCircle, Banknote, BedDouble, Building2, CalendarCheck, CalendarDays, CircleDollarSign, ClipboardPlus,
     FileEdit, FileSearch, Gauge, HandCoins, LineChart, ListOrdered, Package2, PackageOpen, PackagePlus,
     Factory, Radio, ReceiptText, Repeat2, RotateCcw, RotateCw, ShoppingBasket, Briefcase, Bookmark, Search, X,
-    Church, MapPin, HouseHeart, EyeOff, HeartHandshake, UsersRound, MessageSquare, UserCog, Landmark, Map, Bus, Scissors, Wine, Shirt, Tv, UserPlus, Car, type LucideIcon,
+    Church, MapPin, HouseHeart, EyeOff, HeartHandshake, UsersRound, MessageSquare, UserCog, Landmark, Map, Bus, Scissors, Wine, Shirt, Tv, UserPlus, Car, Sprout, Egg, Milk, Tractor, type LucideIcon,
 } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
 import { Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -47,6 +47,7 @@ export const LUCIDE_ICONS: Record<string, LucideIcon> = {
     Briefcase, Bookmark, Search,
     Church, MapPin, HouseHeart, EyeOff, HeartHandshake, UsersRound, MessageSquare, UserCog, Landmark, Map, Bus,
     UserPlus, Car, Scissors, Wine, Shirt, Tv,
+    Sprout, Egg, Milk, Tractor,
 };
 
 /** Every search word must appear in the title, the parent's title or the route (so "billing" finds "Tokens & usage"). */
