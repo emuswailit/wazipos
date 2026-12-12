@@ -45,7 +45,7 @@ class Command(BaseCommand):
         if not o.get("owner"):
             # Test businesses belong to the super admin (user rule, 2026-12-12): they switch into
             # each one from My businesses, with their password.
-            admin = Users.objects.filter(is_superuser=True).order_by("date_joined").first()
+            admin = Users.objects.filter(is_superuser=True).order_by("created_at").first()
             if admin is None:
                 raise CommandError("No superuser: create one, or pass --owner")
             o["owner"] = admin.email or admin.phone

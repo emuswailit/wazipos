@@ -73,11 +73,12 @@ class Command(BaseCommand):
         if opts["couriers"]:
             targets += list(Entities.objects.filter(entity_type="Courier", is_demo=True))
         if opts["buses"]:
-            with_offices = CollectionPoints.objects.filter(is_active=True).values("entity_id")
-            targets += [e for e in Entities.objects.filter(entity_type__in=BUS_TYPES, is_demo=True, id__in=with_offices)
-                        if CollectionPoints.objects.filter(entity=e, is_active=True).count() >= 2]
-        if not targets:
+            # Every demo bus company: those with fewer than two offices get county offices below.
+            targets += list(Entities.objects.filter(entity_type__in=BUS_TYPES, is_demo=True))
+        if not (opts["entity"] or opts["couriers"] or opts["buses"]):
             raise CommandError("Name --entity, --couriers or --buses")
+        if not targets:
+            raise CommandError("No demo couriers or bus companies yet. Run: python manage.py load_demo_data --create-missing --prefix Test")
         for e in targets:
             if not opts["no_offices"] and e.entity_type in ("Courier",) + BUS_TYPES:
                 made = self._demo_offices(e)

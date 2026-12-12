@@ -43,7 +43,7 @@ def summary(user):
     from authentication.models import Entities
     from authentication.utils.seller_onboarding import SELF_SERVICE_TYPES
 
-    joined = getattr(user, "date_joined", None) or getattr(user, "created", None)
+    joined = getattr(user, "created_at", None)
     name = " ".join(x for x in (user.first_name, getattr(user, "middle_name", None), user.last_name) if x).strip() or user.email
     lines = [
         "A new WaziPOS sign-up was completed.",

@@ -53,7 +53,7 @@ def _payment_method(title, offline):
         return method
     from authentication.models import Entities, Users
 
-    owner = Users.objects.filter(is_superuser=True).order_by("date_joined").first() or Users.objects.filter(is_staff=True).first()
+    owner = Users.objects.filter(is_superuser=True).order_by("created_at").first() or Users.objects.filter(is_staff=True).first()
     entity = Entities.objects.filter(entity_type__iexact="Default").first()
     if not owner or not entity:
         return None
@@ -371,7 +371,7 @@ def _capture_unmatched(data, trans_id, account, shortcode, amount):
     if models.TicketPayment.objects.filter(reference_number=trans_id).exists():
         return models.TicketPayment.objects.filter(reference_number=trans_id).first()
     entity = Entities.objects.filter(entity_type__iexact="Default").first()
-    owner = Users.objects.filter(is_superuser=True).order_by("date_joined").first()
+    owner = Users.objects.filter(is_superuser=True).order_by("created_at").first()
     if not entity:
         return None
     payment = models.TicketPayment.objects.create(

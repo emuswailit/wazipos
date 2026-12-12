@@ -34,7 +34,7 @@ class Command(BaseCommand):
         from network import services as sv
 
         owner = Users.objects.filter(email__iexact=o["owner"], is_superuser=True).first() if o.get("owner") else \
-            Users.objects.filter(is_superuser=True, is_active=True).order_by("date_joined").first()
+            Users.objects.filter(is_superuser=True, is_active=True).order_by("created_at").first()
         if owner is None:
             raise CommandError("No system super admin found (--owner email)")
         dry = o["dry_run"]

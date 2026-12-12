@@ -111,7 +111,7 @@ class Command(BaseCommand):
         parts = {p.strip().lower() for p in o["only"].split(",") if p.strip()} or {"retail", "hospitality", "services"}
 
         # The user recorded as creating demo catalogue items (never a business).
-        self.admin = Users.objects.filter(is_superuser=True).order_by("date_joined").first()
+        self.admin = Users.objects.filter(is_superuser=True).order_by("created_at").first()
         if self.admin is None and not o["purge"]:
             raise CommandError("No superuser to record as creating the demo catalogue")
 
