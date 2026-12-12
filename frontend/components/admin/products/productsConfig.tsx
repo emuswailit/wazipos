@@ -2,6 +2,7 @@
 //
 // How a catalogue product is shown in the admin list.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import { CellText, formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import { resolveImageUrl } from '@/lib/images';
 
@@ -19,7 +20,7 @@ export function isVatable(p: ProductItem | null | undefined): boolean {
 export function productBadges(p: ProductItem): AdminBadge[] {
     const badges: AdminBadge[] = [];
     if (p.active === false) badges.push({ label: 'Inactive', tone: 'neutral' });
-    if (isVatable(p)) badges.push({ label: 'VAT', tone: 'violet' });
+    if (TAXES_ACTIVE && isVatable(p)) badges.push({ label: 'VAT', tone: 'violet' });
     if (p.category_title) badges.push({ label: p.category_title, tone: 'info' });
     // Deliveries are planned from the weight: flag products still on the default.
     if (p.weight_captured === false) badges.push({ label: 'Weight missing', tone: 'warning' });

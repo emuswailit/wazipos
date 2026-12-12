@@ -20,7 +20,7 @@ import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { useCachedList } from '@/hooks/useCachedList';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
-import { Eye, FileText, Inbox, Mail, Megaphone, Pause, Pencil, Phone, Play, Plus, Share2, Users, XCircle } from 'lucide-react-native';
+import { Eye, FileText, Inbox, Lock, Mail, Megaphone, Pause, Pencil, Phone, Play, Plus, Share2, Users, XCircle } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
@@ -335,6 +335,12 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
             error={error}
             width={720}
         >
+            {!advert?.posted && Number(lookups?.post_cost || 0) > 0 ? (
+                <InlineNotice
+                    tone="info"
+                    message={`Publishing this advert takes ${Number(lookups?.post_cost).toLocaleString('en-KE')} WaziPOS tokens, once. Drafts are free, and so is re-opening it later. Opening a shortlisted applicant's CV costs ${Number(lookups?.cv_cost || 0).toLocaleString('en-KE')} tokens.`}
+                />
+            ) : null}
             <FormSection title="The role">
                 <CustomTextField label="Job title" required value={f.title} onChangeText={(v) => set('title', v)} placeholder="e.g. Pharmaceutical Technologist" error={errs.title} />
                 {!advert && lookups?.suggested_roles?.length ? (
@@ -534,6 +540,21 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
         }
     };
 
+    const unlock = async () => {
+        if (!isOnline) return setError("You're offline — connect to open this CV.");
+        setBusy('unlock');
+        setError(null);
+        try {
+            const res: any = await jobsApi.unlockCv(app.id);
+            if (isServerOk(res)) {
+                onUpdated(res.data.application);
+                toast.success(`${name}'s CV is open`);
+            } else setError(describeResponse(res, 'The CV was not opened.').message);
+        } finally {
+            setBusy(null);
+        }
+    };
+
     return (
         <View style={{ borderRadius: 18, borderWidth: 1, borderColor: open ? theme.primary : theme.border, backgroundColor: theme.panel, overflow: 'hidden' }}>
             <Pressable onPress={onToggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, ...pointer }}>
@@ -551,12 +572,31 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
 
             {open ? (
                 <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 12 }}>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                        <Contact icon={Phone} label={app.phone} onPress={() => Linking.openURL(`tel:${app.phone}`)} />
-                        {app.email ? <Contact icon={Mail} label={app.email} onPress={() => Linking.openURL(`mailto:${app.email}`)} /> : null}
-                        {app.cv ? <Contact icon={FileText} label="Open CV" onPress={() => Linking.openURL(app.cv!)} /> : null}
-                        {app.wazi_cv ? <Contact icon={FileText} label="WaziPOS CV" onPress={() => Linking.openURL(app.wazi_cv!)} /> : null}
-                    </View>
+                    {app.cv_unlocked === false ? (
+                        <View style={{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: theme.border, gap: 8 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <Lock size={15} color={theme.textMuted} strokeWidth={2.3} />
+                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
+                                    {app.has_cv ? 'CV and contacts are locked' : 'Contacts are locked'}
+                                </Text>
+                            </View>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                {app.can_unlock
+                                    ? `Open ${name}'s ${app.has_cv ? 'CV, phone and email' : 'phone and email'} for ${Number(app.unlock_cost || 0).toLocaleString('en-KE')} WaziPOS tokens. You pay once for this applicant.`
+                                    : `Shortlist ${name} first. Opening a shortlisted applicant's CV and contacts costs ${Number(app.unlock_cost || 0).toLocaleString('en-KE')} WaziPOS tokens.`}
+                            </Text>
+                            {app.can_unlock ? (
+                                <SoftButton label={busy === 'unlock' ? 'Opening…' : `Open CV · ${Number(app.unlock_cost || 0).toLocaleString('en-KE')} tokens`} tone="primary" onPress={() => void unlock()} disabled={!!busy} />
+                            ) : null}
+                        </View>
+                    ) : (
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                            {app.phone ? <Contact icon={Phone} label={app.phone} onPress={() => Linking.openURL(`tel:${app.phone}`)} /> : null}
+                            {app.email ? <Contact icon={Mail} label={app.email} onPress={() => Linking.openURL(`mailto:${app.email}`)} /> : null}
+                            {app.cv ? <Contact icon={FileText} label="Open CV" onPress={() => Linking.openURL(app.cv!)} /> : null}
+                            {app.wazi_cv ? <Contact icon={FileText} label="WaziPOS CV" onPress={() => Linking.openURL(app.wazi_cv!)} /> : null}
+                        </View>
+                    )}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
                         {app.available_from ? <Detail label="Available" value={fmtDate(app.available_from, true)} /> : null}
                         {app.expected_pay ? <Detail label="Expects" value={`KES ${Number(app.expected_pay).toLocaleString('en-KE')}`} /> : null}

@@ -119,7 +119,7 @@ const STAKEHOLDERS: Stakeholder[] = [
             'Retailers find you, order and pay from their phones',
             'Campaigns, placements and discounts that sell stock faster',
             'Prepare → pack → hand over or dispatch with a code',
-            'Goods value plus VAT paid to your collection wallet the moment goods leave your premises',
+            'Goods value paid to your collection wallet the moment goods leave your premises',
             'Mark yourself closed for the day or switch deliveries off — buyers see it instantly',
         ],
         cta: 'Grow your wholesale',
@@ -252,7 +252,7 @@ const STAKEHOLDERS: Stakeholder[] = [
 const PILLARS: { icon: IconName; title: string; text: string; color: string }[] = [
     { icon: 'git-network', title: 'Manufacturer to client', text: 'Products, prices and discounts flow down the chain; orders and payments flow back up — one platform, no re-typing.', color: G1 },
     { icon: 'globe', title: 'Offline to online', text: 'Every shop’s stock becomes an online catalogue for buyers nearby — pickup or delivery, paid by mobile money.', color: '#8b5cf6' },
-    { icon: 'shield-checkmark', title: 'Secure payments', text: 'Powered by JamboPay. Buyers pay once into escrow; sellers get goods + VAT when goods leave, riders and couriers their exact quote when they deliver.', color: PALETTE.success },
+    { icon: 'shield-checkmark', title: 'Secure payments', text: 'Powered by JamboPay. Buyers pay once into escrow; sellers get the goods value when goods leave, riders and couriers their exact quote when they deliver.', color: PALETTE.success },
     { icon: 'navigate', title: 'Deliveries countrywide', text: 'Walk, boda, van or courier: own staff, checked-in WaziPOS riders and partner couriers, priced by distance, weight and value — every step confirmed by email and SMS.', color: G2 },
     { icon: 'layers', title: 'Inventory that adds up', text: 'Batches and expiry, offline sales, independent stock takes and owner-away protection keep every count honest.', color: PALETTE.warning },
     { icon: 'people-circle', title: 'Agents everywhere', text: 'A network of agents onboards businesses, sets up payouts and books stock takes in every town.', color: '#ec4899' },
@@ -261,7 +261,7 @@ const PILLARS: { icon: IconName; title: string; text: string; color: string }[] 
 const PAYMENT_FLOW: { icon: IconName; title: string; text: string }[] = [
     { icon: 'phone-portrait', title: 'Buyer pays once', text: 'One mobile-money prompt for goods and delivery, held in WaziPOS escrow.' },
     { icon: 'lock-closed', title: 'Held in escrow', text: 'Each share is set aside — goods, and every delivery leg at its quoted price.' },
-    { icon: 'cube', title: 'Seller paid on release', text: 'Goods value plus VAT to the seller’s collection wallet once goods leave the premises.' },
+    { icon: 'cube', title: 'Seller paid on release', text: 'Goods value to the seller’s collection wallet once goods leave the premises.' },
     { icon: 'bicycle', title: 'Carriers paid on delivery', text: 'Riders to their own wallet on delivery; couriers to their collection wallet on receipt — the quote, exactly.' },
 ];
 

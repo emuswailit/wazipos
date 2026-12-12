@@ -29,6 +29,7 @@ def _seller(status="VERIFIED", since=None):
     return SimpleNamespace(tax_profile=SimpleNamespace(vat_status=status, vat_registered_from=since))
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class VatTests(SimpleTestCase):
     """Detailed VAT rules are in taxes/tests.py; these are the ones shops rely on."""
 
@@ -124,6 +125,7 @@ class _Indent:
         self.retailer_indent = SimpleNamespace(pricing_percentage=Decimal(indent_markup)) if indent_markup else None
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class IndentPricingTests(SimpleTestCase):
     def test_default_markup_is_thirty_percent(self):
         it = _Indent(10)

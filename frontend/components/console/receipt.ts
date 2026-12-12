@@ -36,7 +36,7 @@ export interface ReceiptData {
     change?: number | null;
     customer?: string | null;
     offline?: boolean;
-    /** The sale's tax block (POST /taxes/ GetReceiptTax): seller's KRA PIN, VAT per rate, invoice number. */
+    /** The sale's tax block (POST /taxes/ GetReceiptTax): seller's KRA PIN, VAT per rate, invoice number. Absent while taxes are silent (utils/taxes.ts). */
     tax?: ReceiptTaxBlock | null;
 }
 

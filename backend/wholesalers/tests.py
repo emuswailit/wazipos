@@ -32,6 +32,7 @@ def order_line(**kw):
     return SimpleNamespace(**base)
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class OrderLineTests(SimpleTestCase):
     def test_list_discount_net_and_totals(self):
         line = order_line()

@@ -9,6 +9,7 @@
 import { KRA_PIN, type LegalForm } from '@/api/taxesApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { ChoiceChips, useListTokens } from '@/components/common/listScreen';
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { Text, View } from 'react-native';
@@ -55,6 +56,7 @@ export function toTaxDetails(v: { legal_form?: string; registration_number?: str
 
 export function taxSummary(v: { legal_form?: string; kra_pin?: string }) {
     const form = LEGAL_FORMS.find((f) => f.value === v.legal_form)?.label;
+    if (!TAXES_ACTIVE) return form ?? 'Kind not given';
     return [form ?? 'Kind not given', v.kra_pin ? `PIN ${v.kra_pin.toUpperCase()}` : 'no KRA PIN yet'].join(' · ');
 }
 
@@ -73,16 +75,23 @@ export default function TaxIdentityFields() {
             {form && form.value !== 'INFORMAL' ? (
                 <CustomTextField name="registration_number" label="Registration number (optional)" placeholder={form.registration} autoCapitalize="characters" />
             ) : null}
-            <CustomTextField
-                name="kra_pin"
-                label="KRA PIN (optional)"
-                placeholder={form?.individual ? "The owner's PIN, e.g. A012345678Z" : 'e.g. P051234567X'}
-                autoCapitalize="characters"
-                maxLength={11}
-            />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>
-                Not registered? Pick "Informal" or leave it. No VAT is charged until you declare VAT registration and WaziPOS checks it (Tax screen, with your KRA PIN certificate).
-            </Text>
+            {/* KRA PIN and VAT: not asked while WaziPOS is silent on taxes (utils/taxes.ts). */}
+            {TAXES_ACTIVE ? (
+                <>
+                    <CustomTextField
+                        name="kra_pin"
+                        label="KRA PIN (optional)"
+                        placeholder={form?.individual ? "The owner's PIN, e.g. A012345678Z" : 'e.g. P051234567X'}
+                        autoCapitalize="characters"
+                        maxLength={11}
+                    />
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>
+                        Not registered? Pick "Informal" or leave it. No VAT is charged until you declare VAT registration and WaziPOS checks it (Tax screen, with your KRA PIN certificate).
+                    </Text>
+                </>
+            ) : (
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>Not registered? Pick "Informal" or leave it.</Text>
+            )}
         </View>
     );
 }

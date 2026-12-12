@@ -394,7 +394,7 @@ def _hold_reason(e):
         missing = identity_missing(e.user)
         if missing:
             return "Finish: " + ", ".join(missing)
-        if e.amount > 0 and Decimal(str(_setting("network.wht_pct") or 0)) > 0 and not _payee(e.user)["kra_pin"]:
+        if taxes_active() and e.amount > 0 and Decimal(str(_setting("network.wht_pct") or 0)) > 0 and not _payee(e.user)["kra_pin"]:
             return "Add your KRA PIN in My network (needed for your withholding tax certificate)"
         return ""
     sa = e.super_agent
@@ -483,7 +483,7 @@ def close_cycle(cycle, now=None):
             continue
         rate, wht = withholding(total)
         vat_rate, vat = Decimal("0"), Decimal("0")
-        if kind == "s" and nm.SuperAgentProfile.objects.filter(pk=pid, vat_registered=True).exists():
+        if taxes_active() and kind == "s" and nm.SuperAgentProfile.objects.filter(pk=pid, vat_registered=True).exists():
             vat_rate = Decimal(str(_setting("network.vat_pct") or 0))
             vat = _q(total * vat_rate / Decimal("100")) if total > 0 else Decimal("0")
         with transaction.atomic():
@@ -502,8 +502,17 @@ def close_cycle(cycle, now=None):
     return made
 
 
+def taxes_active():
+    from core.tax import active
+
+    return active()
+
+
 def withholding(gross):
-    """(rate, tax) withheld from a payout: network.wht_pct of the gross, from network.wht_threshold_kes up."""
+    """(rate, tax) withheld from a payout: network.wht_pct of the gross, from network.wht_threshold_kes up.
+    Nothing while taxes are silent (core/tax.py): what WaziPOS pays includes any withholding tax."""
+    if not taxes_active():
+        return Decimal("0"), Decimal("0")
     rate = Decimal(str(_setting("network.wht_pct") or 0))
     threshold = _q(_setting("network.wht_threshold_kes"))
     if gross <= 0 or rate <= 0 or gross < threshold:

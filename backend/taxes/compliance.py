@@ -228,6 +228,10 @@ def _sweep_invoices():
 
 
 def daily():
+    from core.tax import active
+
+    if not active():
+        return {}  # silent until eTIMS (core/tax.py)
     out = {}
     for name, fn in (("invoices", _sweep_invoices), ("reminders", remind_missing),
                      ("turnover", watch_turnover), ("deadlines", remind_deadlines)):

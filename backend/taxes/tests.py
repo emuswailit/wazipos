@@ -32,6 +32,7 @@ def product(code="", vatable="true"):
     return SimpleNamespace(tax_code=code, is_vatable=vatable, key="SKU1", etims_item_class_code="")
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class WhoChargesVatTests(SimpleTestCase):
     def test_only_verified_registration_charges_vat(self):
         self.assertTrue(T.charges_vat(seller("VERIFIED")))
@@ -51,6 +52,7 @@ class WhoChargesVatTests(SimpleTestCase):
         self.assertEqual(T.line_code(product("B"), seller()), "B")
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class ProductClassTests(SimpleTestCase):
     def test_tax_code_wins_over_the_legacy_flag(self):
         self.assertEqual(T.product_tax_code(product("E", "false")), "E")
@@ -71,6 +73,7 @@ class ProductClassTests(SimpleTestCase):
         self.assertEqual(T.rate_pct("B"), Decimal("16.00"))
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class InclusiveTests(SimpleTestCase):
     def test_vat_inside_a_menu_price(self):
         self.assertEqual(T.inclusive_vat(Decimal("1160"), seller()), Decimal("160.00"))
@@ -88,6 +91,7 @@ class InclusiveTests(SimpleTestCase):
         self.assertIn("Not VAT-registered", b["status_line"])
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class BuyerCostTests(SimpleTestCase):
     def test_unregistered_buyer_carries_the_vat(self):
         self.assertEqual(T.unclaimable_vat(100, product("B"), seller(), seller("NOT_REGISTERED")), Decimal("16.00"))
@@ -99,6 +103,7 @@ class BuyerCostTests(SimpleTestCase):
         self.assertEqual(T.unclaimable_vat(100, product("B"), seller("DECLARED"), seller("NOT_REGISTERED")), Decimal("0.00"))
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class PinTests(SimpleTestCase):
     def test_format(self):
         self.assertEqual(rules.pin_errors("A012345678Z"), [])
@@ -131,6 +136,7 @@ class PinTests(SimpleTestCase):
         self.assertEqual(rules.missing(informal), [])
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class CreationDetailsTests(SimpleTestCase):
     def test_nested_or_flat(self):
         self.assertEqual(pf._tax_details({"tax": {"legal_form": "sole_proprietor", "kra_pin": "a012345678z"}})["kra_pin"], "A012345678Z")
@@ -142,6 +148,7 @@ class CreationDetailsTests(SimpleTestCase):
         self.assertTrue(pf.details_errors({"tax": {"legal_form": "LIMITED_COMPANY", "kra_pin": "A012345678Z"}}))
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class InvoiceLineTests(SimpleTestCase):
     def test_goods_line_with_stored_code(self):
         ln = invoices._goods_line("Sugar", product("B"), seller(), 2, "Bag", 100, 0, Decimal("200"), Decimal("32"), "B")
@@ -172,6 +179,7 @@ class InvoiceLineTests(SimpleTestCase):
         self.assertEqual(by["A"]["tax"], "0.00")
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class TurnoverTests(SimpleTestCase):
     def test_levels(self):
         tot, vat = Decimal("1000000"), Decimal("5000000")
@@ -185,15 +193,53 @@ class TurnoverTests(SimpleTestCase):
         self.assertEqual(compliance.previous_month(datetime.date(2026, 12, 12)), (2026, 11))
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class PrefixTests(SimpleTestCase):
     def test_invoice_number_prefix(self):
         self.assertEqual(invoices._prefix(SimpleNamespace(entity_code="DUKA01", pk="x")), "DUKA01")
         self.assertEqual(invoices._prefix(SimpleNamespace(entity_code="", pk="ab12cd34-0000")), "AB12CD")
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class RatesFromSettingsTests(SimpleTestCase):
     def test_rate_change_applies(self):
         T._cache["rates"] = None
         with mock.patch("authentication.system_settings.get", side_effect=lambda k: {"tax.vat_standard_pct": 14, "tax.vat_reduced_pct": 8}[k]):
             self.assertEqual(T.unit_vat(100, product("B"), seller()), Decimal("14.00"))
         T._cache["rates"] = None
+
+
+class SilentUntilEtimsTests(SimpleTestCase):
+    """User rule (2026-12-12): prices include all taxes; WaziPOS adds, deducts and shows none until eTIMS."""
+
+    def setUp(self):
+        self.seller = SimpleNamespace(tax_profile=SimpleNamespace(vat_status="VERIFIED", vat_registered_from=None))
+        self.product = SimpleNamespace(tax_code="B", is_vatable="true")
+
+    def test_the_switch_is_off(self):
+        self.assertFalse(T.active())
+
+    def test_no_vat_is_added_or_shown(self):
+        self.assertFalse(T.charges_vat(self.seller))  # even a verified VAT-registered seller
+        self.assertEqual(T.line_code(self.product, self.seller), "")
+        self.assertEqual(T.unit_vat(Decimal("100"), self.product, self.seller), Decimal("0"))
+        self.assertEqual(T.line_vat(Decimal("1000"), self.product, self.seller), Decimal("0"))
+        self.assertEqual(T.inclusive_vat(Decimal("1160"), self.seller), Decimal("0"))
+        self.assertEqual(T.unclaimable_vat(Decimal("100"), self.product, self.seller, SimpleNamespace(tax_profile=None)), Decimal("0"))
+
+    def test_bills_and_invoices_carry_no_tax(self):
+        from taxes import invoices
+
+        self.assertIsNone(invoices.bill_tax(self.seller, Decimal("1160")))
+        self.assertIsNone(invoices.issue("customer", SimpleNamespace(pk=1)))
+        self.assertEqual(invoices.sweep(days=1), {})
+
+    def test_no_reminders_or_notices(self):
+        from taxes import compliance
+
+        self.assertEqual(compliance.daily(), {})
+
+    def test_no_withholding_on_network_payouts(self):
+        from network.earnings import withholding
+
+        self.assertEqual(withholding(Decimal("50000")), (Decimal("0"), Decimal("0")))

@@ -307,7 +307,12 @@ def bill_tax(seller, amount):
     """
     The light tax block for a bill whose prices include VAT (restaurant, bar, hotel, salon payloads,
     also in lists): one profile lookup, no line queries. The full breakdown: GetReceiptTax.
+    None while taxes are silent (core/tax.py): bills show no tax.
     """
+    from core.tax import active
+
+    if not active():
+        return None
     try:
         from taxes.profiles import profile_for, status_line
 
@@ -355,7 +360,12 @@ def _prefix(seller):
 
 
 def issue(kind, order):
-    """The sale's tax invoice, numbered in the seller's sequence. Only for paid sales; None otherwise."""
+    """The sale's tax invoice, numbered in the seller's sequence. Only for paid sales; None otherwise
+    (and None while taxes are silent, core/tax.py)."""
+    from core.tax import active
+
+    if not active():
+        return None
     from taxes.models import EntityTaxProfile, EtimsMode, TaxInvoices
     from taxes.profiles import profile_for
 
@@ -405,6 +415,10 @@ def _since_field(model):
 
 def sweep(days=3, limit_per_kind=2000):
     """Issue invoices for sales paid in the last `days` days that have none yet. Returns {kind: issued}."""
+    from core.tax import active
+
+    if not active():
+        return {}
     from taxes.models import TaxInvoices
 
     since = timezone.now() - timezone.timedelta(days=days)
@@ -434,6 +448,10 @@ def sweep(days=3, limit_per_kind=2000):
 
 def credit_note(kind, order, note="Refund"):
     """A full credit note for a refunded sale (reverses its invoice, numbered in the same sequence)."""
+    from core.tax import active
+
+    if not active():
+        return None
     from taxes.models import EntityTaxProfile, TaxInvoices
     from taxes.profiles import profile_for
 

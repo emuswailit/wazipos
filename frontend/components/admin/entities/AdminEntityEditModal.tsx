@@ -7,6 +7,7 @@
 // Agents pass ownerOptions (the users they registered): the owner is then
 // picked from that list and is required.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import usersApi, { SearchUserResult } from '@/api/usersApi';
 import { AdminFormSheet, FormRow, FormSection } from '@/components/admin/kit';
 import CustomAutocompletePicker from '@/components/common/CustomAutocompletePicker';
@@ -289,7 +290,11 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                         </FormSection>
 
                         {!isEdit ? (
-                            <FormSection title="Tax (optional)" hint="What kind of business it is and its KRA PIN. Certificates and VAT registration go on the business's Tax screen." zIndex={65}>
+                            <FormSection
+                                title={TAXES_ACTIVE ? 'Tax (optional)' : 'Registration (optional)'}
+                                hint={TAXES_ACTIVE ? "What kind of business it is and its KRA PIN. Certificates and VAT registration go on the business's Tax screen." : 'What kind of business it is.'}
+                                zIndex={65}
+                            >
                                 <TaxIdentityFields />
                             </FormSection>
                         ) : null}

@@ -4,6 +4,7 @@
 // WaziPOS admins): page shell, cards, checklist, status pills, money stats, earnings tracker,
 // a searchable option picker and a "find a person" box. api/networkApi.ts, backend network/.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import networkApi, { day, errorOf, isOk, ksh, type Check, type EarningsSummary, type FoundPerson, type NetworkRole, type NetworkTerms, type Statement } from '@/api/networkApi';
 import { downloadNetworkCsv } from './openDocument';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -440,21 +441,25 @@ export function StatementCard({ who }: { who: 'me' | 'super_agent' }) {
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <SheetButton label="View" icon="eye-outline" onPress={view} loading={busy === 'view'} />
                 <SheetButton variant="secondary" label="Download CSV" icon="download-outline" onPress={csv} loading={busy === 'csv'} />
-                <SheetButton variant="ghost" label={`Tax statement ${year}`} icon="receipt-outline" onPress={tax} loading={busy === 'tax'} />
+                {TAXES_ACTIVE ? <SheetButton variant="ghost" label={`Tax statement ${year}`} icon="receipt-outline" onPress={tax} loading={busy === 'tax'} /> : null}
             </View>
             {error ? <Banner tone="red">{error}</Banner> : null}
             {st ? (
                 <View style={{ gap: 10 }}>
                     <Muted>
-                        {st.payee.name} · {st.payee.kind} · KRA PIN {st.payee.kra_pin || 'not given'} · {day(st.period.from)} to {day(st.period.to)}
+                        {st.payee.name} · {st.payee.kind}{TAXES_ACTIVE ? ` · KRA PIN ${st.payee.kra_pin || 'not given'}` : ''} · {day(st.period.from)} to {day(st.period.to)}
                     </Muted>
                     <Stats
                         items={[
                             { label: 'Earned', value: ksh(st.totals.earned), color: TONES.green },
                             { label: 'Clawed back', value: ksh(st.totals.clawed_back), color: Number(st.totals.clawed_back) ? TONES.red : undefined },
-                            { label: 'Paid (gross)', value: ksh(st.totals.paid_gross) },
-                            { label: 'Tax withheld', value: ksh(st.totals.tax_withheld) },
-                            { label: 'Paid (net)', value: ksh(st.totals.paid_net) },
+                            ...(TAXES_ACTIVE
+                                ? [
+                                      { label: 'Paid (gross)', value: ksh(st.totals.paid_gross) },
+                                      { label: 'Tax withheld', value: ksh(st.totals.tax_withheld) },
+                                      { label: 'Paid (net)', value: ksh(st.totals.paid_net) },
+                                  ]
+                                : [{ label: 'Paid', value: ksh(st.totals.paid_net) }]),
                         ]}
                     />
                     {st.lines.slice(0, 50).map((l, i) => (

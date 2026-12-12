@@ -10,6 +10,7 @@
 // the new business menus appear straight away. Owners see their businesses
 // here and can add more (branches / new ventures) at any time.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import { locationRequired } from '@/utils/entityLocation';
 import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } from '@/components/payouts/CollectionWalletField';
 import CollectionWalletPrompt from '@/components/business/CollectionWalletPrompt';
@@ -548,7 +549,7 @@ export function BusinessStep({
                     { k: 'Owner', v: who || '-', go: 'me' },
                     { k: 'Business', v: f.values.title, go: 0 },
                     { k: 'Kind', v: typeLabel(f.values.entity_type), go: 0 },
-                    { k: 'Tax', v: taxSummary(f.values), go: 0 },
+                    { k: TAXES_ACTIVE ? 'Tax' : 'Registered as', v: taxSummary(f.values), go: 0 },
                     { k: 'Address', v: [f.values.building, f.values.road, f.values.town].filter(Boolean).join(', '), go: 1 },
                     { k: 'Map pin', v: pin ? `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}` : 'Not set', go: 1 },
                     ...(hideCollectionWallet

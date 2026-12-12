@@ -130,6 +130,10 @@ def create_manufacturer_order_item(data, distributor_order, manufacturerObj, req
         item_tax_amount = data['item_tax_amount']
     except KeyError:
         item_tax_amount = 0.00
+    from core.tax import active as taxes_active
+
+    if not taxes_active():
+        item_tax_amount = 0.00  # prices include all taxes until eTIMS (core/tax.py)
 
     order_item = DistributorOrderItems.objects.create(
         entity=request.user.entity,

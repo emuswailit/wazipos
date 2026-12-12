@@ -2,6 +2,7 @@
 //
 // Create / edit a catalogue product (web + native — one form for every screen size).
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import drugsApi from '@/api/drugsApi';
 import { AdminFormSheet, FormPanel, FormRow, FormSection, useLookupOptions } from '@/components/admin/kit';
 import { BarcodeScannerInput } from '@/components/common/BarcodeScannerInput';
@@ -232,19 +233,22 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                             placeholder="Search entity types…"
                             noMatchText="No entity types match."
                         />
-                        <FormPanel tint={f.values.tax_code === 'B' || f.values.tax_code === 'E' ? '#8b5cf6' : undefined}>
-                            <SelectDropdown
-                                name="tax_code"
-                                label="VAT class"
-                                options={[
-                                    { value: 'B', label: 'Standard rate VAT (16%)' },
-                                    { value: 'E', label: 'Reduced rate VAT (8%): fuel' },
-                                    { value: 'C', label: 'Zero-rated (0%)' },
-                                    { value: 'A', label: 'Exempt from VAT' },
-                                ]}
-                                placeholder="Pick the VAT class"
-                            />
-                        </FormPanel>
+                        {/* VAT class: hidden while WaziPOS is silent on taxes (utils/taxes.ts); prices include VAT. */}
+                        {TAXES_ACTIVE ? (
+                            <FormPanel tint={f.values.tax_code === 'B' || f.values.tax_code === 'E' ? '#8b5cf6' : undefined}>
+                                <SelectDropdown
+                                    name="tax_code"
+                                    label="VAT class"
+                                    options={[
+                                        { value: 'B', label: 'Standard rate VAT (16%)' },
+                                        { value: 'E', label: 'Reduced rate VAT (8%): fuel' },
+                                        { value: 'C', label: 'Zero-rated (0%)' },
+                                        { value: 'A', label: 'Exempt from VAT' },
+                                    ]}
+                                    placeholder="Pick the VAT class"
+                                />
+                            </FormPanel>
+                        ) : null}
                     </FormSection>
 
                     <FormSection title="How it's sold" hint="Pharmacies and agrovets: prescription-only and controlled items need the buyer and prescription at the till, go in the dispensing register and are never sold online." zIndex={8}>

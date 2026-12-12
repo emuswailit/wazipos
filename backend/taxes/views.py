@@ -124,6 +124,10 @@ def _act(request, user, data, action):
             raise pf.TaxError("Sale not found")
         if not _party(user, kind, order):
             raise pf.TaxError("You can't see this sale")
+        from core.tax import active
+
+        if not active():
+            return _ok("Tax", None, "tax")  # silent until eTIMS: receipts and invoices show no tax
         invoices.issue(kind, order)  # once paid; no-op otherwise
         return _ok("Tax", invoices.breakdown(kind, order), "tax")
 

@@ -418,6 +418,10 @@ def _platform_admins():
 
 def _tell_admins_to_check(entity, p):
     from core.notify import notify_users
+    from core.tax import active
+
+    if not active():
+        return  # silent on taxes until eTIMS (core/tax.py)
 
     since = f" from {p.vat_registered_from:%d %b %Y}" if p.vat_registered_from else ""
     notify_users(_platform_admins(), "VAT registration to check", [
@@ -428,6 +432,10 @@ def _tell_admins_to_check(entity, p):
 
 def _tell_business(entity, p, decision, note):
     from core.notify import notify_entity
+    from core.tax import active
+
+    if not active():
+        return  # silent on taxes until eTIMS (core/tax.py)
 
     if decision == "VERIFY_VAT":
         since = f" from {p.vat_registered_from:%d %b %Y}" if p.vat_registered_from else ""

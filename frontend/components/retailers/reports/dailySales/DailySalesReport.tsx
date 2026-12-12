@@ -4,6 +4,7 @@
 // channel breakdowns, and the products sold (cards on phones, table on wide
 // screens; tap one for details). Kept on the device per period.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import retailersApi from '@/api/retailersApi';
 import { AdminListView, ConfigDetailsSheet, DetailsDock, FilterChips, type AdminListConfig } from '@/components/common/listScreen';
 import { usePaged } from '@/hooks/useCachedList';
@@ -166,7 +167,7 @@ export default function DailySalesReport() {
                         rows={[
                             { label: 'Gross sales', value: money(k.gross_sales) },
                             { label: 'Discounts', value: `− ${money(k.discount_total)}` },
-                            { label: 'Tax', value: money(k.tax_total) },
+                            ...(TAXES_ACTIVE ? [{ label: 'Tax', value: money(k.tax_total) }] : []),
                             { label: 'Delivery charged', value: money(k.shipping_total) },
                             { label: `Returns (${k.returns_count})`, value: `− ${money(k.returns_value)}`, sub: `${num(k.units_returned)} units` },
                             { label: 'Net after returns', value: money(k.net_after_returns), color: '#10b981' },

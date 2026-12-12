@@ -4,6 +4,7 @@
 // Owns everything the daily sales report needs to say about itself in
 // an Excel workbook or a PDF document.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import type { SheetSpec } from '@/components/common/Exportable';
 import type {
     CollectionRow,
@@ -38,7 +39,7 @@ export function buildDailySalesSheets(
             ['KPI', 'Value'],
             ['Orders', k.orders_count],
             ['Gross sales', k.gross_sales],
-            ['Tax', k.tax_total],
+            ...(TAXES_ACTIVE ? [['Tax', k.tax_total]] : []),
             ['Discount', k.discount_total],
             ['Shipping', k.shipping_total],
             ['Net sales', k.net_sales],

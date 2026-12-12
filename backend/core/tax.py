@@ -1,5 +1,11 @@
 # core/tax.py — the one VAT rule for every sale on WaziPOS (goods orders and services).
 #
+# SILENT UNTIL eTIMS (user rule, 2026-12-12): every price a vendor sets is taken as INCLUSIVE of
+# all taxes — product prices include VAT, service prices include withholding tax — and WaziPOS
+# adds, deducts, shows and reminds about no tax at all until the eTIMS integration is done.
+# ACTIVE below is that switch: while False, every function here returns no code and no tax, so
+# order totals are exactly the vendor's prices. The rules underneath are kept for eTIMS.
+#
 # Kenya (VAT Act 2013): only a VAT-REGISTERED seller may charge VAT or issue a tax invoice.
 # So VAT on a line depends on two things:
 #   1. the SELLER: charges VAT only when its tax profile (taxes.EntityTaxProfile) is VERIFIED by a
@@ -45,6 +51,14 @@ CODE_LABELS = {
 
 # Kept for old imports; the live rate is the system setting tax.vat_standard_pct.
 VAT_RATE = Decimal("0.16")
+
+# False until eTIMS is integrated: prices are tax-inclusive and WaziPOS is silent on taxes.
+ACTIVE = False
+
+
+def active() -> bool:
+    """WaziPOS computes, shows and reminds about taxes (only once eTIMS is integrated)."""
+    return bool(ACTIVE)
 
 _cache = {"at": 0.0, "rates": None}
 
@@ -110,6 +124,8 @@ def charges_vat(entity, on=None) -> bool:
     The seller may charge VAT: its VAT registration was VERIFIED by WaziPOS, and `on` (today by
     default) is on or after its VAT registration date. A business that only declared it does not.
     """
+    if not active():
+        return False
     p = _profile(entity)
     if p is None or getattr(p, "vat_status", "") != "VERIFIED":
         return False
@@ -124,7 +140,10 @@ def charges_vat(entity, on=None) -> bool:
 
 
 def line_code(product, seller) -> str:
-    """The tax code printed on the line: D for every line of a seller that is not VAT-registered."""
+    """The tax code printed on the line: D for every line of a seller that is not VAT-registered;
+    none at all while taxes are silent (prices are tax-inclusive)."""
+    if not active():
+        return ""
     return product_tax_code(product) if charges_vat(seller) else NON_VAT
 
 
@@ -132,11 +151,15 @@ def line_code(product, seller) -> str:
 
 def vat_on(net_amount, code) -> Decimal:
     """VAT ADDED to a net (VAT-exclusive) amount at this code's rate."""
+    if not active():
+        return ZERO
     return q(Decimal(str(net_amount or 0)) * rates().get(code, ZERO))
 
 
 def vat_in(gross_amount, code) -> Decimal:
     """VAT INSIDE a VAT-inclusive amount at this code's rate (gross x r / (1 + r))."""
+    if not active():
+        return ZERO
     r = rates().get(code, ZERO)
     if r <= 0:
         return ZERO
@@ -154,7 +177,9 @@ def line_vat(net_line_total, product, seller) -> Decimal:
 
 
 def service_code(seller, code=STANDARD) -> str:
-    """Services and meals are standard-rated: B for a VAT-registered seller, else D."""
+    """Services and meals are standard-rated: B for a VAT-registered seller, else D; none while silent."""
+    if not active():
+        return ""
     return code if charges_vat(seller) else NON_VAT
 
 

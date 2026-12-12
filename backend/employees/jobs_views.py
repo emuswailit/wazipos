@@ -104,6 +104,8 @@ def jobsAPIView(request):
         "SetAdvertStatus": (lambda: jobs.set_status(user, data, request), "Advert updated", "advert"),
         "AdvertApplications": (lambda: jobs.advert_applications(user, data, request), "Applications", "pipeline"),
         "UpdateApplication": (lambda: jobs.update_application(user, data, request), "Application updated", "application"),
+        # Tokens: open a shortlisted applicant's CV and contacts (employees/jobs.unlock_cv).
+        "UnlockApplicationCv": (lambda: jobs.unlock_cv(user, data, request), "CV opened", "application"),
     }
     route = routes.get(str(action))
     if not route:

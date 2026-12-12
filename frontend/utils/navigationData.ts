@@ -1,5 +1,7 @@
 // utils/navigationData.ts
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
+
 interface SidebarRoute {
     id: number;
     title: string;
@@ -711,7 +713,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 title: 'Tax checks',
                 route: '/taxChecks?tab=taxChecks',
                 allowedRoles: ['Admin'],
-                showInSidebar: true,
+                showInSidebar: TAXES_ACTIVE, // hidden until eTIMS (utils/taxes.ts)
                 icon: 'FileCheck',
                 tint: TINTS.violet,
             },
@@ -1296,7 +1298,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         title: 'Tax',
         route: '/taxDetails',
         allowedRoles: TAX_ADMINS,
-        showInSidebar: true,
+        showInSidebar: TAXES_ACTIVE, // hidden until eTIMS (utils/taxes.ts)
         icon: 'Landmark',
         tint: TINTS.slate,
     },

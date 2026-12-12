@@ -8,6 +8,7 @@
 // product has reached: how many distributors, wholesalers and retailers stock it now.
 // Backend: manufacturers/staff GetMyProducts / SaveProduct.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import { manufacturerStaffApi, type ManufacturerProduct, type ProductScope } from '@/api/manufacturersApi';
 import { AdminFormSheet, AdminListView, ConfigDetailsSheet, DetailsDock, FormRow, FormSection, textOr, type AdminListConfig } from '@/components/admin/kit';
 import CustomAutocompletePicker from '@/components/common/CustomAutocompletePicker';
@@ -297,17 +298,22 @@ function ProductSheet({ product, onClose, onSaved }: { product: ManufacturerProd
                             <VariantGridFields />
                         </FormSection>
                         <FormSection title="Selling">
-                            <SelectDropdown
-                                name="tax_code"
-                                label="VAT class"
-                                options={VAT_CLASS_OPTIONS}
-                                placeholder="Pick the VAT class"
-                            />
-                            <CustomTextField
-                                name="etims_item_class_code"
-                                label="KRA item classification code (optional)"
-                                placeholder="For eTIMS, when you have it"
-                            />
+                            {/* VAT class and KRA item code: hidden while WaziPOS is silent on taxes (utils/taxes.ts). */}
+                            {TAXES_ACTIVE ? (
+                                <>
+                                    <SelectDropdown
+                                        name="tax_code"
+                                        label="VAT class"
+                                        options={VAT_CLASS_OPTIONS}
+                                        placeholder="Pick the VAT class"
+                                    />
+                                    <CustomTextField
+                                        name="etims_item_class_code"
+                                        label="KRA item classification code (optional)"
+                                        placeholder="For eTIMS, when you have it"
+                                    />
+                                </>
+                            ) : null}
                             <SwitchField name="active" label="Active" hint="Inactive products can't be sold in new batches or orders." />
                         </FormSection>
                     </AdminFormSheet>

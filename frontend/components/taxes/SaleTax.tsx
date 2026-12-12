@@ -9,6 +9,7 @@
 import taxesApi, { isOk, type BillTax, type ReceiptTax, type SaleKind } from '@/api/taxesApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -19,7 +20,7 @@ export function useSaleTax(kind: SaleKind, order?: string | null) {
     useEffect(() => {
         let live = true;
         setTax(null);
-        if (!order) return;
+        if (!order || !TAXES_ACTIVE) return; // silent on taxes until eTIMS (utils/taxes.ts)
         (async () => {
             try {
                 const res: any = await taxesApi.receiptTax(kind, order);
@@ -37,7 +38,7 @@ export function useSaleTax(kind: SaleKind, order?: string | null) {
 
 /** HTML for printed invoices (invoiceHtml builders). */
 export function saleTaxHtml(t: ReceiptTax | null | undefined, esc: (s: string) => string = (s) => s): string {
-    if (!t) return '';
+    if (!t || !TAXES_ACTIVE) return '';
     const rows: string[] = [];
     if (t.seller_kra_pin) rows.push(`<tr><td>Seller KRA PIN</td><td style="text-align:right">${esc(t.seller_kra_pin)}</td></tr>`);
     if (t.invoice_number) rows.push(`<tr><td>Tax invoice</td><td style="text-align:right">${esc(t.invoice_number)}</td></tr>`);
@@ -57,7 +58,7 @@ export default function SaleTax({ kind, order, tax: given }: { kind: SaleKind; o
     const fetched = useSaleTax(kind, given ? null : order);
     const t = given ?? fetched;
     const { theme, border } = useListTokens();
-    if (!t) return null;
+    if (!t || !TAXES_ACTIVE) return null;
     const line = (left: string, right: string, bold?: boolean) => (
         <View key={left} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Text style={{ flex: 1, color: bold ? theme.text : theme.textDark, fontFamily: bold ? theme.font.bold : theme.font.regular, fontSize: 12.5 }}>{left}</Text>
@@ -87,7 +88,7 @@ export default function SaleTax({ kind, order, tax: given }: { kind: SaleKind; o
 
 export function BillTaxNote({ tax }: { tax?: BillTax | null }) {
     const { theme } = useListTokens();
-    if (!tax) return null;
+    if (!tax || !TAXES_ACTIVE) return null;
     const text = tax.vat_registered
         ? `Includes VAT ${Number(tax.rate)}%: ${kes(tax.tax_total)}${tax.seller_kra_pin ? ` · KRA PIN ${tax.seller_kra_pin}` : ''}`
         : `No VAT: the seller is not VAT-registered${tax.seller_kra_pin ? ` · KRA PIN ${tax.seller_kra_pin}` : ''}`;

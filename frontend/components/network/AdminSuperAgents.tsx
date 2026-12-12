@@ -21,6 +21,7 @@
 //                  The log lists every change admins made in the network.
 // api/networkApi.ts, backend network/views.py adminAPIView.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import networkApi, {
     day,
     errorOf,
@@ -244,16 +245,18 @@ function SuperAgentSheet({ id, onClose, onChanged }: { id: string; onClose: () =
                         {p.location ? ` · GPS ${p.location.lat.toFixed(5)}, ${p.location.lng.toFixed(5)}` : ' · no GPS pin'}
                     </Muted>
                     <Muted>Collection wallet: {p.wallet?.account_number ?? 'not open'}</Muted>
-                    <Muted>{p.vat_registered ? 'VAT registered: VAT is added to its override payouts.' : 'Not VAT registered.'}</Muted>
+                    {TAXES_ACTIVE ? <Muted>{p.vat_registered ? 'VAT registered: VAT is added to its override payouts.' : 'Not VAT registered.'}</Muted> : null}
                     {live ? (
                         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                            <SheetButton
-                                variant="secondary"
-                                icon="receipt-outline"
-                                label={p.vat_registered ? 'Not VAT registered' : 'VAT registered'}
-                                loading={busy === 'VAT'}
-                                onPress={toggleVat}
-                            />
+                            {TAXES_ACTIVE ? (
+                                <SheetButton
+                                    variant="secondary"
+                                    icon="receipt-outline"
+                                    label={p.vat_registered ? 'Not VAT registered' : 'VAT registered'}
+                                    loading={busy === 'VAT'}
+                                    onPress={toggleVat}
+                                />
+                            ) : null}
                             <SheetButton variant="secondary" icon="person-outline" label="Change owner" onPress={() => setManage({ kind: 'owner' })} />
                             <SheetButton variant="danger" icon="close-circle-outline" label="Close" onPress={() => setManage({ kind: 'close' })} />
                         </View>
@@ -705,7 +708,7 @@ function PayoutsTab({ superuser }: { superuser: boolean }) {
                             title={`${day(c.starts)} – ${day(c.ends)}`}
                             sub={`${c.payouts} payouts · ${ksh(c.total)} · paid ${ksh(c.paid)}`}
                             right={<Pill status={c.status} />}
-                            onPress={c.status === 'CLOSED' ? () => setTax(c) : undefined}
+                            onPress={TAXES_ACTIVE && c.status === 'CLOSED' ? () => setTax(c) : undefined}
                         />
                     ))
                 ) : (

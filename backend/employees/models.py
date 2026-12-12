@@ -136,6 +136,9 @@ class Adverts(EntityRelatedModel):
 
     views_count = models.PositiveIntegerField(default=0)
     applications_count = models.PositiveIntegerField(default=0)
+    # Set when the advert first went live and its WaziPOS tokens were taken (user rule, 2026-12-12:
+    # businesses pay tokens to post vacancies; drafts are free, re-opening is free).
+    posted_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     owner = models.ForeignKey(
         Users, related_name="advert_created_by", on_delete=models.CASCADE
@@ -224,6 +227,10 @@ class JobApplications(EntityRelatedModel):
     interview_location = models.CharField(max_length=200, null=True, blank=True)
     message_to_applicant = models.TextField(null=True, blank=True)
     decided_by = models.ForeignKey(Users, on_delete=models.SET_NULL, null=True, blank=True, related_name="job_decisions")
+    # The employer paid WaziPOS tokens to open this shortlisted applicant's CV and contact details
+    # (user rule, 2026-12-12). Job seekers never pay: their CVs are free to make and send.
+    cv_unlocked_at = models.DateTimeField(null=True, blank=True)
+    cv_unlocked_by = models.ForeignKey(Users, on_delete=models.SET_NULL, null=True, blank=True, related_name="job_cv_unlocks")
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 

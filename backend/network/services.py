@@ -49,6 +49,15 @@ MStatus = nm.NetworkMembership.Status
 SAStatus = nm.SuperAgentProfile.Status
 
 
+def _registration_check(p):
+    """Super agent checklist: the registration number (and, once taxes are on, the KRA PIN)."""
+    from core.tax import active as taxes_active
+
+    if taxes_active():
+        return {"key": "registration", "label": "Registration number and KRA PIN", "ok": bool(p.registration_number and p.kra_pin), "hint": "As on the certificate and KRA PIN certificate"}
+    return {"key": "registration", "label": "Registration number", "ok": bool(p.registration_number), "hint": "As on the certificate"}
+
+
 class NetworkError(Exception):
     def __init__(self, message, errors=None):
         super().__init__(message)
@@ -340,7 +349,7 @@ def super_agent_checklist(p):
              for c in (identity_checks(owner, None) if owner else [])]
     items += [
         {"key": "certificate", "label": "Certificate of incorporation / business name registration", "ok": bool(p.certificate), "hint": "Attach a clear copy"},
-        {"key": "registration", "label": "Registration number and KRA PIN", "ok": bool(p.registration_number and p.kra_pin), "hint": "As on the certificate and KRA PIN certificate"},
+        _registration_check(p),
         {"key": "name_match", "label": "Business name matches the certificate", "ok": bool(p.registered_name) and _norm_name(p.registered_name) == _norm_name(e.title),
          "hint": "The business name must be exactly the name on the certificate"},
         {"key": "location", "label": "Location: GPS pin, county, sub-county, town and road",
@@ -391,7 +400,10 @@ def register_super_agent(user, data, files):
         errors.append("Enter the registration number")
     import re
 
-    if not re.fullmatch(r"[AP]\d{9}[A-Z]", pin):
+    from core.tax import active as taxes_active
+
+    # KRA PIN: optional while WaziPOS is silent on taxes (core/tax.py); checked when given.
+    if (pin or taxes_active()) and not re.fullmatch(r"[AP]\d{9}[A-Z]", pin):
         errors.append("Enter the KRA PIN (e.g. P051234567X)")
     for k, label in (("county", "county"), ("sub_county", "sub-county"), ("town", "town"), ("road", "road")):
         if not str(data.get(k) or "").strip():

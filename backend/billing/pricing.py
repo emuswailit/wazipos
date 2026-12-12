@@ -98,7 +98,13 @@ SERVICES = {
     "IPRS_CHECK": ("ID check (IPRS)", Decimal("50")),
     # Broadcasts (broadcasts app): per SMS part per person. App notifications and email are free.
     "BROADCAST_SMS": ("broadcast SMS", Decimal("1")),
+    # Jobs board (user rule, 2026-12-12): businesses pay to post a vacancy (once, when it first goes
+    # live) and to open a shortlisted applicant's CV and contacts. Job seekers' CVs are free.
+    "JOB_ADVERT": ("job advert", Decimal("100")),
+    "CV_ACCESS": ("shortlisted CV", Decimal("20")),
 }
+# Services every business pays, the exempt types above included.
+UNIVERSAL_SERVICES = {"JOB_ADVERT", "CV_ACCESS"}
 # Manufacturers don't add people themselves (WaziPOS super admins do), so they are never
 # charged for these.
 SERVICE_EXEMPT = {"GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer"}

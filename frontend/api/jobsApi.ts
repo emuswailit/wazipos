@@ -64,6 +64,10 @@ export interface EmployerAdvert extends JobDetails {
     designation_id: string;
     cadre_id: string | null;
     filled: number;
+    /** Live at least once (posting tokens taken); re-opening is free. */
+    posted?: boolean;
+    /** Tokens publishing will take (null once posted). */
+    post_cost?: string | null;
     views: number;
     applications: number;
     pipeline: Partial<Record<ApplicationStatus, number>>;
@@ -74,7 +78,8 @@ export interface JobApplication {
     status: ApplicationStatus;
     advert: { id: string; title: string; code: string; entity: string };
     cover_note: string | null;
-    phone: string;
+    /** Hidden (null) until the business opens this applicant's CV with tokens. */
+    phone: string | null;
     email: string | null;
     license_number: string | null;
     years_experience: number;
@@ -88,8 +93,14 @@ export interface JobApplication {
     message: string | null;
     created: string;
     updated: string;
-    applicant?: { id: string; name: string; email: string; phone: string | null; education_level: string | null };
+    applicant?: { id: string; name: string; email: string | null; phone: string | null; education_level: string | null };
     employer_notes?: string | null;
+    /** Employers: CV and contacts are open (tokens paid, once per application). */
+    cv_unlocked?: boolean;
+    /** Employers, while locked: whether a CV is attached, what opening it costs, and whether it can be opened yet (shortlisted). */
+    has_cv?: boolean;
+    unlock_cost?: string;
+    can_unlock?: boolean;
 }
 
 export interface JobsPage {
@@ -107,6 +118,9 @@ export interface JobLookups {
     designations: { id: string; title: string; tenure: string; cadre_id: string | null }[];
     /** Typical roles for this kind of business (one-tap job titles). */
     suggested_roles?: string[];
+    /** WaziPOS tokens to publish an advert, and to open a shortlisted applicant's CV. */
+    post_cost?: string;
+    cv_cost?: string;
 }
 
 export interface PublicJob {
@@ -245,6 +259,8 @@ const jobsApi = {
         interview_location?: string;
         message?: string;
     }) => post<{ application: JobApplication }>('UpdateApplication', body),
+    /** Open a shortlisted applicant's CV and contacts (takes WaziPOS tokens once). */
+    unlockCv: (application_id: string) => post<{ application: JobApplication }>('UnlockApplicationCv', { application_id }),
 
     // My CV
     myCvs: () => post<{ cvs: CvSummary[] }>('MyCVs'),

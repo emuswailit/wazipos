@@ -30,6 +30,7 @@ def fake_setting(overrides=None):
     return lambda key: values.get(key)
 
 
+@mock.patch("core.tax.ACTIVE", True)  # the eTIMS-phase rules; silent today (core/tax.py)
 class WithholdingTests(SimpleTestCase):
     def test_five_percent_of_gross(self):
         with mock.patch.object(en, "_setting", fake_setting()):

@@ -205,7 +205,9 @@ def meter(entity, meter_code, value, reference, order_ref="", note=""):
 
 def service_cost(entity, code):
     """Tokens a paid service costs this business (0 when it isn't charged)."""
-    if entity is None or code not in pricing.SERVICES or entity.entity_type in pricing.SERVICE_EXEMPT:
+    if entity is None or code not in pricing.SERVICES or entity.entity_type == "Default":
+        return Decimal("0")
+    if entity.entity_type in pricing.SERVICE_EXEMPT and code not in pricing.UNIVERSAL_SERVICES:
         return Decimal("0")
     return pricing.SERVICES[code][1]
 
@@ -222,7 +224,8 @@ def service_problem(entity, code, units=1):
         if units != 1:
             return (f"{units} × {label} cost {pricing.q(cost)} WaziPOS tokens (KES {pricing.q(cost * pricing.TOKEN_KES)}); "
                     f"{_name(entity)} has {pricing.q(wallet.balance)}. Top up from Billing.")
-        return (f"An {label} costs {pricing.q(cost)} WaziPOS tokens (KES {pricing.q(cost * pricing.TOKEN_KES)}); "
+        article = "An" if label[:1].lower() in "aeiou" else "A"
+        return (f"{article} {label} costs {pricing.q(cost)} WaziPOS tokens (KES {pricing.q(cost * pricing.TOKEN_KES)}); "
                 f"{_name(entity)} has {pricing.q(wallet.balance)}. Top up from Billing.")
     return None
 

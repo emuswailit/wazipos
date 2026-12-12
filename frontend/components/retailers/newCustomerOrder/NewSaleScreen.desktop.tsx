@@ -19,9 +19,10 @@ import { openCashDrawer, printReceipt, type ReceiptData, type ReceiptTaxBlock } 
 import taxesApi, { isOk as taxOk } from '@/api/taxesApi';
 
 /** The sale's tax block for the receipt, or null (offline, or the server is not reachable). */
+import { TAXES_ACTIVE } from '@/utils/taxes';
 async function receiptTaxFor(order: any): Promise<ReceiptTaxBlock | null> {
     const id = order?.id ?? order?.remote_id;
-    if (!id) return null;
+    if (!id || !TAXES_ACTIVE) return null; // silent on taxes until eTIMS (utils/taxes.ts)
     try {
         const res: any = await taxesApi.receiptTax('customer', String(id));
         return taxOk(res) ? (res.data.tax as ReceiptTaxBlock) : null;

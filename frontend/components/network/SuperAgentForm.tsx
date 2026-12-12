@@ -6,6 +6,7 @@
 // PDF. VAT registered: VAT is added to its override payouts. The owner's identity checks come first.
 // Backend network/services.py register_super_agent / update_super_agent.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import networkApi, { errorOf, isOk, type RegisterSuperAgentInput, type SuperAgentProfile } from '@/api/networkApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { pickImage, type PickedImage } from '@/components/common/imagePicker';
@@ -68,7 +69,8 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
         }
         if (!registered.trim()) errs.push('Enter the name exactly as on the certificate');
         if (!regNo.trim()) errs.push('Enter the registration number');
-        if (!KRA_PIN.test(pin.trim().toUpperCase())) errs.push('Enter the KRA PIN, e.g. P051234567X');
+        // KRA PIN: optional while WaziPOS is silent on taxes (utils/taxes.ts); checked when given.
+        if ((TAXES_ACTIVE || pin.trim()) && !KRA_PIN.test(pin.trim().toUpperCase())) errs.push('Enter the KRA PIN, e.g. P051234567X');
         setErrors(errs);
         if (errs.length) return;
         setBusy(true);
@@ -146,17 +148,19 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
                 <CustomTextField label="Name on the certificate" required value={registered} onChangeText={setRegistered} />
                 <FormRow>
                     <CustomTextField label={kind === 'COMPANY' ? 'Company number' : 'Registration number'} required autoCapitalize="characters" value={regNo} onChangeText={setRegNo} />
-                    <CustomTextField label="KRA PIN" required autoCapitalize="characters" maxLength={11} value={pin} onChangeText={setPin} />
+                    <CustomTextField label={TAXES_ACTIVE ? 'KRA PIN' : 'KRA PIN (optional)'} required={TAXES_ACTIVE} autoCapitalize="characters" maxLength={11} value={pin} onChangeText={setPin} />
                 </FormRow>
-                <ChoiceChips
-                    label="Registered for VAT?"
-                    value={vat}
-                    onChange={setVat}
-                    options={[
-                        { value: 'no', label: 'No' },
-                        { value: 'yes', label: 'Yes: add VAT to our payouts' },
-                    ]}
-                />
+                {TAXES_ACTIVE ? (
+                    <ChoiceChips
+                        label="Registered for VAT?"
+                        value={vat}
+                        onChange={setVat}
+                        options={[
+                            { value: 'no', label: 'No' },
+                            { value: 'yes', label: 'Yes: add VAT to our payouts' },
+                        ]}
+                    />
+                ) : null}
                 <Body bold>Documents</Body>
                 <Muted>A PDF, or a clear photo or scan (JPG or PNG), 10 MB at most. They are kept private: only WaziPOS admins and your super agent's admins can open them.</Muted>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

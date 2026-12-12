@@ -12,6 +12,7 @@
 //   - business admins: the support visits their agent logged, to rate them
 // api/networkApi.ts, backend network/views.py meAPIView.
 
+import { TAXES_ACTIVE } from '@/utils/taxes';
 import networkApi, { day, errorOf, isOk, type Check, type Dispute, type DisputeKind, type MyNetwork as MyNetworkData, type NextOfKin, type SupportVisit } from '@/api/networkApi';
 import { type PickedImage } from '@/components/common/imagePicker';
 import verifyApi from '@/api/verifyApi';
@@ -162,6 +163,8 @@ export default function MyNetwork() {
                             ) : !m.terms_current ? (
                                 <Banner tone="blue">The terms were updated. Please read and accept the new version.</Banner>
                             ) : null}
+                            {/* KRA PIN for withholding tax: not asked while WaziPOS is silent on taxes (utils/taxes.ts). */}
+                            {TAXES_ACTIVE ? (
                             <View style={{ gap: 6 }}>
                                 <Body bold>KRA PIN</Body>
                                 <Muted>Printed on your withholding tax certificates. {m.kra_pin ? `Yours: ${m.kra_pin}` : 'Not given yet.'}</Muted>
@@ -177,6 +180,7 @@ export default function MyNetwork() {
                                     <SheetButton variant="ghost" label={m.kra_pin ? 'Change KRA PIN' : 'Add KRA PIN'} onPress={() => setPin(m.kra_pin || '')} />
                                 )}
                             </View>
+                            ) : null}
                             {m.role !== 'SUPER_AGENT' ? <NextOfKinBlock current={data.next_of_kin ?? null} onSaved={load} /> : null}
                             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                                 {m.role === 'AGENT' && m.status === 'ACTIVE' && m.working !== false ? <SheetButton label="Open my agent desk" icon="briefcase-outline" onPress={() => router.push('/agentNetwork' as any)} /> : null}

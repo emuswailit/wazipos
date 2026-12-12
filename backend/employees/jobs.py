@@ -288,6 +288,8 @@ def employer_advert_out(a, counts=None, request=None):
         "designation_id": str(a.designation_id),
         "cadre_id": str(a.cadre_id) if a.cadre_id else None,
         "filled": a.filled,
+        "posted": bool(a.posted_at),
+        "post_cost": None if a.posted_at else post_cost(a.entity),
         "views": a.views_count,
         "applications": a.applications_count,
         "pipeline": counts or {},
@@ -317,14 +319,21 @@ def application_out(app, for_employer=False, request=None):
     }
     if for_employer:
         u = app.applicant
+        unlocked = bool(app.cv_unlocked_at)
         out["applicant"] = {
             "id": str(u.id),
-            "name": " ".join(p for p in [u.first_name, u.middle_name, u.last_name] if p).strip() or u.email,
-            "email": u.email,
-            "phone": u.phone,
+            "name": " ".join(p for p in [u.first_name, u.middle_name, u.last_name] if p).strip() or "Applicant",
+            "email": u.email if unlocked else None,
+            "phone": u.phone if unlocked else None,
             "education_level": u.education_level,
         }
         out["employer_notes"] = app.employer_notes
+        # CV and contacts open once the business pays tokens for this (shortlisted) applicant.
+        out["cv_unlocked"] = unlocked
+        if not unlocked:
+            out.update(phone=None, email=None, cv=None, wazi_cv=None, has_cv=bool(app.cv or app.wazi_cv_id))
+            out["unlock_cost"] = cv_cost(app.advert.entity)
+            out["can_unlock"] = app.status in UNLOCKABLE
     return out
 
 
@@ -551,6 +560,8 @@ def lookups(user):
         entity = _employer_entity(user)
         out["can_post"] = True
         out["suggested_roles"] = SUGGESTED_ROLES.get(str(entity.entity_type or ""), [])
+        out["post_cost"] = post_cost(entity)  # WaziPOS tokens to publish an advert
+        out["cv_cost"] = cv_cost(entity)  # WaziPOS tokens to open a shortlisted applicant's CV
         out["designations"] = [
             {"id": str(d.id), "title": d.title, "tenure": d.tenure, "cadre_id": str(d.cadre_id) if d.cadre_id else None}
             for d in Designations.objects.filter(entity=entity).order_by("title")
@@ -666,8 +677,70 @@ def save_advert(user, data, request=None):
             advert.save()
         else:
             advert = Adverts.objects.create(entity=entity, owner=user, designation=designation, **values)
+        _pay_to_post(advert)  # first time live: posting tokens (refused, nothing saved, if short)
         _sync_designation(designation)
     return employer_advert_out(Adverts.objects.select_related("entity", "entity__county", "designation", "cadre").get(pk=advert.pk), request=request)
+
+
+# ---------------------------------------------------------------- tokens (user rule, 2026-12-12)
+# Businesses pay WaziPOS tokens to post a vacancy (once, when it first goes live; drafts and
+# re-opening are free) and to open a shortlisted applicant's CV and contact details (once per
+# application). Job seekers build, keep and send CVs for free.
+
+UNLOCKABLE = {"SHORTLISTED", "INTERVIEW", "OFFERED", "HIRED"}
+
+
+def _pay_to_post(advert):
+    """The advert is going live for the first time: take the posting tokens (inside the caller's transaction)."""
+    if advert.posted_at or advert.status != "OPEN":
+        return
+    from billing.services import charge_service, service_problem
+
+    problem = service_problem(advert.entity, "JOB_ADVERT")
+    if problem:
+        raise JobError("Not enough tokens", [problem])
+    charge_service(advert.entity, "JOB_ADVERT", advert.pk, note=f"Job advert: {advert.title}"[:255])
+    advert.posted_at = timezone.now()
+    advert.save(update_fields=["posted_at"])
+
+
+def post_cost(entity):
+    from billing.services import service_cost
+
+    return str(service_cost(entity, "JOB_ADVERT"))
+
+
+def cv_cost(entity):
+    from billing.services import service_cost
+
+    return str(service_cost(entity, "CV_ACCESS"))
+
+
+def unlock_cv(user, data, request=None):
+    """Open a shortlisted applicant's CV and contact details for tokens (once per application)."""
+    from billing.services import charge_service, service_problem
+
+    entity = _employer_entity(user)
+    app_id = _text(data, "application_id", required=True, label="Application")
+    with transaction.atomic():
+        app = (
+            JobApplications.objects.select_for_update()
+            .select_related("advert", "advert__entity", "applicant")
+            .filter(id=app_id, advert__entity=entity).first()
+        )
+        if not app:
+            raise JobError("Not found", ["That application doesn't exist or isn't for your business"])
+        if not app.cv_unlocked_at:
+            if app.status not in UNLOCKABLE:
+                raise JobError("Shortlist first", ["Shortlist this applicant first, then open their CV"])
+            problem = service_problem(entity, "CV_ACCESS")
+            if problem:
+                raise JobError("Not enough tokens", [problem])
+            charge_service(entity, "CV_ACCESS", app.pk, note=f"CV: {app.advert.title}"[:255])
+            app.cv_unlocked_at = timezone.now()
+            app.cv_unlocked_by = user
+            app.save(update_fields=["cv_unlocked_at", "cv_unlocked_by", "updated"])
+    return application_out(app, True, request)
 
 
 def set_status(user, data, request=None):
@@ -677,8 +750,10 @@ def set_status(user, data, request=None):
         raise JobError("Check the details", ["Unknown status"])
     if status == "OPEN" and advert.closes < _today():
         raise JobError("Closing date passed", ["Move the closing date forward before re-opening this advert"])
-    advert.status = status
-    advert.save()
+    with transaction.atomic():
+        advert.status = status
+        advert.save()
+        _pay_to_post(advert)
     _sync_designation(advert.designation)
     return employer_advert_out(advert, request=request)
 

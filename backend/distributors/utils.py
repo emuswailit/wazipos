@@ -215,6 +215,8 @@ def check_distributor_item_exists(distributorReceiptId):
 
 
 def create_wholesaler_order_item(wholesaler_order, item, user):
+    from core.tax import active as taxes_active
+
 
     distributor_receipt = DistributorReceipts.objects.get(
         id=item["distributor_receipt"]
@@ -231,7 +233,8 @@ def create_wholesaler_order_item(wholesaler_order, item, user):
         discount_amount=item["discount_amount"],
         total_amount=item["total_amount"],
         net_price=item["net_price"],
-        tax_amount=item["tax_amount"],
+        # Prices include all taxes until eTIMS (core/tax.py): no tax line is kept from the app.
+        tax_amount=item.get("tax_amount", 0) if taxes_active() else 0,
         owner=user,
     )
     return item
