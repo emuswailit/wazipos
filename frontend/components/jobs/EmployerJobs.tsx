@@ -21,10 +21,26 @@ import { useCachedList } from '@/hooks/useCachedList';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
 import { Eye, FileText, Inbox, Lock, Mail, Megaphone, Pause, Pencil, Phone, Play, Plus, Share2, Users, XCircle } from 'lucide-react-native';
+import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
+import { JobConversation } from './JobConversation';
 import { APP_STATUS_META, Badge, closesLabel, fmtDate, fmtDateTime, PIPELINE, pointer, shareJob, toneColor, TYPE_META } from './jobsShared';
+
+/** The server refused because the business has too few WaziPOS tokens (billing service_problem). */
+const shortOfTokens = (res: any) => String(res?.data?.response_message ?? res?.response_message ?? '') === 'Not enough tokens';
+const tokens = (v?: string | null) => Number(v || 0).toLocaleString('en-KE');
+const goBuyTokens = () => router.push('/billing' as any);
+
+function BuyTokensNotice({ message }: { message: string }) {
+    return (
+        <View style={{ gap: 8 }}>
+            <InlineNotice tone="warning" message={message} />
+            <SoftButton label="Buy tokens" tone="primary" onPress={goBuyTokens} />
+        </View>
+    );
+}
 
 const STATUS_META: Record<AdvertStatus, { label: string; tone: 'success' | 'warning' | 'danger' | 'info' }> = {
     DRAFT: { label: 'Draft', tone: 'info' },
@@ -33,6 +49,9 @@ const STATUS_META: Record<AdvertStatus, { label: string; tone: 'success' | 'warn
     CLOSED: { label: 'Closed', tone: 'danger' },
     FILLED: { label: 'Filled', tone: 'success' },
 };
+
+/** Moves that need the applicant's CV opened first (backend employees/jobs.CONTACT_STAGES): no hiring around the tokens. */
+const CONTACT_STAGES: ApplicationStatus[] = ['INTERVIEW', 'OFFERED', 'HIRED'];
 
 /** Next moves the employer can make (mirrors the backend TRANSITIONS). */
 const NEXT: Record<ApplicationStatus, ApplicationStatus[]> = {
@@ -78,7 +97,21 @@ export default function EmployerJobs() {
         if (isServerOk(res)) {
             upsert(res.data.advert);
             toast.success(status === 'OPEN' ? 'Advert is live' : `Advert ${STATUS_META[status].label.toLowerCase()}`);
+        } else if (shortOfTokens(res)) {
+            appAlert('Not enough tokens', describeResponse(res, 'Top up from Billing.').message, [
+                { text: 'Not now', style: 'cancel' },
+                { text: 'Buy tokens', onPress: goBuyTokens },
+            ]);
         } else toast.fromResponse(res, 'Could not update the advert.');
+    };
+
+    /** Publishing for the first time takes tokens: say so before doing it. Re-opening is free. */
+    const openAdvert = (a: EmployerAdvert) => {
+        if (a.posted || !Number(a.post_cost || 0)) return void setStatus(a, 'OPEN');
+        appAlert('Publish this advert?', `Publishing takes ${tokens(a.post_cost)} WaziPOS tokens, once. Every WaziPOS user can then see and share it; re-opening it later is free.`, [
+            { text: 'Cancel', style: 'cancel' },
+            { text: `Publish · ${tokens(a.post_cost)} tokens`, onPress: () => void setStatus(a, 'OPEN') },
+        ]);
     };
 
     const confirmClose = (a: EmployerAdvert) =>
@@ -143,7 +176,7 @@ export default function EmployerJobs() {
                                 onEdit={() => setEditing(a)}
                                 onShare={() => void shareJob(a)}
                                 onPause={() => void setStatus(a, 'PAUSED')}
-                                onOpen={() => void setStatus(a, 'OPEN')}
+                                onOpen={() => openAdvert(a)}
                                 onClose={() => confirmClose(a)}
                             />
                         </View>
@@ -206,7 +239,7 @@ function AdvertCard({ advert: a, onApplicants, onEdit, onShare, onPause, onOpen,
                     <Users size={14} color={theme.textMuted} />
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{a.applications} applied</Text>
                 </View>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, marginLeft: 'auto' }}>Posted {fmtDate(a.created)}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, marginLeft: 'auto' }}>{a.posted === false ? 'Draft since' : 'Posted'} {fmtDate(a.created)}</Text>
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -273,9 +306,11 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [errs, setErrs] = useState<Record<string, string>>({});
+    const [short, setShort] = useState(false);
 
     useEffect(() => {
         if (!visible) return;
+        setShort(false);
         setF(advert ? fromAdvert(advert) : blank());
         setNewRole(!advert && !(lookups?.designations?.length));
         setError(null);
@@ -313,7 +348,10 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
             if (isServerOk(res)) {
                 toast.success(advert ? 'Advert updated' : body.status === 'DRAFT' ? 'Draft saved' : 'Advert is live', body.status === 'OPEN' ? 'Every WaziPOS user can see and share it now.' : undefined);
                 onSaved(res.data.advert);
-            } else setError(describeResponse(res, 'The advert was not saved.').message);
+            } else {
+                setShort(shortOfTokens(res));
+                setError(describeResponse(res, 'The advert was not saved.').message);
+            }
         } finally {
             setBusy(false);
         }
@@ -329,12 +367,22 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
             title={advert ? 'Edit advert' : 'New job advert'}
             subtitle={advert ? advert.title : 'Permanent posts or locum cover'}
             icon="megaphone-outline"
-            submitLabel={advert ? 'Save changes' : f.status === 'DRAFT' ? 'Save draft' : 'Publish'}
+            submitLabel={
+                f.status === 'DRAFT'
+                    ? advert ? 'Save changes' : 'Save draft'
+                    : f.status === 'OPEN' && !advert?.posted && Number(lookups?.post_cost || 0) > 0
+                      ? `Publish · ${tokens(lookups?.post_cost)} tokens`
+                      : advert ? 'Save changes' : 'Publish'
+            }
             submitting={busy}
             onSubmit={() => void save()}
             error={error}
             width={720}
         >
+            {short ? <BuyTokensNotice message="Buy WaziPOS tokens, then publish. Your advert is still here; or save it as a draft for now." /> : null}
+            {advert?.contacts_hidden_from_seekers ? (
+                <InlineNotice tone="warning" message="Job seekers don't see the phone numbers, emails or links in this advert. Applicants apply and talk to you on WaziPOS." />
+            ) : null}
             {!advert?.posted && Number(lookups?.post_cost || 0) > 0 ? (
                 <InlineNotice
                     tone="info"
@@ -510,15 +558,17 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
     const { isOnline } = useNetworkStatus();
     const meta = APP_STATUS_META[app.status];
     const [notes, setNotes] = useState(app.employer_notes ?? '');
-    const [message, setMessage] = useState('');
     const [when, setWhen] = useState(localInput(app.interview_at));
     const [where, setWhere] = useState(app.interview_location ?? '');
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [short, setShort] = useState(false);
     const name = app.applicant?.name ?? 'Applicant';
+    const locked = app.cv_unlocked === false;
 
     const move = async (status?: ApplicationStatus) => {
         if (!isOnline) return setError("You're offline — connect to update this applicant.");
+        if (status && locked && CONTACT_STAGES.includes(status)) return setError(`Open ${name}'s CV first.`);
         if (status === 'INTERVIEW' && !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(when.trim())) return setError('Set the interview date and time as YYYY-MM-DD HH:MM.');
         setBusy(status ?? 'save');
         setError(null);
@@ -528,11 +578,9 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                 status,
                 employer_notes: notes,
                 ...(status === 'INTERVIEW' || when ? { interview_at: when ? new Date(when.trim().replace(' ', 'T')).toISOString() : undefined, interview_location: where } : {}),
-                ...(message.trim() ? { message: message.trim() } : {}),
             });
             if (isServerOk(res)) {
                 onUpdated(res.data.application);
-                setMessage('');
                 toast.success(status ? `${name}: ${APP_STATUS_META[status].label}` : 'Saved', status && status !== 'REJECTED' ? `${name} was notified.` : undefined);
             } else setError(describeResponse(res, 'Not updated.').message);
         } finally {
@@ -549,7 +597,10 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
             if (isServerOk(res)) {
                 onUpdated(res.data.application);
                 toast.success(`${name}'s CV is open`);
-            } else setError(describeResponse(res, 'The CV was not opened.').message);
+            } else {
+                setShort(shortOfTokens(res));
+                setError(describeResponse(res, 'The CV was not opened.').message);
+            }
         } finally {
             setBusy(null);
         }
@@ -567,6 +618,7 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                         {app.years_experience} yrs{app.license_number ? ` · Lic ${app.license_number}` : ''} · {fmtDate(app.created)}
                     </Text>
                 </View>
+                {app.unread ? <Badge label={`${app.unread} new`} color={theme.primary} /> : null}
                 <StatusPill tone={meta.tone === 'muted' ? 'info' : meta.tone} label={meta.label} />
             </Pressable>
 
@@ -585,6 +637,7 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                                     ? `Open ${name}'s ${app.has_cv ? 'CV, phone and email' : 'phone and email'} for ${Number(app.unlock_cost || 0).toLocaleString('en-KE')} WaziPOS tokens. You pay once for this applicant.`
                                     : `Shortlist ${name} first. Opening a shortlisted applicant's CV and contacts costs ${Number(app.unlock_cost || 0).toLocaleString('en-KE')} WaziPOS tokens.`}
                             </Text>
+                            {short ? <SoftButton label="Buy tokens" tone="neutral" onPress={goBuyTokens} /> : null}
                             {app.can_unlock ? (
                                 <SoftButton label={busy === 'unlock' ? 'Opening…' : `Open CV · ${Number(app.unlock_cost || 0).toLocaleString('en-KE')} tokens`} tone="primary" onPress={() => void unlock()} disabled={!!busy} />
                             ) : null}
@@ -616,8 +669,10 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                         </FormRow>
                     ) : null}
                     <CustomTextField label="Private notes" value={notes} onChangeText={setNotes} multiline numberOfLines={2} placeholder="Only your team sees these" />
-                    {NEXT[app.status].length ? <CustomTextField label="Message to the applicant (optional)" value={message} onChangeText={setMessage} multiline numberOfLines={2} placeholder="Sent with the update" /> : null}
                     {error ? <InlineNotice tone="danger" message={error} /> : null}
+                    {locked && NEXT[app.status].some((s) => CONTACT_STAGES.includes(s)) ? (
+                        <InlineNotice tone="info" message={`Open ${name}'s CV before inviting them to an interview, offering the job or hiring.`} />
+                    ) : null}
 
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                         {NEXT[app.status].map((s) => (
@@ -626,7 +681,7 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                                 label={busy === s ? 'Saving…' : ACTION_LABEL[s] ?? s}
                                 tone={s === 'REJECTED' ? 'danger' : s === 'HIRED' || s === 'OFFERED' ? 'navy' : 'primary'}
                                 onPress={() => void move(s)}
-                                disabled={!!busy}
+                                disabled={!!busy || (locked && CONTACT_STAGES.includes(s))}
                                 style={{ flexGrow: 1 }}
                             />
                         ))}
@@ -635,6 +690,7 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                     {app.status === 'HIRED' ? (
                         <InlineNotice tone="success" message={`Hired. Add ${name} as an employee under Administration → Employees to give them a login role at your shop.`} />
                     ) : null}
+                    <JobConversation applicationId={app.id} refreshKey={app.status} onRead={() => app.unread && onUpdated({ ...app, unread: 0 })} />
                 </View>
             ) : null}
         </View>

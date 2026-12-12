@@ -174,7 +174,7 @@ def _is_employer_of(user, advert):
 
 def _location(a):
     if a.work_location:
-        return a.work_location
+        return _seeker_text(a.work_location)  # a phone typed into the place is hidden too
     e = a.entity
     parts = [getattr(e, "town", None), getattr(getattr(e, "county", None), "title", None)]
     return ", ".join([p for p in parts if p]) or None
@@ -250,7 +250,7 @@ def advert_card(a, request=None, applied=None):
         "requires_license": a.requires_license,
         "license_body": a.license_body,
         "min_experience_years": a.min_experience_years,
-        "excerpt": (a.description or "")[:180],
+        "excerpt": _seeker_text(a.description)[:180],
         "status": a.status,
         "is_open": _is_open(a),
         "applied": bool(applied and str(a.id) in applied),
@@ -262,10 +262,11 @@ def advert_full(a, user, request=None):
     mine = JobApplications.objects.filter(advert=a, applicant=user).first() if user and user.is_authenticated else None
     out = advert_card(a, request, applied={str(a.id)} if mine and mine.status != "WITHDRAWN" else None)
     out.update({
-        "description": a.description,
-        "responsibilities": a.responsibilities,
-        "requirements": a.requirements,
-        "benefits": a.benefits,
+        # Contacts in the advert text are hidden from job seekers: applying and talking happen on WaziPOS.
+        "description": _seeker_text(a.description),
+        "responsibilities": _seeker_text(a.responsibilities),
+        "requirements": _seeker_text(a.requirements),
+        "benefits": _seeker_text(a.benefits),
         "pay_min": str(a.pay_min) if a.pay_min is not None and a.show_pay else None,
         "pay_max": str(a.pay_max) if a.pay_max is not None and a.show_pay else None,
         "pay_period": a.pay_period,
@@ -276,8 +277,19 @@ def advert_full(a, user, request=None):
     return out
 
 
+def _seeker_text(text):
+    from employees.job_talk import clean
+
+    return clean(text) if text else text
+
+
 def employer_advert_out(a, counts=None, request=None):
+    from employees.job_talk import scrub
+
     out = advert_full(a, None, request)
+    texts = {k: getattr(a, k) for k in ("description", "responsibilities", "requirements", "benefits")}
+    out.update(texts)  # the business sees its own text as written
+    out["contacts_hidden_from_seekers"] = any(scrub(v)[1] for v in [*texts.values(), a.work_location] if v)
     out.update({
         "is_employer": True,
         "show_pay": a.show_pay,
@@ -313,7 +325,7 @@ def application_out(app, for_employer=False, request=None):
         "wazi_cv": _wazi_cv_link(app),
         "interview_at": app.interview_at.isoformat() if app.interview_at else None,
         "interview_location": app.interview_location,
-        "message": app.message_to_applicant,
+        "message": _seeker_text(app.message_to_applicant),
         "created": app.created.isoformat(),
         "updated": app.updated.isoformat(),
     }
@@ -332,6 +344,7 @@ def application_out(app, for_employer=False, request=None):
         out["cv_unlocked"] = unlocked
         if not unlocked:
             out.update(phone=None, email=None, cv=None, wazi_cv=None, has_cv=bool(app.cv or app.wazi_cv_id))
+            out["cover_note"] = _seeker_text(app.cover_note)  # contacts are what opening the CV pays for
             out["unlock_cost"] = cv_cost(app.advert.entity)
             out["can_unlock"] = app.status in UNLOCKABLE
     return out
@@ -493,14 +506,25 @@ def apply(user, data, files=None, request=None):
     except IntegrityError:
         raise JobError("Already applied", ["You've already applied for this job"])
 
+    from employees.job_talk import log_status
+
+    log_status(app, "SUBMITTED", by=user)
     _tell_employer_new_application(app)
     _tell_applicant(app, "SUBMITTED")
     return application_out(JobApplications.objects.select_related("advert", "advert__entity").get(pk=app.pk), request=request)
 
 
 def my_applications(user, request=None):
-    rows = JobApplications.objects.select_related("advert", "advert__entity").filter(applicant=user).order_by("-updated")[:200]
-    return [application_out(r, request=request) for r in rows]
+    from employees.job_talk import unread_for
+
+    rows = list(JobApplications.objects.select_related("advert", "advert__entity").filter(applicant=user).order_by("-updated")[:200])
+    unread = unread_for([r.id for r in rows], "APPLICANT")
+    out = []
+    for r in rows:
+        o = application_out(r, request=request)
+        o["unread"] = unread.get(str(r.id), 0)
+        out.append(o)
+    return out
 
 
 def withdraw(user, data):
@@ -514,6 +538,9 @@ def withdraw(user, data):
         app.status = "WITHDRAWN"
         app.save(update_fields=["status", "updated"])
         Adverts.objects.filter(pk=app.advert_id, applications_count__gt=0).update(applications_count=F("applications_count") - 1)
+        from employees.job_talk import log_status
+
+        log_status(app, "WITHDRAWN", by=user)
     return application_out(app)
 
 
@@ -688,6 +715,8 @@ def save_advert(user, data, request=None):
 # application). Job seekers build, keep and send CVs for free.
 
 UNLOCKABLE = {"SHORTLISTED", "INTERVIEW", "OFFERED", "HIRED"}
+# Stages that put the business in touch with the applicant: only after it opened the CV (paid).
+CONTACT_STAGES = {"INTERVIEW", "OFFERED", "HIRED"}
 
 
 def _pay_to_post(advert):
@@ -766,7 +795,16 @@ def advert_applications(user, data, request=None):
         qs = qs.filter(status=status.upper())
     else:
         qs = qs.exclude(status="WITHDRAWN")
-    return {"advert": employer_advert_out(advert, request=request), "applications": [application_out(a, True, request) for a in qs.order_by("-created")[:500]]}
+    from employees.job_talk import unread_for
+
+    rows = list(qs.order_by("-created")[:500])
+    unread = unread_for([a.id for a in rows], "EMPLOYER")
+    apps = []
+    for a in rows:
+        o = application_out(a, True, request)
+        o["unread"] = unread.get(str(a.id), 0)
+        apps.append(o)
+    return {"advert": employer_advert_out(advert, request=request), "applications": apps}
 
 
 def update_application(user, data, request=None):
@@ -785,6 +823,8 @@ def update_application(user, data, request=None):
         if new_status and new_status != old:
             if new_status not in TRANSITIONS.get(old, set()):
                 raise JobError("Not allowed", [f"An application that is {old.lower()} can't move to {new_status.lower()}"])
+            if new_status in CONTACT_STAGES and not app.cv_unlocked_at:
+                raise JobError("Open the CV first", [f"Open this applicant's CV ({cv_cost(entity)} WaziPOS tokens) before inviting them to an interview, offering or hiring"])
             if new_status == "INTERVIEW" and not (_datetime(data, "interview_at", "Interview time") or app.interview_at):
                 raise JobError("Check the details", ["Set the interview date and time"])
             if new_status == "HIRED":
@@ -803,10 +843,23 @@ def update_application(user, data, request=None):
         if "interview_at" in data:
             app.interview_at = _datetime(data, "interview_at", "Interview time")
         if "interview_location" in data:
-            app.interview_location = _text(data, "interview_location", max_len=200, label="Interview location")
-        if "message" in data:
-            app.message_to_applicant = _text(data, "message", max_len=2000, label="Message")
+            from employees.job_talk import clean
+
+            # A place or a video-call link; phone numbers and emails are hidden (talks stay on WaziPOS).
+            app.interview_location = clean(_text(data, "interview_location", max_len=200, label="Interview location"), allow_links=True)
+        message = _text(data, "message", max_len=2000, label="Message") if "message" in data else None
+        if message is not None:
+            app.message_to_applicant = message
         app.save()
+        from employees.job_talk import log_status, post
+
+        if new_status and new_status != old:
+            when = ""
+            if new_status == "INTERVIEW" and app.interview_at:
+                when = timezone.localtime(app.interview_at).strftime("%d %b %Y, %H:%M") + (f" at {app.interview_location}" if app.interview_location else "")
+            log_status(app, new_status, by=user, extra=when)
+        if message:
+            post(app, "EMPLOYER", message, sender=user)
         if new_status == "HIRED":
             _sync_designation(app.advert.designation)
     if new_status and new_status != old:
@@ -857,7 +910,7 @@ def public_teaser(data, request=None):
         "closes": a.closes.isoformat(),
         "vacancies": a.vacancies,
         "pay": pay_label(a),
-        "excerpt": ((a.description or "")[:160] + ("…" if a.description and len(a.description) > 160 else "")) or None,
+        "excerpt": ((_seeker_text(a.description) or "")[:160] + ("…" if a.description and len(a.description) > 160 else "")) or None,
         "is_open": _is_open(a),
     }
 
@@ -903,9 +956,8 @@ def _tell_applicant(app, status):
     when = f" on {timezone.localtime(app.interview_at).strftime('%a %d %b, %H:%M')}" if app.interview_at else ""
     where = f" at {app.interview_location}" if app.interview_location else ""
     text = line.format(title=app.advert.title, entity=app.advert.entity.title, when=when, where=where)
-    lines = [text]
-    if app.message_to_applicant:
-        lines.append(f"Message from {app.advert.entity.title}: {app.message_to_applicant}")
+    # No message text in the notice: the conversation happens on WaziPOS (employees/job_talk.py).
+    lines = [text, "Open Jobs → My applications in WaziPOS to see the details and reply."]
     notify_users(
         [app.applicant], subject, lines,
         email=True, push=True, sms=needs_action, sms_text=f"WaziPOS Jobs: {text}"[:300],

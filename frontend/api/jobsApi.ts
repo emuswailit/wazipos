@@ -68,6 +68,8 @@ export interface EmployerAdvert extends JobDetails {
     posted?: boolean;
     /** Tokens publishing will take (null once posted). */
     post_cost?: string | null;
+    /** Contacts in the advert text that job seekers don't see (kept on WaziPOS). */
+    contacts_hidden_from_seekers?: boolean;
     views: number;
     applications: number;
     pipeline: Partial<Record<ApplicationStatus, number>>;
@@ -101,6 +103,53 @@ export interface JobApplication {
     has_cv?: boolean;
     unlock_cost?: string;
     can_unlock?: boolean;
+    /** Messages in the conversation this side hasn't read yet. */
+    unread?: number;
+}
+
+/** One line of the conversation about an application (employees/job_talk.py). WaziPOS can see every thread. */
+export interface JobMessage {
+    id: string;
+    side: 'EMPLOYER' | 'APPLICANT' | 'SYSTEM';
+    sender: string | null;
+    body: string;
+    /** A phone number, email or chat link was hidden from the other side. */
+    contacts_hidden: boolean;
+    read: boolean;
+    created: string;
+    /** WaziPOS admins only: the text as typed, when something was hidden. */
+    original_body?: string | null;
+}
+
+export interface JobThread {
+    application_id: string;
+    advert: { id: string; title: string; entity: string };
+    me: 'EMPLOYER' | 'APPLICANT';
+    can_write: boolean;
+    notice: string;
+    messages: JobMessage[];
+}
+
+export interface AdminJobThreadRow {
+    application_id: string;
+    advert: string;
+    entity: string;
+    applicant: string | null;
+    status: ApplicationStatus;
+    messages: number;
+    /** Messages where someone tried to share contacts. */
+    flagged: number;
+    last: string | null;
+}
+
+export interface AdminJobThread {
+    application_id: string;
+    advert: string;
+    entity: string;
+    applicant: string | null;
+    status: ApplicationStatus;
+    cv_unlocked: boolean;
+    messages: JobMessage[];
 }
 
 export interface JobsPage {
@@ -261,6 +310,12 @@ const jobsApi = {
     }) => post<{ application: JobApplication }>('UpdateApplication', body),
     /** Open a shortlisted applicant's CV and contacts (takes WaziPOS tokens once). */
     unlockCv: (application_id: string) => post<{ application: JobApplication }>('UnlockApplicationCv', { application_id }),
+
+    // Conversations (business ↔ job seeker; WaziPOS can see them)
+    thread: (application_id: string) => post<{ thread: JobThread }>('JobThread', { application_id }),
+    sendMessage: (application_id: string, body: string) => post<{ sent: { message: JobMessage; contacts_hidden: boolean } }>('SendJobMessage', { application_id, body }),
+    adminThreads: (filters: { q?: string; flagged?: boolean } = {}) => post<{ threads: { threads: AdminJobThreadRow[] } }>('AdminJobThreads', filters),
+    adminThread: (application_id: string) => post<{ thread: AdminJobThread }>('AdminJobThread', { application_id }),
 
     // My CV
     myCvs: () => post<{ cvs: CvSummary[] }>('MyCVs'),

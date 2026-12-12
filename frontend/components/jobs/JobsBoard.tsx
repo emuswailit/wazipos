@@ -19,12 +19,13 @@ import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Bookmark, Briefcase, ChevronRight, FileText, Inbox, Megaphone, SearchX } from 'lucide-react-native';
+import { Bookmark, Briefcase, ChevronRight, FileText, Inbox, Megaphone, MessageCircle, SearchX } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import JobDetailsSheet from './JobDetailsSheet';
-import { APP_STATUS_META, fmtDate, fmtDateTime, JobCardView, pointer, toneColor, TYPE_META, useSavedJobs } from './jobsShared';
+import { JobConversation } from './JobConversation';
+import { APP_STATUS_META, Badge, fmtDate, fmtDateTime, JobCardView, pointer, toneColor, TYPE_META, useSavedJobs } from './jobsShared';
 
 type Tab = 'browse' | 'saved' | 'applications';
 const FEED_KEY = 'wazipos_jobs_feed_v1';
@@ -299,28 +300,38 @@ function ApplicationRow({ app, onOpen, onWithdraw }: { app: JobApplication; onOp
     const meta = APP_STATUS_META[app.status];
     const color = toneColor(theme, meta.tone);
     const active = !['HIRED', 'REJECTED', 'WITHDRAWN'].includes(app.status);
+    const [talk, setTalk] = useState(false);
+    const [unread, setUnread] = useState(app.unread ?? 0);
+    useEffect(() => setUnread(app.unread ?? 0), [app.unread]);
     return (
-        <Pressable onPress={onOpen} accessibilityRole="button" style={{ backgroundColor: theme.panel, borderRadius: 18, borderWidth: 1, borderColor: theme.border, padding: 14, gap: 10, ...pointer }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ backgroundColor: theme.panel, borderRadius: 18, borderWidth: 1, borderColor: talk ? theme.primary : theme.border, padding: 14, gap: 10 }}>
+            <Pressable onPress={onOpen} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, ...pointer }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{app.advert.title}</Text>
                     <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{app.advert.entity} · applied {fmtDate(app.created)}</Text>
                 </View>
                 <StatusPill tone={meta.tone === 'muted' ? 'info' : meta.tone} label={meta.label} />
                 <ChevronRight size={16} color={theme.textMuted} />
-            </View>
+            </Pressable>
             {app.status === 'INTERVIEW' && app.interview_at ? (
                 <View style={{ padding: 10, borderRadius: 12, backgroundColor: `${color}14` }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>Interview · {fmtDateTime(app.interview_at)}{app.interview_location ? ` · ${app.interview_location}` : ''}</Text>
                 </View>
             ) : null}
-            {app.message ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13 }} numberOfLines={3}>“{app.message}”</Text> : null}
-            {active ? (
-                <Pressable onPress={onWithdraw} hitSlop={6} style={{ alignSelf: 'flex-start', ...pointer }}>
-                    <Text style={{ color: theme.danger, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Withdraw</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <Pressable onPress={() => setTalk((v) => !v)} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, ...pointer }}>
+                    <MessageCircle size={15} color={theme.primary} strokeWidth={2.3} />
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{talk ? 'Hide messages' : 'Messages'}</Text>
+                    {unread ? <Badge label={`${unread} new`} color={theme.primary} /> : null}
                 </Pressable>
-            ) : null}
-        </Pressable>
+                {active ? (
+                    <Pressable onPress={onWithdraw} hitSlop={6} style={pointer}>
+                        <Text style={{ color: theme.danger, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Withdraw</Text>
+                    </Pressable>
+                ) : null}
+            </View>
+            {talk ? <JobConversation applicationId={app.id} refreshKey={app.status} onRead={() => setUnread(0)} /> : null}
+        </View>
     );
 }
 

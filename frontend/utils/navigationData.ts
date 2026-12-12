@@ -760,6 +760,17 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.orange,
             },
             {
+                // Every conversation between a business and a job seeker (WaziPOS sees them all;
+                // flagged = someone tried to share a phone number, email or chat link).
+                id: 132,
+                title: 'Job conversations',
+                route: '/jobConversations?tab=jobConversations',
+                allowedRoles: ['Admin'],
+                showInSidebar: true,
+                icon: 'MessageSquare',
+                tint: TINTS.violet,
+            },
+            {
                 // Every request to the API: IP, signed-in user and business, action.
                 id: 92,
                 title: 'Access logs',

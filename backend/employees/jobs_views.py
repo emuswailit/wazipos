@@ -30,6 +30,7 @@ from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from core.responses import custom_errors_response, custom_success_message
 from employees import cv as cvs
 from employees import jobs
+from employees import job_talk as talk
 
 log = logging.getLogger(__name__)
 
@@ -106,6 +107,12 @@ def jobsAPIView(request):
         "UpdateApplication": (lambda: jobs.update_application(user, data, request), "Application updated", "application"),
         # Tokens: open a shortlisted applicant's CV and contacts (employees/jobs.unlock_cv).
         "UnlockApplicationCv": (lambda: jobs.unlock_cv(user, data, request), "CV opened", "application"),
+        # Conversations (both sides; WaziPOS sees them): employees/job_talk.py
+        "JobThread": (lambda: talk.thread(user, data), "Conversation", "thread"),
+        "SendJobMessage": (lambda: talk.send(user, data), "Message sent", "sent"),
+        # WaziPOS admins
+        "AdminJobThreads": (lambda: talk.admin_threads(user, data), "Conversations", "threads"),
+        "AdminJobThread": (lambda: talk.admin_thread(user, data), "Conversation", "thread"),
     }
     route = routes.get(str(action))
     if not route:

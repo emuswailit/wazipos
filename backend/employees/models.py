@@ -423,3 +423,35 @@ class StaffOnboarding(EntityRelatedModel):
 
     def __str__(self):
         return f"{self.first_name} {self.last_name} → {self.entity_id} ({self.status})"
+
+
+class JobMessages(models.Model):
+    """
+    The conversation between a business and a job seeker about one application (user rule,
+    2026-12-12): every talk stays on WaziPOS and WaziPOS can see it. Phone numbers, emails and
+    chat links typed in are hidden from the other side (original kept for WaziPOS admins only),
+    so talks don't move off the platform. Status changes are logged here as SYSTEM lines.
+    Service: employees/job_talk.py.
+    """
+
+    class Side(models.TextChoices):
+        EMPLOYER = "EMPLOYER", "Business"
+        APPLICANT = "APPLICANT", "Job seeker"
+        SYSTEM = "SYSTEM", "WaziPOS"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.ForeignKey(JobApplications, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(Users, on_delete=models.SET_NULL, null=True, blank=True, related_name="job_messages_sent")
+    side = models.CharField(max_length=10, choices=Side.choices)
+    body = models.TextField()  # what both sides see (contacts hidden)
+    original_body = models.TextField(blank=True, default="")  # WaziPOS admins only, when something was hidden
+    had_contacts = models.BooleanField(default=False, db_index=True)
+    read_at = models.DateTimeField(null=True, blank=True)  # read by the other side
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["created"]
+        indexes = [models.Index(fields=["application", "created"])]
+
+    def __str__(self):
+        return f"{self.side} on {self.application_id}: {self.body[:40]}"
