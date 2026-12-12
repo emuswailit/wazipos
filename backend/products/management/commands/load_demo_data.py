@@ -408,6 +408,11 @@ class Command(BaseCommand):
         title = spec["title"].upper()
         # Only ever a demo product: real catalogue items are never reused or changed.
         p = Products._base_manager.filter(title=title, is_demo=True).order_by("created").first()
+        if p is None and manufacturer is not None:
+            # The test manufacturer already has one by this name (e.g. loaded from
+            # fixtures/new_business_types.json, not flagged demo): use it as it is. A second one
+            # would break the one-name-per-manufacturer rule (manufacturer, title, units_per_pack).
+            p = Products._base_manager.filter(manufacturer=manufacturer, title=title, units_per_pack=1).order_by("created").first()
         if p is None:
             prep = None
             if spec.get("preparation"):
