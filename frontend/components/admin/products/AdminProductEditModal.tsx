@@ -132,8 +132,9 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                 units_per_pack: initialData?.units_per_pack !== undefined ? String(initialData.units_per_pack) : '',
                 pack_tag: initialData?.pack_tag || "", // no default: the field shows a hint
                 // An unconfirmed (default 0.5 kg) weight starts empty so it gets entered.
-                // Optional; an existing product shows its weighed value (blank when never captured).
-                weight_kg: initialData?.weight_kg && initialData?.weight_captured !== false ? String(Number(initialData.weight_kg)) : '',
+                // Optional. A new product starts at 0.100 kg; an existing one shows its weighed value
+                // (blank when never captured).
+                weight_kg: initialData?.weight_kg && initialData?.weight_captured !== false ? String(Number(initialData.weight_kg)) : initialData ? '' : '0.100',
                 pack_weight_kg: initialData?.pack_weight_kg ? String(Number(initialData.pack_weight_kg)) : '',
                 length_cm: initialData?.length_cm ? String(Number(initialData.length_cm)) : '',
                 width_cm: initialData?.width_cm ? String(Number(initialData.width_cm)) : '',
