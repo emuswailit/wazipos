@@ -173,9 +173,12 @@ def email_confirmed(user) -> bool:
     return has_real_email(user) and str(getattr(user, "is_email_verified", "")).lower() == "true"
 
 
-def owner_email_errors(owner, *, own=False) -> list:
+def owner_email_errors(owner, *, own=False, acting_user=None) -> list:
     """A business owner's email must be confirmed before a business is created for them
-    (new businesses only; existing ones are left alone). own=True words it for the owner."""
+    (new businesses only; existing ones are left alone). own=True words it for the owner.
+    The system super admin (acting_user) is exempt, as from the IPRS check (2026-12-13)."""
+    if acting_user is not None and getattr(acting_user, "is_superuser", False):
+        return []
     if owner is None or email_confirmed(owner):
         return []
     if not has_real_email(owner):

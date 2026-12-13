@@ -1022,7 +1022,7 @@ def create_local_entity(data, user, *, demo_test=False):
         # And their email confirmed (the link from admin_users.request_email_verification).
         from authentication.utils.admin_users import owner_email_errors
 
-        errors.extend(owner_email_errors(owner_obj, own=owner_obj.pk == user.pk))
+        errors.extend(owner_email_errors(owner_obj, own=owner_obj.pk == user.pk, acting_user=user))
     
     # ---------------------------------------------------------
     # 4. VERIFY BANK (If provided)
@@ -1451,7 +1451,7 @@ def create_local_entity_by_agent(data, user):
         return e.errors, None
     from authentication.utils.admin_users import owner_email_errors
 
-    email_errors = owner_email_errors(owner_obj)
+    email_errors = owner_email_errors(owner_obj, acting_user=user)
     if email_errors:
         return email_errors, None
 

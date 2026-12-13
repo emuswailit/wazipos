@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import { EntityItem } from '@/databases/types';
 import useApi from '@/hooks/useApi';
+import { errorText } from '@/utils/apiFeedback';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StatusBar, Text, View } from 'react-native';
 
@@ -140,18 +141,8 @@ export default function AdminEntitiesList() {
                     "success"
                 );
             } else {
-                const backendErrors = response?.data?.errors;
-                let errorMsg = response?.data?.response_message || t("Could not save the entity.");
-
-                if (Array.isArray(backendErrors) && backendErrors.length > 0) {
-                    errorMsg += "\n\n" + backendErrors.join("\n");
-                } else if (typeof backendErrors === "string") {
-                    errorMsg += "\n\n" + backendErrors;
-                } else if (backendErrors && typeof backendErrors === "object") {
-                    errorMsg += "\n\n" + JSON.stringify(backendErrors);
-                }
-
-                alert(t('Failed'), errorMsg, undefined, "danger");
+                // The server's reasons in plain words (utils/apiFeedback), never raw JSON.
+                alert(t('Not saved'), errorText(response, t("Could not save the entity.")), undefined, "danger");
             }
         } catch (err: any) {
             alert(t('Error'), err?.message || t('An unexpected error occurred.'), undefined, "danger");

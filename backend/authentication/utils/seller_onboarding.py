@@ -261,7 +261,7 @@ def create_my_business(data, user):
     # The owner's email must be confirmed too (link emailed at sign-up; resend from the wizard or profile).
     from authentication.utils.admin_users import owner_email_errors
 
-    email_errors = owner_email_errors(user, own=True)
+    email_errors = owner_email_errors(user, own=True, acting_user=user)
     if email_errors:
         return email_errors, None
 

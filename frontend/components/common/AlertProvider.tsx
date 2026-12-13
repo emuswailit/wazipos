@@ -21,6 +21,11 @@ import {
     useState,
 } from "react";
 import { Alert as RNAlert, Animated, Modal as RNModal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+
+let ReactDOM: any = null;
+if (Platform.OS === "web") {
+    try { ReactDOM = require("react-dom"); } catch { ReactDOM = null; }
+}
 import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
@@ -146,8 +151,8 @@ function AlertDialog({ config, onDismiss }: { config: AlertConfig | null; onDism
     const row = buttons.length === 2;
     const ordered = row ? [...buttons].sort((a, b) => (a.style === "cancel" ? -1 : b.style === "cancel" ? 1 : 0)) : buttons;
 
-    return (
-        <RNModal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => onDismiss(buttons.find((b) => b.style === "cancel")?.onPress)}>
+    const dismissCancel = () => onDismiss(buttons.find((b) => b.style === "cancel")?.onPress);
+    const body = (
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20, backgroundColor: isDarkMode ? "rgba(2,6,23,0.72)" : "rgba(11,23,51,0.45)" }}>
                 <Animated.View
                     accessibilityRole="alert"
@@ -213,6 +218,29 @@ function AlertDialog({ config, onDismiss }: { config: AlertConfig | null; onDism
                     </View>
                 </Animated.View>
             </View>
+    );
+
+    // Web: every React Native Web modal sits at the same z-index, so the one added to the page
+    // last wins, and an alert raised from inside a form sheet could end up behind it. The
+    // alert is drawn in its own layer on document.body, above every sheet and dropdown.
+    if (Platform.OS === "web" && ReactDOM && typeof document !== "undefined") {
+        if (!visible) return null;
+        return ReactDOM.createPortal(
+            <div
+                role="alertdialog"
+                aria-modal="true"
+                onKeyDown={(e: any) => { if (e.key === "Escape") dismissCancel(); }}
+                style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 2147483646, display: "flex" }}
+            >
+                {body}
+            </div>,
+            document.body,
+        );
+    }
+
+    return (
+        <RNModal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={dismissCancel}>
+            {body}
         </RNModal>
     );
 }

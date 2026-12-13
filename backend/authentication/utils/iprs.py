@@ -207,6 +207,11 @@ def require_verified_owner(owner, *, acting_user=None, override=False):
     """
     if owner is None:
         raise IdentityError("The business needs an owner")
+    # The system super admin is exempt (2026-12-13): they set up businesses (test, demo,
+    # platform) without the IPRS check or ID photo. Recorded in the logs.
+    if acting_user is not None and getattr(acting_user, "is_superuser", False):
+        log.info("Identity check skipped: system super admin %s creating a business for owner %s", acting_user.pk, owner.pk)
+        return "SUPERUSER"
     status = owner_identity_status(owner)
     if status in ("VERIFIED", "PASSPORT") and not id_photo(owner, "FRONT"):
         if override and acting_user is not None and acting_user.is_staff:
@@ -284,6 +289,10 @@ def is_social(user):
 def identity_gate(user, *, allow_passport=None):
     """Missing steps, in order: phone, phone_confirmed, iprs ([] = through the gate)."""
     from core.utils import normalize_phone
+
+    # The system super admin is exempt from the identity steps (2026-12-13).
+    if getattr(user, "is_superuser", False):
+        return []
 
     if allow_passport is None:
         allow_passport = not is_social(user)
