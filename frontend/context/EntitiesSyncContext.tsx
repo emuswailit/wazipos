@@ -247,7 +247,7 @@ export const EntitiesSyncProvider: React.FC<{
     const [isLocationsSyncing, setIsLocationsSyncing] = useState(false);
     const [isLocationsRefreshing, setIsLocationsRefreshing] = useState(false);
 
-    const getEntitiesApi = useApi(entitiesApi.entitiesAction);
+    const getEntitiesApi = useApi(entitiesApi.entitiesSyncAction);
     // Download + write to this device, reported as one "Businesses" row (services/syncActivity).
     const entitiesLoad = useSyncLoad('Businesses');
 
@@ -269,9 +269,13 @@ export const EntitiesSyncProvider: React.FC<{
         if (!isOnlineRef.current) return false;
 
         try {
-            const res = await getEntitiesApi.request({
+            let res = await getEntitiesApi.request({
                 action: 'GetAllEntities',
             });
+            // A slow server or network: one more try before giving up until the next sync.
+            if (!res?.ok && (res?.problem === 'TIMEOUT_ERROR' || res?.problem === 'NETWORK_ERROR') && isOnlineRef.current) {
+                res = await getEntitiesApi.request({ action: 'GetAllEntities' });
+            }
 
             if (!res?.ok) {
                 console.warn('[EntitiesSync] Fetch failed:', res?.problem, res?.status);

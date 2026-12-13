@@ -5,6 +5,15 @@ import multipartClient from "./multipartClient";
 const entitiesAction = (data: any) =>
   clientWithCache.post("/authentication/entities", data);
 
+/**
+ * The background entities sync (context/EntitiesSyncContext): the whole list in one reply,
+ * which can take longer than the usual 15 s while the app's other syncs start up. It gets
+ * 60 s; the saved list stays on screen meanwhile.
+ */
+const ENTITIES_SYNC_TIMEOUT_MS = 60000;
+const entitiesSyncAction = (data: any) =>
+  clientWithCache.post("/authentication/entities", data, { timeout: ENTITIES_SYNC_TIMEOUT_MS });
+
 const adminUpdateEntity = (data: any, onUploadProgress: any) => {
   return client.post("/authentication/entities", data, {
     onUploadProgress: (progress: any) =>
@@ -320,6 +329,7 @@ export default {
   setEntityActive,
   setEntityDemo,
   entitiesAction,
+  entitiesSyncAction,
   getBanks,
   searchWholesalers,
   adminUpdateEntity,
