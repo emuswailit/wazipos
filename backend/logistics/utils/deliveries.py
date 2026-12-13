@@ -28,7 +28,7 @@
 import math
 import secrets
 from datetime import timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, ROUND_CEILING
 
 from django.db import transaction
 from django.utils import timezone
@@ -338,7 +338,10 @@ def courier_quote(courier, origin_cp, dest_cp, kg, value=0):
         return None, None, f"{courier.title} hasn't set its pickup charge at {dest_cp.title}"
     transit = _q(line.price)
     if line.max_kg is None and line.extra_per_kg:
-        transit += _q(line.extra_per_kg) * max(kg - _q(line.min_kg), Decimal("0"))
+        extra_kg = max(kg - _q(line.min_kg), Decimal("0"))
+        if line.card.round_up_kg:  # "each additional kg or part thereof"
+            extra_kg = extra_kg.to_integral_value(rounding=ROUND_CEILING)
+        transit += _q(line.extra_per_kg) * extra_kg
     breakdown = {
         "dispatch_fee": _q(charges[origin_cp.id].dispatch_fee),
         "transit": _q(transit),

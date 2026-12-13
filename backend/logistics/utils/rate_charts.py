@@ -69,6 +69,7 @@ def card_out(c):
         "is_active": c.is_active,
         "effective_from": c.effective_from.isoformat() if c.effective_from else None,
         "value_percent": str(c.value_percent),
+        "round_up_kg": c.round_up_kg,
         "notes": c.notes,
         # A national courier's card holds a line per office pair (hundreds of thousands):
         # only the first LINES_SHOWN come with the card; GetRateCardLines pages the rest.
@@ -304,6 +305,8 @@ def save_card(courier, user, data):
         card.is_active = str(data.get("is_active")).lower() in ("true", "1", "yes")
     if "notes" in data:
         card.notes = str(data.get("notes") or "")[:300]
+    if "round_up_kg" in data:
+        card.round_up_kg = str(data.get("round_up_kg")).lower() in ("true", "1", "yes")
     card.save()
     return [], card
 

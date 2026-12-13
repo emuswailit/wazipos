@@ -474,6 +474,9 @@ class CourierRateCard(EntityRelatedModel):
     is_active = models.BooleanField(default=True)
     effective_from = models.DateField(null=True, blank=True)
     value_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    # "Each additional kg or part thereof" (e.g. Posta EMS): extra weight on an open band is
+    # rounded UP to whole kilograms before extra_per_kg is charged.
+    round_up_kg = models.BooleanField(default=False)
     notes = models.CharField(max_length=300, blank=True, default="")
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
