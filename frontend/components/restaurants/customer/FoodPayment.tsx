@@ -12,6 +12,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { kes } from '../shared';
+import { t } from '@/utils/i18n';
 
 export function FoodPayment({ order, onPaid }: { order: FoodOrder; onPaid: (o: FoodOrder) => void }) {
     const { theme } = useListTokens();
@@ -41,13 +42,13 @@ export function FoodPayment({ order, onPaid }: { order: FoodOrder; onPaid: (o: F
                     onPaid(p.order);
                 } else if (p.status === 'FAILED') {
                     if (timer.current) clearInterval(timer.current);
-                    setError(p.description || 'The payment did not go through.');
+                    setError(p.description || t('The payment did not go through.'));
                     setRef(null);
                 }
             }
             if (tries > 45 && timer.current) {
                 clearInterval(timer.current);
-                setError('Still waiting for the payment. Check your mobile money messages, then refresh your orders.');
+                setError(t('Still waiting for the payment. Check your mobile money messages, then refresh your orders.'));
             }
         }, 4000);
     };
@@ -61,9 +62,9 @@ export function FoodPayment({ order, onPaid }: { order: FoodOrder; onPaid: (o: F
                 setRef(res.data.payment.reference);
                 setStatus('PENDING');
                 poll(res.data.payment.reference);
-            } else setError(errorText(res, 'Could not start the payment.'));
+            } else setError(errorText(res, t("Could not start the payment.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setBusy(false);
         }
@@ -73,9 +74,9 @@ export function FoodPayment({ order, onPaid }: { order: FoodOrder; onPaid: (o: F
         return (
             <View className="items-center rounded-2xl p-4" style={{ gap: 8, backgroundColor: `${theme.primary}0d` }}>
                 <ActivityIndicator color={theme.primary} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Check your phone</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Check your phone')}</Text>
                 <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    Enter your mobile money PIN to pay {kes(order.amount_due)}. This updates by itself.
+                    {t('Enter your mobile money PIN to pay {amount_due}. This updates by itself.', { amount_due: kes(order.amount_due) })}
                 </Text>
             </View>
         );
@@ -83,14 +84,14 @@ export function FoodPayment({ order, onPaid }: { order: FoodOrder; onPaid: (o: F
 
     return (
         <View style={{ gap: 10 }}>
-            <CustomTextField label="Mobile money number" value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
+            <CustomTextField label={t('Mobile money number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
             {error ? (
                 <View className="flex-row items-center rounded-xl px-3 py-2" style={{ gap: 6, backgroundColor: 'rgba(244,63,94,0.10)' }}>
                     <Ionicons name="alert-circle" size={15} color="#f43f5e" />
                     <Text className="flex-1" style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text>
                 </View>
             ) : null}
-            <SheetButton label={`Pay ${kes(order.amount_due)}`} icon="phone-portrait-outline" loading={busy} loadingLabel="Sending prompt…" disabled={phone.trim().length < 9} onPress={() => void pay()} />
+            <SheetButton label={t('Pay {amount_due}', { amount_due: kes(order.amount_due) })} icon="phone-portrait-outline" loading={busy} loadingLabel={t('Sending prompt…')} disabled={phone.trim().length < 9} onPress={() => void pay()} />
         </View>
     );
 }

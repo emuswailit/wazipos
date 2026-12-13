@@ -22,6 +22,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useFormikContext } from 'formik';
 import { useEffect, useMemo, useState } from 'react';
 import * as Yup from 'yup';
+import { t as tx } from '@/utils/i18n';
 
 export type EntityPayoutType = '' | 'MOBILE' | 'TILL' | 'PAYBILL' | 'BANK';
 
@@ -49,7 +50,7 @@ export const PAYOUT_REQUIRED_TYPES = new Set(['Sacco']);
 export const payoutSchema = {
     payout_type: Yup.string().when('entity_type', {
         is: (t: string) => PAYOUT_REQUIRED_TYPES.has(t),
-        then: (s) => s.required('Add the account members pay into'),
+        then: (s) => s.required(tx("Add the account members pay into")),
         otherwise: (s) => s.optional(),
     }),
     payout_number: Yup.string()
@@ -57,7 +58,7 @@ export const payoutSchema = {
         .when('payout_type', {
             is: 'MOBILE',
             then: (s) => s.required('Enter the mobile number').test('net', 'Enter a Safaricom or Airtel number', (v) => !!networkOfPhone(v || '')),
-            otherwise: (s) => s.when('payout_type', { is: (t: string) => !!t, then: (x) => x.required('Enter the number'), otherwise: (x) => x.optional() }),
+            otherwise: (s) => s.when('payout_type', { is: (t: string) => !!t, then: (x) => x.required(tx("Enter the number")), otherwise: (x) => x.optional() }),
         }),
     payout_paybill: when(['PAYBILL'], 'Enter the paybill number'),
     payout_bank: when(['BANK'], 'Pick the bank'),
@@ -111,36 +112,36 @@ export default function EntityPayoutFields({ zIndex = 30, hint, required = false
                 if (!alive) return;
                 const list = res?.data?.results ?? (Array.isArray(res?.data) ? res.data : null);
                 if (res?.ok && Array.isArray(list)) setBanks(list);
-                else setBanksError("Couldn't load banks.");
+                else setBanksError(tx("Couldn't load banks."));
             })
-            .catch(() => alive && setBanksError("Couldn't load banks."))
+            .catch(() => alive && setBanksError(tx("Couldn't load banks.")))
             .finally(() => alive && setBanksLoading(false));
         return () => {
             alive = false;
         };
     }, [type, banks.length]);
 
-    const bankOptions = useMemo(() => banks.map((b) => ({ id: String(b.id), title: `${b.title || 'Unnamed bank'}${b.bank_code ? ` (${b.bank_code})` : ''}` })), [banks]);
+    const bankOptions = useMemo(() => banks.map((b) => ({ id: String(b.id), title: `${b.title || tx("Unnamed bank")}${b.bank_code ? ` (${b.bank_code})` : ''}` })), [banks]);
     const branchOptions = useMemo(
         () =>
             (banks.find((b) => String(b.id) === f.values.payout_bank)?.branches ?? []).map((br) => ({
                 id: String(br.id),
-                title: `${br.title || 'Unnamed branch'}${br.branch_code ? ` (${br.branch_code})` : ''}`,
+                title: `${br.title || tx("Unnamed branch")}${br.branch_code ? ` (${br.branch_code})` : ''}`,
             })),
         [banks, f.values.payout_bank],
     );
 
     const numberLabel =
-        type === 'MOBILE' ? 'Mobile number' : type === 'TILL' ? 'Till number' : type === 'PAYBILL' ? 'Account number at the paybill' : 'Bank account number';
+        type === 'MOBILE' ? tx('Mobile number') : type === 'TILL' ? tx('Till number') : type === 'PAYBILL' ? tx('Account number at the paybill') : tx('Bank account number');
 
     return (
         <FormSection
-            title="Payout account"
-            hint={hint ?? (required ? 'Required: the account members pay into. A WaziPOS admin verifies it.' : 'Optional: where this business is paid. You can add or change it later under Payout accounts.')}
+            title={tx('Payout account')}
+            hint={hint ?? (required ? tx('Required: the account members pay into. A WaziPOS admin verifies it.') : tx('Optional: where this business is paid. You can add or change it later under Payout accounts.'))}
             zIndex={zIndex}
         >
             <ChoiceChips<EntityPayoutType>
-                label="Paid to"
+                label={tx('Paid to')}
                 required={required}
                 options={required ? TYPES.filter((t) => t.value) : TYPES}
                 error={f.submitCount > 0 ? ((f.errors as any).payout_type as string | undefined) : undefined}
@@ -152,34 +153,34 @@ export default function EntityPayoutFields({ zIndex = 30, hint, required = false
             />
             {type ? (
                 <>
-                    {type === 'PAYBILL' ? <CustomTextField name="payout_paybill" label="Paybill number" required placeholder="e.g. 247247" keyboardType="number-pad" /> : null}
+                    {type === 'PAYBILL' ? <CustomTextField name="payout_paybill" label={tx('Paybill number')} required placeholder="e.g. 247247" keyboardType="number-pad" /> : null}
                     <CustomTextField
                         name="payout_number"
                         label={numberLabel}
                         required
-                        placeholder={type === 'MOBILE' ? 'Safaricom or Airtel, e.g. 0712345678' : type === 'TILL' ? 'e.g. 123456' : undefined}
+                        placeholder={type === 'MOBILE' ? tx('Safaricom or Airtel, e.g. 0712345678') : type === 'TILL' ? 'e.g. 123456' : undefined}
                         keyboardType={type === 'BANK' || type === 'PAYBILL' ? 'default' : 'phone-pad'}
                     />
                     {type === 'MOBILE' ? (
                         <ChoiceChips<string>
-                            label="Network"
+                            label={tx('Network')}
                             options={MOBILE_NETWORKS.map((n) => ({ value: n.value, label: n.label, color: n.color }))}
                             value={f.values.payout_network || networkOfPhone(f.values.payout_number)}
                             onChange={(n) => f.setFieldValue('payout_network', n)}
-                            hint="Picked from the number."
+                            hint={tx('Picked from the number.')}
                         />
                     ) : null}
                     {type === 'BANK' ? (
                         <CustomAutocompletePicker
                             name="payout_bank"
-                            label="Bank"
+                            label={tx('Bank')}
                             options={bankOptions}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             loading={banksLoading && bankOptions.length === 0}
-                            placeholder="Search banks…"
-                            loadingPlaceholder="Loading banks…"
-                            emptyText={banksError ?? 'No banks yet.'}
+                            placeholder={tx('Search banks…')}
+                            loadingPlaceholder={tx('Loading banks…')}
+                            emptyText={banksError ?? tx('No banks yet.')}
                             onAfterSelect={(id) => {
                                 if (id !== f.values.payout_bank) f.setFieldValue('payout_branch', '');
                             }}
@@ -189,17 +190,17 @@ export default function EntityPayoutFields({ zIndex = 30, hint, required = false
                         <CustomAutocompletePicker
                             key={`branch-${f.values.payout_bank}`}
                             name="payout_branch"
-                            label="Branch"
+                            label={tx('Branch')}
                             options={branchOptions}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             loading={banksLoading}
-                            placeholder="Search branches…"
-                            loadingPlaceholder="Loading branches…"
-                            emptyText="This bank has no active branches yet."
+                            placeholder={tx('Search branches…')}
+                            loadingPlaceholder={tx('Loading branches…')}
+                            emptyText={tx('This bank has no active branches yet.')}
                         />
                     ) : null}
-                    <CustomTextField name="payout_name" label="Account name" placeholder="Optional: the business name is used if blank" />
+                    <CustomTextField name="payout_name" label={tx('Account name')} placeholder={tx('Optional: the business name is used if blank')} />
                 </>
             ) : null}
         </FormSection>

@@ -26,6 +26,7 @@ import { ActivityIndicator, Text, TextInput, useWindowDimensions, View } from 'r
 import * as Yup from 'yup';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 type Tab = 'VEHICLES' | 'TRIPS';
 const KINDS: { value: VehicleKind; label: string; icon: any }[] = [
     { value: 'BICYCLE', label: 'Bicycle', icon: 'bicycle-outline' },
@@ -60,7 +61,7 @@ const vehiclesConfig: AdminListConfig<FleetVehicle> = {
     primaryColumn: { label: 'Vehicle', flex: 1.4 },
     columns: [
         { key: 'kind', label: 'Type', flex: 1, render: (v) => v.kind_label },
-        { key: 'cap', label: 'Capacity', flex: 0.9, align: 'right', render: (v) => (v.capacity_kg ? `${Number(v.capacity_kg).toLocaleString()} kg` : '—') },
+        { key: 'cap', label: 'Capacity', flex: 0.9, align: 'right', render: (v) => (v.capacity_kg ? tx("{value} kg", { value: Number(v.capacity_kg).toLocaleString() }) : '—') },
         { key: 'driver', label: 'Driver', flex: 1.3, render: (v) => v.default_driver_name ?? '—' },
         { key: 'status', label: 'Status', flex: 1, render: (v) => STATUS[v.status].label },
         { key: 'ins', label: 'Insurance', flex: 1, render: (v) => formatDate(v.insurance_expiry) },
@@ -92,7 +93,7 @@ export default function FleetManager() {
                 setVehicles(f.data.data.vehicles ?? []);
                 setSummary(f.data.data.summary ?? null);
                 setLoadError(null);
-            } else setLoadError(apiError(f, 'Could not load the fleet.'));
+            } else setLoadError(apiError(f, tx("Could not load the fleet.")));
             if (ok(a)) setDrivers((a.data.agents ?? []).filter((x: DeliveryAgent) => x.is_active).map((x: DeliveryAgent) => ({ id: x.id, title: x.name })));
         } finally {
             setRefreshing(false);
@@ -104,7 +105,7 @@ export default function FleetManager() {
     const items = q ? vehicles.filter((v) => `${v.registration} ${v.make_model}`.toLowerCase().includes(q)) : vehicles;
     const header = (
         <View style={{ marginBottom: 8 }}>
-            <SegmentedControl<Tab> value={tab} onChange={setTab} options={[{ key: 'VEHICLES', label: 'Vehicles' }, { key: 'TRIPS', label: `Trips${summary?.open_trips ? ` (${summary.open_trips})` : ''}` }]} />
+            <SegmentedControl<Tab> value={tab} onChange={setTab} options={[{ key: 'VEHICLES', label: tx('Vehicles') }, { key: 'TRIPS', label: tx('Trips{value}', { value: summary?.open_trips ? ` (${summary.open_trips})` : '' }) }]} />
         </View>
     );
 
@@ -112,7 +113,7 @@ export default function FleetManager() {
 
     return (
         <>
-            <DetailsDock placeholder="Pick a vehicle to see its log." pane={viewing ? <VehicleDetails vehicle={viewing} onClose={() => setViewing(null)} onEdit={() => { setEditing(viewing); setViewing(null); }} onChanged={() => void load()} /> : null}>
+            <DetailsDock placeholder={tx('Pick a vehicle to see its log.')} pane={viewing ? <VehicleDetails vehicle={viewing} onClose={() => setViewing(null)} onEdit={() => { setEditing(viewing); setViewing(null); }} onChanged={() => void load()} /> : null}>
                 <AdminListView<FleetVehicle, string>
                     variant={isLarge ? 'web' : 'mobile'}
                     config={vehiclesConfig}
@@ -120,7 +121,7 @@ export default function FleetManager() {
                     setQuery={setQuery}
                     onRefresh={load}
                     refreshing={refreshing}
-                    sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                    sourceLabel={loadError ? tx('Not loaded') : tx('Server')}
                     sourceTone={loadError ? 'none' : 'server'}
                     error={loadError}
                     header={header}
@@ -130,11 +131,11 @@ export default function FleetManager() {
                     onPressItem={setViewing}
                     onEditItem={(v) => setEditing(v)}
                     stats={[
-                        { label: 'Vehicles', value: String(summary?.vehicles ?? 0) },
-                        { label: 'Available', value: String(summary?.available ?? 0), color: '#10b981' },
-                        { label: 'On trips', value: String(summary?.on_trip ?? 0), color: '#8b5cf6' },
-                        { label: 'In maintenance', value: String(summary?.maintenance ?? 0), color: summary?.maintenance ? '#f59e0b' : undefined },
-                        { label: 'Papers due', value: String(summary?.papers_due ?? 0), color: summary?.papers_due ? '#f43f5e' : undefined },
+                        { label: tx('Vehicles'), value: String(summary?.vehicles ?? 0) },
+                        { label: tx('Available'), value: String(summary?.available ?? 0), color: '#10b981' },
+                        { label: tx('On trips'), value: String(summary?.on_trip ?? 0), color: '#8b5cf6' },
+                        { label: tx('In maintenance'), value: String(summary?.maintenance ?? 0), color: summary?.maintenance ? '#f59e0b' : undefined },
+                        { label: tx('Papers due'), value: String(summary?.papers_due ?? 0), color: summary?.papers_due ? '#f43f5e' : undefined },
                     ]}
                     page={1}
                     pageSize={100 as any}
@@ -197,43 +198,43 @@ export function VehicleSheet({ vehicle, drivers, onClose, onSaved, saveFn = deli
                         notes: f.notes,
                     });
                     if (ok(res)) onSaved();
-                    else setError(apiError(res, 'Could not save the vehicle.'));
+                    else setError(apiError(res, tx("Could not save the vehicle.")));
                 } finally {
                     setSaving(false);
                 }
             }}
         >
             {(f) => (
-                <AdminFormSheet visible={!!vehicle} onClose={onClose} title={v ? `Edit ${v.registration}` : 'Add vehicle'} icon="car-outline" submitLabel="Save" submitting={saving} onSubmit={() => f.handleSubmit()} error={error} width={600}>
-                    <FormSection title="Vehicle" zIndex={20}>
-                        <ChoiceChips<VehicleKind> label="Type" options={KINDS} value={f.values.kind} onChange={(k) => f.setFieldValue('kind', k)} />
+                <AdminFormSheet visible={!!vehicle} onClose={onClose} title={v ? tx('Edit {registration}', { registration: v.registration }) : tx('Add vehicle')} icon="car-outline" submitLabel={tx('Save')} submitting={saving} onSubmit={() => f.handleSubmit()} error={error} width={600}>
+                    <FormSection title={tx('Vehicle')} zIndex={20}>
+                        <ChoiceChips<VehicleKind> label={tx('Type')} options={KINDS} value={f.values.kind} onChange={(k) => f.setFieldValue('kind', k)} />
                         <FormRow>
-                            <CustomTextField name="registration" label="Registration" placeholder="e.g. KDA 123B" autoCapitalize="characters" required={f.values.kind !== 'BICYCLE'} />
-                            <CustomTextField name="make_model" label="Make / model" placeholder="e.g. Isuzu NPR" />
+                            <CustomTextField name="registration" label={tx('Registration')} placeholder={tx('e.g. KDA 123B')} autoCapitalize="characters" required={f.values.kind !== 'BICYCLE'} />
+                            <CustomTextField name="make_model" label={tx('Make / model')} placeholder={tx('e.g. Isuzu NPR')} />
                         </FormRow>
                         <FormRow>
-                            <CustomTextField name="capacity_kg" label="Load capacity (kg)" keyboardType="decimal-pad" hint="Deliveries heavier than this won't be offered on it." />
-                            <CustomTextField name="odometer_km" label="Odometer (km)" keyboardType="decimal-pad" />
+                            <CustomTextField name="capacity_kg" label={tx('Load capacity (kg)')} keyboardType="decimal-pad" hint={tx('Deliveries heavier than this won\'t be offered on it.')} />
+                            <CustomTextField name="odometer_km" label={tx('Odometer (km)')} keyboardType="decimal-pad" />
                         </FormRow>
-                        <CustomAutocompletePicker name="default_driver" label="Usual driver" options={drivers} theme={theme} isDarkMode={isDarkMode} placeholder="One of your delivery persons…" />
+                        <CustomAutocompletePicker name="default_driver" label={tx('Usual driver')} options={drivers} theme={theme} isDarkMode={isDarkMode} placeholder={tx('One of your delivery persons…')} />
                     </FormSection>
-                    <FormSection title="Papers" hint="Warned 30 days ahead; an expired vehicle isn't sent out.">
+                    <FormSection title={tx('Papers')} hint={tx('Warned 30 days ahead; an expired vehicle isn\'t sent out.')}>
                         <FormRow>
-                            <DateField name="insurance_expiry" label="Insurance expires" />
-                            <DateField name="inspection_expiry" label="Inspection expires" />
+                            <DateField name="insurance_expiry" label={tx('Insurance expires')} />
+                            <DateField name="inspection_expiry" label={tx('Inspection expires')} />
                         </FormRow>
                     </FormSection>
-                    <FormSection title="Status">
+                    <FormSection title={tx('Status')}>
                         <ChoiceChips<VehicleStatus>
                             options={[
-                                { value: 'AVAILABLE', label: 'Available' },
-                                { value: 'MAINTENANCE', label: 'In maintenance' },
-                                { value: 'RETIRED', label: 'Retired' },
+                                { value: 'AVAILABLE', label: tx('Available') },
+                                { value: 'MAINTENANCE', label: tx('In maintenance') },
+                                { value: 'RETIRED', label: tx('Retired') },
                             ]}
                             value={f.values.status === 'ON_TRIP' ? 'AVAILABLE' : f.values.status}
                             onChange={(st) => f.setFieldValue('status', st)}
                         />
-                        <CustomTextField name="notes" label="Notes" multiline />
+                        <CustomTextField name="notes" label={tx('Notes')} multiline />
                     </FormSection>
                 </AdminFormSheet>
             )}
@@ -281,7 +282,7 @@ function VehicleDetails({ vehicle, onClose, onEdit, onChanged }: { vehicle: Flee
                 setCost(''); setOdo(''); setLitres(''); setExpiry(''); setNotes('');
                 await load();
                 onChanged();
-            } else alert('Not saved', apiError(res, 'Could not save.'), undefined, 'danger');
+            } else alert(tx('Not saved'), apiError(res, tx("Could not save.")), undefined, 'danger');
         } finally {
             setBusy(false);
         }
@@ -296,33 +297,33 @@ function VehicleDetails({ vehicle, onClose, onEdit, onChanged }: { vehicle: Flee
             visible
             onClose={onClose}
             title={vehicle.registration}
-            subtitle={`${vehicle.kind_label}${vehicle.make_model ? ` · ${vehicle.make_model}` : ''} · ${STATUS[vehicle.status].label} · ${formatKES(vehicle.running_cost)} running cost`}
+            subtitle={tx('{kind_label}{value} · {label} · {running_cost} running cost', { kind_label: vehicle.kind_label, value: vehicle.make_model ? ` · ${vehicle.make_model}` : '', label: STATUS[vehicle.status].label, running_cost: formatKES(vehicle.running_cost) })}
             icon="car-outline"
             width={640}
-            footer={<><SheetButton label="Close" variant="ghost" onPress={onClose} /><SheetButton label="Edit" icon="create-outline" onPress={onEdit} /></>}
+            footer={<><SheetButton label={tx('Close')} variant="ghost" onPress={onClose} /><SheetButton label={tx('Edit')} icon="create-outline" onPress={onEdit} /></>}
         >
             <View style={{ gap: 12 }}>
                 {vehicle.papers.map((p) => (
                     <Text key={p.label} style={{ color: p.state === 'OK' ? theme.textDark : p.state === 'DUE' ? '#f59e0b' : '#f43f5e', fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                        {p.label}: {formatDate(p.expiry)}{p.state === 'EXPIRED' ? ' — expired, not sent out' : p.state === 'DUE' ? ' — due soon' : ''}
+                        {p.label}: {formatDate(p.expiry)}{p.state === 'EXPIRED' ? tx(' — expired, not sent out') : p.state === 'DUE' ? tx(' — due soon') : ''}
                     </Text>
                 ))}
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Add to the log</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Add to the log')}</Text>
                 <ChoiceChips<VehicleLogEntry['kind']> options={LOG_KINDS} value={kind} onChange={setKind} />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {input(cost, setCost, 'Cost (KES)')}
                     {input(odo, setOdo, 'Odometer (km)')}
                     {kind === 'FUEL' ? input(litres, setLitres, 'Litres') : null}
-                    {kind === 'INSURANCE' || kind === 'INSPECTION' ? input(expiry, setExpiry, 'New expiry YYYY-MM-DD', false) : null}
+                    {kind === 'INSURANCE' || kind === 'INSPECTION' ? input(expiry, setExpiry, tx("New expiry YYYY-MM-DD"), false) : null}
                     {input(notes, setNotes, 'Notes', false)}
                 </View>
-                <SheetButton label="Save entry" icon="add" variant="secondary" loading={busy} onPress={() => void add()} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Log</Text>
+                <SheetButton label={tx('Save entry')} icon="add" variant="secondary" loading={busy} onPress={() => void add()} />
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Log')}</Text>
                 {logs === null ? <ActivityIndicator color={theme.primary} /> : null}
                 {(logs ?? []).map((l) => (
                     <View key={l.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                            {formatDate(l.date)} · {l.kind_label}{l.litres ? ` · ${l.litres} L` : ''}{l.odometer_km ? ` · ${Number(l.odometer_km).toLocaleString()} km` : ''}{l.notes ? ` · ${l.notes}` : ''}
+                            {formatDate(l.date)} · {l.kind_label}{l.litres ? ` · ${l.litres} L` : ''}{l.odometer_km ? tx(' · {odometer_km} km', { odometer_km: Number(l.odometer_km).toLocaleString() }) : ''}{l.notes ? ` · ${l.notes}` : ''}
                         </Text>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{formatKES(l.cost)}</Text>
                     </View>
@@ -354,7 +355,7 @@ function Trips({ header }: { header: React.ReactNode }) {
         try {
             const res: any = await fn();
             if (ok(res)) await load();
-            else alert('Not done', apiError(res, 'Could not update the trip.'), undefined, 'danger');
+            else alert(tx('Not done'), apiError(res, tx("Could not update the trip.")), undefined, 'danger');
         } finally {
             setBusy(null);
         }
@@ -367,36 +368,35 @@ function Trips({ header }: { header: React.ReactNode }) {
     return (
         <View style={{ flex: 1, backgroundColor: theme.background, padding: 16, gap: 10 }}>
             {header}
-            <SegmentedControl<'OPEN' | 'ALL'> value={scope} onChange={setScope} options={[{ key: 'OPEN', label: 'Loading & on the road' }, { key: 'ALL', label: 'All trips' }]} />
+            <SegmentedControl<'OPEN' | 'ALL'> value={scope} onChange={setScope} options={[{ key: 'OPEN', label: tx('Loading & on the road') }, { key: 'ALL', label: tx('All trips') }]} />
             {trips === null ? <ActivityIndicator color={theme.primary} /> : null}
             {trips && trips.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No trips. Sending a delivery with one of your vehicles at dispatch starts one.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('No trips. Sending a delivery with one of your vehicles at dispatch starts one.')}</Text>
             ) : null}
             {(trips ?? []).map((t) => (
                 <View key={t.id} style={{ padding: 14, gap: 6, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, ...cardShadow }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
-                        {t.registration} · {t.kind_label} · {t.driver_name ?? 'driver'}
+                        {t.registration} · {t.kind_label} · {t.driver_name ?? tx('driver')}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {t.status === 'PLANNED' ? 'Loading' : t.status === 'ON_ROUTE' ? `On the road since ${formatDate(t.started_at)}` : t.status === 'DONE' ? `Done · ${t.distance_km ?? '—'} km · fuel ${formatKES(t.fuel_cost)}` : 'Cancelled'}
-                        {' · '}{t.stops.length} stop(s)
+                        {t.status === 'PLANNED' ? tx('Loading') : t.status === 'ON_ROUTE' ? tx('On the road since {started_at}', { started_at: formatDate(t.started_at) }) : t.status === 'DONE' ? tx('Done · {value} km · fuel {fuel_cost}', { value: t.distance_km ?? '—', fuel_cost: formatKES(t.fuel_cost) }) : tx('Cancelled')}{tx('· {count} stop(s)', { count: t.stops.length })}
                     </Text>
                     {t.stops.map((s) => (
                         <Text key={s.leg} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, paddingLeft: 8 }}>
-                            • {s.to}{s.tracking_number ? ` (${s.tracking_number})` : ''} · {Number(s.distance_km).toLocaleString()} km · {s.status.toLowerCase().replace('_', ' ')}
+                            {tx('• {to}{value} · {distance_km} km · {replace}', { to: s.to, value: s.tracking_number ? ` (${s.tracking_number})` : '', distance_km: Number(s.distance_km).toLocaleString(), replace: s.status.toLowerCase().replace('_', ' ') })}
                         </Text>
                     ))}
                     {t.status === 'PLANNED' ? (
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                            {box(odo[t.id] ?? '', (v) => setOdo((o) => ({ ...o, [t.id]: v })), 'Odometer out')}
-                            <SheetButton label="Start trip" icon="play" loading={busy === `s${t.id}`} onPress={() => void run(`s${t.id}`, () => deliveriesApi.startTrip(t.id, odo[t.id]))} />
-                            <SheetButton label="Cancel" variant="ghost" loading={busy === `c${t.id}`} onPress={() => void run(`c${t.id}`, () => deliveriesApi.cancelTrip(t.id))} />
+                            {box(odo[t.id] ?? '', (v) => setOdo((o) => ({ ...o, [t.id]: v })), tx("Odometer out"))}
+                            <SheetButton label={tx('Start trip')} icon="play" loading={busy === `s${t.id}`} onPress={() => void run(`s${t.id}`, () => deliveriesApi.startTrip(t.id, odo[t.id]))} />
+                            <SheetButton label={tx('Cancel')} variant="ghost" loading={busy === `c${t.id}`} onPress={() => void run(`c${t.id}`, () => deliveriesApi.cancelTrip(t.id))} />
                         </View>
                     ) : t.status === 'ON_ROUTE' ? (
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                            {box(odo[t.id] ?? '', (v) => setOdo((o) => ({ ...o, [t.id]: v })), 'Odometer in')}
-                            {box(fuel[t.id] ?? '', (v) => setFuel((o) => ({ ...o, [t.id]: v })), 'Fuel (KES)')}
-                            <SheetButton label="Finish trip" icon="checkmark-done" loading={busy === `f${t.id}`} onPress={() => void run(`f${t.id}`, () => deliveriesApi.finishTrip(t.id, odo[t.id], fuel[t.id]))} />
+                            {box(odo[t.id] ?? '', (v) => setOdo((o) => ({ ...o, [t.id]: v })), tx("Odometer in"))}
+                            {box(fuel[t.id] ?? '', (v) => setFuel((o) => ({ ...o, [t.id]: v })), tx("Fuel (KES)"))}
+                            <SheetButton label={tx('Finish trip')} icon="checkmark-done" loading={busy === `f${t.id}`} onPress={() => void run(`f${t.id}`, () => deliveriesApi.finishTrip(t.id, odo[t.id], fuel[t.id]))} />
                         </View>
                     ) : null}
                 </View>

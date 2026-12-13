@@ -9,6 +9,7 @@ import React from 'react';
 
 import { campaignsConfig, daysLeft } from './campaignsConfig';
 import type { Campaign, UUID } from './types';
+import { t } from '@/utils/i18n';
 
 export interface RetailerCampaignsViewProps {
     campaigns: Campaign[];
@@ -58,8 +59,8 @@ export function campaignsListProps(p: RetailerCampaignsViewProps, variant: 'mobi
         allItems: p.allCampaigns,
         onPressItem: (c) => p.onOpen(c.id),
         stats: [
-            { label: 'Live campaigns', value: p.totalCampaigns.toLocaleString() },
-            { label: 'Ending soon', value: endingSoon.toLocaleString(), color: endingSoon ? '#f59e0b' : undefined },
+            { label: t('Live campaigns'), value: p.totalCampaigns.toLocaleString() },
+            { label: t('Ending soon'), value: endingSoon.toLocaleString(), color: endingSoon ? '#f59e0b' : undefined },
         ],
         page: p.page,
         pageSize: p.pageSize,

@@ -18,6 +18,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'QUEUING' | 'DIGITIZED' | 'NOT_FORWARDED' | 'QUOTED';
 
 const config = makePrescriptionsConfig('admin');
@@ -49,10 +50,10 @@ export default function AdminUserPrescriptionsList() {
                 setPrescriptions(results);
                 setLastSynced(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } else {
-                setError(res.status === 403 ? 'Only admins can view user prescriptions.' : "Couldn't load prescriptions.");
+                setError(res.status === 403 ? t('Only admins can view user prescriptions.') : t('Couldn\'t load prescriptions.'));
             }
         } catch {
-            setError("Couldn't reach the server. Check your connection.");
+            setError(t('Couldn\'t reach the server. Check your connection.'));
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -124,7 +125,7 @@ export default function AdminUserPrescriptionsList() {
         setQuery,
         onRefresh: () => void fetchData(true),
         refreshing: refreshing || loading,
-        sourceLabel: error ? 'Not loaded' : 'Server',
+        sourceLabel: error ? t('Not loaded') : t('Server'),
         sourceTone: error ? 'none' : 'server',
         lastSyncedTime: lastSynced,
         error,
@@ -132,24 +133,24 @@ export default function AdminUserPrescriptionsList() {
         allItems: filtered,
         onPressItem: setDetailsTarget,
         rowActions: (p) => [
-            { icon: 'scan-outline', label: p.status === 'QUEUING' ? 'Digitize' : 'Edit medicines', onPress: () => openDigitize(p), tone: 'primary' },
+            { icon: 'scan-outline', label: p.status === 'QUEUING' ? t('Digitize') : t('Edit medicines'), onPress: () => openDigitize(p), tone: 'primary' },
         ],
         filters: {
             options: [
-                { key: 'ALL', label: 'All', icon: 'apps-outline', count: counts.all },
-                { key: 'QUEUING', label: 'To digitize', icon: 'time-outline', count: counts.queuing },
-                { key: 'NOT_FORWARDED', label: 'Not forwarded', icon: 'return-up-forward-outline', count: counts.notForwarded },
-                { key: 'DIGITIZED', label: 'Digitized', icon: 'checkmark-done-outline', count: counts.digitized },
-                { key: 'QUOTED', label: 'Quoted', icon: 'pricetags-outline', count: counts.quoted },
+                { key: 'ALL', label: t('All'), icon: 'apps-outline', count: counts.all },
+                { key: 'QUEUING', label: t('To digitize'), icon: 'time-outline', count: counts.queuing },
+                { key: 'NOT_FORWARDED', label: t('Not forwarded'), icon: 'return-up-forward-outline', count: counts.notForwarded },
+                { key: 'DIGITIZED', label: t('Digitized'), icon: 'checkmark-done-outline', count: counts.digitized },
+                { key: 'QUOTED', label: t('Quoted'), icon: 'pricetags-outline', count: counts.quoted },
             ],
             value: filter,
             onChange: setFilter,
             allKey: 'ALL',
         },
         stats: [
-            { label: 'To digitize', value: counts.queuing.toLocaleString(), color: counts.queuing ? '#f59e0b' : undefined },
-            { label: 'Not forwarded', value: counts.notForwarded.toLocaleString(), color: counts.notForwarded ? '#f43f5e' : undefined },
-            { label: 'Quoted', value: counts.quoted.toLocaleString(), color: counts.quoted ? '#10b981' : undefined },
+            { label: t('To digitize'), value: counts.queuing.toLocaleString(), color: counts.queuing ? '#f59e0b' : undefined },
+            { label: t('Not forwarded'), value: counts.notForwarded.toLocaleString(), color: counts.notForwarded ? '#f43f5e' : undefined },
+            { label: t('Quoted'), value: counts.quoted.toLocaleString(), color: counts.quoted ? '#10b981' : undefined },
         ],
         page,
         pageSize,
@@ -168,7 +169,7 @@ export default function AdminUserPrescriptionsList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a prescription to see its details here."
+                placeholder={t('Pick a prescription to see its details here.')}
                 pane={
                     <RetailerPrescriptionDetailsModal item={detailsTarget} scope="admin" onClose={() => setDetailsTarget(null)} onDigitize={openDigitize} />
                 }

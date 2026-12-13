@@ -21,6 +21,7 @@ import WholesalerCampaignDetailsModal from './WholesalerCampaignDetailsModal';
 import WholesalerCampaignEditModal from './WholesalerCampaignEditModal';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'LIVE' | CampaignStatus;
 
 const STATUS: Record<CampaignStatus, { label: string; tone: 'neutral' | 'success' | 'info' | 'danger' }> = {
@@ -50,14 +51,14 @@ const config: AdminListConfig<Campaign> = {
     emptyTitle: 'No campaigns yet',
     emptyMessage: 'Bundle discounted products and send them to the retailers you choose.',
     keyOf: (c) => c.id,
-    titleOf: (c) => c.title || 'Untitled campaign',
+    titleOf: (c) => c.title || t("Untitled campaign"),
     subtitleOf: (c) => [c.discount_summary, runs(c), counts(c)].filter(Boolean).join(' · '),
     avatarOf: (c) => ({ icon: 'megaphone-outline', uri: c.campaign_banners?.[0]?.thumbnail || c.campaign_banners?.[0]?.campaign_banner || undefined }),
     badgesOf: (c) => [
         { label: STATUS[c.status]?.label ?? c.status_display ?? c.status, tone: STATUS[c.status]?.tone ?? 'neutral' },
-        ...(c.is_currently_active ? [{ label: 'Live now', tone: 'success' as const, icon: 'radio-outline' as const }] : []),
+        ...(c.is_currently_active ? [{ label: t('Live now'), tone: 'success' as const, icon: 'radio-outline' as const }] : []),
     ],
-    metaOf: (c) => (c.updated ? `Updated ${fmt(c.updated)}` : null),
+    metaOf: (c) => (c.updated ? t("Updated {value}", { value: fmt(c.updated) }) : null),
     metaIcon: 'time-outline',
     metricOf: (c) => (Number(c.budget_cap) > 0 ? { value: kes(c.budget_cap), label: 'budget' } : null),
     primaryColumn: { label: 'Campaign', flex: 2 },
@@ -112,14 +113,14 @@ export default function WholesalerCampaignsList() {
 
     const needOnline = (what: string) => {
         if (list.isOnline) return true;
-        alert('You’re offline', `${what} needs an internet connection. Your campaigns are still shown from this device.`);
+        alert(t('You’re offline'), t('{what} needs an internet connection. Your campaigns are still shown from this device.', { what }));
         return false;
     };
 
     return (
         <>
             <DetailsDock
-                placeholder="Pick a campaign to see its products, retailers and status here."
+                placeholder={t('Pick a campaign to see its products, retailers and status here.')}
                 pane={
                     <WholesalerCampaignDetailsModal
                         visible={detailsId !== null}
@@ -149,27 +150,27 @@ export default function WholesalerCampaignsList() {
                     lastSyncedTime={list.lastSynced}
                     error={list.error}
                     {...paged}
-                    onOpenCreate={() => needOnline('Creating a campaign') && setCreateOpen(true)}
-                    onPressItem={(c) => (list.isOnline ? setDetailsId(c.id) : needOnline('Opening a campaign'))}
+                    onOpenCreate={() => needOnline(t("Creating a campaign")) && setCreateOpen(true)}
+                    onPressItem={(c) => (list.isOnline ? setDetailsId(c.id) : needOnline(t("Opening a campaign")))}
                     rowActions={(c) => [
-                        { icon: 'eye-outline', label: 'View', onPress: () => needOnline('Opening a campaign') && setDetailsId(c.id), tone: 'primary' },
+                        { icon: 'eye-outline', label: t('View'), onPress: () => needOnline(t("Opening a campaign")) && setDetailsId(c.id), tone: 'primary' },
                         ...(c.status === 'DRAFT'
-                            ? [{ icon: 'construct-outline' as const, label: 'Build', onPress: () => needOnline('Building a campaign') && setBuilderId(c.id) }]
+                            ? [{ icon: 'construct-outline' as const, label: t('Build'), onPress: () => needOnline(t("Building a campaign")) && setBuilderId(c.id) }]
                             : []),
                     ]}
                     stats={[
-                        { label: 'Live now', value: String(tally.LIVE), color: tally.LIVE ? '#10b981' : undefined },
-                        { label: 'Drafts', value: String(tally.DRAFT ?? 0) },
-                        { label: 'Published', value: String(tally.PUBLISHED ?? 0) },
+                        { label: t('Live now'), value: String(tally.LIVE), color: tally.LIVE ? '#10b981' : undefined },
+                        { label: t('Drafts'), value: String(tally.DRAFT ?? 0) },
+                        { label: t('Published'), value: String(tally.PUBLISHED ?? 0) },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: tally.ALL },
-                            { key: 'LIVE', label: 'Live now', icon: 'radio-outline', count: tally.LIVE },
-                            { key: 'DRAFT', label: 'Drafts', icon: 'document-text-outline', count: tally.DRAFT ?? 0 },
-                            { key: 'PUBLISHED', label: 'Published', icon: 'paper-plane-outline', count: tally.PUBLISHED ?? 0 },
-                            { key: 'CLOSED', label: 'Closed', icon: 'lock-closed-outline', count: tally.CLOSED ?? 0 },
-                            { key: 'CANCELLED', label: 'Cancelled', icon: 'close-circle-outline', count: tally.CANCELLED ?? 0 },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: tally.ALL },
+                            { key: 'LIVE', label: t('Live now'), icon: 'radio-outline', count: tally.LIVE },
+                            { key: 'DRAFT', label: t('Drafts'), icon: 'document-text-outline', count: tally.DRAFT ?? 0 },
+                            { key: 'PUBLISHED', label: t('Published'), icon: 'paper-plane-outline', count: tally.PUBLISHED ?? 0 },
+                            { key: 'CLOSED', label: t('Closed'), icon: 'lock-closed-outline', count: tally.CLOSED ?? 0 },
+                            { key: 'CANCELLED', label: t('Cancelled'), icon: 'close-circle-outline', count: tally.CANCELLED ?? 0 },
                         ],
                         value: filter,
                         onChange: setFilter,
@@ -192,7 +193,7 @@ export default function WholesalerCampaignsList() {
                     const wasCreate = createOpen;
                     setCreateOpen(false);
                     setEditingMeta(null);
-                    alert('Saved', wasCreate ? 'Campaign created.' : 'Campaign updated.', undefined, 'success');
+                    alert(t('Saved'), wasCreate ? t('Campaign created.') : t('Campaign updated.'), undefined, 'success');
                     await list.refresh();
                 }}
             />

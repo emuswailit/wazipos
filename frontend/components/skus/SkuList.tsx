@@ -12,6 +12,7 @@ import { Chip, Notice } from '@/components/salons/shared';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Switch, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 type Scope = '' | 'IN_STOCK' | 'REORDER';
 const kes = (v: unknown) => (v == null ? '—' : `KES ${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`);
@@ -32,7 +33,7 @@ export default function SkuList() {
         if (isOk(res)) {
             setRows(res.data.skus ?? []);
             setError(null);
-        } else setError(errorText(res, 'Could not load your items.'));
+        } else setError(errorText(res, tx("Could not load your items.")));
     }, [q, scope]);
     useFocusEffect(
         useCallback(() => {
@@ -46,19 +47,19 @@ export default function SkuList() {
     return (
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 1000, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Items & prices</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Items & prices')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    Each item is one row however many deliveries it came in. Its price is the price of all its stock; sales and orders take the stock that expires first.
+                    {tx('Each item is one row however many deliveries it came in. Its price is the price of all its stock; sales and orders take the stock that expires first.')}
                 </Text>
-                <SearchField value={q} onChangeText={setQ} placeholder="Search name, code, size, colour or barcode…" />
+                <SearchField value={q} onChangeText={setQ} placeholder={tx('Search name, code, size, colour or barcode…')} />
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <Chip label="All" active={!scope} onPress={() => setScope('')} />
-                    <Chip label="In stock" active={scope === 'IN_STOCK'} onPress={() => setScope('IN_STOCK')} />
-                    <Chip label={`To reorder${reorder && scope !== 'REORDER' ? ` · ${reorder}` : ''}`} icon="alert-circle-outline" active={scope === 'REORDER'} onPress={() => setScope('REORDER')} />
+                    <Chip label={tx('All')} active={!scope} onPress={() => setScope('')} />
+                    <Chip label={tx('In stock')} active={scope === 'IN_STOCK'} onPress={() => setScope('IN_STOCK')} />
+                    <Chip label={tx('To reorder{value}', { value: reorder && scope !== 'REORDER' ? ` · ${reorder}` : '' })} icon="alert-circle-outline" active={scope === 'REORDER'} onPress={() => setScope('REORDER')} />
                 </View>
                 {error ? <Notice text={error} /> : null}
                 {loading && !rows.length ? <ActivityIndicator color={theme.primary} /> : null}
-                {!loading && !rows.length && !error ? <Notice tone="info" text="No items yet — they appear as stock is received." /> : null}
+                {!loading && !rows.length && !error ? <Notice tone="info" text={tx('No items yet — they appear as stock is received.')} /> : null}
                 {rows.map((r) => (
                     <Pressable key={r.sku} onPress={() => setOpen(r)} style={{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 4, opacity: r.is_active ? 1 : 0.55 }}>
                         <View className="flex-row items-center" style={{ gap: 8 }}>
@@ -69,11 +70,11 @@ export default function SkuList() {
                         </View>
                         <View className="flex-row items-center flex-wrap" style={{ gap: 6 }}>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{r.code}</Text>
-                            <Text style={{ color: r.in_stock > 0 ? theme.text : '#dc2626', fontFamily: theme.font.semibold, fontSize: 12 }}>· {r.in_stock} in stock</Text>
-                            {r.next_expiry ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>· next expiry {r.next_expiry}</Text> : null}
-                            {r.below_reorder ? <AdminBadgePill badge={{ label: 'Reorder', tone: 'warning' } as any} /> : null}
-                            {!r.is_listed ? <AdminBadgePill badge={{ label: 'Hidden from buyers', tone: 'neutral' } as any} /> : null}
-                            {r.supply_class !== 'OTC' ? <AdminBadgePill badge={{ label: r.supply_class === 'CONTROLLED' ? 'Controlled' : 'Prescription', tone: 'danger' } as any} /> : null}
+                            <Text style={{ color: r.in_stock > 0 ? theme.text : '#dc2626', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('· {in_stock} in stock', { in_stock: r.in_stock })}</Text>
+                            {r.next_expiry ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('· next expiry {next_expiry}', { next_expiry: r.next_expiry })}</Text> : null}
+                            {r.below_reorder ? <AdminBadgePill badge={{ label: tx('Reorder'), tone: 'warning' } as any} /> : null}
+                            {!r.is_listed ? <AdminBadgePill badge={{ label: tx('Hidden from buyers'), tone: 'neutral' } as any} /> : null}
+                            {r.supply_class !== 'OTC' ? <AdminBadgePill badge={{ label: r.supply_class === 'CONTROLLED' ? tx('Controlled') : tx('Prescription'), tone: 'danger' } as any} /> : null}
                         </View>
                     </Pressable>
                 ))}
@@ -127,7 +128,7 @@ function SkuSheet({ row, onClose, onSaved }: { row: SkuRow; onClose: () => void;
         setBusy(false);
         if (isOk(res)) {
             onSaved(res.data.sku);
-            setMsg({ ok: true, text: 'Saved. The price now applies to all its stock.' });
+            setMsg({ ok: true, text: tx('Saved. The price now applies to all its stock.') });
         } else setMsg({ ok: false, text: errorText(res, 'Not saved.') });
     };
 
@@ -142,40 +143,39 @@ function SkuSheet({ row, onClose, onSaved }: { row: SkuRow; onClose: () => void;
     );
 
     return (
-        <AdminSheet visible onClose={onClose} title={row.title} subtitle={`${row.code} · ${row.in_stock} in stock`} icon="pricetag-outline" width={620}>
+        <AdminSheet visible onClose={onClose} title={row.title} subtitle={tx('{code} · {in_stock} in stock', { code: row.code, in_stock: row.in_stock })} icon="pricetag-outline" width={620}>
             <View style={{ gap: 12 }}>
                 <View className="flex-row" style={{ gap: 10 }}>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Selling price (KES)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" hint="Applies to every delivery of this item" />
+                        <CustomTextField label={tx('Selling price (KES)')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" hint={tx('Applies to every delivery of this item')} />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Reorder at (units)" value={reorder} onChangeText={(t) => setReorder(t.replace(/\D/g, ''))} keyboardType="number-pad" hint="0 = no alert" />
+                        <CustomTextField label={tx('Reorder at (units)')} value={reorder} onChangeText={(t) => setReorder(t.replace(/\D/g, ''))} keyboardType="number-pad" hint={tx('0 = no alert')} />
                     </View>
                 </View>
                 {row.sells_in_parts ? (
                     <CustomTextField
-                        label={`Price per ${row.part_label || 'part'} (KES)`}
+                        label={tx('Price per {value} (KES)', { value: row.part_label || tx('part') })}
                         value={partPrice}
                         onChangeText={setPartPrice}
                         keyboardType="decimal-pad"
-                        hint="e.g. a tot of this bottle — one price for all its stock; poured from the open bottle first"
+                        hint={tx('e.g. a tot of this bottle — one price for all its stock; poured from the open bottle first')}
                     />
                 ) : null}
-                <CustomTextField label="Your code (SKU)" value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters" />
-                {toggle('Shown to buyers', 'In your online shop / marketplace listing', listed, setListed)}
-                {toggle('On sale', 'Off: kept for records, not sold', active, setActive)}
+                <CustomTextField label={tx('Your code (SKU)')} value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters" />
+                {toggle(tx("Shown to buyers"), tx("In your online shop / marketplace listing"), listed, setListed)}
+                {toggle('On sale', tx("Off: kept for records, not sold"), active, setActive)}
                 {msg ? <Notice text={msg.text} tone={msg.ok ? 'success' : 'danger'} /> : null}
-                <SheetButton label="Save" icon="checkmark" loading={busy} onPress={() => void save()} />
+                <SheetButton label={tx('Save')} icon="checkmark" loading={busy} onPress={() => void save()} />
 
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, marginTop: 6 }}>Deliveries (sold in this order)</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, marginTop: 6 }}>{tx('Deliveries (sold in this order)')}</Text>
                 {lines === null ? <ActivityIndicator color={theme.primary} /> : null}
-                {lines && !lines.length ? <Notice tone="info" text="No stock left." /> : null}
+                {lines && !lines.length ? <Notice tone="info" text={tx('No stock left.')} /> : null}
                 {(lines ?? []).map((l, i) => (
                     <View key={l.id} className="flex-row items-center" style={{ gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: border }}>
                         <Text style={{ width: 22, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{i + 1}</Text>
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
-                                {l.quantity} left{l.batch ? ` · batch ${l.batch}` : ''}
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('{quantity} left', { quantity: l.quantity })}{l.batch ? tx(' · batch {batch}', { batch: l.batch }) : ''}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
                                 {[l.expiry_date ? `expires ${l.expiry_date}` : 'no expiry', l.received ? `received ${l.received.slice(0, 10)}` : null].filter(Boolean).join(' · ')}
@@ -184,9 +184,9 @@ function SkuSheet({ row, onClose, onSaved }: { row: SkuRow; onClose: () => void;
                     </View>
                 ))}
 
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, marginTop: 6 }}>Movements</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, marginTop: 6 }}>{tx('Movements')}</Text>
                 {moves === null ? <ActivityIndicator color={theme.primary} /> : null}
-                {moves && !moves.length ? <Notice tone="info" text="No movements recorded yet." /> : null}
+                {moves && !moves.length ? <Notice tone="info" text={tx('No movements recorded yet.')} /> : null}
                 {(moves ?? []).slice(0, 100).map((m) => {
                     const into = Number(m.quantity) > 0;
                     return (

@@ -15,6 +15,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { kes, when } from '../shared';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t as tx, tr } from '@/utils/i18n';
 type Filter = 'OPEN' | 'REQUESTED' | 'QUOTED' | 'DONE';
 
 const config: AdminListConfig<CustomRecipe> = {
@@ -61,10 +62,10 @@ export default function RestaurantRecipeRequests() {
             if (isOk(a)) {
                 setOpen(a.data.recipes ?? []);
                 setError(null);
-            } else setError(errorText(a, 'Could not load requests.'));
+            } else setError(errorText(a, tx("Could not load requests.")));
             if (isOk(b)) setDone(b.data.recipes ?? []);
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -99,15 +100,15 @@ export default function RestaurantRecipeRequests() {
                 allItems={filtered}
                 onPressItem={setSelected}
                 stats={[
-                    { label: 'To price', value: String(open.filter((r) => r.status === 'REQUESTED').length), color: '#3b82f6' },
-                    { label: 'Waiting for customer', value: String(open.filter((r) => r.status === 'QUOTED').length) },
+                    { label: tx('To price'), value: String(open.filter((r) => r.status === 'REQUESTED').length), color: '#3b82f6' },
+                    { label: tx('Waiting for customer'), value: String(open.filter((r) => r.status === 'QUOTED').length) },
                 ]}
                 filters={{
                     options: [
-                        { key: 'OPEN', label: 'Open', icon: 'apps-outline', count: open.length },
-                        { key: 'REQUESTED', label: 'To price', icon: 'pricetag-outline', count: open.filter((r) => r.status === 'REQUESTED').length },
-                        { key: 'QUOTED', label: 'Priced', icon: 'hourglass-outline', count: open.filter((r) => r.status === 'QUOTED').length },
-                        { key: 'DONE', label: 'Closed', icon: 'archive-outline', count: done.length },
+                        { key: 'OPEN', label: tx('Open'), icon: 'apps-outline', count: open.length },
+                        { key: 'REQUESTED', label: tx('To price'), icon: 'pricetag-outline', count: open.filter((r) => r.status === 'REQUESTED').length },
+                        { key: 'QUOTED', label: tx('Priced'), icon: 'hourglass-outline', count: open.filter((r) => r.status === 'QUOTED').length },
+                        { key: 'DONE', label: tx('Closed'), icon: 'archive-outline', count: done.length },
                     ],
                     value: filter,
                     onChange: setFilter,
@@ -146,9 +147,9 @@ function QuoteSheet({ recipe: r, onClose, onDone }: { recipe: CustomRecipe; onCl
         try {
             const res: any = kind === 'quote' ? await diningApi.quoteRecipe(r.id, price, minutes, note) : await diningApi.declineRecipe(r.id, note);
             if (isOk(res)) onDone();
-            else setError(errorText(res, 'That did not work.'));
+            else setError(errorText(res, tx("That did not work.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -158,37 +159,37 @@ function QuoteSheet({ recipe: r, onClose, onDone }: { recipe: CustomRecipe; onCl
         <AdminSheet visible onClose={onClose} title={`${r.title} × ${r.servings}`} subtitle={`${r.customer_name ?? 'Customer'} · ${SERVICE_META[r.service_type]?.label}`} icon="color-wand-outline" width={600}>
             <View style={{ gap: 14 }}>
                 {r.service_type === 'DINE_IN' ? (
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Table for {r.party_size} · {when(r.reservation_at)}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Table for {party_size} · {when}', { party_size: r.party_size, when: when(r.reservation_at) })}</Text>
                 ) : null}
                 <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: border, gap: 6 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>INGREDIENTS</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('INGREDIENTS')}</Text>
                     {r.ingredients.map((i, k) => (
                         <Text key={k} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
-                            • {i.name} — {i.portions} portion{i.portions === 1 ? '' : 's'} per serving{i.from_list ? '' : '  (customer added)'}
+                            {tx('• {name} — {portions} portion{value} per serving', { name: i.name, portions: i.portions, value: i.portions === 1 ? '' : 's' })}{i.from_list ? '' : tx('  (customer added)')}
                         </Text>
                     ))}
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5, marginTop: 6 }}>INSTRUCTIONS</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5, marginTop: 6 }}>{tx('INSTRUCTIONS')}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 19 }}>{r.instructions}</Text>
                 </View>
-                {r.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Phone {r.customer_phone} · estimate from your ingredient prices {kes(r.estimate)}</Text> : null}
+                {r.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Phone {customer_phone} · estimate from your ingredient prices {estimate}', { customer_phone: r.customer_phone, estimate: kes(r.estimate) })}</Text> : null}
                 {editable ? (
                     <View style={{ gap: 10 }}>
                         <FormRow>
-                            <CustomTextField label={`Price for ${r.servings} serving${r.servings === 1 ? '' : 's'} (KES)`} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
-                            <CustomTextField label="Ready in (minutes)" value={minutes} onChangeText={(t) => setMinutes(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" placeholder="Optional" />
+                            <CustomTextField label={tx('Price for {servings} serving{value} (KES)', { servings: r.servings, value: r.servings === 1 ? '' : 's' })} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+                            <CustomTextField label={tx('Ready in (minutes)')} value={minutes} onChangeText={(t) => setMinutes(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" placeholder={tx('Optional')} />
                         </FormRow>
-                        <CustomTextField label="Note to the customer" value={note} onChangeText={setNote} placeholder="e.g. We'll use kienyeji chicken; or why you can't make it" multiline />
+                        <CustomTextField label={tx('Note to the customer')} value={note} onChangeText={setNote} placeholder={tx('e.g. We\'ll use kienyeji chicken; or why you can\'t make it')} multiline />
                         {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                            <SheetButton label={r.status === 'QUOTED' ? 'Update price' : 'Send price'} icon="pricetag-outline" loading={busy === 'quote'} loadingLabel="Sending…" disabled={!(Number(price) > 0)} onPress={() => void run('quote')} />
-                            <SheetButton label="Can't make it" icon="close-circle-outline" variant="danger" loading={busy === 'decline'} loadingLabel="Declining…" onPress={() => void run('decline')} />
+                            <SheetButton label={r.status === 'QUOTED' ? tx('Update price') : tx('Send price')} icon="pricetag-outline" loading={busy === 'quote'} loadingLabel={tx('Sending…')} disabled={!(Number(price) > 0)} onPress={() => void run('quote')} />
+                            <SheetButton label={tx('Can\'t make it')} icon="close-circle-outline" variant="danger" loading={busy === 'decline'} loadingLabel={tx('Declining…')} onPress={() => void run('decline')} />
                         </View>
                     </View>
                 ) : (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                        {RECIPE_STATUS_META[r.status].label}
+                        {tr(RECIPE_STATUS_META[r.status].label)}
                         {r.quoted_price ? ` · ${kes(r.quoted_price)}` : ''}
-                        {r.status === 'ACCEPTED' ? ' — it is on your Orders & bookings board.' : ''}
+                        {r.status === 'ACCEPTED' ? tx(' — it is on your Orders & bookings board.') : ''}
                     </Text>
                 )}
             </View>

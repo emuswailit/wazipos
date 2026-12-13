@@ -17,6 +17,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AnnouncementCard, ChurchAdminGate, ChurchSwitcher, EmptyNote, joinDateTime, runWrite, shareChurch, toLocalInput, useChurchAdmin, type ChurchAdminState } from '../churchShared';
+import { t } from '@/utils/i18n';
 
 export default function ChurchAnnouncements() {
     const state = useChurchAdmin();
@@ -31,13 +32,13 @@ function Body({ state, canPost, code, title }: { state: ChurchAdminState; canPos
     const list = useCachedList<Announcement>({ key: `church_ann:${state.church}:${show}`, fetch: () => state.api('Announcements', { show }) as any, pick: (d) => d?.result?.announcements, enabled: !!state.church });
 
     const remove = (a: Announcement) =>
-        alert('Remove this announcement?', a.title, [
-            { text: 'Cancel', style: 'cancel' },
+        alert(t('Remove this announcement?'), a.title, [
+            { text: t('Cancel'), style: 'cancel' },
             {
-                text: 'Remove',
+                text: t('Remove'),
                 style: 'destructive',
                 onPress: async () => {
-                    const { data } = await runWrite(state.api('DeleteAnnouncement', { announcement_id: a.id }), 'result', 'Announcement removed');
+                    const { data } = await runWrite(state.api('DeleteAnnouncement', { announcement_id: a.id }), 'result', t("Announcement removed"));
                     if (data) list.patch((rows) => rows.filter((r) => r.id !== a.id));
                 },
             },
@@ -49,26 +50,26 @@ function Body({ state, canPost, code, title }: { state: ChurchAdminState; canPos
                 <ChurchSwitcher state={state} />
                 <PosHeader
                     icon={Megaphone}
-                    title="Announcements"
-                    subtitle="On the church page and its public link"
+                    title={t('Announcements')}
+                    subtitle={t('On the church page and its public link')}
                     right={
                         <View style={{ flexDirection: 'row', gap: 8 }}>
-                            {code ? <SoftButton label="Share page" icon={Share2} tone="neutral" onPress={() => void shareChurch({ code, title })} /> : null}
-                            {canPost ? <SoftButton label="New" icon={Plus} tone="navy" onPress={() => setEditing('new')} /> : null}
+                            {code ? <SoftButton label={t('Share page')} icon={Share2} tone="neutral" onPress={() => void shareChurch({ code, title })} /> : null}
+                            {canPost ? <SoftButton label={t('New')} icon={Plus} tone="navy" onPress={() => setEditing('new')} /> : null}
                         </View>
                     }
                 />
                 <Segmented<'LIVE' | 'ALL'>
                     options={[
-                        ['LIVE', 'Live & scheduled'],
-                        ['ALL', 'All, incl. expired'],
+                        ['LIVE', t("Live & scheduled")],
+                        ['ALL', t("All, incl. expired")],
                     ]}
                     value={show}
                     onChange={setShow}
                 />
                 {list.error ? <InlineNotice tone="warning" message={list.error} /> : null}
                 {list.loading && !list.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
-                {!list.loading && !list.items.length ? <EmptyNote icon={Megaphone} title="No announcements" text="Post notices: services, funerals, weddings, meetings, harambees." action={canPost ? <SoftButton label="New announcement" icon={Plus} onPress={() => setEditing('new')} /> : undefined} /> : null}
+                {!list.loading && !list.items.length ? <EmptyNote icon={Megaphone} title={t('No announcements')} text={t('Post notices: services, funerals, weddings, meetings, harambees.')} action={canPost ? <SoftButton label={t('New announcement')} icon={Plus} onPress={() => setEditing('new')} /> : undefined} /> : null}
                 {list.items.map((a) => (
                     <AnnouncementCard
                         key={a.id}
@@ -76,8 +77,8 @@ function Body({ state, canPost, code, title }: { state: ChurchAdminState; canPos
                         footer={
                             canPost ? (
                                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                                    <SoftButton label="Edit" icon={Pencil} tone="neutral" onPress={() => setEditing(a)} />
-                                    <SoftButton label="Remove" icon={Trash2} tone="danger" onPress={() => remove(a)} />
+                                    <SoftButton label={t('Edit')} icon={Pencil} tone="neutral" onPress={() => setEditing(a)} />
+                                    <SoftButton label={t('Remove')} icon={Trash2} tone="danger" onPress={() => remove(a)} />
                                 </View>
                             ) : undefined
                         }
@@ -124,8 +125,8 @@ export function AnnouncementForm({ submit, visible, item, onClose, onSaved, audi
     }, [visible, item]);
 
     const save = async () => {
-        if (!title.trim() || !body.trim()) return setError('Add a title and the announcement.');
-        if (from && until && until < from) return setError('It must expire after it is published.');
+        if (!title.trim() || !body.trim()) return setError(t('Add a title and the announcement.'));
+        if (from && until && until < from) return setError(t('It must expire after it is published.'));
         setBusy(true);
         const { data, error: err } = await runWrite<Announcement>(
             submit({
@@ -139,7 +140,7 @@ export function AnnouncementForm({ submit, visible, item, onClose, onSaved, audi
                 ...(targets ? { region_id: target } : {}),
             }),
             'announcement',
-            item ? 'Announcement updated' : 'Announcement posted',
+            item ? t("Announcement updated") : t("Announcement posted"),
         );
         setBusy(false);
         if (data) onSaved(data);
@@ -147,35 +148,35 @@ export function AnnouncementForm({ submit, visible, item, onClose, onSaved, audi
     };
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title={item ? 'Edit announcement' : 'New announcement'} icon="megaphone-outline" submitLabel={item ? 'Save' : 'Post'} submitting={busy} onSubmit={() => void save()} error={error} width={680}>
-            <FormSection title="Announcement">
-                <CustomTextField label="Title" required value={title} onChangeText={setTitle} placeholder="e.g. Funeral arrangements for the late …" />
-                <CustomTextField label="Details" required value={body} onChangeText={setBody} multiline placeholder="Date, time, place and what members should know" />
+        <AdminFormSheet visible={visible} onClose={onClose} title={item ? t('Edit announcement') : t('New announcement')} icon="megaphone-outline" submitLabel={item ? t('Save') : t('Post')} submitting={busy} onSubmit={() => void save()} error={error} width={680}>
+            <FormSection title={t('Announcement')}>
+                <CustomTextField label={t('Title')} required value={title} onChangeText={setTitle} placeholder={t('e.g. Funeral arrangements for the late …')} />
+                <CustomTextField label={t('Details')} required value={body} onChangeText={setBody} multiline placeholder={t('Date, time, place and what members should know')} />
             </FormSection>
-            <FormSection title="Who and when">
-                {targets ? <SelectDropdown label="Which parishes" options={targets} value={target} onChange={setTarget} /> : null}
+            <FormSection title={t('Who and when')}>
+                {targets ? <SelectDropdown label={t('Which parishes')} options={targets} value={target} onChange={setTarget} /> : null}
                 <ChoiceChips
-                    label="Who sees it"
+                    label={t('Who sees it')}
                     hint={audienceHint}
                     options={[
-                        { value: 'PUBLIC', label: 'Everyone' },
-                        { value: 'MEMBERS', label: 'Members only' },
+                        { value: 'PUBLIC', label: t('Everyone') },
+                        { value: 'MEMBERS', label: t('Members only') },
                     ]}
                     value={audience}
                     onChange={setAudience}
                 />
                 <ChoiceChips
-                    label="Pin to the top"
+                    label={t('Pin to the top')}
                     options={[
-                        { value: 'no', label: 'No' },
-                        { value: 'yes', label: 'Pin' },
+                        { value: 'no', label: t('No') },
+                        { value: 'yes', label: t('Pin') },
                     ]}
                     value={pinned ? 'yes' : 'no'}
                     onChange={(v) => setPinned(v === 'yes')}
                 />
                 <FormRow>
-                    <DateField label="Show from (blank: now)" value={from} onChangeText={setFrom} />
-                    <DateField label="Show until (blank: until removed)" value={until} onChangeText={setUntil} />
+                    <DateField label={t('Show from (blank: now)')} value={from} onChangeText={setFrom} />
+                    <DateField label={t('Show until (blank: until removed)')} value={until} onChangeText={setUntil} />
                 </FormRow>
             </FormSection>
         </AdminFormSheet>

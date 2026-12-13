@@ -29,6 +29,7 @@ import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text
 import ClaimSheet from './ClaimSheet';
 import { CLAIM_STATUS, fmtWhen, gradientBg, kes, POLICY_STATUS, PRODUCT_META, pointer } from './coverShared';
 import OptInSheet, { clearCatalogueCache, getCatalogue, type Subject } from './OptInSheet';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'cover' | 'policies' | 'claims' | 'desk';
 const CAT_KEY = 'wazipos_cover_catalogue_v1';
@@ -68,7 +69,7 @@ export default function InsuranceHub() {
             setCat(c);
             setCatError(null);
             AsyncStorage.setItem(CAT_KEY, JSON.stringify(c)).catch(() => undefined);
-        } else setCatError('Could not load your cover options.');
+        } else setCatError(tx("Could not load your cover options."));
         const res: any = await insuranceApi.insurableDeliveries().catch(() => null);
         if (isServerOk(res)) setDeliveries(res.data.deliveries);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,7 +83,7 @@ export default function InsuranceHub() {
     useEffect(() => {
         if (params.product) {
             const product = String(params.product).toUpperCase() as CoverProduct;
-            setOpt({ product, subject: params.kind && params.id ? { kind: String(params.kind), id: String(params.id), label: params.label ? String(params.label) : 'This delivery' } : null, locked: params.id ? ['value'] : [] });
+            setOpt({ product, subject: params.kind && params.id ? { kind: String(params.kind), id: String(params.id), label: params.label ? String(params.label) : tx("This delivery") } : null, locked: params.id ? ['value'] : [] });
         }
     }, [params.product, params.kind, params.id, params.label]);
 
@@ -94,7 +95,7 @@ export default function InsuranceHub() {
     const safeParcelHint = () => {
         if (deliveries.length === 1) {
             const d = deliveries[0];
-            setOpt({ product: 'SAFE_PARCEL', inputs: { value: d.value, distance_km: d.distance_km, mode: d.method === 'COURIER' ? 'COURIER' : 'MOTORBIKE' }, subject: { kind: d.subject_kind, id: d.subject_id, label: `From ${d.seller ?? 'the seller'}` }, locked: d.value ? ['value'] : [] });
+            setOpt({ product: 'SAFE_PARCEL', inputs: { value: d.value, distance_km: d.distance_km, mode: d.method === 'COURIER' ? 'COURIER' : 'MOTORBIKE' }, subject: { kind: d.subject_kind, id: d.subject_id, label: tx("From {value}", { value: d.seller ?? 'the seller' }) }, locked: d.value ? ['value'] : [] });
         } else if (deliveries.length) toast.info('Pick a delivery', 'Choose one under “Deliveries you can still insure”.');
         else toast.info('Insure at checkout', 'When you buy with delivery, tap “Insure this delivery” — or come back here while it is on the way.');
     };
@@ -104,7 +105,7 @@ export default function InsuranceHub() {
         void loadCatalogue();
     };
 
-    const tabs: [Tab, string][] = [['cover', 'Cover for you'], ['policies', `My policies${policies.items.length ? ` · ${policies.items.length}` : ''}`], ['claims', 'Claims'], ...(admin ? ([['desk', 'Claims desk']] as [Tab, string][]) : [])];
+    const tabs: [Tab, string][] = [['cover', 'Cover for you'], ['policies', tx("My policies{value}", { value: policies.items.length ? ` · ${policies.items.length}` : '' })], ['claims', 'Claims'], ...(admin ? ([['desk', 'Claims desk']] as [Tab, string][]) : [])];
     // Only a tab this person's bar shows can open (a ?tab= link to another falls back).
     const shown: Tab = tabs.some(([k]) => k === tab) ? tab : 'cover';
 
@@ -114,13 +115,13 @@ export default function InsuranceHub() {
                 contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 1240, width: '100%', alignSelf: 'center' }}
                 refreshControl={<RefreshControl refreshing={policies.refreshing} onRefresh={() => void refreshAll()} tintColor={theme.primary} />}
             >
-                <PosHeader icon={ShieldCheck} title="WaziPOS Cover" subtitle="Small premiums, real protection — pay per parcel, per day or per month" />
+                <PosHeader icon={ShieldCheck} title={tx('WaziPOS Cover')} subtitle={tx('Small premiums, real protection — pay per parcel, per day or per month')} />
 
                 {cat && !cat.sales_enabled ? (
                     <View style={[{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 18, marginBottom: 14, alignItems: 'center' }, gradientBg('#0b1733', '#14306e')]}>
                         <Sparkles size={20} color="#7cc4ff" />
                         <Text style={{ flex: 1, color: '#dbe4f8', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                            Launching soon. Opt in now to lock your quote — no money is taken until cover opens with our licensed insurance partner.
+                            {tx('Launching soon. Opt in now to lock your quote — no money is taken until cover opens with our licensed insurance partner.')}
                         </Text>
                     </View>
                 ) : null}
@@ -136,7 +137,7 @@ export default function InsuranceHub() {
                     })}
                 </ScrollView>
 
-                {!isOnline ? <OfflineNotice title="Offline" message="Showing what's saved on this device. Prices, opting in and claims need a connection." /> : null}
+                {!isOnline ? <OfflineNotice title={tx('Offline')} message={tx('Showing what\'s saved on this device. Prices, opting in and claims need a connection.')} /> : null}
 
                 {shown === 'cover' ? (
                     <View style={{ gap: 18 }}>
@@ -165,22 +166,22 @@ export default function InsuranceHub() {
                                             <View style={{ padding: 16, gap: 12 }}>
                                                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                                                     <View>
-                                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 11 }}>FROM</Text>
+                                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 11 }}>{tx('FROM')}</Text>
                                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>
                                                             {p.from_premium != null ? kes(p.from_premium) : '—'}
                                                             <Text style={{ color: theme.textMuted, fontSize: 12 }}> {p.period ?? ''}</Text>
                                                         </Text>
                                                     </View>
                                                     <View style={{ alignItems: 'flex-end' }}>
-                                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 11 }}>CLAIM UP TO</Text>
+                                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 11 }}>{tx('CLAIM UP TO')}</Text>
                                                         <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 15 }}>{p.cover != null ? kes(p.cover) : '—'}</Text>
                                                     </View>
                                                 </View>
                                                 {p.active ? (
-                                                    <StatusPill tone="success" label={`Covered until ${fmtWhen(p.active.ends_at)}`} />
+                                                    <StatusPill tone="success" label={tx('Covered until {when}', { when: fmtWhen(p.active.ends_at) })} />
                                                 ) : (
                                                     <SoftButton
-                                                        label={p.product === 'SAFE_PARCEL' ? (deliveries.length ? `Insure a delivery · ${deliveries.length}` : 'Offered at checkout') : cat?.sales_enabled ? 'Get covered' : 'Opt in'}
+                                                        label={p.product === 'SAFE_PARCEL' ? (deliveries.length ? tx('Insure a delivery · {count}', { count: deliveries.length }) : tx('Offered at checkout')) : cat?.sales_enabled ? tx('Get covered') : tx('Opt in')}
                                                         icon={ShieldCheck}
                                                         onPress={() => (p.product === 'SAFE_PARCEL' ? safeParcelHint() : setOpt({ product: p.product, inputs: p.prefill }))}
                                                     />
@@ -194,33 +195,33 @@ export default function InsuranceHub() {
 
                         {deliveries.length ? (
                             <View style={{ gap: 10 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>Deliveries you can still insure</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('Deliveries you can still insure')}</Text>
                                 {deliveries.map((d) => (
                                     <Pressable
                                         key={`${d.subject_kind}:${d.subject_id}`}
-                                        onPress={() => setOpt({ product: 'SAFE_PARCEL', inputs: { value: d.value, distance_km: d.distance_km, mode: d.method === 'COURIER' ? 'COURIER' : 'MOTORBIKE' }, subject: { kind: d.subject_kind, id: d.subject_id, label: `From ${d.seller ?? 'the seller'}` }, locked: d.value ? ['value'] : [] })}
+                                        onPress={() => setOpt({ product: 'SAFE_PARCEL', inputs: { value: d.value, distance_km: d.distance_km, mode: d.method === 'COURIER' ? 'COURIER' : 'MOTORBIKE' }, subject: { kind: d.subject_kind, id: d.subject_id, label: tx("From {value}", { value: d.seller ?? 'the seller' }) }, locked: d.value ? ['value'] : [] })}
                                         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.border, ...pointer }}
                                     >
                                         <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                                             <Package size={19} color={theme.primary} />
                                         </View>
                                         <View style={{ flex: 1 }}>
-                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>From {d.seller ?? 'a seller'}</Text>
-                                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{kes(d.value)} of goods · {d.method === 'COURIER' ? 'courier' : 'local delivery'}{d.tracking ? ` · ${d.tracking}` : ''}</Text>
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('From')} {d.seller ?? tx('a seller')}</Text>
+                                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{kes} of goods ·', { kes: kes(d.value) })} {d.method === 'COURIER' ? tx('courier') : tx('local delivery')}{d.tracking ? ` · ${d.tracking}` : ''}</Text>
                                         </View>
-                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Insure</Text>
+                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Insure')}</Text>
                                         <ChevronRight size={16} color={theme.primary} />
                                     </Pressable>
                                 ))}
                             </View>
                         ) : null}
-                        {cat?.underwriter ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12, textAlign: 'center' }}>Underwritten by {cat.underwriter}.</Text> : null}
+                        {cat?.underwriter ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12, textAlign: 'center' }}>{tx('Underwritten by {underwriter}.', { underwriter: cat.underwriter })}</Text> : null}
                     </View>
                 ) : shown === 'policies' ? (
                     <View style={{ gap: 10 }}>
                         {policies.error ? <InlineNotice tone="danger" message={policies.error} /> : null}
                         {policies.loading && !policies.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}
-                        {!policies.loading && !policies.items.length ? <Empty title="No cover yet" message="Pick a policy under Cover for you — most cost less than a soda." /> : null}
+                        {!policies.loading && !policies.items.length ? <Empty title={tx('No cover yet')} message={tx('Pick a policy under Cover for you — most cost less than a soda.')} /> : null}
                         {policies.items.map((p) => (
                             <PolicyRow key={p.id} policy={p} onClaim={() => setClaimFor(p)} onRenew={() => setOpt({ product: p.product, inputs: p.inputs })} onChanged={() => void policies.refresh()} />
                         ))}
@@ -229,7 +230,7 @@ export default function InsuranceHub() {
                     <View style={{ gap: 10 }}>
                         {claims.error ? <InlineNotice tone="danger" message={claims.error} /> : null}
                         {claims.loading && !claims.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}
-                        {!claims.loading && !claims.items.length ? <Empty title="No claims" message="If something happens, open the policy under My policies and tap Make a claim." /> : null}
+                        {!claims.loading && !claims.items.length ? <Empty title={tx('No claims')} message={tx('If something happens, open the policy under My policies and tap Make a claim.')} /> : null}
                         {claims.items.map((c) => (
                             <ClaimRow key={c.id} claim={c} />
                         ))}
@@ -275,17 +276,17 @@ function PolicyRow({ policy: p, onClaim, onRenew, onChanged }: { policy: Policy;
     const endsSoon = p.status === 'ACTIVE' && p.ends_at && new Date(p.ends_at).getTime() - Date.now() < 5 * 86400000;
     const canClaim = p.status === 'ACTIVE' || p.status === 'EXPIRED';
     const cancel = () =>
-        appAlert('Cancel this?', `${p.name} ${p.policy_number} hasn't started, so nothing is lost.`, [
-            { text: 'Keep it', style: 'cancel' },
+        appAlert(tx("Cancel this?"), tx("{name} {policy_number} hasn't started, so nothing is lost.", { name: p.name, policy_number: p.policy_number }), [
+            { text: tx('Keep it'), style: 'cancel' },
             {
-                text: 'Cancel',
+                text: tx('Cancel'),
                 style: 'destructive',
                 onPress: async () => {
                     const res: any = await insuranceApi.cancel(p.id);
                     if (isServerOk(res)) {
                         toast.success('Cancelled');
                         onChanged();
-                    } else toast.fromResponse(res, 'Could not cancel.');
+                    } else toast.fromResponse(res, tx("Could not cancel."));
                 },
             },
         ]);
@@ -302,16 +303,16 @@ function PolicyRow({ policy: p, onClaim, onRenew, onChanged }: { policy: Policy;
                 <StatusPill tone={st.tone} label={st.label} />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-                <Mini label="Cover" value={kes(p.cover)} />
-                <Mini label="Premium" value={kes(p.premium)} />
-                <Mini label="Excess" value={p.excess ? kes(p.excess) : 'None'} />
-                {p.ends_at ? <Mini label={p.status === 'ACTIVE' ? 'Ends' : 'Ended'} value={fmtWhen(p.ends_at)} /> : null}
+                <Mini label={tx('Cover')} value={kes(p.cover)} />
+                <Mini label={tx('Premium')} value={kes(p.premium)} />
+                <Mini label={tx('Excess')} value={p.excess ? kes(p.excess) : 'None'} />
+                {p.ends_at ? <Mini label={p.status === 'ACTIVE' ? tx('Ends') : tx('Ended')} value={fmtWhen(p.ends_at)} /> : null}
             </View>
-            {p.claims?.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{p.claims.length} claim(s): {p.claims.map((c) => `${c.claim_number} ${CLAIM_STATUS[c.status].label.toLowerCase()}`).join(', ')}</Text> : null}
+            {p.claims?.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} claim(s): {map}', { count: p.claims.length, map: p.claims.map((c) => `${c.claim_number} ${CLAIM_STATUS[c.status].label.toLowerCase()}`).join(', ') })}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {canClaim ? <SoftButton label="Make a claim" icon={FileWarning} tone="navy" onPress={onClaim} style={{ flexGrow: 1 }} /> : null}
-                {endsSoon || p.status === 'EXPIRED' ? (p.product !== 'SAFE_PARCEL' && p.product !== 'TRADE_GUARD' ? <SoftButton label="Renew" onPress={onRenew} /> : null) : null}
-                {['INTEREST', 'AWAITING_PAYMENT', 'FAILED'].includes(p.status) ? <SoftButton label="Cancel" tone="danger" onPress={cancel} /> : null}
+                {canClaim ? <SoftButton label={tx('Make a claim')} icon={FileWarning} tone="navy" onPress={onClaim} style={{ flexGrow: 1 }} /> : null}
+                {endsSoon || p.status === 'EXPIRED' ? (p.product !== 'SAFE_PARCEL' && p.product !== 'TRADE_GUARD' ? <SoftButton label={tx('Renew')} onPress={onRenew} /> : null) : null}
+                {['INTEREST', 'AWAITING_PAYMENT', 'FAILED'].includes(p.status) ? <SoftButton label={tx('Cancel')} tone="danger" onPress={cancel} /> : null}
             </View>
         </View>
     );
@@ -330,9 +331,9 @@ function ClaimRow({ claim: c }: { claim: Claim }) {
                 <StatusPill tone={st.tone} label={st.label} />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-                <Mini label="Loss" value={kes(c.loss_amount)} />
-                <Mini label="Estimate" value={kes(c.payable_estimate)} />
-                {c.approved_amount != null ? <Mini label="Approved" value={kes(c.approved_amount)} /> : null}
+                <Mini label={tx('Loss')} value={kes(c.loss_amount)} />
+                <Mini label={tx('Estimate')} value={kes(c.payable_estimate)} />
+                {c.approved_amount != null ? <Mini label={tx('Approved')} value={kes(c.approved_amount)} /> : null}
             </View>
             {c.decision_note ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13 }}>“{c.decision_note}”</Text> : null}
         </View>
@@ -355,7 +356,7 @@ function ClaimsDesk() {
         if (isServerOk(a)) setRows(a.data.claims);
         else {
             setRows([]);
-            setError(describeResponse(a, 'Could not load claims.').message);
+            setError(describeResponse(a, tx("Could not load claims.")).message);
         }
         if (isServerOk(b)) setSummary(b.data.summary);
     };
@@ -371,8 +372,8 @@ function ClaimsDesk() {
                     {summary.products.map((s) => (
                         <View key={s.product} style={{ flexGrow: 1, flexBasis: 200, padding: 14, borderRadius: 16, backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.border, gap: 4 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{s.name}</Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{s.active} active · {s.interest} pre-registered · {s.open_claims} open claims</Text>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Premiums {kes(s.premiums)} · paid out {kes(s.claims_paid)}{s.loss_ratio != null ? ` · ${s.loss_ratio}%` : ''}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{active} active · {interest} pre-registered · {open_claims} open claims', { active: s.active, interest: s.interest, open_claims: s.open_claims })}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Premiums {premiums} · paid out {claims_paid}{value}', { premiums: kes(s.premiums), claims_paid: kes(s.claims_paid), value: s.loss_ratio != null ? ` · ${s.loss_ratio}%` : '' })}</Text>
                         </View>
                     ))}
                 </View>
@@ -382,14 +383,14 @@ function ClaimsDesk() {
                     const on = status === s;
                     return (
                         <Pressable key={s || 'all'} onPress={() => setStatus(s)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, justifyContent: 'center', ...pointer }}>
-                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s ? CLAIM_STATUS[s].label : 'All'}</Text>
+                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s ? CLAIM_STATUS[s].label : tx('All')}</Text>
                         </Pressable>
                     );
                 })}
             </ScrollView>
             {error ? <InlineNotice tone="danger" message={error} /> : null}
             {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
-            {rows && !rows.length ? <Empty title="Nothing here" message="No claims at this stage." /> : null}
+            {rows && !rows.length ? <Empty title={tx('Nothing here')} message={tx('No claims at this stage.')} /> : null}
             {(rows ?? []).map((c) => (
                 <DeskRow key={c.id} claim={c} open={openId === c.id} onToggle={() => setOpenId((id) => (id === c.id ? null : c.id))} onChanged={(n) => setRows((r) => (r ?? []).map((x) => (x.id === n.id ? n : x)))} />
             ))}
@@ -413,15 +414,15 @@ function DeskRow({ claim: c, open, onToggle, onChanged }: { claim: Claim; open: 
         setBusy(null);
         if (isServerOk(res)) {
             onChanged(res.data.claim);
-            toast.success(`Claim ${CLAIM_STATUS[status].label.toLowerCase()}`, `${c.claimant?.name ?? 'The claimant'} was notified.`);
-        } else setError(describeResponse(res, 'Not updated.').message);
+            toast.success(tx("Claim {value}", { value: CLAIM_STATUS[status].label.toLowerCase() }), tx("{value} was notified.", { value: c.claimant?.name ?? 'The claimant' }));
+        } else setError(describeResponse(res, tx("Not updated.")).message);
     };
     return (
         <View style={{ borderRadius: 18, backgroundColor: theme.panel, borderWidth: 1, borderColor: open ? theme.primary : theme.border, overflow: 'hidden' }}>
             <Pressable onPress={onToggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, ...pointer }}>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{c.policy.name} · {c.incident_label}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{c.claim_number} · {c.claimant?.name} · loss {kes(c.loss_amount)} · est. {kes(c.payable_estimate)}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{claim_number} · {name} · loss {loss_amount} · est. {payable_estimate}', { claim_number: c.claim_number, name: c.claimant?.name, loss_amount: kes(c.loss_amount), payable_estimate: kes(c.payable_estimate) })}</Text>
                 </View>
                 <StatusPill tone={st.tone} label={st.label} />
             </Pressable>
@@ -429,15 +430,15 @@ function DeskRow({ claim: c, open, onToggle, onChanged }: { claim: Claim; open: 
                 <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 10 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 20 }}>{c.description}</Text>
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        Happened {fmtWhen(c.incident_at)}{c.police_reference ? ` · OB ${c.police_reference}` : ''} · policy {c.policy.policy_number} (cover {kes(c.policy.cover)}) · {c.claimant?.phone ?? ''} {c.claimant?.email ?? ''}
+                        {tx('Happened {when}', { when: fmtWhen(c.incident_at) })}{c.police_reference ? tx(' · OB {police_reference}', { police_reference: c.police_reference }) : ''} {tx('· policy {policy_number} (cover {cover}) · {value} {value2}', { policy_number: c.policy.policy_number, cover: kes(c.policy.cover), value: c.claimant?.phone ?? '', value2: c.claimant?.email ?? '' })}
                     </Text>
-                    {c.evidence ? <SoftButton label="Open evidence" tone="neutral" onPress={() => void Linking.openURL(c.evidence!)} /> : null}
-                    {DESK_NEXT[c.status].includes('APPROVED') ? <CustomTextField label="Approve amount (KES)" value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d.]/g, ''))} keyboardType="numeric" /> : null}
-                    {DESK_NEXT[c.status].length ? <CustomTextField label="Note to the claimant" value={note} onChangeText={setNote} multiline numberOfLines={2} placeholder="Required when declining" /> : null}
+                    {c.evidence ? <SoftButton label={tx('Open evidence')} tone="neutral" onPress={() => void Linking.openURL(c.evidence!)} /> : null}
+                    {DESK_NEXT[c.status].includes('APPROVED') ? <CustomTextField label={tx('Approve amount (KES)')} value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d.]/g, ''))} keyboardType="numeric" /> : null}
+                    {DESK_NEXT[c.status].length ? <CustomTextField label={tx('Note to the claimant')} value={note} onChangeText={setNote} multiline numberOfLines={2} placeholder={tx('Required when declining')} /> : null}
                     {error ? <InlineNotice tone="danger" message={error} /> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                         {DESK_NEXT[c.status].map((s) => (
-                            <SoftButton key={s} label={busy === s ? 'Saving…' : s === 'IN_REVIEW' ? 'Start review' : s === 'APPROVED' ? 'Approve' : s === 'PAID' ? 'Mark paid' : 'Decline'} tone={s === 'REJECTED' ? 'danger' : s === 'APPROVED' || s === 'PAID' ? 'navy' : 'primary'} onPress={() => void decide(s)} disabled={!!busy} style={{ flexGrow: 1 }} />
+                            <SoftButton key={s} label={busy === s ? tx('Saving…') : s === 'IN_REVIEW' ? tx('Start review') : s === 'APPROVED' ? tx('Approve') : s === 'PAID' ? tx('Mark paid') : tx('Decline')} tone={s === 'REJECTED' ? 'danger' : s === 'APPROVED' || s === 'PAID' ? 'navy' : 'primary'} onPress={() => void decide(s)} disabled={!!busy} style={{ flexGrow: 1 }} />
                         ))}
                     </View>
                 </View>

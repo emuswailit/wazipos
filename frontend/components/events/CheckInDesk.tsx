@@ -25,6 +25,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, ScrollView, Switch, Text, TextInput, Vibration, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type Mode = 'IN' | 'OUT';
 type Flash = { kind: 'ok' | 'warn' | 'bad'; title: string; text?: string; at: number } | null;
@@ -100,7 +101,7 @@ export default function CheckInDesk() {
             try {
                 await printCoupon(p, organiser);
             } catch (e: any) {
-                setFlash({ kind: 'bad', title: 'Coupon not printed', text: e?.message || 'Check the printer has paper, then tap Print.', at: Date.now() });
+                setFlash({ kind: 'bad', title: t("Coupon not printed"), text: e?.message || t("Check the printer has paper, then tap Print."), at: Date.now() });
                 buzz('bad');
             } finally {
                 setPrinting(false);
@@ -149,7 +150,7 @@ export default function CheckInDesk() {
     const checkIn = useCallback(
         async (participant?: string) => {
             const q = query.trim();
-            if (!participant && !q) return show('warn', 'Who is checking in?', 'Enter their national ID, passport or phone number.');
+            if (!participant && !q) return show('warn', t("Who is checking in?"), t("Enter their national ID, passport or phone number."));
             setBusy(true);
             setFlash(null);
             const at = await locate();
@@ -164,13 +165,13 @@ export default function CheckInDesk() {
             if (r?.choices?.length) {
                 setCoupon(null);
                 setChoices(r.choices);
-                return show('warn', 'More than one match', 'Tap the right person below.');
+                return show('warn', t("More than one match"), t("Tap the right person below."));
             }
             setChoices([]);
             setCoupon({ p: r.participant, already: !!r.already });
             setQuery('');
             if (!r.already) setIns((n) => n + 1);
-            show(r.already ? 'warn' : 'ok', r.already ? `${r.participant.name} was already in` : `${r.participant.name} checked in`, r.already ? 'Same coupon shown below: reprint it if lost.' : auto ? 'Printing the coupon…' : undefined);
+            show(r.already ? 'warn' : 'ok', r.already ? t("{name} was already in", { name: r.participant.name }) : t("{name} checked in", { name: r.participant.name }), r.already ? t("Same coupon shown below: reprint it if lost.") : auto ? t("Printing the coupon…") : undefined);
             if (auto && !r.already) void print(r.participant);
         },
         [query, eventId, locate, show, auto, print],
@@ -181,19 +182,19 @@ export default function CheckInDesk() {
     const checkOut = useCallback(
         async (raw: string): Promise<{ ok: boolean; label?: string; message?: string }> => {
             const c = raw.trim();
-            if (!c) return { ok: false, message: 'Scan the QR, or enter the code, ID or phone' };
+            if (!c) return { ok: false, message: t('Scan the QR, or enter the code, ID or phone') };
             const res = await eventsApi.checkOut(c, await locate());
             if (!isOk(res)) {
-                const message = errorOf(res, 'Not accepted');
-                show('bad', 'Not checked out', message);
+                const message = errorOf(res, t("Not accepted"));
+                show('bad', t("Not checked out"), message);
                 return { ok: false, message };
             }
             const r = (res.data as any).result;
             const p: Participant = r.participant;
             setOuts((x) => [{ p, already: !!r.already, at: Date.now() }, ...x].slice(0, 50));
             const stipend = p.stipend_status !== 'NONE' ? ` · Stipend: ${p.stipend_label.toLowerCase()}` : '';
-            show(r.already ? 'warn' : 'ok', r.already ? `${p.name} was already out` : `${p.name} checked out`, `${p.event_title}${stipend}`);
-            return { ok: true, label: `${p.name}${r.already ? ' (already out)' : ' checked out'}` };
+            show(r.already ? 'warn' : 'ok', r.already ? t("{name} was already out", { name: p.name }) : t("{name} checked out", { name: p.name }), `${p.event_title}${stipend}`);
+            return { ok: true, label: `${p.name}${r.already ? t(" (already out)") : ' checked out'}` };
         },
         [locate, show],
     );
@@ -224,25 +225,25 @@ export default function CheckInDesk() {
         setTimeout(() => inRef.current?.focus(), 50);
     };
 
-    const subtitle = picked ? picked.title : live.length ? `${live.length} event${live.length === 1 ? '' : 's'} running now` : 'No event running right now';
+    const subtitle = picked ? picked.title : live.length ? t('{count} event{value} running now', { count: live.length, value: live.length === 1 ? '' : 's' }) : t('No event running right now');
 
     return (
         <Screen
-            title="Check-in desk"
+            title={t('Check-in desk')}
             subtitle={subtitle}
             onBack={router.canGoBack() ? () => router.back() : undefined}
-            right={<Pill label={`${ins} in · ${outs.filter((o) => !o.already).length} out`} tone="brand" icon="pulse-outline" />}
+            right={<Pill label={t('{ins} in · {count} out', { ins, count: outs.filter((o) => !o.already).length })} tone="brand" icon="pulse-outline" />}
             footer={
                 mode === 'IN' ? (
                     <BigButton
-                        label={coupon ? 'Next participant' : busy ? 'Checking in…' : 'Check in'}
+                        label={coupon ? t('Next participant') : busy ? t('Checking in…') : t('Check in')}
                         icon={coupon ? 'arrow-forward' : 'enter-outline'}
                         colors={['#10b981', '#0ea5e9']}
                         busy={busy}
                         onPress={() => (coupon ? nextPerson() : void checkIn())}
                     />
                 ) : (
-                    <BigButton label="Scan with camera" icon="scan-outline" colors={['#4f46e5', '#0ea5e9']} busy={false} onPress={() => setScanning(true)} />
+                    <BigButton label={t('Scan with camera')} icon="scan-outline" colors={['#4f46e5', '#0ea5e9']} busy={false} onPress={() => setScanning(true)} />
                 )
             }
         >
@@ -261,7 +262,7 @@ export default function CheckInDesk() {
                         >
                             <View className="flex-row items-center justify-center rounded-xl" style={[{ gap: 8, paddingVertical: 15 }, on ? gradient(m === 'IN' ? '#10b981' : '#6366f1', '#0ea5e9') : null]}>
                                 <Ionicons name={m === 'IN' ? 'enter-outline' : 'exit-outline'} size={20} color={on ? '#fff' : theme.textDark} />
-                                <Text style={{ color: on ? '#fff' : theme.textDark, fontFamily: theme.font.bold, fontSize: 15.5 }}>{m === 'IN' ? 'Check in' : 'Check out'}</Text>
+                                <Text style={{ color: on ? '#fff' : theme.textDark, fontFamily: theme.font.bold, fontSize: 15.5 }}>{m === 'IN' ? t('Check in') : t('Check out')}</Text>
                             </View>
                         </Pressable>
                     );
@@ -276,7 +277,7 @@ export default function CheckInDesk() {
                 <>
                     {events.length > 1 ? (
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                            <EventChip label="Any running event" on={!eventId} live={false} onPress={() => setEventId('')} />
+                            <EventChip label={t('Any running event')} on={!eventId} live={false} onPress={() => setEventId('')} />
                             {events.map((e) => (
                                 <EventChip key={e.id} label={e.title} on={eventId === e.id} live={e.status === 'LIVE'} onPress={() => setEventId(e.id)} />
                             ))}
@@ -286,10 +287,10 @@ export default function CheckInDesk() {
                     {!coupon ? (
                         <BigField
                             inputRef={inRef}
-                            label="National ID, passport or phone"
+                            label={t('National ID, passport or phone')}
                             value={query}
                             onChangeText={setQuery}
-                            placeholder={numeric ? '12345678 / 0712345678' : 'Passport, e.g. AK1234567'}
+                            placeholder={numeric ? '12345678 / 0712345678' : t('Passport, e.g. AK1234567')}
                             keyboardType={numeric ? 'number-pad' : 'default'}
                             onSubmit={() => void checkIn()}
                             toggle={{ icon: numeric ? 'text-outline' : 'keypad-outline', label: numeric ? 'ABC' : '123', onPress: () => setNumeric((n) => !n) }}
@@ -297,7 +298,7 @@ export default function CheckInDesk() {
                     ) : null}
 
                     {choices.length ? (
-                        <Section title="Which one?" hint="More than one participant matches">
+                        <Section title={t('Which one?')} hint={t('More than one participant matches')}>
                             <Card padded={false}>
                                 {choices.map((p, i) => (
                                     <Row key={p.id} first={i === 0} avatar={p.name} title={p.name} subtitle={[p.event_title, p.id_number, p.phone].filter(Boolean).join(' · ')} onPress={() => void checkIn(p.id)} />
@@ -311,9 +312,9 @@ export default function CheckInDesk() {
                     <View className="flex-row items-center rounded-2xl px-4 py-3" style={{ gap: 12, backgroundColor: `${theme.primary}0b` }}>
                         <Ionicons name="print-outline" size={20} color={theme.primary} />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Print coupon after check-in</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Print coupon after check-in')}</Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                {directPrinter() ? 'SmartPOS CS30G printer ready: prints straight away' : 'Opens the print dialog (SmartPOS CS30G: built-in printer)'}
+                                {directPrinter() ? t('SmartPOS CS30G printer ready: prints straight away') : t('Opens the print dialog (SmartPOS CS30G: built-in printer)')}
                             </Text>
                         </View>
                         <Switch
@@ -330,7 +331,7 @@ export default function CheckInDesk() {
                 <>
                     <BigField
                         inputRef={outRef}
-                        label={keyboard ? 'Coupon code, ID or phone' : 'Ready to scan'}
+                        label={keyboard ? t('Coupon code, ID or phone') : t('Ready to scan')}
                         value={code}
                         onChangeText={(v) => {
                             const up = v.toUpperCase();
@@ -340,14 +341,14 @@ export default function CheckInDesk() {
                             if (autoTimer.current) clearTimeout(autoTimer.current);
                             if (COUPON.test(up.trim())) autoTimer.current = setTimeout(() => void submitOut(up), 350);
                         }}
-                        placeholder={keyboard ? 'EV-XXXXXXXX, 12345678 or 0712…' : 'Press the scan button, or use the camera'}
+                        placeholder={keyboard ? t('EV-XXXXXXXX, 12345678 or 0712…') : t('Press the scan button, or use the camera')}
                         keyboardType="default"
                         showKeyboard={keyboard}
                         busy={busy}
                         onSubmit={() => void submitOut()}
                         toggle={{
                             icon: keyboard ? 'barcode-outline' : 'keypad-outline',
-                            label: keyboard ? 'Scan' : 'Type',
+                            label: keyboard ? t('Scan') : t('Type'),
                             onPress: () => {
                                 setKeyboard((k) => !k);
                                 setTimeout(() => outRef.current?.focus(), 80);
@@ -355,13 +356,13 @@ export default function CheckInDesk() {
                         }}
                         hint={
                             keyboard
-                                ? 'No coupon? Enter the person’s ID or phone.'
-                                : 'Any phone: tap “Scan with camera” below and point it at the printed QR. Hand-helds with a scan key: just press it.'
+                                ? t('No coupon? Enter the person’s ID or phone.')
+                                : t('Any phone: tap “Scan with camera” below and point it at the printed QR. Hand-helds with a scan key: just press it.')
                         }
                     />
 
                     {outs.length ? (
-                        <Section title="Checked out on this device" hint={`${outs.length}`}>
+                        <Section title={t('Checked out on this device')} hint={`${outs.length}`}>
                             <Card padded={false}>
                                 {outs.map(({ p, already, at }, i) => (
                                     <Row
@@ -371,7 +372,7 @@ export default function CheckInDesk() {
                                         color={already ? '#64748b' : '#6366f1'}
                                         title={p.name}
                                         subtitle={[`Out ${dateTime(p.checked_out_at)}`, p.event_title].filter(Boolean).join(' · ')}
-                                        right={p.stipend_status !== 'NONE' ? <Pill label={p.stipend_label} tone={STIPEND_TONE[p.stipend_status]} /> : already ? <Pill label="Already out" /> : <Pill label="Out" tone="info" icon="checkmark" />}
+                                        right={p.stipend_status !== 'NONE' ? <Pill label={p.stipend_label} tone={STIPEND_TONE[p.stipend_status]} /> : already ? <Pill label={t('Already out')} /> : <Pill label={t('Out')} tone="info" icon="checkmark" />}
                                     />
                                 ))}
                             </Card>
@@ -383,8 +384,8 @@ export default function CheckInDesk() {
                         onClose={() => setScanning(false)}
                         onScan={(c) => checkOut(c)}
                         mode="continuous"
-                        title="Check out"
-                        subtitle="Scan each participant's QR coupon"
+                        title={t('Check out')}
+                        subtitle={t('Scan each participant\'s QR coupon')}
                         barcodeTypes={['qr']}
                         manualKeyboard="default"
                     />
@@ -520,7 +521,7 @@ function CouponCard({ p, already, printing, onPrint }: { p: Participant; already
                 <Ionicons name={already ? 'refresh-circle' : 'checkmark-circle'} size={40} color="#fff" />
                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 20, textAlign: 'center' }}>{p.name}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>
-                    {already ? `Already checked in ${dateTime(p.checked_in_at)} · same coupon` : `Checked in ${dateTime(p.checked_in_at)}`} · {p.event_title}
+                    {already ? t('Already checked in {dateTime} · same coupon', { dateTime: dateTime(p.checked_in_at) }) : t('Checked in {dateTime}', { dateTime: dateTime(p.checked_in_at) })} · {p.event_title}
                 </Text>
             </View>
             {/* ticket tear line */}
@@ -533,12 +534,12 @@ function CouponCard({ p, already, printing, onPrint }: { p: Participant; already
                 ) : null}
                 <Text selectable style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24, letterSpacing: 2 }}>{p.coupon_code}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center', lineHeight: 17 }}>
-                    {p.phone ? 'The code was sent to their phone by SMS. ' : 'No phone on record: let them photograph this QR. '}At the exit, any phone scans the printed QR (or enter the code, ID or phone).
+                    {p.phone ? t('The code was sent to their phone by SMS. ') : t('No phone on record: let them photograph this QR. ')}{t('At the exit, any phone scans the printed QR (or enter the code, ID or phone).')}
                 </Text>
                 <Pressable onPress={printing ? undefined : onPrint}>
                     <View className="flex-row items-center justify-center rounded-xl px-5 py-3" style={{ gap: 8, backgroundColor: `${theme.primary}14`, opacity: printing ? 0.7 : 1 }}>
                         {printing ? <ActivityIndicator size="small" color={theme.primary} /> : <Ionicons name="print-outline" size={18} color={theme.primary} />}
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{printing ? 'Printing…' : already ? 'Reprint coupon' : 'Print coupon'}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{printing ? t('Printing…') : already ? t('Reprint coupon') : t('Print coupon')}</Text>
                     </View>
                 </Pressable>
             </View>
@@ -564,22 +565,22 @@ function VenueStrip({
     const { theme } = useListTokens();
     let tone = '#64748b';
     let icon: React.ComponentProps<typeof Ionicons>['name'] = 'location-outline';
-    let title = 'Venue not pinned';
-    let text = 'Check-ins and check-outs are allowed anywhere; this device’s location is recorded.';
+    let title = t('Venue not pinned');
+    let text = t("Check-ins and check-outs are allowed anywhere; this device’s location is recorded.");
     if (!fix && anyPinned) {
         tone = '#f59e0b';
         icon = 'warning-outline';
-        title = locating ? 'Finding this device…' : 'Location needed';
-        text = locating ? 'Reading GPS to confirm you are at the venue.' : message || 'Turn on location: check-in and check-out only work at the venue.';
+        title = locating ? t("Finding this device…") : 'Location needed';
+        text = locating ? t("Reading GPS to confirm you are at the venue.") : message || t("Turn on location: check-in and check-out only work at the venue.");
     } else if (nearest) {
         const allowance = Math.min(fix?.accuracy ?? 0, 150);
         const inside = nearest.d - allowance <= nearest.e.geofence_m;
         tone = inside ? '#10b981' : '#f43f5e';
         icon = inside ? 'location' : 'close-circle-outline';
-        title = inside ? `At the venue · ${far(nearest.d)} from the pin` : `${far(nearest.d)} from the venue`;
+        title = inside ? t("At the venue · {value} from the pin", { value: far(nearest.d) }) : t("{value} from the venue", { value: far(nearest.d) });
         text = inside
             ? `${nearest.e.title}${nearest.e.venue ? ` · ${nearest.e.venue}` : ''}${fix?.accuracy ? ` · GPS ±${fix.accuracy} m` : ''}`
-            : `Check-in and check-out are refused here: go within ${nearest.e.geofence_m} m of ${nearest.e.venue || nearest.e.title}.`;
+            : t("Check-in and check-out are refused here: go within {geofence_m} m of {value}.", { geofence_m: nearest.e.geofence_m, value: nearest.e.venue || nearest.e.title });
     }
     return (
         <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 12, backgroundColor: `${tone}12`, borderWidth: 1, borderColor: `${tone}40` }}>

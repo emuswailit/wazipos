@@ -13,6 +13,7 @@ import api from "@/api/wholesalersApi";
 import { WholesalerPriceDiscountFormModal } from "@/components/common";
 import { useAlert } from "@/components/common/AlertProvider";
 import type { PriceDiscount } from "./types";
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -66,10 +67,10 @@ export default function PriceDiscountEditModal({
             onClose={onClose}
             onSaved={() => {
                 alert(
-                    "Saved",
+                    t('Saved'),
                     discount
-                        ? "Price discount updated."
-                        : "Price discount created.",
+                        ? t('Price discount updated.')
+                        : t('Price discount created.'),
                     [{ text: "OK", onPress: onSaved }]
                 );
             }}

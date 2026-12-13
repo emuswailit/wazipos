@@ -11,6 +11,7 @@ import { ActivityIndicator, Text, TouchableOpacity } from 'react-native';
 
 import { FACEBOOK_APP_ID, FACEBOOK_PERMISSIONS, type FacebookSignInButtonProps } from './facebookSignInTypes';
 import SocialPlaceholderButton from './SocialPlaceholderButton';
+import { t } from '@/utils/i18n';
 
 export { FACEBOOK_APP_ID } from './facebookSignInTypes';
 export const FACEBOOK_SIGN_IN_CONFIGURED = FACEBOOK_APP_ID.length > 0;
@@ -40,7 +41,7 @@ function loadFacebookSdk(): Promise<any> {
             script.crossOrigin = 'anonymous';
             script.onerror = () => {
                 sdkPromise = null;
-                reject(new Error('Failed to load the Facebook SDK'));
+                reject(new Error(t('Failed to load the Facebook SDK')));
             };
             document.head.appendChild(script);
         });
@@ -60,7 +61,7 @@ export default function FacebookSignInButton({ onToken, onError, loading, disabl
             .then(() => !cancelled && setReady(true))
             .catch((e) => {
                 console.error(e);
-                if (!cancelled) onError('Facebook sign-in is unavailable right now. Check your connection.');
+                if (!cancelled) onError(t("Facebook sign-in is unavailable right now. Check your connection."));
             });
         return () => {
             cancelled = true;
@@ -96,7 +97,7 @@ export default function FacebookSignInButton({ onToken, onError, loading, disabl
             onPress={handlePress}
             disabled={busy || disabled}
             accessibilityRole="button"
-            accessibilityLabel="Continue with Facebook"
+            accessibilityLabel={t('Continue with Facebook')}
             style={{ backgroundColor: theme.surface, borderColor: theme.border }}
             className="w-full flex-row items-center justify-center gap-x-3 rounded-xl h-[52px] md:h-[44px] border active:opacity-90"
         >
@@ -106,7 +107,7 @@ export default function FacebookSignInButton({ onToken, onError, loading, disabl
                 <>
                     <FontAwesome name="facebook" size={18} color="#1877f2" />
                     <Text style={{ color: theme.text }} className="font-semibold text-base md:text-sm">
-                        Continue with Facebook
+                        {t('Continue with Facebook')}
                     </Text>
                 </>
             )}

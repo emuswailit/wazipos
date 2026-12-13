@@ -14,6 +14,7 @@ import { getDeviceLocation, openLocationSettings } from '@/utils/deviceLocation'
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 /**
  * Where the till is, for the shift record. Location off / refused / on a computer: explain how
@@ -21,22 +22,22 @@ import { ActivityIndicator, Alert, Platform, RefreshControl, ScrollView, Text, T
  * the owner is alerted when someone clocks in or out without sharing their location.
  */
 async function here(what: 'clock in' | 'clock out'): Promise<{ latitude: number; longitude: number } | null | 'cancel'> {
-    const r = await getDeviceLocation({ purpose: `${what} at the shop`, accuracy: 'high' });
+    const r = await getDeviceLocation({ purpose: tx("{what} at the shop", { what }), accuracy: 'high' });
     if (r.ok) return { latitude: r.coords.latitude, longitude: r.coords.longitude };
-    const question = `${r.message}\n\n${what === 'clock in' ? 'Clock in' : 'Clock out'} without your location? The owner will be told.`;
+    const question = tx("{message}\n\n{value} without your location? The owner will be told.", { message: r.message, value: what === 'clock in' ? 'Clock in' : 'Clock out' });
     if (Platform.OS === 'web') return typeof window !== 'undefined' && window.confirm(question) ? null : 'cancel';
     return new Promise((resolve) =>
-        Alert.alert('Location needed', question, [
-            ...(r.canOpenSettings ? [{ text: 'Open settings', onPress: () => { openLocationSettings(); resolve('cancel' as const); } }] : []),
-            { text: 'Cancel', style: 'cancel' as const, onPress: () => resolve('cancel' as const) },
-            { text: `${what === 'clock in' ? 'Clock in' : 'Clock out'} anyway`, style: 'destructive' as const, onPress: () => resolve(null) },
+        Alert.alert(tx('Location needed'), question, [
+            ...(r.canOpenSettings ? [{ text: tx('Open settings'), onPress: () => { openLocationSettings(); resolve('cancel' as const); } }] : []),
+            { text: tx('Cancel'), style: 'cancel' as const, onPress: () => resolve('cancel' as const) },
+            { text: tx("{value} anyway", { value: what === 'clock in' ? 'Clock in' : 'Clock out' }), style: 'destructive' as const, onPress: () => resolve(null) },
         ]),
     );
 }
 
 const since = (iso: string) => {
     const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-    return `${Math.floor(mins / 60)} h ${mins % 60} min`;
+    return tx("{value} h {value2} min", { value: Math.floor(mins / 60), value2: mins % 60 });
 };
 
 export default function MyShift() {
@@ -80,14 +81,14 @@ export default function MyShift() {
                 setShift(res.data.shift);
                 setClosed(null);
                 setFloat('');
-            } else setError(apiError(res, 'Could not clock in.'));
+            } else setError(apiError(res, tx("Could not clock in.")));
         } finally {
             setBusy(false);
         }
     };
 
     const clockOut = async () => {
-        if (!shift?.is_owner && counted.trim() === '') return setError('Count the cash in the drawer and enter it.');
+        if (!shift?.is_owner && counted.trim() === '') return setError(tx('Count the cash in the drawer and enter it.'));
         setBusy(true);
         setError(null);
         try {
@@ -99,7 +100,7 @@ export default function MyShift() {
                 setShift(null);
                 setCounted('');
                 setNote('');
-            } else setError(apiError(res, 'Could not clock out.'));
+            } else setError(apiError(res, tx("Could not clock out.")));
         } finally {
             setBusy(false);
         }
@@ -123,49 +124,48 @@ export default function MyShift() {
             contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 620, width: '100%', alignSelf: 'center' }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
         >
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>My shift</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{tx('My shift')}</Text>
             {!loaded ? <ActivityIndicator color={theme.primary} /> : null}
             {loaded && !canClock ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>Only the shop's staff clock in here.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('Only the shop\'s staff clock in here.')}</Text>
             ) : null}
 
             {loaded && canClock && shift ? (
                 <View style={{ padding: 14, gap: 10, borderRadius: 16, borderWidth: 1, borderColor: '#10b98155', backgroundColor: '#10b98110' }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Ionicons name="time-outline" size={20} color="#10b981" />
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>On shift for {since(shift.clock_in_at)}</Text>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('On shift for {since}', { since: since(shift.clock_in_at) })}</Text>
                     </View>
                     {shift.in_inside === false ? (
-                        <Text style={{ color: '#f59e0b', fontFamily: theme.font.medium, fontSize: 12 }}>You clocked in {shift.in_distance_m?.toLocaleString()} m from the shop; the owner was told.</Text>
+                        <Text style={{ color: '#f59e0b', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('You clocked in {in_distance_m} m from the shop; the owner was told.', { in_distance_m: shift.in_distance_m?.toLocaleString() })}</Text>
                     ) : null}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Finishing? Count the cash in the drawer first.</Text>
-                    {input(counted, setCounted, shift.is_owner ? 'Cash counted (optional)' : 'Cash you counted (KES)')}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Finishing? Count the cash in the drawer first.')}</Text>
+                    {input(counted, setCounted, shift.is_owner ? tx("Cash counted (optional)") : tx("Cash you counted (KES)"))}
                     {input(note, setNote, 'Note (optional)', false)}
-                    <SheetButton label="Clock out" icon="log-out-outline" onPress={clockOut} loading={busy} grow />
+                    <SheetButton label={tx('Clock out')} icon="log-out-outline" onPress={clockOut} loading={busy} grow />
                 </View>
             ) : null}
 
             {loaded && canClock && !shift ? (
                 <View style={{ padding: 14, gap: 10, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Not on shift</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Not on shift')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        Clock in when you start. Your location is checked against the shop's.
+                        {tx('Clock in when you start. Your location is checked against the shop\'s.')}
                     </Text>
-                    {input(float_, setFloat, 'Cash already in the drawer (float), if any')}
-                    <SheetButton label="Clock in" icon="log-in-outline" onPress={clockIn} loading={busy} grow />
+                    {input(float_, setFloat, tx("Cash already in the drawer (float), if any"))}
+                    <SheetButton label={tx('Clock in')} icon="log-in-outline" onPress={clockIn} loading={busy} grow />
                 </View>
             ) : null}
 
             {closed ? (
                 <View style={{ padding: 14, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: chipBg }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Shift closed</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {closed.sales_count ?? 0} sale(s) · {formatKES(closed.sales_total ?? '0')} · cash recorded {formatKES(closed.expected_cash ?? '0')}
-                        {closed.counted_cash != null ? ` · you counted ${formatKES(closed.counted_cash)}` : ''}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Shift closed')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{value} sale(s) · {kES} · cash recorded {kES2}', { value: closed.sales_count ?? 0, kES: formatKES(closed.sales_total ?? '0'), kES2: formatKES(closed.expected_cash ?? '0') })}
+                        {closed.counted_cash != null ? tx(' · you counted {counted_cash}', { counted_cash: formatKES(closed.counted_cash) }) : ''}
                     </Text>
                     {variance !== null && closed.counted_cash != null ? (
                         <Text style={{ color: variance === 0 ? '#10b981' : variance < 0 ? '#f43f5e' : '#f59e0b', fontFamily: theme.font.bold, fontSize: 13 }}>
-                            {variance === 0 ? 'Cash balances' : `${variance < 0 ? 'Short' : 'Over'} by ${formatKES(String(Math.abs(variance)))}`}
+                            {variance === 0 ? tx('Cash balances') : tx('{value} by {variance}', { value: variance < 0 ? tx('Short') : tx('Over'), variance: formatKES(String(Math.abs(variance))) })}
                         </Text>
                     ) : null}
                 </View>
@@ -174,29 +174,28 @@ export default function MyShift() {
 
             {commission.some((c) => Number(c.rate_percent) > 0 || Number(c.sales_total) > 0) ? (
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 6 }}>My commission</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 6 }}>{tx('My commission')}</Text>
                     {commission.map((c) => (
                         <View key={c.period} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{c.period}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                    {c.sales_count} sale(s) · {formatKES(c.sales_total)} · {Number(c.rate_percent)}%
-                                    {Number(c.monthly_target) ? ` above ${formatKES(c.monthly_target)}` : ''}
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{sales_count} sale(s) · {sales_total} · {rate_percent}%', { sales_count: c.sales_count, sales_total: formatKES(c.sales_total), rate_percent: Number(c.rate_percent) })}
+                                    {Number(c.monthly_target) ? tx(' above {monthly_target}', { monthly_target: formatKES(c.monthly_target) }) : ''}
                                 </Text>
                             </View>
                             <View style={{ alignItems: 'flex-end' }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{formatKES(c.amount)}</Text>
-                                <Text style={{ color: c.paid ? '#10b981' : theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{c.paid ? 'Paid' : 'So far'}</Text>
+                                <Text style={{ color: c.paid ? '#10b981' : theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{c.paid ? tx('Paid') : tx('So far')}</Text>
                             </View>
                         </View>
                     ))}
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                        Every sale you record on the till counts. Sales not on the till don't.
+                        {tx('Every sale you record on the till counts. Sales not on the till don\'t.')}
                     </Text>
                     {commission.length && !commission[0].has_payout_account ? (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: '#f59e0b14' }}>
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>Add a payout account so your commission can be paid to you.</Text>
-                            <SheetButton label="Add" variant="secondary" onPress={() => router.push('/myPayoutAccounts' as any)} />
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Add a payout account so your commission can be paid to you.')}</Text>
+                            <SheetButton label={tx('Add')} variant="secondary" onPress={() => router.push('/myPayoutAccounts' as any)} />
                         </View>
                     ) : null}
                 </View>

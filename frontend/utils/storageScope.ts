@@ -14,7 +14,7 @@
 //   utils/scopedAsyncStorage  AsyncStorage, scoped (everything else imports this)
 //
 // A few keys are the device's, not a person's (GLOBAL_KEYS): the sign-in token,
-// the sign-up wizard's details, the last contact with the server.
+// the sign-up wizard's details, the last contact with the server, the language and country.
 //
 // Data saved before this existed (no prefix) is moved once into the space of the
 // person signed in at the time (migrateLegacy).
@@ -34,6 +34,7 @@ export const GLOBAL_KEYS = new Set<string>([
     'registrationDetails',
     'wazipos_last_server_contact',
     'wazipos_unsynced_owner',
+    'wazipos_locale', // language + country (utils/i18n): the device's, not a person's
     MIGRATED_KEY,
     DB_LEGACY_OWNER_KEY,
 ]);

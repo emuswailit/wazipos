@@ -26,6 +26,7 @@ import { AdminFormSheet, ChoiceChips, EmptyState, FormRow, FormSection, SearchFi
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Card, IconButton, Muted, PickList, Pill, Row, Status, when, useFields, useLoad, useSubmit } from './ui';
+import { t as tx } from '@/utils/i18n';
 
 const TOWN_VEHICLES = ['Bodaboda', 'Tuktuk'];
 const WALLET_META: Record<string, { label: string; color: string }> = {
@@ -60,9 +61,9 @@ export default function Fleet() {
     const openWallet = async (v: Vehicle) => {
         try {
             const out = await transportApi.openVehicleWallet(v.id);
-            alert('Wallet', out?.status === 'ACTIVE' ? `${v.registration}’s wallet is open: ${out.account_number}` : out?.note || 'Requested. Check again shortly.', undefined, out?.status === 'ACTIVE' ? 'success' : 'warning');
+            alert(tx('Wallet'), out?.status === 'ACTIVE' ? tx('{registration}’s wallet is open: {account_number}', { registration: v.registration, account_number: out.account_number }) : out?.note || tx('Requested. Check again shortly.'), undefined, out?.status === 'ACTIVE' ? 'success' : 'warning');
         } catch (e: any) {
-            alert('Wallet not opened', e?.message, undefined, 'danger');
+            alert(tx('Wallet not opened'), e?.message, undefined, 'danger');
         }
         void reload();
     };
@@ -71,13 +72,13 @@ export default function Fleet() {
         <View style={{ gap: 12 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchField value={q} onChangeText={setQ} placeholder="Search registration, type or driver" variant="mobile" />
+                    <SearchField value={q} onChangeText={setQ} placeholder={tx('Search registration, type or driver')} variant="mobile" />
                 </View>
-                <SheetButton label="Add vehicle" icon="add" onPress={() => setEditing('new')} />
+                <SheetButton label={tx('Add vehicle')} icon="add" onPress={() => setEditing('new')} />
             </View>
             <Status error={error} loading={loading && !data} />
             {data && !data.vehicles.length ? (
-                <EmptyState icon="bus-outline" title="No vehicles yet" message="Add your crew first (Team → Add a person), then each vehicle with its owner and routes." actionLabel="Add vehicle" onAction={() => setEditing('new')} />
+                <EmptyState icon="bus-outline" title={tx('No vehicles yet')} message={tx('Add your crew first (Team → Add a person), then each vehicle with its owner and routes.')} actionLabel={tx('Add vehicle')} onAction={() => setEditing('new')} />
             ) : null}
             {shown.map((v) => {
                 const w = walletOf(v);
@@ -90,15 +91,15 @@ export default function Fleet() {
                         sub={[v.vehicle_type, v.service_scope === 'INTERCITY' ? 'Intercity' : 'Intracity', `${v.seats} seats`, isTrue(v.is_active) ? null : 'Inactive'].filter(Boolean).join(' · ')}
                         right={
                             <View className="flex-row" style={{ gap: 14 }}>
-                                <IconButton icon="people-outline" label="Crew" onPress={() => setCrewOf(v)} />
-                                <IconButton icon="create-outline" label="Edit" onPress={() => setEditing(v)} />
+                                <IconButton icon="people-outline" label={tx('Crew')} onPress={() => setCrewOf(v)} />
+                                <IconButton icon="create-outline" label={tx('Edit')} onPress={() => setEditing(v)} />
                             </View>
                         }
                     >
                         <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
                             <Pill label={meta.label} color={meta.color} />
                             {w?.account_number ? <Muted>{w.account_number}</Muted> : null}
-                            {w && (w.status === 'NONE' || w.status === 'FAILED') ? <IconButton icon="wallet-outline" label="Open wallet" onPress={() => void openWallet(v)} /> : null}
+                            {w && (w.status === 'NONE' || w.status === 'FAILED') ? <IconButton icon="wallet-outline" label={tx('Open wallet')} onPress={() => void openWallet(v)} /> : null}
                         </View>
                         {w?.note && w.status === 'FAILED' ? <Muted>{w.note}</Muted> : null}
                         <Row cells={['Owner', v.administrator_title || '—']} flex={[1, 3]} />
@@ -109,8 +110,8 @@ export default function Fleet() {
                 );
             })}
             {data?.flags.length ? (
-                <Card title="Registration flags" sub="Registrations you tried to add that another business already holds, and moves between businesses.">
-                    <Row head cells={['Registration', 'Status', 'Held by', 'When']} />
+                <Card title={tx('Registration flags')} sub={tx('Registrations you tried to add that another business already holds, and moves between businesses.')}>
+                    <Row head cells={['Registration', 'Status', tx("Held by"), 'When']} />
                     {data.flags.map((f) => (
                         <Row key={f.id} cells={[f.registration, f.status_title, f.holding_entity_title || '—', when(f.created)]} />
                     ))}
@@ -171,11 +172,11 @@ function VehicleSheet({ vehicle, crew, routes, wallet, onClose, onSaved }: { veh
     const collectors = crew.filter((p) => isTrue(p.is_active) && ['CONDUCTOR', 'DRIVER', 'ADMINISTRATOR', 'BOOKING_ASSISTANT'].includes(p.personnel_type)).map((p) => ({ id: p.user, title: personName(p), sub: p.personnel_type.toLowerCase() }));
 
     const save = () => {
-        if (!vehicle && !v.registration.trim()) return s.setError('Enter the registration, e.g. KDA 123A.');
-        if (!v.administrator) return s.setError('Pick the owner: the person who holds the vehicle’s wallet.');
-        if (!town && !v.routes.length) return s.setError('Pick at least one route.');
-        if (!vehicle && !town && !v.collector) return s.setError('Pick who collects the fares.');
-        if (!(Number(v.seats) > 0)) return s.setError('Enter the number of seats.');
+        if (!vehicle && !v.registration.trim()) return s.setError(tx("Enter the registration, e.g. KDA 123A."));
+        if (!v.administrator) return s.setError(tx("Pick the owner: the person who holds the vehicle’s wallet."));
+        if (!town && !v.routes.length) return s.setError(tx("Pick at least one route."));
+        if (!vehicle && !town && !v.collector) return s.setError(tx("Pick who collects the fares."));
+        if (!(Number(v.seats) > 0)) return s.setError(tx("Enter the number of seats."));
         const details: Record<string, any> = {
             title: v.title.trim(),
             vehicle_type: v.vehicle_type,
@@ -196,45 +197,45 @@ function VehicleSheet({ vehicle, crew, routes, wallet, onClose, onSaved }: { veh
     };
 
     return (
-        <AdminFormSheet visible onClose={onClose} title={vehicle ? `Edit ${vehicle.registration}` : 'Add vehicle'} icon="bus-outline" submitting={s.saving} onSubmit={save} error={s.error} width={640}>
-            <FormSection title="Vehicle">
+        <AdminFormSheet visible onClose={onClose} title={vehicle ? tx('Edit {registration}', { registration: vehicle.registration }) : tx('Add vehicle')} icon="bus-outline" submitting={s.saving} onSubmit={save} error={s.error} width={640}>
+            <FormSection title={tx('Vehicle')}>
                 <FormRow>
-                    {!vehicle ? <CustomTextField label="Registration" required placeholder="KDA 123A" autoCapitalize="characters" {...bind('registration')} /> : null}
-                    <CustomTextField label="Name / fleet no." placeholder="optional" {...bind('title')} />
-                    <CustomTextField label="Seats" required keyboardType="number-pad" {...bind('seats')} />
+                    {!vehicle ? <CustomTextField label={tx('Registration')} required placeholder={tx('KDA 123A')} autoCapitalize="characters" {...bind('registration')} /> : null}
+                    <CustomTextField label={tx('Name / fleet no.')} placeholder="optional" {...bind('title')} />
+                    <CustomTextField label={tx('Seats')} required keyboardType="number-pad" {...bind('seats')} />
                 </FormRow>
                 {!vehicle ? (
-                    <ChoiceChips label="Type" options={VEHICLE_TYPES.map((t) => ({ value: t, label: t }))} value={v.vehicle_type} onChange={(x) => set('vehicle_type', x)} />
+                    <ChoiceChips label={tx('Type')} options={VEHICLE_TYPES.map((t) => ({ value: t, label: t }))} value={v.vehicle_type} onChange={(x) => set('vehicle_type', x)} />
                 ) : null}
                 {!town ? (
                     <ChoiceChips
-                        label="Where it runs"
+                        label={tx('Where it runs')}
                         options={[
-                            { value: 'INTRACITY', label: 'Within a town' },
-                            { value: 'INTERCITY', label: 'Between towns' },
+                            { value: 'INTRACITY', label: tx('Within a town') },
+                            { value: 'INTERCITY', label: tx('Between towns') },
                         ]}
                         value={v.service_scope}
                         onChange={(x) => set('service_scope', x)}
-                        hint={v.service_scope === 'INTRACITY' ? 'Intracity vehicles get their own wallet: fares go straight in.' : 'Intercity fares go to your collection wallet unless the vehicle has its own.'}
+                        hint={v.service_scope === 'INTRACITY' ? tx('Intracity vehicles get their own wallet: fares go straight in.') : tx('Intercity fares go to your collection wallet unless the vehicle has its own.')}
                     />
                 ) : (
-                    <Muted>Boda and tuktuk fares go straight to the rider’s own WaziPOS wallet.</Muted>
+                    <Muted>{tx('Boda and tuktuk fares go straight to the rider’s own WaziPOS wallet.')}</Muted>
                 )}
                 {!town && v.service_scope === 'INTERCITY' && wallet?.status !== 'ACTIVE' ? (
-                    <ChoiceChips label="Own wallet" options={[{ value: 'no', label: 'Use the business wallet' }, { value: 'yes', label: 'Open its own wallet' }]} value={v.wallet ? 'yes' : 'no'} onChange={(x) => set('wallet', x === 'yes')} />
+                    <ChoiceChips label={tx('Own wallet')} options={[{ value: 'no', label: tx('Use the business wallet') }, { value: 'yes', label: tx('Open its own wallet') }]} value={v.wallet ? 'yes' : 'no'} onChange={(x) => set('wallet', x === 'yes')} />
                 ) : null}
-                {vehicle ? <ChoiceChips label="In service" options={[{ value: 'yes', label: 'Active' }, { value: 'no', label: 'Off the road' }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} /> : null}
+                {vehicle ? <ChoiceChips label={tx('In service')} options={[{ value: 'yes', label: tx('Active') }, { value: 'no', label: tx('Off the road') }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} /> : null}
             </FormSection>
-            <FormSection title="People">
-                <PickList label="Owner (holds its wallet)" options={crewOptions(crew)} value={v.administrator} onChange={(x: string) => set('administrator', x)} empty="Add people first: Team → Add a person." />
-                <PickList label={town ? 'Rider' : 'Driver'} options={crewOptions(crew, ['DRIVER', 'BODABODA'])} value={v.driver} onChange={(x: string) => set('driver', x)} allowNone empty="No drivers or riders yet." />
+            <FormSection title={tx('People')}>
+                <PickList label={tx('Owner (holds its wallet)')} options={crewOptions(crew)} value={v.administrator} onChange={(x: string) => set('administrator', x)} empty={tx("Add people first: Team → Add a person.")} />
+                <PickList label={town ? tx('Rider') : tx('Driver')} options={crewOptions(crew, ['DRIVER', 'BODABODA'])} value={v.driver} onChange={(x: string) => set('driver', x)} allowNone empty={tx("No drivers or riders yet.")} />
                 {!town ? (
-                    <PickList label={vehicle ? 'Change fare collector (optional)' : 'Fare collector'} options={collectors} value={v.collector} onChange={(x: string) => set('collector', x)} allowNone empty="No conductors or drivers yet." />
+                    <PickList label={vehicle ? tx('Change fare collector (optional)') : tx('Fare collector')} options={collectors} value={v.collector} onChange={(x: string) => set('collector', x)} allowNone empty={tx("No conductors or drivers yet.")} />
                 ) : null}
             </FormSection>
             {!town ? (
-                <FormSection title="Routes">
-                    <PickList label="Routes it runs" multi options={routes.map((r) => ({ id: r.id, title: r.title }))} value={v.routes} onChange={(x: string[]) => set('routes', x)} empty="Add routes first (Routes & fares)." />
+                <FormSection title={tx('Routes')}>
+                    <PickList label={tx('Routes it runs')} multi options={routes.map((r) => ({ id: r.id, title: r.title }))} value={v.routes} onChange={(x: string[]) => set('routes', x)} empty={tx("Add routes first (Routes & fares).")} />
                 </FormSection>
             ) : null}
         </AdminFormSheet>
@@ -259,16 +260,16 @@ function CrewSheet({ vehicle, crew, onClose, onChanged }: { vehicle: Vehicle; cr
         <AdminFormSheet
             visible
             onClose={onClose}
-            title={`Crew · ${vehicle.registration}`}
-            subtitle="Someone already on another vehicle in that role must be taken off it first."
+            title={tx('Crew · {registration}', { registration: vehicle.registration })}
+            subtitle={tx('Someone already on another vehicle in that role must be taken off it first.')}
             icon="people-outline"
-            submitLabel="Put on vehicle"
+            submitLabel={tx('Put on vehicle')}
             submitting={s.saving}
-            onSubmit={() => (person ? void s.run(() => transportApi.attach(vehicle.id, person, slot), onChanged) : s.setError('Pick the person.'))}
+            onSubmit={() => (person ? void s.run(() => transportApi.attach(vehicle.id, person, slot), onChanged) : s.setError(tx("Pick the person.")))}
             error={s.error}
             width={600}
         >
-            <FormSection title="On this vehicle now">
+            <FormSection title={tx('On this vehicle now')}>
                 {SLOTS.filter((x) => !town || x.town).map((x) => (
                     <Row
                         key={x.slot}
@@ -276,14 +277,14 @@ function CrewSheet({ vehicle, crew, onClose, onChanged }: { vehicle: Vehicle; cr
                         cells={[
                             SLOT_LABEL[x.slot],
                             current[x.slot] ?? (x.slot.startsWith('standby') ? 'see Crew tab' : '—'),
-                            <IconButton key="d" icon="remove-circle-outline" label="Take off" color="#f43f5e" onPress={() => void s.run(() => transportApi.detach(vehicle.id, x.slot), onChanged)} />,
+                            <IconButton key="d" icon="remove-circle-outline" label={tx('Take off')} color="#f43f5e" onPress={() => void s.run(() => transportApi.detach(vehicle.id, x.slot), onChanged)} />,
                         ]}
                     />
                 ))}
             </FormSection>
-            <FormSection title="Put someone on">
-                <ChoiceChips label="As" options={SLOTS.filter((x) => !town || x.town).map((x) => ({ value: x.slot, label: SLOT_LABEL[x.slot] }))} value={slot} onChange={(x) => { setSlot(x); setPerson(''); }} />
-                <PickList label="Person" options={crewOptions(crew, types)} value={person} onChange={setPerson} empty="No one with that job yet: add them through Team → Add a person." />
+            <FormSection title={tx('Put someone on')}>
+                <ChoiceChips label={tx('As')} options={SLOTS.filter((x) => !town || x.town).map((x) => ({ value: x.slot, label: SLOT_LABEL[x.slot] }))} value={slot} onChange={(x) => { setSlot(x); setPerson(''); }} />
+                <PickList label={tx('Person')} options={crewOptions(crew, types)} value={person} onChange={setPerson} empty={tx("No one with that job yet: add them through Team → Add a person.")} />
             </FormSection>
         </AdminFormSheet>
     );

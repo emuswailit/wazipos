@@ -23,6 +23,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { ArrowDownToLine, Building2, HandCoins, Landmark, Plus, Smartphone } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { t as tx, tr } from '@/utils/i18n';
 
 type Tab = 'loans' | 'lending' | 'desk';
 const VIOLET = '#8b5cf6';
@@ -67,14 +68,14 @@ export default function CreditHub() {
 
     const owing = loans.items.filter((f) => ['ACTIVE', 'OVERDUE', 'DEFAULTED'].includes(f.status));
     const totalOwed = owing.reduce((n, f) => n + f.outstanding, 0);
-    const tabs: [Tab, string][] = [['loans', `My loans${owing.length ? ` · ${owing.length}` : ''}`], ...(isLender ? ([['lending', 'Lending']] as [Tab, string][]) : []), ...(admin ? ([['desk', 'Lenders']] as [Tab, string][]) : [])];
+    const tabs: [Tab, string][] = [['loans', tx("My loans{value}", { value: owing.length ? ` · ${owing.length}` : '' })], ...(isLender ? ([['lending', 'Lending']] as [Tab, string][]) : []), ...(admin ? ([['desk', 'Lenders']] as [Tab, string][]) : [])];
 
     // Only a tab this person's bar shows can open (a ?tab= link to another falls back).
     const shown: Tab = tabs.some(([k]) => k === tab) ? tab : 'loans';
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 1100, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={loans.refreshing} onRefresh={() => void loans.refresh()} tintColor={theme.primary} />}>
-                <PosHeader icon={HandCoins} title="WaziPOS Credit" subtitle="Lipa Baadaye — a lender pays your order now, you repay in 7, 14 or 28 days" />
+                <PosHeader icon={HandCoins} title={tx('WaziPOS Credit')} subtitle={tx('Lipa Baadaye — a lender pays your order now, you repay in 7, 14 or 28 days')} />
                 {tabs.length > 1 ? (
                     <View style={{ flexDirection: 'row', backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 4, marginBottom: 16 }}>
                         {tabs.map(([k, label]) => {
@@ -87,23 +88,23 @@ export default function CreditHub() {
                         })}
                     </View>
                 ) : null}
-                {!isOnline ? <OfflineNotice title="Offline" message="Showing loans saved on this device. Repaying and lending need a connection." /> : null}
+                {!isOnline ? <OfflineNotice title={tx('Offline')} message={tx('Showing loans saved on this device. Repaying and lending need a connection.')} /> : null}
 
                 {shown === 'loans' ? (
                     <View style={{ gap: 12 }}>
                         {owing.length ? (
                             <View style={{ padding: 18, borderRadius: 20, backgroundColor: VIOLET, gap: 4 }}>
-                                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 12 }}>You owe</Text>
+                                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('You owe')}</Text>
                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30, letterSpacing: -0.6 }}>{kes(totalOwed)}</Text>
                                 <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                    Next due {day(owing.slice().sort((a, b) => a.due_date.localeCompare(b.due_date))[0].due_date)} · repaying on time raises your WaziScore and your limit
+                                    {tx('Next due {day} · repaying on time raises your WaziScore and your limit', { day: day(owing.slice().sort((a, b) => a.due_date.localeCompare(b.due_date))[0].due_date) })}
                                 </Text>
                             </View>
                         ) : null}
                         {loans.error ? <InlineNotice tone="danger" message={loans.error} /> : null}
                         {loans.loading && !loans.items.length ? <ActivityIndicator color={VIOLET} style={{ marginTop: 40 }} /> : null}
                         {!loans.loading && !loans.items.length ? (
-                            <Empty title="No loans" message="When you check out, look for “Lipa Baadaye · WaziPOS Credit” — a lender pays the seller and you repay later." />
+                            <Empty title={tx('No loans')} message={tx('When you check out, look for “Lipa Baadaye · WaziPOS Credit” — a lender pays the seller and you repay later.')} />
                         ) : null}
                         {loans.items.map((f) => (
                             <LoanCard key={f.id} f={f} onRepay={() => setRepayFor(f)} />
@@ -132,7 +133,7 @@ function LoanCard({ f, onRepay, lenderView }: { f: Facility; onRepay?: () => voi
     const st = STATUS[f.status];
     const pct = f.total_due ? Math.min(1, f.repaid / f.total_due) : 0;
     const open = ['ACTIVE', 'OVERDUE', 'DEFAULTED'].includes(f.status);
-    const when = f.days_to_due > 1 ? `due in ${f.days_to_due} days` : f.days_to_due === 1 ? 'due tomorrow' : f.days_to_due === 0 ? 'due today' : `${-f.days_to_due} days late`;
+    const when = f.days_to_due > 1 ? `due in ${f.days_to_due} days` : f.days_to_due === 1 ? 'due tomorrow' : f.days_to_due === 0 ? 'due today' : tx("{value} days late", { value: -f.days_to_due });
     return (
         <View style={{ borderRadius: 20, backgroundColor: theme.panel, borderWidth: 1, borderColor: f.status === 'OVERDUE' || f.status === 'DEFAULTED' ? theme.warning : theme.border, padding: 16, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -141,8 +142,7 @@ function LoanCard({ f, onRepay, lenderView }: { f: Facility; onRepay?: () => voi
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{lenderView ? f.borrower : f.lender.name}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {f.reference} · order {f.order_reference} at {f.seller ?? '—'}
+                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{reference} · order {order_reference} at {value}', { reference: f.reference, order_reference: f.order_reference, value: f.seller ?? '—' })}
                     </Text>
                 </View>
                 <StatusPill tone={st.tone} label={st.label} />
@@ -151,15 +151,15 @@ function LoanCard({ f, onRepay, lenderView }: { f: Facility; onRepay?: () => voi
                 <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: f.status === 'REPAID' ? theme.success : VIOLET }} />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-                <Mini label="Borrowed" value={kes(f.principal)} />
-                <Mini label="Total" value={kes(f.total_due)} />
-                <Mini label="Repaid" value={kes(f.repaid)} />
-                <Mini label={open ? 'Left' : 'Closed'} value={open ? kes(f.outstanding) : f.repaid_at ? day(f.repaid_at) : '—'} />
-                <Mini label="Due" value={`${day(f.due_date)}${open ? ` · ${when}` : ''}`} />
+                <Mini label={tx('Borrowed')} value={kes(f.principal)} />
+                <Mini label={tx('Total')} value={kes(f.total_due)} />
+                <Mini label={tx('Repaid')} value={kes(f.repaid)} />
+                <Mini label={open ? tx('Left') : tx('Closed')} value={open ? kes(f.outstanding) : f.repaid_at ? day(f.repaid_at) : '—'} />
+                <Mini label={tx('Due')} value={`${day(f.due_date)}${open ? ` · ${when}` : ''}`} />
             </View>
-            {f.late_fees ? <Text style={{ color: theme.warning, fontFamily: theme.font.medium, fontSize: 12 }}>Late fees so far: {kes(f.late_fees)}</Text> : null}
-            {lenderView && f.borrower_phone ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>Borrower phone {f.borrower_phone} · consent by {f.consent_via === 'OTP' ? 'SMS code' : 'app'}</Text> : null}
-            {open && onRepay ? <SoftButton label={`Repay ${kes(f.outstanding)}`} icon={Smartphone} tone="navy" onPress={onRepay} /> : null}
+            {f.late_fees ? <Text style={{ color: theme.warning, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Late fees so far: {late_fees}', { late_fees: kes(f.late_fees) })}</Text> : null}
+            {lenderView && f.borrower_phone ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Borrower phone {borrower_phone} · consent by', { borrower_phone: f.borrower_phone })} {f.consent_via === 'OTP' ? tx('SMS code') : tx('app')}</Text> : null}
+            {open && onRepay ? <SoftButton label={tx('Repay {outstanding}', { outstanding: kes(f.outstanding) })} icon={Smartphone} tone="navy" onPress={onRepay} /> : null}
         </View>
     );
 }
@@ -188,7 +188,7 @@ function RepaySheet({ facility, onClose, onDone }: { facility: Facility | null; 
         setError(null);
         const res: any = await creditApi.repay(facility.id, phone.trim(), amount.trim() || undefined).catch(() => null);
         setBusy(false);
-        if (!isServerOk(res)) return setError(describeResponse(res, 'The payment prompt was not sent.').message);
+        if (!isServerOk(res)) return setError(describeResponse(res, tx("The payment prompt was not sent.")).message);
         const r: Repayment = res.data.repayment;
         setPending(r);
         let n = 0;
@@ -200,11 +200,11 @@ function RepaySheet({ facility, onClose, onDone }: { facility: Facility | null; 
                 setPending(next);
                 if (next.status === 'SUCCESS') {
                     clearInterval(timer.current);
-                    toast.success('Repayment received', `${kes(next.amount)} paid to ${facility.lender.name}.`);
+                    toast.success(tx("Repayment received"), tx("{value} paid to {name}.", { value: kes(next.amount), name: facility.lender.name }));
                     onDone();
                 } else if (next.status === 'FAILED') {
                     clearInterval(timer.current);
-                    setError('The payment didn’t go through. Try again.');
+                    setError(tx('The payment didn’t go through. Try again.'));
                     setPending(null);
                 }
             }
@@ -213,23 +213,23 @@ function RepaySheet({ facility, onClose, onDone }: { facility: Facility | null; 
     };
 
     return (
-        <AdminSheet visible={!!facility} onClose={onClose} title="Repay loan" subtitle={facility ? `${facility.reference} · ${facility.lender.name}` : undefined} icon="cash-outline" width={520}>
+        <AdminSheet visible={!!facility} onClose={onClose} title={tx('Repay loan')} subtitle={facility ? `${facility.reference} · ${facility.lender.name}` : undefined} icon="cash-outline" width={520}>
             {facility ? (
                 pending ? (
                     <View style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
                         <Smartphone size={34} color={VIOLET} />
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>Check your phone</Text>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, textAlign: 'center' }}>Enter your PIN to pay {kes(pending.amount)} to {facility.lender.name}.</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{tx('Check your phone')}</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, textAlign: 'center' }}>{tx('Enter your PIN to pay {amount} to {name}.', { amount: kes(pending.amount), name: facility.lender.name })}</Text>
                         <ActivityIndicator color={VIOLET} />
                         {error ? <InlineNotice tone="danger" message={error} /> : null}
                     </View>
                 ) : (
                     <View style={{ gap: 14 }}>
-                        <InlineNotice tone="info" message={`${kes(facility.outstanding)} left, due ${day(facility.due_date)}. You can pay it all or a part — it goes straight to ${facility.lender.name}.`} />
-                        <CustomTextField label="Amount (KES)" value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, ''))} keyboardType="number-pad" />
-                        <CustomTextField label="Pay from (M-Pesa / Airtel Money)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+                        <InlineNotice tone="info" message={tx('{outstanding} left, due {day}. You can pay it all or a part — it goes straight to {name}.', { outstanding: kes(facility.outstanding), day: day(facility.due_date), name: facility.lender.name })} />
+                        <CustomTextField label={tx('Amount (KES)')} value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, ''))} keyboardType="number-pad" />
+                        <CustomTextField label={tx('Pay from (M-Pesa / Airtel Money)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
                         {error ? <InlineNotice tone="danger" message={error} /> : null}
-                        <PrimaryCTA label={`Pay ${kes(Number(amount) || 0)}`} icon={Smartphone} onPress={() => void go()} loading={busy} />
+                        <PrimaryCTA label={tx('Pay {kes}', { kes: kes(Number(amount) || 0) })} icon={Smartphone} onPress={() => void go()} loading={busy} />
                     </View>
                 )
             ) : null}
@@ -250,7 +250,7 @@ function Lending() {
 
     const load = async () => {
         const res: any = await creditApi.myLender().catch(() => null);
-        if (!isServerOk(res)) return setError(describeResponse(res, 'Could not load your lending.').message);
+        if (!isServerOk(res)) return setError(describeResponse(res, tx("Could not load your lending.")).message);
         const p: LenderProfile | null = res.data.lender.profile;
         setProfile(p);
         if (p) {
@@ -269,48 +269,48 @@ function Lending() {
     const st = book?.stats;
     return (
         <View style={{ gap: 14 }}>
-            {profile.status === 'PENDING' ? <InlineNotice tone="warning" message="WaziPOS is checking your licence. You can top up your float now; lending starts once approved." /> : null}
-            {profile.status === 'SUSPENDED' ? <InlineNotice tone="danger" message="Lending is suspended by WaziPOS. Existing loans keep running." /> : null}
-            {!profile.wallet ? <InlineNotice tone="warning" message="Add a JamboPay WALLET payout account — every repayment is paid straight into it." /> : null}
+            {profile.status === 'PENDING' ? <InlineNotice tone="warning" message={tx('WaziPOS is checking your licence. You can top up your float now; lending starts once approved.')} /> : null}
+            {profile.status === 'SUSPENDED' ? <InlineNotice tone="danger" message={tx('Lending is suspended by WaziPOS. Existing loans keep running.')} /> : null}
+            {!profile.wallet ? <InlineNotice tone="warning" message={tx('Add a JamboPay WALLET payout account — every repayment is paid straight into it.')} /> : null}
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                 <View style={{ flexGrow: 1, flexBasis: 260, padding: 18, borderRadius: 20, backgroundColor: VIOLET, gap: 6 }}>
-                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 12 }}>Lending float</Text>
+                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Lending float')}</Text>
                     <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 28 }}>{kes(profile.float_balance)}</Text>
-                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>Pays sellers instantly when traders borrow</Text>
+                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Pays sellers instantly when traders borrow')}</Text>
                     <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-                        <SoftButton label="Top up" icon={Plus} tone="neutral" onPress={() => setFloatSheet('topup')} style={{ flexGrow: 1 }} />
-                        <SoftButton label="Withdraw" icon={ArrowDownToLine} tone="neutral" onPress={() => setFloatSheet('withdraw')} style={{ flexGrow: 1 }} />
+                        <SoftButton label={tx('Top up')} icon={Plus} tone="neutral" onPress={() => setFloatSheet('topup')} style={{ flexGrow: 1 }} />
+                        <SoftButton label={tx('Withdraw')} icon={ArrowDownToLine} tone="neutral" onPress={() => setFloatSheet('withdraw')} style={{ flexGrow: 1 }} />
                     </View>
                 </View>
                 {st ? (
                     <View style={{ flexGrow: 2, flexBasis: 320, padding: 16, borderRadius: 20, backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.border, flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-                        <Mini label="Disbursed" value={kes(st.disbursed)} />
-                        <Mini label="Outstanding" value={kes(st.outstanding)} />
-                        <Mini label="Collected" value={kes(st.collected)} />
-                        <Mini label="Due this week" value={kes(st.due_this_week)} />
-                        <Mini label="Active / overdue" value={`${st.active} / ${st.overdue}`} />
+                        <Mini label={tx('Disbursed')} value={kes(st.disbursed)} />
+                        <Mini label={tx('Outstanding')} value={kes(st.outstanding)} />
+                        <Mini label={tx('Collected')} value={kes(st.collected)} />
+                        <Mini label={tx('Due this week')} value={kes(st.due_this_week)} />
+                        <Mini label={tx('Active / overdue')} value={`${st.active} / ${st.overdue}`} />
                         <Mini label="PAR30" value={`${st.par30_pct}%`} />
-                        <Mini label="Income (repaid)" value={kes(st.income)} />
+                        <Mini label={tx('Income (repaid)')} value={kes(st.income)} />
                     </View>
                 ) : null}
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>Loan book</Text>
-                <SoftButton label="Pricing & limits" tone="neutral" onPress={() => setEditing(true)} />
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('Loan book')}</Text>
+                <SoftButton label={tx('Pricing & limits')} tone="neutral" onPress={() => setEditing(true)} />
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {(['', 'ACTIVE', 'OVERDUE', 'REPAID', 'DEFAULTED'] as (FacilityStatus | '')[]).map((s) => {
                     const on = filter === s;
                     return (
                         <Pressable key={s || 'all'} onPress={() => setFilter(s)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? VIOLET : theme.border, backgroundColor: on ? `${VIOLET}14` : theme.panel, justifyContent: 'center', ...pointer }}>
-                            <Text style={{ color: on ? VIOLET : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s ? STATUS[s].label : 'All'}</Text>
+                            <Text style={{ color: on ? VIOLET : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s ? STATUS[s].label : tx('All')}</Text>
                         </Pressable>
                     );
                 })}
             </ScrollView>
-            {!book ? <ActivityIndicator color={VIOLET} /> : !book.facilities.length ? <Empty title="No loans yet" message="When traders check out with WaziPOS Credit and pick you, their loans appear here." /> : null}
+            {!book ? <ActivityIndicator color={VIOLET} /> : !book.facilities.length ? <Empty title={tx('No loans yet')} message={tx('When traders check out with WaziPOS Credit and pick you, their loans appear here.')} /> : null}
             {(book?.facilities ?? []).map((f) => (
                 <LoanCard key={f.id} f={f} lenderView />
             ))}
@@ -341,14 +341,14 @@ function FloatSheet({ mode, max, phoneDefault, onClose, onDone }: { mode: 'topup
             const res: any = await creditApi.withdraw(amount).catch(() => null);
             setBusy(false);
             if (isServerOk(res)) {
-                toast.success('Withdrawal on its way', `${kes(res.data.withdrawal.amount)} to your payout account.`);
+                toast.success(tx("Withdrawal on its way"), tx("{value} to your payout account.", { value: kes(res.data.withdrawal.amount) }));
                 onDone();
-            } else setError(describeResponse(res, 'Not withdrawn.').message);
+            } else setError(describeResponse(res, tx("Not withdrawn.")).message);
             return;
         }
         const res: any = await creditApi.topUp(amount, phone.trim()).catch(() => null);
         setBusy(false);
-        if (!isServerOk(res)) return setError(describeResponse(res, 'The payment prompt was not sent.').message);
+        if (!isServerOk(res)) return setError(describeResponse(res, tx("The payment prompt was not sent.")).message);
         setWaiting(true);
         const id = res.data.topup.id;
         let n = 0;
@@ -358,31 +358,31 @@ function FloatSheet({ mode, max, phoneDefault, onClose, onDone }: { mode: 'topup
             const status = isServerOk(x) ? x.data.topup.status : null;
             if (status === 'SUCCESS') {
                 clearInterval(timer.current);
-                toast.success('Float topped up', `${kes(Number(amount))} added.`);
+                toast.success(tx("Float topped up"), tx("{value} added.", { value: kes(Number(amount)) }));
                 onDone();
             } else if (status === 'FAILED' || n > 40) {
                 clearInterval(timer.current);
                 setWaiting(false);
-                setError(status === 'FAILED' ? 'The payment didn’t go through.' : 'Still waiting — check the float shortly.');
+                setError(status === 'FAILED' ? tx('The payment didn’t go through.') : tx('Still waiting — check the float shortly.'));
             }
         }, 4000);
     };
 
     return (
-        <AdminSheet visible={!!mode} onClose={onClose} title={mode === 'withdraw' ? 'Withdraw float' : 'Top up float'} icon="wallet-outline" width={480}>
+        <AdminSheet visible={!!mode} onClose={onClose} title={mode === 'withdraw' ? tx('Withdraw float') : tx('Top up float')} icon="wallet-outline" width={480}>
             {waiting ? (
                 <View style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
                     <Smartphone size={34} color={VIOLET} />
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>Check your phone</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{tx('Check your phone')}</Text>
                     <ActivityIndicator color={VIOLET} />
                 </View>
             ) : (
                 <View style={{ gap: 14 }}>
-                    <InlineNotice tone="info" message={mode === 'withdraw' ? `You can withdraw up to ${kes(max)} to your payout account.` : 'The float is held in the WaziPOS collection account and pays sellers the moment a trader borrows from you.'} />
-                    <CustomTextField label="Amount (KES)" value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, ''))} keyboardType="number-pad" />
-                    {mode === 'topup' ? <CustomTextField label="Pay from (M-Pesa / Airtel Money)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" /> : null}
+                    <InlineNotice tone="info" message={mode === 'withdraw' ? tx('You can withdraw up to {max} to your payout account.', { max: kes(max) }) : tx('The float is held in the WaziPOS collection account and pays sellers the moment a trader borrows from you.')} />
+                    <CustomTextField label={tx('Amount (KES)')} value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, ''))} keyboardType="number-pad" />
+                    {mode === 'topup' ? <CustomTextField label={tx('Pay from (M-Pesa / Airtel Money)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" /> : null}
                     {error ? <InlineNotice tone="danger" message={error} /> : null}
-                    <PrimaryCTA label={mode === 'withdraw' ? 'Withdraw' : 'Send payment prompt'} onPress={() => void go()} loading={busy} disabled={!Number(amount)} />
+                    <PrimaryCTA label={mode === 'withdraw' ? tx('Withdraw') : tx('Send payment prompt')} onPress={() => void go()} loading={busy} disabled={!Number(amount)} />
                 </View>
             )}
         </AdminSheet>
@@ -410,67 +410,67 @@ function LenderForm({ profile, onSaved, onCancel }: { profile: LenderProfile | n
         const res: any = await creditApi.saveLender(f).catch(() => null);
         setBusy(false);
         if (isServerOk(res)) {
-            toast.success('Lending set-up saved', profile ? undefined : 'WaziPOS will check your licence and switch lending on.');
+            toast.success(tx("Lending set-up saved"), profile ? undefined : tx("WaziPOS will check your licence and switch lending on."));
             onSaved();
         } else setError(describeResponse(res, 'Not saved.').message);
     };
 
     return (
         <View style={{ gap: 18 }}>
-            <FormSection title="Who you are" hint="Lenders must be licensed by CBK (bank, microfinance, digital credit provider) or SASRA (SACCO).">
+            <FormSection title={tx('Who you are')} hint={tx('Lenders must be licensed by CBK (bank, microfinance, digital credit provider) or SASRA (SACCO).')}>
                 <FormRow>
-                    <CustomTextField label="Name traders see" value={f.display_name} onChangeText={(t) => set('display_name', t)} />
-                    <CustomTextField label="Licence number" required value={f.licence_number} onChangeText={(t) => set('licence_number', t)} autoCapitalize="characters" />
+                    <CustomTextField label={tx('Name traders see')} value={f.display_name} onChangeText={(t) => set('display_name', t)} />
+                    <CustomTextField label={tx('Licence number')} required value={f.licence_number} onChangeText={(t) => set('licence_number', t)} autoCapitalize="characters" />
                 </FormRow>
-                <ChoiceChips<string> label="Regulator" options={REGULATORS} value={f.regulator} onChange={(v) => set('regulator', v)} />
+                <ChoiceChips<string> label={tx('Regulator')} options={REGULATORS} value={f.regulator} onChange={(v) => set('regulator', v)} />
             </FormSection>
-            <FormSection title="Who you lend to">
+            <FormSection title={tx('Who you lend to')}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {SEGMENTS.map((s) => {
                         const on = f.segments.includes(s.value);
                         return (
                             <Pressable key={s.value} onPress={() => toggleSeg(s.value)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: on ? VIOLET : '#cbd5e1', backgroundColor: on ? `${VIOLET}14` : 'transparent', justifyContent: 'center', ...pointer }}>
-                                <Text style={{ color: on ? VIOLET : '#475569', fontWeight: '700', fontSize: 12.5 }}>{s.label}</Text>
+                                <Text style={{ color: on ? VIOLET : '#475569', fontWeight: '700', fontSize: 12.5 }}>{tr(s.label)}</Text>
                             </Pressable>
                         );
                     })}
                 </View>
             </FormSection>
-            <FormSection title="Price" hint="Flat interest for the period. Excise duty applies to fees (20% today). Every offer shows the total cost and APR before the trader accepts.">
+            <FormSection title={tx('Price')} hint={tx('Flat interest for the period. Excise duty applies to fees (20% today). Every offer shows the total cost and APR before the trader accepts.')}>
                 <FormRow>
                     {num('rate_7', '7 days interest %')}
                     {num('rate_14', '14 days interest %')}
                     {num('rate_28', '28 days interest %')}
                 </FormRow>
                 <FormRow>
-                    {num('admin_fee_pct', 'Admin fee %')}
-                    {num('admin_fee_min', 'Minimum admin fee (KES)')}
-                    {num('excise_pct', 'Excise duty on fees %')}
+                    {num('admin_fee_pct', tx("Admin fee %"))}
+                    {num('admin_fee_min', tx("Minimum admin fee (KES)"))}
+                    {num('excise_pct', tx("Excise duty on fees %"))}
                 </FormRow>
                 <FormRow>
-                    {num('late_fee_pct_week', 'Late fee % a week')}
-                    {num('grace_days', 'Grace days')}
+                    {num('late_fee_pct_week', tx("Late fee % a week"))}
+                    {num('grace_days', tx("Grace days"))}
                 </FormRow>
             </FormSection>
-            <FormSection title="Limits" hint="WaziScore (0–100) comes from paid orders, time on WaziPOS and repayment history.">
+            <FormSection title={tx('Limits')} hint={tx('WaziScore (0–100) comes from paid orders, time on WaziPOS and repayment history.')}>
                 <FormRow>
-                    {num('min_amount', 'Smallest loan (KES)')}
-                    {num('max_amount', 'Largest loan (KES)')}
+                    {num('min_amount', tx("Smallest loan (KES)"))}
+                    {num('max_amount', tx("Largest loan (KES)"))}
                 </FormRow>
                 <FormRow>
-                    {num('max_exposure_per_borrower', 'Most owed per borrower (KES)')}
-                    {num('min_score', 'Minimum WaziScore')}
+                    {num('max_exposure_per_borrower', tx("Most owed per borrower (KES)"))}
+                    {num('min_score', tx("Minimum WaziScore"))}
                 </FormRow>
-                <SwitchField label="Send the repayment prompt on the due date" value={!!f.auto_collect} onChange={(v) => set('auto_collect', v)} hint="Borrowers just enter their PIN." />
-                <CustomTextField label="Your terms (shown to borrowers)" value={f.terms} onChangeText={(t) => set('terms', t)} multiline numberOfLines={3} />
+                <SwitchField label={tx('Send the repayment prompt on the due date')} value={!!f.auto_collect} onChange={(v) => set('auto_collect', v)} hint={tx('Borrowers just enter their PIN.')} />
+                <CustomTextField label={tx('Your terms (shown to borrowers)')} value={f.terms} onChangeText={(t) => set('terms', t)} multiline numberOfLines={3} />
                 {profile && (profile.status === 'ACTIVE' || profile.status === 'PAUSED') ? (
-                    <ChoiceChips<string> label="Lending" options={[{ value: 'ACTIVE', label: 'On' }, { value: 'PAUSED', label: 'Paused' }]} value={f.status} onChange={(v) => set('status', v)} />
+                    <ChoiceChips<string> label={tx('Lending')} options={[{ value: 'ACTIVE', label: tx('On') }, { value: 'PAUSED', label: tx('Paused') }]} value={f.status} onChange={(v) => set('status', v)} />
                 ) : null}
             </FormSection>
             {error ? <InlineNotice tone="danger" message={error} /> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
-                {onCancel ? <SoftButton label="Cancel" tone="neutral" onPress={onCancel} /> : null}
-                <PrimaryCTA label={profile ? 'Save' : 'Start lending on WaziPOS'} icon={Building2} onPress={() => void save()} loading={busy} style={{ flex: 1 }} />
+                {onCancel ? <SoftButton label={tx('Cancel')} tone="neutral" onPress={onCancel} /> : null}
+                <PrimaryCTA label={profile ? tx('Save') : tx('Start lending on WaziPOS')} icon={Building2} onPress={() => void save()} loading={busy} style={{ flex: 1 }} />
             </View>
         </View>
     );
@@ -483,7 +483,7 @@ function Desk() {
     const load = async () => {
         const res: any = await creditApi.deskLenders().catch(() => null);
         if (isServerOk(res)) setRows(res.data.lenders);
-        else setError(describeResponse(res, 'Could not load lenders.').message);
+        else setError(describeResponse(res, tx("Could not load lenders.")).message);
     };
     useEffect(() => {
         void load();
@@ -491,29 +491,28 @@ function Desk() {
     const decide = async (p: LenderProfile, d: 'APPROVE' | 'SUSPEND') => {
         const res: any = await creditApi.decideLender(p.id, d).catch(() => null);
         if (isServerOk(res)) {
-            toast.success(d === 'APPROVE' ? 'Lender approved' : 'Lender suspended');
+            toast.success(d === 'APPROVE' ? tx("Lender approved") : tx("Lender suspended"));
             void load();
-        } else toast.fromResponse(res, 'Not updated.');
+        } else toast.fromResponse(res, tx("Not updated."));
     };
     return (
         <View style={{ gap: 10 }}>
             {error ? <InlineNotice tone="danger" message={error} /> : null}
-            {rows === null ? <ActivityIndicator color={VIOLET} /> : !rows.length ? <Empty title="No lenders yet" message="Banks and facilitators appear here once they set up lending." /> : null}
+            {rows === null ? <ActivityIndicator color={VIOLET} /> : !rows.length ? <Empty title={tx('No lenders yet')} message={tx('Banks and facilitators appear here once they set up lending.')} /> : null}
             {(rows ?? []).map((p) => (
                 <View key={p.id} style={{ borderRadius: 18, backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.border, padding: 14, gap: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{p.display_name}</Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{p.entity.title} · {p.regulator} licence {p.licence_number} · wallet {p.wallet ?? 'none'}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{title} · {regulator} licence {licence_number} · wallet', { title: p.entity.title, regulator: p.regulator, licence_number: p.licence_number })} {p.wallet ?? tx('none')}</Text>
                         </View>
                         <StatusPill tone={p.status === 'ACTIVE' ? 'success' : p.status === 'PENDING' ? 'warning' : 'danger'} label={p.status} />
                     </View>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {p.rate_7}% / {p.rate_14}% / {p.rate_28}% · fee {p.admin_fee_pct}% (min {kes(p.admin_fee_min)}) · float {kes(p.float_balance)} · lent {kes(p.total_disbursed)}
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{rate_7}% / {rate_14}% / {rate_28}% · fee {admin_fee_pct}% (min {admin_fee_min}) · float {float_balance} · lent {total_disbursed}', { rate_7: p.rate_7, rate_14: p.rate_14, rate_28: p.rate_28, admin_fee_pct: p.admin_fee_pct, admin_fee_min: kes(p.admin_fee_min), float_balance: kes(p.float_balance), total_disbursed: kes(p.total_disbursed) })}
                     </Text>
                     <View style={{ flexDirection: 'row', gap: 8 }}>
-                        {p.status !== 'ACTIVE' ? <SoftButton label="Approve" tone="navy" onPress={() => void decide(p, 'APPROVE')} /> : null}
-                        {p.status !== 'SUSPENDED' ? <SoftButton label="Suspend" tone="danger" onPress={() => void decide(p, 'SUSPEND')} /> : null}
+                        {p.status !== 'ACTIVE' ? <SoftButton label={tx('Approve')} tone="navy" onPress={() => void decide(p, 'APPROVE')} /> : null}
+                        {p.status !== 'SUSPENDED' ? <SoftButton label={tx('Suspend')} tone="danger" onPress={() => void decide(p, 'SUSPEND')} /> : null}
                     </View>
                 </View>
             ))}

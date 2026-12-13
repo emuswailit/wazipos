@@ -41,6 +41,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { when } from './MessagesHub';
+import { t as tx, tr } from '@/utils/i18n';
 
 type View_ = { kind: 'list' } | { kind: 'compose'; draft: Broadcast | null } | { kind: 'detail'; id: string };
 
@@ -63,9 +64,9 @@ export default function BroadcastsConsole() {
         try {
             const res: any = await broadcastsApi.home();
             if (isOk(res)) setHome(res.data.home);
-            else setError(errorOf(res, 'Could not load your broadcasts.'));
+            else setError(errorOf(res, tx("Could not load your broadcasts.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -135,27 +136,27 @@ function ListView({ home, error, loading, onRefresh, onNew, onOpen }: { home: Br
         <Shell refreshing={loading && !!home} onRefresh={onRefresh}>
             <PosHeader
                 icon={Megaphone}
-                title="Broadcasts"
-                subtitle={home ? `Messages from ${home.business.title} to your staff and followers` : 'Messages to your staff and followers'}
-                right={<SoftButton label="New message" icon={Plus} onPress={onNew} disabled={!home} />}
+                title={tx('Broadcasts')}
+                subtitle={home ? tx('Messages from {title} to your staff and followers', { title: home.business.title }) : tx('Messages to your staff and followers')}
+                right={<SoftButton label={tx('New message')} icon={Plus} onPress={onNew} disabled={!home} />}
             />
             {error ? <InlineNotice message={error} /> : null}
             {!home && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
             {home ? (
                 <>
                     <View className="flex-row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                        <StatChip label="Staff" value={String(a!.staff)} />
-                        <StatChip label="Followers" value={String(a!.followers)} color="#e11d48" />
-                        <StatChip label="Allow app" value={String(a!.followers_push)} />
-                        <StatChip label="Allow SMS" value={String(a!.followers_sms)} />
-                        <StatChip label="Allow email" value={String(a!.followers_email)} />
-                        {home.tokens !== null ? <StatChip label="Tokens" value={Number(home.tokens).toLocaleString()} color={theme.primary} /> : null}
+                        <StatChip label={tx('Staff')} value={String(a!.staff)} />
+                        <StatChip label={tx('Followers')} value={String(a!.followers)} color="#e11d48" />
+                        <StatChip label={tx('Allow app')} value={String(a!.followers_push)} />
+                        <StatChip label={tx('Allow SMS')} value={String(a!.followers_sms)} />
+                        <StatChip label={tx('Allow email')} value={String(a!.followers_email)} />
+                        {home.tokens !== null ? <StatChip label={tx('Tokens')} value={Number(home.tokens).toLocaleString()} color={theme.primary} /> : null}
                     </View>
-                    {home.demo ? <InlineNotice tone="info" message="Demo business: messages reach the WaziPOS inbox only (no SMS or email, nothing charged)." /> : null}
+                    {home.demo ? <InlineNotice tone="info" message={tx('Demo business: messages reach the WaziPOS inbox only (no SMS or email, nothing charged).')} /> : null}
                     {a!.followers === 0 ? (
                         <InlineNotice
                             tone="info"
-                            message="No followers yet. Customers follow you with the heart on your shop page and choose how you may reach them (app, SMS, email). Ask them to follow you!"
+                            message={tx('No followers yet. Customers follow you with the heart on your shop page and choose how you may reach them (app, SMS, email). Ask them to follow you!')}
                         />
                     ) : null}
                     <View className="flex-row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -167,20 +168,20 @@ function ListView({ home, error, loading, onRefresh, onNew, onOpen }: { home: Br
                                     onPress={() => setFilter(f.key)}
                                     style={{ paddingHorizontal: 12, height: 32, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : 'transparent' }}
                                 >
-                                    <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{f.label}</Text>
+                                    <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tr(f.label)}</Text>
                                 </Pressable>
                             );
                         })}
                     </View>
-                    {home.broadcasts.length ? <SearchField value={q} onChangeText={setQ} placeholder="Search messages" variant="mobile" /> : null}
+                    {home.broadcasts.length ? <SearchField value={q} onChangeText={setQ} placeholder={tx('Search messages')} variant="mobile" /> : null}
                     {home.broadcasts.length === 0 ? (
-                        <EmptyState icon="megaphone-outline" title="No messages yet" message="Tell your staff and followers about offers, new stock, opening hours and more." actionLabel="Write the first one" onAction={onNew} />
+                        <EmptyState icon="megaphone-outline" title={tx('No messages yet')} message={tx('Tell your staff and followers about offers, new stock, opening hours and more.')} actionLabel={tx('Write the first one')} onAction={onNew} />
                     ) : shown.length === 0 ? (
-                        <EmptyState icon="search-outline" title="Nothing matches" />
+                        <EmptyState icon="search-outline" title={tx('Nothing matches')} />
                     ) : null}
                     {shown.map((b) => {
                         const meta = STATUS_META[b.status];
-                        const time = b.status === 'SCHEDULED' ? `Goes out ${when(b.scheduled_for)}` : b.sent_at ? `Sent ${when(b.sent_at)}` : `Saved ${when(b.created)}`;
+                        const time = b.status === 'SCHEDULED' ? tx("Goes out {value}", { value: when(b.scheduled_for) }) : b.sent_at ? tx("Sent {value}", { value: when(b.sent_at) }) : tx("Saved {value}", { value: when(b.created) });
                         return (
                             <Pressable key={b.id} onPress={() => onOpen(b.id)} style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                                 {b.image || b.products[0]?.image ? (
@@ -200,7 +201,7 @@ function ListView({ home, error, loading, onRefresh, onNew, onOpen }: { home: Br
                                     </Text>
                                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                                         {time}
-                                        {b.status === 'SENT' ? ` · reached ${b.recipients_count}${b.read_count !== undefined ? `, read ${b.read_count}` : ''}` : ''}
+                                        {b.status === 'SENT' ? tx(' · reached {recipients_count}{value}', { recipients_count: b.recipients_count, value: b.read_count !== undefined ? `, read ${b.read_count}` : '' }) : ''}
                                     </Text>
                                     {b.status === 'FAILED' && b.note ? <Text numberOfLines={2} style={{ color: '#e11d48', fontFamily: theme.font.medium, fontSize: 12 }}>{b.note}</Text> : null}
                                 </View>
@@ -290,7 +291,7 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
         setError(null);
         const res: any = await broadcastsApi.save(input(), image && typeof image !== 'string' ? image : null);
         if (isOk(res)) return res.data.broadcast as Broadcast;
-        setError(errorOf(res, 'Could not save the message.'));
+        setError(errorOf(res, tx("Could not save the message.")));
         return null;
     };
 
@@ -299,11 +300,11 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
         try {
             const b = await save();
             if (b) {
-                toast.success('Draft saved');
+                toast.success(tx("Draft saved"));
                 onDone(b.id);
             }
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -311,10 +312,10 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
 
     const send = async () => {
         const when_ = scheduledIso();
-        if (when_ === 'bad') return setError('Pick the day and a time like 18:30.');
-        if (when_ && new Date(when_).getTime() < Date.now() + 60_000) return setError('Pick a time in the future, or send it now.');
+        if (when_ === 'bad') return setError(tx('Pick the day and a time like 18:30.'));
+        if (when_ && new Date(when_).getTime() < Date.now() + 60_000) return setError(tx('Pick a time in the future, or send it now.'));
         const est = estimate;
-        const cost = est && est.sms && Number(est.sms_tokens) > 0 ? ` SMS to ${est.sms} people costs ${Number(est.sms_tokens).toLocaleString()} tokens.` : '';
+        const cost = est && est.sms && Number(est.sms_tokens) > 0 ? tx(" SMS to {sms} people costs {value} tokens.", { sms: est.sms, value: Number(est.sms_tokens).toLocaleString() }) : '';
         const who = est ? `${est.recipients} ${est.recipients === 1 ? 'person' : 'people'}` : 'your audience';
         const go = async () => {
             setBusy('send');
@@ -323,18 +324,18 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
                 if (!b) return;
                 const res: any = await broadcastsApi.send(b.id, when_);
                 if (isOk(res)) {
-                    toast.success(when_ ? 'Scheduled' : 'Sending now', when_ ? `It goes out ${new Date(when_).toLocaleString()}.` : `To ${who}.`);
+                    toast.success(when_ ? 'Scheduled' : tx("Sending now"), when_ ? tx("It goes out {value}.", { value: new Date(when_).toLocaleString() }) : `To ${who}.`);
                     onDone(b.id);
-                } else setError(errorOf(res, 'The message was saved but not sent.'));
+                } else setError(errorOf(res, tx("The message was saved but not sent.")));
             } catch (e: any) {
-                setError(e?.message || 'Could not reach the server.');
+                setError(e?.message || tx('Could not reach the server.'));
             } finally {
                 setBusy(null);
             }
         };
-        appAlert(when_ ? 'Schedule this message?' : 'Send this message now?', `It goes to ${who}.${cost} Sent messages can't be changed or unsent.`, [
-            { text: 'Not yet', style: 'cancel' },
-            { text: when_ ? 'Schedule' : 'Send', onPress: () => void go() },
+        appAlert(when_ ? tx("Schedule this message?") : tx("Send this message now?"), tx("It goes to {who}.{cost} Sent messages can't be changed or unsent.", { who, cost }), [
+            { text: tx('Not yet'), style: 'cancel' },
+            { text: when_ ? tx('Schedule') : tx('Send'), onPress: () => void go() },
         ]);
     };
 
@@ -360,128 +361,128 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
         <Shell>
             <Pressable onPress={onCancel} className="flex-row items-center" style={{ gap: 6, alignSelf: 'flex-start' }} hitSlop={8}>
                 <Ionicons name="chevron-back" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Broadcasts</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Broadcasts')}</Text>
             </Pressable>
-            <PosHeader icon={Megaphone} title={draft ? 'Edit message' : 'New message'} subtitle={`From ${home.business.title}`} />
+            <PosHeader icon={Megaphone} title={draft ? tx('Edit message') : tx('New message')} subtitle={tx('From {title}', { title: home.business.title })} />
             {error ? <InlineNotice message={error} /> : null}
 
             <Card>
-                <Label>Message</Label>
-                <CustomTextField label="Title" required value={title} onChangeText={(v) => setTitle(v.slice(0, home.limits.title))} placeholder="e.g. Weekend offer: 20% off all juices" hint={`${title.length}/${home.limits.title}`} />
+                <Label>{tx('Message')}</Label>
+                <CustomTextField label={tx('Title')} required value={title} onChangeText={(v) => setTitle(v.slice(0, home.limits.title))} placeholder={tx('e.g. Weekend offer: 20% off all juices')} hint={`${title.length}/${home.limits.title}`} />
                 <CustomTextField
-                    label="Description"
+                    label={tx('Description')}
                     required
                     value={body}
                     onChangeText={(v) => setBody(v.slice(0, home.limits.body))}
-                    placeholder="What's new, what it costs, until when…"
+                    placeholder={tx('What\'s new, what it costs, until when…')}
                     multiline
                     numberOfLines={6}
                     hint={`${body.length}/${home.limits.body}`}
                 />
                 <View style={{ gap: 8 }}>
-                    <Label>Picture</Label>
+                    <Label>{tx('Picture')}</Label>
                     {image ? (
                         <View style={{ gap: 8 }}>
                             <Image source={{ uri: typeof image === 'string' ? image : image.uri }} resizeMode="cover" style={{ width: '100%', height: 200, borderRadius: 14, backgroundColor: theme.background }} />
                             <View className="flex-row" style={{ gap: 10 }}>
-                                <SoftButton label="Change picture" tone="neutral" onPress={() => void choosePicture()} />
-                                <SoftButton label="Remove" tone="neutral" onPress={() => setImage(null)} />
+                                <SoftButton label={tx('Change picture')} tone="neutral" onPress={() => void choosePicture()} />
+                                <SoftButton label={tx('Remove')} tone="neutral" onPress={() => setImage(null)} />
                             </View>
                         </View>
                     ) : (
-                        <SoftButton label="Add a picture" tone="neutral" onPress={() => void choosePicture()} />
+                        <SoftButton label={tx('Add a picture')} tone="neutral" onPress={() => void choosePicture()} />
                     )}
                 </View>
                 <View style={{ gap: 8 }}>
-                    <Label>Products ({products.length}/{home.limits.products})</Label>
+                    <Label>{tx('Products ({count}/{products})', { count: products.length, products: home.limits.products })}</Label>
                     {products.map((p) => (
                         <View key={p.sku} className="flex-row items-center" style={{ gap: 10, padding: 8, borderRadius: 12, borderWidth: 1, borderColor: border }}>
                             {p.image ? <Image source={{ uri: p.image }} style={{ width: 44, height: 44, borderRadius: 8 }} /> : <Ionicons name="pricetag-outline" size={20} color={theme.primary} />}
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.title}</Text>
-                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>KES {Number(p.price).toLocaleString()}</Text> : null}
+                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
                             </View>
                             <Pressable onPress={() => setProducts((l) => l.filter((x) => x.sku !== p.sku))} hitSlop={8}>
                                 <Ionicons name="close-circle" size={20} color={theme.textDark} />
                             </Pressable>
                         </View>
                     ))}
-                    {products.length < home.limits.products ? <SoftButton label="Add products from your shop" tone="neutral" onPress={() => setPickProducts(true)} /> : null}
+                    {products.length < home.limits.products ? <SoftButton label={tx('Add products from your shop')} tone="neutral" onPress={() => setPickProducts(true)} /> : null}
                 </View>
                 <View style={{ gap: 8 }}>
-                    <Label>Button (optional)</Label>
-                    <CustomTextField label="Link" value={linkUrl} onChangeText={setLinkUrl} placeholder="https://… or an app page like /salons" autoCapitalize="none" />
-                    {linkUrl.trim() ? <CustomTextField label="Button text" value={linkLabel} onChangeText={(v) => setLinkLabel(v.slice(0, 40))} placeholder="e.g. Book now" /> : null}
+                    <Label>{tx('Button (optional)')}</Label>
+                    <CustomTextField label={tx('Link')} value={linkUrl} onChangeText={setLinkUrl} placeholder={tx('https://… or an app page like /salons')} autoCapitalize="none" />
+                    {linkUrl.trim() ? <CustomTextField label={tx('Button text')} value={linkLabel} onChangeText={(v) => setLinkLabel(v.slice(0, 40))} placeholder={tx('e.g. Book now')} /> : null}
                 </View>
             </Card>
 
             <Card>
-                <Label>Send it by</Label>
-                <SwitchField label="App notification" hint="Their WaziPOS inbox, live on screen, and a phone notification (free)" value={push} onChange={setPush} />
-                <SwitchField label="SMS" hint={`${home.sms_price} token per SMS part per person; only to followers who allow SMS`} value={sms} onChange={setSms} />
+                <Label>{tx('Send it by')}</Label>
+                <SwitchField label={tx('App notification')} hint={tx('Their WaziPOS inbox, live on screen, and a phone notification (free)')} value={push} onChange={setPush} />
+                <SwitchField label="SMS" hint={tx("{sms_price} token per SMS part per person; only to followers who allow SMS", { sms_price: home.sms_price })} value={sms} onChange={setSms} />
                 {sms ? (
                     <CustomTextField
-                        label="SMS text (optional)"
+                        label={tx('SMS text (optional)')}
                         value={smsText}
                         onChangeText={(v) => setSmsText(v.slice(0, 400))}
-                        placeholder="Short version for SMS. Blank = the title and description, shortened."
+                        placeholder={tx('Short version for SMS. Blank = the title and description, shortened.')}
                         multiline
                         numberOfLines={3}
-                        hint={estimate?.sms_parts ? `${estimate.sms_text.length} characters · ${estimate.sms_parts} SMS part${estimate.sms_parts === 1 ? '' : 's'} each` : undefined}
+                        hint={estimate?.sms_parts ? tx('{count} characters · {sms_parts} SMS part{value} each', { count: estimate.sms_text.length, sms_parts: estimate.sms_parts, value: estimate.sms_parts === 1 ? '' : 's' }) : undefined}
                     />
                 ) : null}
-                <SwitchField label="Email" hint="With the picture and products (free); only to people who allow email" value={email} onChange={setEmail} />
+                <SwitchField label={tx('Email')} hint={tx('With the picture and products (free); only to people who allow email')} value={email} onChange={setEmail} />
             </Card>
 
             <Card>
-                <ChoiceChips label="Who gets it" options={AUDIENCES} value={audience} onChange={setAudience} />
+                <ChoiceChips label={tx('Who gets it')} options={AUDIENCES} value={audience} onChange={setAudience} />
                 {audience === 'SELECTED' ? (
                     <View className="flex-row items-center" style={{ gap: 10 }}>
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
-                            {selected.length ? `${selected.length} ${selected.length === 1 ? 'person' : 'people'} picked` : 'Nobody picked yet'}
+                            {selected.length ? tx('{count} {value} picked', { count: selected.length, value: selected.length === 1 ? tx('person') : tx('people') }) : tx('Nobody picked yet')}
                         </Text>
-                        <SoftButton label="Pick people" tone="neutral" onPress={() => setPickPeople(true)} />
+                        <SoftButton label={tx('Pick people')} tone="neutral" onPress={() => setPickPeople(true)} />
                     </View>
                 ) : null}
                 {estimate ? (
                     <View style={{ gap: 6, padding: 12, borderRadius: 14, backgroundColor: `${theme.primary}0d` }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
-                            Reaches {estimate.recipients} {estimate.recipients === 1 ? 'person' : 'people'}
-                            {estimate.recipients ? ` (${estimate.staff} staff, ${estimate.followers} followers)` : ''}
+                            {tx('Reaches {recipients}', { recipients: estimate.recipients })} {estimate.recipients === 1 ? tx('person') : tx('people')}
+                            {estimate.recipients ? tx(' ({staff} staff, {followers} followers)', { staff: estimate.staff, followers: estimate.followers }) : ''}
                         </Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                            Inbox {estimate.inbox} · App notifications {estimate.push} ({estimate.push_devices} with the app on a phone){sms ? ` · SMS ${estimate.sms}` : ''}
-                            {email ? ` · Email ${estimate.email}` : ''}
+                            {tx('Inbox {inbox} · App notifications {push} ({push_devices} with the app on a phone)', { inbox: estimate.inbox, push: estimate.push, push_devices: estimate.push_devices })}{sms ? tx(' · SMS {sms}', { sms: estimate.sms }) : ''}
+                            {email ? tx(' · Email {email}', { email: estimate.email }) : ''}
                         </Text>
                         {sms && Number(estimate.sms_tokens) > 0 ? (
                             <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
-                                SMS cost: {Number(estimate.sms_tokens).toLocaleString()} tokens ({estimate.sms} × {estimate.sms_parts} part{estimate.sms_parts === 1 ? '' : 's'})
-                                {home.tokens !== null ? ` · you have ${Number(home.tokens).toLocaleString()}` : ''}
+                                {tx('SMS cost: {sms_tokens} tokens ({sms} × {sms_parts} part{value})', { sms_tokens: Number(estimate.sms_tokens).toLocaleString(), sms: estimate.sms, sms_parts: estimate.sms_parts, value: estimate.sms_parts === 1 ? '' : 's' })}
+                                {home.tokens !== null ? tx(' · you have {tokens}', { tokens: Number(home.tokens).toLocaleString() }) : ''}
                             </Text>
                         ) : null}
                         {estimate.token_problem ? <InlineNotice tone="warning" message={estimate.token_problem} /> : null}
-                        {estimate.demo ? <InlineNotice tone="info" message="Demo business: inbox only." /> : null}
-                        {estimate.recipients === 0 ? <InlineNotice tone="warning" message="Nobody to send it to with these choices." /> : null}
+                        {estimate.demo ? <InlineNotice tone="info" message={tx('Demo business: inbox only.')} /> : null}
+                        {estimate.recipients === 0 ? <InlineNotice tone="warning" message={tx('Nobody to send it to with these choices.')} /> : null}
                     </View>
                 ) : null}
             </Card>
 
             <Card>
-                <Label>Preview</Label>
+                <Label>{tx('Preview')}</Label>
                 <View style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: `${theme.primary}55`, backgroundColor: `${theme.primary}0a` }}>
                     <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}1f` }}>
                         <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>{home.business.title[0]?.toUpperCase()}</Text>
                     </View>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{home.business.title}</Text>
-                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{title.trim() || 'Your title'}</Text>
-                        <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{body.trim() || 'Your description'}</Text>
+                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{title.trim() || tx('Your title')}</Text>
+                        <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{body.trim() || tx('Your description')}</Text>
                     </View>
                     {previewImage ? <Image source={{ uri: previewImage }} style={{ width: 64, height: 64, borderRadius: 12 }} /> : null}
                 </View>
                 {sms && estimate?.sms_text ? (
                     <View style={{ gap: 4 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>SMS</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('SMS')}</Text>
                         <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, padding: 10, borderRadius: 12, backgroundColor: theme.background }}>{estimate.sms_text}</Text>
                     </View>
                 ) : null}
@@ -489,10 +490,10 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
 
             <Card>
                 <ChoiceChips
-                    label="When"
+                    label={tx('When')}
                     options={[
-                        { value: 'now', label: 'Send now', icon: 'paper-plane-outline' },
-                        { value: 'later', label: 'Schedule', icon: 'time-outline' },
+                        { value: 'now', label: tx('Send now'), icon: 'paper-plane-outline' },
+                        { value: 'later', label: tx('Schedule'), icon: 'time-outline' },
                     ]}
                     value={mode}
                     onChange={(v) => setMode(v as 'now' | 'later')}
@@ -501,10 +502,10 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
                     <View style={{ gap: 10 }}>
                         <View className="flex-row" style={{ gap: 10, flexWrap: 'wrap' }}>
                             <View style={{ flex: 1, minWidth: 160 }}>
-                                <DateField label="Day" value={date} onChangeText={setDate} />
+                                <DateField label={tx('Day')} value={date} onChangeText={setDate} />
                             </View>
                             <View style={{ width: 130 }}>
-                                <CustomTextField label="Time (24h)" value={time} onChangeText={(v) => setTime(v.replace(/[^0-9:]/g, '').slice(0, 5))} placeholder="18:30" keyboardType="numbers-and-punctuation" error={time && !TIME_RE.test(time) ? 'Like 18:30' : undefined} />
+                                <CustomTextField label={tx('Time (24h)')} value={time} onChangeText={(v) => setTime(v.replace(/[^0-9:]/g, '').slice(0, 5))} placeholder="18:30" keyboardType="numbers-and-punctuation" error={time && !TIME_RE.test(time) ? tx('Like 18:30') : undefined} />
                             </View>
                         </View>
                         <View className="flex-row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -524,10 +525,10 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
 
             <View className="flex-row" style={{ gap: 10, flexWrap: 'wrap' }}>
                 <View style={{ flex: 1, minWidth: 160 }}>
-                    <SoftButton label={busy === 'save' ? 'Saving…' : 'Save draft'} tone="neutral" onPress={() => void saveDraft()} disabled={!!busy} />
+                    <SoftButton label={busy === 'save' ? tx('Saving…') : tx('Save draft')} tone="neutral" onPress={() => void saveDraft()} disabled={!!busy} />
                 </View>
                 <View style={{ flex: 2, minWidth: 200 }}>
-                    <PrimaryCTA label={mode === 'later' ? 'Schedule' : 'Send now'} loading={busy === 'send'} disabled={!!busy || !title.trim() || !body.trim()} onPress={() => void send()} height={46} />
+                    <PrimaryCTA label={mode === 'later' ? tx('Schedule') : tx('Send now')} loading={busy === 'send'} disabled={!!busy || !title.trim() || !body.trim()} onPress={() => void send()} height={46} />
                 </View>
             </View>
 
@@ -551,11 +552,11 @@ function ProductPicker({ visible, chosen, max, onClose, onAdd }: { visible: bool
     }, [q, visible]);
     const full = chosen.length >= max;
     return (
-        <AdminSheet visible={visible} onClose={onClose} title="Add products" subtitle={`Up to ${max}, with their pictures and prices`} icon="pricetag-outline" width={560} footer={<SheetButton label="Done" onPress={onClose} grow />}>
+        <AdminSheet visible={visible} onClose={onClose} title={tx('Add products')} subtitle={tx('Up to {max}, with their pictures and prices', { max })} icon="pricetag-outline" width={560} footer={<SheetButton label={tx('Done')} onPress={onClose} grow />}>
             <View style={{ gap: 10 }}>
-                <SearchField value={q} onChangeText={setQ} placeholder="Search your products" variant="mobile" />
+                <SearchField value={q} onChangeText={setQ} placeholder={tx('Search your products')} variant="mobile" />
                 {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
-                {rows && rows.length === 0 ? <EmptyState icon="pricetag-outline" title="No products found" message="Products you stock (with a SKU) show here." /> : null}
+                {rows && rows.length === 0 ? <EmptyState icon="pricetag-outline" title={tx('No products found')} message={tx('Products you stock (with a SKU) show here.')} /> : null}
                 {rows?.map((p) => {
                     const on = chosen.some((x) => x.sku === p.sku);
                     return (
@@ -569,7 +570,7 @@ function ProductPicker({ visible, chosen, max, onClose, onAdd }: { visible: bool
                             {p.image ? <Image source={{ uri: p.image }} style={{ width: 44, height: 44, borderRadius: 8 }} /> : <Ionicons name="pricetag-outline" size={20} color={theme.primary} />}
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.title}</Text>
-                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>KES {Number(p.price).toLocaleString()}</Text> : null}
+                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
                             </View>
                             <Ionicons name={on ? 'checkmark-circle' : 'add-circle-outline'} size={22} color={theme.primary} />
                         </Pressable>
@@ -601,27 +602,27 @@ function PeoplePicker({ visible, selected, onClose, onChange }: { visible: boole
     const tag = (on: boolean, label: string) => (on ? <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11 }}>{label}</Text> : null);
 
     return (
-        <AdminSheet visible={visible} onClose={onClose} title="Pick people" subtitle={`${selected.length} picked`} icon="people-outline" width={560} footer={<SheetButton label="Done" onPress={onClose} grow />}>
+        <AdminSheet visible={visible} onClose={onClose} title={tx('Pick people')} subtitle={tx("{length} picked", { length: selected.length })} icon="people-outline" width={560} footer={<SheetButton label={tx('Done')} onPress={onClose} grow />}>
             <View style={{ gap: 10 }}>
-                <SearchField value={q} onChangeText={setQ} placeholder="Search by name" variant="mobile" />
+                <SearchField value={q} onChangeText={setQ} placeholder={tx('Search by name')} variant="mobile" />
                 <View className="flex-row items-center" style={{ gap: 8, flexWrap: 'wrap' }}>
                     {(['ALL', 'STAFF', 'FOLLOWER'] as const).map((k) => {
                         const on = k === kind;
                         return (
                             <Pressable key={k} onPress={() => setKind(k)} style={{ paddingHorizontal: 12, height: 30, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : 'transparent' }}>
-                                <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{k === 'ALL' ? 'Everyone' : k === 'STAFF' ? 'Staff' : 'Followers'}</Text>
+                                <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{k === 'ALL' ? tx('Everyone') : k === 'STAFF' ? tx('Staff') : tx('Followers')}</Text>
                             </Pressable>
                         );
                     })}
                     <View style={{ flex: 1 }} />
                     {shown.length ? (
                         <Pressable onPress={toggleAll} hitSlop={8}>
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{allShown ? 'Clear these' : 'Pick all shown'}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{allShown ? tx('Clear these') : tx('Pick all shown')}</Text>
                         </Pressable>
                     ) : null}
                 </View>
                 {people === null ? <ActivityIndicator color={theme.primary} /> : null}
-                {people && shown.length === 0 ? <EmptyState icon="people-outline" title={people.length ? 'Nobody matches' : 'No staff or followers yet'} /> : null}
+                {people && shown.length === 0 ? <EmptyState icon="people-outline" title={people.length ? tx('Nobody matches') : tx('No staff or followers yet')} /> : null}
                 {shown.map((p) => {
                     const on = set.has(p.id);
                     return (
@@ -630,7 +631,7 @@ function PeoplePicker({ visible, selected, onClose, onChange }: { visible: boole
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.name}</Text>
                                 <View className="flex-row" style={{ gap: 8 }}>
-                                    <Text style={{ color: p.reason === 'STAFF' ? theme.primary : '#e11d48', fontFamily: theme.font.semibold, fontSize: 11 }}>{p.reason === 'STAFF' ? 'Staff' : 'Follower'}</Text>
+                                    <Text style={{ color: p.reason === 'STAFF' ? theme.primary : '#e11d48', fontFamily: theme.font.semibold, fontSize: 11 }}>{p.reason === 'STAFF' ? tx('Staff') : tx('Follower')}</Text>
                                     {tag(p.push, p.has_app ? 'App' : 'Inbox')}
                                     {tag(p.sms, 'SMS')}
                                     {tag(p.email, 'Email')}
@@ -659,9 +660,9 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
         try {
             const res: any = await broadcastsApi.detail(id);
             if (isOk(res)) setB(res.data.broadcast);
-            else setError(errorOf(res, 'Could not load the message.'));
+            else setError(errorOf(res, tx("Could not load the message.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         }
     }, [id]);
     useEffect(() => {
@@ -681,7 +682,7 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
             if (isOk(res)) {
                 toast.success(done);
                 after ? after(res) : void load();
-            } else toast.fromResponse(res, 'Not done.');
+            } else toast.fromResponse(res, tx("Not done."));
         } finally {
             setBusy(null);
         }
@@ -694,7 +695,7 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
         <Shell refreshing={false} onRefresh={load}>
             <Pressable onPress={onBack} className="flex-row items-center" style={{ gap: 6, alignSelf: 'flex-start' }} hitSlop={8}>
                 <Ionicons name="chevron-back" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Broadcasts</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Broadcasts')}</Text>
             </Pressable>
             {error ? <InlineNotice message={error} /> : null}
             {!b && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
@@ -702,32 +703,32 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
                 <>
                     <View className="flex-row items-center" style={{ gap: 10 }}>
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{b.title}</Text>
-                        <StatusPill tone={STATUS_META[b.status].tone} label={STATUS_META[b.status].label} />
+                        <StatusPill tone={STATUS_META[b.status].tone} label={tr(STATUS_META[b.status].label)} />
                     </View>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                         {b.audience_label} · {channelsOf(b)}
-                        {b.status === 'SCHEDULED' && b.scheduled_for ? ` · goes out ${new Date(b.scheduled_for).toLocaleString()}` : ''}
-                        {b.sent_at ? ` · sent ${new Date(b.sent_at).toLocaleString()}${b.sent_by ? ` by ${b.sent_by}` : ''}` : ''}
-                        {` · written by ${b.created_by}`}
+                        {b.status === 'SCHEDULED' && b.scheduled_for ? tx(' · goes out {value}', { value: new Date(b.scheduled_for).toLocaleString() }) : ''}
+                        {b.sent_at ? tx(' · sent {value}{value2}', { value: new Date(b.sent_at).toLocaleString(), value2: b.sent_by ? ` by ${b.sent_by}` : '' }) : ''}
+                        {tx(' · written by {created_by}', { created_by: b.created_by })}
                     </Text>
                     {b.status === 'FAILED' && b.note ? <InlineNotice message={b.note} /> : null}
-                    {b.status === 'SENDING' ? <InlineNotice tone="info" message="Sending… this page updates by itself." /> : null}
+                    {b.status === 'SENDING' ? <InlineNotice tone="info" message={tx('Sending… this page updates by itself.')} /> : null}
 
                     {b.status === 'SENT' ? (
                         <View className="flex-row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                            <StatChip label="Reached" value={String(b.recipients_count)} />
-                            <StatChip label="Read" value={`${b.read_count ?? 0} (${readPct}%)`} color={theme.primary} />
-                            <StatChip label="Phone notifications" value={String(b.push_count)} />
+                            <StatChip label={tx('Reached')} value={String(b.recipients_count)} />
+                            <StatChip label={tx('Read')} value={`${b.read_count ?? 0} (${readPct}%)`} color={theme.primary} />
+                            <StatChip label={tx('Phone notifications')} value={String(b.push_count)} />
                             {b.send_sms ? <StatChip label="SMS" value={String(b.sms_count)} /> : null}
-                            {b.send_email ? <StatChip label="Emails" value={String(b.email_count)} /> : null}
-                            {Number(b.tokens_charged) > 0 ? <StatChip label="Tokens" value={Number(b.tokens_charged).toLocaleString()} /> : null}
-                            {b.reported_count ? <StatChip label="Reported" value={String(b.reported_count)} color="#e11d48" /> : null}
+                            {b.send_email ? <StatChip label={tx('Emails')} value={String(b.email_count)} /> : null}
+                            {Number(b.tokens_charged) > 0 ? <StatChip label={tx('Tokens')} value={Number(b.tokens_charged).toLocaleString()} /> : null}
+                            {b.reported_count ? <StatChip label={tx('Reported')} value={String(b.reported_count)} color="#e11d48" /> : null}
                         </View>
                     ) : null}
                     {b.estimate ? (
                         <InlineNotice
                             tone={b.estimate.token_problem ? 'warning' : 'info'}
-                            message={b.estimate.token_problem || `Would reach ${b.estimate.recipients} people now${b.send_sms ? ` (SMS ${b.estimate.sms}, ${Number(b.estimate.sms_tokens).toLocaleString()} tokens)` : ''}.`}
+                            message={b.estimate.token_problem || tx('Would reach {recipients} people now{value}.', { recipients: b.estimate.recipients, value: b.send_sms ? ` (SMS ${b.estimate.sms}, ${Number(b.estimate.sms_tokens).toLocaleString()} tokens)` : '' })}
                         />
                     ) : null}
 
@@ -738,42 +739,42 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
                             <View key={p.sku} className="flex-row items-center" style={{ gap: 10, padding: 8, borderRadius: 12, borderWidth: 1, borderColor: border }}>
                                 {p.image ? <Image source={{ uri: p.image }} style={{ width: 44, height: 44, borderRadius: 8 }} /> : <Ionicons name="pricetag-outline" size={20} color={theme.primary} />}
                                 <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.title}</Text>
-                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>KES {Number(p.price).toLocaleString()}</Text> : null}
+                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
                             </View>
                         ))}
-                        {b.link_url ? <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>Button: {b.link_label || 'Open'} → {b.link_url}</Text> : null}
+                        {b.link_url ? <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Button:')} {b.link_label || tx('Open')} → {b.link_url}</Text> : null}
                     </Card>
 
                     <View className="flex-row" style={{ gap: 10, flexWrap: 'wrap' }}>
-                        {editable ? <SoftButton label="Edit" tone="neutral" onPress={() => onEdit(b)} /> : null}
+                        {editable ? <SoftButton label={tx('Edit')} tone="neutral" onPress={() => onEdit(b)} /> : null}
                         {b.status === 'DRAFT' || b.status === 'FAILED' ? (
                             <SoftButton
-                                label={busy === 'send' ? 'Sending…' : 'Send now'}
+                                label={busy === 'send' ? tx('Sending…') : tx('Send now')}
                                 disabled={!!busy}
                                 onPress={() =>
-                                    appAlert('Send this message now?', b.estimate ? `It goes to ${b.estimate.recipients} people. Sent messages can't be unsent.` : "Sent messages can't be unsent.", [
-                                        { text: 'Not yet', style: 'cancel' },
-                                        { text: 'Send', onPress: () => void run('send', () => broadcastsApi.send(b.id), 'Sending now') },
+                                    appAlert(tx("Send this message now?"), b.estimate ? tx("It goes to {recipients} people. Sent messages can't be unsent.", { recipients: b.estimate.recipients }) : tx("Sent messages can't be unsent."), [
+                                        { text: tx('Not yet'), style: 'cancel' },
+                                        { text: tx('Send'), onPress: () => void run('send', () => broadcastsApi.send(b.id), tx("Sending now")) },
                                     ])
                                 }
                             />
                         ) : null}
-                        {b.status === 'SCHEDULED' ? <SoftButton label={busy === 'unschedule' ? 'Working…' : 'Take off the schedule'} tone="neutral" disabled={!!busy} onPress={() => void run('unschedule', () => broadcastsApi.unschedule(b.id), 'Back to drafts')} /> : null}
+                        {b.status === 'SCHEDULED' ? <SoftButton label={busy === 'unschedule' ? tx('Working…') : tx('Take off the schedule')} tone="neutral" disabled={!!busy} onPress={() => void run('unschedule', () => broadcastsApi.unschedule(b.id), tx("Back to drafts"))} /> : null}
                         <SoftButton
-                            label={busy === 'copy' ? 'Copying…' : 'Copy to a new message'}
+                            label={busy === 'copy' ? tx('Copying…') : tx('Copy to a new message')}
                             tone="neutral"
                             disabled={!!busy}
-                            onPress={() => void run('copy', () => broadcastsApi.copy(b.id), 'Copied to a new draft', (res) => onOpen(res.data.broadcast.id))}
+                            onPress={() => void run('copy', () => broadcastsApi.copy(b.id), tx("Copied to a new draft"), (res) => onOpen(res.data.broadcast.id))}
                         />
                         {b.status === 'DRAFT' ? (
                             <SoftButton
-                                label="Delete draft"
+                                label={tx('Delete draft')}
                                 tone="neutral"
                                 disabled={!!busy}
                                 onPress={() =>
-                                    appAlert('Delete this draft?', undefined, [
-                                        { text: 'Keep', style: 'cancel' },
-                                        { text: 'Delete', style: 'destructive', onPress: () => void run('delete', () => broadcastsApi.remove(b.id), 'Draft deleted', onBack) },
+                                    appAlert(tx("Delete this draft?"), undefined, [
+                                        { text: tx('Keep'), style: 'cancel' },
+                                        { text: tx('Delete'), style: 'destructive', onPress: () => void run('delete', () => broadcastsApi.remove(b.id), tx("Draft deleted"), onBack) },
                                     ])
                                 }
                             />
@@ -782,9 +783,9 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
 
                     {b.deliveries.length ? (
                         <Card>
-                            <Label>Who got it ({b.deliveries.length})</Label>
-                            <SearchField value={q} onChangeText={setQ} placeholder="Search by name" variant="mobile" />
-                            {deliveries.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>Nobody matches.</Text> : null}
+                            <Label>{tx('Who got it ({count})', { count: b.deliveries.length })}</Label>
+                            <SearchField value={q} onChangeText={setQ} placeholder={tx('Search by name')} variant="mobile" />
+                            {deliveries.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('Nobody matches.')}</Text> : null}
                             {deliveries.slice(0, 300).map((d, i) => (
                                 <View key={`${d.name}-${i}`} className="flex-row items-center" style={{ gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: border }}>
                                     <Ionicons name={d.read ? 'checkmark-done' : 'checkmark'} size={16} color={d.read ? theme.primary : theme.textDark} />

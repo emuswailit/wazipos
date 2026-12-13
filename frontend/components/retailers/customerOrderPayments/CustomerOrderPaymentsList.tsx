@@ -25,6 +25,7 @@ import type { StatusFilter } from './PaymentsFilterSheet';
 import { useCustomerOrderPayments, type CustomerOrderPaymentItem } from './useCustomerOrderPayments';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Group = Exclude<StatusFilter, 'ALL'> | 'OTHER';
 
 /** Group a raw provider status into the ones the screen shows. */
@@ -137,10 +138,10 @@ export default function CustomerOrderPaymentsList() {
         return counts;
     }, [payments, status, query]);
 
-    const sourceLabel = authRejected ? 'Sign in again' : !isOnline ? 'Offline · saved copy' : isConnected ? 'Live' : 'Saved on this device';
+    const sourceLabel = authRejected ? t('Sign in again') : !isOnline ? t('Offline · saved copy') : isConnected ? t('Live') : t('Saved on this device');
 
     return (
-        <DetailsDock placeholder="Pick a payment to see its references here." pane={<PaymentSheet payment={open} onClose={() => setOpen(null)} />}>
+        <DetailsDock placeholder={t('Pick a payment to see its references here.')} pane={<PaymentSheet payment={open} onClose={() => setOpen(null)} />}>
             <AdminListView<CustomerOrderPaymentItem, StatusFilter>
                 variant={listVariant}
                 config={config}
@@ -151,27 +152,27 @@ export default function CustomerOrderPaymentsList() {
                 sourceLabel={sourceLabel}
                 sourceTone={isConnected ? 'server' : payments.length ? 'cache' : 'none'}
                 lastSyncedTime={lastSynced ?? undefined}
-                error={authRejected ? 'Your session has expired. Sign in again to see new payments.' : null}
+                error={authRejected ? t('Your session has expired. Sign in again to see new payments.') : null}
                 {...paged}
                 onPressItem={setOpen}
-                rowActions={(p) => [{ icon: 'eye-outline', label: 'View', onPress: () => setOpen(p), tone: 'primary' }]}
+                rowActions={(p) => [{ icon: 'eye-outline', label: t('View'), onPress: () => setOpen(p), tone: 'primary' }]}
                 stats={[
-                    { label: 'Today', value: `KES ${formatKES(sums.today)}`, color: sums.today ? '#10b981' : undefined },
-                    { label: 'Shown', value: `KES ${formatKES(sums.shown)}` },
-                    { label: 'Pending', value: `KES ${formatKES(sums.pending)}`, color: sums.pending ? '#f59e0b' : undefined },
+                    { label: t('Today'), value: `KES ${formatKES(sums.today)}`, color: sums.today ? '#10b981' : undefined },
+                    { label: t('Shown'), value: `KES ${formatKES(sums.shown)}` },
+                    { label: t('Pending'), value: `KES ${formatKES(sums.pending)}`, color: sums.pending ? '#f59e0b' : undefined },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All', icon: 'apps-outline', count: sums.c.ALL },
-                        { key: 'SUCCESS', label: 'Received', icon: 'checkmark-circle-outline', count: sums.c.SUCCESS ?? 0 },
-                        { key: 'PENDING', label: 'Pending', icon: 'hourglass-outline', count: sums.c.PENDING ?? 0 },
-                        { key: 'FAILED', label: 'Failed', icon: 'close-circle-outline', count: sums.c.FAILED ?? 0 },
+                        { key: 'ALL', label: t('All'), icon: 'apps-outline', count: sums.c.ALL },
+                        { key: 'SUCCESS', label: t('Received'), icon: 'checkmark-circle-outline', count: sums.c.SUCCESS ?? 0 },
+                        { key: 'PENDING', label: t('Pending'), icon: 'hourglass-outline', count: sums.c.PENDING ?? 0 },
+                        { key: 'FAILED', label: t('Failed'), icon: 'close-circle-outline', count: sums.c.FAILED ?? 0 },
                     ],
                     value: status,
                     onChange: setStatus,
                     allKey: 'ALL',
                 }}
-                toolbarLabel="Payment method"
+                toolbarLabel={t('Payment method')}
                 toolbarActive={method !== 'ALL'}
                 onClearToolbar={() => setMethod('ALL')}
                 toolbar={
@@ -212,9 +213,9 @@ function PaymentSheet({ payment, onClose }: { payment: CustomerOrderPaymentItem 
                 {row('Customer phone', payment.customer_phone)}
                 {row('Method', methodOf(payment))}
                 {row('Network', payment.telco)}
-                {row('Mobile money code', payment.provider_reference_number)}
-                {row('Our reference', payment.reference_number)}
-                {row('Gateway reference', payment.psp_reference_number)}
+                {row(t("Mobile money code"), payment.provider_reference_number)}
+                {row(t("Our reference"), payment.reference_number)}
+                {row(t("Gateway reference"), payment.psp_reference_number)}
                 {row('Charge', Number(payment.transaction_charge) > 0 ? `KES ${formatKES(Number(payment.transaction_charge))}` : null)}
                 {row('Note', payment.description || payment.narration)}
                 {row('Validated', payment.is_validated ? 'Yes' : 'Not yet')}

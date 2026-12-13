@@ -1,4 +1,5 @@
 // components/common/SelectDropdown.tsx
+import { t, tr, t as tx } from '@/utils/i18n';
 import { useAuth } from '@/context/AuthContext';
 import { useFormikContext } from 'formik';
 import ClearInputButton from '@/components/common/ClearInputButton';
@@ -175,12 +176,12 @@ export function SelectDropdown({
                     <TextInput
                         value={filter}
                         onChangeText={setFilter}
-                        placeholder="Search…"
+                        placeholder={tx('Search…')}
                         placeholderTextColor="#94a3b8"
                         autoCorrect={false}
                         autoCapitalize="none"
                         autoFocus={Platform.OS === 'web'}
-                        accessibilityLabel={label ? `Search ${label}` : 'Search options'}
+                        accessibilityLabel={label ? t('Search {label}', { label: t(label) }) : t('Search options')}
                         style={{ flex: 1, height: '100%', color: theme.text, fontFamily: theme.font.medium, fontSize: fieldFont, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }}
                     />
                     <ClearInputButton value={filter} onClear={() => setFilter('')} size={12} />
@@ -190,7 +191,7 @@ export function SelectDropdown({
                 {shown.length === 0 ? (
                     <View className="py-4 px-3 items-center">
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {options.length === 0 ? 'No options available' : `Nothing matches "${filter.trim()}"`}
+                            {options.length === 0 ? tx('No options available') : tx('Nothing matches "{filter}"', { filter: filter.trim() })}
                         </Text>
                     </View>
                 ) : (
@@ -240,7 +241,7 @@ export function SelectDropdown({
                                 paddingHorizontal: 2
                             }}
                         >
-                            {label}
+                            {tr(label)}
                         </Text>
                         {required ? (
                             <Text style={{ color: danger, fontFamily: theme.font.bold, fontSize: 10, marginLeft: 4 }}>
@@ -275,7 +276,7 @@ export function SelectDropdown({
                             fontSize: fieldFont
                         }}
                     >
-                        {displayLabel || placeholder}
+                        {displayLabel || tr(placeholder)}
                     </Text>
                     <ChevronDown size={18} color={open ? theme.primary : theme.textDark} style={{ marginLeft: 8, transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
                 </Pressable>
@@ -288,11 +289,11 @@ export function SelectDropdown({
 
                 {fieldError ? (
                     <Text style={{ color: danger, fontFamily: theme.font.medium, fontSize: 12, paddingLeft: 2, marginTop: 4 }}>
-                        {fieldError}
+                        {tr(fieldError)}
                     </Text>
                 ) : helperText ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, paddingLeft: 2, marginTop: 4 }}>
-                        {helperText}
+                        {tr(helperText)}
                     </Text>
                 ) : null}
             </View>

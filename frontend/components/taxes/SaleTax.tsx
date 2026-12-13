@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 const kes = (v: string | number | null | undefined) => `KES ${Number(v || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -47,7 +48,7 @@ export function saleTaxHtml(t: ReceiptTax | null | undefined, esc: (s: string) =
         t.by_code.forEach((c) =>
             rows.push(`<tr><td>${esc(c.code)} ${esc(c.label)}${Number(c.rate) ? ` ${Number(c.rate)}%` : ''}</td><td style="text-align:right">${kes(c.net)} + VAT ${kes(c.tax)}</td></tr>`),
         );
-        rows.push(`<tr><td><b>${t.prices_include_vat ? 'VAT included' : 'Total VAT'}</b></td><td style="text-align:right"><b>${kes(t.tax_total)}</b></td></tr>`);
+        rows.push(`<tr><td><b>${t.prices_include_vat ? tx("VAT included") : tx("Total VAT")}</b></td><td style="text-align:right"><b>${kes(t.tax_total)}</b></td></tr>`);
     } else {
         rows.push('<tr><td colspan="2">Seller not VAT-registered: no VAT charged.</td></tr>');
     }
@@ -69,15 +70,15 @@ export default function SaleTax({ kind, order, tax: given }: { kind: SaleKind; o
         <View style={{ gap: 6, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: border }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="receipt-outline" size={15} color={theme.primary} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Tax</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Tax')}</Text>
             </View>
-            {t.seller_kra_pin ? line('Seller KRA PIN', t.seller_kra_pin) : null}
-            {t.invoice_number ? line('Tax invoice', t.invoice_number) : null}
-            {t.buyer_kra_pin ? line('Buyer KRA PIN', t.buyer_kra_pin) : null}
+            {t.seller_kra_pin ? line(tx("Seller KRA PIN"), t.seller_kra_pin) : null}
+            {t.invoice_number ? line(tx("Tax invoice"), t.invoice_number) : null}
+            {t.buyer_kra_pin ? line(tx("Buyer KRA PIN"), t.buyer_kra_pin) : null}
             {t.vat_registered ? (
                 <>
                     {t.by_code.map((c) => line(`${c.code} · ${c.label}${Number(c.rate) ? ` ${Number(c.rate)}%` : ''}`, `${kes(c.net)} + ${kes(c.tax)}`))}
-                    {line(t.prices_include_vat ? 'VAT included in the prices' : 'VAT', kes(t.tax_total), true)}
+                    {line(t.prices_include_vat ? tx("VAT included in the prices") : 'VAT', kes(t.tax_total), true)}
                 </>
             ) : (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12 }}>{t.status_line}</Text>
@@ -90,7 +91,7 @@ export function BillTaxNote({ tax }: { tax?: BillTax | null }) {
     const { theme } = useListTokens();
     if (!tax || !TAXES_ACTIVE) return null;
     const text = tax.vat_registered
-        ? `Includes VAT ${Number(tax.rate)}%: ${kes(tax.tax_total)}${tax.seller_kra_pin ? ` · KRA PIN ${tax.seller_kra_pin}` : ''}`
-        : `No VAT: the seller is not VAT-registered${tax.seller_kra_pin ? ` · KRA PIN ${tax.seller_kra_pin}` : ''}`;
+        ? tx('Includes VAT {rate}%: {tax_total}{value}', { rate: Number(tax.rate), tax_total: kes(tax.tax_total), value: tax.seller_kra_pin ? ` · KRA PIN ${tax.seller_kra_pin}` : '' })
+        : tx('No VAT: the seller is not VAT-registered{value}', { value: tax.seller_kra_pin ? ` · KRA PIN ${tax.seller_kra_pin}` : '' });
     return <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12 }}>{text}</Text>;
 }

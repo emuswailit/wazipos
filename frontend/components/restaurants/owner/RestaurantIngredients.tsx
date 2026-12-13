@@ -18,6 +18,7 @@ import * as Yup from 'yup';
 import { kes } from '../shared';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const config: AdminListConfig<Ingredient> = {
     title: 'Ingredients',
     noun: ['ingredient', 'ingredients'],
@@ -29,7 +30,7 @@ const config: AdminListConfig<Ingredient> = {
     titleOf: (i) => i.name,
     subtitleOf: (i) => i.category,
     avatarOf: () => ({ icon: 'leaf-outline' }),
-    badgesOf: (i) => [i.is_available ? { label: 'Available', tone: 'success' } : { label: 'Out', tone: 'neutral' }],
+    badgesOf: (i) => [i.is_available ? { label: t('Available'), tone: 'success' } : { label: t('Out'), tone: 'neutral' }],
     metricOf: (i) => ({ value: kes(i.price), label: `per ${i.unit_label}` }),
     primaryColumn: { label: 'Ingredient', flex: 2 },
     columns: [
@@ -71,7 +72,7 @@ export default function RestaurantIngredients() {
             if (isOk(res)) {
                 setItems(res.data.ingredients ?? []);
                 setImportNote(res.data.response_message);
-            } else setImportNote(errorText(res, 'Nothing was imported.'));
+            } else setImportNote(errorText(res, t("Nothing was imported.")));
         } catch (e: any) {
             setImportNote(e?.message || 'Could not reach the server.');
         } finally {
@@ -86,9 +87,9 @@ export default function RestaurantIngredients() {
             if (isOk(res)) {
                 setItems(res.data.ingredients ?? []);
                 setError(null);
-            } else setError(errorText(res, 'Could not load ingredients.'));
+            } else setError(errorText(res, t("Could not load ingredients.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -128,14 +129,14 @@ export default function RestaurantIngredients() {
                 header={
                     <View className="flex-row flex-wrap items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: `${theme.primary}0d` }}>
                         <Text style={{ flex: 1, minWidth: 220, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                            {importNote ?? (items.length ? 'Add the starter list to fill gaps — names you already have are skipped.' : 'Start quickly: add ~50 common ingredients (proteins, starches, vegetables, sauces…) with suggested prices, then adjust.')}
+                            {importNote ?? (items.length ? t('Add the starter list to fill gaps — names you already have are skipped.') : t('Start quickly: add ~50 common ingredients (proteins, starches, vegetables, sauces…) with suggested prices, then adjust.'))}
                         </Text>
-                        <SheetButton label="Add starter ingredients" icon="sparkles-outline" variant="secondary" loading={importing} loadingLabel="Adding…" onPress={() => void importStarter()} />
+                        <SheetButton label={t('Add starter ingredients')} icon="sparkles-outline" variant="secondary" loading={importing} loadingLabel={t('Adding…')} onPress={() => void importStarter()} />
                     </View>
                 }
                 stats={[
-                    { label: 'Ingredients', value: String(items.length) },
-                    { label: 'Available', value: String(items.filter((i) => i.is_available).length), color: '#10b981' },
+                    { label: t('Ingredients'), value: String(items.length) },
+                    { label: t('Available'), value: String(items.filter((i) => i.is_available).length), color: '#10b981' },
                 ]}
                 page={page}
                 pageSize={pageSize}
@@ -167,34 +168,34 @@ export default function RestaurantIngredients() {
                         const it: Ingredient = res.data.ingredient;
                         setItems((prev) => (prev.some((x) => x.id === it.id) ? prev.map((x) => (x.id === it.id ? it : x)) : [...prev, it]));
                         setFormOpen(false);
-                    } else setFormError(errorText(res, 'The ingredient could not be saved.'));
+                    } else setFormError(errorText(res, t("The ingredient could not be saved.")));
                 }}
             >
                 {(f) => (
                     <AdminFormSheet
                         visible={formOpen}
                         onClose={() => setFormOpen(false)}
-                        title={editing ? 'Edit ingredient' : 'New ingredient'}
-                        subtitle="Customers pick these when they design a dish"
+                        title={editing ? t('Edit ingredient') : t('New ingredient')}
+                        subtitle={t('Customers pick these when they design a dish')}
                         icon="leaf-outline"
-                        submitLabel={editing ? 'Save' : 'Add ingredient'}
+                        submitLabel={editing ? t('Save') : t('Add ingredient')}
                         submitting={f.isSubmitting}
                         error={formError}
                         onSubmit={() => f.handleSubmit()}
                     >
-                        <FormSection title="Ingredient">
-                            <CustomTextField name="name" label="Name" required placeholder="e.g. Kienyeji chicken" autoCapitalize="words" />
+                        <FormSection title={t('Ingredient')}>
+                            <CustomTextField name="name" label={t('Name')} required placeholder={t('e.g. Kienyeji chicken')} autoCapitalize="words" />
                             <CustomTextField
                                 name="category"
-                                label="Section"
-                                placeholder={sections.length ? `e.g. ${sections.slice(0, 3).join(', ')}` : 'e.g. Proteins, Starches, Vegetables'}
+                                label={t('Section')}
+                                placeholder={sections.length ? `e.g. ${sections.slice(0, 3).join(', ')}` : t('e.g. Proteins, Starches, Vegetables')}
                                 autoCapitalize="words"
                             />
                             <FormRow>
-                                <CustomTextField name="price" label="Price (KES)" required keyboardType="decimal-pad" placeholder="e.g. 250" />
-                                <CustomTextField name="unit_label" label="Per" placeholder="portion" />
+                                <CustomTextField name="price" label={t('Price (KES)')} required keyboardType="decimal-pad" placeholder="e.g. 250" />
+                                <CustomTextField name="unit_label" label={t('Per')} placeholder="portion" />
                             </FormRow>
-                            <SwitchField name="is_available" label="Available" hint="Turn off when you've run out." />
+                            <SwitchField name="is_available" label={t('Available')} hint={t('Turn off when you\'ve run out.')} />
                         </FormSection>
                     </AdminFormSheet>
                 )}

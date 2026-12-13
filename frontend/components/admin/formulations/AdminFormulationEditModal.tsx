@@ -6,6 +6,7 @@ import { AdminFormSheet, FormSection } from '@/components/admin/kit';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -42,16 +43,16 @@ export default function AdminFormulationEditModal({ visible, onClose, isSubmitti
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit formulation' : 'New formulation'}
-                    subtitle={isEdit ? initialData?.title : 'Dosage form'}
+                    title={isEdit ? t('Edit formulation') : t('New formulation')}
+                    subtitle={isEdit ? initialData?.title : t('Dosage form')}
                     icon="flask-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create formulation'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create formulation')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Formulation">
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Tablet, Syrup, Injection" />
-                        <CustomTextField name="description" label="Description" required placeholder="Physical form, how it's packaged…" multiline numberOfLines={4} />
+                    <FormSection title={t('Formulation')}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. Tablet, Syrup, Injection')} />
+                        <CustomTextField name="description" label={t('Description')} required placeholder={t('Physical form, how it\'s packaged…')} multiline numberOfLines={4} />
                     </FormSection>
                 </AdminFormSheet>
             )}

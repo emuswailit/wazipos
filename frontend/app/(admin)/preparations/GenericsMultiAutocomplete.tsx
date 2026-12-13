@@ -3,6 +3,7 @@ import useApi from "@/hooks/useApi";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Pressable } from '@/components/common/StablePressable';
+import { t } from '@/utils/i18n';
 
 interface GenericsMultiAutocompleteProps {
     theme: any;
@@ -67,7 +68,7 @@ export default function GenericsMultiAutocomplete({
 
     return (
         <View style={{ zIndex: zIndexValue }} className="items-start w-full relative">
-            <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">Link Generic Compounds</Text>
+            <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">{t('Link Generic Compounds')}</Text>
 
             {/* 🌟 UPDATED: Employs brand theme.primary style tokens directly over frame deck paths */}
             <View
@@ -97,7 +98,7 @@ export default function GenericsMultiAutocomplete({
                     onFocus={() => setOpen(true)}
                     onChangeText={setSearch}
                     value={search}
-                    placeholder={activeDisplayTags.length === 0 ? (getGenericsApi.loading ? "Loading active compounds..." : "Type to filter and select...") : ""}
+                    placeholder={activeDisplayTags.length === 0 ? (getGenericsApi.loading ? t('Loading active compounds...') : t('Type to filter and select...')) : ""}
                     placeholderTextColor="#64748b"
                     style={{ color: theme.text }}
                     className="flex-1 min-w-[120px] h-6 text-sm font-medium outline-none"
@@ -110,9 +111,9 @@ export default function GenericsMultiAutocomplete({
                     className="absolute top-full mt-1 left-0 right-0 border rounded-xl shadow-lg max-h-[160px] overflow-hidden bg-white dark:bg-slate-900"
                 >
                     <View className="p-2 border-b border-slate-700/5 flex-row justify-between items-center bg-slate-50 dark:bg-slate-800/50">
-                        <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider pl-2">Available Ingredients</Text>
+                        <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider pl-2">{t('Available Ingredients')}</Text>
                         <Pressable onPress={() => setOpen(false)}>
-                            <Text style={{ color: theme.primary }} className="text-xs font-black px-2">Done ✕</Text>
+                            <Text style={{ color: theme.primary }} className="text-xs font-black px-2">{t('Done ✕')}</Text>
                         </Pressable>
                     </View>
 
@@ -120,7 +121,7 @@ export default function GenericsMultiAutocomplete({
                         {getGenericsApi.loading ? (
                             <View className="p-4"><ActivityIndicator size="small" color={theme.primary} /></View>
                         ) : filtered.length === 0 ? (
-                            <View className="p-4"><Text style={{ color: theme.textDark }} className="text-xs text-center">No active ingredients match your query.</Text></View>
+                            <View className="p-4"><Text style={{ color: theme.textDark }} className="text-xs text-center">{t('No active ingredients match your query.')}</Text></View>
                         ) : (
                             filtered.map((item) => {
                                 const isChecked = selectedValues.includes(item.id);
@@ -132,7 +133,7 @@ export default function GenericsMultiAutocomplete({
                                         className={`px-4 py-3 border-b border-slate-700/5 flex-row justify-between items-center ${isChecked ? "bg-slate-500/5" : ""}`}
                                     >
                                         <Text style={{ color: isChecked ? theme.primary : theme.text }} className={`text-xs ${isChecked ? "font-black" : "font-medium"}`}>{item.title}</Text>
-                                        {isChecked && <Text style={{ color: theme.primary }} className="text-xs font-black">✓ Selected</Text>}
+                                        {isChecked && <Text style={{ color: theme.primary }} className="text-xs font-black">{t('✓ Selected')}</Text>}
                                     </Pressable>
                                 );
                             })

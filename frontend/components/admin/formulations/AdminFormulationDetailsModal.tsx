@@ -5,6 +5,7 @@
 import { AdminDetailsSheet, textOr } from '@/components/admin/kit';
 
 import type { FormulationItem } from './types';
+import { t } from '@/utils/i18n';
 
 interface Props {
     routeItem: FormulationItem | null;
@@ -19,24 +20,24 @@ export default function AdminFormulationDetailsModal({ routeItem: f, onClose, fo
         <AdminDetailsSheet
             visible={!!f}
             onClose={onClose}
-            heading="Formulation details"
+            heading={t('Formulation details')}
             icon="flask-outline"
-            title={textOr(f?.title, 'Untitled formulation')}
-            subtitle="Dosage form"
+            title={textOr(f?.title, t("Untitled formulation"))}
+            subtitle={t('Dosage form')}
             avatar={{ icon: 'flask-outline', label: f?.title }}
             sections={[
-                { title: 'Description', icon: 'document-text-outline', fields: [{ label: 'About this formulation', value: textOr(f?.description, ''), full: true }] },
+                { title: t('Description'), icon: 'document-text-outline', fields: [{ label: t('About this formulation'), value: textOr(f?.description, ''), full: true }] },
                 {
-                    title: 'Record',
+                    title: t('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Created', value: f ? formatDateHandler(f.created) : '' },
-                        { label: 'Last updated', value: f ? formatDateHandler(f.updated) : '' },
+                        { label: t('Created'), value: f ? formatDateHandler(f.created) : '' },
+                        { label: t('Last updated'), value: f ? formatDateHandler(f.updated) : '' },
                     ],
                 },
             ]}
             onEdit={f ? () => (onClose(), onOpenEditTrigger(f)) : undefined}
-            editLabel="Edit formulation"
+            editLabel={t('Edit formulation')}
         />
     );
 }

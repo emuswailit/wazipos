@@ -72,6 +72,7 @@ import RetailerCartPanel, {
 } from "./RetailerCartPanel";
 import RetailerQuantityModal from "./RetailerQuantityModal";
 import type { RetailerShopFrontProps } from "./RetailerShopFront";
+import { t as tx, tr } from '@/utils/i18n';
 
 type AppTheme = ReturnType<typeof useAuth>["theme"];
 
@@ -230,10 +231,10 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
             : "#94a3b8"
         : "#fff";
     const ctaLabel = outOfStock
-        ? "Unavailable"
+        ? tx('Unavailable')
         : onCart
-            ? `In cart · ${inCartQuantity}`
-            : "Add to cart";
+            ? tx('In cart · {inCartQuantity}', { inCartQuantity })
+            : tx('Add to cart');
 
     return (
         <View
@@ -254,7 +255,7 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                 onPress={handleAdd}
                 disabled={outOfStock}
                 accessibilityRole="button"
-                accessibilityLabel={`${name}, KES ${price.toFixed(0)}`}
+                accessibilityLabel={tx('{name}, KES {price}', { name, price: price.toFixed(0) })}
                 className="rounded-xl border overflow-hidden"
                 style={{
                     backgroundColor: theme.panel,
@@ -340,7 +341,7 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                                     className="text-[10px] font-bold text-white tracking-widest uppercase"
                                     style={{ fontFamily: theme.font.bold }}
                                 >
-                                    Out of stock
+                                    {tx('Out of stock')}
                                 </Text>
                             </View>
                         </View>
@@ -374,7 +375,7 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                                 color: hasDiscount ? "#dc2626" : theme.text,
                             }}
                         >
-                            KES {price.toFixed(0)}
+                            {tx('KES {price}', { price: price.toFixed(0) })}
                         </Text>
                         {hasDiscount && (
                             <Text
@@ -422,10 +423,10 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                             }}
                         >
                             {outOfStock
-                                ? "Currently unavailable"
+                                ? tx('Currently unavailable')
                                 : lowStock
-                                    ? `Only ${stock} left`
-                                    : `${stock.toLocaleString()} in stock`}
+                                    ? tx('Only {stock} left', { stock })
+                                    : tx('{stock} in stock', { stock: stock.toLocaleString() })}
                         </Text>
                     </View>
                     <View
@@ -545,7 +546,7 @@ const CategoriesRail: React.FC<{
                     className="ml-1.5 text-[10px] font-bold tracking-wider uppercase"
                     style={{ fontFamily: theme.font.bold, color: theme.textDark }}
                 >
-                    Categories
+                    {tx('Categories')}
                 </Text>
             </View>
             <ScrollView
@@ -590,9 +591,9 @@ export default function RetailerShopFrontWeb({
             const p = await cart.saveAsPlan(d);
             setSavePlanOpen(false);
             if (p) {
-                alert("Plan saved", `“${p.title}” is on this phone with ${p.items.length} item${p.items.length === 1 ? "" : "s"}. Open it from Shopping → My Plans and pay by mobile money when you’re ready.`, [
-                    { text: "Keep shopping", style: "cancel" },
-                    { text: "Open My Plans", onPress: () => router.push("/plans" as any) },
+                alert(tx('Plan saved'), tx('“{title}” is on this phone with {count} item{value}. Open it from Shopping → My Plans and pay by mobile money when you’re ready.', { title: p.title, count: p.items.length, value: p.items.length === 1 ? "" : "s" }), [
+                    { text: tx('Keep shopping'), style: "cancel" },
+                    { text: tx('Open My Plans'), onPress: () => router.push("/plans" as any) },
                 ], "success");
             }
         } finally {
@@ -601,9 +602,9 @@ export default function RetailerShopFrontWeb({
     };
     const offerPlanInstead = () => {
         if (cart.plan || cart.itemCount === 0) return;
-        alert("Not ready to pay?", "Save this basket as a plan. It stays on your phone, and you can pay for it by mobile money whenever you’re ready.", [
-            { text: "Not now", style: "cancel" },
-            { text: "Save as plan", onPress: () => setSavePlanOpen(true) },
+        alert(tx('Not ready to pay?'), tx('Save this basket as a plan. It stays on your phone, and you can pay for it by mobile money whenever you’re ready.'), [
+            { text: tx('Not now'), style: "cancel" },
+            { text: tx('Save as plan'), onPress: () => setSavePlanOpen(true) },
         ]);
     };
 
@@ -619,7 +620,7 @@ export default function RetailerShopFrontWeb({
     // Opened from Adjacent Stores: start with the shopper's current location pinned.
     const [customerAddress, setCustomerAddress] = useState<CustomerAddress | null>(() =>
         shopperLat !== undefined && shopperLng !== undefined
-            ? { name: "", phone: "", label: "My current location", latitude: shopperLat, longitude: shopperLng }
+            ? { name: "", phone: "", label: tx('My current location'), latitude: shopperLat, longitude: shopperLng }
             : null,
     );
     const [deliveryOptionKey, setDeliveryOptionKey] = useState<string | null>(null);
@@ -654,7 +655,7 @@ export default function RetailerShopFrontWeb({
         const { items, checks, summary } = checkPlan(plan, products, getReceiptPrice);
         void cart.applyPlanCheck(items, checks);
         const msg = describeCheck(summary);
-        if (msg) alert("Plan updated to today’s prices", msg, undefined, summary.out.length || summary.low.length || summary.gone.length ? "danger" : "default");
+        if (msg) alert(tx('Plan updated to today’s prices'), msg, undefined, summary.out.length || summary.low.length || summary.gone.length ? "danger" : "default");
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cart.plan?.id, status, products]);
 
@@ -742,11 +743,11 @@ export default function RetailerShopFrontWeb({
                 const total = items.reduce((t, it) => t + Number(it.purchased_quantity ?? 0) * Number(it.receipt_details?.final_unit_selling_price ?? it.item_net_price ?? 0), 0);
                 const fmt = (n: number) => `KES ${Math.round(n).toLocaleString()}`;
                 if (blocking) {
-                    alert("Check your cart before paying", `${msg}\n\nUpdate the quantities or remove those items, then pay.`, [{ text: "Review cart", style: "cancel" }], "danger");
+                    alert(tx('Check your cart before paying'), tx('{msg}\n\nUpdate the quantities or remove those items, then pay.', { msg }), [{ text: tx('Review cart'), style: "cancel" }], "danger");
                 } else {
-                    alert("Prices changed", msg, [
-                        { text: "Review cart", style: "cancel" },
-                        { text: `Pay ${fmt(total)}`, onPress: () => setPayingOrder({ ...o, order_items: items } as CustomerOrder) },
+                    alert(tx('Prices changed'), msg, [
+                        { text: tx('Review cart'), style: "cancel" },
+                        { text: tx('Pay {total}', { total: fmt(total) }), onPress: () => setPayingOrder({ ...o, order_items: items } as CustomerOrder) },
                     ]);
                 }
             } finally {
@@ -870,7 +871,7 @@ export default function RetailerShopFrontWeb({
         <SearchBar
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Search products, SKU…"
+            placeholder={tx('Search products, SKU…')}
         />
     );
 
@@ -882,17 +883,15 @@ export default function RetailerShopFrontWeb({
             <View className="px-6 pb-3" style={{ paddingTop: topPad }}>
                 <View style={{ marginBottom: 12 }}>
                     <ScreenTitle
-                        title={retailerName ?? "Retailer"}
+                        title={retailerName ?? tx('Retailer')}
                         onBack={onBack}
                         subtitle={`${retailerType ?? "Retailer"}${retailerLocation ? ` · ${retailerLocation}` : ""}`}
                         right={
                             <View className="flex-row items-center" style={{ gap: 8 }}>
                                 {/* Follow = favourite + consent to its messages (components/broadcasts). */}
-                                {retailerId ? <FollowButton entityId={String(retailerId)} entityTitle={retailerName ?? "this shop"} source="shop_front" compact /> : null}
+                                {retailerId ? <FollowButton entityId={String(retailerId)} entityTitle={retailerName ?? tx('this shop')} source="shop_front" compact /> : null}
                                 <View className="px-3 py-1.5 rounded-full" style={{ backgroundColor: subtleBg }}>
-                                    <Text style={{ fontFamily: theme.font.semibold, color: theme.textDark, fontSize: 12 }}>
-                                        {filtered.length}
-                                        {filtered.length !== products.length ? ` / ${products.length}` : ""} items
+                                    <Text style={{ fontFamily: theme.font.semibold, color: theme.textDark, fontSize: 12 }}>{tx('{count}{value} items', { count: filtered.length, value: filtered.length !== products.length ? ` / ${products.length}` : "" })}
                                     </Text>
                                 </View>
                             </View>
@@ -909,9 +908,9 @@ export default function RetailerShopFrontWeb({
                             fullWidth={false}
                             collapse
                             badge={activeFilterCount || undefined}
-                            accessibilityLabel="Filters"
+                            accessibilityLabel={tx('Filters')}
                         >
-                            Filters
+                            {tx('Filters')}
                         </Button>
                     )}
                 </View>
@@ -1019,7 +1018,7 @@ export default function RetailerShopFrontWeb({
                                                 : theme.textDark,
                                         }}
                                     >
-                                        In stock
+                                        {tx('In stock')}
                                     </Text>
                                 </TouchableOpacity>
                             </View>
@@ -1086,7 +1085,7 @@ export default function RetailerShopFrontWeb({
                             color: theme.textDark,
                         }}
                     >
-                        Loading storefront…
+                        {tx('Loading storefront…')}
                     </Text>
                 </View>
             ) : status === "error" && products.length === 0 ? (
@@ -1099,7 +1098,7 @@ export default function RetailerShopFrontWeb({
                             color: theme.text,
                         }}
                     >
-                        Couldn't load storefront
+                        {tx('Couldn\'t load storefront')}
                     </Text>
                     <Text
                         className="mt-1.5 max-w-[380px] text-center text-sm"
@@ -1108,7 +1107,7 @@ export default function RetailerShopFrontWeb({
                             color: theme.textDark,
                         }}
                     >
-                        {error ?? "Something went wrong."}
+                        {error ?? tx('Something went wrong.')}
                     </Text>
                 </View>
             ) : cardWidth > 0 ? (
@@ -1148,7 +1147,7 @@ export default function RetailerShopFrontWeb({
                                     color: theme.text,
                                 }}
                             >
-                                {products.length === 0 ? "No products listed yet" : "Nothing here yet"}
+                                {products.length === 0 ? tx('No products listed yet') : tx('Nothing here yet')}
                             </Text>
                             <Text
                                 className="mt-1 max-w-[320px] text-center text-sm"
@@ -1158,8 +1157,8 @@ export default function RetailerShopFrontWeb({
                                 }}
                             >
                                 {products.length === 0
-                                    ? "This shop hasn't listed any products for sale yet, so there is nothing to order. Check back later or pick another shop."
-                                    : "Try adjusting your search or filters."}
+                                    ? tx('This shop hasn\'t listed any products for sale yet, so there is nothing to order. Check back later or pick another shop.')
+                                    : tx('Try adjusting your search or filters.')}
                             </Text>
                         </View>
                     }
@@ -1291,7 +1290,7 @@ export default function RetailerShopFrontWeb({
                                         color: theme.text,
                                     }}
                                 >
-                                    Filters
+                                    {tx('Filters')}
                                 </Text>
                                 <TouchableOpacity
                                     onPress={() => setFiltersSheetOpen(false)}
@@ -1315,7 +1314,7 @@ export default function RetailerShopFrontWeb({
                                                 color: theme.textDark,
                                             }}
                                         >
-                                            Category
+                                            {tx('Category')}
                                         </Text>
                                         <View className="flex-row flex-wrap gap-1.5">
                                             {categories.map((c) => {
@@ -1376,7 +1375,7 @@ export default function RetailerShopFrontWeb({
                                             color: theme.textDark,
                                         }}
                                     >
-                                        Availability
+                                        {tx('Availability')}
                                     </Text>
                                     <TouchableOpacity
                                         onPress={() => setInStockOnly((v) => !v)}
@@ -1422,7 +1421,7 @@ export default function RetailerShopFrontWeb({
                                                     : theme.text,
                                             }}
                                         >
-                                            In stock only
+                                            {tx('In stock only')}
                                         </Text>
                                     </TouchableOpacity>
                                 </View>
@@ -1434,7 +1433,7 @@ export default function RetailerShopFrontWeb({
                                             color: theme.textDark,
                                         }}
                                     >
-                                        Sort by
+                                        {tx('Sort by')}
                                     </Text>
                                     <View className="flex-row flex-wrap gap-1.5">
                                         {SORTS.map((s) => {
@@ -1465,7 +1464,7 @@ export default function RetailerShopFrontWeb({
                                                                 : theme.textDark,
                                                         }}
                                                     >
-                                                        {s.label}
+                                                        {tr(s.label)}
                                                     </Text>
                                                 </TouchableOpacity>
                                             );
@@ -1491,7 +1490,7 @@ export default function RetailerShopFrontWeb({
                                                 color: theme.textDark,
                                             }}
                                         >
-                                            Clear all
+                                            {tx('Clear all')}
                                         </Text>
                                     </TouchableOpacity>
                                 ) : null}
@@ -1505,8 +1504,8 @@ export default function RetailerShopFrontWeb({
                                         className="text-[14px] font-bold text-white"
                                         style={{ fontFamily: theme.font.bold }}
                                     >
-                                        Show {filtered.length}{" "}
-                                        {filtered.length === 1 ? "result" : "results"}
+                                        {tx('Show {count}', { count: filtered.length })}
+                                        {filtered.length === 1 ? tx('result') : tx('results')}
                                     </Text>
                                 </TouchableOpacity>
                             </View>
@@ -1532,7 +1531,7 @@ export default function RetailerShopFrontWeb({
                         <Pressable
                             onPress={() => setCartSheetOpen(false)}
                             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-                            accessibilityLabel="Close cart"
+                            accessibilityLabel={tx('Close cart')}
                         />
                         <View
                             className="flex-1 rounded-t-[22px] overflow-hidden"
@@ -1573,9 +1572,9 @@ export default function RetailerShopFrontWeb({
                         // The plan is now a real order: drop the wishlist.
                         const title = cart.plan.title;
                         await cart.completePlan();
-                        alert("Plan paid", `“${title}” is now an order. Follow it in Shopping → Orders.`, [
-                            { text: "My orders", onPress: () => router.replace("/myOrders" as any) },
-                            { text: "My Plans", onPress: () => router.replace("/plans" as any) },
+                        alert(tx('Plan paid'), tx('“{title}” is now an order. Follow it in Shopping → Orders.', { title }), [
+                            { text: tx('My orders'), onPress: () => router.replace("/myOrders" as any) },
+                            { text: tx('My Plans'), onPress: () => router.replace("/plans" as any) },
                         ], "success");
                     }
                 }}

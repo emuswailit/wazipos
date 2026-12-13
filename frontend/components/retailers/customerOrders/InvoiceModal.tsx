@@ -20,6 +20,7 @@ import { formatDate, formatKES, orderAmount, orderItemCount, orderRef } from './
 import { buildCustomerOrderInvoiceHtml } from './invoiceHtml';
 import SaleTax, { saleTaxHtml, useSaleTax } from '@/components/taxes/SaleTax';
 import { escapeHtml } from '@/services/printHtml';
+import { t } from '@/utils/i18n';
 
 interface InvoiceModalProps {
     order: CustomerOrder | null;
@@ -35,7 +36,7 @@ const num = (v: any): number => {
 const titleCase = (s?: string | null) => (s ? s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ') : '');
 
 function cleanCustomerName(name?: string | null): string {
-    if (!name) return 'Walk-in customer';
+    if (!name) return t('Walk-in customer');
     return (
         name
             .replace(/\d+/g, '')
@@ -85,9 +86,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
         setPrintError(null);
         try {
             const html = buildCustomerOrderInvoiceHtml(order, { customerName, taxHtml: saleTaxHtml(saleTax, escapeHtml) });
-            await printHtmlDocument(html, { title: `Invoice ${order.order_number || ''}`.trim() });
+            await printHtmlDocument(html, { title: t("Invoice {value}", { value: order.order_number || '' }).trim() });
         } catch (e: any) {
-            setPrintError(`Couldn't print the invoice: ${e?.message || 'unknown error'}`);
+            setPrintError(t("Couldn't print the invoice: {value}", { value: e?.message || 'unknown error' }));
         } finally {
             setPrinting(false);
         }
@@ -98,15 +99,15 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
         { label: 'Store', value: order.entity_title ?? '', icon: 'storefront-outline' as const },
         ...(!showCreditPanel && phone ? [{ label: 'Phone', value: <PhoneLink phone={phone} />, icon: 'call-outline' as const }] : []),
         { label: 'Payment method', value: order.selected_payment_method_title ?? '', icon: 'card-outline' as const },
-        { label: 'Paying number', value: o.payment_account_number ?? '', mono: true },
-        { label: 'Provider ref', value: order.provider_reference_number || o.psp_reference_number || '', mono: true },
+        { label: t("Paying number"), value: o.payment_account_number ?? '', mono: true },
+        { label: t("Provider ref"), value: order.provider_reference_number || o.psp_reference_number || '', mono: true },
         { label: 'Delivery', value: o.delivery_method ?? '' },
         { label: 'Created', value: formatDate(order.created) },
         paid
             ? { label: 'Paid on', value: o.paid_at ? formatDate(o.paid_at) : '' }
             : showCreditPanel
                 ? null
-                : { label: isCredit ? 'Credit due' : 'Due date', value: o.due_date ? formatDate(o.due_date) : '' },
+                : { label: isCredit ? t("Credit due") : 'Due date', value: o.due_date ? formatDate(o.due_date) : '' },
     ].filter((f): f is NonNullable<typeof f> => !!f && (typeof f.value !== 'string' || (f.value.trim() !== '' && f.value !== '—')));
 
     return (
@@ -114,28 +115,28 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
             <AdminDetailsSheet
                 visible={!isPayOpen}
                 onClose={onClose}
-                heading="Customer order"
+                heading={t('Customer order')}
                 icon="receipt-outline"
                 title={customerName}
-                subtitle={`${orderRef(order)} · ${itemCount} item${itemCount === 1 ? '' : 's'}`}
+                subtitle={t('{orderRef} · {itemCount} item{value}', { orderRef: orderRef(order), itemCount, value: itemCount === 1 ? '' : 's' })}
                 avatar={{ label: customerName }}
                 badges={[
-                    paid ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Unpaid', tone: 'danger', icon: 'alert-circle' },
+                    paid ? { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: t('Unpaid'), tone: 'danger', icon: 'alert-circle' },
                     ...(order.status ? [{ label: titleCase(order.status), tone: 'info' as const }] : []),
-                    ...(pendingUpload ? [{ label: 'Waiting to upload', tone: 'warning' as const, icon: 'cloud-upload-outline' as const }] : []),
+                    ...(pendingUpload ? [{ label: t('Waiting to upload'), tone: 'warning' as const, icon: 'cloud-upload-outline' as const }] : []),
                 ]}
                 stats={[
-                    { label: 'Total', value: `KES ${formatKES(amount)}`, color: paid ? '#10b981' : '#f43f5e' },
-                    { label: 'Items', value: String(itemCount) },
-                    { label: 'Method', value: order.selected_payment_method_title || '—' },
+                    { label: t('Total'), value: `KES ${formatKES(amount)}`, color: paid ? '#10b981' : '#f43f5e' },
+                    { label: t('Items'), value: String(itemCount) },
+                    { label: t('Method'), value: order.selected_payment_method_title || '—' },
                 ]}
                 sections={[
-                    ...(printError ? [{ title: 'Print', icon: 'print-outline' as const, children: <Notice text={printError} /> }] : []),
+                    ...(printError ? [{ title: t('Print'), icon: 'print-outline' as const, children: <Notice text={printError} /> }] : []),
                     ...(showCreditPanel
-                        ? [{ title: 'Credit', icon: 'time-outline' as const, children: <CreditReminderPanel key={orderKey} order={order} onChanged={onRefresh} /> }]
+                        ? [{ title: t('Credit'), icon: 'time-outline' as const, children: <CreditReminderPanel key={orderKey} order={order} onChanged={onRefresh} /> }]
                         : []),
-                    { title: 'Order', icon: 'document-text-outline', fields },
-                    { title: `Items (${items.length})`, icon: 'cube-outline', children: <LineItems items={items} /> },
+                    { title: t('Order'), icon: 'document-text-outline', fields },
+                    { title: t('Items ({count})', { count: items.length }), icon: 'cube-outline', children: <LineItems items={items} /> },
                     // Paid: prepare -> pack -> ready -> collected / dispatched.
                     // (Counter sales — staff-made pickup orders — leave with the customer at once.)
                     ...(remoteOrderId && paid && (
@@ -144,7 +145,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
                         String(o.order_type || '').toUpperCase() === 'PRESCRIPTION'
                     )
                         ? [{
-                            title: 'Preparation',
+                            title: t('Preparation'),
                             icon: 'construct-outline' as const,
                             children: (
                                 <FulfilmentPanel
@@ -161,7 +162,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
                     // Delivery the customer chose: dispatch once paid, then follow the legs.
                     ...(remoteOrderId && ['DELIVERY', 'COURIER'].includes(String(o.delivery_method || '').toUpperCase())
                         ? [{
-                            title: 'Delivery',
+                            title: t('Delivery'),
                             icon: 'bicycle-outline' as const,
                             children: (
                                 <ShipmentTracker
@@ -175,7 +176,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
                         }]
                         : []),
                     {
-                        title: 'Invoice',
+                        title: t('Invoice'),
                         icon: 'receipt-outline',
                         children: (
                             <View style={{ gap: 10 }}>
@@ -187,8 +188,8 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
                 ]}
                 actions={
                     <>
-                        <SheetButton label="Print" variant="secondary" icon="print-outline" onPress={handlePrint} loading={printing} loadingLabel="Preparing…" grow={!wide} />
-                        {!paid ? <SheetButton label="Make payment" icon="wallet-outline" onPress={() => setIsPayOpen(true)} grow={!wide} /> : null}
+                        <SheetButton label={t('Print')} variant="secondary" icon="print-outline" onPress={handlePrint} loading={printing} loadingLabel={t('Preparing…')} grow={!wide} />
+                        {!paid ? <SheetButton label={t('Make payment')} icon="wallet-outline" onPress={() => setIsPayOpen(true)} grow={!wide} /> : null}
                     </>
                 }
             />
@@ -214,7 +215,7 @@ function PhoneLink({ phone }: { phone: string }) {
         <Pressable
             onPress={() => Linking.openURL(`tel:${phone}`).catch(() => { })}
             accessibilityRole="link"
-            accessibilityLabel={`Call ${phone}`}
+            accessibilityLabel={t('Call {phone}', { phone })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, ...webPointer }}
         >
             <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{phone}</Text>
@@ -235,7 +236,7 @@ function Notice({ text }: { text: string }) {
 function LineItems({ items }: { items: any[] }) {
     const { theme, chipBg } = useListTokens();
     if (items.length === 0) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>No item details available.</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>{t('No item details available.')}</Text>;
     }
     return (
         <View style={{ gap: 8 }}>
@@ -247,13 +248,12 @@ function LineItems({ items }: { items: any[] }) {
                     <View key={it.id || String(i)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12, backgroundColor: chipBg }}>
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
-                                {it.title || it.receipt_details?.product_title || 'Product'}
+                                {it.title || it.receipt_details?.product_title || t('Product')}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }}>
-                                {qty.toLocaleString()} × KES {formatKES(unit)}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }}>{t('{qty} × KES {unit}', { qty: qty.toLocaleString(), unit: formatKES(unit) })}
                             </Text>
                         </View>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>KES {formatKES(lineTotal)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('KES {lineTotal}', { lineTotal: formatKES(lineTotal) })}</Text>
                     </View>
                 );
             })}
@@ -268,11 +268,11 @@ function Totals({ order, amount }: { order: CustomerOrder; amount: number }) {
     const shipping = num(o.shipping_cost);
     return (
         <View style={{ borderRadius: 16, padding: 14, gap: 6, backgroundColor: chipBg }}>
-            {discount > 0 ? <TotalRow label="Discount" value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
-            {shipping > 0 ? <TotalRow label="Shipping" value={`KES ${formatKES(shipping)}`} /> : null}
+            {discount > 0 ? <TotalRow label={t('Discount')} value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
+            {shipping > 0 ? <TotalRow label={t('Shipping')} value={`KES ${formatKES(shipping)}`} /> : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: discount > 0 || shipping > 0 ? 8 : 0, borderTopWidth: discount > 0 || shipping > 0 ? 1 : 0, borderTopColor: divider }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Total due</Text>
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 16 }}>KES {formatKES(amount)}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Total due')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 16 }}>{t('KES {amount}', { amount: formatKES(amount) })}</Text>
             </View>
         </View>
     );

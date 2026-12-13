@@ -11,6 +11,7 @@ import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { t as tx, tr } from '@/utils/i18n';
 
 const ACTIONS: { key: WalletPinAction; label: string; hint: string }[] = [
     { key: 'CheckWalletPin', label: 'Has a PIN?', hint: 'Does this profile have a PIN set?' },
@@ -75,7 +76,7 @@ export default function WalletPinPanel() {
                 const data: WalletPinResult = res.data.wallet_pin;
                 setResult({ ok: true, title: res.data.response_message || 'Done', lines: describe(data?.jambopay), note: data?.note });
             } else {
-                setResult({ ok: false, title: errorOf(res, 'JamboPay did not accept that.'), lines: [] });
+                setResult({ ok: false, title: errorOf(res, tx("JamboPay did not accept that.")), lines: [] });
             }
         } catch (e: any) {
             setResult({ ok: false, title: e?.message || 'Could not reach the server.', lines: [] });
@@ -99,17 +100,17 @@ export default function WalletPinPanel() {
         <View className="rounded-2xl p-4" style={{ borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 10 }}>
             <View className="flex-row items-center gap-2">
                 <Ionicons name="key-outline" size={18} color={theme.primary} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Wallet PINs</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Wallet PINs')}</Text>
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                Manage the PIN of any JamboPay wallet profile by its phone number. PINs go straight to JamboPay and are never stored or shown.
+                {tx('Manage the PIN of any JamboPay wallet profile by its phone number. PINs go straight to JamboPay and are never stored or shown.')}
             </Text>
 
             {/* What to do */}
             <View className="flex-row flex-wrap rounded-xl p-1" style={{ backgroundColor: chipBg, alignSelf: 'flex-start' }}>
                 {ACTIONS.map((a) => (
                     <Pressable key={a.key} onPress={() => pick(a.key)} disabled={busy} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: action === a.key ? theme.panel : 'transparent' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{a.label}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(a.label)}</Text>
                     </Pressable>
                 ))}
             </View>
@@ -117,16 +118,16 @@ export default function WalletPinPanel() {
 
             {/* Phone */}
             <View style={{ gap: 4 }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>PROFILE PHONE NUMBER</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('PROFILE PHONE NUMBER')}</Text>
                 {field({
                     value: phone,
                     onChangeText: (t) => setPhone(t.replace(/[^\d+ ]/g, '')),
-                    placeholder: '0712345678 or 254712345678',
+                    placeholder: tx('0712345678 or 254712345678'),
                     keyboardType: 'phone-pad',
                     autoComplete: 'off',
-                    accessibilityLabel: 'Wallet profile phone number',
+                    accessibilityLabel: tx('Wallet profile phone number'),
                 })}
-                {phone && !phoneOk ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 11.5 }}>Enter a Kenyan number, e.g. 0712345678</Text> : null}
+                {phone && !phoneOk ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Enter a Kenyan number, e.g. 0712345678')}</Text> : null}
             </View>
 
             {/* PIN (not for "Has a PIN?") */}
@@ -134,44 +135,44 @@ export default function WalletPinPanel() {
                 <View className="flex-row flex-wrap gap-2">
                     <View style={{ flex: 1, minWidth: 160, gap: 4 }}>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>
-                            {action === 'UpdateWalletPin' ? 'NEW PIN' : 'PIN'}
+                            {action === 'UpdateWalletPin' ? tx('NEW PIN') : tx('PIN')}
                         </Text>
                         {field({
                             value: pin,
                             onChangeText: (t) => setPin(t.replace(/\D/g, '').slice(0, 4)),
-                            placeholder: '4 digits',
+                            placeholder: tx('4 digits'),
                             keyboardType: 'number-pad',
                             secureTextEntry: true,
                             maxLength: 4,
                             autoComplete: 'off',
                             textContentType: 'oneTimeCode',
-                            accessibilityLabel: action === 'UpdateWalletPin' ? 'New PIN' : 'PIN',
+                            accessibilityLabel: action === 'UpdateWalletPin' ? tx('New PIN') : 'PIN',
                         })}
                     </View>
                     {needsConfirm ? (
                         <View style={{ flex: 1, minWidth: 160, gap: 4 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>CONFIRM PIN</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('CONFIRM PIN')}</Text>
                             {field({
                                 value: confirm,
                                 onChangeText: (t) => setConfirm(t.replace(/\D/g, '').slice(0, 4)),
-                                placeholder: 'Same 4 digits',
+                                placeholder: tx('Same 4 digits'),
                                 keyboardType: 'number-pad',
                                 secureTextEntry: true,
                                 maxLength: 4,
                                 autoComplete: 'off',
                                 textContentType: 'oneTimeCode',
-                                accessibilityLabel: 'Confirm PIN',
+                                accessibilityLabel: tx('Confirm PIN'),
                             })}
                         </View>
                     ) : null}
                 </View>
             ) : null}
             {needsConfirm && confirm.length === 4 && confirm !== pin ? (
-                <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 11.5 }}>The two PINs don't match</Text>
+                <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('The two PINs don\'t match')}</Text>
             ) : null}
             {action === 'ValidateWalletPin' ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                    Up to 3 checks per phone every 15 minutes, so a profile can't be locked by wrong guesses.
+                    {tx('Up to 3 checks per phone every 15 minutes, so a profile can\'t be locked by wrong guesses.')}
                 </Text>
             ) : null}
 

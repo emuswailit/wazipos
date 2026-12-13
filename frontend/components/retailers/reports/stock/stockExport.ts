@@ -6,6 +6,7 @@ import type {
     StockProductRow,
     StockReportData,
 } from './StockReport';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Excel
@@ -15,25 +16,25 @@ export function buildStockSheets(report: StockReportData): SheetSpec[] {
     const k = report.kpi;
 
     const summary: any[][] = [
-        ['Stock report'],
+        [t("Stock report")],
         ['Entity', report.entity.title],
         ['As of', report.period.as_of],
-        ['Dead-stock threshold (days)', report.period.dead_days],
+        [t("Dead-stock threshold (days)"), report.period.dead_days],
         [],
         ['KPI', 'Value'],
         ['SKUs', k.sku_count],
         ['Batches', k.batch_count],
-        ['Units on hand', k.total_units],
+        [t("Units on hand"), k.total_units],
         ['Cost value', k.cost_value],
         ['Retail value', k.retail_value],
-        ['Potential margin', k.potential_margin],
-        ['Margin %', k.margin_percent],
-        ['Dead SKUs', k.dead_sku_count],
-        ['Expiring within 30 days', k.expiring_within_30],
-        ['Already expired', k.already_expired],
+        [t("Potential margin"), k.potential_margin],
+        [t("Margin %"), k.margin_percent],
+        [t("Dead SKUs"), k.dead_sku_count],
+        [t("Expiring within 30 days"), k.expiring_within_30],
+        [t("Already expired"), k.already_expired],
         ...(k.cost_basis_missing_count !== undefined
             ? [
-                ['SKUs missing cost basis', k.cost_basis_missing_count],
+                [t("SKUs missing cost basis"), k.cost_basis_missing_count],
             ]
             : []),
         [],
@@ -45,7 +46,7 @@ export function buildStockSheets(report: StockReportData): SheetSpec[] {
             'Cost value',
             'Retail value',
             'Margin',
-            'Margin %',
+            t("Margin %"),
         ],
         ...report.category_rollup.map((c: StockCategoryRow) => [
             c.category,
@@ -65,15 +66,15 @@ export function buildStockSheets(report: StockReportData): SheetSpec[] {
             'Sub-category',
             'Units',
             'Batches',
-            'Unit cost',
+            t("Unit cost"),
             'Cost value',
             'Retail value',
             'Margin',
-            'Margin %',
+            t("Margin %"),
             'Nearest expiry',
-            'Days to expiry',
-            'Last sale',
-            'Days since sale',
+            t("Days to expiry"),
+            t("Last sale"),
+            t("Days since sale"),
             'Dead',
         ],
         ...report.products.map((p: StockProductRow) => [

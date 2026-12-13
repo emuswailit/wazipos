@@ -10,6 +10,7 @@ import { isPlatformAdmin } from '@/utils/platformAdmin';
 import { router } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export default function AdminAccessLogsRoute() {
     const { user, theme } = useAuth() as any;
@@ -18,9 +19,9 @@ export default function AdminAccessLogsRoute() {
             <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme?.background }}>
                 <EmptyState
                     icon="lock-closed-outline"
-                    title="Admins only"
-                    message="Only platform administrators can see who is using the API."
-                    actionLabel="Go home"
+                    title={t('Admins only')}
+                    message={t('Only platform administrators can see who is using the API.')}
+                    actionLabel={t('Go home')}
                     onAction={() => router.replace('/' as any)}
                 />
             </View>

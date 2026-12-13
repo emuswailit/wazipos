@@ -18,6 +18,7 @@ import { Card, Muted, Pill, Status, useLoad, when } from '@/components/transport
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 const RED = '#ef4444';
 const AMBER = '#f59e0b';
@@ -51,19 +52,19 @@ export default function WaziposAI() {
                     <Ionicons name="sparkles" size={20} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>WaziPOS AI</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{tx('WaziPOS AI')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {h ? `Ask about ${h.entity.title} — it reads your WaziPOS records and answers in plain words.` : 'Your business assistant'}
+                        {h ? tx('Ask about {title} — it reads your WaziPOS records and answers in plain words.', { title: h.entity.title }) : tx('Your business assistant')}
                     </Text>
                 </View>
-                {!wide && h ? <SheetButton label={showList ? 'Back to chat' : 'Chats & daily check'} variant="secondary" onPress={() => setShowList((v) => !v)} /> : null}
+                {!wide && h ? <SheetButton label={showList ? tx('Back to chat') : tx('Chats & daily check')} variant="secondary" onPress={() => setShowList((v) => !v)} /> : null}
             </View>
             <Status error={home.error} loading={home.loading && !h} />
             {h ? (
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <StatChip label="Tokens" value={ksh(h.balance).replace('KES ', '')} />
-                    {h.free_left > 0 ? <StatChip label="Free questions left" value={String(h.free_left)} color={GREEN} /> : null}
-                    <StatChip label="Spent today" value={`${Number(h.spent_today).toFixed(2)} / ${Number(h.daily_cap).toFixed(0)}`} />
+                    <StatChip label={tx('Tokens')} value={ksh(h.balance).replace('KES ', '')} />
+                    {h.free_left > 0 ? <StatChip label={tx('Free questions left')} value={String(h.free_left)} color={GREEN} /> : null}
+                    <StatChip label={tx('Spent today')} value={`${Number(h.spent_today).toFixed(2)} / ${Number(h.daily_cap).toFixed(0)}`} />
                 </View>
             ) : null}
             {h ? (
@@ -90,10 +91,10 @@ function Side({ home, chatId, onOpen, onChanged }: { home: AssistantHome; chatId
     const { theme, border } = useListTokens();
     const alert = useAlert();
     const remove = (c: ChatInfo) =>
-        alert('Remove this chat?', c.title, [
-            { text: 'Keep', style: 'cancel' },
+        alert(tx('Remove this chat?'), c.title, [
+            { text: tx('Keep'), style: 'cancel' },
             {
-                text: 'Remove',
+                text: tx('Remove'),
                 style: 'destructive',
                 onPress: async () => {
                     try {
@@ -101,15 +102,15 @@ function Side({ home, chatId, onOpen, onChanged }: { home: AssistantHome; chatId
                         if (chatId === c.id) onOpen(null);
                         onChanged();
                     } catch (e: any) {
-                        alert('Not removed', e?.message, undefined, 'danger');
+                        alert(tx('Not removed'), e?.message, undefined, 'danger');
                     }
                 },
             },
         ]);
     return (
         <>
-            <Card title="Chats" right={<SheetButton label="New chat" icon="add" onPress={() => onOpen(null)} />}>
-                {home.chats.length === 0 ? <Muted>No chats yet. Ask your first question.</Muted> : null}
+            <Card title={tx('Chats')} right={<SheetButton label={tx('New chat')} icon="add" onPress={() => onOpen(null)} />}>
+                {home.chats.length === 0 ? <Muted>{tx('No chats yet. Ask your first question.')}</Muted> : null}
                 {home.chats.map((c) => (
                     <Pressable
                         key={c.id}
@@ -127,7 +128,7 @@ function Side({ home, chatId, onOpen, onChanged }: { home: AssistantHome; chatId
                             ) : null}
                         </View>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>
-                            {c.turns} {c.kind === 'CHECK' ? 'checks' : 'answers'} · {Number(c.tokens_charged).toFixed(2)} tokens · {when(c.updated)}
+                            {c.turns} {c.kind === 'CHECK' ? tx('checks') : tx('answers')} {tx('· {tokens_charged} tokens · {when}', { tokens_charged: Number(c.tokens_charged).toFixed(2), when: when(c.updated) })}
                         </Text>
                     </Pressable>
                 ))}
@@ -151,7 +152,7 @@ function DailyCheck({ home, onOpen, onChanged }: { home: AssistantHome; onOpen: 
             setW(await assistantApi.saveWatch({ daily_check: next.daily_check, tier: next.tier, sms_urgent: next.sms_urgent }));
         } catch (e: any) {
             setW(w);
-            alert('Not saved', e?.message, undefined, 'danger');
+            alert(tx('Not saved'), e?.message, undefined, 'danger');
         }
     };
     const runNow = async () => {
@@ -161,32 +162,32 @@ function DailyCheck({ home, onOpen, onChanged }: { home: AssistantHome; onOpen: 
             onChanged();
             onOpen(r.chat.id);
         } catch (e: any) {
-            alert('Check not started', e?.message, undefined, 'danger');
+            alert(tx('Check not started'), e?.message, undefined, 'danger');
         } finally {
             setBusy(false);
         }
     };
     const verdict = VERDICT[w.last_result];
     return (
-        <Card title="Daily check" sub="Each morning the assistant looks over your business and tells you what is due or hasn’t been recorded.">
-            <Toggle label="Check my business every morning" value={w.daily_check} onChange={(v) => save({ daily_check: v })} />
-            <Toggle label="SMS me when something is urgent" value={w.sms_urgent} onChange={(v) => save({ sms_urgent: v })} />
+        <Card title={tx('Daily check')} sub={tx('Each morning the assistant looks over your business and tells you what is due or hasn’t been recorded.')}>
+            <Toggle label={tx('Check my business every morning')} value={w.daily_check} onChange={(v) => save({ daily_check: v })} />
+            <Toggle label={tx('SMS me when something is urgent')} value={w.sms_urgent} onChange={(v) => save({ sms_urgent: v })} />
             <SegmentedControl<Tier>
                 value={w.tier}
                 onChange={(t) => save({ tier: t })}
                 options={[
-                    { key: 'ECONOMY', label: 'Economy (cheaper)' },
-                    { key: 'STANDARD', label: 'Standard' },
+                    { key: 'ECONOMY', label: tx('Economy (cheaper)') },
+                    { key: 'STANDARD', label: tx('Standard') },
                 ]}
             />
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12 }}>
-                    {w.last_check_on ? `Last check ${w.last_check_on}` : 'Not checked yet'}
+                    {w.last_check_on ? tx('Last check {last_check_on}', { last_check_on: w.last_check_on }) : tx('Not checked yet')}
                 </Text>
                 {verdict ? <Pill label={verdict[0]} color={verdict[1]} /> : null}
             </View>
-            <SheetButton label="Check now" icon="search" variant="secondary" loading={busy} loadingLabel="Starting…" onPress={runNow} />
-            <Muted>Findings come by app notification and email, and by SMS when urgent. Each check is charged like a question.</Muted>
+            <SheetButton label={tx('Check now')} icon="search" variant="secondary" loading={busy} loadingLabel={tx('Starting…')} onPress={runNow} />
+            <Muted>{tx('Findings come by app notification and email, and by SMS when urgent. Each check is charged like a question.')}</Muted>
         </Card>
     );
 }
@@ -237,7 +238,7 @@ function Chat({
             if (wasPending.current && !v.pending) onAnswered();
             wasPending.current = v.pending;
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         }
     }, [chatId, onAnswered]);
 
@@ -264,7 +265,7 @@ function Chat({
             else await load();
             onAnswered();
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setSending(false);
         }
@@ -276,8 +277,8 @@ function Chat({
         <Card>
             {turns.length === 0 ? (
                 <View style={{ gap: 10 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>What would you like to know?</Text>
-                    <Muted>It reads {home.entity.title}’s records in WaziPOS. It can’t change anything — it tells you what to do and where.</Muted>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('What would you like to know?')}</Text>
+                    <Muted>{tx('It reads {title}’s records in WaziPOS. It can’t change anything — it tells you what to do and where.', { title: home.entity.title })}</Muted>
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {home.suggestions.map((s) => (
                             <Pressable key={s} onPress={() => send(s)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: border }}>
@@ -290,7 +291,7 @@ function Chat({
             {turns.map((t) => (
                 <TurnView key={t.id} turn={t} check={isCheck} />
             ))}
-            {isCheck ? <Muted>Follow-up questions about a check start a new chat.</Muted> : null}
+            {isCheck ? <Muted>{tx('Follow-up questions about a check start a new chat.')}</Muted> : null}
             {error ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
             <View style={{ gap: 8, borderTopWidth: turns.length ? 1 : 0, borderColor: border, paddingTop: turns.length ? 10 : 0 }}>
                 <SegmentedControl<Tier>
@@ -301,15 +302,15 @@ function Chat({
                 {tierInfo ? (
                     <Text style={{ color: tierInfo.affordable ? theme.textDark : RED, fontFamily: theme.font.regular, fontSize: 11 }}>
                         {tierInfo.hint}
-                        {home.free_left > 0 ? ' Free during your first month.' : ''}
-                        {!tierInfo.affordable ? ` Not enough tokens for ${tierInfo.label.toLowerCase()} — top up from Billing.` : ''}
+                        {home.free_left > 0 ? tx(' Free during your first month.') : ''}
+                        {!tierInfo.affordable ? tx(' Not enough tokens for {label} — top up from Billing.', { label: tierInfo.label.toLowerCase() }) : ''}
                     </Text>
                 ) : null}
                 <View className="flex-row items-end" style={{ gap: 8 }}>
                     <TextInput
                         value={text}
                         onChangeText={setText}
-                        placeholder={view?.pending ? 'Working on the answer…' : 'Ask in English or Swahili…'}
+                        placeholder={view?.pending ? tx('Working on the answer…') : tx('Ask in English or Swahili…')}
                         placeholderTextColor={theme.textDark}
                         multiline
                         maxLength={2000}
@@ -317,7 +318,7 @@ function Chat({
                         onSubmitEditing={() => send()}
                         style={{ flex: 1, minHeight: 44, maxHeight: 140, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.regular, fontSize: 14 }}
                     />
-                    <SheetButton label="Ask" icon="send" loading={sending} loadingLabel="Sending…" disabled={!text.trim() || !!view?.pending} onPress={() => send()} />
+                    <SheetButton label={tx('Ask')} icon="send" loading={sending} loadingLabel={tx('Sending…')} disabled={!text.trim() || !!view?.pending} onPress={() => send()} />
                 </View>
             </View>
         </Card>
@@ -342,22 +343,22 @@ function TurnView({ turn, check }: { turn: Turn; check: boolean }) {
             ) : (
                 <View className="flex-row items-center" style={{ gap: 8 }}>
                     <Ionicons name="alarm-outline" size={14} color={AMBER} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>Check · {when(turn.created)}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Check · {when}', { when: when(turn.created) })}</Text>
                     {verdict ? <Pill label={verdict[0]} color={verdict[1]} /> : null}
                 </View>
             )}
             <View style={{ alignSelf: 'flex-start', maxWidth: '95%', backgroundColor: chipBg, borderRadius: 14, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 10, gap: 4 }}>
                 {turn.status === 'PENDING' ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Looking at your records…</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Looking at your records…')}</Text>
                 ) : turn.status === 'FAILED' ? (
-                    <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 13 }}>{turn.error || 'No answer — try again.'} (not charged)</Text>
+                    <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 13 }}>{turn.error || tx('No answer — try again.')} {tx('(not charged)')}</Text>
                 ) : (
                     <Answer text={body} />
                 )}
             </View>
             {turn.status === 'DONE' ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 10 }}>
-                    {turn.free ? 'Free' : `${Number(turn.tokens_charged).toFixed(2)} tokens`} · {turn.tier === 'STANDARD' ? 'Standard' : 'Economy'} · {when(turn.finished_at)}
+                    {turn.free ? tx('Free') : tx('{tokens_charged} tokens', { tokens_charged: Number(turn.tokens_charged).toFixed(2) })} · {turn.tier === 'STANDARD' ? tx('Standard') : tx('Economy')} · {when(turn.finished_at)}
                 </Text>
             ) : null}
         </View>

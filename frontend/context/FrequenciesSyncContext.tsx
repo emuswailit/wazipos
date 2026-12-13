@@ -11,6 +11,7 @@ import { trackSync } from '@/services/syncActivity';
 import * as SecureStore from 'expo-secure-store';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface FrequenciesContextType {
     frequenciesList: FrequencyItem[];
@@ -77,7 +78,7 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
                 return await db.getFrequencies();
             }
         } catch (e) {
-            log('Load cache failed:', e);
+            log(t("Load cache failed:"), e);
         }
         return [];
     };
@@ -100,7 +101,7 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
                 await scopedSecure.setItemAsync(EXPO_FREQUENCIES_LAST_SYNC_KEY, nowStr);
             }
         } catch (e) {
-            log('Save cache failed:', e);
+            log(t("Save cache failed:"), e);
         }
     };
 
@@ -111,7 +112,7 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
         try {
             const res = await getFrequenciesApi.request({ action: 'GetFrequencies' });
             if (!res?.ok) {
-                log('Fetch failed:', res?.problem, res?.status);
+                log(t("Fetch failed:"), res?.problem, res?.status);
                 return;
             }
             const list = resolveArray(res?.data);
@@ -121,7 +122,7 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
             await saveCache(normalized);
             setFrequenciesList(normalized);
         } catch (e) {
-            log('Request threw:', e);
+            log(t("Request threw:"), e);
         } finally {
             inFlightRef.current = false;
         }
@@ -130,7 +131,7 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
     const forceFrequenciesRefresh = useCallback(async () => {
         setIsFrequenciesRefreshing(true);
         try {
-            await trackSync('Dosage frequencies', runSynchronizer, !!token && isOnlineRef.current);
+            await trackSync(t("Dosage frequencies"), runSynchronizer, !!token && isOnlineRef.current);
         } finally {
             setIsFrequenciesRefreshing(false);
         }
@@ -149,7 +150,7 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
             if (!cancelled && cached?.length) setFrequenciesList(cached);
             if (cancelled) return;
 
-            await trackSync('Dosage frequencies', () => actionsRef.current.runSynchronizer(), !!token && isOnlineRef.current);
+            await trackSync(t("Dosage frequencies"), () => actionsRef.current.runSynchronizer(), !!token && isOnlineRef.current);
             if (cancelled) return;
 
             if (intervalRef.current) clearInterval(intervalRef.current);
@@ -184,6 +185,6 @@ export const FrequenciesSyncProvider: React.FC<{ children: React.ReactNode }> = 
 
 export const useFrequenciesSync = () => {
     const context = useContext(FrequenciesSyncContext);
-    if (!context) throw new Error('useFrequenciesSync must be used within a FrequenciesSyncProvider');
+    if (!context) throw new Error(t('useFrequenciesSync must be used within a FrequenciesSyncProvider'));
     return context;
 };

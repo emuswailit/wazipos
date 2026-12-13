@@ -22,6 +22,7 @@ import { RetailerPurchasesReturnsMobileView } from './RetailerPurchasesReturnsMo
 import { RetailerPurchasesReturnsWebView } from './RetailerPurchasesReturnsWebView';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const FETCH_PAGE_SIZE = 500;
 
 /** WholesalerReceiptReturnListSerializer (backend wholesalers/serializers.py). */
@@ -149,7 +150,7 @@ const RetailerPurchasesReturnsList: React.FC = () => {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a return to see its details here."
+                placeholder={t('Pick a return to see its details here.')}
                 pane={
                 <PurchasesReturnDetailsSheet item={detailsTarget} onClose={() => setDetailsTarget(null)} />
                 }

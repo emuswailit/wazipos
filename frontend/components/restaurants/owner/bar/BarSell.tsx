@@ -16,6 +16,7 @@ import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-na
 import { Stepper } from '../../customer/FoodCheckout';
 import { kes } from '../../shared';
 import { stockLabel, type BarData } from './useBarData';
+import { t } from '@/utils/i18n';
 
 type Cart = Record<string, number>; // `${drinkId}:${unit}` -> qty
 
@@ -60,9 +61,9 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                 kind === 'round'
                     ? { order: target!.id, items }
                     : { items, customer_name: guest.trim(), ...(kind === 'cash' ? { pay_cash: true, close: true } : {}) };
-            const label = kind === 'cash' ? `Cash sale ${kes(total)}` : kind === 'tab' ? `Tab for ${guest || 'guest'}` : `Round on ${target?.customer_name || target?.reference}`;
+            const label = kind === 'cash' ? t('Cash sale {total}', { total: kes(total) }) : kind === 'tab' ? t('Tab for {value}', { value: guest || t('guest') }) : t('Round on {value}', { value: target?.customer_name || target?.reference });
             if (kind === 'tab' && !bar.isOnline) {
-                setError('Opening a tab needs a connection. Offline, use Cash sale.');
+                setError(t('Opening a tab needs a connection. Offline, use Cash sale.'));
                 return;
             }
             const r = await bar.write(action, payload, label);
@@ -74,7 +75,7 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
             if (r.res?.data?.tab) bar.upsertTab(r.res.data.tab);
             setCart({});
             setGuest('');
-            onDone(r.queued ? 'Saved offline — it syncs when you’re back online.' : kind === 'cash' ? 'Cash sale recorded.' : kind === 'tab' ? 'Tab opened.' : 'Round added.');
+            onDone(r.queued ? 'Saved offline — it syncs when you’re back online.' : kind === 'cash' ? t("Cash sale recorded.") : kind === 'tab' ? t("Tab opened.") : t("Round added."));
         } finally {
             setBusy(null);
         }
@@ -89,13 +90,13 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                     <View className="flex-row items-center rounded-2xl px-3 py-2.5" style={{ gap: 8, backgroundColor: `${theme.primary}12` }}>
                         <Ionicons name="receipt-outline" size={17} color={theme.primary} />
                         <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
-                            Adding a round to {target.customer_name || target.table || target.reference}
+                            {t('Adding a round to {value}', { value: target.customer_name || target.table || target.reference })}
                         </Text>
                     </View>
                 ) : null}
-                <SearchField value={q} onChangeText={setQ} placeholder="Search drinks…" variant="mobile" />
+                <SearchField value={q} onChangeText={setQ} placeholder={t('Search drinks…')} variant="mobile" />
                 {bar.drinks.length === 0 && !bar.loading ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 24 }}>No drinks yet — add them under Stock.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 24 }}>{t('No drinks yet — add them under Stock.')}</Text>
                 ) : null}
                 <View className="flex-row flex-wrap" style={{ gap: 10 }}>
                     {shown.map((d) => {
@@ -105,17 +106,17 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                                 <View style={{ gap: 2 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={2}>{d.title}</Text>
                                     <Text style={{ color: d.is_low ? '#d97706' : theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
-                                        {stockLabel(d)}{d.kind === 'ITEM' ? '' : ` · ${d.volume_ml} ml`}
+                                        {stockLabel(d)}{d.kind === 'ITEM' ? '' : t(' · {volume_ml} ml', { volume_ml: d.volume_ml })}
                                     </Text>
                                 </View>
                                 <View style={{ gap: 6 }}>
                                     <Pressable disabled={out} onPress={() => add(d, 'BOTTLE')} className="flex-row items-center justify-between rounded-xl px-2.5 h-9" style={{ backgroundColor: theme.primary }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{d.kind === 'ITEM' ? 'Each' : 'Bottle'}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{d.kind === 'ITEM' ? t('Each') : t('Bottle')}</Text>
                                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{kes(d.bottle_price)}</Text>
                                     </Pressable>
                                     {d.sells_tots ? (
                                         <Pressable disabled={out} onPress={() => add(d, 'TOT')} className="flex-row items-center justify-between rounded-xl px-2.5 h-9" style={{ borderWidth: 1.5, borderColor: theme.primary }}>
-                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Tot {d.tot_ml} ml</Text>
+                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Tot {tot_ml} ml', { tot_ml: d.tot_ml })}</Text>
                                             <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{kes(d.tot_price)}</Text>
                                         </Pressable>
                                     ) : null}
@@ -132,22 +133,22 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                         {lines.map((l) => (
                             <View key={`${l.drink}:${l.unit}`} className="flex-row items-center py-1" style={{ gap: 8 }}>
                                 <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
-                                    {l.d.title} <Text style={{ color: theme.textDark, fontSize: 11 }}>{l.unit === 'TOT' ? `tot ${l.d.tot_ml} ml` : l.d.kind === 'ITEM' ? 'each' : 'bottle'}</Text>
+                                    {l.d.title} <Text style={{ color: theme.textDark, fontSize: 11 }}>{l.unit === 'TOT' ? t('tot {tot_ml} ml', { tot_ml: l.d.tot_ml }) : l.d.kind === 'ITEM' ? t('each') : t('bottle')}</Text>
                                 </Text>
                                 <Stepper small value={l.quantity} onChange={(n) => setQty(`${l.drink}:${l.unit}`, n)} />
                                 <Text style={{ width: 82, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(l.price * l.quantity)}</Text>
                             </View>
                         ))}
                     </ScrollView>
-                    {!target ? <CustomTextField label="Guest / table (optional)" value={guest} onChangeText={setGuest} placeholder="e.g. Table 4, Otieno" /> : null}
+                    {!target ? <CustomTextField label={t('Guest / table (optional)')} value={guest} onChangeText={setGuest} placeholder={t('e.g. Table 4, Otieno')} /> : null}
                     {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {target ? (
-                            <SheetButton label={`Add round · ${kes(total)}`} icon="add-circle-outline" loading={busy === 'round'} loadingLabel="Adding…" onPress={() => void go('round')} grow />
+                            <SheetButton label={t('Add round · {total}', { total: kes(total) })} icon="add-circle-outline" loading={busy === 'round'} loadingLabel={t('Adding…')} onPress={() => void go('round')} grow />
                         ) : (
                             <>
-                                <SheetButton label={`Cash sale · ${kes(total)}`} icon="cash-outline" loading={busy === 'cash'} loadingLabel="Saving…" onPress={() => void go('cash')} grow />
-                                <SheetButton label="Open tab" icon="receipt-outline" variant="secondary" loading={busy === 'tab'} loadingLabel="Opening…" onPress={() => void go('tab')} grow />
+                                <SheetButton label={t('Cash sale · {total}', { total: kes(total) })} icon="cash-outline" loading={busy === 'cash'} loadingLabel={t('Saving…')} onPress={() => void go('cash')} grow />
+                                <SheetButton label={t('Open tab')} icon="receipt-outline" variant="secondary" loading={busy === 'tab'} loadingLabel={t('Opening…')} onPress={() => void go('tab')} grow />
                             </>
                         )}
                     </View>

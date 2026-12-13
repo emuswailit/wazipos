@@ -20,6 +20,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 
 import { Card, Chip, ChurchAdminGate, ChurchSwitcher, EmptyNote, fmtDate, pointer, runWrite, todayIso, useChurchAdmin, type ChurchAdminState } from '../churchShared';
 import { blankMember, MemberFields, MemberForm, MemberSheet, validateMember, type MemberInput } from './registerParts';
+import { t as tx } from '@/utils/i18n';
 
 type StatusFilter = 'ACTIVE' | 'TRANSFERRED' | 'INACTIVE' | 'ALL';
 
@@ -59,7 +60,7 @@ function FamiliesBody({ state, canEdit, canView }: { state: ChurchAdminState; ca
         return list.items.filter((f) => `${f.number} ${f.name} ${f.head} ${f.area} ${f.phone}`.toLowerCase().includes(t));
     }, [list.items, q]);
 
-    if (!canView) return <View style={{ padding: 16 }}><InlineNotice tone="warning" message="Your church role can't see the family register." /></View>;
+    if (!canView) return <View style={{ padding: 16 }}><InlineNotice tone="warning" message={tx('Your church role can\'t see the family register.')} /></View>;
 
     return (
         <View style={{ flex: 1 }}>
@@ -69,8 +70,8 @@ function FamiliesBody({ state, canEdit, canView }: { state: ChurchAdminState; ca
                 keyboardShouldPersistTaps="handled"
             >
                 <ChurchSwitcher state={state} />
-                <PosHeader icon={HouseHeart} title="Families" subtitle={`${list.items.length} ${status === 'ALL' ? '' : status.toLowerCase()} families · ${list.sourceLabel}`} right={canEdit ? <SoftButton label="New family" icon={Plus} tone="navy" onPress={() => setAdding(true)} /> : null} />
-                <SearchBar value={q} onChangeText={setQ} placeholder="Search by family name, number, head, area or phone" grow={false} />
+                <PosHeader icon={HouseHeart} title={tx('Families')} subtitle={tx('{count} {value} families · {sourceLabel}', { count: list.items.length, value: status === 'ALL' ? '' : status.toLowerCase(), sourceLabel: list.sourceLabel })} right={canEdit ? <SoftButton label={tx('New family')} icon={Plus} tone="navy" onPress={() => setAdding(true)} /> : null} />
+                <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search by family name, number, head, area or phone')} grow={false} />
                 <Segmented<StatusFilter>
                     options={[
                         ['ACTIVE', 'Active'],
@@ -84,7 +85,7 @@ function FamiliesBody({ state, canEdit, canView }: { state: ChurchAdminState; ca
                 {list.error ? <InlineNotice tone="warning" message={list.error} /> : null}
                 {list.loading && !list.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
                 {!list.loading && !rows.length ? (
-                    <EmptyNote icon={HouseHeart} title={q ? 'No family matches' : 'No families yet'} text={q ? undefined : 'Register each household: the head (father, mother or guardian), then the spouse and children.'} action={canEdit && !q ? <SoftButton label="New family" icon={Plus} onPress={() => setAdding(true)} /> : undefined} />
+                    <EmptyNote icon={HouseHeart} title={q ? tx('No family matches') : tx('No families yet')} text={q ? undefined : tx('Register each household: the head (father, mother or guardian), then the spouse and children.')} action={canEdit && !q ? <SoftButton label={tx('New family')} icon={Plus} onPress={() => setAdding(true)} /> : undefined} />
                 ) : null}
                 {rows.map((f) => (
                     <Pressable key={f.id} onPress={() => setOpenId(f.id)} accessibilityRole="button" accessibilityLabel={f.name} style={pointer}>
@@ -98,7 +99,7 @@ function FamiliesBody({ state, canEdit, canView }: { state: ChurchAdminState; ca
                                     {[f.head, `${f.size} ${f.size === 1 ? 'person' : 'people'}`, f.area, f.cell_group?.name].filter(Boolean).join(' · ')}
                                 </Text>
                             </View>
-                            {f.status !== 'ACTIVE' ? <Chip label={f.status === 'TRANSFERRED' ? 'Transferred' : 'Inactive'} color={theme.warning} /> : null}
+                            {f.status !== 'ACTIVE' ? <Chip label={f.status === 'TRANSFERRED' ? tx('Transferred') : tx('Inactive')} color={theme.warning} /> : null}
                             <ChevronRight size={16} color={theme.textMuted} />
                         </Card>
                     </Pressable>
@@ -146,46 +147,46 @@ function FamilyForm({ state, visible, family, onClose, onSaved }: { state: Churc
     const save = async () => {
         const e = family ? {} : validateMember(head);
         setErrs(e);
-        if (Object.keys(e).length) return setError('Fix the highlighted fields.');
+        if (Object.keys(e).length) return setError(tx('Fix the highlighted fields.'));
         setBusy(true);
         const body: any = { name, area, cell_group_id: cell, joined_on: joined, notes };
         if (family) {
             body.family_id = family.id;
             body.status = status;
         } else body.head = head;
-        const { data, error: err } = await runWrite<Family>(state.api('SaveFamily', body), 'family', family ? 'Family updated' : 'Family registered');
+        const { data, error: err } = await runWrite<Family>(state.api('SaveFamily', body), 'family', family ? tx("Family updated") : tx("Family registered"));
         setBusy(false);
         if (data) onSaved(data);
         else setError(err);
     };
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title={family ? 'Edit family' : 'Register a family'} subtitle={family ? `${family.number} ${family.name}` : 'Start with the household head'} icon="home-outline" submitLabel={family ? 'Save' : 'Register family'} submitting={busy} onSubmit={() => void save()} error={error} width={720}>
-            <FormSection title="Family">
+        <AdminFormSheet visible={visible} onClose={onClose} title={family ? tx('Edit family') : tx('Register a family')} subtitle={family ? `${family.number} ${family.name}` : tx('Start with the household head')} icon="home-outline" submitLabel={family ? tx('Save') : tx('Register family')} submitting={busy} onSubmit={() => void save()} error={error} width={720}>
+            <FormSection title={tx('Family')}>
                 <FormRow>
-                    <CustomTextField label="Family name" value={name} onChangeText={setName} placeholder={family ? '' : 'e.g. Otieno family (blank: from the head)'} />
-                    <CustomTextField label="Area / estate" value={area} onChangeText={setArea} />
+                    <CustomTextField label={tx('Family name')} value={name} onChangeText={setName} placeholder={family ? '' : tx('e.g. Otieno family (blank: from the head)')} />
+                    <CustomTextField label={tx('Area / estate')} value={area} onChangeText={setArea} />
                 </FormRow>
                 <FormRow>
-                    <SelectDropdown label="Cell group" options={cells} value={cell} onChange={setCell} placeholder="No cell group" />
-                    <DateField label="Joined the church" value={joined} onChangeText={setJoined} />
+                    <SelectDropdown label={tx('Cell group')} options={cells} value={cell} onChange={setCell} placeholder={tx('No cell group')} />
+                    <DateField label={tx('Joined the church')} value={joined} onChangeText={setJoined} />
                 </FormRow>
                 {family ? (
                     <SelectDropdown
-                        label="Status"
+                        label={tx('Status')}
                         options={[
-                            { value: 'ACTIVE', label: 'Active' },
-                            { value: 'TRANSFERRED', label: 'Transferred out' },
-                            { value: 'INACTIVE', label: 'Inactive' },
+                            { value: 'ACTIVE', label: tx('Active') },
+                            { value: 'TRANSFERRED', label: tx('Transferred out') },
+                            { value: 'INACTIVE', label: tx('Inactive') },
                         ]}
                         value={status}
                         onChange={(v) => setStatus(v as Family['status'])}
                     />
                 ) : null}
-                <CustomTextField label="Notes" value={notes} onChangeText={setNotes} multiline />
+                <CustomTextField label={tx('Notes')} value={notes} onChangeText={setNotes} multiline />
             </FormSection>
             {!family ? (
-                <FormSection title="Household head" hint="Father, mother or guardian. Add the spouse and children next.">
+                <FormSection title={tx('Household head')} hint={tx('Father, mother or guardian. Add the spouse and children next.')}>
                     <MemberFields value={head} onChange={setHead} errors={errs} showRole={false} />
                 </FormSection>
             ) : null}
@@ -207,7 +208,7 @@ function FamilySheet({ state, familyId, canEdit, onClose, onChanged }: { state: 
         if (isServerOk(res)) {
             setF(res.data.family);
             setError(null);
-        } else setError('Could not open this family.');
+        } else setError(tx('Could not open this family.'));
     };
 
     useEffect(() => {
@@ -226,15 +227,15 @@ function FamilySheet({ state, familyId, canEdit, onClose, onChanged }: { state: 
             <AdminSheet
                 visible={!!familyId && !form && !memberId}
                 onClose={onClose}
-                title={f ? f.name : 'Family'}
+                title={f ? f.name : tx('Family')}
                 subtitle={f ? `${f.number}${f.area ? ` · ${f.area}` : ''}` : null}
                 icon="home-outline"
                 width={680}
                 footer={
                     canEdit && f ? (
                         <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', flex: 1 }}>
-                            <SheetButton label="Edit family" variant="secondary" icon="create-outline" onPress={() => setForm('edit')} />
-                            <SheetButton label="Add member" icon="person-add-outline" onPress={() => setForm('add')} />
+                            <SheetButton label={tx('Edit family')} variant="secondary" icon="create-outline" onPress={() => setForm('edit')} />
+                            <SheetButton label={tx('Add member')} icon="person-add-outline" onPress={() => setForm('add')} />
                         </View>
                     ) : undefined
                 }
@@ -261,7 +262,7 @@ function FamilySheet({ state, familyId, canEdit, onClose, onChanged }: { state: 
                         ))}
                         {(f.branch_families ?? []).length ? (
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 6 }}>
-                                Families started by its children: {f.branch_families!.map((b) => `${b.number} ${b.name}`).join(', ')}
+                                {tx('Families started by its children: {map}', { map: f.branch_families!.map((b) => `${b.number} ${b.name}`).join(', ') })}
                             </Text>
                         ) : null}
                     </View>

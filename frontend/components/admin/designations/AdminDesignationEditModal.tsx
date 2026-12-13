@@ -11,6 +11,7 @@ import { useCadresSync } from '@/context/CadresSyncContext';
 import { Formik } from 'formik';
 import { useEffect, useMemo } from 'react';
 import * as Yup from 'yup';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -51,7 +52,7 @@ export default function AdminDesignationEditModal({ visible, onClose, isSubmitti
         if (visible && cadresList.length === 0) void forceCadresRefresh();
     }, [visible, cadresList.length, forceCadresRefresh]);
 
-    const cadreOptions = useMemo(() => (cadresList || []).map((c) => ({ id: c.id, title: c.title || 'Unnamed cadre' })), [cadresList]);
+    const cadreOptions = useMemo(() => (cadresList || []).map((c) => ({ id: c.id, title: c.title || tx('Unnamed cadre') })), [cadresList]);
 
     return (
         <Formik
@@ -72,36 +73,36 @@ export default function AdminDesignationEditModal({ visible, onClose, isSubmitti
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit designation' : 'New designation'}
-                    subtitle={isEdit ? initialData?.title : 'Job position'}
+                    title={isEdit ? tx('Edit designation') : tx('New designation')}
+                    subtitle={isEdit ? initialData?.title : tx('Job position')}
                     icon="id-card-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create designation'}
+                    submitLabel={isEdit ? tx('Save changes') : tx('Create designation')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Position" zIndex={30}>
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Chief Pharmaceutical Technologist" />
+                    <FormSection title={tx('Position')} zIndex={30}>
+                        <CustomTextField name="title" label={tx('Name')} required placeholder={tx('e.g. Chief Pharmaceutical Technologist')} />
                         <CustomAutocompletePicker
                             name="cadre"
-                            label="Cadre"
+                            label={tx('Cadre')}
                             options={cadreOptions}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             loading={isCadresSyncing && cadreOptions.length === 0}
-                            placeholder="Search cadres…"
-                            loadingPlaceholder="Loading cadres…"
+                            placeholder={tx('Search cadres…')}
+                            loadingPlaceholder={tx('Loading cadres…')}
                             initialTitle={initialData?.cadre_title}
                         />
                     </FormSection>
-                    <FormSection title="Terms" zIndex={20}>
-                        <SelectDropdown name="tenure" label="Tenure" options={TENURE_OPTIONS} placeholder="Select tenure…" required />
+                    <FormSection title={tx('Terms')} zIndex={20}>
+                        <SelectDropdown name="tenure" label={tx('Tenure')} options={TENURE_OPTIONS} placeholder={tx('Select tenure…')} required />
                         <FormRow>
-                            <CustomTextField name="total_slots" label="Slots" required placeholder="e.g. 3" keyboardType="number-pad" transform={digits} />
-                            <CustomTextField name="duration_in_months" label="Duration (months)" required placeholder="e.g. 12" keyboardType="number-pad" transform={digits} />
+                            <CustomTextField name="total_slots" label={tx('Slots')} required placeholder="e.g. 3" keyboardType="number-pad" transform={digits} />
+                            <CustomTextField name="duration_in_months" label={tx('Duration (months)')} required placeholder="e.g. 12" keyboardType="number-pad" transform={digits} />
                         </FormRow>
                     </FormSection>
-                    <FormSection title="Description" hint="Optional.">
-                        <CustomTextField name="description" label="Description" placeholder="Responsibilities, requirements…" multiline numberOfLines={3} />
+                    <FormSection title={tx('Description')} hint={tx('Optional.')}>
+                        <CustomTextField name="description" label={tx('Description')} placeholder={tx('Responsibilities, requirements…')} multiline numberOfLines={3} />
                     </FormSection>
                 </AdminFormSheet>
             )}

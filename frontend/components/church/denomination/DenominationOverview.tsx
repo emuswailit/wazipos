@@ -13,6 +13,7 @@ import { Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View 
 
 import { Card, EventCard, pointer, SectionHeading } from '../churchShared';
 import { DenominationGate, useDenomination } from './denominationShared';
+import { t as tx } from '@/utils/i18n';
 
 export default function DenominationOverview() {
     const state = useDenomination();
@@ -27,12 +28,12 @@ export default function DenominationOverview() {
             {(home) => {
                 const regional = home.level === 'REGION';
                 const tiles = [
-                    { label: 'Regions', value: home.counts.regions, icon: Map, to: '/denominationRegions', show: !regional },
-                    { label: 'Parishes', value: home.counts.parishes, icon: Church, to: '/denominationParishes', show: true },
-                    { label: 'Waiting to join', value: home.counts.pending, icon: Inbox, to: '/denominationParishes?tab=PENDING', show: true },
-                    { label: 'Members', value: home.counts.members, icon: Users, to: '/denominationParishes', show: true },
-                    { label: 'Families', value: home.counts.families, icon: Users, to: '/denominationParishes', show: true },
-                    { label: 'Live notices', value: home.counts.notices, icon: Megaphone, to: '/denominationNotices', show: true },
+                    { label: tx('Regions'), value: home.counts.regions, icon: Map, to: '/denominationRegions', show: !regional },
+                    { label: tx('Parishes'), value: home.counts.parishes, icon: Church, to: '/denominationParishes', show: true },
+                    { label: tx('Waiting to join'), value: home.counts.pending, icon: Inbox, to: '/denominationParishes?tab=PENDING', show: true },
+                    { label: tx('Members'), value: home.counts.members, icon: Users, to: '/denominationParishes', show: true },
+                    { label: tx('Families'), value: home.counts.families, icon: Users, to: '/denominationParishes', show: true },
+                    { label: tx('Live notices'), value: home.counts.notices, icon: Megaphone, to: '/denominationNotices', show: true },
                 ].filter((t) => t.show);
                 return (
                     <ScrollView
@@ -42,11 +43,11 @@ export default function DenominationOverview() {
                         <PosHeader
                             icon={Landmark}
                             title={regional ? home.my_regions.map((r) => r.name).join(', ') || home.organization.title : home.organization.title}
-                            subtitle={regional ? `${home.organization.title} · you are Region admin` : `Head office · you are ${home.role_label}`}
+                            subtitle={regional ? tx('{title} · you are Region admin', { title: home.organization.title }) : tx('Head office · you are {role_label}', { role_label: home.role_label })}
                         />
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
                             {tiles.map((t) => {
-                                const alert = t.label === 'Waiting to join' && t.value > 0;
+                                const alert = t.label === tx('Waiting to join') && t.value > 0;
                                 return (
                                     <View key={t.label} style={{ width: `${100 / cols}%` as any, padding: 6 }}>
                                         <Pressable onPress={() => router.push(t.to as any)} accessibilityRole="button" accessibilityLabel={`${t.label}: ${t.value}`} style={pointer}>
@@ -62,9 +63,9 @@ export default function DenominationOverview() {
                         </View>
 
                         <SectionHeading
-                            title={regional ? 'Your region' : 'By region'}
-                            hint="Active members and families in approved parishes"
-                            right={home.can.manage_regions ? <SoftButton label="Regions" icon={Map} tone="neutral" onPress={() => router.push('/denominationRegions' as any)} /> : null}
+                            title={regional ? tx('Your region') : tx('By region')}
+                            hint={tx('Active members and families in approved parishes')}
+                            right={home.can.manage_regions ? <SoftButton label={tx('Regions')} icon={Map} tone="neutral" onPress={() => router.push('/denominationRegions' as any)} /> : null}
                         />
                         {home.regions.length ? (
                             <Card style={{ gap: 0, paddingVertical: 4 }}>
@@ -78,23 +79,23 @@ export default function DenominationOverview() {
                                             <Text style={{ color: theme.text, fontFamily: theme.font.semibold }}>{r.name}</Text>
                                             {r.id ? (
                                                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }} numberOfLines={1}>
-                                                    {r.admins.length ? `Admin: ${r.admins.map((a) => a.name).join(', ')}` : 'No region admin yet'}
+                                                    {r.admins.length ? tx('Admin: {map}', { map: r.admins.map((a) => a.name).join(', ') }) : tx('No region admin yet')}
                                                 </Text>
                                             ) : null}
                                         </View>
                                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                            {r.parishes} {r.parishes === 1 ? 'parish' : 'parishes'} · {r.members.toLocaleString()} members · {r.families.toLocaleString()} families
+                                            {r.parishes} {r.parishes === 1 ? tx('parish') : tx('parishes')} {tx('· {members} members · {families} families', { members: r.members.toLocaleString(), families: r.families.toLocaleString() })}
                                         </Text>
                                     </Pressable>
                                 ))}
                             </Card>
                         ) : (
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular }}>
-                                {home.can.manage_regions ? 'No regions yet. Add regions, appoint their admins, then parishes join a region.' : 'No regions yet.'}
+                                {home.can.manage_regions ? tx('No regions yet. Add regions, appoint their admins, then parishes join a region.') : tx('No regions yet.')}
                             </Text>
                         )}
 
-                        <SectionHeading title="Coming up" right={home.can.post ? <SoftButton label="Notices & events" icon={Megaphone} tone="neutral" onPress={() => router.push('/denominationNotices' as any)} /> : null} />
+                        <SectionHeading title={tx('Coming up')} right={home.can.post ? <SoftButton label={tx('Notices & events')} icon={Megaphone} tone="neutral" onPress={() => router.push('/denominationNotices' as any)} /> : null} />
                         {home.upcoming.length ? (
                             <View style={{ gap: 10 }}>
                                 {home.upcoming.map((e) => (
@@ -102,7 +103,7 @@ export default function DenominationOverview() {
                                 ))}
                             </View>
                         ) : (
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular }}>No upcoming events. Conventions and conferences posted here show on the parishes' pages.</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular }}>{tx('No upcoming events. Conventions and conferences posted here show on the parishes\' pages.')}</Text>
                         )}
                     </ScrollView>
                 );

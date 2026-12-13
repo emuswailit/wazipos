@@ -12,6 +12,7 @@ import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
 import { formatKES, stockOutImageUrl, stockOutState, stockOutTitle } from './RetailerOutOfStocksWebView';
+import { t } from '@/utils/i18n';
 
 interface OutOfStockDetailsModalProps {
     item: RetailerOutOfStockNormalized | null;
@@ -48,39 +49,39 @@ export function OutOfStockDetailsModal({ item, onClose, onViewOffers, onEdit }: 
         <AdminDetailsSheet
             visible={!!item}
             onClose={onClose}
-            heading="Out of stock"
+            heading={t('Out of stock')}
             icon="alert-circle-outline"
             title={item ? stockOutTitle(item) : ''}
             subtitle={[item?.unit_of_receipt, item?.units_per_pack ? `${item.units_per_pack} per pack` : ''].filter(Boolean).join(' · ') || null}
             avatar={{ uri: item ? stockOutImageUrl(item) : null, icon: 'cube-outline', label: item?.product_title }}
-            badges={[STATE_BADGE[state], ...(item?.is_special_order ? [{ label: 'Special order', tone: 'violet' as const, icon: 'star' as const }] : [])]}
+            badges={[STATE_BADGE[state], ...(item?.is_special_order ? [{ label: t('Special order'), tone: 'violet' as const, icon: 'star' as const }] : [])]}
             stats={[
-                { label: 'Needed', value: Number(item?.required_quantity ?? 0).toLocaleString() },
-                { label: 'Offers', value: String(offers.length), color: offers.length ? '#10b981' : undefined },
-                { label: 'On indent', value: String(savedOfferIds.size) },
+                { label: t('Needed'), value: Number(item?.required_quantity ?? 0).toLocaleString() },
+                { label: t('Offers'), value: String(offers.length), color: offers.length ? '#10b981' : undefined },
+                { label: t('On indent'), value: String(savedOfferIds.size) },
             ]}
             sections={[
                 {
-                    title: 'Customer',
+                    title: t('Customer'),
                     icon: 'person-outline',
                     fields: [
-                        { label: 'Who asked', value: customer || 'Walk-in customer', full: true },
-                        { label: 'Recorded', value: formatDateTime(item?.created) },
+                        { label: t('Who asked'), value: customer || 'Walk-in customer', full: true },
+                        { label: t('Recorded'), value: formatDateTime(item?.created) },
                     ],
                 },
                 {
-                    title: `Wholesaler offers (${offers.length})`,
+                    title: t('Wholesaler offers ({count})', { count: offers.length }),
                     icon: 'pricetags-outline',
                     children: <OfferList offers={offers} saved={savedOfferIds} />,
                 },
             ]}
             actions={
                 item && offers.length > 0 && onViewOffers && !isDraft ? (
-                    <SheetButton label="View offers" icon="pricetags-outline" variant={onEdit ? 'secondary' : 'primary'} onPress={() => (onClose(), onViewOffers(item))} grow={!wide} />
+                    <SheetButton label={t('View offers')} icon="pricetags-outline" variant={onEdit ? 'secondary' : 'primary'} onPress={() => (onClose(), onViewOffers(item))} grow={!wide} />
                 ) : null
             }
             onEdit={item && onEdit ? () => (onClose(), onEdit(item)) : undefined}
-            editLabel="Edit"
+            editLabel={t('Edit')}
         />
     );
 }
@@ -90,7 +91,7 @@ function OfferList({ offers, saved }: { offers: RetailerOutOfStockWholesalerOffe
     if (offers.length === 0) {
         return (
             <View className="rounded-2xl items-center px-4 py-6 border" style={{ borderColor: border, borderStyle: 'dashed' }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>No wholesaler offers yet.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{t('No wholesaler offers yet.')}</Text>
             </View>
         );
     }
@@ -107,22 +108,22 @@ function OfferList({ offers, saved }: { offers: RetailerOutOfStockWholesalerOffe
                         </View>
                         <View className="flex-1 min-w-0">
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
-                                {o.title || o.product_title || 'Untitled offer'}
+                                {o.title || o.product_title || t('Untitled offer')}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
-                                {textOr(o.manufacturer_title, 'Unknown supplier')} · {Number(o.current_unit_quantity ?? 0).toLocaleString()} in stock
+                                {textOr(o.manufacturer_title, 'Unknown supplier')} {t('· {number} in stock', { number: Number(o.current_unit_quantity ?? 0).toLocaleString() })}
                             </Text>
                             {saved.has(o.id) ? (
                                 <View style={{ marginTop: 4 }}>
-                                    <AdminBadgePill badge={{ label: 'On your indent', tone: 'success', icon: 'checkmark-circle' }} />
+                                    <AdminBadgePill badge={{ label: t('On your indent'), tone: 'success', icon: 'checkmark-circle' }} />
                                 </View>
                             ) : null}
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>KES {formatKES(price)}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('KES {price}', { price: formatKES(price) })}</Text>
                             {discounted ? (
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, textDecorationLine: 'line-through' }}>
-                                    KES {formatKES(o.unit_selling_price)}
+                                    {t('KES {unit_selling_price}', { unit_selling_price: formatKES(o.unit_selling_price) })}
                                 </Text>
                             ) : null}
                         </View>

@@ -16,6 +16,7 @@
 import { customerRxClient } from '@/api/retailerPrescriptionsApi';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Types (backend: retailers/utils/prescription_schedule.py)           */
@@ -222,7 +223,7 @@ async function syncDoseReminders(schedule: MedicationSchedule, ask = false): Pro
             const at = parseWallTime(dose.scheduled_at)?.getTime();
             if (!at || at <= now) continue;
             const med = titles.get(dose.prescription_item);
-            const label = med ? (med.dose ? `${med.title} (${med.dose})` : med.title) : 'Your medicine';
+            const label = med ? (med.dose ? `${med.title} (${med.dose})` : med.title) : t('Your medicine');
             slots.set(at, [...(slots.get(at) ?? []), label]);
         }
         const offsets = schedule.dose_reminder_minutes?.length ? schedule.dose_reminder_minutes : [60, 30];
@@ -235,8 +236,8 @@ async function syncDoseReminders(schedule: MedicationSchedule, ask = false): Pro
                 if (fireAt <= now + 5_000) continue;
                 await N.scheduleNotificationAsync({
                     content: {
-                        title: minutes >= 60 ? `Medicine due in ${minutes / 60 === 1 ? '1 hour' : `${Math.round(minutes / 60)} hours`}` : `Medicine due in ${minutes} minutes`,
-                        body: `${names.join(', ')} — take at ${due}. Tap to confirm once taken.`,
+                        title: minutes >= 60 ? t('Medicine due in {value}', { value: minutes / 60 === 1 ? t('1 hour') : `${Math.round(minutes / 60)} hours` }) : t('Medicine due in {minutes} minutes', { minutes }),
+                        body: t("{value} — take at {due}. Tap to confirm once taken.", { value: names.join(', '), due }),
                         sound: true,
                         data: { kind: DOSE_KIND, url: MEDICATIONS_ROUTE, due_at: at },
                     },
@@ -411,12 +412,12 @@ async function syncRefillCalendar(schedule: MedicationSchedule, ask = false): Pr
                     if (start.getTime() <= now) continue; // that day has passed
                     const inDays = reminder.days_before === 1 ? 'tomorrow' : `in ${reminder.days_before} days`;
                     const event = await calendar.createEvent({
-                        title: `Refill ${med.title}: runs out ${inDays}`,
+                        title: t("Refill {title}: runs out {inDays}", { title: med.title, inDays }),
                         notes:
-                            `Your ${med.title} for ${med.patient_name} runs out` +
+                            t("Your {title} for {patient_name} runs out", { title: med.title, patient_name: med.patient_name }) +
                             `${runsOut ? ` on ${runsOut.toDateString()} at ${formatTime(runsOut)}` : ''}. ` +
-                            `${med.balance_quantity} of the prescribed ${med.required_unit_quantity} are still to buy. ` +
-                            'Open WaziPOS → Prescriptions to buy the rest.',
+                            t("{balance_quantity} of the prescribed {required_unit_quantity} are still to buy. ", { balance_quantity: med.balance_quantity, required_unit_quantity: med.required_unit_quantity }) +
+                            t("Open WaziPOS → Prescriptions to buy the rest."),
                         startDate: start,
                         endDate: new Date(start.getTime() + 30 * 60_000),
                         allDay: false,

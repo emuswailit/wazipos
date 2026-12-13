@@ -16,6 +16,7 @@ import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 const ok = (res: any) => res?.ok && res.data?.response_code === 0;
 const REFRESH_MS = 60_000;
@@ -59,12 +60,11 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Ionicons name="people-outline" size={20} color={theme.primary} />
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>Team — who’s signed in</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>
-                        {team.entity_title} · online = used the app in the last {team.online_minutes} min
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx('Team — who’s signed in')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{tx('{entity_title} · online = used the app in the last {online_minutes} min', { entity_title: team.entity_title, online_minutes: team.online_minutes })}
                     </Text>
                 </View>
-                <Button variant="ghost" size="sm" icon="refresh" loading={loading} onPress={() => void load()} accessibilityLabel="Refresh" />
+                <Button variant="ghost" size="sm" icon="refresh" loading={loading} onPress={() => void load()} accessibilityLabel={tx('Refresh')} />
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -108,7 +108,7 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
 
             {team.people.length > COLLAPSED ? (
                 <Button variant="ghost" size="sm" icon={showAll ? 'chevron-up' : 'chevron-down'} onPress={() => setShowAll((v) => !v)}>
-                    {showAll ? 'Show fewer' : `Show all ${team.people.length}`}
+                    {showAll ? tx('Show fewer') : tx('Show all {count}', { count: team.people.length })}
                 </Button>
             ) : null}
         </View>

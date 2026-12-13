@@ -16,6 +16,7 @@ import type {
     RetailerCampaignDetail,
     UUID,
 } from "./types";
+import { t } from '@/utils/i18n';
 
 /* =========================================================================
  * useRetailerCampaignDetail — one campaign
@@ -59,7 +60,7 @@ export function useRetailerCampaignDetail(
 
             if (env.response_code !== 0) {
                 setError(
-                    env.response_message ?? "Campaign could not be loaded"
+                    env.response_message ?? t('Campaign could not be loaded')
                 );
                 setDetail(null);
                 return;
@@ -71,7 +72,7 @@ export function useRetailerCampaignDetail(
                 my_audience: env.my_audience,
             });
         } catch (e: any) {
-            setError(e?.message ?? "Failed to load campaign");
+            setError(e?.message ?? t('Failed to load campaign'));
             setDetail(null);
         } finally {
             setIsLoading(false);

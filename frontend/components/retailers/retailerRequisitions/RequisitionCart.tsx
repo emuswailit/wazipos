@@ -26,6 +26,7 @@ import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native
 
 import { balanceOf, formatKES, isPaid, orderRef, totalOf } from './primitives';
 import { buildRetailerOrderInvoiceHtml, invoiceFilename } from './retailerOrderInvoice';
+import { t } from '@/utils/i18n';
 
 /** order.is_received defaults to "true" on the server, so use received_at / status. */
 const isReceived = (o: RetailerOrder) => !!o.received_at || String(o.status || '').toUpperCase() === 'RECEIVED';
@@ -37,13 +38,13 @@ const wantsDelivery = (o: RetailerOrder) => String((o as any).delivery_method ||
 const canReceiveNow = (o: RetailerOrder) => !isReceived(o) && (!wantsDelivery(o) || isDelivered(o));
 
 function confirmReceive(itemCount: number): Promise<boolean> {
-    const title = 'Receive order into stock?';
-    const message = `${itemCount} item${itemCount === 1 ? '' : 's'} will be added to your stock in the invoice quantities, with their batch and expiry. This can't be undone.`;
+    const title = t('Receive order into stock?');
+    const message = t('{itemCount} item{value} will be added to your stock in the invoice quantities, with their batch and expiry. This can\'t be undone.', { itemCount, value: itemCount === 1 ? '' : 's' });
     if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
     return new Promise((resolve) =>
         Alert.alert(title, message, [
-            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-            { text: 'Receive', onPress: () => resolve(true) },
+            { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
+            { text: t('Receive'), onPress: () => resolve(true) },
         ], { cancelable: true, onDismiss: () => resolve(false) }),
     );
 }
@@ -99,10 +100,10 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
             const res: any = await retailersApi.retailStaffAction({ action: 'ReceiveRetailerOrder', retailer_order: order.remote_id });
             if (res?.ok && String(res.data?.response_code) === '0') {
                 if (res.data?.retailer_order) await applyServerOrder(res.data.retailer_order);
-                setReceiveMsg({ ok: true, text: 'Received. The items are now in your stock.' });
+                setReceiveMsg({ ok: true, text: t("Received. The items are now in your stock.") });
             } else {
                 const errs = res?.data?.errors;
-                setReceiveMsg({ ok: false, text: (Array.isArray(errs) && errs.length ? errs.join(' ') : res?.data?.response_message) || 'Could not receive the order.' });
+                setReceiveMsg({ ok: false, text: (Array.isArray(errs) && errs.length ? errs.join(' ') : res?.data?.response_message) || t("Could not receive the order.") });
                 // e.g. "already received": the screen was out of date.
                 onRefreshParentLedger();
             }
@@ -120,7 +121,7 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
         try {
             await exportToPdf({ html: buildRetailerOrderInvoiceHtml(order), filename: invoiceFilename(order) });
         } catch (e: any) {
-            setPrintError(e?.message || 'Could not create the invoice PDF.');
+            setPrintError(e?.message || t("Could not create the invoice PDF."));
         } finally {
             setPrinting(false);
         }
@@ -132,9 +133,9 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                 <View className="w-14 h-14 rounded-2xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
                     <Ionicons name="receipt-outline" size={26} color={theme.primary} />
                 </View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{isWholesaler ? 'No order selected' : 'No requisition selected'}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{isWholesaler ? t('No order selected') : t('No requisition selected')}</Text>
                 <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    {isWholesaler ? 'Pick an order from the list to see its items and payment.' : 'Pick a requisition from the list to see its items and pay for it.'}
+                    {isWholesaler ? t('Pick an order from the list to see its items and payment.') : t('Pick a requisition from the list to see its items and pay for it.')}
                 </Text>
             </View>
         );
@@ -155,7 +156,7 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
     // delivery_method: "COURIER" = delivery chosen, "SELF" = pickup, blank = not chosen yet.
     const deliveryChosen = !!String((order as any).delivery_method || '').trim();
     const paymentStarted = Number((order as any).payment_summary?.paid_total || 0) > 0;
-    const counterparty = isWholesaler ? order.retailer_title || 'Retailer order' : order.wholesaler_title || 'Wholesaler order';
+    const counterparty = isWholesaler ? order.retailer_title || t("Retailer order") : order.wholesaler_title || t("Wholesaler order");
 
     return (
         <View className="flex-1">
@@ -167,20 +168,20 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                         {counterparty}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                        Ref {ref} · {formatDateTime(order.created)}
+                        {t('Ref {ref} · {created}', { ref, created: formatDateTime(order.created) })}
                     </Text>
                     <View className="flex-row flex-wrap gap-1.5 mt-1.5">
-                        <AdminBadgePill badge={(isWholesaler ? settled : paid) ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Unpaid', tone: 'warning', icon: 'alert-circle' }} />
+                        <AdminBadgePill badge={(isWholesaler ? settled : paid) ? { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: t('Unpaid'), tone: 'warning', icon: 'alert-circle' }} />
                         {status ? <AdminBadgePill badge={{ label: titleCase(status), tone: status === 'DELIVERED' || status === 'COMPLETED' ? 'success' : 'info' }} /> : null}
                     </View>
                 </View>
                 {onShowDetails ? (
-                    <Pressable onPress={onShowDetails} hitSlop={8} accessibilityRole="button" accessibilityLabel="Order details" className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: chipBg }}>
+                    <Pressable onPress={onShowDetails} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Order details')} className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: chipBg }}>
                         <Ionicons name="information-circle-outline" size={17} color={theme.text} />
                     </Pressable>
                 ) : null}
                 {onClose ? (
-                    <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close order" className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: chipBg }}>
+                    <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Close order')} className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: chipBg }}>
                         <Ionicons name="close" size={16} color={theme.text} />
                     </Pressable>
                 ) : null}
@@ -189,17 +190,16 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
             {/* Items */}
             <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 8 }} showsVerticalScrollIndicator={false}>
                 <View className="flex-row items-center justify-between mb-1">
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>
-                        {items.length} ITEM{items.length === 1 ? '' : 'S'}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('{count} ITEM{value}', { count: items.length, value: items.length === 1 ? '' : 'S' })}
                     </Text>
                     {(isWholesaler ? order.owner_title : order.retailer_title) ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
-                            Ordered by {isWholesaler ? order.owner_title : order.retailer_title}
+                            {t('Ordered by {value}', { value: isWholesaler ? order.owner_title : order.retailer_title })}
                         </Text>
                     ) : null}
                 </View>
                 {items.length === 0 ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 16 }}>No items on this order.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 16 }}>{t('No items on this order.')}</Text>
                 ) : (
                     items.map((item, idx) => <LineItem key={item.remote_id ?? String(idx)} item={item} />)
                 )}
@@ -213,7 +213,7 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                 {/* Preparation: prepare -> pack -> ready -> collected / dispatched. */}
                 {paid && deliveryChosen && order.remote_id ? (
                     <View className="mt-3" style={{ gap: 6 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>PREPARATION</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('PREPARATION')}</Text>
                         <FulfilmentPanel
                             link={{ retailer_order: order.remote_id }}
                             viewer={isWholesaler ? 'seller' : 'buyer'}
@@ -226,44 +226,44 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                 ) : null}
                 {wantsDelivery(order) && (isWholesaler || !canPay) ? (
                     <View className="mt-3" style={{ gap: 6 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>DELIVERY</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('DELIVERY')}</Text>
                         <ShipmentTracker link={{ retailer_order: order.remote_id }} version={`${order.updated}|${order.delivered_at ?? ''}`} viewer={viewer} paid={paid} onOrderChanged={onRefreshParentLedger} />
                     </View>
                 ) : null}
                 {!wantsDelivery(order) && String((order as any).delivery_method || '').toUpperCase() === 'SELF' ? (
                     <Text className="mt-3" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {isWholesaler ? 'The retailer will collect this order.' : `You'll collect this order from ${order.wholesaler_title || 'the wholesaler'}.`}
+                        {isWholesaler ? t('The retailer will collect this order.') : t('You\'ll collect this order from {value}.', { value: order.wholesaler_title || t('the wholesaler') })}
                     </Text>
                 ) : null}
             </ScrollView>
 
             {/* Pinned footer: invoice + payment */}
             <View className="px-4 pt-3" style={{ paddingBottom: 16 + bottomInset, borderTopWidth: 1, borderTopColor: border, gap: 6, backgroundColor: theme.panel }}>
-                <Row label="Items" value={`KES ${formatKES(gross || num(order.final_price_total))}`} />
-                {discount > 0 ? <Row label="Discounts" value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
-                {shipping > 0 ? <Row label="Shipping" value={`KES ${formatKES(shipping)}`} /> : null}
+                <Row label={t('Items')} value={`KES ${formatKES(gross || num(order.final_price_total))}`} />
+                {discount > 0 ? <Row label={t('Discounts')} value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
+                {shipping > 0 ? <Row label={t('Shipping')} value={`KES ${formatKES(shipping)}`} /> : null}
                 <View className="flex-row items-end justify-between pt-2 mt-1" style={{ borderTopWidth: 1, borderTopColor: divider }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>TOTAL</Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>KES {formatKES(total)}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('TOTAL')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('KES {total}', { total: formatKES(total) })}</Text>
                 </View>
                 {!canPay && status === 'CANCELLED' && !paid ? (
                     <View className="flex-row items-center gap-2 rounded-xl px-3 py-2.5 mt-1" style={{ backgroundColor: '#f43f5e14' }}>
                         <Ionicons name="close-circle" size={16} color="#f43f5e" />
-                        <Text style={{ color: '#f43f5e', fontFamily: theme.font.bold, fontSize: 13 }}>Cancelled — no payment due</Text>
+                        <Text style={{ color: '#f43f5e', fontFamily: theme.font.bold, fontSize: 13 }}>{t('Cancelled — no payment due')}</Text>
                     </View>
                 ) : !canPay ? (
                     <>
                     <View className="flex-row items-center gap-2 rounded-xl px-3 py-2.5 mt-1" style={{ backgroundColor: '#10b98114' }}>
                         <Ionicons name="checkmark-circle" size={16} color="#10b981" />
                         <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 13 }}>
-                            Paid{order.payment_method_title && order.payment_method_title !== 'N/A' ? ` · ${order.payment_method_title}` : ''}
+                            {t('Paid{value}', { value: order.payment_method_title && order.payment_method_title !== 'N/A' ? ` · ${order.payment_method_title}` : '' })}
                         </Text>
                     </View>
                     {isReceived(order) ? (
                         <View className="flex-row items-center gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: `${theme.primary}12` }}>
                             <Ionicons name="cube" size={16} color={theme.primary} />
                             <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13, flexShrink: 1 }}>
-                                {isWholesaler ? 'Received by the retailer' : 'Received into stock'}
+                                {isWholesaler ? t('Received by the retailer') : t('Received into stock')}
                                 {order.received_at ? ` · ${formatDateTime(order.received_at)}` : ''}
                             </Text>
                         </View>
@@ -271,7 +271,7 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                         <View className="flex-row items-center gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: '#f59e0b14' }}>
                             <Ionicons name="bicycle-outline" size={16} color="#f59e0b" />
                             <Text style={{ color: '#b45309', fontFamily: theme.font.bold, fontSize: 13, flexShrink: 1 }}>
-                                {isWholesaler ? 'Not delivered yet' : 'Awaiting delivery — receive it once it arrives'}
+                                {isWholesaler ? t('Not delivered yet') : t('Awaiting delivery — receive it once it arrives')}
                             </Text>
                         </View>
                     ) : null}
@@ -279,7 +279,7 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                     <View className="mt-1 flex-row gap-2">
                         <View style={{ flex: 1 }}>
                             <SheetButton
-                                label={!isWholesaler && canReceiveNow(order) ? 'Invoice (PDF)' : 'Print / share invoice (PDF)'}
+                                label={!isWholesaler && canReceiveNow(order) ? t('Invoice (PDF)') : t('Print / share invoice (PDF)')}
                                 icon="document-text-outline"
                                 variant={!isWholesaler && canReceiveNow(order) ? 'ghost' : undefined}
                                 onPress={printInvoice}
@@ -289,7 +289,7 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                         </View>
                         {!isWholesaler && canReceiveNow(order) ? (
                             <View style={{ flex: 1 }}>
-                                <SheetButton label="Receive into stock" icon="download-outline" onPress={receiveOrder} loading={receiving} grow />
+                                <SheetButton label={t('Receive into stock')} icon="download-outline" onPress={receiveOrder} loading={receiving} grow />
                             </View>
                         ) : null}
                     </View>
@@ -302,10 +302,10 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                     </>
                 ) : (
                     <>
-                        <Row label="Balance due" value={`KES ${formatKES(balance)}`} color={balance > 0 ? '#f43f5e' : undefined} bold />
+                        <Row label={t('Balance due')} value={`KES ${formatKES(balance)}`} color={balance > 0 ? '#f43f5e' : undefined} bold />
                         <View className="mt-1">
                             <SheetButton
-                                label={`${isWholesaler ? 'Retry payment' : 'Pay'} · KES ${formatKES(balance > 0 ? balance : total)}`}
+                                label={t('{value} · KES {kES}', { value: isWholesaler ? t('Retry payment') : t('Pay'), kES: formatKES(balance > 0 ? balance : total) })}
                                 icon={isWholesaler ? 'refresh' : 'card-outline'}
                                 onPress={() => setIsPaymentOpen(true)}
                                 disabled={!isWholesaler && !deliveryChosen}
@@ -313,12 +313,12 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                             />
                             {!isWholesaler && !deliveryChosen ? (
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, textAlign: 'center', marginTop: 6 }}>
-                                    Choose delivery or pickup above to pay.
+                                    {t('Choose delivery or pickup above to pay.')}
                                 </Text>
                             ) : null}
                             {isWholesaler ? (
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, textAlign: 'center', marginTop: 6 }}>
-                                    Mobile money prompts the retailer's phone; cash or credit is recorded as paid.
+                                    {t('Mobile money prompts the retailer\'s phone; cash or credit is recorded as paid.')}
                                 </Text>
                             ) : null}
                         </View>
@@ -347,18 +347,17 @@ function LineItem({ item }: { item: RetailerOrderItem }) {
     const unit = num(item.item_final_price ?? item.item_price) || (qty ? lineTotal / qty : 0);
     return (
         <View className="rounded-2xl p-3" style={{ backgroundColor: chipBg, gap: 6 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{item.product_title || 'Item'}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{item.product_title || t('Item')}</Text>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
-                Batch {item.batch || '—'} · Expires {item.expiry_date || '—'}
+                {t('Batch {value} · Expires {value2}', { value: item.batch || '—', value2: item.expiry_date || '—' })}
             </Text>
             <View className="flex-row items-center justify-between gap-2">
                 <View className="flex-row items-center gap-2 flex-wrap flex-shrink">
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {qty.toLocaleString()} × KES {formatKES(unit)}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{qty} × KES {unit}', { qty: qty.toLocaleString(), unit: formatKES(unit) })}
                     </Text>
-                    {bonus > 0 ? <AdminBadgePill badge={{ label: `+${bonus.toLocaleString()} free`, tone: 'success' }} /> : null}
+                    {bonus > 0 ? <AdminBadgePill badge={{ label: t('+{bonus} free', { bonus: bonus.toLocaleString() }), tone: 'success' }} /> : null}
                 </View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>KES {formatKES(lineTotal)}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('KES {lineTotal}', { lineTotal: formatKES(lineTotal) })}</Text>
             </View>
         </View>
     );

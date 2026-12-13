@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t as tx } from '@/utils/i18n';
 
 export interface LiveAlert {
     id: string;
@@ -69,7 +70,7 @@ export function LiveAlertBanner({ alert, onDismiss, autoHideMs = 10_000 }: { ale
                         {alert.message}
                     </Text>
                 </View>
-                <Pressable onPress={onDismiss} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss" style={webPointer}>
+                <Pressable onPress={onDismiss} hitSlop={10} accessibilityRole="button" accessibilityLabel={tx('Dismiss')} style={webPointer}>
                     <Ionicons name="close" size={18} color={theme.textDark} />
                 </Pressable>
             </Pressable>

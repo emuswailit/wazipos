@@ -14,6 +14,7 @@ import { Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
 
 import { formatKES, units } from './forecastsConfig';
+import { t as tx } from '@/utils/i18n';
 
 export interface AcceptedForecastOfferPayload {
     forecast: RetailerForecastNormalized;
@@ -84,7 +85,7 @@ export function ForecastOffersModal({ forecast, onClose, onSelectOffer, onRemove
 
     const checked = isForecastChecked(forecast);
     const noIndent = !currentOpenIndent;
-    const indentLabel = currentOpenIndent ? currentOpenIndent.indent_number || currentOpenIndent.entity_title || 'open indent' : null;
+    const indentLabel = currentOpenIndent ? currentOpenIndent.indent_number || currentOpenIndent.entity_title || tx('open indent') : null;
     const lineTotal = selectedOffer ? Number(selectedOffer.effective_unit_price || 0) * quantity : 0;
 
     return (
@@ -92,34 +93,34 @@ export function ForecastOffersModal({ forecast, onClose, onSelectOffer, onRemove
             visible={!!forecast}
             onClose={onClose}
             title={textOr(forecast.product_title, 'Offers')}
-            subtitle={`${units(forecast.total_forecast)} forecast over ${forecast.days_covered} days · suggest ${units(forecast.required_quantity)}`}
+            subtitle={tx('{units} forecast over {days_covered} days · suggest {units2}', { units: units(forecast.total_forecast), days_covered: forecast.days_covered, units2: units(forecast.required_quantity) })}
             icon="pricetags-outline"
             width={720}
             footer={
                 <>
-                    <SheetButton label="Close" variant="ghost" onPress={onClose} grow={!wide} />
-                    {checked ? <SheetButton label="Remove from indent" variant="danger" icon="trash-outline" onPress={handleRemoveAll} grow={!wide} /> : null}
+                    <SheetButton label={tx('Close')} variant="ghost" onPress={onClose} grow={!wide} />
+                    {checked ? <SheetButton label={tx('Remove from indent')} variant="danger" icon="trash-outline" onPress={handleRemoveAll} grow={!wide} /> : null}
                     {selectedOffer && !checked ? (
-                        <SheetButton label="Add to indent" icon="add" onPress={handleConfirm} disabled={quantity <= 0 || noIndent} grow={!wide} />
+                        <SheetButton label={tx('Add to indent')} icon="add" onPress={handleConfirm} disabled={quantity <= 0 || noIndent} grow={!wide} />
                     ) : null}
                 </>
             }
         >
             {/* Target indent / state */}
             {checked ? (
-                <Banner tone="success" icon="checkmark-circle" text="This product is already on your open indent." />
+                <Banner tone="success" icon="checkmark-circle" text={tx('This product is already on your open indent.')} />
             ) : noIndent ? (
-                <Banner tone="warning" icon="alert-circle-outline" text="There is no open indent. Add an item from the marketplace or stock-outs to start one, then come back." />
+                <Banner tone="warning" icon="alert-circle-outline" text={tx('There is no open indent. Add an item from the marketplace or stock-outs to start one, then come back.')} />
             ) : (
-                <Banner tone="info" icon="document-text-outline" text={`Adds to indent ${indentLabel}.`} />
+                <Banner tone="info" icon="document-text-outline" text={tx('Adds to indent {indentLabel}.', { indentLabel })} />
             )}
 
             {/* Offers */}
             <View style={{ gap: 8 }}>
-                <Label text={`Wholesaler offers (${forecast.wholesaler_offers.length})`} />
+                <Label text={tx('Wholesaler offers ({count})', { count: forecast.wholesaler_offers.length })} />
                 {forecast.wholesaler_offers.length === 0 ? (
                     <View style={{ borderRadius: 16, padding: 16, alignItems: 'center', backgroundColor: chipBg }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>No offers for this product{forecast.wholesaler_campaigns.length ? ', only campaigns below' : ''}.</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No offers for this product')}{forecast.wholesaler_campaigns.length ? tx(', only campaigns below') : ''}.</Text>
                     </View>
                 ) : (
                     forecast.wholesaler_offers.map((o, i) => (
@@ -131,9 +132,9 @@ export function ForecastOffersModal({ forecast, onClose, onSelectOffer, onRemove
             {/* Quantity */}
             {selectedOffer && !checked ? (
                 <View style={{ gap: 8 }}>
-                    <Label text="Quantity to add" />
+                    <Label text={tx('Quantity to add')} />
                     {selectedOffer.in_placement ? (
-                        <Banner tone="violet" icon="swap-horizontal-outline" text={`Consignment: no upfront payment. You settle ${formatKES(selectedOffer.effective_unit_price)} per unit sold.`} />
+                        <Banner tone="violet" icon="swap-horizontal-outline" text={tx('Consignment: no upfront payment. You settle {effective_unit_price} per unit sold.', { effective_unit_price: formatKES(selectedOffer.effective_unit_price) })} />
                     ) : null}
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <StepButton icon="remove" disabled={quantity <= 0} onPress={() => setQty(quantity - 1)} />
@@ -149,7 +150,7 @@ export function ForecastOffersModal({ forecast, onClose, onSelectOffer, onRemove
                             inputMode="numeric"
                             placeholder="0"
                             placeholderTextColor={theme.textDark}
-                            accessibilityLabel="Quantity to add"
+                            accessibilityLabel={tx('Quantity to add')}
                             style={{ flex: 1, height: 48, borderRadius: 16, textAlign: 'center', backgroundColor: chipBg, color: theme.text, fontFamily: theme.font.bold, fontSize: 18, ...webNoOutline }}
                         />
                         <StepButton icon="add" onPress={() => setQty(quantity + 1)} />
@@ -157,16 +158,16 @@ export function ForecastOffersModal({ forecast, onClose, onSelectOffer, onRemove
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginHorizontal: 4 }}>
                         {quantity !== forecast.required_quantity ? (
                             <Pressable onPress={() => setQty(forecast.required_quantity)} hitSlop={8} style={webPointer}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>Use suggested ({units(forecast.required_quantity)})</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Use suggested ({units})', { units: units(forecast.required_quantity) })}</Text>
                             </Pressable>
                         ) : (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Suggested by the forecast</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Suggested by the forecast')}</Text>
                         )}
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>≈ {formatKES(lineTotal)}</Text>
                     </View>
                     {selectedOffer.quantity_discount ? (
                         <Text style={{ color: '#059669', fontFamily: theme.font.medium, fontSize: 12.5, marginHorizontal: 4 }}>
-                            Buy {selectedOffer.quantity_discount.limit_quantity} get {selectedOffer.quantity_discount.awarded_quantity} free
+                            {tx('Buy {limit_quantity} get {awarded_quantity} free', { limit_quantity: selectedOffer.quantity_discount.limit_quantity, awarded_quantity: selectedOffer.quantity_discount.awarded_quantity })}
                         </Text>
                     ) : null}
                 </View>
@@ -175,7 +176,7 @@ export function ForecastOffersModal({ forecast, onClose, onSelectOffer, onRemove
             {/* Campaigns */}
             {forecast.wholesaler_campaigns.length > 0 ? (
                 <View style={{ gap: 8 }}>
-                    <Label text={`Campaigns (${forecast.wholesaler_campaigns.length})`} />
+                    <Label text={tx('Campaigns ({count})', { count: forecast.wholesaler_campaigns.length })} />
                     {forecast.wholesaler_campaigns.map((c) => (
                         <CampaignRow key={c.campaign_id} campaign={c} />
                     ))}
@@ -217,7 +218,7 @@ function StepButton({ icon, onPress, disabled }: { icon: 'add' | 'remove'; onPre
             onPress={onPress}
             disabled={disabled}
             accessibilityRole="button"
-            accessibilityLabel={icon === 'add' ? 'Increase quantity' : 'Decrease quantity'}
+            accessibilityLabel={icon === 'add' ? tx('Increase quantity') : tx('Decrease quantity')}
             style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: chipBg, opacity: disabled ? 0.4 : pressed ? 0.7 : 1, ...webPointer })}
         >
             <Ionicons name={icon} size={20} color={theme.text} />
@@ -233,7 +234,7 @@ function OfferRow({ offer, best, selected, onIndent, onPress }: { offer: Retaile
             onPress={onPress}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            accessibilityLabel={`${offer.wholesaler_title || 'Wholesaler'} at ${formatKES(offer.effective_unit_price)}`}
+            accessibilityLabel={tx("{value} at {value2}", { value: offer.wholesaler_title || 'Wholesaler', value2: formatKES(offer.effective_unit_price) })}
             style={({ pressed }) => ({
                 borderRadius: 18,
                 padding: 12,
@@ -258,14 +259,14 @@ function OfferRow({ offer, best, selected, onIndent, onPress }: { offer: Retaile
                 </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: 28 }}>
-                {best ? <AdminBadgePill badge={{ label: 'Best', tone: 'primary', icon: 'star' }} /> : null}
-                {onIndent ? <AdminBadgePill badge={{ label: 'On indent', tone: 'success', icon: 'checkmark' }} /> : null}
-                {offer.in_placement ? <AdminBadgePill badge={{ label: 'Consignment', tone: 'violet' }} /> : null}
-                {discounted ? <AdminBadgePill badge={{ label: `${offer.price_discount_percent.toFixed(0)}% off`, tone: 'success' }} /> : null}
-                {offer.quantity_discount ? <AdminBadgePill badge={{ label: `Buy ${offer.quantity_discount.limit_quantity} get ${offer.quantity_discount.awarded_quantity}`, tone: 'success' }} /> : null}
-                <AdminBadgePill badge={{ label: `${units(offer.current_quantity)} in stock`, tone: 'neutral' }} />
-                {offer.days_to_expiry != null ? <AdminBadgePill badge={{ label: `Expires in ${offer.days_to_expiry}d`, tone: offer.days_to_expiry < 60 ? 'warning' : 'neutral' }} /> : null}
-                {offer.batch ? <AdminBadgePill badge={{ label: `Batch ${offer.batch}`, tone: 'neutral' }} /> : null}
+                {best ? <AdminBadgePill badge={{ label: tx('Best'), tone: 'primary', icon: 'star' }} /> : null}
+                {onIndent ? <AdminBadgePill badge={{ label: tx('On indent'), tone: 'success', icon: 'checkmark' }} /> : null}
+                {offer.in_placement ? <AdminBadgePill badge={{ label: tx('Consignment'), tone: 'violet' }} /> : null}
+                {discounted ? <AdminBadgePill badge={{ label: tx('{price_discount_percent}% off', { price_discount_percent: offer.price_discount_percent.toFixed(0) }), tone: 'success' }} /> : null}
+                {offer.quantity_discount ? <AdminBadgePill badge={{ label: tx('Buy {limit_quantity} get {awarded_quantity}', { limit_quantity: offer.quantity_discount.limit_quantity, awarded_quantity: offer.quantity_discount.awarded_quantity }), tone: 'success' }} /> : null}
+                <AdminBadgePill badge={{ label: tx('{units} in stock', { units: units(offer.current_quantity) }), tone: 'neutral' }} />
+                {offer.days_to_expiry != null ? <AdminBadgePill badge={{ label: tx('Expires in {days_to_expiry}d', { days_to_expiry: offer.days_to_expiry }), tone: offer.days_to_expiry < 60 ? 'warning' : 'neutral' }} /> : null}
+                {offer.batch ? <AdminBadgePill badge={{ label: tx('Batch {batch}', { batch: offer.batch }), tone: 'neutral' }} /> : null}
             </View>
             {offer.placement_note || offer.rationale ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 28 }} numberOfLines={2}>
@@ -285,12 +286,12 @@ function CampaignRow({ campaign: c }: { campaign: RetailerForecastCampaign }) {
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                     {textOr(c.campaign_title, 'Campaign')}
                 </Text>
-                {c.opted_in ? <AdminBadgePill badge={{ label: 'Opted in', tone: 'success', icon: 'checkmark' }} /> : <AdminBadgePill badge={{ label: `${c.days_remaining}d left`, tone: 'warning' }} />}
+                {c.opted_in ? <AdminBadgePill badge={{ label: tx('Opted in'), tone: 'success', icon: 'checkmark' }} /> : <AdminBadgePill badge={{ label: tx('{days_remaining}d left', { days_remaining: c.days_remaining }), tone: 'warning' }} />}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: 24 }}>
                 <AdminBadgePill badge={{ label: textOr(c.wholesaler_title, 'Wholesaler'), tone: 'neutral' }} />
-                {c.published_bonus_quantity > 0 ? <AdminBadgePill badge={{ label: `+${c.published_bonus_quantity} bonus`, tone: 'success' }} /> : null}
-                <AdminBadgePill badge={{ label: `Suggested ${units(c.suggested_quantity)}`, tone: 'neutral' }} />
+                {c.published_bonus_quantity > 0 ? <AdminBadgePill badge={{ label: tx('+{published_bonus_quantity} bonus', { published_bonus_quantity: c.published_bonus_quantity }), tone: 'success' }} /> : null}
+                <AdminBadgePill badge={{ label: tx('Suggested {units}', { units: units(c.suggested_quantity) }), tone: 'neutral' }} />
             </View>
             {(c as any).rationale ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 24 }} numberOfLines={2}>

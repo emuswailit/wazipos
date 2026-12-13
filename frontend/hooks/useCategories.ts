@@ -1,5 +1,6 @@
 import client from "@/api/client";
 import { useEffect, useState } from "react";
+import { t } from '@/utils/i18n';
 
 interface Category {
     id: string;
@@ -61,7 +62,7 @@ export function useCategories() {
                 setError(
                     e?.response?.data?.detail ??
                     e?.message ??
-                    "Failed to load categories.",
+                    t('Failed to load categories.'),
                 );
                 setCategories([]);
             } finally {

@@ -13,6 +13,7 @@ import { EmptyState, SegmentedControl, StatChip } from '@/components/common/list
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Card, DateRange, Pill, Row, Status, today, useLoad, when } from './ui';
+import { t as tx } from '@/utils/i18n';
 
 type Kind = 'payments' | 'tickets' | 'settlements' | 'dues';
 const STATUS_COLOR: Record<string, string> = { SUCCESS: '#10b981', SETTLED: '#10b981', PENDING: '#f59e0b', INITIATED: '#f59e0b', FAILED: '#f43f5e' };
@@ -43,10 +44,10 @@ export default function Takings() {
         <View style={{ gap: 12 }}>
             <SegmentedControl
                 options={[
-                    { key: 'payments', label: 'Payments' },
-                    { key: 'tickets', label: 'Tickets' },
-                    { key: 'settlements', label: 'Settlements' },
-                    { key: 'dues', label: 'Dues paid' },
+                    { key: 'payments', label: tx('Payments') },
+                    { key: 'tickets', label: tx('Tickets') },
+                    { key: 'settlements', label: tx('Settlements') },
+                    { key: 'dues', label: tx('Dues paid') },
                 ]}
                 value={kind}
                 onChange={setKind}
@@ -54,12 +55,12 @@ export default function Takings() {
             />
             <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                <StatChip label={kind === 'tickets' ? 'Tickets' : 'Records'} value={String(totals.n)} />
-                {kind === 'payments' || kind === 'dues' ? <StatChip label="Successful" value={String(totals.okN)} color="#10b981" /> : null}
-                <StatChip label={kind === 'tickets' ? 'Fares' : 'Total'} value={ksh(totals.sum)} />
+                <StatChip label={kind === 'tickets' ? tx('Tickets') : tx('Records')} value={String(totals.n)} />
+                {kind === 'payments' || kind === 'dues' ? <StatChip label={tx('Successful')} value={String(totals.okN)} color="#10b981" /> : null}
+                <StatChip label={kind === 'tickets' ? tx('Fares') : tx('Total')} value={ksh(totals.sum)} />
             </View>
             <Status error={error} loading={loading && !data} />
-            {data && !rows.length ? <EmptyState icon="cash-outline" title="Nothing in this period" /> : null}
+            {data && !rows.length ? <EmptyState icon="cash-outline" title={tx('Nothing in this period')} /> : null}
             {rows.length ? (
                 <Card>
                     {kind === 'payments' ? (
@@ -80,7 +81,7 @@ export default function Takings() {
                         </>
                     ) : kind === 'tickets' ? (
                         <>
-                            <Row head cells={['When', 'Passenger', 'Vehicle', 'Route → stop', 'Fare', 'Sold by']} />
+                            <Row head cells={['When', 'Passenger', 'Vehicle', tx("Route → stop"), 'Fare', 'Sold by']} />
                             {rows.map((t: any) => (
                                 <Row
                                     key={t.id}
@@ -97,7 +98,7 @@ export default function Takings() {
                         </>
                     ) : kind === 'settlements' ? (
                         <>
-                            <Row head cells={['When', 'Vehicle', 'From → To', 'Amount']} />
+                            <Row head cells={['When', 'Vehicle', tx("From → To"), 'Amount']} />
                             {rows.map((s: any) => (
                                 <Row key={s.id} cells={[when(s.created), s.vehicle_title || '—', `${s.account_from || '—'} → ${s.account_to || '—'}`, ksh(s.amount)]} />
                             ))}

@@ -16,6 +16,7 @@ import { router } from 'expo-router';
 import { AlertTriangle, ChevronRight, Clock, Coins, Gift, Store, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 const CACHE = 'wazipos_billing_v1';
 const NO_BILLING = new Set(['', 'Default', 'Bank', 'Insurance', 'Telco']);
@@ -80,23 +81,23 @@ export function TokenBanner() {
     } else if (status.mode === 'SETUP') {
         tone = 'info';
         Icon = Clock;
-        text = status.approval === 'PENDING' ? 'Waiting for WaziPOS approval — your free month starts when approved' : 'Finish setting up your business and submit it for approval';
+        text = status.approval === 'PENDING' ? tx("Waiting for WaziPOS approval — your free month starts when approved") : tx("Finish setting up your business and submit it for approval");
     } else if (status.mode === 'TRIAL') {
         tone = 'success';
         Icon = Gift;
-        text = `Free month · ${status.trial_days_left ?? 0} day${status.trial_days_left === 1 ? '' : 's'} left · ${status.month.orders} orders so far`;
+        text = tx("Free month · {value} day{value2} left · {orders} orders so far", { value: status.trial_days_left ?? 0, value2: status.trial_days_left === 1 ? '' : 's', orders: status.month.orders });
     } else if (status.mode === 'TOKENS') {
         if (!status.can_operate) {
             tone = 'danger';
             Icon = AlertTriangle;
-            text = withShopName(status.blocked_reason || 'Out of tokens — top up to keep selling');
+            text = withShopName(status.blocked_reason || tx("Out of tokens — top up to keep selling"));
         } else if (bal <= 0) {
             tone = 'danger';
             Icon = AlertTriangle;
-            text = `Out of tokens (${bal.toFixed(0)}) — top up now`;
+            text = tx("Out of tokens ({value}) — top up now", { value: bal.toFixed(0) });
         } else if (status.is_low) {
             tone = 'warning';
-            text = `${bal.toFixed(0)} tokens left — top up soon`;
+            text = tx("{value} tokens left — top up soon", { value: bal.toFixed(0) });
         }
     }
     if (!tone && !shopTitle) return null;
@@ -132,7 +133,7 @@ export function TokenBanner() {
                 <ChevronRight size={15} color={color} />
             </Pressable>
             {tone && tone !== 'danger' ? (
-                <Pressable onPress={() => setHidden(true)} hitSlop={10} accessibilityLabel="Hide">
+                <Pressable onPress={() => setHidden(true)} hitSlop={10} accessibilityLabel={tx('Hide')}>
                     <X size={14} color={color} />
                 </Pressable>
             ) : null}

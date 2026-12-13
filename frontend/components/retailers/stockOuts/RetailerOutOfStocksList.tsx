@@ -35,6 +35,7 @@ import {
 import { AdminListView, type AdminListConfig } from '@/components/common/listScreen';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 const STATE_BADGE = {
     draft: { label: 'Not uploaded', tone: 'info' },
     pending: { label: 'Waiting', tone: 'warning' },
@@ -45,13 +46,13 @@ const offersOf = (i: RetailerOutOfStockNormalized) => i.wholesaler_offers?.lengt
 /** Cards on phones, a table on wide screens; offers and status columns keep their chips. */
 function buildConfig(onViewOffers: (i: RetailerOutOfStockNormalized) => void): AdminListConfig<RetailerOutOfStockNormalized> {
     return {
-        title: 'Stock outs',
+        title: tx('Stock outs'),
         noun: ['item', 'items'],
         icon: 'alert-circle-outline',
-        searchPlaceholder: 'Search product, customer, offer…',
-        addLabel: 'Record stock out',
-        emptyTitle: 'Nothing out of stock',
-        emptyMessage: 'Record what customers asked for that you didn’t have; wholesalers can then offer it.',
+        searchPlaceholder: tx('Search product, customer, offer…'),
+        addLabel: tx('Record stock out'),
+        emptyTitle: tx('Nothing out of stock'),
+        emptyMessage: tx("Record what customers asked for that you didn’t have; wholesalers can then offer it."),
         keyOf: (i, idx) => `${i.remote_id || i.draft_id || 'oos'}-${idx}`,
         titleOf: stockOutTitle,
         subtitleOf: (i) => [i.customer_name || 'Walk-in', i.customer_phone, i.is_special_order ? 'Special order' : null].filter(Boolean).join(' · '),
@@ -59,19 +60,19 @@ function buildConfig(onViewOffers: (i: RetailerOutOfStockNormalized) => void): A
         badgesOf: (i) => {
             const b: any[] = [STATE_BADGE[stockOutState(i)]];
             const n = offersOf(i);
-            if (n && !i.is_ordered) b.push({ label: `${n} offer${n === 1 ? '' : 's'}`, tone: 'primary', icon: 'pricetags-outline' });
+            if (n && !i.is_ordered) b.push({ label: tx("{n} offer{value}", { n, value: n === 1 ? '' : 's' }), tone: 'primary', icon: 'pricetags-outline' });
             return b;
         },
         metaOf: (i) => (i.created ? formatDate(i.created) : null),
         metaIcon: 'time-outline',
         metricOf: (i) => ({ value: Number(i.required_quantity ?? 0).toLocaleString(), label: 'needed' }),
-        primaryColumn: { label: 'Product', flex: 3 },
+        primaryColumn: { label: tx('Product'), flex: 3 },
         columns: [
-            { key: 'customer', label: 'Customer', flex: 1.8, render: (i) => i.customer_name || 'Walk-in' },
-            { key: 'qty', label: 'Needed', flex: 0.8, align: 'right', render: (i) => Number(i.required_quantity ?? 0).toLocaleString() },
-            { key: 'offers', label: 'Offers', flex: 1.8, render: (i) => <OffersChip item={i} onPress={() => onViewOffers(i)} size="sm" /> },
-            { key: 'status', label: 'Status', flex: 1.1, render: (i) => <StateBadge item={i} size="sm" /> },
-            { key: 'created', label: 'Created', flex: 1.2, render: (i) => formatDate(i.created) },
+            { key: 'customer', label: tx('Customer'), flex: 1.8, render: (i) => i.customer_name || 'Walk-in' },
+            { key: 'qty', label: tx('Needed'), flex: 0.8, align: 'right', render: (i) => Number(i.required_quantity ?? 0).toLocaleString() },
+            { key: 'offers', label: tx('Offers'), flex: 1.8, render: (i) => <OffersChip item={i} onPress={() => onViewOffers(i)} size="sm" /> },
+            { key: 'status', label: tx('Status'), flex: 1.1, render: (i) => <StateBadge item={i} size="sm" /> },
+            { key: 'created', label: tx('Created'), flex: 1.2, render: (i) => formatDate(i.created) },
         ],
     };
 }
@@ -170,7 +171,7 @@ export default function RetailerOutOfStocksList({ onOfferFeedback, onItemPress, 
         onOpenCreate: () => setFormState({ mode: 'create', item: null }),
         onRefresh: handleRefresh,
         refreshing,
-        sourceLabel: dataSource === 'server' ? 'Server · live' : dataSource === 'cache' ? 'Local cache' : 'No data',
+        sourceLabel: dataSource === 'server' ? tx('Server · live') : dataSource === 'cache' ? tx('Local cache') : tx('No data'),
         sourceTone: dataSource as 'server' | 'cache' | 'none',
         lastSyncedTime,
         counts,
@@ -182,7 +183,7 @@ export default function RetailerOutOfStocksList({ onOfferFeedback, onItemPress, 
     return (
         <>
             <DetailsDock
-                placeholder="Pick an item to see its details here."
+                placeholder={tx('Pick an item to see its details here.')}
                 pane={
                     <OutOfStockDetailsModal
                         item={detailsTarget}
@@ -215,13 +216,13 @@ export default function RetailerOutOfStocksList({ onOfferFeedback, onItemPress, 
                     onPressItem={handlePressItem}
                     onEditItem={openEdit}
                     rowActions={(i) => [
-                        { icon: 'eye-outline', label: 'View', onPress: () => handlePressItem(i) },
-                        ...(offersOf(i) && !i.is_ordered ? [{ icon: 'pricetags-outline' as const, label: 'View offers', onPress: () => openOffers(i), tone: 'primary' as const }] : []),
+                        { icon: 'eye-outline', label: tx('View'), onPress: () => handlePressItem(i) },
+                        ...(offersOf(i) && !i.is_ordered ? [{ icon: 'pricetags-outline' as const, label: tx('View offers'), onPress: () => openOffers(i), tone: 'primary' as const }] : []),
                     ]}
                     stats={[
-                        { label: 'Waiting', value: String(counts.pending), color: counts.pending ? '#f59e0b' : undefined },
-                        { label: 'With offers', value: String(counts.withOffers), color: counts.withOffers ? '#10b981' : undefined },
-                        { label: 'Ordered', value: String(counts.ordered) },
+                        { label: tx('Waiting'), value: String(counts.pending), color: counts.pending ? '#f59e0b' : undefined },
+                        { label: tx('With offers'), value: String(counts.withOffers), color: counts.withOffers ? '#10b981' : undefined },
+                        { label: tx('Ordered'), value: String(counts.ordered) },
                     ]}
                     filters={{
                         options: STOCKOUT_FILTERS.map((f) => ({ key: f, label: STOCKOUT_FILTER_LABELS[f], icon: STOCKOUT_FILTER_ICONS[f], count: counts.byFilter[f] })),

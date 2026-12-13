@@ -39,6 +39,7 @@ import {
 } from "./types";
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 /* =========================================================
  * Alert helper
  *
@@ -277,11 +278,11 @@ export default function AdminFormulationsList() {
             if (Platform.OS === "web") {
                 if (typeof window !== "undefined") {
                     window.alert(
-                        `❌ Exception\n\n${fallbackMsg}`
+                        t('❌ Exception\n\n{fallbackMsg}', { fallbackMsg })
                     );
                 }
             } else {
-                Alert.alert("❌ Exception", fallbackMsg);
+                Alert.alert(t('❌ Exception'), fallbackMsg);
             }
         }
     };
@@ -331,7 +332,7 @@ export default function AdminFormulationsList() {
                         marginTop: 12,
                     }}
                 >
-                    Loading drug formulations ledger...
+                    {t('Loading drug formulations ledger...')}
                 </Text>
             </View>
         );
@@ -342,8 +343,8 @@ export default function AdminFormulationsList() {
         formulations.length > 0 ? "server" : "none";
     const sourceLabel =
         sourceTone === "server"
-            ? "Server"
-            : "No data";
+            ? t('Server')
+            : t('No data');
 
     const sharedProps: AdminFormulationsSharedProps = {
         query,
@@ -385,7 +386,7 @@ export default function AdminFormulationsList() {
 
             <Stack.Screen
                 options={{
-                    title: "Formulations",
+                    title: t('Formulations'),
                     headerShown: true,
                     headerTintColor: theme.primary,
                     headerShadowVisible: false,
@@ -400,7 +401,7 @@ export default function AdminFormulationsList() {
             />
 
             <DetailsDock
-                placeholder="Pick a formulation to see its details here."
+                placeholder={t('Pick a formulation to see its details here.')}
                 pane={
                     <AdminFormulationDetailsModal
                         routeItem={selectedItem}

@@ -6,6 +6,7 @@ import { AdminFormSheet, FormSection } from '@/components/admin/kit';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -35,16 +36,16 @@ export default function AdminClusterEditModal({ visible, onClose, isSubmittingRe
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit cluster' : 'New cluster'}
-                    subtitle={isEdit ? initialData?.title : 'Group of roles and cadres'}
+                    title={isEdit ? t('Edit cluster') : t('New cluster')}
+                    subtitle={isEdit ? initialData?.title : t('Group of roles and cadres')}
                     icon="grid-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create cluster'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create cluster')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                     width={520}
                 >
-                    <FormSection title="Cluster">
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. ACCOUNTS" autoCapitalize="characters" />
+                    <FormSection title={t('Cluster')}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. ACCOUNTS')} autoCapitalize="characters" />
                     </FormSection>
                 </AdminFormSheet>
             )}

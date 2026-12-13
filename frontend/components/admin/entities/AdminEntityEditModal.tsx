@@ -31,6 +31,7 @@ import { ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
 import * as Yup from 'yup';
 import { getLocationOrExplain } from '@/utils/deviceLocation';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -104,7 +105,7 @@ const OWNERSHIP_OPTIONS = [
     { value: 'PUBLIC', label: 'Public' },
 ];
 
-const LEVEL_OPTIONS = ['0', '1', '2', '3'].map((v) => ({ value: v, label: `Level ${v}` }));
+const LEVEL_OPTIONS = ['0', '1', '2', '3'].map((v) => ({ value: v, label: tx('Level {v}', { v }) }));
 
 const schema = Yup.object({
     title: Yup.string().trim().min(2, 'At least 2 characters').required('Enter the entity name'),
@@ -112,7 +113,7 @@ const schema = Yup.object({
     country: Yup.string().required('Pick the country'),
     county: Yup.string().when('country', {
         is: (val: string) => val === KENYA_COUNTRY_ID,
-        then: (s) => s.required('Pick the county'),
+        then: (s) => s.required(tx("Pick the county")),
         otherwise: (s) => s.notRequired().nullable(),
     }),
     town: Yup.string().when('country', {
@@ -154,7 +155,7 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
         if (!Array.isArray(searchUsersApi.data)) return [];
         return (searchUsersApi.data as SearchUserResult[]).map((user) => {
             const f: any = user.fields ?? user;
-            const name = f.title || [f.first_name, f.last_name].filter(Boolean).join(' ') || 'Unknown user';
+            const name = f.title || [f.first_name, f.last_name].filter(Boolean).join(' ') || tx("Unknown user");
             const phone = f.phone || 'no phone';
             const identifier = f.identifier_number || f.identifier || f.id_number || '';
             return { id: user.pk || user.id, title: identifier ? `${name} · ${phone} (${identifier})` : `${name} · ${phone}` };
@@ -169,7 +170,7 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
     const validationSchema = useMemo(
         () =>
             schema.shape({
-                ...(ownerOptions ? { owner: Yup.string().required('Pick the owner') } : {}),
+                ...(ownerOptions ? { owner: Yup.string().required(tx("Pick the owner")) } : {}),
                 // Every new entity: capture the GPS location at the premises.
                 // New shops, groceries, wholesalers, restaurants and hotels: GPS at the premises.
                 ...(isEdit
@@ -179,7 +180,7 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                               .nullable()
                               .when('entity_type', {
                                   is: (t: string) => locationRequired(t),
-                                  then: (x) => x.required('Capture the business location at its premises'),
+                                  then: (x) => x.required(tx("Capture the business location at its premises")),
                                   otherwise: (x) => x.notRequired(),
                               }),
                           ...payoutSchema,
@@ -191,7 +192,7 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
 
     const captureLocation = (setFieldValue: (k: string, v: any) => void) => {
         const warning =
-            'Make sure you are physically at the business premises before capturing its location — it is used for deliveries and "near me".\n\nCapture now?';
+            tx("Make sure you are physically at the business premises before capturing its location — it is used for deliveries and \"near me\".\n\nCapture now?");
 
         const capture = async () => {
             setIsFetchingLocation(true);
@@ -209,9 +210,9 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
             if (!window.confirm(warning)) return;
             void capture();
         } else {
-            Alert.alert('Set business location', warning, [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Capture', onPress: () => void capture() },
+            Alert.alert(tx('Set business location'), warning, [
+                { text: tx('Cancel'), style: 'cancel' },
+                { text: tx('Capture'), onPress: () => void capture() },
             ]);
         }
     };
@@ -257,24 +258,24 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                     <AdminFormSheet
                         visible={visible}
                         onClose={onClose}
-                        title={isEdit ? 'Edit entity' : 'New entity'}
-                        subtitle={isEdit ? initialData?.title : 'Shop, facility or partner'}
+                        title={isEdit ? tx('Edit entity') : tx('New entity')}
+                        subtitle={isEdit ? initialData?.title : tx('Shop, facility or partner')}
                         icon="storefront-outline"
-                        submitLabel={isEdit ? 'Save changes' : 'Create entity'}
+                        submitLabel={isEdit ? tx('Save changes') : tx('Create entity')}
                         submitting={f.isSubmitting || isSubmittingRemote}
                         onSubmit={() => f.handleSubmit()}
                         width={760}
                     >
-                        <FormSection title="Entity" zIndex={80}>
+                        <FormSection title={tx('Entity')} zIndex={80}>
                             <FormRow zIndex={80}>
-                                <CustomTextField name="title" label="Name" required placeholder="e.g. Chaka Pharmacy" autoCapitalize="words" />
+                                <CustomTextField name="title" label={tx('Name')} required placeholder={tx('e.g. Chaka Pharmacy')} autoCapitalize="words" />
                                 <CustomAutocompletePicker
                                     name="entity_type"
-                                    label="Type"
+                                    label={tx('Type')}
                                     options={typeOptions}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    placeholder="Search entity type…"
+                                    placeholder={tx('Search entity type…')}
                                     initialTitle={humanizeEntityType(initialData?.entity_type || '')}
                                     onAfterSelect={(id) => {
                                         if (!RETAIL_WHOLESALE_TYPES.includes(id)) setFieldValue('categories', []);
@@ -283,16 +284,16 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                                 />
                             </FormRow>
                             <FormRow zIndex={70}>
-                                <SelectDropdown name="entity_ownership" label="Ownership" options={OWNERSHIP_OPTIONS} placeholder="Select ownership…" required />
-                                {isHospital ? <SelectDropdown name="entity_level" label="Level" options={LEVEL_OPTIONS} placeholder="Select level…" required /> : null}
-                                {isBank ? <CustomTextField name="code" label="Bank code (routing / SWIFT)" required placeholder="e.g. 01-123-456" /> : null}
+                                <SelectDropdown name="entity_ownership" label={tx('Ownership')} options={OWNERSHIP_OPTIONS} placeholder={tx('Select ownership…')} required />
+                                {isHospital ? <SelectDropdown name="entity_level" label={tx('Level')} options={LEVEL_OPTIONS} placeholder={tx('Select level…')} required /> : null}
+                                {isBank ? <CustomTextField name="code" label={tx('Bank code (routing / SWIFT)')} required placeholder="e.g. 01-123-456" /> : null}
                             </FormRow>
                         </FormSection>
 
                         {!isEdit ? (
                             <FormSection
-                                title={TAXES_ACTIVE ? 'Tax (optional)' : 'Registration (optional)'}
-                                hint={TAXES_ACTIVE ? "What kind of business it is and its KRA PIN. Certificates and VAT registration go on the business's Tax screen." : 'What kind of business it is.'}
+                                title={TAXES_ACTIVE ? tx('Tax (optional)') : tx('Registration (optional)')}
+                                hint={TAXES_ACTIVE ? tx('What kind of business it is and its KRA PIN. Certificates and VAT registration go on the business\'s Tax screen.') : tx('What kind of business it is.')}
                                 zIndex={65}
                             >
                                 <TaxIdentityFields />
@@ -300,32 +301,32 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                         ) : null}
 
                         <FormSection
-                            title="Owner"
-                            hint={ownerOptions ? 'One of the users you registered. Register them under My users first.' : 'Search by name, phone or ID number.'}
+                            title={tx('Owner')}
+                            hint={ownerOptions ? tx('One of the users you registered. Register them under My users first.') : tx('Search by name, phone or ID number.')}
                             zIndex={60}
                         >
                             {ownerOptions ? (
                                 <CustomAutocompletePicker
                                     name="owner"
-                                    label="Owner"
+                                    label={tx('Owner')}
                                     options={ownerOptions}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    placeholder="Search your users…"
+                                    placeholder={tx('Search your users…')}
                                     initialTitle={initialData?.owner_details}
                                 />
                             ) : (
                             <LiveSearchAutocompletePicker
                                 name="owner"
-                                label="Owner"
+                                label={tx('Owner')}
                                 options={userOptions}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                                 loading={searchUsersApi.loading}
-                                placeholder="Type phone, ID or name…"
-                                loadingPlaceholder="Searching users…"
-                                noMatchText="No users found."
-                                emptyText="Start typing to search users."
+                                placeholder={tx('Type phone, ID or name…')}
+                                loadingPlaceholder={tx('Searching users…')}
+                                noMatchText={tx('No users found.')}
+                                emptyText={tx('Start typing to search users.')}
                                 onSearch={handleUserSearch}
                                 initialTitle={initialData?.owner_details}
                             />
@@ -335,36 +336,36 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                         {renderExtra ? renderExtra(f) : null}
 
                         <FormSection
-                            title="Location"
-                            hint={isEdit || locationRequired(values.entity_type) ? undefined : 'GPS location is optional for this type of entity.'}
+                            title={tx('Location')}
+                            hint={isEdit || locationRequired(values.entity_type) ? undefined : tx('GPS location is optional for this type of entity.')}
                             zIndex={50}
                         >
                             <FormRow zIndex={50}>
                                 <CustomAutocompletePicker
                                     name="country"
-                                    label="Country"
+                                    label={tx('Country')}
                                     options={countryOptions}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    placeholder="Search country…"
+                                    placeholder={tx('Search country…')}
                                     initialTitle={initialData?.country_title}
                                     onAfterSelect={() => setFieldValue('county', '')}
                                 />
                                 <CustomAutocompletePicker
                                     name="county"
-                                    label={isKenya ? 'County' : 'County (optional)'}
+                                    label={isKenya ? tx('County') : tx('County (optional)')}
                                     options={countyOpts}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    placeholder={values.country ? 'Search county…' : 'Pick a country first'}
+                                    placeholder={values.country ? tx('Search county…') : tx('Pick a country first')}
                                     initialTitle={initialData?.county_title}
                                 />
                             </FormRow>
                             <FormRow zIndex={40}>
-                                <CustomTextField name="town" label={isKenya ? 'Town / city' : 'Town / city (optional)'} required={isKenya} placeholder="e.g. Nairobi" />
-                                <CustomTextField name="road" label="Road / street" placeholder="e.g. Chaka Road, Kilimani" />
+                                <CustomTextField name="town" label={isKenya ? tx('Town / city') : tx('Town / city (optional)')} required={isKenya} placeholder={tx('e.g. Nairobi')} />
+                                <CustomTextField name="road" label={tx('Road / street')} placeholder={tx('e.g. Chaka Road, Kilimani')} />
                             </FormRow>
-                            <CustomTextField name="building" label="Building / exact spot" placeholder="e.g. Hospihome, House 1" />
+                            <CustomTextField name="building" label={tx('Building / exact spot')} placeholder={tx('e.g. Hospihome, House 1')} />
                             <GpsButton
                                 latitude={values.latitude}
                                 longitude={values.longitude}
@@ -379,17 +380,17 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                         {!isEdit && isKenya ? <EntityPayoutFields zIndex={30} required={PAYOUT_REQUIRED_TYPES.has(values.entity_type)} /> : null}
 
                         {isRetailWholesale ? (
-                            <FormSection title="Categories" hint="What the shop sells — used in the shopper directory." zIndex={categoriesOpen ? 100 : 20}>
+                            <FormSection title={tx('Categories')} hint={tx('What the shop sells — used in the shopper directory.')} zIndex={categoriesOpen ? 100 : 20}>
                                 <CustomMultiselectAutocompletePicker
                                     name="categories"
-                                    label="Categories"
+                                    label={tx('Categories')}
                                     options={categoryOptions}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
                                     loading={categoriesLoading}
-                                    placeholder="Select categories…"
-                                    loadingPlaceholder="Loading categories…"
-                                    noMatchText="No categories match."
+                                    placeholder={tx('Select categories…')}
+                                    loadingPlaceholder={tx('Loading categories…')}
+                                    noMatchText={tx('No categories match.')}
                                     onDropdownOpenChange={setCategoriesOpen}
                                 />
                             </FormSection>
@@ -411,7 +412,7 @@ function GpsButton({ latitude, longitude, busy, onPress, error }: { latitude: nu
             onPress={onPress}
             disabled={busy}
             accessibilityRole="button"
-            accessibilityLabel={set ? 'Recapture business location' : 'Capture business location'}
+            accessibilityLabel={set ? tx('Recapture business location') : tx('Capture business location')}
             style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -431,10 +432,10 @@ function GpsButton({ latitude, longitude, busy, onPress, error }: { latitude: nu
             </View>
             <View className="flex-1 min-w-0">
                 <Text style={{ color: set ? '#10b981' : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
-                    {busy ? 'Getting location…' : set ? 'Business location set' : 'Capture business location *'}
+                    {busy ? tx('Getting location…') : set ? tx('Business location set') : tx('Capture business location *')}
                 </Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
-                    {set ? `${Number(latitude).toFixed(5)}, ${Number(longitude).toFixed(5)} · tap to recapture` : 'Stand at the premises, then tap — used for deliveries and "near me".'}
+                    {set ? tx('{latitude}, {longitude} · tap to recapture', { latitude: Number(latitude).toFixed(5), longitude: Number(longitude).toFixed(5) }) : tx('Stand at the premises, then tap — used for deliveries and "near me".')}
                 </Text>
             </View>
         </Pressable>

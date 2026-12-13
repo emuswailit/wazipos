@@ -38,16 +38,17 @@ import {
     pendingItems,
     toBool,
 } from './indentsConfig';
+import { t as tx } from '@/utils/i18n';
 
 const SAVE_DELAY_MS = 500;
 
 function confirmRemove(title: string): Promise<boolean> {
-    const message = `Remove ${title} from this indent?`;
+    const message = tx('Remove {title} from this indent?', { title });
     if (Platform.OS === 'web') return Promise.resolve(window.confirm(message));
     return new Promise((resolve) =>
-        Alert.alert('Remove item', message, [
-            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-            { text: 'Remove', style: 'destructive', onPress: () => resolve(true) },
+        Alert.alert(tx('Remove item'), message, [
+            { text: tx('Cancel'), style: 'cancel', onPress: () => resolve(false) },
+            { text: tx('Remove'), style: 'destructive', onPress: () => resolve(true) },
         ], { cancelable: true, onDismiss: () => resolve(false) }),
     );
 }
@@ -94,11 +95,11 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                 <View className="w-14 h-14 rounded-2xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
                     <Ionicons name="cart-outline" size={26} color={theme.primary} />
                 </View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>No open indent</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('No open indent')}</Text>
                 <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    Add products from wholesalers to start one, or pick an indent from the list.
+                    {tx('Add products from wholesalers to start one, or pick an indent from the list.')}
                 </Text>
-                {onAddProducts ? <SheetButton label="Browse wholesalers" icon="storefront-outline" onPress={onAddProducts} /> : null}
+                {onAddProducts ? <SheetButton label={tx('Browse wholesalers')} icon="storefront-outline" onPress={onAddProducts} /> : null}
             </View>
         );
     }
@@ -133,7 +134,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                     return rest;
                 });
             } else {
-                setError(res.message || res.errors?.[0] || 'Quantity not saved.');
+                setError(res.message || res.errors?.[0] || tx('Quantity not saved.'));
                 setQtyDraft((d) => {
                     const { [key]: _failed, ...rest } = d;
                     return rest; // fall back to the saved quantity
@@ -148,7 +149,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
         setError(null);
         const res = await removeOfferFromIndent({ indentId: indent.remote_id, itemId: it.remote_id ?? it.draft_id ?? '' });
         setSavingIds((s) => ({ ...s, [key]: false }));
-        if (!res.ok) setError(res.message || res.errors?.[0] || 'Item not removed.');
+        if (!res.ok) setError(res.message || res.errors?.[0] || tx('Item not removed.'));
     };
 
     const close = async () => {
@@ -158,10 +159,10 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
         setClosing(true);
         try {
             const res = await closeOpenIndent();
-            if (res.ok) setNotice(`${res.message} Pay for them from Retailer orders.`);
+            if (res.ok) setNotice(tx('{message} Pay for them from Retailer orders.', { message: res.message }));
             else setError(res.message);
         } catch (e: any) {
-            setError(e?.message ?? 'Could not close the indent.');
+            setError(e?.message ?? tx('Could not close the indent.'));
         } finally {
             setClosing(false);
         }
@@ -175,20 +176,19 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
             </View>
             <View className="flex-1 min-w-0">
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>
-                    {isOpen ? 'Open indent' : indentTitle(indent)}
+                    {isOpen ? tx('Open indent') : indentTitle(indent)}
                 </Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                    {isOpen ? `${indentTitle(indent)} · ` : 'Closed · '}
-                    {items.length} item{items.length === 1 ? '' : 's'} · {groups.length} wholesaler{groups.length === 1 ? '' : 's'}
+                    {isOpen ? `${indentTitle(indent)} · ` : tx('Closed · ')}{tx('{count} item{value} · {count2} wholesaler{value2}', { count: items.length, value: items.length === 1 ? '' : 's', count2: groups.length, value2: groups.length === 1 ? '' : 's' })}
                 </Text>
             </View>
             {onShowDetails ? (
-                <Pressable onPress={() => onShowDetails(indent)} accessibilityRole="button" accessibilityLabel="Indent details" hitSlop={8} className="w-9 h-9 rounded-full items-center justify-center" style={{ backgroundColor: chipBg, ...webPointer }}>
+                <Pressable onPress={() => onShowDetails(indent)} accessibilityRole="button" accessibilityLabel={tx('Indent details')} hitSlop={8} className="w-9 h-9 rounded-full items-center justify-center" style={{ backgroundColor: chipBg, ...webPointer }}>
                     <Ionicons name="information-circle-outline" size={19} color={theme.text} />
                 </Pressable>
             ) : null}
             {onDismiss ? (
-                <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel="Close cart" hitSlop={8} className="w-9 h-9 rounded-full items-center justify-center" style={{ backgroundColor: chipBg, ...webPointer }}>
+                <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel={tx('Close cart')} hitSlop={8} className="w-9 h-9 rounded-full items-center justify-center" style={{ backgroundColor: chipBg, ...webPointer }}>
                     <Ionicons name="close" size={19} color={theme.text} />
                 </Pressable>
             ) : null}
@@ -199,7 +199,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
     const renderItem = (it: RetailerIndentItem, idx: number, last: boolean) => {
         const key = itemKey(it, idx);
         const anyIt: any = it;
-        const title = it.wholesale_receipt_title || anyIt.product_title || 'Untitled product';
+        const title = it.wholesale_receipt_title || anyIt.product_title || tx('Untitled product');
         const qty = qtyDraft[key] ?? Number(it.required_quantity ?? 0);
         const unit = itemUnitCost(it);
         const pending = isPendingItem(it);
@@ -216,12 +216,12 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, lineHeight: 18 }}>{title}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                         {unit !== null ? formatKES(unit) : '—'}
-                        {anyIt.unit_of_receipt ? ` / ${anyIt.unit_of_receipt}` : ' each'}
+                        {anyIt.unit_of_receipt ? ` / ${anyIt.unit_of_receipt}` : tx(' each')}
                     </Text>
                     {pending || bonus > 0 || discount ? (
                         <View className="flex-row flex-wrap gap-1.5">
-                            {pending ? <AdminBadgePill badge={{ label: 'Uploading', tone: 'warning', icon: 'cloud-upload-outline' }} /> : null}
-                            {bonus > 0 ? <AdminBadgePill badge={{ label: `+${bonus.toLocaleString()} free`, tone: 'success' }} /> : null}
+                            {pending ? <AdminBadgePill badge={{ label: tx('Uploading'), tone: 'warning', icon: 'cloud-upload-outline' }} /> : null}
+                            {bonus > 0 ? <AdminBadgePill badge={{ label: tx('+{bonus} free', { bonus: bonus.toLocaleString() }), tone: 'success' }} /> : null}
                             {discount ? <AdminBadgePill badge={{ label: discount, tone: 'violet' }} /> : null}
                         </View>
                     ) : null}
@@ -229,9 +229,9 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                     <View className="flex-row items-center justify-between mt-1.5 gap-2">
                         {editable ? (
                             <View className="flex-row items-center rounded-full" style={{ backgroundColor: chipBg }}>
-                                <StepButton icon={qty <= 1 ? 'trash-outline' : 'remove'} danger={qty <= 1} disabled={saving} onPress={() => (qty <= 1 ? remove(it, key, title) : saveQty(it, key, qty - 1))} label={qty <= 1 ? `Remove ${title}` : 'Fewer'} />
+                                <StepButton icon={qty <= 1 ? 'trash-outline' : 'remove'} danger={qty <= 1} disabled={saving} onPress={() => (qty <= 1 ? remove(it, key, title) : saveQty(it, key, qty - 1))} label={qty <= 1 ? tx('Remove {title}', { title }) : tx('Fewer')} />
                                 <Text style={{ minWidth: 34, textAlign: 'center', color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{qty.toLocaleString()}</Text>
-                                <StepButton icon="add" disabled={saving} onPress={() => saveQty(it, key, qty + 1)} label="More" />
+                                <StepButton icon="add" disabled={saving} onPress={() => saveQty(it, key, qty + 1)} label={tx('More')} />
                             </View>
                         ) : (
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>× {qty.toLocaleString()}</Text>
@@ -243,7 +243,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                     </View>
                 </View>
                 {editable && qty > 1 ? (
-                    <Pressable onPress={() => remove(it, key, title)} accessibilityRole="button" accessibilityLabel={`Remove ${title}`} hitSlop={8} style={{ alignSelf: 'flex-start', padding: 4, ...webPointer }}>
+                    <Pressable onPress={() => remove(it, key, title)} accessibilityRole="button" accessibilityLabel={tx('Remove {title}', { title })} hitSlop={8} style={{ alignSelf: 'flex-start', padding: 4, ...webPointer }}>
                         <Ionicons name="trash-outline" size={17} color="#e11d48" />
                     </Pressable>
                 ) : null}
@@ -253,18 +253,18 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
 
     const body = (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 12 }} keyboardShouldPersistTaps="handled">
-            {!isOpen ? <Notice tone="info" text="This indent is closed: its items became retailer orders. Pay for them from Retailer orders." /> : null}
-            {draft ? <Notice tone="warning" text="Draft: this indent isn't on the server yet. Items can be edited once it has uploaded." /> : null}
+            {!isOpen ? <Notice tone="info" text={tx('This indent is closed: its items became retailer orders. Pay for them from Retailer orders.')} /> : null}
+            {draft ? <Notice tone="warning" text={tx('Draft: this indent isn\'t on the server yet. Items can be edited once it has uploaded.')} /> : null}
             {isOpen && waiting > 0 ? (
                 <Notice
                     tone="warning"
-                    text={`${waiting} item${waiting === 1 ? ' is' : 's are'} still uploading. You can close the indent once ${waiting === 1 ? 'it has' : 'they have'} uploaded.`}
+                    text={tx('{waiting} item{value} still uploading. You can close the indent once {value2} uploaded.', { waiting, value: waiting === 1 ? tx(' is') : tx('s are'), value2: waiting === 1 ? tx('it has') : tx('they have') })}
                     action={pendingIndentOpCount > 0 ? { label: 'Retry upload', onPress: () => void flushPendingOps() } : undefined}
                 />
             ) : null}
             {items.length === 0 ? (
                 <Text className="text-center py-8" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    No items yet.
+                    {tx('No items yet.')}
                 </Text>
             ) : (
                 groups.map((g) => (
@@ -275,7 +275,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                                 {g.title}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                {isOpen ? '1 order · ' : ''}
+                                {isOpen ? tx('1 order · ') : ''}
                                 {formatKES(g.items.reduce((s, it) => s + lineTotalOf(it, itemKey(it, items.indexOf(it))), 0))}
                             </Text>
                         </View>
@@ -286,7 +286,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
             {isOpen && onAddProducts ? (
                 <Pressable onPress={onAddProducts} accessibilityRole="button" className="flex-row items-center justify-center gap-1.5 py-3 rounded-2xl border border-dashed" style={{ borderColor: cardBorder, ...webPointer }}>
                     <Ionicons name="add-circle-outline" size={17} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Add more products</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Add more products')}</Text>
                 </Pressable>
             ) : null}
         </ScrollView>
@@ -301,7 +301,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
             {hasBudgetSet(indent) ? (
                 <View style={{ gap: 4 }}>
                     <View className="flex-row justify-between">
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Budget {formatKES(indent.budget_amount)}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Budget {budget_amount}', { budget_amount: formatKES(indent.budget_amount) })}</Text>
                         <Text style={{ color: over ? '#f43f5e' : theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{(pct ?? 0).toFixed(0)}%</Text>
                     </View>
                     <View className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: divider }}>
@@ -311,20 +311,20 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
             ) : null}
             <View className="flex-row items-end justify-between">
                 <View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>TOTAL</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('TOTAL')}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{formatKES(total)}</Text>
                 </View>
                 {Number(indent.total_profit) > 0 ? (
-                    <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>est. profit {formatKES(indent.total_profit)}</Text>
+                    <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('est. profit {total_profit}', { total_profit: formatKES(indent.total_profit) })}</Text>
                 ) : null}
             </View>
             {isOpen ? (
                 <SheetButton
-                    label={`Close indent & place ${groups.length > 1 ? `${groups.length} orders` : 'order'}`}
+                    label={tx('Close indent & place {value}', { value: groups.length > 1 ? `${groups.length} orders` : tx('order') })}
                     icon="paper-plane-outline"
                     onPress={close}
                     loading={closing}
-                    loadingLabel="Placing orders…"
+                    loadingLabel={tx('Placing orders…')}
                     disabled={closeBlocked || closing}
                     grow
                 />

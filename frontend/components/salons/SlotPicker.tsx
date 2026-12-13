@@ -13,6 +13,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { Chip, Notice } from './shared';
+import { t as tx } from '@/utils/i18n';
 
 export interface SlotChoice {
     services: string[];
@@ -89,10 +90,10 @@ export default function SlotPicker({
                     setMeta({ duration: res.data.slots.duration_minutes, price: res.data.slots.price });
                 } else {
                     setSlots([]);
-                    setError(errorText(res, 'Could not load free times.'));
+                    setError(errorText(res, tx("Could not load free times.")));
                 }
             })
-            .catch(() => !gone && setError('Could not reach the server.'))
+            .catch(() => !gone && setError(tx('Could not reach the server.')))
             .finally(() => !gone && setLoading(false));
         return () => {
             gone = true;
@@ -115,7 +116,7 @@ export default function SlotPicker({
     if (!fixedServices && services.length === 0) {
         return (
             <Notice
-                text={staff ? 'No services yet. Add your services with prices in Services & hours, then book here.' : "This business hasn't listed its services yet, so there are no times to book."}
+                text={staff ? tx('No services yet. Add your services with prices in Services & hours, then book here.') : tx('This business hasn\'t listed its services yet, so there are no times to book.')}
                 tone="info"
             />
         );
@@ -126,8 +127,8 @@ export default function SlotPicker({
             {!fixedServices ? (
                 <View style={{ gap: 8 }}>
                     {title('1. Services')}
-                    <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search services…" />
-                    {q.trim() && !matching.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{`No services match “${q.trim()}”.`}</Text> : null}
+                    <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search services…')} />
+                    {q.trim() && !matching.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No services match “{q}”.', { q: q.trim() })}</Text> : null}
                     {shownServices.map((s) => {
                         const on = picked.includes(s.id);
                         return (
@@ -152,9 +153,9 @@ export default function SlotPicker({
 
             {stylists.length ? (
                 <View style={{ gap: 8 }}>
-                    {title(`${fixedServices ? '' : '2. '}Who would you like?`)}
+                    {title(tx("{value}Who would you like?", { value: fixedServices ? '' : '2. ' }))}
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                        <Chip label="Anyone free" icon="people-outline" active={!stylist} onPress={() => setStylist(null)} />
+                        <Chip label={tx('Anyone free')} icon="people-outline" active={!stylist} onPress={() => setStylist(null)} />
                         {stylists.map((s) => (
                             <Chip key={s.id} label={s.name} icon="person-outline" active={stylist === s.id} onPress={() => setStylist(s.id)} />
                         ))}
@@ -164,20 +165,20 @@ export default function SlotPicker({
 
             <View style={{ gap: 8 }}>
                 {title('Day')}
-                {days.length === 0 ? <Notice text="This business hasn't set the days it opens yet." tone="info" /> : null}
+                {days.length === 0 ? <Notice text={tx('This business hasn\'t set the days it opens yet.')} tone="info" /> : null}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                     {days.map((d) => (
-                        <Chip key={d} label={d === isoDay(new Date()) ? 'Today' : dayLabel(`${d}T12:00:00`)} active={day === d} onPress={() => setDay(d)} />
+                        <Chip key={d} label={d === isoDay(new Date()) ? tx('Today') : dayLabel(`${d}T12:00:00`)} active={day === d} onPress={() => setDay(d)} />
                     ))}
                 </ScrollView>
             </View>
 
             <View style={{ gap: 8 }}>
                 {title('Time')}
-                {!picked.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Tick a service above — its free times show here.</Text> : null}
+                {!picked.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Tick a service above — its free times show here.')}</Text> : null}
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
-                {!loading && picked.length && !error && slots.length === 0 ? <Notice text="No free times that day — try another day, or anyone free." tone="info" /> : null}
+                {!loading && picked.length && !error && slots.length === 0 ? <Notice text={tx('No free times that day — try another day, or anyone free.')} tone="info" /> : null}
                 {!loading
                     ? Object.entries(groups).map(([label, list]) =>
                           list.length ? (
@@ -199,7 +200,7 @@ export default function SlotPicker({
                     : null}
                 {picked.length && meta.duration ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        Takes about {minutesLabel(meta.duration)} · {kes(meta.price)}
+                        {tx('Takes about {minutesLabel} · {price}', { minutesLabel: minutesLabel(meta.duration), price: kes(meta.price) })}
                     </Text>
                 ) : null}
             </View>

@@ -20,6 +20,7 @@ import MakeOfferModal, { type RespondPayload } from './MakeOfferModal';
 import ViewRequestDetailsModal from './ViewRequestDetailsModal';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'PUBLISHED' | 'ACKNOWLEDGED' | 'PARTIALLY_FULFILLED' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED';
 
 const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
@@ -58,9 +59,9 @@ const config: AdminListConfig<ProductRequestSummary> = {
         const u = String(r.urgency ?? '').toLowerCase();
         return [s, ...(u ? [{ label: r.urgency_display || u, tone: URGENCY[u] ?? 'info' }] : [])];
     },
-    metaOf: (r) => (r.expires_at ? `Expires ${when(r.expires_at)}` : r.created ? when(r.created) : null),
+    metaOf: (r) => (r.expires_at ? t("Expires {value}", { value: when(r.expires_at) }) : r.created ? when(r.created) : null),
     metaIcon: 'time-outline',
-    metricOf: (r) => ({ value: `${r.fulfilled_line_count ?? 0}/${r.total_line_count ?? 0}`, label: 'lines filled' }),
+    metricOf: (r) => ({ value: `${r.fulfilled_line_count ?? 0}/${r.total_line_count ?? 0}`, label: t('lines filled') }),
     primaryColumn: { label: 'Retailer', flex: 1.8 },
     columns: [
         { key: 'products', label: 'Products', flex: 2, render: (r) => products(r) || '—' },
@@ -100,7 +101,7 @@ export default function WholesalerProductRequestsList() {
     const paged = usePaged(filtered, `${query}|${filter}`);
 
     const openOffer = (r: ProductRequestSummary) => {
-        if (!isOnline) return alert('You’re offline', 'Making an offer needs an internet connection. The requests are still shown from this device.');
+        if (!isOnline) return alert(t('You’re offline'), t('Making an offer needs an internet connection. The requests are still shown from this device.'));
         setOffering(r);
     };
 
@@ -111,7 +112,7 @@ export default function WholesalerProductRequestsList() {
             if (!isServerOk(res, res?.data)) {
                 // The offer sheet reads the server's errors from err.response.data / err.data.
                 const body: any = res?.data ?? res ?? {};
-                const err: any = new Error(body?.response_message ?? 'Offer not sent');
+                const err: any = new Error(body?.response_message ?? t('Offer not sent'));
                 err.response = { data: body };
                 err.data = body;
                 throw err;
@@ -123,12 +124,12 @@ export default function WholesalerProductRequestsList() {
     }, [reconnectLiveSync]);
 
     const sourceTone = !isOnline ? (rows.length ? 'cache' : 'none') : isLiveConnected || dataSource === 'server' ? 'server' : dataSource === 'cache' ? 'cache' : 'none';
-    const sourceLabel = !isOnline ? 'Offline · saved copy' : isLiveConnected ? 'Live sync' : isSyncing ? 'Syncing…' : dataSource === 'cache' ? 'Saved on this device' : 'Not synced';
+    const sourceLabel = !isOnline ? t('Offline · saved copy') : isLiveConnected ? t('Live sync') : isSyncing ? t('Syncing…') : dataSource === 'cache' ? t('Saved on this device') : t('Not synced');
 
     return (
         <>
             <DetailsDock
-                placeholder="Pick a request to see what the retailer needs."
+                placeholder={t('Pick a request to see what the retailer needs.')}
                 pane={
                     <ViewRequestDetailsModal visible={!!viewing} request={viewing} onClose={() => setViewing(null)} />
                 }
@@ -146,23 +147,23 @@ export default function WholesalerProductRequestsList() {
                     {...paged}
                     onPressItem={setViewing}
                     rowActions={(r) => [
-                        { icon: 'eye-outline', label: 'View', onPress: () => setViewing(r) },
-                        ...(canOffer(r) ? [{ icon: 'pricetags-outline' as const, label: 'Make offer', onPress: () => openOffer(r), tone: 'primary' as const }] : []),
+                        { icon: 'eye-outline', label: t('View'), onPress: () => setViewing(r) },
+                        ...(canOffer(r) ? [{ icon: 'pricetags-outline' as const, label: t('Make offer'), onPress: () => openOffer(r), tone: 'primary' as const }] : []),
                     ]}
                     stats={[
-                        { label: 'Open', value: String(counts.PUBLISHED ?? 0), color: counts.PUBLISHED ? '#10b981' : undefined },
-                        { label: 'Partly filled', value: String(counts.PARTIALLY_FULFILLED ?? 0) },
-                        { label: 'Filled', value: String(counts.FULFILLED ?? 0) },
+                        { label: t('Open'), value: String(counts.PUBLISHED ?? 0), color: counts.PUBLISHED ? '#10b981' : undefined },
+                        { label: t('Partly filled'), value: String(counts.PARTIALLY_FULFILLED ?? 0) },
+                        { label: t('Filled'), value: String(counts.FULFILLED ?? 0) },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: counts.ALL },
-                            { key: 'PUBLISHED', label: 'Open', icon: 'flash-outline', count: counts.PUBLISHED ?? 0 },
-                            { key: 'ACKNOWLEDGED', label: 'Acknowledged', icon: 'checkmark-outline', count: counts.ACKNOWLEDGED ?? 0 },
-                            { key: 'PARTIALLY_FULFILLED', label: 'Partly filled', icon: 'pie-chart-outline', count: counts.PARTIALLY_FULFILLED ?? 0 },
-                            { key: 'FULFILLED', label: 'Filled', icon: 'checkmark-done-outline', count: counts.FULFILLED ?? 0 },
-                            { key: 'EXPIRED', label: 'Expired', icon: 'time-outline', count: counts.EXPIRED ?? 0 },
-                            { key: 'CANCELLED', label: 'Cancelled', icon: 'close-circle-outline', count: counts.CANCELLED ?? 0 },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: counts.ALL },
+                            { key: 'PUBLISHED', label: t('Open'), icon: 'flash-outline', count: counts.PUBLISHED ?? 0 },
+                            { key: 'ACKNOWLEDGED', label: t('Acknowledged'), icon: 'checkmark-outline', count: counts.ACKNOWLEDGED ?? 0 },
+                            { key: 'PARTIALLY_FULFILLED', label: t('Partly filled'), icon: 'pie-chart-outline', count: counts.PARTIALLY_FULFILLED ?? 0 },
+                            { key: 'FULFILLED', label: t('Filled'), icon: 'checkmark-done-outline', count: counts.FULFILLED ?? 0 },
+                            { key: 'EXPIRED', label: t('Expired'), icon: 'time-outline', count: counts.EXPIRED ?? 0 },
+                            { key: 'CANCELLED', label: t('Cancelled'), icon: 'close-circle-outline', count: counts.CANCELLED ?? 0 },
                         ],
                         value: filter,
                         onChange: setFilter,
@@ -178,7 +179,7 @@ export default function WholesalerProductRequestsList() {
                 onSubmit={async (payload) => {
                     await submitResponse(payload);
                     setOffering(null);
-                    alert('Offer sent', 'The retailer can now accept your offer.', undefined, 'success');
+                    alert(t('Offer sent'), t('The retailer can now accept your offer.'), undefined, 'success');
                 }}
             />
         </>

@@ -28,7 +28,8 @@ What it writes, for the courier only:
                or far from the town, and 19 counties. A row is applied only while the office still
                has the old title + code, and a pin only while it is still at the old spot, so
                anything corrected by hand in the courier console is never overwritten.
-  codes        offices added from the sheet get Posta's postcode (the sheet's code column).
+  codes        offices added from the sheet get Posta's postcode (the sheet's code column); a
+               matched office with no postcode or no pin gets the sheet's (blanks only).
   rate card    "EMS domestic from Nairobi (VAT inclusive)", round_up_kg on (part kg = full kg).
                Its lines are replaced on every run: for each office, from ANY Posta office in
                Nairobi county ->
@@ -236,6 +237,20 @@ class Command(BaseCommand):
         with transaction.atomic():
             for o, fields in fixed:
                 o.save(update_fields=fields + ["updated"])
+            filled = 0
+            for r, found in matched:  # fill blanks only: a missing postcode or map pin from the sheet
+                code, pin = (r.get("code") or "").strip(), _pin(r)
+                for o in found:
+                    fields = []
+                    if code and not o.code:
+                        o.code = code
+                        fields.append("code")
+                    if pin and o.location is None:
+                        o.location = pin
+                        fields.append("location")
+                    if fields:
+                        o.save(update_fields=fields + ["updated"])
+                        filled += 1
             offices, priced = [], set()
             for r, found in matched:
                 for o in found:
@@ -278,7 +293,7 @@ class Command(BaseCommand):
         unpinned = CollectionPoints.objects.filter(entity=courier, is_active=True, location__isnull=True).count()
         in_nairobi = CollectionPoints.objects.filter(entity=courier, is_active=True, county=nairobi).count()
         self.stdout.write(self.style.SUCCESS(
-            f"Offices: {len(offices) - made} reused, {made} added. Rate card '{card.title}': {len(lines)} lines, "
+            f"Offices: {len(offices) - made} reused ({filled} given a missing postcode or pin), {made} added. Rate card '{card.title}': {len(lines)} lines, "
             f"{len(fees)} office charge rows added at 0."))
         self.stdout.write(f"Parcels can be sent from {in_nairobi} Nairobi office(s) to every office on the sheet.")
         if unpinned:

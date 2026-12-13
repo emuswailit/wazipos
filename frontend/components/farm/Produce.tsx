@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { HarvestSheet } from './Crops';
+import { t } from '@/utils/i18n';
 
 const CATS = [
     { value: 'EGGS', label: 'Eggs' },
@@ -38,18 +39,18 @@ export default function ProduceTab() {
             await farmsApi.saveProduce({ produce: p.id, is_listed: !p.is_listed });
             void list.reload();
         } catch (e: any) {
-            alert('Not listed', e?.message, undefined, 'danger');
+            alert(t('Not listed'), e?.message, undefined, 'danger');
         }
     };
     return (
         <View style={{ gap: 12 }}>
             <Card
-                title="Produce"
-                sub="Listed produce shows to shoppers searching for it nearby; orders, delivery and payment work like any shop."
+                title={t('Produce')}
+                sub={t('Listed produce shows to shoppers searching for it nearby; orders, delivery and payment work like any shop.')}
                 right={
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                        <SheetButton label="Harvest in" variant="secondary" onPress={() => setSheet({ kind: 'harvest' })} />
-                        <SheetButton label="Add produce" icon="add" onPress={() => setSheet({ kind: 'edit' })} />
+                        <SheetButton label={t('Harvest in')} variant="secondary" onPress={() => setSheet({ kind: 'harvest' })} />
+                        <SheetButton label={t('Add produce')} icon="add" onPress={() => setSheet({ kind: 'edit' })} />
                     </View>
                 }
             >
@@ -62,32 +63,32 @@ export default function ProduceTab() {
                         cells={[
                             p.title,
                             `${Number(p.quantity).toLocaleString()} ${p.unit}`,
-                            Number(p.unit_price) ? `${ksh(p.unit_price)} / ${p.unit}` : 'No price',
-                            p.is_listed ? <Pill key="l" label="Listed" color="#10b981" /> : <Pill key="l" label="Not listed" color="#64748b" />,
+                            Number(p.unit_price) ? `${ksh(p.unit_price)} / ${p.unit}` : t("No price"),
+                            p.is_listed ? <Pill key="l" label={t('Listed')} color="#10b981" /> : <Pill key="l" label={t('Not listed')} color="#64748b" />,
                             <View key="a" className="flex-row flex-wrap" style={{ gap: 10 }}>
-                                <IconButton icon={p.is_listed ? 'eye-off-outline' : 'megaphone-outline'} label={p.is_listed ? 'Unlist' : 'List'} onPress={() => void toggle(p)} />
-                                <IconButton icon="create-outline" label="Edit" onPress={() => setSheet({ kind: 'edit', p })} />
-                                <IconButton icon="calculator-outline" label="Count" onPress={() => setSheet({ kind: 'count', p })} />
+                                <IconButton icon={p.is_listed ? 'eye-off-outline' : 'megaphone-outline'} label={p.is_listed ? t('Unlist') : t('List')} onPress={() => void toggle(p)} />
+                                <IconButton icon="create-outline" label={t('Edit')} onPress={() => setSheet({ kind: 'edit', p })} />
+                                <IconButton icon="calculator-outline" label={t('Count')} onPress={() => setSheet({ kind: 'count', p })} />
                             </View>,
                         ]}
                     />
                 ))}
-                {list.data && !list.data.length ? <Muted>Add what you sell: eggs (tray), fresh milk (litre), maize (90 kg bag), tomatoes (crate)…</Muted> : null}
+                {list.data && !list.data.length ? <Muted>{t('Add what you sell: eggs (tray), fresh milk (litre), maize (90 kg bag), tomatoes (crate)…')}</Muted> : null}
             </Card>
-            <Card title="Sell" sub="The farm gate uses the point of sale; buyers’ orders arrive with the shop orders.">
+            <Card title={t('Sell')} sub={t('The farm gate uses the point of sale; buyers’ orders arrive with the shop orders.')}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <SheetButton label="Sell at the gate" icon="cash-outline" onPress={() => router.push('/newCustomerOrder?tab=newCustomerOrder' as any)} />
-                    <SheetButton label="Buyers’ orders" icon="receipt-outline" variant="secondary" onPress={() => router.push('/customerOrders?tab=customerOrders' as any)} />
-                    <SheetButton label="Packing & delivery" icon="bicycle-outline" variant="secondary" onPress={() => router.push('/customerOrderFulfilment?tab=customerOrderFulfilment' as any)} />
+                    <SheetButton label={t('Sell at the gate')} icon="cash-outline" onPress={() => router.push('/newCustomerOrder?tab=newCustomerOrder' as any)} />
+                    <SheetButton label={t('Buyers’ orders')} icon="receipt-outline" variant="secondary" onPress={() => router.push('/customerOrders?tab=customerOrders' as any)} />
+                    <SheetButton label={t('Packing & delivery')} icon="bicycle-outline" variant="secondary" onPress={() => router.push('/customerOrderFulfilment?tab=customerOrderFulfilment' as any)} />
                 </View>
             </Card>
-            <Card title="Sales" sub="Paid orders and point-of-sale receipts of your produce.">
+            <Card title={t('Sales')} sub={t('Paid orders and point-of-sale receipts of your produce.')}>
                 <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
                 {sales.data ? (
                     <>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                            <StatChip label="Sales" value={ksh(sales.data.total)} color="#10b981" />
-                            <StatChip label="Orders" value={String(sales.data.orders)} />
+                            <StatChip label={t('Sales')} value={ksh(sales.data.total)} color="#10b981" />
+                            <StatChip label={t('Orders')} value={String(sales.data.orders)} />
                         </View>
                         {sales.data.by_produce.map((r: any) => (
                             <Row key={r.produce} cells={[r.produce, `${r.quantity} ${r.unit}`, ksh(r.amount)]} />
@@ -111,18 +112,18 @@ function ProduceSheet({ p, onClose, onSaved }: { p?: Produce; onClose: () => voi
     });
     const s = useSubmit();
     return (
-        <AdminFormSheet visible onClose={onClose} title={p ? `Edit ${p.title}` : 'Add produce'} icon="pricetags-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.saveProduce(v), onSaved)}>
-            <FormSection title="Produce">
-                <CustomTextField label="Name" required placeholder="Eggs (tray of 30)" {...bind('title')} />
-                <ChoiceChips label="Kind" options={CATS} value={v.category} onChange={(x) => set('category', x)} />
+        <AdminFormSheet visible onClose={onClose} title={p ? t('Edit {title}', { title: p.title }) : t('Add produce')} icon="pricetags-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.saveProduce(v), onSaved)}>
+            <FormSection title={t('Produce')}>
+                <CustomTextField label={t('Name')} required placeholder={t('Eggs (tray of 30)')} {...bind('title')} />
+                <ChoiceChips label={t('Kind')} options={CATS} value={v.category} onChange={(x) => set('category', x)} />
                 <FormRow>
-                    <CustomTextField label="Sold per" placeholder="tray, litre, kg, bag (90 kg), crate" {...bind('unit')} />
-                    <CustomTextField label="Price (KES)" keyboardType="decimal-pad" {...bind('unit_price')} />
-                    <CustomTextField label="Cost (KES)" keyboardType="decimal-pad" {...bind('unit_cost')} />
-                    <CustomTextField label="Minimum order" keyboardType="decimal-pad" {...bind('min_order')} />
+                    <CustomTextField label={t('Sold per')} placeholder={t('tray, litre, kg, bag (90 kg), crate')} {...bind('unit')} />
+                    <CustomTextField label={t('Price (KES)')} keyboardType="decimal-pad" {...bind('unit_price')} />
+                    <CustomTextField label={t('Cost (KES)')} keyboardType="decimal-pad" {...bind('unit_cost')} />
+                    <CustomTextField label={t('Minimum order')} keyboardType="decimal-pad" {...bind('min_order')} />
                 </FormRow>
-                <CustomTextField label="Description" multiline placeholder="Fresh daily, free range, delivered in Kiambu…" {...bind('description')} />
-                <ChoiceChips label="On the market" options={[{ value: 'yes', label: 'Listed: shoppers can order' }, { value: 'no', label: 'Not listed' }]} value={v.is_listed ? 'yes' : 'no'} onChange={(x) => set('is_listed', x === 'yes')} />
+                <CustomTextField label={t('Description')} multiline placeholder={t('Fresh daily, free range, delivered in Kiambu…')} {...bind('description')} />
+                <ChoiceChips label={t('On the market')} options={[{ value: 'yes', label: t('Listed: shoppers can order') }, { value: 'no', label: t('Not listed') }]} value={v.is_listed ? 'yes' : 'no'} onChange={(x) => set('is_listed', x === 'yes')} />
             </FormSection>
         </AdminFormSheet>
     );
@@ -132,9 +133,9 @@ function CountSheet({ p, onClose, onSaved }: { p: Produce; onClose: () => void; 
     const { v, bind } = useFields({ quantity: p.quantity, note: '' });
     const s = useSubmit();
     return (
-        <AdminFormSheet visible onClose={onClose} title={`Count ${p.title}`} icon="calculator-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.countProduce(p.id, v.quantity, v.note), onSaved)}>
-            <CustomTextField label={`Counted (${p.unit})`} keyboardType="decimal-pad" {...bind('quantity')} />
-            <CustomTextField label="Note" placeholder="Spoilt, eaten at home, given away…" {...bind('note')} />
+        <AdminFormSheet visible onClose={onClose} title={t('Count {title}', { title: p.title })} icon="calculator-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.countProduce(p.id, v.quantity, v.note), onSaved)}>
+            <CustomTextField label={t('Counted ({unit})', { unit: p.unit })} keyboardType="decimal-pad" {...bind('quantity')} />
+            <CustomTextField label={t('Note')} placeholder={t('Spoilt, eaten at home, given away…')} {...bind('note')} />
         </AdminFormSheet>
     );
 }

@@ -12,6 +12,7 @@ import { Text, View } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
 import type { RetailerOrder } from '@/databases/types';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * View-layer contracts
@@ -179,7 +180,7 @@ style = {{
                 }}
 numberOfLines = { 1}
     >
-    { status || 'UNKNOWN'}
+    { status || t('UNKNOWN')}
 </Text>
     </View>
     );
@@ -216,7 +217,7 @@ style = {{
                 }}
 numberOfLines = { 1}
     >
-    { paid? 'Paid': 'Unpaid' }
+    { paid? t('Paid'): t('Unpaid') }
     </Text>
     </View>
     );

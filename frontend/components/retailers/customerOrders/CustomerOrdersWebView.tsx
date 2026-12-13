@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
+import { t, tr } from '@/utils/i18n';
 
 /* =========================================================
  * Platform
@@ -117,9 +118,9 @@ export const toBool = (v: any): boolean =>
 /** How the customer gets the goods: DELIVERY / COURIER = delivered, PICKUP (or blank, e.g. counter sales) = collected. */
 export function deliveryBadge(order: CustomerOrder): AdminBadge {
     const m = String((order as any).delivery_method || '').toUpperCase();
-    if (m === 'COURIER') return { label: 'Courier', tone: 'primary', icon: 'cube-outline' };
-    if (m === 'DELIVERY') return { label: 'Delivery', tone: 'primary', icon: 'bicycle-outline' };
-    return { label: 'Pickup', tone: 'neutral', icon: 'storefront-outline' };
+    if (m === 'COURIER') return { label: t('Courier'), tone: 'primary', icon: 'cube-outline' };
+    if (m === 'DELIVERY') return { label: t('Delivery'), tone: 'primary', icon: 'bicycle-outline' };
+    return { label: t('Pickup'), tone: 'neutral', icon: 'storefront-outline' };
 }
 
 export const formatKES = (
@@ -229,7 +230,7 @@ export function StatusPill({
                 }}
                 numberOfLines={1}
             >
-                {status || 'UNKNOWN'}
+                {status || t('UNKNOWN')}
             </Text>
         </View>
     );
@@ -265,7 +266,7 @@ export function PaymentPill({
                 }}
                 numberOfLines={1}
             >
-                {paid ? 'Paid' : 'Unpaid'}
+                {paid ? t('Paid') : t('Unpaid')}
             </Text>
         </View>
     );
@@ -340,7 +341,7 @@ export function UploadStatus({
         <View className="flex-row items-center gap-1.5 mt-1 flex-wrap">
             <Ionicons name={failed ? 'alert-circle' : 'cloud-upload-outline'} size={13} color={color} />
             <Text style={{ color, fontFamily: theme.font.medium, fontSize: 11, flexShrink: 1 }} numberOfLines={2}>
-                {failed ? `Upload failed: ${error}` : 'Waiting to upload'}
+                {failed ? t('Upload failed: {error}', { error }) : t('Waiting to upload')}
             </Text>
             {failed && onRetry ? (
                 <Pressable
@@ -350,14 +351,14 @@ export function UploadStatus({
                     }}
                     disabled={retrying}
                     accessibilityRole="button"
-                    accessibilityLabel="Retry upload"
+                    accessibilityLabel={t('Retry upload')}
                     hitSlop={6}
                     className="flex-row items-center gap-1 px-2 h-6 rounded-md border"
                     style={{ borderColor: 'rgba(225,29,72,0.4)', opacity: retrying ? 0.5 : 1, ...webPointer }}
                 >
                     <Ionicons name="refresh" size={11} color="#e11d48" />
                     <Text style={{ color: '#e11d48', fontFamily: theme.font.bold, fontSize: 11 }}>
-                        {retrying ? 'Retrying…' : 'Retry'}
+                        {retrying ? t('Retrying…') : t('Retry')}
                     </Text>
                 </Pressable>
             ) : null}
@@ -448,7 +449,7 @@ export function CustomerOrdersWebView({
                         className="tracking-tight"
                         style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}
                     >
-                        Customer Orders
+                        {t('Customer Orders')}
                     </Text>
                     <View className="flex-row items-center gap-1.5">
                         <View
@@ -456,17 +457,17 @@ export function CustomerOrdersWebView({
                             style={{ backgroundColor: isConnected ? '#10b981' : '#f59e0b' }}
                         />
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {isConnected ? 'Live' : 'Offline'}
+                            {isConnected ? t('Live') : t('Offline')}
                             {lastSynced ? ` · ${lastSynced}` : ''}
                         </Text>
                     </View>
 
                     <View className="flex-1" />
 
-                    <InlineStat label="Orders" value={counts.total.toLocaleString()} />
-                    <InlineStat label="Unpaid" value={counts.unpaid.toLocaleString()} color={counts.unpaid > 0 ? '#f43f5e' : undefined} />
+                    <InlineStat label={t('Orders')} value={counts.total.toLocaleString()} />
+                    <InlineStat label={t('Unpaid')} value={counts.unpaid.toLocaleString()} color={counts.unpaid > 0 ? '#f43f5e' : undefined} />
                     <InlineStat
-                        label={hasActiveFilter ? 'Value (filtered)' : 'Value'}
+                        label={hasActiveFilter ? t('Value (filtered)') : t('Value')}
                         value={`KES ${formatKES(totalValue)}`}
                         color="#10b981"
                     />
@@ -475,13 +476,13 @@ export function CustomerOrdersWebView({
                         onPress={onRefresh}
                         disabled={refreshing}
                         accessibilityRole="button"
-                        accessibilityLabel="Refresh orders"
+                        accessibilityLabel={t('Refresh orders')}
                         className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg"
                         style={{ backgroundColor: theme.primary, opacity: refreshing ? 0.6 : 1, ...webPointer }}
                     >
                         <Ionicons name="refresh" size={14} color="#fff" />
                         <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12 }}>
-                            {refreshing ? 'Refreshing…' : 'Refresh'}
+                            {refreshing ? t('Refreshing…') : t('Refresh')}
                         </Text>
                     </Pressable>
                 </View>
@@ -497,7 +498,7 @@ export function CustomerOrdersWebView({
                 >
                     {/* Toolbar */}
                     <View className="flex-row flex-wrap items-center gap-3 px-4 py-3 border-b" style={{ borderBottomColor: borderColor }}>
-                        <SearchBar value={query} onChangeText={onQueryChange} placeholder="Search order #, customer, phone, method…" size="sm" maxWidth={360} style={{ minWidth: 220 }} />
+                        <SearchBar value={query} onChangeText={onQueryChange} placeholder={t('Search order #, customer, phone, method…')} size="sm" maxWidth={360} style={{ minWidth: 220 }} />
 
                         <SegmentedFilter onlyUnpaid={onlyUnpaid} onToggle={onToggleOnlyUnpaid} unpaid={counts.unpaid} />
 
@@ -505,26 +506,26 @@ export function CustomerOrdersWebView({
 
                         {hasActiveFilter ? (
                             <Pressable onPress={clearFilters} hitSlop={6} style={webPointer}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Clear</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Clear')}</Text>
                             </Pressable>
                         ) : null}
 
                         <View className="flex-1" />
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {counts.visible.toLocaleString()} {counts.visible === 1 ? 'order' : 'orders'}
+                            {counts.visible.toLocaleString()} {counts.visible === 1 ? t('order') : t('orders')}
                         </Text>
                     </View>
 
                     {/* Column header */}
                     <View className="flex-row items-center px-5 py-2.5" style={{ backgroundColor: headerBg }}>
-                        <HeaderCell flex={COLS.order}>Order</HeaderCell>
-                        <HeaderCell flex={COLS.customer}>Customer</HeaderCell>
-                        <HeaderCell flex={COLS.items} align="center">Items</HeaderCell>
-                        <HeaderCell flex={COLS.method}>Method</HeaderCell>
-                        <HeaderCell flex={COLS.status}>Status</HeaderCell>
-                        <HeaderCell flex={COLS.payment}>Payment</HeaderCell>
-                        <HeaderCell flex={COLS.delivery}>Delivery</HeaderCell>
-                        <HeaderCell flex={COLS.amount} align="right">Amount</HeaderCell>
+                        <HeaderCell flex={COLS.order}>{t('Order')}</HeaderCell>
+                        <HeaderCell flex={COLS.customer}>{t('Customer')}</HeaderCell>
+                        <HeaderCell flex={COLS.items} align="center">{t('Items')}</HeaderCell>
+                        <HeaderCell flex={COLS.method}>{t('Method')}</HeaderCell>
+                        <HeaderCell flex={COLS.status}>{t('Status')}</HeaderCell>
+                        <HeaderCell flex={COLS.payment}>{t('Payment')}</HeaderCell>
+                        <HeaderCell flex={COLS.delivery}>{t('Delivery')}</HeaderCell>
+                        <HeaderCell flex={COLS.amount} align="right">{t('Amount')}</HeaderCell>
                         <View style={{ flex: COLS.chevron }} />
                     </View>
 
@@ -542,10 +543,10 @@ export function CustomerOrdersWebView({
                                     <Ionicons name={hasActiveFilter ? 'search' : 'receipt-outline'} size={22} color={theme.primary} />
                                 </View>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
-                                    {hasActiveFilter ? 'No matching orders' : 'No customer orders yet'}
+                                    {hasActiveFilter ? t('No matching orders') : t('No customer orders yet')}
                                 </Text>
                                 <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                                    {hasActiveFilter ? 'Try a different search or filter.' : 'New orders will appear here as they arrive.'}
+                                    {hasActiveFilter ? t('Try a different search or filter.') : t('New orders will appear here as they arrive.')}
                                 </Text>
                                 {hasActiveFilter && (
                                     <Pressable
@@ -553,7 +554,7 @@ export function CustomerOrdersWebView({
                                         className="mt-4 px-4 h-9 rounded-xl items-center justify-center border"
                                         style={{ borderColor, ...webPointer }}
                                     >
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>Clear filters</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Clear filters')}</Text>
                                     </Pressable>
                                 )}
                             </View>
@@ -639,9 +640,9 @@ export function MethodFilter({
                             ...webPointer,
                         }}
                     >
-                        <Ionicons name={PAYMENT_METHOD_ICONS[m]} size={13} color={active ? theme.primary : theme.textDark} />
+                        <Ionicons name={tr(PAYMENT_METHOD_ICONS[m])} size={13} color={active ? theme.primary : theme.textDark} />
                         <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>
-                            {PAYMENT_METHOD_LABELS[m]}
+                            {tr(PAYMENT_METHOD_LABELS[m])}
                         </Text>
                         <Text style={{ color: active ? theme.primary : theme.textDark, fontFamily: theme.font.medium, fontSize: 11, opacity: 0.8 }}>
                             {counts?.[m] ?? 0}
@@ -657,8 +658,8 @@ function SegmentedFilter({ onlyUnpaid, onToggle, unpaid }: { onlyUnpaid: boolean
     const { theme, isDarkMode } = useAuth();
     const trackBg = isDarkMode ? '#0f172a' : '#f1f5f9';
     const options = [
-        { key: 'all', label: 'All', active: !onlyUnpaid },
-        { key: 'unpaid', label: unpaid > 0 ? `Unpaid · ${unpaid}` : 'Unpaid', active: onlyUnpaid },
+        { key: 'all', label: t('All'), active: !onlyUnpaid },
+        { key: 'unpaid', label: unpaid > 0 ? t('Unpaid · {unpaid}', { unpaid }) : t('Unpaid'), active: onlyUnpaid },
     ];
     return (
         <View className="flex-row p-1 rounded-xl" style={{ backgroundColor: trackBg }}>
@@ -745,7 +746,7 @@ function Row({
             onHoverIn={() => setHovered(true)}
             onHoverOut={() => setHovered(false)}
             accessibilityRole="button"
-            accessibilityLabel={`Open order ${orderRef(item)}`}
+            accessibilityLabel={t('Open order {orderRef}', { orderRef: orderRef(item) })}
             className="flex-row items-center px-5 py-3"
             style={{
                 backgroundColor: hovered ? hoverBg : 'transparent',
@@ -773,7 +774,7 @@ function Row({
                 <Avatar name={item.customer_name} size={32} />
                 <View className="flex-1 min-w-0">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                        {item.customer_name || 'Walk-in Customer'}
+                        {item.customer_name || t('Walk-in Customer')}
                     </Text>
                     {item.customer_phone ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 1 }} numberOfLines={1}>
@@ -819,7 +820,7 @@ function Row({
                 style={{ flex: COLS.amount, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}
                 numberOfLines={1}
             >
-                KES {formatKES(orderAmount(item))}
+                {t('KES {orderAmount}', { orderAmount: formatKES(orderAmount(item)) })}
             </Text>
 
             <View style={{ flex: COLS.chevron, alignItems: 'flex-end' }}>

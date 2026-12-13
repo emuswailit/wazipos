@@ -7,6 +7,7 @@
 // Every user value is escaped; no scripts, no external assets except Google Fonts.
 
 import type { CvData, CvTemplate } from '@/api/jobsApi';
+import { t } from '@/utils/i18n';
 
 export const EMPTY_CV: CvData = {
     personal: { full_name: '', headline: '', email: '', phone: '', location: '', linkedin: '', website: '' },

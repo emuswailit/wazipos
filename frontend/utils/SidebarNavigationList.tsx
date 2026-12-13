@@ -1,5 +1,6 @@
 // components/navigation/SidebarNavigationList.tsx
 
+import { t } from '@/utils/i18n';
 import { useAuth } from "@/context/AuthContext";
 import { useHiddenMenus } from "@/utils/menuPrefs";
 import { businessTypeOf, menuForBusinessType } from "@/utils/navigationData";
@@ -53,8 +54,9 @@ export const LUCIDE_ICONS: Record<string, LucideIcon> = {
 /** Every search word must appear in the title, the parent's title or the route (so "billing" finds "Tokens & usage"). */
 function matches(item: any, terms: string[], parentTitle = ""): boolean {
     const route = String(item.route ?? "").replace(/[/?=&_-]+/g, " ");
-    const hay = `${item.title ?? ""} ${parentTitle} ${route}`.toLowerCase();
-    return terms.every((t) => hay.includes(t));
+    // English and the chosen language both match ("stock" and "stoki").
+    const hay = `${item.title ?? ""} ${t(item.title)} ${parentTitle} ${t(parentTitle)} ${route}`.toLowerCase();
+    return terms.every((w) => hay.includes(w));
 }
 
 function initials(title: string): string {
@@ -230,7 +232,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                         className="tracking-widest text-[10px]"
                         style={{ fontFamily: theme.font.bold, color: headerLabelColor }}
                     >
-                        Navigation Menu
+                        {t("Navigation Menu")}
                     </Text>
                     <TouchableOpacity
                         activeOpacity={0.6}
@@ -242,7 +244,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                             className="text-red-500 text-[10px] tracking-wider"
                             style={{ fontFamily: theme.font.bold }}
                         >
-                            ✕ Close
+                            ✕ {t("Close")}
                         </Text>
                     </TouchableOpacity>
                 </View>
@@ -267,7 +269,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                 <TextInput
                     value={query}
                     onChangeText={setQuery}
-                    placeholder="Search menu..."
+                    placeholder={t("Search menu...")}
                     placeholderTextColor={inactiveLabel}
                     returnKeyType="go"
                     onSubmitEditing={openFirstResult}
@@ -276,7 +278,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                     }}
                     autoCorrect={false}
                     autoCapitalize="none"
-                    accessibilityLabel="Search menu"
+                    accessibilityLabel={t("Search menu")}
                     style={[
                         {
                             flex: 1,
@@ -290,7 +292,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                     ]}
                 />
                 {searching ? (
-                    <TouchableOpacity onPress={() => setQuery("")} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
+                    <TouchableOpacity onPress={() => setQuery("")} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("Clear search")}>
                         <X size={14} color={inactiveLabel} />
                     </TouchableOpacity>
                 ) : null}
@@ -304,7 +306,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
             >
                 {searching && shownRoutes.length === 0 ? (
                     <Text style={{ color: inactiveLabel, fontFamily: theme.font.medium, fontSize: 12, paddingHorizontal: 8, paddingVertical: 12 }}>
-                        Nothing in the menu matches "{query.trim()}".
+                        {t('Nothing in the menu matches "{q}".', { q: query.trim() })}
                     </Text>
                 ) : null}
                 {shownRoutes.map(({ link, subs }) => {
@@ -344,7 +346,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                                             color: parentColor,
                                         }}
                                     >
-                                        {link.title}
+                                        {t(link.title)}
                                     </Text>
                                 </View>
 
@@ -406,7 +408,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                                                             color: subColor,
                                                         }}
                                                     >
-                                                        {subItem.title}
+                                                        {t(subItem.title)}
                                                     </Text>
                                                 </TouchableOpacity>
                                             );

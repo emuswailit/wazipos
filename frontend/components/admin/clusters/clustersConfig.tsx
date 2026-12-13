@@ -4,6 +4,7 @@
 
 import { CellText, formatDate, textOr, type AdminListConfig } from '@/components/admin/kit';
 import type { ClusterItem } from '@/databases/types';
+import { t } from '@/utils/i18n';
 
 export const clustersConfig: AdminListConfig<ClusterItem> = {
     title: 'Clusters',
@@ -13,7 +14,7 @@ export const clustersConfig: AdminListConfig<ClusterItem> = {
     addLabel: 'Add cluster',
     emptyMessage: 'Group roles and cadres, e.g. Accounts, Pharmacy, Nursing.',
     keyOf: (c, i) => `${c.id || 'cluster'}-${i}`,
-    titleOf: (c) => textOr(c.title, 'Untitled cluster'),
+    titleOf: (c) => textOr(c.title, t("Untitled cluster")),
     subtitleOf: (c) => textOr(c.entity_title, '') || null,
     avatarOf: (c) => ({ icon: 'grid-outline', label: c.title }),
     badgesOf: (c) => (c.value ? [{ label: c.value, tone: 'primary' }] : []),

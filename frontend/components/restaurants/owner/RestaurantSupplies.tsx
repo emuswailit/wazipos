@@ -23,6 +23,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { kes, when } from '../shared';
+import { t as tx, tr } from '@/utils/i18n';
 
 type Filter = 'ALL' | 'LOW' | SupplyCategory;
 const UNITS = ['kg', 'g', 'litre', 'piece', 'packet', 'bag', 'tray', 'crate', 'roll', 'cylinder'];
@@ -88,28 +89,27 @@ export default function RestaurantSupplies() {
             >
                 <View className="flex-row items-center justify-between">
                     <View>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Supplies</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {items.length} items · {kes(worth)} at cost{isOnline ? '' : ' · offline'}
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Supplies')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} items · {worth} at cost', { count: items.length, worth: kes(worth) })}{isOnline ? '' : tx(' · offline')}
                         </Text>
                     </View>
-                    <SheetButton label="Receive" icon="download-outline" onPress={() => setReceiving(true)} />
+                    <SheetButton label={tx('Receive')} icon="download-outline" onPress={() => setReceiving(true)} />
                 </View>
                 <PendingSyncBanner kind="dining" />
-                <SearchField value={q} onChangeText={setQ} placeholder="Search supplies…" variant="mobile" />
+                <SearchField value={q} onChangeText={setQ} placeholder={tx('Search supplies…')} variant="mobile" />
                 <FilterChips<Filter>
                     value={filter}
                     onChange={setFilter}
                     options={[
-                        { key: 'ALL', label: 'All', icon: 'apps-outline', count: counts.ALL },
-                        { key: 'LOW', label: 'Running low', icon: 'alert-circle-outline', count: counts.LOW },
+                        { key: 'ALL', label: tx('All'), icon: 'apps-outline', count: counts.ALL },
+                        { key: 'LOW', label: tx('Running low'), icon: 'alert-circle-outline', count: counts.LOW },
                         ...(Object.keys(SUPPLY_CATEGORIES) as SupplyCategory[]).map((c) => ({ key: c as Filter, label: SUPPLY_CATEGORIES[c].label, icon: SUPPLY_CATEGORIES[c].icon as any, count: counts[c] ?? 0 })),
                     ]}
                 />
                 {loading && !items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
                 {!loading && !items.length ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 24 }}>
-                        Nothing yet. Tap Receive when food stock, cleaning materials, gas or packaging comes in.
+                        {tx('Nothing yet. Tap Receive when food stock, cleaning materials, gas or packaging comes in.')}
                     </Text>
                 ) : null}
                 {shown.map((i) => {
@@ -166,10 +166,10 @@ function SupplySheet({ item, write, onSaved, onClose, online }: { item: Supply; 
         setBusy(true);
         setMsg(null);
         try {
-            const r = await write('UpdateSupply', { stock: item.id, ...partsPayload(values) }, `Parts for ${item.title}`);
-            if (!r.ok) return setMsg({ text: r.error || 'Not saved.', ok: false });
+            const r = await write('UpdateSupply', { stock: item.id, ...partsPayload(values) }, tx("Parts for {title}", { title: item.title }));
+            if (!r.ok) return setMsg({ text: r.error || tx('Not saved.'), ok: false });
             if (r.res?.data?.supply) onSaved(r.res.data.supply);
-            setMsg({ text: r.queued ? 'Saved offline — syncs when you’re back online.' : 'Saved.', ok: true });
+            setMsg({ text: r.queued ? tx('Saved offline — syncs when you’re back online.') : tx('Saved.'), ok: true });
             setSetup(false);
         } finally {
             setBusy(false);
@@ -190,12 +190,12 @@ function SupplySheet({ item, write, onSaved, onClose, online }: { item: Supply; 
                 mode === 'RECEIVE'
                     ? ['ReceiveSupplies', { stock: item.id, quantity: qty, unit_cost: cost, supplier_name: reason }, Number(item.quantity) + amount]
                     : mode === 'COUNT'
-                      ? ['CountSupplies', { stock: item.id, counted: qty, reason: reason || 'Stock count' }, amount]
+                      ? ['CountSupplies', { stock: item.id, counted: qty, reason: reason || tx("Stock count") }, amount]
                       : ['UseSupplies', { stock: item.id, kind: mode, quantity: qty, reason, ...(inParts ? { sale_unit: 'PART' } : {}) }, Number(item.quantity) - (inParts ? amount / partsPerUnit(item) : amount)];
             const r = await write(action as string, payload as any, `${mode.toLowerCase()} ${item.title}`);
-            if (!r.ok) return setMsg({ text: r.error || 'Not saved.', ok: false });
+            if (!r.ok) return setMsg({ text: r.error || tx('Not saved.'), ok: false });
             onSaved(r.res?.data?.supply ?? { ...item, quantity: String(Math.max(0, local as number)) });
-            setMsg({ text: r.queued ? 'Saved offline — syncs when you’re back online.' : 'Saved.', ok: true });
+            setMsg({ text: r.queued ? tx('Saved offline — syncs when you’re back online.') : tx('Saved.'), ok: true });
             setQty('');
             setReason('');
         } finally {
@@ -206,42 +206,42 @@ function SupplySheet({ item, write, onSaved, onClose, online }: { item: Supply; 
     const KIND_LABEL: Record<string, string> = { RECEIVE: 'Received', ISSUE: 'Used', WASTE: 'Wasted', ADJUST: 'Counted' };
 
     return (
-        <AdminSheet visible onClose={onClose} title={item.title} subtitle={`${canPart && item.parts?.label ? item.parts.label : `${num(item.quantity)} ${item.unit}`} on hand · ${kes(item.unit_cost)} / ${item.unit}`} icon="cube-outline" width={560}>
+        <AdminSheet visible onClose={onClose} title={item.title} subtitle={tx('{value} on hand · {unit_cost} / {unit}', { value: canPart && item.parts?.label ? item.parts.label : `${num(item.quantity)} ${item.unit}`, unit_cost: kes(item.unit_cost), unit: item.unit })} icon="cube-outline" width={560}>
             <View style={{ gap: 14 }}>
                 <ChoiceChips<'ISSUE' | 'WASTE' | 'RECEIVE' | 'COUNT'>
                     options={[
-                        { value: 'ISSUE', label: 'Used', icon: 'restaurant-outline' },
-                        { value: 'WASTE', label: 'Wasted', icon: 'trash-outline' },
-                        { value: 'RECEIVE', label: 'Received', icon: 'download-outline' },
-                        { value: 'COUNT', label: 'Count', icon: 'calculator-outline' },
+                        { value: 'ISSUE', label: tx('Used'), icon: 'restaurant-outline' },
+                        { value: 'WASTE', label: tx('Wasted'), icon: 'trash-outline' },
+                        { value: 'RECEIVE', label: tx('Received'), icon: 'download-outline' },
+                        { value: 'COUNT', label: tx('Count'), icon: 'calculator-outline' },
                     ]}
                     value={mode}
                     onChange={(m) => { setMode(m); setMsg(null); }}
                 />
                 {canPart && (mode === 'ISSUE' || mode === 'WASTE') ? (
                     <ChoiceChips<'PART' | 'FULL'>
-                        label="Measured in"
+                        label={tx('Measured in')}
                         options={[
                             { value: 'PART', label: plural(part, 2) },
-                            { value: 'FULL', label: `Whole ${item.unit}` },
+                            { value: 'FULL', label: tx('Whole {unit}', { unit: item.unit }) },
                         ]}
                         value={byPart ? 'PART' : 'FULL'}
                         onChange={(v) => setByPart(v === 'PART')}
                     />
                 ) : null}
                 <FormRow>
-                    <CustomTextField label={mode === 'COUNT' ? `Counted (${item.unit})` : `Quantity (${inParts ? plural(part, 2) : item.unit})`} value={qty} onChangeText={setQty} keyboardType="decimal-pad" />
-                    {mode === 'RECEIVE' ? <CustomTextField label={`Cost per ${item.unit}`} value={cost} onChangeText={setCost} keyboardType="decimal-pad" /> : null}
+                    <CustomTextField label={mode === 'COUNT' ? tx('Counted ({unit})', { unit: item.unit }) : tx('Quantity ({value})', { value: inParts ? plural(part, 2) : item.unit })} value={qty} onChangeText={setQty} keyboardType="decimal-pad" />
+                    {mode === 'RECEIVE' ? <CustomTextField label={tx('Cost per {unit}', { unit: item.unit })} value={cost} onChangeText={setCost} keyboardType="decimal-pad" /> : null}
                 </FormRow>
-                <CustomTextField label={mode === 'RECEIVE' ? 'Supplier (optional)' : 'Note (optional)'} value={reason} onChangeText={setReason} placeholder={mode === 'ISSUE' ? 'e.g. Kitchen, lunch service' : mode === 'WASTE' ? 'e.g. Spoilt' : ''} />
+                <CustomTextField label={mode === 'RECEIVE' ? tx('Supplier (optional)') : tx('Note (optional)')} value={reason} onChangeText={setReason} placeholder={mode === 'ISSUE' ? tx('e.g. Kitchen, lunch service') : mode === 'WASTE' ? tx('e.g. Spoilt') : ''} />
                 {msg ? <Text style={{ color: msg.ok ? '#10b981' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{msg.text}</Text> : null}
-                <SheetButton label="Save" icon="checkmark" loading={busy} loadingLabel="Saving…" disabled={!Number(qty) && mode !== 'COUNT'} onPress={() => void save()} />
+                <SheetButton label={tx('Save')} icon="checkmark" loading={busy} loadingLabel={tx('Saving…')} disabled={!Number(qty) && mode !== 'COUNT'} onPress={() => void save()} />
                 {setup ? (
                     <Formik initialValues={partsInitialValues(item)} onSubmit={(v) => saveParts(v)}>
                         {(f) => (
                             <View style={{ gap: 10 }}>
-                                <PartsSettingsFields unitWord={item.unit} hint={`Use ${item.title} bit by bit — e.g. a 50 kg bag by the kg, a 20 litre jerrycan by the litre.`} />
-                                <SheetButton label="Save parts" icon="checkmark" variant="secondary" loading={busy} loadingLabel="Saving…" onPress={() => f.handleSubmit()} />
+                                <PartsSettingsFields unitWord={item.unit} hint={tx('Use {title} bit by bit — e.g. a 50 kg bag by the kg, a 20 litre jerrycan by the litre.', { title: item.title })} />
+                                <SheetButton label={tx('Save parts')} icon="checkmark" variant="secondary" loading={busy} loadingLabel={tx('Saving…')} onPress={() => f.handleSubmit()} />
                             </View>
                         )}
                     </Formik>
@@ -249,16 +249,16 @@ function SupplySheet({ item, write, onSaved, onClose, online }: { item: Supply; 
                     <Pressable onPress={() => setSetup(true)} className="flex-row items-center" style={{ gap: 6 }} accessibilityRole="button">
                         <Ionicons name="pie-chart-outline" size={15} color={theme.primary} />
                         <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                            {canPart ? `Used by the ${part} · ${partsPerUnit(item)} in a ${item.unit} — change` : 'Use this item in parts (kg, litres, pieces…)'}
+                            {canPart ? tx('Used by the {part} · {partsPerUnit} in a {unit} — change', { part, partsPerUnit: partsPerUnit(item), unit: item.unit }) : tx('Use this item in parts (kg, litres, pieces…)')}
                         </Text>
                     </Pressable>
                 )}
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>HISTORY</Text>
-                    {!online ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Available when online.</Text> : history === null ? <ActivityIndicator color={theme.primary} /> : null}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('HISTORY')}</Text>
+                    {!online ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Available when online.')}</Text> : history === null ? <ActivityIndicator color={theme.primary} /> : null}
                     {(history ?? []).slice(0, 20).map((m) => (
                         <View key={m.id} className="flex-row items-center py-1.5" style={{ gap: 8, borderBottomWidth: 1, borderColor: border }}>
-                            <Text style={{ width: 74, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11.5 }}>{KIND_LABEL[m.kind]}</Text>
+                            <Text style={{ width: 74, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11.5 }}>{tr(KIND_LABEL[m.kind])}</Text>
                             <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>{m.reason || '—'} · {when(m.created)}</Text>
                             <Text style={{ color: Number(m.quantity) < 0 ? '#f43f5e' : '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>{Number(m.quantity) > 0 ? '+' : ''}{num(m.quantity)}</Text>
                         </View>
@@ -303,8 +303,8 @@ function ReceiveSheet({ items, write, onSaved, onClose, online }: { items: Suppl
     const pickedName = existing?.title || product?.title || title;
     const save = async () => {
         setMsg(null);
-        if (!pickedName.trim()) return setMsg({ text: 'Pick a product or type a name.', ok: false });
-        if (!Number(qty)) return setMsg({ text: 'How much came in?', ok: false });
+        if (!pickedName.trim()) return setMsg({ text: tx('Pick a product or type a name.'), ok: false });
+        if (!Number(qty)) return setMsg({ text: tx('How much came in?'), ok: false });
         setBusy(true);
         try {
             const r = await write(
@@ -317,11 +317,11 @@ function ReceiveSheet({ items, write, onSaved, onClose, online }: { items: Suppl
                     batch,
                     expiry_date: expiry,
                 },
-                `Receive ${pickedName}`,
+                tx("Receive {pickedName}", { pickedName }),
             );
-            if (!r.ok) return setMsg({ text: r.error || 'Not saved.', ok: false });
+            if (!r.ok) return setMsg({ text: r.error || tx('Not saved.'), ok: false });
             onSaved(r.res?.data?.supply ?? (existing ? { ...existing, quantity: String(Number(existing.quantity) + Number(qty)) } : null));
-            if (r.queued) setMsg({ text: 'Saved offline — syncs when you’re back online.', ok: true });
+            if (r.queued) setMsg({ text: tx('Saved offline — syncs when you’re back online.'), ok: true });
             else onClose();
         } finally {
             setBusy(false);
@@ -336,42 +336,42 @@ function ReceiveSheet({ items, write, onSaved, onClose, online }: { items: Suppl
     );
 
     return (
-        <AdminSheet visible onClose={onClose} title="Receive supplies" icon="download-outline" width={600} footer={<SheetButton label="Save" icon="checkmark" loading={busy} loadingLabel="Saving…" onPress={() => void save()} grow />}>
+        <AdminSheet visible onClose={onClose} title={tx('Receive supplies')} icon="download-outline" width={600} footer={<SheetButton label={tx('Save')} icon="checkmark" loading={busy} loadingLabel={tx('Saving…')} onPress={() => void save()} grow />}>
             <View style={{ gap: 14 }}>
                 {pickedName && (existing || product) ? (
                     <View className="flex-row items-center rounded-xl px-3 py-2.5" style={{ gap: 8, backgroundColor: 'rgba(16,185,129,0.10)' }}>
                         <Ionicons name="checkmark-circle" size={17} color="#10b981" />
-                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{pickedName}{existing ? ` · ${num(existing.quantity)} ${existing.unit} on hand` : ' · from the catalogue'}</Text>
+                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{pickedName}{existing ? tx(' · {quantity} {unit} on hand', { quantity: num(existing.quantity), unit: existing.unit }) : tx(' · from the catalogue')}</Text>
                         <Pressable onPress={() => { setExisting(null); setProduct(null); }} hitSlop={8}><Ionicons name="close" size={17} color={theme.textDark} /></Pressable>
                     </View>
                 ) : (
                     <View style={{ gap: 6 }}>
-                        <SearchField value={search} onChangeText={setSearch} placeholder="Search your stock or the product catalogue…" variant="mobile" />
+                        <SearchField value={search} onChangeText={setSearch} placeholder={tx('Search your stock or the product catalogue…')} variant="mobile" />
                         {local.map((i) => chip(`${i.title} · ${num(i.quantity)} ${i.unit}`, () => { setExisting(i); setSearch(''); }, 'cube-outline', `l-${i.id}`))}
                         {(results ?? []).slice(0, 6).map((p) => chip(p.title, () => { setProduct(p); setSearch(''); }, 'pricetag-outline', `p-${p.id}`))}
-                        <CustomTextField label="…or type a name" value={title} onChangeText={setTitle} placeholder="e.g. Cooking gas 13 kg, Jik 750 ml, Rice 25 kg" />
+                        <CustomTextField label={tx('…or type a name')} value={title} onChangeText={setTitle} placeholder={tx('e.g. Cooking gas 13 kg, Jik 750 ml, Rice 25 kg')} />
                     </View>
                 )}
                 {!existing ? (
                     <>
                         <ChoiceChips<SupplyCategory>
-                            label="Category"
+                            label={tx('Category')}
                             options={(Object.keys(SUPPLY_CATEGORIES) as SupplyCategory[]).map((c) => ({ value: c, label: SUPPLY_CATEGORIES[c].label, icon: SUPPLY_CATEGORIES[c].icon as any }))}
                             value={category}
                             onChange={setCategory}
                         />
-                        <ChoiceChips<string> label="Counted in" options={UNITS.map((u) => ({ value: u, label: u }))} value={unit} onChange={setUnit} />
+                        <ChoiceChips<string> label={tx('Counted in')} options={UNITS.map((u) => ({ value: u, label: u }))} value={unit} onChange={setUnit} />
                     </>
                 ) : null}
                 <FormRow>
-                    <CustomTextField label={`Quantity (${existing?.unit ?? unit})`} value={qty} onChangeText={setQty} keyboardType="decimal-pad" />
-                    <CustomTextField label={`Cost per ${existing?.unit ?? unit}`} value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder="Optional" />
+                    <CustomTextField label={tx('Quantity ({value})', { value: existing?.unit ?? unit })} value={qty} onChangeText={setQty} keyboardType="decimal-pad" />
+                    <CustomTextField label={tx('Cost per {value}', { value: existing?.unit ?? unit })} value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder={tx('Optional')} />
                 </FormRow>
                 <FormRow>
-                    <CustomTextField label="Supplier" value={supplier} onChangeText={setSupplier} placeholder="Optional" />
-                    <CustomTextField label="Batch" value={batch} onChangeText={setBatch} placeholder="Optional" />
+                    <CustomTextField label={tx('Supplier')} value={supplier} onChangeText={setSupplier} placeholder={tx('Optional')} />
+                    <CustomTextField label={tx('Batch')} value={batch} onChangeText={setBatch} placeholder={tx('Optional')} />
                 </FormRow>
-                <DateField label="Expiry date" value={expiry} onChangeText={setExpiry} placeholder="Optional" />
+                <DateField label={tx('Expiry date')} value={expiry} onChangeText={setExpiry} placeholder={tx('Optional')} />
                 {msg ? <Text style={{ color: msg.ok ? '#d97706' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{msg.text}</Text> : null}
             </View>
         </AdminSheet>

@@ -24,6 +24,7 @@ import { agentDetailsConfig, agentsConfig } from './agentsConfig';
 import { errorText } from '@/utils/apiFeedback';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'OWED' | 'BLACKLISTED';
 
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
@@ -61,7 +62,7 @@ export default function AgentsList() {
                 setLoadError(null);
                 setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } else {
-                setLoadError(errorText(res, 'Could not load agents.'));
+                setLoadError(errorText(res, t("Could not load agents.")));
             }
         } catch (e: any) {
             setLoadError(e?.message || 'Could not reach the server.');
@@ -141,9 +142,9 @@ export default function AgentsList() {
                 upsert(res.data.agent);
                 setFormOpen(false);
                 setEditing(null);
-                alert('Saved', editing ? 'Agent updated.' : 'Agent created. They get the Agent panel the next time they sign in.', undefined, 'success');
+                alert(t('Saved'), editing ? t('Agent updated.') : t('Agent created. They get the Agent panel the next time they sign in.'), undefined, 'success');
             } else {
-                setFormError(errorText(res, 'Could not save the agent.'));
+                setFormError(errorText(res, t("Could not save the agent.")));
             }
         } catch (e: any) {
             setFormError(e?.message || 'Could not reach the server.');
@@ -157,10 +158,10 @@ export default function AgentsList() {
         try {
             const res: any = await agentsAdminApi.markPaid(a.id);
             if (ok(res)) {
-                alert('Marked paid', `${formatKES(a.commission_pending)} to ${a.name || a.email} is recorded as paid out.`, undefined, 'success');
+                alert(t('Marked paid'), t('{commission_pending} to {value} is recorded as paid out.', { commission_pending: formatKES(a.commission_pending), value: a.name || a.email }), undefined, 'success');
                 void load();
             } else {
-                alert('Not marked paid', errorText(res, 'Could not update the commissions.'), undefined, 'danger');
+                alert(t('Not marked paid'), errorText(res, t("Could not update the commissions.")), undefined, 'danger');
             }
         } finally {
             setPaying(false);
@@ -176,9 +177,9 @@ export default function AgentsList() {
                 upsert(res.data.agent);
                 setBlacklisting(null);
                 const n = Number(res.data.agent?.onboarders_changed ?? 0);
-                alert('Agent blacklisted', `${a.name || a.email} is blocked${n ? ` and ${n} onboarder${n === 1 ? '' : 's'} blacklisted with them` : ''}.`, undefined, 'success');
+                alert(t('Agent blacklisted'), t('{value} is blocked{value2}.', { value: a.name || a.email, value2: n ? ` and ${n} onboarder${n === 1 ? '' : 's'} blacklisted with them` : '' }), undefined, 'success');
             } else {
-                setBlacklistError(errorText(res, 'Could not blacklist the agent.'));
+                setBlacklistError(errorText(res, t("Could not blacklist the agent.")));
             }
         } catch (e: any) {
             setBlacklistError(e?.message || 'Could not reach the server.');
@@ -193,9 +194,9 @@ export default function AgentsList() {
             const res: any = await agentsAdminApi.liftBlacklist(a.id);
             if (ok(res)) {
                 upsert(res.data.agent);
-                alert('Blacklist lifted', `${a.name || a.email} is an active agent again. Their onboarders are cleared but stay off until the agent switches them back on.`, undefined, 'success');
+                alert(t('Blacklist lifted'), t('{value} is an active agent again. Their onboarders are cleared but stay off until the agent switches them back on.', { value: a.name || a.email }), undefined, 'success');
             } else {
-                alert('Not lifted', errorText(res, 'Could not lift the blacklist.'), undefined, 'danger');
+                alert(t('Not lifted'), errorText(res, t("Could not lift the blacklist.")), undefined, 'danger');
             }
         } finally {
             setBlacklistBusy(false);
@@ -205,12 +206,12 @@ export default function AgentsList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick an agent to see their details here."
+                placeholder={t('Pick an agent to see their details here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={agentDetailsConfig}
                         item={viewing}
-                        heading="Agent details"
+                        heading={t('Agent details')}
                         onClose={() => setViewing(null)}
                         onEdit={(a) => {
                             setViewing(null);
@@ -221,17 +222,17 @@ export default function AgentsList() {
                                 <>
                                     {viewing.is_blacklisted ? (
                                         <SheetButton
-                                            label="Lift blacklist"
+                                            label={t('Lift blacklist')}
                                             icon="refresh-outline"
                                             variant="secondary"
                                             loading={blacklistBusy}
-                                            loadingLabel="Lifting…"
+                                            loadingLabel={t('Lifting…')}
                                             onPress={() => void lift(viewing)}
                                             grow={!isLarge}
                                         />
                                     ) : (
                                         <SheetButton
-                                            label="Blacklist"
+                                            label={t('Blacklist')}
                                             icon="ban-outline"
                                             variant="secondary"
                                             onPress={() => {
@@ -243,10 +244,10 @@ export default function AgentsList() {
                                     )}
                                     {Number(viewing.commission_pending) > 0 ? (
                                         <SheetButton
-                                            label={`Mark ${formatKES(viewing.commission_pending)} paid`}
+                                            label={t('Mark {commission_pending} paid', { commission_pending: formatKES(viewing.commission_pending) })}
                                             icon="cash-outline"
                                             loading={paying}
-                                            loadingLabel="Updating…"
+                                            loadingLabel={t('Updating…')}
                                             onPress={() => void markPaid(viewing)}
                                             grow={!isLarge}
                                         />
@@ -264,7 +265,7 @@ export default function AgentsList() {
                     setQuery={setQuery}
                     onRefresh={load}
                     refreshing={refreshing}
-                    sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                    sourceLabel={loadError ? t('Not loaded') : t('Server')}
                     sourceTone={loadError ? 'none' : 'server'}
                     lastSyncedTime={lastSyncedTime}
                     error={loadError}
@@ -273,21 +274,21 @@ export default function AgentsList() {
                     onOpenCreate={openCreate}
                     onPressItem={setViewing}
                     onEditItem={openEdit}
-                    rowActions={(a) => [{ icon: 'create-outline', label: 'Edit agent', onPress: () => openEdit(a), tone: 'primary' }]}
+                    rowActions={(a) => [{ icon: 'create-outline', label: t('Edit agent'), onPress: () => openEdit(a), tone: 'primary' }]}
                     stats={[
-                        { label: 'Agents', value: agents.length.toLocaleString() },
-                        { label: 'Active', value: totals.active.toLocaleString(), color: '#10b981' },
-                        { label: 'Users registered', value: totals.users.toLocaleString() },
-                        { label: 'Entities registered', value: totals.entities.toLocaleString() },
-                        { label: 'Commission owed', value: formatKES(totals.pending), color: totals.pending ? '#f59e0b' : undefined },
+                        { label: t('Agents'), value: agents.length.toLocaleString() },
+                        { label: t('Active'), value: totals.active.toLocaleString(), color: '#10b981' },
+                        { label: t('Users registered'), value: totals.users.toLocaleString() },
+                        { label: t('Entities registered'), value: totals.entities.toLocaleString() },
+                        { label: t('Commission owed'), value: formatKES(totals.pending), color: totals.pending ? '#f59e0b' : undefined },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: agents.length },
-                            { key: 'ACTIVE', label: 'Active', icon: 'ellipse', count: totals.active },
-                            { key: 'INACTIVE', label: 'Inactive', icon: 'pause-circle-outline', count: agents.length - totals.active },
-                            { key: 'OWED', label: 'Owed commission', icon: 'cash-outline', count: totals.owed },
-                            { key: 'BLACKLISTED', label: 'Blacklisted', icon: 'ban-outline', count: totals.blacklisted },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: agents.length },
+                            { key: 'ACTIVE', label: t('Active'), icon: 'ellipse', count: totals.active },
+                            { key: 'INACTIVE', label: t('Inactive'), icon: 'pause-circle-outline', count: agents.length - totals.active },
+                            { key: 'OWED', label: t('Owed commission'), icon: 'cash-outline', count: totals.owed },
+                            { key: 'BLACKLISTED', label: t('Blacklisted'), icon: 'ban-outline', count: totals.blacklisted },
                         ],
                         value: filter,
                         onChange: setFilter,
@@ -352,32 +353,30 @@ function BlacklistSheet({
         <Formik
             key={agent?.id ?? 'none'}
             initialValues={{ reason: '' }}
-            validationSchema={Yup.object({ reason: Yup.string().trim().min(5, 'Say a little more').required('Say why') })}
+            validationSchema={Yup.object({ reason: Yup.string().trim().min(5, t("Say a little more")).required(t("Say why")) })}
             onSubmit={(v) => onSubmit(v.reason.trim())}
         >
             {(f) => (
                 <AdminFormSheet
                     visible={!!agent}
                     onClose={onClose}
-                    title="Blacklist agent"
+                    title={t('Blacklist agent')}
                     subtitle={agent?.name || agent?.email}
                     icon="ban-outline"
-                    submitLabel="Blacklist"
+                    submitLabel={t('Blacklist')}
                     submitIcon="ban-outline"
                     submitting={submitting}
                     onSubmit={() => f.handleSubmit()}
                     error={error}
                     width={520}
                 >
-                    <FormSection title="What happens">
+                    <FormSection title={t('What happens')}>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                            {`The agent loses the Agent panel at their next sign-in and earns no new commission. ${
-                                n ? `All ${n} of their onboarder${n === 1 ? ' is' : 's are'} blacklisted too and taken off stock takes that aren't done.` : 'They have no onboarders.'
-                            } Users and businesses they registered are not affected. Commission already owed stays owed.`}
+                            {t('The agent loses the Agent panel at their next sign-in and earns no new commission. {value} Users and businesses they registered are not affected. Commission already owed stays owed.', { value: n ? `All ${n} of their onboarder${n === 1 ? ' is' : 's are'} blacklisted too and taken off stock takes that aren't done.` : t('They have no onboarders.') })}
                         </Text>
                     </FormSection>
-                    <FormSection title="Reason">
-                        <CustomTextField name="reason" label="Why" required placeholder="e.g. Took payments outside WaziPOS" multiline />
+                    <FormSection title={t('Reason')}>
+                        <CustomTextField name="reason" label={t('Why')} required placeholder={t('e.g. Took payments outside WaziPOS')} multiline />
                     </FormSection>
                 </AdminFormSheet>
             )}

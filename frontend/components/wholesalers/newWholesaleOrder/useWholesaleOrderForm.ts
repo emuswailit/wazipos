@@ -18,6 +18,7 @@ import type {
     WholesalerReceipt,
 } from '@/databases/types';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { t } from '@/utils/i18n';
 
 function newDraftId(userId: string): string {
     return `${userId}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
@@ -31,7 +32,7 @@ function describeErrors(data: CreateStaffRetailerOrderResponse | undefined): str
         const parts = Object.values(errs).flat().map(String);
         if (parts.length) return parts.join('\n');
     }
-    return data?.response_message || 'The order could not be created.';
+    return data?.response_message || t('The order could not be created.');
 }
 
 /* =========================================================
@@ -359,7 +360,7 @@ export function useWholesaleOrderForm(
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [deliveryOptionsKey]
     );
-    const deliveryNotReadyHint = !retailerRemoteId ? 'Pick the retailer first.' : 'Add items to price delivery.';
+    const deliveryNotReadyHint = !retailerRemoteId ? t('Pick the retailer first.') : t('Add items to price delivery.');
 
     /* ---------------------------------------------------------
      * submitOrder — sends CreateStaffRetailerOrder straight to the backend
@@ -427,7 +428,7 @@ export function useWholesaleOrderForm(
             if (opts.offlineCashMethodId) {
                 // Offline only for at most a day since the last contact (utils/offlineGuard).
                 const allowed = await canWorkOfflineNow();
-                if (!allowed.ok) return { ok: false, message: allowed.reason || 'Connect to the internet to sell.' };
+                if (!allowed.ok) return { ok: false, message: allowed.reason || t('Connect to the internet to sell.') };
                 payload.retailer_order_details.payment_method_id = opts.offlineCashMethodId;
                 payload.retailer_order_details.delivery_method = 'SELF';
                 payload.retailer_order_details.delivery_option = null;
@@ -454,7 +455,7 @@ export function useWholesaleOrderForm(
 
             const res = await wholesalersApi.wholesaleRetailerOrdersStaffAction(payload);
             if (!res.ok) {
-                return { ok: false, message: describeErrors(res.data) || res.problem || 'Network error.' };
+                return { ok: false, message: describeErrors(res.data) || res.problem || t('Network error.') };
             }
             if (String(res.data?.response_code) !== '0' || !res.data?.retailer_order?.id) {
                 return { ok: false, message: describeErrors(res.data) };

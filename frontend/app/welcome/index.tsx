@@ -15,6 +15,8 @@
 // PALETTE: cobalt -> sky gradient, deep navy). Photos are free Unsplash images
 // (hotlinked, as Unsplash asks).
 
+import { LanguagePicker } from '@/components/common/LocalePicker';
+import { t, t as tx, tr } from '@/utils/i18n';
 import { BRAND_GRADIENT, PALETTE, useAuth } from '@/context/AuthContext';
 import { readHasAccount } from '@/utils/hasAccountFlag';
 import { Ionicons } from '@expo/vector-icons';
@@ -569,21 +571,21 @@ export default function WelcomeScreen() {
     const current = STAKEHOLDERS.find((s) => s.key === active) ?? STAKEHOLDERS[0];
     // `top` items appear in the sticky bar; the footer lists them all.
     const NAV: { key: string; label: string; top?: boolean }[] = [
-        { key: 'clients', label: 'Shop', top: true },
-        { key: 'everything', label: 'Everything', top: true },
-        { key: 'online', label: 'Get online', top: true },
-        { key: 'remote', label: 'Side hustle', top: true },
-        { key: 'suppliers', label: 'Suppliers', top: true },
-        { key: 'inventory', label: 'Inventory' },
-        { key: 'delivery', label: 'Delivery', top: true },
-        { key: 'chain', label: 'Supply chain' },
-        { key: 'industries', label: 'Industries' },
-        { key: 'stakeholders', label: 'For businesses' },
-        { key: 'payments', label: 'Payments', top: true },
-        { key: 'credit', label: 'Credit' },
-        { key: 'cover', label: 'Insurance' },
-        { key: 'jobs', label: 'Jobs' },
-        { key: 'services', label: 'More services' },
+        { key: 'clients', label: tx('Shop'), top: true },
+        { key: 'everything', label: tx('Everything'), top: true },
+        { key: 'online', label: tx('Get online'), top: true },
+        { key: 'remote', label: tx('Side hustle'), top: true },
+        { key: 'suppliers', label: tx('Suppliers'), top: true },
+        { key: 'inventory', label: tx('Inventory') },
+        { key: 'delivery', label: tx('Delivery'), top: true },
+        { key: 'chain', label: tx('Supply chain') },
+        { key: 'industries', label: tx('Industries') },
+        { key: 'stakeholders', label: tx('For businesses') },
+        { key: 'payments', label: tx('Payments'), top: true },
+        { key: 'credit', label: tx('Credit') },
+        { key: 'cover', label: tx('Insurance') },
+        { key: 'jobs', label: tx('Jobs') },
+        { key: 'services', label: tx('More services') },
     ];
 
     return (
@@ -594,27 +596,32 @@ export default function WelcomeScreen() {
                     <View style={[section, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, gap: 12 }]}>
                         <Pressable onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                             <Image source={require('@/assets/images/wazipos_icon.png')} style={{ width: 34, height: 34, borderRadius: 10 }} />
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20, letterSpacing: -0.6 }}>WaziPOS</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20, letterSpacing: -0.6 }}>{tx('WaziPOS')}</Text>
                         </Pressable>
                         {wide ? (
                             <View style={{ flexDirection: 'row', gap: 22 }}>
                                 {NAV.filter((n) => n.top).map((n) => (
                                     <Pressable key={n.key} onPress={() => goTo(n.key)} hitSlop={8}>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 14 }}>{n.label}</Text>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 14 }}>{t(n.label)}</Text>
                                     </Pressable>
                                 ))}
                             </View>
                         ) : null}
                         {isAuthed ? (
-                            <PrimaryButton label="Dashboard" icon="grid" onPress={dashboard} />
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                <LanguagePicker compact />
+                                <PrimaryButton label={t('Dashboard')} icon="grid" onPress={dashboard} />
+                            </View>
                         ) : (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                {/* Language (utils/i18n) before signing in. */}
+                                <LanguagePicker compact />
                                 <Pressable onPress={login} hitSlop={8}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Sign in</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Sign in')}</Text>
                                 </Pressable>
                                 {mid ? (
                                     <Pressable onPress={() => register()} style={[{ height: 40, paddingHorizontal: 18, borderRadius: 999, justifyContent: 'center' }, gradient(G1, G2, 100)]}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>Get the app</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{t('Get the app')}</Text>
                                     </Pressable>
                                 ) : null}
                             </View>
@@ -631,46 +638,45 @@ export default function WelcomeScreen() {
                         <View style={{ flex: wide ? 1.05 : undefined, gap: 22, alignItems: wide ? 'flex-start' : 'center' }}>
                             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: `${G1}33` }, glass(isDarkMode)]}>
                                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.success }} />
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Shop near you — or put your business online in a day</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Shop near you — or put your business online in a day')}</Text>
                             </View>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 60 : 38, lineHeight: wide ? 64 : 43, letterSpacing: wide ? -2 : -1.2, textAlign: wide ? 'left' : 'center' }}>
-                                Your business,{' '}
-                                <Text style={gradientText(theme.primary)}>online and in your pocket</Text>
-                                {' '}— even with a full-time job.
+                                {tx('Your business,')}
+                                <Text style={gradientText(theme.primary)}>{tx('online and in your pocket')}</Text>{tx('— even with a full-time job.')}
                             </Text>
                             <Text style={[muted, { fontSize: 17.5, lineHeight: 28, maxWidth: 590, textAlign: wide ? 'left' : 'center' }]}>
-                                Sign up free and your shop, pharmacy, wholesale, restaurant or hotel becomes an online store the same day. Watch every sale, shift and shilling from your phone, catch expiries and dead stock early, shop for better suppliers and deals, get paid securely by mobile money through JamboPay and deliver anywhere — from the manufacturer to your client, and everyone in between.
+                                {tx('Sign up free and your shop, pharmacy, wholesale, restaurant or hotel becomes an online store the same day. Watch every sale, shift and shilling from your phone, catch expiries and dead stock early, shop for better suppliers and deals, get paid securely by mobile money through JamboPay and deliver anywhere — from the manufacturer to your client, and everyone in between.')}
                             </Text>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: wide ? 'flex-start' : 'center' }}>
                                 {isAuthed ? (
                                     <>
-                                        <PrimaryButton label="Shop near you" icon="bag-handle" onPress={shop} />
-                                        <GhostButton label="Go to your dashboard" icon="grid-outline" onPress={dashboard} />
+                                        <PrimaryButton label={tx('Shop near you')} icon="bag-handle" onPress={shop} />
+                                        <GhostButton label={tx('Go to your dashboard')} icon="grid-outline" onPress={dashboard} />
                                     </>
                                 ) : (
                                     <>
-                                        <PrimaryButton label="Grow your business" onPress={() => register('retailer')} />
-                                        <PrimaryButton label="Shop near you" icon="bag-handle" onPress={shop} />
+                                        <PrimaryButton label={tx('Grow your business')} onPress={() => register('retailer')} />
+                                        <PrimaryButton label={tx('Shop near you')} icon="bag-handle" onPress={shop} />
                                     </>
                                 )}
                             </View>
                             {/* shoppers: say it plainly, right in the hero */}
-                            <Pressable onPress={shop} accessibilityRole="button" accessibilityLabel="Start shopping near you" style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, borderWidth: 1.5, borderColor: '#2a6ff355', maxWidth: 590, width: '100%' }, glass(isDarkMode), shadow(0.06)]}>
+                            <Pressable onPress={shop} accessibilityRole="button" accessibilityLabel={tx('Start shopping near you')} style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, borderWidth: 1.5, borderColor: '#2a6ff355', maxWidth: 590, width: '100%' }, glass(isDarkMode), shadow(0.06)]}>
                                 <View style={[{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }, gradient('#2a6ff3', '#22b8f0')]}>
                                     <Ionicons name="bag-handle" size={22} color="#fff" />
                                 </View>
                                 <View style={{ flex: 1, gap: 2 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>Just shopping? It’s all here.</Text>
-                                    <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>Open shops, supermarkets, pharmacies, restaurants and hotels near you — order, pay by M-Pesa and pick up or get it delivered.</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx('Just shopping? It’s all here.')}</Text>
+                                    <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{tx('Open shops, supermarkets, pharmacies, restaurants and hotels near you — order, pay by M-Pesa and pick up or get it delivered.')}</Text>
                                 </View>
                                 <Ionicons name="arrow-forward-circle" size={28} color="#2a6ff3" />
                             </Pressable>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: wide ? 34 : 20, justifyContent: wide ? 'flex-start' : 'center', marginTop: 6 }}>
                                 {[
-                                    { t: 'Onboard', s: 'Online the same day' },
-                                    { t: 'Monitor', s: 'Live, from anywhere' },
-                                    { t: 'Restock', s: 'Better suppliers & deals' },
-                                    { t: 'Get paid', s: 'Secure mobile money' },
+                                    { t: 'Onboard', s: tx("Online the same day") },
+                                    { t: 'Monitor', s: tx("Live, from anywhere") },
+                                    { t: 'Restock', s: tx("Better suppliers & deals") },
+                                    { t: tx("Get paid"), s: tx("Secure mobile money") },
                                 ].map((x) => (
                                     <View key={x.t} style={{ gap: 2 }}>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{x.t}</Text>
@@ -680,7 +686,7 @@ export default function WelcomeScreen() {
                             </View>
                             <Pressable onPress={() => goTo('payments')} accessibilityRole="button" style={[{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, borderWidth: 1, borderColor: `${PALETTE.success}44` }, glass(isDarkMode)]}>
                                 <Ionicons name="shield-checkmark" size={18} color={PALETTE.success} />
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Secure payments powered by</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Secure payments powered by')}</Text>
                                 <JamboPayBadge />
                             </Pressable>
                         </View>
@@ -689,9 +695,9 @@ export default function WelcomeScreen() {
                         <View style={{ flex: wide ? 0.95 : undefined, width: wide ? undefined : '100%', maxWidth: 560, alignSelf: 'center', paddingVertical: 26, paddingHorizontal: wide ? 10 : 0 }}>
                             <View style={[{ position: 'absolute', top: 0, bottom: 0, left: wide ? -10 : 10, right: wide ? 30 : 10, borderRadius: 40, opacity: 0.9 }, gradient(`${G1}22`, `${G2}22`)]} />
                             <Photo id={PHOTOS.hero} height={wide ? 500 : 380} radius={32} style={shadow(0.25)} />
-                            <FloatCard icon="checkmark-circle" color={PALETTE.success} sub="M-Pesa · paid" title="KES 4,850 received" style={{ top: 2, left: wide ? -34 : 8 }} />
-                            <FloatCard icon="bicycle" color={G1} sub="Rider on the way" title="Arriving in 6 min" progress={0.68} style={{ bottom: 6, right: wide ? -28 : 8 }} />
-                            {wide ? <FloatCard icon="eye" color="#8b5cf6" sub="Shift closed · you're at work" title="Cash counted · matches" style={{ top: '42%', right: -46 }} /> : null}
+                            <FloatCard icon="checkmark-circle" color={PALETTE.success} sub={tx('M-Pesa · paid')} title={tx('KES 4,850 received')} style={{ top: 2, left: wide ? -34 : 8 }} />
+                            <FloatCard icon="bicycle" color={G1} sub={tx('Rider on the way')} title={tx('Arriving in 6 min')} progress={0.68} style={{ bottom: 6, right: wide ? -28 : 8 }} />
+                            {wide ? <FloatCard icon="eye" color="#8b5cf6" sub={tx('Shift closed · you\'re at work')} title={tx('Cash counted · matches')} style={{ top: '42%', right: -46 }} /> : null}
                         </View>
                     </View>
                 </View>
@@ -701,17 +707,17 @@ export default function WelcomeScreen() {
                     <View style={[{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', gap: 18, paddingVertical: 18, paddingHorizontal: 22, borderRadius: 22, borderWidth: 1, borderColor: border }, glass(isDarkMode), shadow(0.06)]}>
                         {[
                             { icon: 'bag-handle-outline' as IconName, t: 'Shop near you' },
-                            { icon: 'rocket-outline' as IconName, t: 'Online in a day' },
-                            { icon: 'eye-outline' as IconName, t: 'Monitor remotely' },
-                            { icon: 'hourglass-outline' as IconName, t: 'Expiry & dead-stock alerts' },
-                            { icon: 'pricetags-outline' as IconName, t: 'Supplier deals' },
-                            { icon: 'phone-portrait-outline' as IconName, t: 'M-Pesa & Airtel Money' },
+                            { icon: 'rocket-outline' as IconName, t: tx("Online in a day") },
+                            { icon: 'eye-outline' as IconName, t: tx("Monitor remotely") },
+                            { icon: 'hourglass-outline' as IconName, t: tx("Expiry & dead-stock alerts") },
+                            { icon: 'pricetags-outline' as IconName, t: tx("Supplier deals") },
+                            { icon: 'phone-portrait-outline' as IconName, t: tx("M-Pesa & Airtel Money") },
                             { icon: 'cloud-offline-outline' as IconName, t: 'Sells offline' },
-                            { icon: 'navigate-outline' as IconName, t: 'Live delivery tracking' },
+                            { icon: 'navigate-outline' as IconName, t: tx("Live delivery tracking") },
                             { icon: 'shield-checkmark-outline' as IconName, t: 'Paid out on release' },
-                            { icon: 'people-outline' as IconName, t: 'Agents in your town' },
-                            { icon: 'briefcase-outline' as IconName, t: 'Jobs board' },
-                            { icon: 'time-outline' as IconName, t: 'Lipa Baadaye' },
+                            { icon: 'people-outline' as IconName, t: tx("Agents in your town") },
+                            { icon: 'briefcase-outline' as IconName, t: tx("Jobs board") },
+                            { icon: 'time-outline' as IconName, t: tx("Lipa Baadaye") },
                             { icon: 'umbrella-outline' as IconName, t: 'Micro-insurance' },
                         ].map((c) => (
                             <View key={c.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -725,14 +731,14 @@ export default function WelcomeScreen() {
                 {/* ================= clients */}
                 <View {...anchor('clients')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
                     <View style={section}>
-                        <Title eyebrow="Shop on WaziPOS" title="Everything near you —" accent="in one app." sub="Open the app and the shops, pharmacies, restaurants and hotels around you come first — live prices and discounts, pay by M-Pesa, pickup or delivery. Plus your own wallet and prescriptions handled from quote to reminder." />
+                        <Title eyebrow={tx('Shop on WaziPOS')} title={tx('Everything near you —')} accent={tx('in one app.')} sub={tx('Open the app and the shops, pharmacies, restaurants and hotels around you come first — live prices and discounts, pay by M-Pesa, pickup or delivery. Plus your own wallet and prescriptions handled from quote to reminder.')} />
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
                             {CLIENT_BENEFITS.map((c) => (
                                 <View key={c.title} style={[{ flexGrow: 1, flexBasis: wide ? 300 : 280, padding: 22, gap: 14, borderRadius: 26, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.05)]}>
                                     <View style={[{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }, gradient(c.color, `${c.color}bb`)]}>
                                         <Ionicons name={c.icon} size={23} color="#fff" />
                                     </View>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18.5, letterSpacing: -0.3 }}>{c.title}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18.5, letterSpacing: -0.3 }}>{tr(c.title)}</Text>
                                     <View style={{ gap: 9 }}>
                                         {c.points.map((pt) => <Check key={pt} text={pt} color={c.color} />)}
                                     </View>
@@ -740,14 +746,14 @@ export default function WelcomeScreen() {
                             ))}
                         </View>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 26 }}>
-                            <PrimaryButton label={isAuthed ? 'Shop near you' : 'Start shopping'} icon="bag-handle" onPress={shop} />
+                            <PrimaryButton label={isAuthed ? tx('Shop near you') : tx('Start shopping')} icon="bag-handle" onPress={shop} />
                         </View>
                     </View>
                 </View>
 
                 {/* ================= everything, at a glance */}
                 <View {...anchor('everything')} style={[section, { paddingTop: wide ? 40 : 20, paddingBottom: wide ? 70 : 44 }]}>
-                    <Title eyebrow="Everything on WaziPOS" title="One app for the whole business —" accent="and everyone it serves." sub="Selling, buying, stock, money, delivery and more. Use what you need today, switch on the rest as you grow." />
+                    <Title eyebrow={tx('Everything on WaziPOS')} title={tx('One app for the whole business —')} accent={tx('and everyone it serves.')} sub={tx('Selling, buying, stock, money, delivery and more. Use what you need today, switch on the rest as you grow.')} />
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
                         {EVERYTHING.map((g) => (
                             <View key={g.title} style={[{ flexGrow: 1, flexBasis: wide ? 250 : mid ? 260 : 300, padding: 18, gap: 12, borderRadius: 22, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.04)]}>
@@ -755,7 +761,7 @@ export default function WelcomeScreen() {
                                     <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${g.color}22` }}>
                                         <Ionicons name={g.icon} size={19} color={g.color} />
                                     </View>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{g.title}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tr(g.title)}</Text>
                                 </View>
                                 <View style={{ gap: 6 }}>
                                     {g.items.map((it) => (
@@ -774,20 +780,20 @@ export default function WelcomeScreen() {
                 <View {...anchor('online')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
                     <View style={[section, { flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 56 : 28, alignItems: 'center' }]}>
                         <View style={{ flex: 1, gap: 20 }}>
-                            <Title center={false} eyebrow="Easy onboarding" title="Any business," accent="online in a day." sub="No website to build, no developer, no second stock list. What you sell at the counter is what buyers nearby can order from their phones — a kiosk, a pharmacy, a depot or a hotel." />
+                            <Title center={false} eyebrow={tx('Easy onboarding')} title={tx('Any business,')} accent={tx('online in a day.')} sub={tx('No website to build, no developer, no second stock list. What you sell at the counter is what buyers nearby can order from their phones — a kiosk, a pharmacy, a depot or a hotel.')} />
                             {ONBOARD_STEPS.map((x, i) => (
                                 <View key={x.t} style={{ flexDirection: 'row', gap: 14, marginTop: -10, marginBottom: 14 }}>
                                     <View style={[{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, gradient(G1, G2)]}>
                                         <Ionicons name={x.icon} size={18} color="#fff" />
                                     </View>
                                     <View style={{ flex: 1, gap: 3 }}>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{i + 1}. {x.t}</Text>
-                                        <Text style={[muted, { fontSize: 14, lineHeight: 21 }]}>{x.s}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{i + 1}. {tr(x.t)}</Text>
+                                        <Text style={[muted, { fontSize: 14, lineHeight: 21 }]}>{tr(x.s)}</Text>
                                     </View>
                                 </View>
                             ))}
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                                {['Free first month', 'Pay per order — no monthly fee', 'An agent can set it up for you'].map((t) => (
+                                {[tx("Free first month"), tx("Pay per order — no monthly fee"), tx("An agent can set it up for you")].map((t) => (
                                     <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: theme.colors.primarySoft }}>
                                         <Ionicons name="checkmark-circle" size={15} color={theme.primary} />
                                         <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{t}</Text>
@@ -796,15 +802,15 @@ export default function WelcomeScreen() {
                             </View>
                             {!isAuthed ? (
                                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 }}>
-                                    <PrimaryButton label="Put my business online" onPress={() => register('retailer')} />
-                                    <GhostButton label="Get an agent’s help" icon="people-outline" onPress={() => register('agent')} />
+                                    <PrimaryButton label={tx('Put my business online')} onPress={() => register('retailer')} />
+                                    <GhostButton label={tx('Get an agent’s help')} icon="people-outline" onPress={() => register('agent')} />
                                 </View>
                             ) : null}
                         </View>
                         <View style={{ flex: 1, width: '100%', maxWidth: 560 }}>
                             <Photo id={PHOTOS.duka} height={wide ? 460 : 320} style={shadow(0.18)} />
-                            <FloatCard icon="globe-outline" color={G1} sub="Now online" title="Mama Njeri's Shop · 1.2 km" style={{ top: 18, left: wide ? -30 : 10 }} />
-                            <FloatCard icon="bag-check" color={PALETTE.success} sub="New order · paid" title="3 items · pickup at 5 pm" style={{ bottom: 18, right: wide ? -24 : 10 }} />
+                            <FloatCard icon="globe-outline" color={G1} sub={tx('Now online')} title={tx('Mama Njeri\'s Shop · 1.2 km')} style={{ top: 18, left: wide ? -30 : 10 }} />
+                            <FloatCard icon="bag-check" color={PALETTE.success} sub={tx('New order · paid')} title={tx('3 items · pickup at 5 pm')} style={{ bottom: 18, right: wide ? -24 : 10 }} />
                         </View>
                     </View>
                 </View>
@@ -814,7 +820,7 @@ export default function WelcomeScreen() {
                     <View style={[{ position: 'absolute', width: 500, height: 500, borderRadius: 250, top: -200, left: -160, opacity: 0.22 }, gradient(G1, G2)]} />
                     <View style={[section, { flexDirection: wide ? 'row' : 'column', gap: wide ? 52 : 28, alignItems: wide ? 'center' : 'stretch' }]}>
                         <View style={{ flex: wide ? 1.1 : undefined }}>
-                            <Title dark center={!wide} eyebrow="For side hustlers" title="Full-time job? Your business" accent="still runs like you’re there." sub="Most owners can’t stand at the counter all day. WaziPOS keeps you in charge from the office, the road or home — and makes sure staff know you can see everything." />
+                            <Title dark center={!wide} eyebrow={tx('For side hustlers')} title={tx('Full-time job? Your business')} accent={tx('still runs like you’re there.')} sub={tx('Most owners can’t stand at the counter all day. WaziPOS keeps you in charge from the office, the road or home — and makes sure staff know you can see everything.')} />
                             <View style={{ gap: 11, marginTop: -8 }}>
                                 {SIDE_HUSTLE.map((pt) => (
                                     <Check key={pt} text={pt} color="#7cc4ff" dark />
@@ -822,17 +828,17 @@ export default function WelcomeScreen() {
                             </View>
                             {!isAuthed ? (
                                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 26, justifyContent: wide ? 'flex-start' : 'center' }}>
-                                    <PrimaryButton light label="Start my side hustle" onPress={() => register('retailer')} />
+                                    <PrimaryButton light label={tx('Start my side hustle')} onPress={() => register('retailer')} />
                                 </View>
                             ) : null}
                         </View>
                         {/* what the owner sees at lunchtime */}
                         <View style={[{ flex: wide ? 0.9 : undefined, maxWidth: 440, width: '100%', alignSelf: 'center', borderRadius: 28, padding: 20, gap: 12, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }, isWeb ? ({ backdropFilter: 'blur(14px)' } as any) : null]}>
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15.5 }}>Today · Mama Njeri's Shop</Text>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx('Today · Mama Njeri\'s Shop')}</Text>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                     <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: PALETTE.success }} />
-                                    <Text style={{ color: '#b7c4e4', fontFamily: theme.font.semibold, fontSize: 12 }}>Live</Text>
+                                    <Text style={{ color: '#b7c4e4', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Live')}</Text>
                                 </View>
                             </View>
                             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -844,10 +850,10 @@ export default function WelcomeScreen() {
                                 ))}
                             </View>
                             {[
-                                { icon: 'checkmark-circle' as IconName, c: PALETTE.success, t: 'Morning shift closed — cash counted matches' },
-                                { icon: 'warning' as IconName, c: PALETTE.warning, t: 'Cooking oil 3L: 4 sold, stock down 6 — review' },
+                                { icon: 'checkmark-circle' as IconName, c: PALETTE.success, t: tx("Morning shift closed — cash counted matches") },
+                                { icon: 'warning' as IconName, c: PALETTE.warning, t: tx("Cooking oil 3L: 4 sold, stock down 6 — review") },
                                 { icon: 'hourglass' as IconName, c: '#ef4444', t: '2 lines expire within 30 days' },
-                                { icon: 'cube' as IconName, c: '#7cc4ff', t: 'Restock suggestion ready — approve' },
+                                { icon: 'cube' as IconName, c: '#7cc4ff', t: tx("Restock suggestion ready — approve") },
                             ].map((a) => (
                                 <View key={a.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.18)' }}>
                                     <Ionicons name={a.icon} size={17} color={a.c} />
@@ -862,36 +868,36 @@ export default function WelcomeScreen() {
                 <View {...anchor('suppliers')} style={[section, { paddingVertical: wide ? 90 : 56 }]}>
                     <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 52 : 28, alignItems: wide ? 'center' : 'stretch' }}>
                         <View style={{ flex: wide ? 1.1 : undefined }}>
-                            <Title center={!wide} eyebrow="Shop for suppliers" title="Retailers: buy better," accent="keep more of every sale." sub="Stop calling around for prices. Wholesalers and distributors compete for your orders on WaziPOS — you pick the best price, deal and delivery." />
+                            <Title center={!wide} eyebrow={tx('Shop for suppliers')} title={tx('Retailers: buy better,')} accent={tx('keep more of every sale.')} sub={tx('Stop calling around for prices. Wholesalers and distributors compete for your orders on WaziPOS — you pick the best price, deal and delivery.')} />
                             <View style={{ gap: 11, marginTop: -8 }}>
                                 {SUPPLIER_POINTS.map((pt) => <Check key={pt} text={pt} />)}
                             </View>
                             {!isAuthed ? (
                                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 26, justifyContent: wide ? 'flex-start' : 'center' }}>
-                                    <PrimaryButton label="Find better suppliers" onPress={() => register('retailer')} />
-                                    <GhostButton label="I’m a supplier" icon="cube-outline" onPress={() => register('wholesalers')} />
+                                    <PrimaryButton label={tx('Find better suppliers')} onPress={() => register('retailer')} />
+                                    <GhostButton label={tx('I’m a supplier')} icon="cube-outline" onPress={() => register('wholesalers')} />
                                 </View>
                             ) : null}
                         </View>
                         {/* a restock comparison */}
                         <View style={[{ flex: wide ? 0.9 : undefined, maxWidth: 460, width: '100%', alignSelf: 'center', borderRadius: 28, padding: 18, gap: 10, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.08)]}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>Sugar 2 kg × 10 · bale</Text>
-                            <Text style={[muted, { fontSize: 12.5, marginTop: -6 }]}>3 suppliers near you</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx('Sugar 2 kg × 10 · bale')}</Text>
+                            <Text style={[muted, { fontSize: 12.5, marginTop: -6 }]}>{tx('3 suppliers near you')}</Text>
                             {SUPPLIER_QUOTES.map((q) => (
                                 <View key={q.name} style={{ padding: 13, gap: 4, borderRadius: 16, borderWidth: q.best ? 1.5 : 1, borderColor: q.best ? PALETTE.success : border, backgroundColor: q.best ? `${PALETTE.success}12` : 'transparent' }}>
                                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{q.name}</Text>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{q.price}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tr(q.name)}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tr(q.price)}</Text>
                                     </View>
                                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                                        <Text style={[muted, { fontSize: 12 }]}>{q.place}</Text>
-                                        <Text style={{ color: q.best ? PALETTE.success : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{q.deal}</Text>
+                                        <Text style={[muted, { fontSize: 12 }]}>{tr(q.place)}</Text>
+                                        <Text style={{ color: q.best ? PALETTE.success : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{tr(q.deal)}</Text>
                                     </View>
                                 </View>
                             ))}
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 }}>
                                 <Ionicons name="trending-down" size={16} color={PALETTE.success} />
-                                <Text style={{ color: PALETTE.success, fontFamily: theme.font.bold, fontSize: 13 }}>You save KES 1,700 on 10 bales</Text>
+                                <Text style={{ color: PALETTE.success, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('You save KES 1,700 on 10 bales')}</Text>
                             </View>
                         </View>
                     </View>
@@ -900,7 +906,7 @@ export default function WelcomeScreen() {
                 {/* ================= inventory intelligence */}
                 <View {...anchor('inventory')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
                     <View style={section}>
-                        <Title eyebrow="Inventory you can trust" title="Every item counted," accent="every shilling accounted for." sub="Know what’s about to expire, what makes you money and what’s just sitting there — then act before it costs you." />
+                        <Title eyebrow={tx('Inventory you can trust')} title={tx('Every item counted,')} accent={tx('every shilling accounted for.')} sub={tx('Know what’s about to expire, what makes you money and what’s just sitting there — then act before it costs you.')} />
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
                             {INVENTORY_HIGHLIGHTS.map((h) => (
                                 <View key={h.title} style={[{ flexGrow: 1, flexBasis: wide ? 300 : 280, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.06)]}>
@@ -909,8 +915,8 @@ export default function WelcomeScreen() {
                                         <View style={{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: `${h.color}1f` }}>
                                             <Ionicons name={h.icon} size={23} color={h.color} />
                                         </View>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18.5, letterSpacing: -0.3 }}>{h.title}</Text>
-                                        <Text style={[muted, { fontSize: 14, lineHeight: 21 }]}>{h.text}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18.5, letterSpacing: -0.3 }}>{tr(h.title)}</Text>
+                                        <Text style={[muted, { fontSize: 14, lineHeight: 21 }]}>{tr(h.text)}</Text>
                                         <View style={{ gap: 9, marginTop: 2 }}>
                                             {h.points.map((pt) => <Check key={pt} text={pt} color={h.color} />)}
                                         </View>
@@ -924,8 +930,8 @@ export default function WelcomeScreen() {
                                     <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primarySoft }}>
                                         <Ionicons name={x.icon} size={19} color={theme.primary} />
                                     </View>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{x.title}</Text>
-                                    <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{x.text}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tr(x.title)}</Text>
+                                    <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{tr(x.text)}</Text>
                                 </View>
                             ))}
                         </View>
@@ -934,7 +940,7 @@ export default function WelcomeScreen() {
 
                 {/* ================= industries */}
                 <View {...anchor('industries')} style={[section, { paddingTop: wide ? 50 : 30, paddingBottom: wide ? 80 : 50 }]}>
-                    <Title eyebrow="Industries" title="Built for the way your" accent="industry trades." sub="FMCG, pharmaceuticals, food & catering, and electricals & electronics — from the factory floor to the customer’s door." />
+                    <Title eyebrow={tx('Industries')} title={tx('Built for the way your')} accent={tx('industry trades.')} sub={tx('FMCG, pharmaceuticals, food & catering, and electricals & electronics — from the factory floor to the customer’s door.')} />
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
                         {INDUSTRIES.map((ind) => (
                             <View key={ind.title} style={[{ flexGrow: 1, flexBasis: wide ? 250 : mid ? 300 : 280, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.06)]}>
@@ -946,8 +952,8 @@ export default function WelcomeScreen() {
                                         <Ionicons name={ind.icon} size={23} color="#fff" />
                                     </View>
                                     <View>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 20, letterSpacing: -0.4 }}>{ind.title}</Text>
-                                        <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{ind.examples}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 20, letterSpacing: -0.4 }}>{tr(ind.title)}</Text>
+                                        <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{tr(ind.examples)}</Text>
                                     </View>
                                 </View>
                                 <View style={{ padding: 20, gap: 10 }}>
@@ -966,13 +972,13 @@ export default function WelcomeScreen() {
                     <View style={section}>
                         <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'flex-end' : 'flex-start', justifyContent: 'space-between', gap: 18, marginBottom: 40 }}>
                             <View style={{ gap: 10, maxWidth: 620 }}>
-                                <Eyebrow text="B2B2C, made simple" dark />
+                                <Eyebrow text={tx('B2B2C, made simple')} dark />
                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: h2, lineHeight: h2 * 1.12, letterSpacing: -1 }}>
-                                    From manufacturer to client in <Text style={gradientText('#7cc4ff')}>one flow.</Text>
+                                    {tx('From manufacturer to client in')} <Text style={gradientText('#7cc4ff')}>{tx('one flow.')}</Text>
                                 </Text>
                             </View>
                             <Text style={{ color: '#b7c4e4', fontFamily: theme.font.medium, fontSize: 15, lineHeight: 24, maxWidth: 420 }}>
-                                One product master, live prices and discounts all the way down, orders and payments all the way up. Nobody re-types a thing.
+                                {tx('One product master, live prices and discounts all the way down, orders and payments all the way up. Nobody re-types a thing.')}
                             </Text>
                         </View>
                         <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 0 : 12, alignItems: 'stretch' }}>
@@ -983,8 +989,8 @@ export default function WelcomeScreen() {
                                             <Ionicons name={c.icon} size={22} color="#fff" />
                                         </View>
                                         <Text style={{ color: '#7cc4ff', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 1.4 }}>0{i + 1}</Text>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 17 }}>{c.title}</Text>
-                                        <Text style={{ color: '#b7c4e4', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{c.text}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 17 }}>{tr(c.title)}</Text>
+                                        <Text style={{ color: '#b7c4e4', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{tr(c.text)}</Text>
                                     </View>
                                     {i < CHAIN.length - 1 ? (
                                         <View style={{ paddingHorizontal: wide ? 6 : 0, paddingVertical: wide ? 0 : 2 }}>
@@ -1000,13 +1006,13 @@ export default function WelcomeScreen() {
                                     <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: `${p.color}2e` }}>
                                         <Ionicons name={p.icon} size={20} color={p.color === G1 ? '#7cc4ff' : p.color} />
                                     </View>
-                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16.5 }}>{p.title}</Text>
-                                    <Text style={{ color: '#b7c4e4', fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 21 }}>{p.text}</Text>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16.5 }}>{tr(p.title)}</Text>
+                                    <Text style={{ color: '#b7c4e4', fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 21 }}>{tr(p.text)}</Text>
                                 </View>
                             ))}
                         </View>
                         <View style={{ marginTop: 34, gap: 14 }}>
-                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 18 }}>Everyone in the chain is covered</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 18 }}>{tx('Everyone in the chain is covered')}</Text>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                                 {EVERYONE.map((e) => (
                                     <View key={e} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
@@ -1021,7 +1027,7 @@ export default function WelcomeScreen() {
 
                 {/* ================= every stakeholder */}
                 <View {...anchor('stakeholders')} style={[section, { paddingVertical: wide ? 90 : 56 }]}>
-                    <Title eyebrow="No one left out" title="Built for every link in the chain" accent="— and the people in between." sub="Pick who you are. Every role gets its own tools, its own payouts and the same connected network." />
+                    <Title eyebrow={tx('No one left out')} title={tx('Built for every link in the chain')} accent={tx('— and the people in between.')} sub={tx('Pick who you are. Every role gets its own tools, its own payouts and the same connected network.')} />
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 6, justifyContent: wide ? 'center' : 'flex-start', flexGrow: 1 }}>
                         {STAKEHOLDERS.map((s) => {
                             const on = s.key === active;
@@ -1032,7 +1038,7 @@ export default function WelcomeScreen() {
                                     style={[{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 42, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: on ? 'transparent' : border }, on ? gradient(G1, G2, 100) : { backgroundColor: theme.panel }]}
                                 >
                                     <Ionicons name={s.icon} size={16} color={on ? '#fff' : theme.textDark} />
-                                    <Text style={{ color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{s.label}</Text>
+                                    <Text style={{ color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tr(s.label)}</Text>
                                 </Pressable>
                             );
                         })}
@@ -1064,12 +1070,12 @@ export default function WelcomeScreen() {
                     <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 56 : 28, alignItems: 'center' }}>
                         <View style={{ flex: 1, width: '100%', maxWidth: 540 }}>
                             <Photo id={PHOTOS.payPhone} height={wide ? 420 : 280} style={shadow(0.16)} />
-                            <FloatCard icon="lock-closed" color={PALETTE.success} sub="Held securely" title="Released on hand-over" style={{ bottom: 20, left: wide ? -26 : 10 }} />
+                            <FloatCard icon="lock-closed" color={PALETTE.success} sub={tx('Held securely')} title={tx('Released on hand-over')} style={{ bottom: 20, left: wide ? -26 : 10 }} />
                         </View>
                         <View style={{ flex: 1.1, gap: 8 }}>
-                            <Title center={false} eyebrow="Safe & secure payments" title="Everyone paid," accent="nobody exposed." sub="Powered by JamboPay, Kenya's leading fintech. Buyers pay once by mobile money into WaziPOS escrow; sellers are paid to their collection wallet when goods leave, riders to their own wallet on delivery, couriers on receipt." />
+                            <Title center={false} eyebrow={tx('Safe & secure payments')} title={tx('Everyone paid,')} accent={tx('nobody exposed.')} sub={tx('Powered by JamboPay, Kenya\'s leading fintech. Buyers pay once by mobile money into WaziPOS escrow; sellers are paid to their collection wallet when goods leave, riders to their own wallet on delivery, couriers on receipt.')} />
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -18, marginBottom: 22 }}>
-                                <Text style={[muted, { fontSize: 13 }]}>Payments powered by</Text>
+                                <Text style={[muted, { fontSize: 13 }]}>{tx('Payments powered by')}</Text>
                                 <JamboPayBadge size="lg" />
                             </View>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: -12 }}>
@@ -1079,10 +1085,10 @@ export default function WelcomeScreen() {
                                             <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primarySoft }}>
                                                 <Ionicons name={p.icon} size={18} color={theme.primary} />
                                             </View>
-                                            <Text style={{ color: theme.colors.textSubtle, fontFamily: theme.font.bold, fontSize: 12 }}>STEP {i + 1}</Text>
+                                            <Text style={{ color: theme.colors.textSubtle, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('STEP {value}', { value: i + 1 })}</Text>
                                         </View>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{p.title}</Text>
-                                        <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{p.text}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tr(p.title)}</Text>
+                                        <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{tr(p.text)}</Text>
                                     </View>
                                 ))}
                             </View>
@@ -1095,8 +1101,8 @@ export default function WelcomeScreen() {
                                     <Ionicons name={p.icon} size={19} color={PALETTE.success} />
                                 </View>
                                 <View style={{ flex: 1, gap: 3 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{p.title}</Text>
-                                    <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{p.text}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tr(p.title)}</Text>
+                                    <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{tr(p.text)}</Text>
                                 </View>
                             </View>
                         ))}
@@ -1106,11 +1112,11 @@ export default function WelcomeScreen() {
                 {/* ================= deliveries */}
                 <View {...anchor('delivery')} style={[{ paddingVertical: wide ? 90 : 56 }, gradient(isDarkMode ? '#0b1733' : '#eaf2ff', isDarkMode ? '#08122b' : '#f5f8ff', 180)]}>
                     <View style={section}>
-                        <Title eyebrow="Seamless delivery" title="Across town or across the country —" accent="it arrives." sub="When an order is ready, the seller's own staff or the nearest checked-in WaziPOS rider is offered the job. Long distances go through courier partners to an office near the buyer. Every handover is confirmed with a code, and email and SMS tell the next party." />
+                        <Title eyebrow={tx('Seamless delivery')} title={tx('Across town or across the country —')} accent={tx('it arrives.')} sub={tx('When an order is ready, the seller\'s own staff or the nearest checked-in WaziPOS rider is offered the job. Long distances go through courier partners to an office near the buyer. Every handover is confirmed with a code, and email and SMS tell the next party.')} />
                         <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16 }}>
                             <View style={{ flex: 1.3 }}>
                                 <Photo id={PHOTOS.boda} height={wide ? 420 : 260} style={shadow(0.16)} />
-                                <FloatCard icon="location" color={G1} sub="Delivery code confirmed" title="Delivered · rider paid" style={{ top: 18, right: 18 }} />
+                                <FloatCard icon="location" color={G1} sub={tx('Delivery code confirmed')} title={tx('Delivered · rider paid')} style={{ top: 18, right: 18 }} />
                             </View>
                             <View style={{ flex: 1, gap: 12 }}>
                                 {DELIVERY_MODES.map((d) => (
@@ -1119,8 +1125,8 @@ export default function WelcomeScreen() {
                                             <Ionicons name={d.icon} size={21} color="#fff" />
                                         </View>
                                         <View style={{ flex: 1 }}>
-                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{d.title}</Text>
-                                            <Text style={[muted, { fontSize: 13 }]}>{d.text}</Text>
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tr(d.title)}</Text>
+                                            <Text style={[muted, { fontSize: 13 }]}>{tr(d.text)}</Text>
                                         </View>
                                     </View>
                                 ))}
@@ -1132,10 +1138,10 @@ export default function WelcomeScreen() {
                         <View style={[{ marginTop: 24, padding: wide ? 28 : 20, gap: 18, borderRadius: 28, borderWidth: 1, borderColor: border }, glass(isDarkMode)]}>
                             <View style={{ flexDirection: wide ? 'row' : 'column', justifyContent: 'space-between', alignItems: wide ? 'flex-end' : 'flex-start', gap: 10 }}>
                                 <View style={{ gap: 6, maxWidth: 560 }}>
-                                    <Eyebrow text="Seamless courier integration" />
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 24 : 20, letterSpacing: -0.4 }}>Couriers plug straight into every order.</Text>
+                                    <Eyebrow text={tx('Seamless courier integration')} />
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 24 : 20, letterSpacing: -0.4 }}>{tx('Couriers plug straight into every order.')}</Text>
                                 </View>
-                                {!isAuthed ? <GhostButton label="Join as a courier" icon="airplane-outline" onPress={() => register('riders')} /> : null}
+                                {!isAuthed ? <GhostButton label={tx('Join as a courier')} icon="airplane-outline" onPress={() => register('riders')} /> : null}
                             </View>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
                                 {COURIER_POINTS.map((c) => (
@@ -1144,8 +1150,8 @@ export default function WelcomeScreen() {
                                             <Ionicons name={c.icon} size={19} color={theme.primary} />
                                         </View>
                                         <View style={{ flex: 1, gap: 3 }}>
-                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.t}</Text>
-                                            <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{c.s}</Text>
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tr(c.t)}</Text>
+                                            <Text style={[muted, { fontSize: 13, lineHeight: 19 }]}>{tr(c.s)}</Text>
                                         </View>
                                     </View>
                                 ))}
@@ -1158,18 +1164,18 @@ export default function WelcomeScreen() {
                 <View style={[section, { paddingVertical: wide ? 90 : 56 }]}>
                     <View style={[{ flexDirection: wide ? 'row' : 'column', borderRadius: 32, overflow: 'hidden' }, gradient('#0b1733', '#14306e', 120), shadow(0.18)]}>
                         <View style={{ flex: 1.1, padding: wide ? 40 : 24, gap: 14 }}>
-                            <Eyebrow text="A robust agency network" dark />
+                            <Eyebrow text={tx('A robust agency network')} dark />
                             <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: wide ? 32 : 24, lineHeight: wide ? 38 : 30, letterSpacing: -0.6 }}>
-                                Real people in every town, <Text style={gradientText('#7cc4ff')}>getting businesses online.</Text>
+                                {tx('Real people in every town,')} <Text style={gradientText('#7cc4ff')}>{tx('getting businesses online.')}</Text>
                             </Text>
                             <View style={{ gap: 10 }}>
-                                <Check dark color="#7cc4ff" text="Agents register businesses, capture their location and set up their payout accounts" />
-                                <Check dark color="#7cc4ff" text="Free first month, then pay per order with WaziPOS Tokens — no monthly fee" />
-                                <Check dark color="#7cc4ff" text="Stocktakers help count opening stock and run independent stock takes" />
+                                <Check dark color="#7cc4ff" text={tx('Agents register businesses, capture their location and set up their payout accounts')} />
+                                <Check dark color="#7cc4ff" text={tx('Free first month, then pay per order with WaziPOS Tokens — no monthly fee')} />
+                                <Check dark color="#7cc4ff" text={tx('Stocktakers help count opening stock and run independent stock takes')} />
                             </View>
                             {!isAuthed ? (
                                 <View style={{ flexDirection: 'row', marginTop: 6 }}>
-                                    <PrimaryButton light label="Become an agent" onPress={() => register('agent')} />
+                                    <PrimaryButton light label={tx('Become an agent')} onPress={() => register('agent')} />
                                 </View>
                             ) : null}
                         </View>
@@ -1182,15 +1188,15 @@ export default function WelcomeScreen() {
                 {/* ================= people mosaic */}
                 <View style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
                     <View style={section}>
-                        <Title eyebrow="The people we serve" title="Made for Kenyan commerce," accent="from the duka to the depot." />
+                        <Title eyebrow={tx('The people we serve')} title={tx('Made for Kenyan commerce,')} accent={tx('from the duka to the depot.')} />
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
                             {[
-                                { id: PHOTOS.vendorPhone, t: 'Market traders', s: 'Orders and payments on the phone they already have' },
-                                { id: PHOTOS.happyBuyer, t: 'Happy buyers', s: 'Live discounts, delivery codes, no surprises' },
-                                { id: PHOTOS.cargoRider, t: 'Riders', s: 'Check in, get jobs, paid to your wallet' },
-                                { id: PHOTOS.pharmacy, t: 'Pharmacies', s: 'Prescriptions, quotes and batch-tracked medicine' },
-                                { id: PHOTOS.foodVendor, t: 'Food vendors', s: 'Menus, orders and riders in one place' },
-                                { id: PHOTOS.market, t: 'Shoppers', s: 'Open shops near you, first' },
+                                { id: PHOTOS.vendorPhone, t: tx("Market traders"), s: tx("Orders and payments on the phone they already have") },
+                                { id: PHOTOS.happyBuyer, t: tx("Happy buyers"), s: tx("Live discounts, delivery codes, no surprises") },
+                                { id: PHOTOS.cargoRider, t: 'Riders', s: tx("Check in, get jobs, paid to your wallet") },
+                                { id: PHOTOS.pharmacy, t: 'Pharmacies', s: tx("Prescriptions, quotes and batch-tracked medicine") },
+                                { id: PHOTOS.foodVendor, t: tx("Food vendors"), s: tx("Menus, orders and riders in one place") },
+                                { id: PHOTOS.market, t: 'Shoppers', s: tx("Open shops near you, first") },
                             ].map((x) => (
                                 <View key={x.t} style={[{ flexGrow: 1, flexBasis: wide ? 340 : 280, height: wide ? 300 : 260, borderRadius: 26, overflow: 'hidden' }, shadow(0.1)]}>
                                     <Image source={photo(x.id, 900)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
@@ -1209,7 +1215,7 @@ export default function WelcomeScreen() {
                     <View style={[{ position: 'absolute', width: 520, height: 520, borderRadius: 260, top: -220, right: -140, opacity: 0.3 }, gradient('#a78bfa', '#22b8f0')]} />
                     <View style={[section, { flexDirection: wide ? 'row' : 'column', gap: wide ? 48 : 28, alignItems: wide ? 'center' : 'stretch' }]}>
                         <View style={{ flex: wide ? 1.05 : undefined }}>
-                            <Title dark center={!wide} eyebrow="WaziPOS Credit" title="Lipa Baadaye —" accent="stock now, pay later." sub="A licensed lender pays your supplier the moment you order. You repay in 7, 14 or 28 days by M-Pesa — early, or in parts." />
+                            <Title dark center={!wide} eyebrow={tx('WaziPOS Credit')} title={tx('Lipa Baadaye —')} accent={tx('stock now, pay later.')} sub={tx('A licensed lender pays your supplier the moment you order. You repay in 7, 14 or 28 days by M-Pesa — early, or in parts.')} />
                             <View style={{ gap: 11, marginTop: -8 }}>
                                 {CREDIT_POINTS.map((pt) => (
                                     <Check key={pt} text={pt} color="#c4b5fd" dark />
@@ -1219,17 +1225,17 @@ export default function WelcomeScreen() {
                                 {CREDIT_SEGMENTS.map((c) => (
                                     <View key={c.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.1)' }}>
                                         <Ionicons name={c.icon} size={16} color="#c4b5fd" />
-                                        <Text style={{ color: '#ede9fe', fontFamily: theme.font.semibold, fontSize: 13 }}>{c.t}</Text>
+                                        <Text style={{ color: '#ede9fe', fontFamily: theme.font.semibold, fontSize: 13 }}>{tr(c.t)}</Text>
                                     </View>
                                 ))}
                             </View>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 28, justifyContent: wide ? 'flex-start' : 'center' }}>
                                 {isAuthed ? (
-                                    <PrimaryButton label="My credit" icon="time-outline" onPress={() => router.push('/credit' as any)} light />
+                                    <PrimaryButton label={tx('My credit')} icon="time-outline" onPress={() => router.push('/credit' as any)} light />
                                 ) : (
                                     <>
-                                        <PrimaryButton label="Buy now, pay later" onPress={() => register('retailer')} light />
-                                        <GhostButton label="Lend on WaziPOS" icon="business-outline" onPress={() => register('lenders')} dark />
+                                        <PrimaryButton label={tx('Buy now, pay later')} onPress={() => register('retailer')} light />
+                                        <GhostButton label={tx('Lend on WaziPOS')} icon="business-outline" onPress={() => register('lenders')} dark />
                                     </>
                                 )}
                             </View>
@@ -1242,20 +1248,20 @@ export default function WelcomeScreen() {
                                     <Ionicons name="time" size={22} color="#fff" />
                                 </View>
                                 <View style={{ flex: 1 }}>
-                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16 }}>Restock order · KES 20,000</Text>
-                                    <Text style={{ color: '#c4b5fd', fontFamily: theme.font.medium, fontSize: 12.5 }}>Paid now by your lender</Text>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16 }}>{tx('Restock order · KES 20,000')}</Text>
+                                    <Text style={{ color: '#c4b5fd', fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Paid now by your lender')}</Text>
                                 </View>
                             </View>
                             <View style={{ flexDirection: 'row', gap: 8 }}>
                                 {[{ d: 7, x: '+KES 540' }, { d: 14, x: '+KES 840' }, { d: 28, x: '+KES 1,240' }].map((t, i) => (
                                     <View key={t.d} style={{ flex: 1, paddingVertical: 12, borderRadius: 16, alignItems: 'center', backgroundColor: i === 1 ? '#8b5cf6' : 'rgba(255,255,255,0.1)' }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 18 }}>{t.d} days</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 18 }}>{tx('{d} days', { d: t.d })}</Text>
                                         <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 11.5 }}>{t.x}</Text>
                                     </View>
                                 ))}
                             </View>
                             <View style={{ gap: 6, padding: 14, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.18)' }}>
-                                {[['Interest (3% · 14 days)', 'KES 600'], ['Admin fee (1%)', 'KES 200'], ['Excise duty (20% of the fee)', 'KES 40']].map(([k, v]) => (
+                                {[[tx("Interest (3% · 14 days)"), 'KES 600'], [tx("Admin fee (1%)"), 'KES 200'], [tx("Excise duty (20% of the fee)"), 'KES 40']].map(([k, v]) => (
                                     <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                                         <Text style={{ color: '#ddd6fe', fontFamily: theme.font.medium, fontSize: 13 }}>{k}</Text>
                                         <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 13 }}>{v}</Text>
@@ -1263,12 +1269,12 @@ export default function WelcomeScreen() {
                                 ))}
                                 <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.15)', marginVertical: 4 }} />
                                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>You repay in 14 days</Text>
-                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16 }}>KES 20,840</Text>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('You repay in 14 days')}</Text>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16 }}>{tx('KES 20,840')}</Text>
                                 </View>
                             </View>
                             <Text style={{ color: '#c4b5fd', fontFamily: theme.font.medium, fontSize: 12, lineHeight: 18 }}>
-                                Example with a lender's sample rates. Loans come from CBK- and SASRA-licensed lenders; repayments go straight to them by M-Pesa.
+                                {tx('Example with a lender\'s sample rates. Loans come from CBK- and SASRA-licensed lenders; repayments go straight to them by M-Pesa.')}
                             </Text>
                         </View>
                     </View>
@@ -1276,7 +1282,7 @@ export default function WelcomeScreen() {
 
                 {/* ================= WaziPOS Cover (micro-insurance) */}
                 <View {...anchor('cover')} style={[section, { paddingVertical: wide ? 90 : 56 }]}>
-                    <Title eyebrow="WaziPOS Cover" title="Insurance that costs less" accent="than a soda." sub="Five micro-policies made for small businesses and riders. Opt in with one tap at checkout, when you go on duty or at the till — and see exactly what you'd get back before you pay." />
+                    <Title eyebrow={tx('WaziPOS Cover')} title={tx('Insurance that costs less')} accent={tx('than a soda.')} sub={tx('Five micro-policies made for small businesses and riders. Opt in with one tap at checkout, when you go on duty or at the till — and see exactly what you\'d get back before you pay.')} />
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
                         {COVER_PLANS.map((c) => (
                             <View key={c.name} style={[{ flexGrow: 1, flexBasis: wide ? 200 : mid ? 260 : 280, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.06)]}>
@@ -1287,22 +1293,22 @@ export default function WelcomeScreen() {
                                     <View style={{ width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)' }}>
                                         <Ionicons name={c.icon} size={21} color="#fff" />
                                     </View>
-                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 19, letterSpacing: -0.3 }}>{c.name}</Text>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 19, letterSpacing: -0.3 }}>{tr(c.name)}</Text>
                                 </View>
                                 <View style={{ padding: 16, gap: 8 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>{c.text}</Text>
-                                    <Text style={{ color: c.color, fontFamily: theme.font.bold, fontSize: 13.5 }}>{c.price}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>{tr(c.text)}</Text>
+                                    <Text style={{ color: c.color, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tr(c.price)}</Text>
                                 </View>
                             </View>
                         ))}
                     </View>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 24 }}>
                         {[
-                            { icon: 'flash-outline' as IconName, t: 'Opt in where the risk is' },
-                            { icon: 'calculator-outline' as IconName, t: 'Live price & payout' },
-                            { icon: 'pricetag-outline' as IconName, t: 'Cheaper with Shop guard' },
-                            { icon: 'phone-portrait-outline' as IconName, t: 'Pay by M-Pesa' },
-                            { icon: 'document-text-outline' as IconName, t: 'Claim in the app' },
+                            { icon: 'flash-outline' as IconName, t: tx("Opt in where the risk is") },
+                            { icon: 'calculator-outline' as IconName, t: tx("Live price & payout") },
+                            { icon: 'pricetag-outline' as IconName, t: tx("Cheaper with Shop guard") },
+                            { icon: 'phone-portrait-outline' as IconName, t: tx("Pay by M-Pesa") },
+                            { icon: 'document-text-outline' as IconName, t: tx("Claim in the app") },
                         ].map((x) => (
                             <View key={x.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14, borderRadius: 999, backgroundColor: theme.colors.surfaceAlt }}>
                                 <Ionicons name={x.icon} size={16} color={theme.primary} />
@@ -1312,23 +1318,23 @@ export default function WelcomeScreen() {
                     </View>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 26 }}>
                         {isAuthed ? (
-                            <PrimaryButton label="Get covered" icon="shield-checkmark-outline" onPress={() => router.push('/insurance' as any)} />
+                            <PrimaryButton label={tx('Get covered')} icon="shield-checkmark-outline" onPress={() => router.push('/insurance' as any)} />
                         ) : (
-                            <PrimaryButton label="Get covered" icon="shield-checkmark-outline" onPress={() => register('customer')} />
+                            <PrimaryButton label={tx('Get covered')} icon="shield-checkmark-outline" onPress={() => register('customer')} />
                         )}
                     </View>
-                    <Text style={[muted, { fontSize: 12, textAlign: 'center', marginTop: 12 }]}>Arranged with a licensed insurance partner. Opt in now to lock your quote.</Text>
+                    <Text style={[muted, { fontSize: 12, textAlign: 'center', marginTop: 12 }]}>{tx('Arranged with a licensed insurance partner. Opt in now to lock your quote.')}</Text>
                 </View>
 
                 {/* ================= jobs board */}
                 <View {...anchor('jobs')} style={[{ paddingVertical: wide ? 90 : 56, overflow: 'hidden' }, gradient('#0b1733', '#14306e', 150)]}>
                     <View style={[{ position: 'absolute', width: 480, height: 480, borderRadius: 240, bottom: -220, right: -120, opacity: 0.28 }, gradient(G2, '#8b5cf6')]} />
                     <View style={section}>
-                        <Title dark eyebrow="WaziPOS Jobs" title="Hire the right people." accent="Find the right job." sub="A jobs board built into WaziPOS: businesses advertise permanent posts and locum cover, and every member can apply — from pharmacists and technologists to cashiers, chefs, riders and sales staff." />
+                        <Title dark eyebrow={tx('WaziPOS Jobs')} title={tx('Hire the right people.')} accent={tx('Find the right job.')} sub={tx('A jobs board built into WaziPOS: businesses advertise permanent posts and locum cover, and every member can apply — from pharmacists and technologists to cashiers, chefs, riders and sales staff.')} />
                         <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16 }}>
                             {[
-                                { icon: 'person' as IconName, title: 'For job seekers', points: JOBS_SEEKERS },
-                                { icon: 'business' as IconName, title: 'For employers', points: JOBS_EMPLOYERS },
+                                { icon: 'person' as IconName, title: tx('For job seekers'), points: JOBS_SEEKERS },
+                                { icon: 'business' as IconName, title: tx('For employers'), points: JOBS_EMPLOYERS },
                             ].map((col) => (
                                 <View key={col.title} style={{ flex: wide ? 1 : undefined, padding: wide ? 28 : 20, gap: 16, borderRadius: 28, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(255,255,255,0.06)' }}>
                                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -1347,10 +1353,10 @@ export default function WelcomeScreen() {
                         </View>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 28 }}>
                             {[
-                                { icon: 'briefcase-outline' as IconName, t: 'Permanent & locum' },
-                                { icon: 'shield-checkmark-outline' as IconName, t: 'Licence-ready (PPB, KMPDC, NCK)' },
-                                { icon: 'share-social-outline' as IconName, t: 'Share jobs anywhere' },
-                                { icon: 'notifications-outline' as IconName, t: 'Applicants kept in the loop' },
+                                { icon: 'briefcase-outline' as IconName, t: tx("Permanent & locum") },
+                                { icon: 'shield-checkmark-outline' as IconName, t: tx("Licence-ready (PPB, KMPDC, NCK)") },
+                                { icon: 'share-social-outline' as IconName, t: tx("Share jobs anywhere") },
+                                { icon: 'notifications-outline' as IconName, t: tx("Applicants kept in the loop") },
                             ].map((c) => (
                                 <View key={c.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)' }}>
                                     <Ionicons name={c.icon} size={16} color="#7cc4ff" />
@@ -1361,13 +1367,13 @@ export default function WelcomeScreen() {
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 28 }}>
                             {isAuthed ? (
                                 <>
-                                    <PrimaryButton label="Browse jobs" icon="search" onPress={() => router.push('/jobs' as any)} light />
-                                    <GhostButton label="Post a job" icon="megaphone-outline" onPress={() => router.push('/jobAdverts' as any)} dark />
+                                    <PrimaryButton label={tx('Browse jobs')} icon="search" onPress={() => router.push('/jobs' as any)} light />
+                                    <GhostButton label={tx('Post a job')} icon="megaphone-outline" onPress={() => router.push('/jobAdverts' as any)} dark />
                                 </>
                             ) : (
                                 <>
-                                    <PrimaryButton label="Find a job" icon="search" onPress={() => register('jobs')} light />
-                                    <GhostButton label="Hire with WaziPOS" icon="megaphone-outline" onPress={() => register('retailer')} dark />
+                                    <PrimaryButton label={tx('Find a job')} icon="search" onPress={() => register('jobs')} light />
+                                    <GhostButton label={tx('Hire with WaziPOS')} icon="megaphone-outline" onPress={() => register('retailer')} dark />
                                 </>
                             )}
                         </View>
@@ -1376,7 +1382,7 @@ export default function WelcomeScreen() {
 
                 {/* ================= more services */}
                 <View {...anchor('services')} style={[section, { paddingVertical: wide ? 90 : 56 }]}>
-                    <Title eyebrow="More from WaziPOS" title="One account," accent="many ways to get paid." sub="The same secure mobile-money rails power services beyond the shop counter." />
+                    <Title eyebrow={tx('More from WaziPOS')} title={tx('One account,')} accent={tx('many ways to get paid.')} sub={tx('The same secure mobile-money rails power services beyond the shop counter.')} />
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
                         {MORE_SERVICES.map((m) => (
                             <View key={m.title} style={[{ flexGrow: 1, flexBasis: wide ? 320 : 280, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.06)]}>
@@ -1389,8 +1395,8 @@ export default function WelcomeScreen() {
                                     </View>
                                 </View>
                                 <View style={{ padding: 20, gap: 8 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>{m.title}</Text>
-                                    <Text style={[muted, { fontSize: 14, lineHeight: 21 }]}>{m.text}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>{tr(m.title)}</Text>
+                                    <Text style={[muted, { fontSize: 14, lineHeight: 21 }]}>{tr(m.text)}</Text>
                                 </View>
                             </View>
                         ))}
@@ -1402,18 +1408,18 @@ export default function WelcomeScreen() {
                     <View style={[{ borderRadius: 36, padding: wide ? 56 : 28, gap: 18, alignItems: 'center', overflow: 'hidden' }, gradient(G1, '#0f4bd1', 120), shadow(0.25, '42,111,243')]}>
                         <View style={[{ position: 'absolute', width: 420, height: 420, borderRadius: 210, right: -120, top: -180, opacity: 0.35 }, gradient(G2, '#ffffff')]} />
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: wide ? 42 : 28, lineHeight: wide ? 48 : 34, letterSpacing: -1, textAlign: 'center', maxWidth: 760 }}>
-                            Join the chain that connects the whole country.
+                            {tx('Join the chain that connects the whole country.')}
                         </Text>
                         <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 16, lineHeight: 25, textAlign: 'center', maxWidth: 620 }}>
-                            Free to start. Shop as a customer today, open your business when you're ready — an agent near you can set it all up.
+                            {tx('Free to start. Shop as a customer today, open your business when you\'re ready — an agent near you can set it all up.')}
                         </Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
                             {isAuthed ? (
-                                <PrimaryButton light label="Go to your dashboard" icon="grid" onPress={dashboard} />
+                                <PrimaryButton light label={tx('Go to your dashboard')} icon="grid" onPress={dashboard} />
                             ) : (
                                 <>
-                                    <PrimaryButton light label="Create a free account" onPress={() => register()} />
-                                    <GhostButton dark label="Sign in" icon="log-in-outline" onPress={login} />
+                                    <PrimaryButton light label={tx('Create a free account')} onPress={() => register()} />
+                                    <GhostButton dark label={tx('Sign in')} icon="log-in-outline" onPress={login} />
                                 </>
                             )}
                         </View>
@@ -1426,36 +1432,36 @@ export default function WelcomeScreen() {
                         <View style={{ gap: 8, maxWidth: 380 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                                 <Image source={require('@/assets/images/wazipos_icon.png')} style={{ width: 30, height: 30, borderRadius: 9 }} />
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 18 }}>WaziPOS</Text>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 18 }}>{tx('WaziPOS')}</Text>
                             </View>
                             <Text style={{ color: '#9fb0d6', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 20 }}>
-                                Any business online in a day and in your pocket wherever you are — sell, restock from better suppliers, track expiries and profit, get paid, deliver, finance, insure and hire. From the manufacturer to the client.
+                                {tx('Any business online in a day and in your pocket wherever you are — sell, restock from better suppliers, track expiries and profit, get paid, deliver, finance, insure and hire. From the manufacturer to the client.')}
                             </Text>
                         </View>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 22 }}>
                             {NAV.map((n) => (
                                 <Pressable key={n.key} onPress={() => goTo(n.key)} hitSlop={6}>
-                                    <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{n.label}</Text>
+                                    <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tr(n.label)}</Text>
                                 </Pressable>
                             ))}
                         </View>
                         <View style={{ gap: 8, alignItems: wide ? 'flex-end' : 'flex-start' }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                                <Text style={{ color: '#9fb0d6', fontFamily: theme.font.medium, fontSize: 12.5 }}>Secure payments powered by</Text>
+                                <Text style={{ color: '#9fb0d6', fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Secure payments powered by')}</Text>
                                 <JamboPayBadge />
                             </View>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
                                 {[
-                                    { label: 'Privacy', path: '/privacy' },
-                                    { label: 'Terms', path: '/terms' },
-                                    { label: 'Data deletion', path: '/data-deletion' },
+                                    { label: tx('Privacy'), path: '/privacy' },
+                                    { label: tx('Terms'), path: '/terms' },
+                                    { label: tx('Data deletion'), path: '/data-deletion' },
                                 ].map((l) => (
                                     <Pressable key={l.path} onPress={() => router.push(l.path as any)} accessibilityRole="link" hitSlop={6}>
                                         <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 12.5 }}>{l.label}</Text>
                                     </Pressable>
                                 ))}
                             </View>
-                            <Text style={{ color: '#7584a8', fontFamily: theme.font.medium, fontSize: 12 }}>© {new Date().getFullYear()} WaziPOS · Photos: Unsplash</Text>
+                            <Text style={{ color: '#7584a8', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('© {fullYear} WaziPOS · Photos: Unsplash', { fullYear: new Date().getFullYear() })}</Text>
                         </View>
                     </View>
                 </View>

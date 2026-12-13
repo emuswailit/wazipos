@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 type State = { kind: 'checking' } | { kind: 'ok' } | { kind: 'error'; text: string };
 
@@ -21,7 +22,7 @@ export default function VerifyEmailScreen() {
         const id = Array.isArray(u) ? u[0] : u;
         const token = Array.isArray(t) ? t[0] : t;
         if (!id || !token) {
-            setState({ kind: 'error', text: 'This link is incomplete. Open the full link from the email.' });
+            setState({ kind: 'error', text: tx("This link is incomplete. Open the full link from the email.") });
             return;
         }
         adminUsersApi
@@ -30,10 +31,10 @@ export default function VerifyEmailScreen() {
                 if (res.ok && String(res.data?.response_code) === '0') setState({ kind: 'ok' });
                 else {
                     const e = res.data?.errors;
-                    setState({ kind: 'error', text: (Array.isArray(e) && e.join(' ')) || res.data?.response_message || 'This link did not work.' });
+                    setState({ kind: 'error', text: (Array.isArray(e) && e.join(' ')) || res.data?.response_message || tx("This link did not work.") });
                 }
             })
-            .catch(() => setState({ kind: 'error', text: 'Could not reach WaziPOS. Check your connection and open the link again.' }));
+            .catch(() => setState({ kind: 'error', text: tx("Could not reach WaziPOS. Check your connection and open the link again.") }));
     }, [u, t]);
 
     const ok = state.kind === 'ok';
@@ -45,10 +46,10 @@ export default function VerifyEmailScreen() {
                     {state.kind === 'checking' ? <ActivityIndicator color={color} /> : <Ionicons name={ok ? 'mail-open' : 'alert-circle-outline'} size={30} color={color} />}
                 </View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20, textAlign: 'center' }}>
-                    {state.kind === 'checking' ? 'Confirming your email…' : ok ? 'Email confirmed' : 'Couldn’t confirm your email'}
+                    {state.kind === 'checking' ? tx('Confirming your email…') : ok ? tx('Email confirmed') : tx('Couldn’t confirm your email')}
                 </Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>
-                    {state.kind === 'checking' ? 'One moment.' : ok ? 'Thank you. Your email address is confirmed for WaziPOS.' : state.text}
+                    {state.kind === 'checking' ? tx('One moment.') : ok ? tx('Thank you. Your email address is confirmed for WaziPOS.') : state.text}
                 </Text>
                 {state.kind !== 'checking' ? (
                     <Pressable
@@ -56,7 +57,7 @@ export default function VerifyEmailScreen() {
                         accessibilityRole="button"
                         style={{ marginTop: 6, paddingHorizontal: 20, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary }}
                     >
-                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{user ? 'Go to WaziPOS' : 'Open WaziPOS'}</Text>
+                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{user ? tx('Go to WaziPOS') : tx('Open WaziPOS')}</Text>
                     </Pressable>
                 ) : null}
             </View>

@@ -9,6 +9,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { CoordinatesInput, type LatLng, type LocationPinPickerProps } from './locationPinShared';
 import { GOOGLE_MAPS_API_KEY } from '@/utils/mapsKeys';
+import { t } from '@/utils/i18n';
 
 const LIBRARIES: any[] = [];
 
@@ -26,7 +27,7 @@ export default function LocationPinPicker({ value, onChange, center, height = 22
             <View style={{ height, borderRadius: 12, overflow: 'hidden' }}>
                 {loadError ? (
                     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                        <Text>Map unavailable — paste the coordinates below.</Text>
+                        <Text>{t('Map unavailable — paste the coordinates below.')}</Text>
                     </View>
                 ) : !isLoaded ? (
                     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>

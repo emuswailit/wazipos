@@ -1,3 +1,4 @@
+import { t } from '@/utils/i18n';
 // utils/sessionEvents.ts
 //
 // One device at a time (backend authentication/session_auth.py): when this
@@ -25,7 +26,7 @@ export function onSessionEnded(listener: Listener): () => void {
 export function reportSessionEnded(reason?: string) {
     if (fired) return;
     fired = true;
-    const why = reason || 'You were signed out. Please sign in again.';
+    const why = reason || t("You were signed out. Please sign in again.");
     listeners.forEach((l) => {
         try {
             l(why);
@@ -51,5 +52,5 @@ export function sessionEndedReason(status?: number, data?: any): string | null {
     const code = data.code ?? data.detail?.code;
     if (code !== SESSION_ENDED) return null;
     const detail = typeof data.detail === 'string' ? data.detail : data.detail?.detail;
-    return String(detail || 'You were signed out. Please sign in again.');
+    return String(detail || t("You were signed out. Please sign in again."));
 }

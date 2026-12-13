@@ -3,6 +3,7 @@
 // Small building blocks shared by list screens: stat chips, search, segmented switch,
 // filter chips, status badges, empty state and the sync notice. Web + native.
 
+import { t } from '@/utils/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -19,7 +20,7 @@ export function StatChip({ label, value, color }: { label: string; value: string
     const { theme, chipBg } = useListTokens();
     return (
         <View className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg" style={{ backgroundColor: chipBg }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t(label)}</Text>
             <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
         </View>
     );
@@ -46,7 +47,7 @@ export function SearchField({
         <SearchBar
             value={value}
             onChangeText={onChangeText}
-            placeholder={placeholder}
+            placeholder={t(placeholder)}
             size={variant === 'web' ? 'sm' : 'auto'}
             maxWidth={maxWidth}
             style={variant === 'web' ? { minWidth: 220 } : undefined}
@@ -93,7 +94,7 @@ export function SegmentedControl<K extends string>({
                         }}
                     >
                         <Text style={{ color: active ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: isMobile ? 13 : 12 }}>
-                            {o.label}
+                            {t(o.label)}
                         </Text>
                     </Pressable>
                 );
@@ -143,7 +144,7 @@ export function FilterChips<K extends string>({
                         }}
                     >
                         {o.icon ? <Ionicons name={o.icon} size={13} color={active ? theme.primary : theme.textDark} /> : null}
-                        <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{o.label}</Text>
+                        <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{t(o.label)}</Text>
                         {o.count !== undefined ? (
                             <Text style={{ color: active ? theme.primary : theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{o.count}</Text>
                         ) : null}
@@ -180,10 +181,10 @@ export function EmptyState({
             <View className="w-12 h-12 rounded-full items-center justify-center mb-3" style={{ backgroundColor: `${theme.primary}14` }}>
                 <Ionicons name={icon} size={22} color={theme.primary} />
             </View>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{title}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t(title)}</Text>
             {message ? (
                 <Text className="mt-1 text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    {message}
+                    {t(message)}
                 </Text>
             ) : null}
             {actionLabel && onAction ? (
@@ -193,7 +194,7 @@ export function EmptyState({
                     style={{ backgroundColor: theme.primary, ...webPointer }}
                 >
                     <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
-                        {actionLabel}
+                        {t(actionLabel)}
                     </Text>
                 </Pressable>
             ) : null}

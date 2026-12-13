@@ -19,6 +19,7 @@ import { resolveImage } from './prescriptionImage';
 import { UserPrescriptionDetailsModal } from './UserPrescriptionDetailsModal';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 export interface PrescriptionNormalized {
     id: number;
     patient_name: string;
@@ -44,11 +45,11 @@ const nice = (s?: string | null) =>
 const normalize = (p: any): PrescriptionNormalized => ({ ...p, prescription_items: p.prescription_items || p.items || [] });
 
 function badges(p: PrescriptionNormalized): AdminBadge[] {
-    const out: AdminBadge[] = [p.status === 'QUEUING' ? { label: 'Queuing', tone: 'warning', icon: 'time-outline' } : { label: nice(p.status) || 'Open', tone: 'neutral' }];
+    const out: AdminBadge[] = [p.status === 'QUEUING' ? { label: t('Queuing'), tone: 'warning', icon: 'time-outline' } : { label: nice(p.status) || t('Open'), tone: 'neutral' }];
     const ai = p.ai_extraction_status;
     if (needsCheck(p)) out.push({ label: 'Check medicines', tone: 'warning', icon: 'alert-circle-outline' });
     else if (ai === 'COMPLETED') out.push({ label: 'Digitized', tone: 'success', icon: 'checkmark-done' });
-    else if (ai === 'FAILED') out.push({ label: 'Could not read', tone: 'danger', icon: 'close-circle-outline' });
+    else if (ai === 'FAILED') out.push({ label: t("Could not read"), tone: 'danger', icon: 'close-circle-outline' });
     else if (ai) out.push({ label: 'Reading…', tone: 'info', icon: 'sparkles-outline' });
     return out;
 }
@@ -68,7 +69,7 @@ const config: AdminListConfig<PrescriptionNormalized> = {
         return uri ? { uri } : { icon: 'document-text-outline' };
     },
     badgesOf: badges,
-    metaOf: (p) => `Added ${formatDate(p.created)}${p.nature ? ` · ${nice(p.nature)}` : ''}`,
+    metaOf: (p) => t("Added {value}{value2}", { value: formatDate(p.created), value2: p.nature ? ` · ${nice(p.nature)}` : '' }),
     metaIcon: 'calendar-outline',
     metricOf: (p) => ({ value: String(items(p).length), label: items(p).length === 1 ? 'medicine' : 'medicines' }),
     primaryColumn: { label: 'Patient', flex: 1.6 },
@@ -126,8 +127,8 @@ export default function UserPrescriptionsList() {
         if (event === 'prescription.digitized') {
             setLiveAlert({
                 id: `dig-${prescription.id}`,
-                title: 'Prescription digitized',
-                message: `${prescription.digitized_by_entity_title || 'WaziPOS'} has read your prescription.${prescription.entity_title ? ` ${prescription.entity_title} will send its quotation.` : ' Send it to a pharmacy to get prices.'}`,
+                title: t("Prescription digitized"),
+                message: t("{value} has read your prescription.{value2}", { value: prescription.digitized_by_entity_title || 'WaziPOS', value2: prescription.entity_title ? ` ${prescription.entity_title} will send its quotation.` : ' Send it to a pharmacy to get prices.' }),
                 icon: 'checkmark-done-circle',
                 color: '#10b981',
                 onPress: open,
@@ -135,8 +136,8 @@ export default function UserPrescriptionsList() {
         } else if (event === 'prescription.dispensed') {
             setLiveAlert({
                 id: `disp-${prescription.id}`,
-                title: 'Prescription fully dispensed',
-                message: `You’ve bought every medicine on this prescription.${prescription.has_long_term_items ? ' It has long-term medicine: check whether you have a follow-up appointment with your prescriber.' : ''}`,
+                title: t("Prescription fully dispensed"),
+                message: t("You’ve bought every medicine on this prescription.{value}", { value: prescription.has_long_term_items ? ' It has long-term medicine: check whether you have a follow-up appointment with your prescriber.' : '' }),
                 icon: 'bag-check',
                 color: '#10b981',
                 onPress: open,
@@ -145,12 +146,10 @@ export default function UserPrescriptionsList() {
             const latest = [...(prescription.quotations || [])].filter((q: any) => q.quoted_at).sort((a: any, b: any) => String(b.quoted_at).localeCompare(String(a.quoted_at)))[0];
             setLiveAlert({
                 id: `quote-${prescription.id}-${latest?.id ?? ''}`,
-                title: 'New quotation',
+                title: t("New quotation"),
                 message: latest
-                    ? `${latest.entity_title} quoted ${latest.lines?.length ?? 0} medicine${latest.lines?.length === 1 ? '' : 's'} for KES ${Number(latest.order?.total || 0).toLocaleString()}${
-                          latest.pickup_required ? '. Collect in person at the pharmacy' : latest.delivery_available ? '. Choose delivery or collection when you pay' : ''
-                      }. Pay by mobile money. Tap to view.`
-                    : 'A pharmacy sent a quotation. Tap to view.',
+                    ? t("{entity_title} quoted {value} medicine{value2} for KES {value3}{value4}. Pay by mobile money. Tap to view.", { entity_title: latest.entity_title, value: latest.lines?.length ?? 0, value2: latest.lines?.length === 1 ? '' : 's', value3: Number(latest.order?.total || 0).toLocaleString(), value4: latest.pickup_required ? '. Collect in person at the pharmacy' : latest.delivery_available ? '. Choose delivery or collection when you pay' : '' })
+                    : t("A pharmacy sent a quotation. Tap to view."),
                 icon: 'pricetags',
                 color: '#6366f1',
                 onPress: open,
@@ -226,15 +225,15 @@ export default function UserPrescriptionsList() {
                 onOpenCreate={() => setCreateOpen(true)}
                 onPressItem={setDetailsTarget}
                 stats={[
-                    { label: 'Prescriptions', value: String(list.items.length) },
-                    { label: 'Queuing', value: String(queuing), color: '#f59e0b' },
-                    { label: 'To check', value: String(toCheck), color: toCheck ? '#f43f5e' : undefined },
+                    { label: t('Prescriptions'), value: String(list.items.length) },
+                    { label: t('Queuing'), value: String(queuing), color: '#f59e0b' },
+                    { label: t('To check'), value: String(toCheck), color: toCheck ? '#f43f5e' : undefined },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All', icon: 'apps-outline', count: list.items.length },
-                        { key: 'QUEUING', label: 'Queuing', icon: 'time-outline', count: queuing },
-                        { key: 'CHECK', label: 'Check medicines', icon: 'alert-circle-outline', count: toCheck },
+                        { key: 'ALL', label: t('All'), icon: 'apps-outline', count: list.items.length },
+                        { key: 'QUEUING', label: t('Queuing'), icon: 'time-outline', count: queuing },
+                        { key: 'CHECK', label: t('Check medicines'), icon: 'alert-circle-outline', count: toCheck },
                     ],
                     value: filter,
                     onChange: setFilter,
@@ -259,8 +258,8 @@ export default function UserPrescriptionsList() {
                     upsert(fresh);
                     setLiveAlert({
                         id: `fwd-${fresh.id}`,
-                        title: 'Sent to the pharmacy',
-                        message: `${fresh.entity_title || 'The pharmacy'} has been notified. You’ll get an alert when its quotation arrives.`,
+                        title: t("Sent to the pharmacy"),
+                        message: t("{value} has been notified. You’ll get an alert when its quotation arrives.", { value: fresh.entity_title || 'The pharmacy' }),
                         icon: 'return-up-forward-outline',
                         color: '#6366f1',
                     });

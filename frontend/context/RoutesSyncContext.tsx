@@ -11,6 +11,7 @@ import { trackSync } from '@/services/syncActivity';
 import * as SecureStore from 'expo-secure-store';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface RoutesContextType {
     routesList: RouteItem[];
@@ -76,7 +77,7 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
                 return await db.getRoutes();
             }
         } catch (e) {
-            log('Load cache failed:', e);
+            log(t("Load cache failed:"), e);
         }
         return [];
     };
@@ -99,7 +100,7 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
                 await scopedSecure.setItemAsync(EXPO_ROUTES_LAST_SYNC_KEY, nowStr);
             }
         } catch (e) {
-            log('Save cache failed:', e);
+            log(t("Save cache failed:"), e);
         }
     };
 
@@ -110,7 +111,7 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         try {
             const res = await getRoutesApi.request({ action: 'GetRoutes' });
             if (!res?.ok) {
-                log('Fetch failed:', res?.problem, res?.status);
+                log(t("Fetch failed:"), res?.problem, res?.status);
                 return;
             }
             const list = resolveArray(res?.data);
@@ -120,7 +121,7 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             await saveCache(normalized);
             setRoutesList(normalized);
         } catch (e) {
-            log('Request threw:', e);
+            log(t("Request threw:"), e);
         } finally {
             inFlightRef.current = false;
         }
@@ -129,7 +130,7 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const forceRoutesRefresh = useCallback(async () => {
         setIsRoutesRefreshing(true);
         try {
-            await trackSync('Delivery routes', runSynchronizer, !!token && isOnlineRef.current);
+            await trackSync(t("Delivery routes"), runSynchronizer, !!token && isOnlineRef.current);
         } finally {
             setIsRoutesRefreshing(false);
         }
@@ -148,7 +149,7 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             if (!cancelled && cached?.length) setRoutesList(cached);
             if (cancelled) return;
 
-            await trackSync('Delivery routes', () => actionsRef.current.runSynchronizer(), !!token && isOnlineRef.current);
+            await trackSync(t("Delivery routes"), () => actionsRef.current.runSynchronizer(), !!token && isOnlineRef.current);
             if (cancelled) return;
 
             if (intervalRef.current) clearInterval(intervalRef.current);
@@ -183,6 +184,6 @@ export const RoutesSyncProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
 export const useRoutesSync = () => {
     const context = useContext(RoutesSyncContext);
-    if (!context) throw new Error('useRoutesSync must be used within a RoutesSyncProvider');
+    if (!context) throw new Error(t('useRoutesSync must be used within a RoutesSyncProvider'));
     return context;
 };

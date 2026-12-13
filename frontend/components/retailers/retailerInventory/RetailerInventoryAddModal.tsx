@@ -39,6 +39,7 @@ import * as Yup from 'yup';
 
 import { AdminSheet, SheetButton, SheetScrollView, useSheetIsWide } from '@/components/common/listScreen';
 import ScannerViewfinder from './ScannerViewfinder';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Sanitizers and platform keyboard mapping
@@ -354,20 +355,20 @@ function buildValidationSchema(isEdit: boolean) {
         product: Yup.string().required('Required'),
         received_from: Yup.string().nullable().notRequired(),
         unit_quantity: Yup.number()
-            .typeError('Must be a number')
-            .positive('Must be > 0')
+            .typeError(t("Must be a number"))
+            .positive(t("Must be > 0"))
             .required('Required'),
         unit_buying_price: Yup.number()
-            .typeError('Must be a number')
-            .min(0, 'Cannot be negative')
+            .typeError(t("Must be a number"))
+            .min(0, t("Cannot be negative"))
             .required('Required'),
         unit_selling_price: Yup.number()
-            .typeError('Must be a number')
-            .positive('Must be > 0')
+            .typeError(t("Must be a number"))
+            .positive(t("Must be > 0"))
             .required('Required'),
         unit_price_discount: Yup.number()
-            .typeError('Must be a number')
-            .min(0, 'Cannot be negative')
+            .typeError(t("Must be a number"))
+            .min(0, t("Cannot be negative"))
             .nullable()
             .notRequired(),
         unit_of_receipt: Yup.string().required('Required'),
@@ -557,16 +558,16 @@ function ModalBody({
             try {
                 if (!isOnline) {
                     notify(
-                        'Cannot Save',
-                        'You must be online to save inventory. Please check your connection and try again.'
+                        t('Cannot Save'),
+                        t('You must be online to save inventory. Please check your connection and try again.')
                     );
                     return;
                 }
 
                 if (isEdit && !inventoryToEdit?.remote_id) {
                     notify(
-                        'Cannot Save',
-                        'This record has not been synced with the server yet. Please refresh and try again.'
+                        t('Cannot Save'),
+                        t('This record has not been synced with the server yet. Please refresh and try again.')
                     );
                     return;
                 }
@@ -747,7 +748,7 @@ function ModalBody({
                         }
                     }
 
-                    notify('Save Failed', errorText);
+                    notify(t('Save Failed'), errorText);
                     return;
                 }
 
@@ -757,7 +758,7 @@ function ModalBody({
                     null;
 
                 if (responseMessage) {
-                    notify('Saved', String(responseMessage));
+                    notify(t('Saved'), String(responseMessage));
                 }
 
                 const serverRecord =
@@ -788,8 +789,8 @@ function ModalBody({
                     err?.message ?? err
                 );
                 notify(
-                    'Save Failed',
-                    err?.message || 'Unexpected error. Please try again.'
+                    t('Save Failed'),
+                    err?.message || t('Unexpected error. Please try again.')
                 );
             } finally {
                 setIsSaving(false);
@@ -875,8 +876,8 @@ function ModalBody({
 
     const bannerText = isEdit
         ? isSuperAdmin
-            ? 'Quantity, product, supplier and unit are locked. Prices and discount can be adjusted.'
-            : 'Quantity, product, supplier, unit and pricing are locked. Only barcode, batch, and dates can be changed.'
+            ? t('Quantity, product, supplier and unit are locked. Prices and discount can be adjusted.')
+            : t('Quantity, product, supplier, unit and pricing are locked. Only barcode, batch, and dates can be changed.')
         : null;
 
     const errorEntries = useMemo(() => {
@@ -891,17 +892,17 @@ function ModalBody({
             <AdminSheet
                 visible
                 onClose={isSaving ? () => {} : onClose}
-                title={isEdit ? 'Edit inventory item' : 'Add inventory item'}
-                subtitle={isEdit ? bannerText || 'Update batch, stock and pricing' : 'Saved online · Synced automatically'}
+                title={isEdit ? t('Edit inventory item') : t('Add inventory item')}
+                subtitle={isEdit ? bannerText || t('Update batch, stock and pricing') : t('Saved online · Synced automatically')}
                 icon={isEdit ? 'create-outline' : 'add-circle-outline'}
                 width={880}
                 scroll={false}
                 dismissible={!isSaving}
                 footer={
                     <>
-                        <SheetButton label="Cancel" variant="secondary" onPress={onClose} disabled={isSaving} grow={!sheetWide} />
+                        <SheetButton label={t('Cancel')} variant="secondary" onPress={onClose} disabled={isSaving} grow={!sheetWide} />
                         <SheetButton
-                            label={isEdit ? 'Update item' : 'Save item'}
+                            label={isEdit ? t('Update item') : t('Save item')}
                             icon="checkmark"
                             onPress={() => formik.handleSubmit()}
                             loading={isSaving}
@@ -944,7 +945,7 @@ function ModalBody({
                                     marginBottom: 4,
                                 }}
                             >
-                                Please fix the following:
+                                {t('Please fix the following:')}
                             </Text>
                             {errorEntries.map(([k, v]) => (
                                 <Text
@@ -999,10 +1000,10 @@ function ModalBody({
                                         'thumbnail_url',
                                 }}
                                 products={products}
-                                label="Product"
+                                label={t('Product')}
                                 required
                                 disabled={isEdit}
-                                placeholder="Search products…"
+                                placeholder={t('Search products…')}
                                 debounceMs={250}
                                 maxDropdownHeight={320}
                                 testID="inventory.product"
@@ -1027,8 +1028,8 @@ function ModalBody({
                                     'GeneralWholesaler',
                                 ]}
                                 disabled={isEdit}
-                                label="Received From (optional)"
-                                placeholder="Search wholesalers…"
+                                label={t('Received From (optional)')}
+                                placeholder={t('Search wholesalers…')}
                                 testID="inventory.received_from"
                             />
                         </Locked>
@@ -1040,12 +1041,12 @@ function ModalBody({
                             <Locked isEdit={isEdit}>
                                 <SelectDropdown
                                     name="unit_of_receipt"
-                                    label="Unit of Receipt"
+                                    label={t('Unit of Receipt')}
                                     required
                                     options={
                                         UNIT_OF_RECEIPT_OPTIONS
                                     }
-                                    placeholder="Select unit..."
+                                    placeholder={t('Select unit...')}
                                     disabled={isEdit}
                                 />
                             </Locked>
@@ -1066,11 +1067,11 @@ function ModalBody({
                                     formik={formik}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    label="Qty"
+                                    label={t('Qty')}
                                     required
                                     mode="int"
                                     editable={!isEdit}
-                                    placeholder="Enter quantity"
+                                    placeholder={t('Enter quantity')}
                                 />
                             </Locked>
                         </View>
@@ -1085,7 +1086,7 @@ function ModalBody({
                                     formik={formik}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    label="Unit Buying Price"
+                                    label={t('Unit Buying Price')}
                                     required
                                     mode="decimal"
                                     editable={canEditPricing}
@@ -1107,7 +1108,7 @@ function ModalBody({
                                     formik={formik}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    label="Unit Selling Price"
+                                    label={t('Unit Selling Price')}
                                     required
                                     mode="decimal"
                                     editable={canEditPricing}
@@ -1127,7 +1128,7 @@ function ModalBody({
                                         formik={formik}
                                         theme={theme}
                                         isDarkMode={isDarkMode}
-                                        label={`Price per ${partLabel(partsSource(formik.values.product))}`}
+                                        label={t('Price per {partLabel}', { partLabel: partLabel(partsSource(formik.values.product)) })}
                                         mode="decimal"
                                         editable={canEditPricing}
                                         placeholder="0.00"
@@ -1146,7 +1147,7 @@ function ModalBody({
                                     formik={formik}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    label="Unit Discount"
+                                    label={t('Unit Discount')}
                                     mode="decimal"
                                     editable={canEditPricing}
                                     placeholder="0.00"
@@ -1160,10 +1161,10 @@ function ModalBody({
                                 formik={formik}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
-                                label="Barcode"
+                                label={t('Barcode')}
                                 mode="text"
                                 autoCapitalize="none"
-                                placeholder="Optional barcode..."
+                                placeholder={t('Optional barcode...')}
                                 rightAdornment={
                                     <TouchableOpacity
                                         onPress={openScanner}
@@ -1180,7 +1181,7 @@ function ModalBody({
                                                 'center',
                                         }}
                                         accessibilityRole="button"
-                                        accessibilityLabel="Scan barcode"
+                                        accessibilityLabel={t('Scan barcode')}
                                     >
                                         <Text
                                             style={{
@@ -1217,10 +1218,10 @@ function ModalBody({
                                 formik={formik}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
-                                label="Batch Ref No."
+                                label={t('Batch Ref No.')}
                                 mode="text"
                                 autoCapitalize="characters"
-                                placeholder="Optional batch code..."
+                                placeholder={t('Optional batch code...')}
                             />
                         </View>
                     </View>
@@ -1230,7 +1231,7 @@ function ModalBody({
                         <View className="w-full md:flex-1">
                             <DateField
                                 name="manufacture_date"
-                                label="Manufacture Date"
+                                label={t('Manufacture Date')}
                                 placeholder="YYYY-MM-DD"
                             />
                         </View>
@@ -1238,7 +1239,7 @@ function ModalBody({
                         <View className="w-full md:flex-1">
                             <DateField
                                 name="expiry_date"
-                                label="Expiry Date"
+                                label={t('Expiry Date')}
                                 placeholder="YYYY-MM-DD"
                             />
                         </View>

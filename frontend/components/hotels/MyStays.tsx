@@ -15,6 +15,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 
 import { RoomPayment } from './RoomPayment';
 import StayBill from './StayBill';
+import { t } from '@/utils/i18n';
 
 export function StayCard({ booking, expanded, onToggle, onChanged }: { booking: RoomBooking; expanded: boolean; onToggle?: () => void; onChanged: (b: RoomBooking) => void }) {
     const { theme, border } = useListTokens();
@@ -35,28 +36,27 @@ export function StayCard({ booking, expanded, onToggle, onChanged }: { booking: 
                         {[booking.room_title, `${prettyDate(booking.checkin_date)} → ${prettyDate(booking.checkout_date)}`, `${booking.nights} night${booking.nights === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
                     </Text>
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                        <AdminBadgePill badge={{ label: STAY_META[booking.status]?.label === 'New' ? 'Booked' : STAY_META[booking.status]?.label ?? booking.status_label, tone: STAY_META[booking.status]?.tone ?? 'neutral' }} />
-                        {live ? <AdminBadgePill badge={booking.is_paid ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Not paid', tone: 'warning' }} /> : null}
+                        <AdminBadgePill badge={{ label: STAY_META[booking.status]?.label === 'New' ? t('Booked') : STAY_META[booking.status]?.label ?? booking.status_label, tone: STAY_META[booking.status]?.tone ?? 'neutral' }} />
+                        {live ? <AdminBadgePill badge={booking.is_paid ? { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: t('Not paid'), tone: 'warning' }} /> : null}
                     </View>
                 </View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{kes(booking.bill_total ?? booking.total)}</Text>
             </Pressable>
             {expanded ? (
                 <View style={{ gap: 10 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {booking.reference} · {booking.guests} guest{booking.guests === 1 ? '' : 's'} · {kes(booking.nightly_rate)} a night{booking.notes ? ` · ${booking.notes}` : ''}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{reference} · {guests} guest{value} · {nightly_rate} a night{value2}', { reference: booking.reference, guests: booking.guests, value: booking.guests === 1 ? '' : 's', nightly_rate: kes(booking.nightly_rate), value2: booking.notes ? ` · ${booking.notes}` : '' })}
                     </Text>
                     {/* One bill: the room plus anything charged to it (laundry, food, drinks). */}
                     {booking.bill && booking.bill.lines.length > 1 ? <StayBill booking={booking} /> : null}
                     {live && due > 0 ? (
                         <>
                             <RoomPayment booking={booking} defaultPhone={user?.phone && user.phone !== 'None' ? String(user.phone) : booking.guest_phone ?? ''} onPaid={onChanged} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>You can also pay at the hotel.</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('You can also pay at the hotel.')}</Text>
                         </>
                     ) : null}
                     {canCancel ? (
                         <SheetButton
-                            label="Cancel booking"
+                            label={t('Cancel booking')}
                             variant="ghost"
                             loading={busy}
                             onPress={async () => {
@@ -65,7 +65,7 @@ export function StayCard({ booking, expanded, onToggle, onChanged }: { booking: 
                                 const res: any = await hotelApi.cancelMyBooking(booking.id).catch(() => null);
                                 setBusy(false);
                                 if (isOk(res)) onChanged(res.data.room_booking);
-                                else setError(errorText(res, 'The booking could not be cancelled.'));
+                                else setError(errorText(res, t("The booking could not be cancelled.")));
                             }}
                         />
                     ) : null}
@@ -92,9 +92,9 @@ export function MyStays() {
             if (isOk(res)) {
                 setStays(res.data.room_bookings ?? []);
                 setError(null);
-            } else setError(errorText(res, 'Could not load your stays.'));
+            } else setError(errorText(res, t("Could not load your stays.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -111,11 +111,11 @@ export function MyStays() {
             {stays === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
             {stays && stays.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>No hotel stays yet. Open a hotel in Discover to book a room.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>{t('No hotel stays yet. Open a hotel in Discover to book a room.')}</Text>
             ) : null}
-            {stays && stays.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search by hotel, room, reference…" /> : null}
+            {stays && stays.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search by hotel, room, reference…')} /> : null}
             {stays && stays.length && q.trim() && !shown.length ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 16 }}>No stays match “{q.trim()}”.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 16 }}>{t('No stays match “{q}”.', { q: q.trim() })}</Text>
             ) : null}
             {shown.map((b) => (
                 <StayCard key={b.id} booking={b} expanded={openId === b.id} onToggle={() => setOpenId(openId === b.id ? null : b.id)} onChanged={replace} />

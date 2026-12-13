@@ -10,6 +10,7 @@ import { CustomTextField } from '@/components/common/CustomTextField';
 import { useAuth } from '@/context/AuthContext';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -59,27 +60,27 @@ export default function AdminGenericEditModal({ visible, onClose, isSubmittingRe
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit generic' : 'New generic'}
-                    subtitle={isEdit ? initialData?.title : 'Active ingredient'}
+                    title={isEdit ? t('Edit generic') : t('New generic')}
+                    subtitle={isEdit ? initialData?.title : t('Active ingredient')}
                     icon="beaker-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create generic'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create generic')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Generic">
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Amoxicillin" />
-                        <CustomTextField name="description" label="Description" placeholder="Chemical or clinical notes (optional)…" multiline numberOfLines={3} />
+                    <FormSection title={t('Generic')}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. Amoxicillin')} />
+                        <CustomTextField name="description" label={t('Description')} placeholder={t('Chemical or clinical notes (optional)…')} multiline numberOfLines={3} />
                     </FormSection>
-                    <FormSection title="Classification" hint="Picking a sub-class adds its drug class too." zIndex={20}>
+                    <FormSection title={t('Classification')} hint={t('Picking a sub-class adds its drug class too.')} zIndex={20}>
                         <CustomMultiselectAutocompletePicker
                             name="drug_classes"
-                            label="Drug classes"
+                            label={t('Drug classes')}
                             options={classes.options}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             loading={classes.loading}
-                            placeholder="Search to add drug classes…"
-                            loadingPlaceholder="Loading drug classes…"
+                            placeholder={t('Search to add drug classes…')}
+                            loadingPlaceholder={t('Loading drug classes…')}
                         />
                         <CustomMultiselectAutocompletePicker
                             name="drug_sub_classes"
@@ -88,8 +89,8 @@ export default function AdminGenericEditModal({ visible, onClose, isSubmittingRe
                             theme={theme}
                             isDarkMode={isDarkMode}
                             loading={subclasses.loading}
-                            placeholder="Search to add sub-classes…"
-                            loadingPlaceholder="Loading sub-classes…"
+                            placeholder={t('Search to add sub-classes…')}
+                            loadingPlaceholder={t('Loading sub-classes…')}
                             onAfterSelect={(_id, _title, opt) => {
                                 const parentId = opt.meta?.parentId;
                                 if (!parentId) return;

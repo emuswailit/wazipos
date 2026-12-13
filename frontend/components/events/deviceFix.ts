@@ -7,6 +7,7 @@
 import { getDeviceLocation } from '@/utils/deviceLocation';
 
 import type { DeviceFix } from '@/api/eventsApi';
+import { t } from '@/utils/i18n';
 
 export type FixResult = { ok: true; fix: DeviceFix } | { ok: false; message: string };
 
@@ -38,4 +39,4 @@ export function metres(a: { latitude: number; longitude: number }, b: { latitude
     return 2 * r * Math.asin(Math.sqrt(h));
 }
 
-export const far = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`);
+export const far = (m: number) => (m >= 1000 ? t("{value} km", { value: (m / 1000).toFixed(1) }) : `${Math.round(m)} m`);

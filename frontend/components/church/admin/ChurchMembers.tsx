@@ -19,6 +19,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 import { Card, Chip, ChurchAdminGate, ChurchSwitcher, EmptyNote, pointer, useChurchAdmin, type ChurchAdminState } from '../churchShared';
 import { useDebounced } from './ChurchFamilies';
 import { MemberSheet } from './registerParts';
+import { t as tx } from '@/utils/i18n';
 
 export default function ChurchMembers() {
     const state = useChurchAdmin();
@@ -64,33 +65,33 @@ function MembersBody({ state, canEdit }: { state: ChurchAdminState; canEdit: boo
                 keyboardShouldPersistTaps="handled"
             >
                 <ChurchSwitcher state={state} />
-                <PosHeader icon={Users} title="Members" subtitle={`${rows.length} shown · ${list.sourceLabel}`} />
-                <SearchBar value={q} onChangeText={setQ} placeholder="Search by name, phone or family" grow={false} />
+                <PosHeader icon={Users} title={tx('Members')} subtitle={tx('{count} shown · {sourceLabel}', { count: rows.length, sourceLabel: list.sourceLabel })} />
+                <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search by name, phone or family')} grow={false} />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     <View style={{ flexGrow: 1, minWidth: 160 }}>
                         <SelectDropdown
-                            label="Status"
+                            label={tx('Status')}
                             options={[
-                                { value: 'ACTIVE', label: 'Active' },
-                                { value: 'VISITOR', label: 'Visitors' },
-                                { value: 'TRANSFERRED', label: 'Transferred out' },
-                                { value: 'DECEASED', label: 'Deceased' },
-                                { value: 'ALL', label: 'Everyone' },
+                                { value: 'ACTIVE', label: tx('Active') },
+                                { value: 'VISITOR', label: tx('Visitors') },
+                                { value: 'TRANSFERRED', label: tx('Transferred out') },
+                                { value: 'DECEASED', label: tx('Deceased') },
+                                { value: 'ALL', label: tx('Everyone') },
                             ]}
                             value={status}
                             onChange={(v) => setStatus(v as any)}
                         />
                     </View>
                     <View style={{ flexGrow: 1, minWidth: 160 }}>
-                        <SelectDropdown label="Group" options={groups} value={group} onChange={setGroup} placeholder="All groups" />
+                        <SelectDropdown label={tx('Group')} options={groups} value={group} onChange={setGroup} placeholder={tx('All groups')} />
                     </View>
                     <View style={{ flexGrow: 1, minWidth: 140 }}>
                         <SelectDropdown
-                            label="Gender"
+                            label={tx('Gender')}
                             options={[
-                                { value: '', label: 'All' },
-                                { value: 'Female', label: 'Female' },
-                                { value: 'Male', label: 'Male' },
+                                { value: '', label: tx('All') },
+                                { value: 'Female', label: tx('Female') },
+                                { value: 'Male', label: tx('Male') },
                             ]}
                             value={gender}
                             onChange={setGender}
@@ -99,7 +100,7 @@ function MembersBody({ state, canEdit }: { state: ChurchAdminState; canEdit: boo
                 </View>
                 {list.error ? <InlineNotice tone="warning" message={list.error} /> : null}
                 {list.loading && !list.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
-                {!list.loading && !rows.length ? <EmptyNote icon={Users} title="No members match" text="Members are added from Families: register the household, then add its people." /> : null}
+                {!list.loading && !rows.length ? <EmptyNote icon={Users} title={tx('No members match')} text={tx('Members are added from Families: register the household, then add its people.')} /> : null}
                 {rows.map((m) => (
                     <Pressable key={m.id} onPress={() => setOpenId(m.id)} accessibilityRole="button" accessibilityLabel={m.name} style={pointer}>
                         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
@@ -110,12 +111,12 @@ function MembersBody({ state, canEdit }: { state: ChurchAdminState; canEdit: boo
                                 </Text>
                             </View>
                             {m.status !== 'ACTIVE' ? <Chip label={m.status_label} color={m.status === 'DECEASED' ? theme.textMuted : theme.warning} /> : null}
-                            {m.has_account ? <Chip label="On WaziPOS" color={theme.primary} /> : null}
+                            {m.has_account ? <Chip label={tx('On WaziPOS')} color={theme.primary} /> : null}
                             <ChevronRight size={16} color={theme.textMuted} />
                         </Card>
                     </Pressable>
                 ))}
-                {list.items.length >= 200 ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, textAlign: 'center' }}>Showing the first 200 — search or filter to narrow down.</Text> : null}
+                {list.items.length >= 200 ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, textAlign: 'center' }}>{tx('Showing the first 200 — search or filter to narrow down.')}</Text> : null}
             </ScrollView>
             <MemberSheet state={state} memberId={openId} canEdit={canEdit} onClose={() => setOpenId(null)} onChanged={() => void list.refresh()} />
         </View>

@@ -24,6 +24,7 @@ import { Pressable, Text, View } from 'react-native';
 import { PlanFormSheet, type PlanDetails } from './PlanParts';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const kes = (n: number) => `KES ${Math.round(n).toLocaleString()}`;
 const daysTo = (d?: string) => (d ? Math.ceil((new Date(`${d}T12:00:00`).getTime() - Date.now()) / 86400000) : null);
 const overBy = (p: ShoppingPlan) => (p.budget ? planTotal(p) - p.budget : 0);
@@ -33,10 +34,10 @@ function badges(p: ShoppingPlan): AdminBadge[] {
     if (!p.retailer_id) out.push({ label: 'Choose a shop', tone: 'warning', icon: 'storefront-outline' });
     if (p.budget) {
         const o = overBy(p);
-        out.push(o > 0 ? { label: `${kes(o)} over budget`, tone: 'danger', icon: 'alert-circle-outline' } : { label: `${kes(-o)} left`, tone: 'success', icon: 'wallet-outline' });
+        out.push(o > 0 ? { label: t("{value} over budget", { value: kes(o) }), tone: 'danger', icon: 'alert-circle-outline' } : { label: t("{value} left", { value: kes(-o) }), tone: 'success', icon: 'wallet-outline' });
     }
     const d = daysTo(p.need_by);
-    if (d != null) out.push(d < 0 ? { label: 'Date passed', tone: 'neutral' } : { label: d === 0 ? 'Needed today' : `Needed in ${d}d`, tone: d <= 7 ? 'warning' : 'info', icon: 'calendar-outline' });
+    if (d != null) out.push(d < 0 ? { label: t("Date passed"), tone: 'neutral' } : { label: d === 0 ? t("Needed today") : t("Needed in {d}d", { d }), tone: d <= 7 ? 'warning' : 'info', icon: 'calendar-outline' });
     return out;
 }
 
@@ -53,7 +54,7 @@ const config: AdminListConfig<ShoppingPlan> = {
     subtitleOf: (p) => [p.retailer_name || 'No shop yet', p.for_whom].filter(Boolean).join(' · '),
     avatarOf: () => ({ icon: 'calendar-outline', color: '#8b5cf6' }),
     badgesOf: badges,
-    metaOf: (p) => `${p.items.length} item${p.items.length === 1 ? '' : 's'} · ${planUnits(p)} units · updated ${formatDate(p.updated)}`,
+    metaOf: (p) => t("{length} item{value} · {value2} units · updated {value3}", { length: p.items.length, value: p.items.length === 1 ? '' : 's', value2: planUnits(p), value3: formatDate(p.updated) }),
     metaIcon: 'basket-outline',
     metricOf: (p) => ({ value: kes(planTotal(p)), label: p.budget ? `of ${kes(p.budget)}` : 'planned', color: overBy(p) > 0 ? '#f43f5e' : undefined }),
     primaryColumn: { label: 'Plan', flex: 1.6 },
@@ -138,10 +139,10 @@ export default function ShoppingPlansList() {
     };
 
     const remove = (p: ShoppingPlan) =>
-        alert('Delete plan', `Delete “${p.title}” and its ${p.items.length} item${p.items.length === 1 ? '' : 's'} from this phone?`, [
-            { text: 'Keep', style: 'cancel' },
+        alert(t('Delete plan'), t('Delete “{title}” and its {count} item{value} from this phone?', { title: p.title, count: p.items.length, value: p.items.length === 1 ? '' : 's' }), [
+            { text: t('Keep'), style: 'cancel' },
             {
-                text: 'Delete',
+                text: t('Delete'),
                 style: 'destructive',
                 onPress: async () => {
                     await deletePlan(userId, p.id);
@@ -154,10 +155,10 @@ export default function ShoppingPlansList() {
     // taps stacked "(copy) (copy)" plans).
     const copy = (p: ShoppingPlan) => {
         const name = nextCopyTitle(p.title, plans.map((x) => x.title));
-        alert('Duplicate plan', `Make a copy of “${p.title}” named “${name}”? Handy for a second child with the same list.`, [
-            { text: 'Cancel', style: 'cancel' },
+        alert(t('Duplicate plan'), t('Make a copy of “{title}” named “{name}”? Handy for a second child with the same list.', { title: p.title, name }), [
+            { text: t('Cancel'), style: 'cancel' },
             {
-                text: 'Duplicate',
+                text: t('Duplicate'),
                 onPress: async () => {
                     const c = await duplicatePlan(userId, p.id, name);
                     if (c) setViewingId(c.id);
@@ -170,7 +171,7 @@ export default function ShoppingPlansList() {
 
     return (
         <>
-            <DetailsDock placeholder="Pick a plan to see its items and budget." pane={details ?? <AdminDetailsSheet visible={false} onClose={() => undefined} heading="" icon="calendar-outline" title="" sections={[]} />}>
+            <DetailsDock placeholder={t('Pick a plan to see its items and budget.')} pane={details ?? <AdminDetailsSheet visible={false} onClose={() => undefined} heading="" icon="calendar-outline" title="" sections={[]} />}>
                 <AdminListView<ShoppingPlan, Filter>
                     variant={listVariant}
                     config={config}
@@ -178,29 +179,29 @@ export default function ShoppingPlansList() {
                     setQuery={setQuery}
                     onRefresh={reload}
                     refreshing={false}
-                    sourceLabel="Saved on this phone"
+                    sourceLabel={t('Saved on this phone')}
                     sourceTone="cache"
                     {...paged}
                     onOpenCreate={() => setForm({ mode: 'create' })}
                     onPressItem={(p) => setViewingId(p.id)}
                     onEditItem={(p) => setForm({ mode: 'edit', plan: p })}
                     rowActions={(p) => [
-                        { icon: 'storefront-outline', label: p.retailer_id ? 'Open in shop' : 'Choose shop', onPress: () => openPlan(p), tone: 'primary' },
-                        { icon: 'copy-outline', label: 'Duplicate', onPress: () => copy(p) },
-                        { icon: 'trash-outline', label: 'Delete', onPress: () => remove(p), tone: 'danger' },
+                        { icon: 'storefront-outline', label: p.retailer_id ? t('Open in shop') : t('Choose shop'), onPress: () => openPlan(p), tone: 'primary' },
+                        { icon: 'copy-outline', label: t('Duplicate'), onPress: () => copy(p) },
+                        { icon: 'trash-outline', label: t('Delete'), onPress: () => remove(p), tone: 'danger' },
                     ]}
                     stats={[
-                        { label: 'Planned', value: kes(total) },
-                        { label: 'Budgets', value: budgets ? kes(budgets) : '—' },
-                        { label: 'Over budget', value: String(over), color: over ? '#f43f5e' : undefined },
-                        { label: 'Ready to pay', value: String(ready), color: '#10b981' },
+                        { label: t('Planned'), value: kes(total) },
+                        { label: t('Budgets'), value: budgets ? kes(budgets) : '—' },
+                        { label: t('Over budget'), value: String(over), color: over ? '#f43f5e' : undefined },
+                        { label: t('Ready to pay'), value: String(ready), color: '#10b981' },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: plans.length },
-                            { key: 'READY', label: 'Ready to pay', icon: 'card-outline', count: ready },
-                            { key: 'OVER', label: 'Over budget', icon: 'alert-circle-outline', count: over },
-                            { key: 'NO_SHOP', label: 'No shop yet', icon: 'storefront-outline', count: noShop },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: plans.length },
+                            { key: 'READY', label: t('Ready to pay'), icon: 'card-outline', count: ready },
+                            { key: 'OVER', label: t('Over budget'), icon: 'alert-circle-outline', count: over },
+                            { key: 'NO_SHOP', label: t('No shop yet'), icon: 'storefront-outline', count: noShop },
                         ],
                         value: filter,
                         onChange: setFilter,
@@ -228,7 +229,7 @@ function PlanDetailsSheet({ plan, userId, onClose, onEdit, onCopy, onDelete }: {
         checkedRef.current = plan.id;
         const { items, checks, summary } = checkPlan(plan, products, getReceiptPrice);
         void upsertPlan(userId, plan.id, { items, checks, prices_checked_at: new Date().toISOString() });
-        setCheckNote(describeCheck(summary) ?? 'Checked just now: prices and stock are unchanged.');
+        setCheckNote(describeCheck(summary) ?? t("Checked just now: prices and stock are unchanged."));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [plan.id, status, products]);
     const checking = !!plan.retailer_id && status === 'loading';
@@ -236,37 +237,37 @@ function PlanDetailsSheet({ plan, userId, onClose, onEdit, onCopy, onDelete }: {
         <AdminDetailsSheet
             visible
             onClose={onClose}
-            heading="Shopping plan"
+            heading={t('Shopping plan')}
             icon="calendar-outline"
             title={plan.title}
             subtitle={[plan.retailer_name || 'No shop yet', plan.for_whom, plan.need_by ? `needed by ${formatDate(plan.need_by)}` : null].filter(Boolean).join(' · ')}
             avatar={{ icon: 'calendar-outline', color: '#8b5cf6' }}
             badges={badges(plan)}
             stats={[
-                { label: 'Total', value: kes(total), color: o > 0 ? '#f43f5e' : undefined },
-                { label: 'Budget', value: plan.budget ? kes(plan.budget) : '—' },
-                { label: o > 0 ? 'Over' : 'Left', value: plan.budget ? kes(Math.abs(o)) : '—', color: plan.budget ? (o > 0 ? '#f43f5e' : '#10b981') : undefined },
+                { label: t('Total'), value: kes(total), color: o > 0 ? '#f43f5e' : undefined },
+                { label: t('Budget'), value: plan.budget ? kes(plan.budget) : '—' },
+                { label: o > 0 ? t('Over') : t('Left'), value: plan.budget ? kes(Math.abs(o)) : '—', color: plan.budget ? (o > 0 ? '#f43f5e' : '#10b981') : undefined },
             ]}
             sections={[
                 ...(checking || checkNote
-                    ? [{ title: 'Today at the shop', icon: 'pulse-outline' as const, children: <CheckNote text={checking ? 'Checking prices and stock at the shop…' : checkNote!} /> }]
+                    ? [{ title: t('Today at the shop'), icon: 'pulse-outline' as const, children: <CheckNote text={checking ? t('Checking prices and stock at the shop…') : checkNote!} /> }]
                     : []),
-                { title: `Items (${plan.items.length})`, icon: 'basket-outline', children: <PlanLines plan={plan} /> },
-                { title: 'Manage plan', icon: 'settings-outline', children: <ManageRow onEdit={onEdit} onCopy={onCopy} onDelete={onDelete} /> },
+                { title: t('Items ({count})', { count: plan.items.length }), icon: 'basket-outline', children: <PlanLines plan={plan} /> },
+                { title: t('Manage plan'), icon: 'settings-outline', children: <ManageRow onEdit={onEdit} onCopy={onCopy} onDelete={onDelete} /> },
                 {
-                    title: 'About',
+                    title: t('About'),
                     icon: 'information-circle-outline',
                     fields: [
-                        { label: 'Shop', value: [plan.retailer_name, plan.retailer_location].filter(Boolean).join(' · ') },
-                        { label: 'Note', value: plan.note ?? '' },
-                        { label: 'Prices', value: plan.prices_checked_at ? `Checked with the shop ${formatDate(plan.prices_checked_at)}` : `As saved ${formatDate(plan.updated)}` },
-                        { label: 'Kept', value: 'On this phone only' },
+                        { label: t('Shop'), value: [plan.retailer_name, plan.retailer_location].filter(Boolean).join(' · ') },
+                        { label: t('Note'), value: plan.note ?? '' },
+                        { label: t('Prices'), value: plan.prices_checked_at ? t("Checked with the shop {value}", { value: formatDate(plan.prices_checked_at) }) : t("As saved {value}", { value: formatDate(plan.updated) }) },
+                        { label: t('Kept'), value: 'On this phone only' },
                     ],
                 },
             ]}
             // Footer: one clear main action. Edit / Copy / Delete live in the
             // "Manage plan" section, labelled, so nothing gets squeezed.
-            actions={<SheetButton label={plan.retailer_id ? (plan.items.length ? 'Shop & pay' : 'Add products') : 'Choose a shop'} icon="storefront-outline" onPress={() => {
+            actions={<SheetButton label={plan.retailer_id ? (plan.items.length ? t('Shop & pay') : t('Add products')) : t('Choose a shop')} icon="storefront-outline" onPress={() => {
                 // Close the sheet first: on phones it is a modal and would stay over the shop.
                 onClose();
                 setTimeout(() => openPlan(plan), 60);
@@ -279,9 +280,9 @@ function PlanDetailsSheet({ plan, userId, onClose, onEdit, onCopy, onDelete }: {
 function ManageRow({ onEdit, onCopy, onDelete }: { onEdit: () => void; onCopy: () => void; onDelete: () => void }) {
     const { theme, border } = useListTokens();
     const items = [
-        { label: 'Edit details', hint: 'Name, budget, date', icon: 'create-outline' as const, color: theme.text, onPress: onEdit },
-        { label: 'Duplicate', hint: 'e.g. for another child', icon: 'copy-outline' as const, color: theme.text, onPress: onCopy },
-        { label: 'Delete plan', hint: 'From this phone', icon: 'trash-outline' as const, color: '#dc2626', onPress: onDelete },
+        { label: t('Edit details'), hint: t('Name, budget, date'), icon: 'create-outline' as const, color: theme.text, onPress: onEdit },
+        { label: t('Duplicate'), hint: t('e.g. for another child'), icon: 'copy-outline' as const, color: theme.text, onPress: onCopy },
+        { label: t('Delete plan'), hint: t('From this phone'), icon: 'trash-outline' as const, color: '#dc2626', onPress: onDelete },
     ];
     return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -322,15 +323,15 @@ const lineImage = (it: ShoppingPlan['items'][number]): string | undefined => {
 
 function PlanLines({ plan }: { plan: ShoppingPlan }) {
     const { theme, divider } = useListTokens();
-    if (!plan.items.length) return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Nothing yet. Open the plan in its shop and add products.</Text>;
+    if (!plan.items.length) return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Nothing yet. Open the plan in its shop and add products.')}</Text>;
     return (
         <View style={{ gap: 8 }}>
             {plan.items.map((it, i) => (
                 <View key={`${it.retailer_receipt}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: i ? 8 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: divider }}>
-                    <AdminAvatarTile avatar={{ uri: lineImage(it), icon: 'cube-outline' }} title={it.title || it.receipt_details?.product_title || 'Product'} size={40} />
+                    <AdminAvatarTile avatar={{ uri: lineImage(it), icon: 'cube-outline' }} title={it.title || it.receipt_details?.product_title || t('Product')} size={40} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                         <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
-                            {it.title || it.receipt_details?.product_title || 'Product'}
+                            {it.title || it.receipt_details?.product_title || t('Product')}
                         </Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
                             {lineQty(it)} × {kes(linePrice(it))}

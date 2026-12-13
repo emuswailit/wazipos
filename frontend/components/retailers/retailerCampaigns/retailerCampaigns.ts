@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import type {
     Campaign,
 } from "./types";
+import { t } from '@/utils/i18n';
 
 /* =========================================================================
  * Response helpers
@@ -33,7 +34,7 @@ function extractError(res: any): string | null {
     const env = res?.data;
     if (!env) return null;
     if (env.response_code != null && env.response_code !== 0) {
-        return env.response_message ?? "Request failed";
+        return env.response_message ?? t('Request failed');
     }
     return null;
 }
@@ -83,7 +84,7 @@ export function useRetailerCampaigns(
 
                 setCampaigns(unwrapList<Campaign>(res));
             } catch (e: any) {
-                setError(e?.message ?? "Failed to load campaigns");
+                setError(e?.message ?? t('Failed to load campaigns'));
                 setCampaigns([]);
             } finally {
                 setIsLoading(false);

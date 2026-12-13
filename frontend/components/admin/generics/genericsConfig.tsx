@@ -5,6 +5,7 @@
 import { formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 
 import type { GenericItem } from './types';
+import { t } from '@/utils/i18n';
 
 /** "A, B" (or an array) → ["A", "B"]. */
 export function splitTitles(raw: string | string[] | null | undefined): string[] {
@@ -23,8 +24,8 @@ export const genericsConfig: AdminListConfig<GenericItem> = {
     addLabel: 'Add generic',
     emptyMessage: 'Add active ingredients, e.g. Amoxicillin, Paracetamol.',
     keyOf: (g, i) => `${g.id || 'generic'}-${i}`,
-    titleOf: (g) => textOr(g.title, 'Untitled generic'),
-    subtitleOf: (g) => (g.synonym ? `Also: ${g.synonym}` : textOr(g.description, 'No description')),
+    titleOf: (g) => textOr(g.title, t("Untitled generic")),
+    subtitleOf: (g) => (g.synonym ? t("Also: {synonym}", { synonym: g.synonym }) : textOr(g.description, t("No description"))),
     avatarOf: (g) => ({ label: g.title }),
     badgesOf: (g) => {
         const classes = splitTitles(g.drug_class_titles);

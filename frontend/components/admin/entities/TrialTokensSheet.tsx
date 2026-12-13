@@ -13,6 +13,7 @@ import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 export const TRIAL_TOKENS_MAX = 100;
 
@@ -51,7 +52,7 @@ export default function TrialTokensSheet({ entity, onClose }: Props) {
                 if (!live) return;
                 setLoading(false);
                 if (isServerOk(res)) setInfo(res.data.trial);
-                else setErr(describeResponse(res, 'Could not load trial tokens.').message);
+                else setErr(describeResponse(res, tx("Could not load trial tokens.")).message);
             });
         return () => {
             live = false;
@@ -70,24 +71,24 @@ export default function TrialTokensSheet({ entity, onClose }: Props) {
         const res: any = await billingApi.adminSendTrialTokens(entity.id, amount, note.trim() || undefined).catch(() => null);
         setBusy(false);
         if (isServerOk(res)) {
-            toast.success('Trial tokens sent', `${amount} tokens to ${entity.title}. Its admins have been emailed.`);
+            toast.success(tx("Trial tokens sent"), tx("{amount} tokens to {title}. Its admins have been emailed.", { amount, title: entity.title }));
             onClose();
-        } else setErr(describeResponse(res, 'Could not send trial tokens.').message);
+        } else setErr(describeResponse(res, tx("Could not send trial tokens.")).message);
     };
 
     const input = { height: 46, borderRadius: 12, paddingHorizontal: 14, backgroundColor: theme.surfaceAlt, color: theme.text, fontFamily: theme.font.medium, fontSize: 15 } as const;
     const muted = { color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 } as const;
 
     return (
-        <AdminSheet visible={!!entity} onClose={onClose} title="Send trial tokens" subtitle={entity?.title} icon="gift-outline" dismissible={!busy} width={460}>
+        <AdminSheet visible={!!entity} onClose={onClose} title={tx('Send trial tokens')} subtitle={entity?.title} icon="gift-outline" dismissible={!busy} width={460}>
             <View style={{ gap: 10 }}>
                 {loading ? (
                     <ActivityIndicator color={theme.primary} />
                 ) : info ? (
                     <Text style={muted}>
                         {left > 0
-                            ? `Up to ${TRIAL_TOKENS_MAX} trial tokens per business. ${entity?.title} has had ${Number(info.given)}, so you can send up to ${left} more. Balance now: ${Number(info.balance)} tokens.`
-                            : `${entity?.title} has already had the ${TRIAL_TOKENS_MAX} trial tokens allowed.`}
+                            ? tx('Up to {TRIAL_TOKENS_MAX} trial tokens per business. {title} has had {given}, so you can send up to {left} more. Balance now: {balance} tokens.', { TRIAL_TOKENS_MAX, title: entity?.title, given: Number(info.given), left, balance: Number(info.balance) })
+                            : tx('{title} has already had the {TRIAL_TOKENS_MAX} trial tokens allowed.', { title: entity?.title, TRIAL_TOKENS_MAX })}
                     </Text>
                 ) : null}
                 {info && left > 0 ? (
@@ -95,17 +96,17 @@ export default function TrialTokensSheet({ entity, onClose }: Props) {
                         <TextInput
                             value={tokens}
                             onChangeText={(t) => setTokens(t.replace(/[^0-9]/g, '').slice(0, 3))}
-                            placeholder={`Tokens, 1 to ${left}`}
+                            placeholder={tx('Tokens, 1 to {left}', { left })}
                             placeholderTextColor={theme.textMuted}
                             keyboardType="number-pad"
                             style={input}
                         />
-                        {tooMany ? <InlineNotice message={`At most ${left} more tokens for this business.`} /> : null}
-                        <TextInput value={note} onChangeText={setNote} placeholder="Note (optional, shown to the business)" placeholderTextColor={theme.textMuted} style={input} />
+                        {tooMany ? <InlineNotice message={tx('At most {left} more tokens for this business.', { left })} /> : null}
+                        <TextInput value={note} onChangeText={setNote} placeholder={tx('Note (optional, shown to the business)')} placeholderTextColor={theme.textMuted} style={input} />
                     </>
                 ) : null}
                 {err ? <InlineNotice message={err} /> : null}
-                {info && left > 0 ? <PrimaryCTA label="Send tokens" loading={busy} disabled={!ready} onPress={() => void send()} /> : null}
+                {info && left > 0 ? <PrimaryCTA label={tx('Send tokens')} loading={busy} disabled={!ready} onPress={() => void send()} /> : null}
             </View>
         </AdminSheet>
     );

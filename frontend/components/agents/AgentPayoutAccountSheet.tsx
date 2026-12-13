@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { errorText } from '@/utils/apiFeedback';
+import { t } from '@/utils/i18n';
 
 export interface PayoutTarget {
     user?: string;
@@ -41,7 +42,7 @@ export default function AgentPayoutAccountSheet({ target, onClose, onSaved }: { 
             setError(null);
         } else {
             setAccounts([]);
-            setError(errorText(res, 'Could not load payout accounts.'));
+            setError(errorText(res, t("Could not load payout accounts.")));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [target?.user, target?.entity]);
@@ -61,7 +62,7 @@ export default function AgentPayoutAccountSheet({ target, onClose, onSaved }: { 
                 setEditing(null);
                 await load();
                 onSaved?.();
-            } else setFormError(errorText(res, 'Could not save the payout account.'));
+            } else setFormError(errorText(res, t("Could not save the payout account.")));
         } finally {
             setSaving(false);
         }
@@ -72,28 +73,27 @@ export default function AgentPayoutAccountSheet({ target, onClose, onSaved }: { 
             <AdminSheet
                 visible={!!target && !editing}
                 onClose={onClose}
-                title="Payout account"
-                subtitle={target ? `Where ${target.title} is paid` : undefined}
+                title={t('Payout account')}
+                subtitle={target ? t('Where {title} is paid', { title: target.title }) : undefined}
                 icon="wallet-outline"
                 width={520}
                 footer={
                     <>
-                        <SheetButton label="Close" variant="ghost" onPress={onClose} />
-                        <SheetButton label="Add account" icon="add" onPress={() => { setFormError(null); setEditing('new'); }} />
+                        <SheetButton label={t('Close')} variant="ghost" onPress={onClose} />
+                        <SheetButton label={t('Add account')} icon="add" onPress={() => { setFormError(null); setEditing('new'); }} />
                     </>
                 }
             >
                 <View style={{ gap: 10 }}>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
                         {target?.user
-                            ? 'Needed before they can work as a stocktaker: their days worked are paid here.'
-                            : "The business's sales and settlements are paid here."}{' '}
-                        A WaziPOS admin verifies new accounts.
+                            ? t('Needed before they can work as a stocktaker: their days worked are paid here.')
+                            : t('The business\'s sales and settlements are paid here.')}{' '}{t('A WaziPOS admin verifies new accounts.')}
                     </Text>
                     {accounts === null ? <ActivityIndicator color={theme.primary} /> : null}
                     {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
                     {accounts && accounts.length === 0 && !error ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>No payout account yet.</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('No payout account yet.')}</Text>
                     ) : null}
                     {(accounts ?? []).map((a) => (
                         <Pressable
@@ -105,7 +105,7 @@ export default function AgentPayoutAccountSheet({ target, onClose, onSaved }: { 
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{a.account_name}</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                                    {destinationOf(a)} · {isActiveAccount(a) ? 'Active' : 'Inactive'} · {a.is_verified ? 'Verified' : 'Awaiting verification'}
+                                    {destinationOf(a)} · {isActiveAccount(a) ? t('Active') : t('Inactive')} · {a.is_verified ? t('Verified') : t('Awaiting verification')}
                                 </Text>
                             </View>
                             <Ionicons name="create-outline" size={16} color={theme.textDark} />

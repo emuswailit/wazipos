@@ -5,6 +5,7 @@
 import { AdminDetailsSheet, textOr } from '@/components/admin/kit';
 
 import type { DrugCategoryItem } from './AdminDrugCategoriesList';
+import { t } from '@/utils/i18n';
 
 interface Props {
     routeItem: DrugCategoryItem | null;
@@ -19,24 +20,24 @@ export default function AdminDrugCategoryDetailsModal({ routeItem: c, onClose, f
         <AdminDetailsSheet
             visible={!!c}
             onClose={onClose}
-            heading="Category details"
+            heading={t('Category details')}
             icon="albums-outline"
-            title={textOr(c?.title, 'Untitled category')}
-            subtitle="Drug category · body system"
+            title={textOr(c?.title, t("Untitled category"))}
+            subtitle={t('Drug category · body system')}
             avatar={{ label: c?.title }}
             sections={[
-                { title: 'Description', icon: 'document-text-outline', fields: [{ label: 'About this category', value: textOr(c?.description, ''), full: true }] },
+                { title: t('Description'), icon: 'document-text-outline', fields: [{ label: t('About this category'), value: textOr(c?.description, ''), full: true }] },
                 {
-                    title: 'Record',
+                    title: t('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Created', value: c ? formatDateHandler(c.created) : '' },
-                        { label: 'Last updated', value: c ? formatDateHandler(c.updated) : '' },
+                        { label: t('Created'), value: c ? formatDateHandler(c.created) : '' },
+                        { label: t('Last updated'), value: c ? formatDateHandler(c.updated) : '' },
                     ],
                 },
             ]}
             onEdit={c ? () => (onClose(), onOpenEditTrigger(c)) : undefined}
-            editLabel="Edit category"
+            editLabel={t('Edit category')}
         />
     );
 }

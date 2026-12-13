@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import { t as tx } from '@/utils/i18n';
 
 interface Pharmacy {
     id: string;
@@ -67,7 +68,7 @@ export function ForwardForQuotationSheet({ visible, prescription, client, onClos
     }, [visible, query, client]);
 
     const submit = async () => {
-        if (!prescription || !selected) return setError('Choose a pharmacy.');
+        if (!prescription || !selected) return setError(tx('Choose a pharmacy.'));
         setSubmitting(true);
         setError(null);
         try {
@@ -84,7 +85,7 @@ export function ForwardForQuotationSheet({ visible, prescription, client, onClos
                 setError([res.data?.response_message || "Couldn't send the prescription.", detail].filter(Boolean).join(' '));
             }
         } catch {
-            setError("Couldn't reach the server. Check your connection.");
+            setError(tx('Couldn\'t reach the server. Check your connection.'));
         } finally {
             setSubmitting(false);
         }
@@ -94,27 +95,27 @@ export function ForwardForQuotationSheet({ visible, prescription, client, onClos
         <AdminFormSheet
             visible={visible}
             onClose={submitting ? () => { } : onClose}
-            title="Send to a pharmacy"
-            subtitle={prescription?.patient_name ? `Patient: ${prescription.patient_name}` : null}
+            title={tx('Send to a pharmacy')}
+            subtitle={prescription?.patient_name ? tx('Patient: {patient_name}', { patient_name: prescription.patient_name }) : null}
             icon="return-up-forward-outline"
-            submitLabel={selected ? `Send to ${selected.title}` : 'Send'}
+            submitLabel={selected ? tx('Send to {title}', { title: selected.title }) : tx('Send')}
             submitting={submitting}
             onSubmit={submit}
             error={error}
             width={560}
         >
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                Choose one pharmacy. It prices the medicines from its own stock and sources anything it doesn't have. You can't send this prescription to another pharmacy afterwards.
+                {tx('Choose one pharmacy. It prices the medicines from its own stock and sources anything it doesn\'t have. You can\'t send this prescription to another pharmacy afterwards.')}
             </Text>
 
-            <SearchField value={query} onChangeText={setQuery} placeholder="Search pharmacies…" />
+            <SearchField value={query} onChangeText={setQuery} placeholder={tx('Search pharmacies…')} />
 
             <View style={{ gap: 6 }}>
                 {loading ? (
                     <ActivityIndicator color={theme.primary} style={{ paddingVertical: 16 }} />
                 ) : results.length === 0 ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 16 }}>
-                        {query ? 'No pharmacies match your search.' : 'No pharmacies found.'}
+                        {query ? tx('No pharmacies match your search.') : tx('No pharmacies found.')}
                     </Text>
                 ) : (
                     results.map((p) => {

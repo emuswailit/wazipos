@@ -7,6 +7,7 @@ import departmentsService from '@/api/departmentsApi';
 import { DepartmentItem } from '@/databases/types';
 import { useAuthedList } from '@/hooks/useAuthedList';
 import React, { createContext, useContext, useMemo } from 'react';
+import { t } from '@/utils/i18n';
 
 interface DepartmentsSyncContextValue {
     departmentsList: DepartmentItem[];
@@ -39,6 +40,6 @@ export function DepartmentsSyncProvider({ children }: { children: React.ReactNod
 
 export function useDepartmentsSync() {
     const ctx = useContext(DepartmentsSyncContext);
-    if (!ctx) throw new Error('useDepartmentsSync must be used within DepartmentsSyncProvider');
+    if (!ctx) throw new Error(t('useDepartmentsSync must be used within DepartmentsSyncProvider'));
     return ctx;
 }

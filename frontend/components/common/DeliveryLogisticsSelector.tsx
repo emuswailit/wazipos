@@ -14,6 +14,7 @@ import {
     View,
 } from 'react-native';
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t as tx } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 const webPointer = isWeb ? ({ cursor: 'pointer' } as any) : {};
@@ -41,9 +42,9 @@ interface DeliveryLogisticsProps {
     onSelectDeliveryEmployee?: (id: string | null) => void;
 }
 
-const getCourierName = (c: any) => c?.entity_title || c?.name || c?.title || "Unknown Transporter";
+const getCourierName = (c: any) => c?.entity_title || c?.name || c?.title || tx("Unknown Transporter");
 const getCourierId = (c: any) => c?.id || c?.uuid || c?.key || "";
-const getPointName = (p: any) => p?.name || p?.title || "Unknown Point";
+const getPointName = (p: any) => p?.name || p?.title || tx("Unknown Point");
 const getPointAddress = (p: any) => p?.address || p?.location || "";
 const getPointId = (p: any) => p?.id || p?.uuid || p?.key || "";
 
@@ -113,10 +114,10 @@ export function DeliveryLogisticsSelector({
                 </View>
                 <View className="flex-1">
                     <Text style={{ fontFamily: theme.font.semibold, fontSize: 13, color: theme.text }}>
-                        Fulfilled by Retailer Staff
+                        {tx('Fulfilled by Retailer Staff')}
                     </Text>
                     <Text style={{ fontFamily: theme.font.regular, fontSize: 11, color: theme.textDark }}>
-                        Free delivery (No third-party courier)
+                        {tx('Free delivery (No third-party courier)')}
                     </Text>
                 </View>
             </Pressable>
@@ -125,7 +126,7 @@ export function DeliveryLogisticsSelector({
             {isRetailerDelivery ? (
                 <View className="mt-2" style={{ zIndex: 1000 }}>
                     <Text style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark, marginBottom: 8 }}>
-                        Assign Store Delivery Staff
+                        {tx('Assign Store Delivery Staff')}
                     </Text>
                     <EmployeePicker
                         employees={deliveryEmployees}
@@ -139,7 +140,7 @@ export function DeliveryLogisticsSelector({
                 <View>
                     {/* STEP 1: Transporter */}
                     <Text style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark, marginBottom: 8 }}>
-                        1. {deliveryMethod === "DELIVERY" ? "Select Transporter" : "Select Rider"}
+                        1. {deliveryMethod === "DELIVERY" ? tx('Select Transporter') : tx('Select Rider')}
                     </Text>
 
                     {selectedCourierId ? (
@@ -157,7 +158,7 @@ export function DeliveryLogisticsSelector({
                             }}
                         >
                             <Text style={{ fontFamily: theme.font.semibold, fontSize: 13, color: theme.primary }}>
-                                {selectedCourierName || "Selected"}
+                                {selectedCourierName || tx('Selected')}
                             </Text>
                             <TouchableOpacity
                                 onPress={() => {
@@ -185,7 +186,7 @@ export function DeliveryLogisticsSelector({
                             >
                                 <Search size={14} color={theme.textDark} />
                                 <TextInput
-                                    placeholder={deliveryMethod === "DELIVERY" ? "Search transporters…" : "Search riders…"}
+                                    placeholder={deliveryMethod === "DELIVERY" ? tx('Search transporters…') : tx('Search riders…')}
                                     placeholderTextColor={theme.textDark}
                                     value={courierSearch}
                                     onChangeText={(t) => {
@@ -237,7 +238,7 @@ export function DeliveryLogisticsSelector({
                                         </View>
                                     ) : (
                                         <Text style={{ fontFamily: theme.font.regular, fontSize: 12, color: theme.textDark, marginTop: 8 }}>
-                                            {courierSearch ? `No results matching "${courierSearch}"` : "No transporters available right now."}
+                                            {courierSearch ? tx('No results matching "{courierSearch}"', { courierSearch }) : tx('No transporters available right now.')}
                                         </Text>
                                     )}
                                 </>
@@ -249,7 +250,7 @@ export function DeliveryLogisticsSelector({
                     {deliveryMethod === "DELIVERY" && selectedCourierId && (
                         <View style={{ marginTop: 16, zIndex: 900 }}>
                             <Text style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark, marginBottom: 8 }}>
-                                2. Select Drop-off Point
+                                {tx('2. Select Drop-off Point')}
                             </Text>
 
                             {selectedCollectionPoint ? (
@@ -294,7 +295,7 @@ export function DeliveryLogisticsSelector({
                                     >
                                         <Search size={14} color={theme.textDark} />
                                         <TextInput
-                                            placeholder="Search drop-off points…"
+                                            placeholder={tx('Search drop-off points…')}
                                             placeholderTextColor={theme.textDark}
                                             value={pointSearch}
                                             onChangeText={(t) => {
@@ -349,7 +350,7 @@ export function DeliveryLogisticsSelector({
                                                 </View>
                                             ) : (
                                                 <Text style={{ fontFamily: theme.font.regular, fontSize: 12, color: theme.textDark, marginTop: 8 }}>
-                                                    {pointSearch ? `No points matching "${pointSearch}"` : "No collection points available for this transporter."}
+                                                    {pointSearch ? tx('No points matching "{pointSearch}"', { pointSearch }) : tx('No collection points available for this transporter.')}
                                                 </Text>
                                             )}
                                         </>

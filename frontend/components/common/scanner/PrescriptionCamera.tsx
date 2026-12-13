@@ -15,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t as tx } from '@/utils/i18n';
 
 export type PrescriptionPage = ImagePicker.ImagePickerAsset;
 
@@ -73,13 +74,13 @@ export function PrescriptionCamera({
         setError(null);
         try {
             const pic = await cam.current.takePictureAsync({ quality: 0.7 });
-            if (!pic?.uri) throw new Error('no picture');
+            if (!pic?.uri) throw new Error(tx('no picture'));
             const name = `prescription_${Date.now()}.jpg`;
             const page: PrescriptionPage = { uri: pic.uri, width: pic.width, height: pic.height, fileName: name, mimeType: 'image/jpeg', type: 'image' };
             if (Platform.OS === 'web') page.file = await webFile(pic.uri, name);
             setPages((p) => [...p, page].slice(0, max));
         } catch {
-            setError("Couldn't take the photo — try again.");
+            setError(tx('Couldn\'t take the photo — try again.'));
         } finally {
             setBusy(false);
         }
@@ -113,20 +114,20 @@ export function PrescriptionCamera({
                         facing="back"
                         enableTorch={torch}
                         onCameraReady={() => setReady(true)}
-                        onMountError={() => setError("The camera couldn't start. Choose photos instead.")}
+                        onMountError={() => setError(tx('The camera couldn\'t start. Choose photos instead.'))}
                     />
                 ) : null}
 
                 {/* Top bar */}
                 <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <RoundButton icon="close" label="Close" onPress={onClose} />
+                    <RoundButton icon="close" label={tx('Close')} onPress={onClose} />
                     <View style={{ flex: 1 }}>
                         <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>{title}</Text>
                         <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>
-                            {pages.length ? `${pages.length} of ${max} page${max === 1 ? '' : 's'}` : 'Fit the whole prescription inside the frame'}
+                            {pages.length ? tx('{count} of {max} page{value}', { count: pages.length, max, value: max === 1 ? '' : 's' }) : tx('Fit the whole prescription inside the frame')}
                         </Text>
                     </View>
-                    {canShoot && Platform.OS !== 'web' ? <RoundButton icon={torch ? 'flash' : 'flash-off'} label="Torch" onPress={() => setTorch((t) => !t)} /> : null}
+                    {canShoot && Platform.OS !== 'web' ? <RoundButton icon={torch ? 'flash' : 'flash-off'} label={tx('Torch')} onPress={() => setTorch((t) => !t)} /> : null}
                 </View>
 
                 {/* Frame or permission / no-camera state */}
@@ -156,12 +157,12 @@ export function PrescriptionCamera({
                             <Ionicons name="camera-outline" size={44} color="#fff" />
                             <Text style={{ color: '#fff', fontSize: 15, textAlign: 'center' }}>
                                 {hasCamera === false
-                                    ? 'No camera found on this device. Choose photos or scanned files of the prescription.'
+                                    ? tx('No camera found on this device. Choose photos or scanned files of the prescription.')
                                     : permission.canAskAgain
-                                      ? 'Allow the camera to scan the prescription.'
-                                      : 'Camera access is off for this app. Turn it on in your settings, or choose photos.'}
+                                      ? tx('Allow the camera to scan the prescription.')
+                                      : tx('Camera access is off for this app. Turn it on in your settings, or choose photos.')}
                             </Text>
-                            {hasCamera !== false && permission.canAskAgain ? <Pill label="Allow camera" icon="camera" onPress={() => void requestPermission()} /> : null}
+                            {hasCamera !== false && permission.canAskAgain ? <Pill label={tx('Allow camera')} icon="camera" onPress={() => void requestPermission()} /> : null}
                         </View>
                     )}
                     {error ? <Text style={{ color: '#fca5a5', marginTop: 12, textAlign: 'center' }}>{error}</Text> : null}
@@ -175,7 +176,7 @@ export function PrescriptionCamera({
                                 <Image source={{ uri: p.uri }} style={{ width: '100%', height: '100%' }} />
                                 <Pressable
                                     onPress={() => setPages((x) => x.filter((_, j) => j !== i))}
-                                    accessibilityLabel={`Remove page ${i + 1}`}
+                                    accessibilityLabel={tx('Remove page {value}', { value: i + 1 })}
                                     style={{ position: 'absolute', top: 2, right: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}
                                 >
                                     <Ionicons name="close" size={13} color="#fff" />
@@ -187,12 +188,12 @@ export function PrescriptionCamera({
 
                 {/* Controls */}
                 <View style={{ paddingBottom: insets.bottom + 18, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <RoundButton icon="images-outline" label={Platform.OS === 'web' ? 'Files' : 'Gallery'} onPress={() => void pick()} disabled={full} big />
+                    <RoundButton icon="images-outline" label={Platform.OS === 'web' ? tx('Files') : tx('Gallery')} onPress={() => void pick()} disabled={full} big />
                     <Pressable
                         onPress={() => void shoot()}
                         disabled={!canShoot || !ready || busy || full}
                         accessibilityRole="button"
-                        accessibilityLabel="Take photo"
+                        accessibilityLabel={tx('Take photo')}
                         style={{
                             width: 78,
                             height: 78,
@@ -210,10 +211,10 @@ export function PrescriptionCamera({
                         onPress={() => onDone(pages)}
                         disabled={!pages.length}
                         accessibilityRole="button"
-                        accessibilityLabel="Done"
+                        accessibilityLabel={tx('Done')}
                         style={{ minWidth: 64, height: 48, paddingHorizontal: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pages.length ? '#22c55e' : 'rgba(255,255,255,0.2)' }}
                     >
-                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{pages.length ? `Done (${pages.length})` : 'Done'}</Text>
+                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{pages.length ? tx('Done ({count})', { count: pages.length }) : tx('Done')}</Text>
                     </Pressable>
                 </View>
             </View>

@@ -5,6 +5,7 @@
 //   - Wider screens: centred card.
 // Sticky header (icon · title · subtitle · close), scrolling body, optional sticky footer.
 
+import { t, tr } from '@/utils/i18n';
 import { isWeb, useListTokens, webPointer } from '@/components/common/listScreen/tokens';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useId, useRef, useState } from 'react';
@@ -97,7 +98,7 @@ export function FloatingSheet({
                     <Pressable
                         onPress={onClose}
                         accessibilityRole="button"
-                        accessibilityLabel="Close"
+                        accessibilityLabel={t('Close')}
                         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15,23,42,0.5)' }}
                     />
                     <View style={[{ backgroundColor: theme.panel, borderRadius: 24, overflow: 'hidden', elevation: 12 }, sizeStyle, panelStyle]}>{children}</View>
@@ -218,11 +219,11 @@ function DockedPanel({
                 ) : null}
                 <View className="flex-1 min-w-0">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={2}>
-                        {title}
+                        {tr(title)}
                     </Text>
                     {subtitle ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
-                            {subtitle}
+                            {tr(subtitle)}
                         </Text>
                     ) : null}
                 </View>
@@ -230,7 +231,7 @@ function DockedPanel({
                     onPress={onClose}
                     hitSlop={10}
                     accessibilityRole="button"
-                    accessibilityLabel="Close details"
+                    accessibilityLabel={t('Close details')}
                     style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? divider : 'transparent', ...webPointer })}
                 >
                     <Ionicons name="close" size={20} color={theme.textDark} />
@@ -359,7 +360,7 @@ function ModalSheet({
                 >
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel="Close"
+                        accessibilityLabel={t('Close')}
                         onPress={close}
                         style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(15,23,42,0.5)' }}
                     />
@@ -381,11 +382,11 @@ function ModalSheet({
                             ) : null}
                             <View className="flex-1 min-w-0">
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }} numberOfLines={2}>
-                                    {title}
+                                    {tr(title)}
                                 </Text>
                                 {subtitle ? (
                                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
-                                        {subtitle}
+                                        {tr(subtitle)}
                                     </Text>
                                 ) : null}
                             </View>
@@ -393,7 +394,7 @@ function ModalSheet({
                                 onPress={close}
                                 hitSlop={10}
                                 accessibilityRole="button"
-                                accessibilityLabel="Close"
+                                accessibilityLabel={t('Close')}
                                 style={({ pressed }) => ({
                                     width: 36,
                                     height: 36,
@@ -492,7 +493,7 @@ export function SheetButton({
             onPressOut={() => setPressed(false)}
             disabled={off}
             accessibilityRole="button"
-            accessibilityLabel={label}
+            accessibilityLabel={t(label)}
             accessibilityState={{ disabled: !!off, busy: !!loading }}
             // A plain style object, never a function: on native, NativeWind's Pressable
             // dropped a function style entirely, leaving the white label on no
@@ -524,7 +525,7 @@ export function SheetButton({
         >
             {icon ? <Ionicons name={loading ? 'hourglass-outline' : icon} size={fontSize + 2} color={fg} /> : null}
             <Text style={{ flexShrink: 1, color: fg, fontFamily: theme.font.bold, fontSize }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {loading ? loadingLabel : label}
+                {tr(loading ? loadingLabel : label)}
             </Text>
         </Pressable>
     );

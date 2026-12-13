@@ -4,6 +4,7 @@
 // controlSizes) unless a size is given; icon-only on very narrow phones when
 // `collapse` is set, so a toolbar button never squeezes the search bar.
 
+import { t, tr } from '@/utils/i18n';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode } from 'react';
@@ -84,7 +85,7 @@ export function Button({
             onPress={isDisabled ? undefined : onPress}
             disabled={isDisabled}
             accessibilityRole="button"
-            accessibilityLabel={accessibilityLabel ?? (typeof children === 'string' ? children : undefined)}
+            accessibilityLabel={tr(accessibilityLabel ?? (typeof children === 'string' ? children : undefined))}
             accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
             className={className}
             style={({ pressed, hovered }: any) => [
@@ -128,7 +129,7 @@ export function Button({
                     maxFontSizeMultiplier={1.3}
                     style={{ color: fg, fontSize: label, fontFamily: theme.font.semibold, opacity: loading ? 0.7 : 1 }}
                 >
-                    {children}
+                    {tr(children)}
                 </Text>
             ) : null}
 

@@ -10,6 +10,7 @@
 // the field errors (ApiErrorModal, toasts).
 
 import { isServerOk } from './serverResponse';
+import { t } from '@/utils/i18n';
 
 export type FeedbackTone = 'success' | 'info' | 'warning' | 'danger' | 'offline';
 
@@ -61,16 +62,16 @@ export function fieldErrors(data: any): FieldError[] {
 /** Default wording per HTTP status, used when the server says nothing useful. */
 function byStatus(status: number | undefined): { tone: FeedbackTone; title: string; message: string; retryable: boolean } | null {
     if (!status) return null;
-    if (status === 400 || status === 422) return { tone: 'warning', title: 'Check the details', message: 'Some of the details need fixing before this can be saved.', retryable: false };
-    if (status === 401) return { tone: 'warning', title: 'Session expired', message: 'Please sign in again to continue.', retryable: false };
-    if (status === 402) return { tone: 'warning', title: 'Subscription needed', message: 'This feature needs an active subscription.', retryable: false };
-    if (status === 403) return { tone: 'danger', title: 'Not allowed', message: "Your account doesn't have permission to do this.", retryable: false };
-    if (status === 404) return { tone: 'warning', title: 'Not found', message: 'This record no longer exists or was moved.', retryable: false };
-    if (status === 408) return { tone: 'warning', title: 'Timed out', message: 'The server took too long to answer. Try again.', retryable: true };
-    if (status === 409) return { tone: 'warning', title: 'Already changed', message: 'Someone else changed this just now. Refresh and try again.', retryable: true };
-    if (status === 413) return { tone: 'warning', title: 'Too large', message: 'That file or request is too large. Try a smaller one.', retryable: false };
-    if (status === 429) return { tone: 'warning', title: 'Slow down', message: 'Too many requests in a short time. Wait a moment and try again.', retryable: true };
-    if (status >= 500) return { tone: 'danger', title: 'Server problem', message: "Something went wrong on our side. It's not your fault — try again shortly.", retryable: true };
+    if (status === 400 || status === 422) return { tone: 'warning', title: t('Check the details'), message: t('Some of the details need fixing before this can be saved.'), retryable: false };
+    if (status === 401) return { tone: 'warning', title: t('Session expired'), message: t('Please sign in again to continue.'), retryable: false };
+    if (status === 402) return { tone: 'warning', title: t('Subscription needed'), message: t('This feature needs an active subscription.'), retryable: false };
+    if (status === 403) return { tone: 'danger', title: t('Not allowed'), message: t('Your account doesn\'t have permission to do this.'), retryable: false };
+    if (status === 404) return { tone: 'warning', title: t('Not found'), message: t('This record no longer exists or was moved.'), retryable: false };
+    if (status === 408) return { tone: 'warning', title: t('Timed out'), message: t('The server took too long to answer. Try again.'), retryable: true };
+    if (status === 409) return { tone: 'warning', title: t('Already changed'), message: t('Someone else changed this just now. Refresh and try again.'), retryable: true };
+    if (status === 413) return { tone: 'warning', title: t('Too large'), message: t('That file or request is too large. Try a smaller one.'), retryable: false };
+    if (status === 429) return { tone: 'warning', title: t('Slow down'), message: t('Too many requests in a short time. Wait a moment and try again.'), retryable: true };
+    if (status >= 500) return { tone: 'danger', title: t('Server problem'), message: t('Something went wrong on our side. It\'s not your fault — try again shortly.'), retryable: true };
     return null;
 }
 
@@ -86,25 +87,25 @@ export function describeResponse(res: any, fallback = 'Something went wrong. Ple
     const said = serverMessage(data);
 
     if (res && isServerOk(res)) {
-        return { ok: true, tone: 'success', title: 'Done', message: said || 'Saved.', fields: [], status, problem, retryable: false };
+        return { ok: true, tone: 'success', title: t('Done'), message: said || t('Saved.'), fields: [], status, problem, retryable: false };
     }
 
     if (!status && problem && OFFLINE.has(problem)) {
-        return { ok: false, tone: 'offline', title: "You're offline", message: "We couldn't reach WaziPOS. Check your internet connection and try again.", fields, status, problem, retryable: true };
+        return { ok: false, tone: 'offline', title: t('You\'re offline'), message: t('We couldn\'t reach WaziPOS. Check your internet connection and try again.'), fields, status, problem, retryable: true };
     }
     if (!status && problem === 'TIMEOUT_ERROR') {
-        return { ok: false, tone: 'warning', title: 'Slow connection', message: 'The server took too long to answer. Check your connection and try again.', fields, status, problem, retryable: true };
+        return { ok: false, tone: 'warning', title: t('Slow connection'), message: t('The server took too long to answer. Check your connection and try again.'), fields, status, problem, retryable: true };
     }
 
     // Payments provider (JamboPay) or another outside service is down / rate-limited: not the
     // user's fault and not a WaziPOS bug. Show the server's plain wording; retrying later works.
     const code = data && typeof data === 'object' ? data.error_code : undefined;
     if (code === 'PAYMENTS_UNAVAILABLE' || code === 'UPSTREAM_UNAVAILABLE') {
-        const ref = data?.error_ref ? ` (ref ${data.error_ref})` : '';
+        const ref = data?.error_ref ? t(" (ref {error_ref})", { error_ref: data.error_ref }) : '';
         return {
             ok: false, tone: 'warning',
-            title: code === 'PAYMENTS_UNAVAILABLE' ? 'Payments unavailable' : 'Service unavailable',
-            message: (said || 'Please try again in a few minutes.') + ref,
+            title: code === 'PAYMENTS_UNAVAILABLE' ? t('Payments unavailable') : t('Service unavailable'),
+            message: (said || t("Please try again in a few minutes.")) + ref,
             fields: [], status, problem, retryable: true,
         };
     }
@@ -117,7 +118,7 @@ export function describeResponse(res: any, fallback = 'Something went wrong. Ple
 
     // Business rejection: HTTP 200 with response_code 1 → the server's own words.
     if (!st || (status && status < 300)) {
-        const title = headline && reasons ? headline : fields.length ? 'Check the details' : 'Not completed';
+        const title = headline && reasons ? headline : fields.length ? t('Check the details') : t('Not completed');
         const message = reasons || said || fallback;
         return { ok: false, tone: 'danger', title, message, fields, status, problem, retryable: false };
     }

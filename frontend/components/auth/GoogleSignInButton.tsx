@@ -4,6 +4,7 @@ import { FontAwesome } from "@expo/vector-icons";
 import { useState } from "react";
 import { ActivityIndicator, Text, TouchableOpacity } from "react-native";
 import { GOOGLE_IOS_CLIENT_ID, GOOGLE_SIGN_IN_CONFIGURED, GOOGLE_WEB_CLIENT_ID, GoogleSignInButtonProps, noteGoogleSignInNotConfigured } from "./googleSignInTypes";
+import { t } from '@/utils/i18n';
 
 /*
  * The Google Sign-In library needs its native module, which only exists in a build made
@@ -76,7 +77,7 @@ export default function GoogleSignInButton({ onIdToken, onError, loading, disabl
             GoogleSignin.signOut().catch(() => {});
 
             if (!idToken) {
-                onError("Google did not return a sign-in token. Please try again.");
+                onError(t("Google did not return a sign-in token. Please try again."));
                 return;
             }
             setPickerOpen(false);
@@ -95,12 +96,12 @@ export default function GoogleSignInButton({ onIdToken, onError, loading, disabl
                 // package name + the SHA-1 of the key this build was signed with.
                 if (String(error.code) === "10" || String(error.code) === "DEVELOPER_ERROR") {
                     console.error("Google Sign-In DEVELOPER_ERROR: add an Android OAuth client for this package and signing-key SHA-1.", error);
-                    onError("Google sign-in isn't set up for this app build yet (code 10). Please sign in with your email or phone for now.");
+                    onError(t("Google sign-in isn't set up for this app build yet (code 10). Please sign in with your email or phone for now."));
                     return;
                 }
             }
             console.error("Google Sign-In failed:", error);
-            onError("Google sign-in failed. Please try again.");
+            onError(t("Google sign-in failed. Please try again."));
         } finally {
             setPickerOpen(false);
         }
@@ -111,7 +112,7 @@ export default function GoogleSignInButton({ onIdToken, onError, loading, disabl
             onPress={handlePress}
             disabled={busy || disabled}
             accessibilityRole="button"
-            accessibilityLabel="Continue with Google"
+            accessibilityLabel={t('Continue with Google')}
             style={{ backgroundColor: theme.surface, borderColor: theme.border }}
             className="w-full flex-row items-center justify-center gap-x-3 rounded-xl h-[52px] md:h-[44px] border active:opacity-90"
         >
@@ -121,7 +122,7 @@ export default function GoogleSignInButton({ onIdToken, onError, loading, disabl
                 <>
                     <FontAwesome name="google" size={18} color="#5b9dff" />
                     <Text style={{ color: theme.text }} className="font-semibold text-base md:text-sm">
-                        Continue with Google
+                        {t('Continue with Google')}
                     </Text>
                 </>
             )}

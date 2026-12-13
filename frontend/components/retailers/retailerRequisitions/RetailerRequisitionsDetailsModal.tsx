@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { balanceOf, formatKES, isPaid, orderRef, statusTint, totalOf, type RequisitionsDetailsModalProps } from './primitives';
+import { t } from '@/utils/i18n';
 
 const titleCase = (s?: string | null) => (s ? s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ') : '');
 
@@ -44,35 +45,35 @@ export function RetailerRequisitionsDetailsModal({ order, visible, onClose, onRe
             <AdminDetailsSheet
                 visible={visible && !isPaymentOpen}
                 onClose={onClose}
-                heading="Requisition"
+                heading={t('Requisition')}
                 icon="cart-outline"
-                title={textOr(order.wholesaler_title, 'Wholesaler order')}
-                subtitle={`Ref ${ref}`}
+                title={textOr(order.wholesaler_title, t("Wholesaler order"))}
+                subtitle={t('Ref {ref}', { ref })}
                 avatar={{ label: order.wholesaler_title ?? ref }}
                 badges={[
-                    paid ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Unpaid', tone: 'warning', icon: 'alert-circle' },
+                    paid ? { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: t('Unpaid'), tone: 'warning', icon: 'alert-circle' },
                     ...(order.status ? [{ label: titleCase(order.status), tone: tint.fg === '#10b981' ? ('success' as const) : ('info' as const) }] : []),
                 ]}
                 stats={[
-                    { label: 'Total', value: `KES ${formatKES(total)}` },
-                    { label: paid ? 'Paid' : 'Balance due', value: `KES ${formatKES(paid ? total : balance)}`, color: paid ? '#10b981' : balance > 0 ? '#f43f5e' : undefined },
-                    { label: 'Items', value: String(items.length) },
+                    { label: t('Total'), value: `KES ${formatKES(total)}` },
+                    { label: paid ? t('Paid') : t('Balance due'), value: `KES ${formatKES(paid ? total : balance)}`, color: paid ? '#10b981' : balance > 0 ? '#f43f5e' : undefined },
+                    { label: t('Items'), value: String(items.length) },
                 ]}
                 sections={[
                     {
-                        title: 'Order',
+                        title: t('Order'),
                         icon: 'storefront-outline',
                         fields: [
-                            { label: 'Supplier', value: textOr(order.wholesaler_title, '') },
-                            { label: 'Ordered by', value: textOr(order.retailer_title, '') },
-                            { label: 'Created', value: formatDateTime(order.created) },
-                            { label: 'Payment method', value: textOr((order as any).payment_method_title, '') },
+                            { label: t('Supplier'), value: textOr(order.wholesaler_title, '') },
+                            { label: t('Ordered by'), value: textOr(order.retailer_title, '') },
+                            { label: t('Created'), value: formatDateTime(order.created) },
+                            { label: t('Payment method'), value: textOr((order as any).payment_method_title, '') },
                         ],
                     },
-                    { title: `Items (${items.length})`, icon: 'cube-outline', children: <LineItems items={items} /> },
-                    { title: 'Invoice', icon: 'receipt-outline', children: <Totals order={order} /> },
+                    { title: t('Items ({count})', { count: items.length }), icon: 'cube-outline', children: <LineItems items={items} /> },
+                    { title: t('Invoice'), icon: 'receipt-outline', children: <Totals order={order} /> },
                 ]}
-                actions={!paid ? <SheetButton label="Make payment" icon="card-outline" onPress={() => setIsPaymentOpen(true)} grow={!wide} /> : null}
+                actions={!paid ? <SheetButton label={t('Make payment')} icon="card-outline" onPress={() => setIsPaymentOpen(true)} grow={!wide} /> : null}
             />
 
             <RecordPaymentModal isOpen={isPaymentOpen} orderId={order.remote_id} orderRef={ref} config={RETAILER_ORDER_PAYMENT_CONFIG} onClose={onClosePayment} onRefreshParentLedger={onRefreshParentLedger} onOrderUpdated={applyServerOrder} />
@@ -83,7 +84,7 @@ export function RetailerRequisitionsDetailsModal({ order, visible, onClose, onRe
 function LineItems({ items }: { items: RetailerOrderItem[] }) {
     const { theme, chipBg } = useListTokens();
     if (items.length === 0) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>No items on this order.</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>{t('No items on this order.')}</Text>;
     }
     return (
         <View style={{ gap: 8 }}>
@@ -94,15 +95,15 @@ function LineItems({ items }: { items: RetailerOrderItem[] }) {
                     <View key={item.remote_id ?? String(idx)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12, backgroundColor: chipBg }}>
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
-                                {item.product_title || 'Item'}
+                                {item.product_title || t('Item')}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
-                                Batch {item.batch || '—'} · Expires {item.expiry_date || '—'}
+                                {t('Batch {value} · Expires {value2}', { value: item.batch || '—', value2: item.expiry_date || '—' })}
                             </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>×{qty.toLocaleString()}</Text>
-                            {bonus > 0 ? <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 11.5 }}>+{bonus.toLocaleString()} free</Text> : null}
+                            {bonus > 0 ? <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 11.5 }}>{t('+{bonus} free', { bonus: bonus.toLocaleString() })}</Text> : null}
                         </View>
                     </View>
                 );
@@ -117,12 +118,12 @@ function Totals({ order }: { order: RetailerOrder }) {
     const shipping = Number(order.shipping_amount) || 0;
     return (
         <View style={{ borderRadius: 16, padding: 14, gap: 6, backgroundColor: chipBg }}>
-            <TotalRow label="Items" value={`KES ${formatKES(order.order_gross_price_total)}`} />
-            {discount > 0 ? <TotalRow label="Discounts" value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
-            {shipping > 0 ? <TotalRow label="Shipping" value={`KES ${formatKES(shipping)}`} /> : null}
+            <TotalRow label={t('Items')} value={`KES ${formatKES(order.order_gross_price_total)}`} />
+            {discount > 0 ? <TotalRow label={t('Discounts')} value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
+            {shipping > 0 ? <TotalRow label={t('Shipping')} value={`KES ${formatKES(shipping)}`} /> : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8, marginTop: 2, borderTopWidth: 1, borderTopColor: divider }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Total</Text>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>KES {formatKES(order.final_price_total)}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Total')}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{t('KES {final_price_total}', { final_price_total: formatKES(order.final_price_total) })}</Text>
             </View>
         </View>
     );

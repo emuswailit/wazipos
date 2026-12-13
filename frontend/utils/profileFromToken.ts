@@ -1,3 +1,4 @@
+import { t } from '@/utils/i18n';
 // utils/profileFromToken.ts
 //
 // Everything about the signed-in person, read from the login JWT (useAuth().user is the
@@ -44,11 +45,11 @@ export function profileFromToken(user: any): TokenProfile {
     const realEmail = !!email && !email.toLowerCase().endsWith(PLACEHOLDER_EMAIL_DOMAIN);
 
     const gaps: TokenProfile['gaps'] = [];
-    if (sketchyNames && !iprsVerified) gaps.push({ key: 'names', label: 'Add your full name' });
-    if (!phone) gaps.push({ key: 'phone', label: 'Add your phone number' });
-    else if (!yes(user?.phone_otp_verified)) gaps.push({ key: 'phone_confirmed', label: 'Confirm your phone with the SMS code' });
+    if (sketchyNames && !iprsVerified) gaps.push({ key: 'names', label: t("Add your full name") });
+    if (!phone) gaps.push({ key: 'phone', label: t("Add your phone number") });
+    else if (!yes(user?.phone_otp_verified)) gaps.push({ key: 'phone_confirmed', label: t("Confirm your phone with the SMS code") });
     // Phone sign-ups carry a placeholder email and there's nowhere to add one yet: only confirm real ones.
-    if (realEmail && user?.is_email_verified !== undefined && !yes(user?.is_email_verified)) gaps.push({ key: 'email_confirmed', label: 'Confirm your email from the link we sent' });
+    if (realEmail && user?.is_email_verified !== undefined && !yes(user?.is_email_verified)) gaps.push({ key: 'email_confirmed', label: t("Confirm your email from the link we sent") });
 
     return {
         sketch: social && clean(user?.entity_type) === 'Default',

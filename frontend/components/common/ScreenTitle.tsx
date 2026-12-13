@@ -10,6 +10,7 @@ import { Text, View } from 'react-native';
 
 import { IconButton } from './Button';
 import { useControlSizes } from './controlSizes';
+import { t } from '@/utils/i18n';
 
 export function ScreenTitle({
     title, subtitle, onBack, right, uppercase,
@@ -25,7 +26,7 @@ export function ScreenTitle({
     const s = useControlSizes();
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {onBack ? <IconButton icon="arrow-back" onPress={onBack} accessibilityLabel="Back" variant="soft" size="sm" /> : null}
+            {onBack ? <IconButton icon="arrow-back" onPress={onBack} accessibilityLabel={t('Back')} variant="soft" size="sm" /> : null}
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text
                     numberOfLines={1}

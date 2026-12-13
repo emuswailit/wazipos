@@ -11,6 +11,7 @@ import React, { forwardRef, useState } from 'react';
 import { Platform, Pressable, StyleProp, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 
 import { singleLineInputFix, useControlSizes } from './controlSizes';
+import { t } from '@/utils/i18n';
 
 export interface SearchBarProps {
     value: string;
@@ -101,7 +102,7 @@ export const SearchBar = forwardRef<TextInput, SearchBarProps>(function SearchBa
                     onPress={() => onChangeText('')}
                     hitSlop={10}
                     accessibilityRole="button"
-                    accessibilityLabel="Clear search"
+                    accessibilityLabel={t('Clear search')}
                     style={Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : undefined}
                 >
                     <Ionicons name="close-circle" size={s.icon} color={theme.textDark} />

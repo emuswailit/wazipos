@@ -7,6 +7,7 @@ import { CustomTextField } from '@/components/common/CustomTextField';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -50,19 +51,19 @@ export default function AdminDepartmentEditModal({ visible, onClose, isSubmittin
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit department' : 'New department'}
-                    subtitle={isEdit ? initialData?.title : 'Facility department'}
+                    title={isEdit ? t('Edit department') : t('New department')}
+                    subtitle={isEdit ? initialData?.title : t('Facility department')}
                     icon="business-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create department'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create department')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Department" zIndex={20}>
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Human Resources" />
-                        <SelectDropdown name="department_type" label="Type" options={DEPARTMENT_TYPE_OPTIONS} placeholder="Select a type…" />
+                    <FormSection title={t('Department')} zIndex={20}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. Human Resources')} />
+                        <SelectDropdown name="department_type" label={t('Type')} options={DEPARTMENT_TYPE_OPTIONS} placeholder={t('Select a type…')} />
                     </FormSection>
-                    <FormSection title="Description" hint="Optional.">
-                        <CustomTextField name="description" label="Description" placeholder="What this department does…" multiline numberOfLines={3} />
+                    <FormSection title={t('Description')} hint={t('Optional.')}>
+                        <CustomTextField name="description" label={t('Description')} placeholder={t('What this department does…')} multiline numberOfLines={3} />
                     </FormSection>
                 </AdminFormSheet>
             )}

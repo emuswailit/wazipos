@@ -9,6 +9,7 @@ import { usePaged } from '@/hooks/useCachedList';
 import React, { useMemo, useState } from 'react';
 
 import { BreakdownCard, DaysChips, matches, money, num, ReportHeader, shareRows, useReport, useVariant } from '../ReportKit';
+import { t } from '@/utils/i18n';
 
 /* ------------------------------------------------------------- types */
 
@@ -73,10 +74,10 @@ const BUCKET_COLOR: Record<ExpiryBucket, string> = { EXPIRED: '#dc2626', '0_7': 
 
 function whenBadge(e: ExpiryReceiptRow): AdminBadge {
     const d = e.days_until_expiry;
-    if (e.bucket === 'EXPIRED' || d < 0) return { label: `Expired ${Math.abs(d)}d ago`, tone: 'danger', icon: 'alert-circle' };
-    if (d <= 7) return { label: d === 0 ? 'Expires today' : `${d} days left`, tone: 'danger', icon: 'time' };
-    if (d <= 30) return { label: `${d} days left`, tone: 'warning', icon: 'time-outline' };
-    return { label: `${d} days left`, tone: d <= 90 ? 'info' : 'neutral' };
+    if (e.bucket === 'EXPIRED' || d < 0) return { label: t('Expired {d}d ago', { d: Math.abs(d) }), tone: 'danger', icon: 'alert-circle' };
+    if (d <= 7) return { label: d === 0 ? t('Expires today') : t('{d} days left', { d }), tone: 'danger', icon: 'time' };
+    if (d <= 30) return { label: t('{d} days left', { d }), tone: 'warning', icon: 'time-outline' };
+    return { label: t('{d} days left', { d }), tone: d <= 90 ? 'info' : 'neutral' };
 }
 
 const config: AdminListConfig<ExpiryReceiptRow> = {
@@ -90,9 +91,9 @@ const config: AdminListConfig<ExpiryReceiptRow> = {
     subtitleOf: (e) => [e.batch && `Batch ${e.batch}`, e.wholesaler_title].filter(Boolean).join(' · ') || null,
     avatarOf: () => ({ icon: 'medkit-outline' }),
     badgesOf: (e) => [whenBadge(e)],
-    metaOf: (e) => `Expires ${formatDate(e.expiry_date)} · ${num(e.quantity)} units`,
+    metaOf: (e) => t("Expires {value} · {value2} units", { value: formatDate(e.expiry_date), value2: num(e.quantity) }),
     metaIcon: 'calendar-outline',
-    metricOf: (e) => ({ value: money(e.cost_value), label: 'at cost', color: BUCKET_COLOR[e.bucket] }),
+    metricOf: (e) => ({ value: money(e.cost_value), label: t('at cost'), color: BUCKET_COLOR[e.bucket] }),
     primaryColumn: { label: 'Product', flex: 2 },
     columns: [
         { key: 'batch', label: 'Batch', flex: 1, render: (e) => e.batch || '—' },
@@ -127,7 +128,7 @@ export default function ExpiryReport() {
     const paged = usePaged(rows, `${query}|${bucket}|${days}`);
 
     return (
-        <DetailsDock placeholder="Pick a batch to see it here." pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
+        <DetailsDock placeholder={t('Pick a batch to see it here.')} pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
             <AdminListView<ExpiryReceiptRow, Filter>
                 variant={variant}
                 config={config}
@@ -142,14 +143,14 @@ export default function ExpiryReport() {
                 {...paged}
                 onPressItem={setViewing}
                 stats={[
-                    { label: 'Cost at risk', value: money(k?.cost_value_at_risk), color: '#f59e0b' },
-                    { label: 'Retail at risk', value: money(k?.retail_value_at_risk) },
-                    { label: 'Expired', value: money(k?.expired_cost_value), color: '#dc2626' },
-                    { label: 'Batches', value: num(k?.total_batches) },
+                    { label: t('Cost at risk'), value: money(k?.cost_value_at_risk), color: '#f59e0b' },
+                    { label: t('Retail at risk'), value: money(k?.retail_value_at_risk) },
+                    { label: t('Expired'), value: money(k?.expired_cost_value), color: '#dc2626' },
+                    { label: t('Batches'), value: num(k?.total_batches) },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All', icon: 'apps-outline', count: rep?.receipts.length ?? 0 },
+                        { key: 'ALL', label: t('All'), icon: 'apps-outline', count: rep?.receipts.length ?? 0 },
                         ...(rep?.buckets ?? []).map((b) => ({ key: b.key as Filter, label: b.label, count: b.batches })),
                     ],
                     value: bucket,
@@ -157,19 +158,19 @@ export default function ExpiryReport() {
                     allKey: 'ALL',
                 }}
                 header={
-                    <ReportHeader controls={<DaysChips label="Look ahead" value={days} onChange={setDays} options={[30, 60, 90, 180, 365]} />}>
+                    <ReportHeader controls={<DaysChips label={t('Look ahead')} value={days} onChange={setDays} options={[30, 60, 90, 180, 365]} />}>
                         {rep ? (
                             <>
                                 <BreakdownCard
-                                    title="By time left"
+                                    title={t('By time left')}
                                     icon="hourglass-outline"
                                     accent="#f59e0b"
-                                    rows={shareRows(rep.buckets, (b) => Number(b.cost_value), (b) => ({ label: b.label, value: money(b.cost_value), sub: `${b.batches} batches · ${num(b.units)} units`, color: BUCKET_COLOR[b.key] }))}
+                                    rows={shareRows(rep.buckets, (b) => Number(b.cost_value), (b) => ({ label: b.label, value: money(b.cost_value), sub: t('{batches} batches · {units} units', { batches: b.batches, units: num(b.units) }), color: BUCKET_COLOR[b.key] }))}
                                 />
                                 <BreakdownCard
-                                    title="By supplier"
+                                    title={t('By supplier')}
                                     icon="business-outline"
-                                    rows={shareRows(rep.wholesaler_breakdown, (w) => Number(w.cost_value), (w) => ({ label: w.wholesaler_title || 'Unknown supplier', value: money(w.cost_value), sub: `${w.batches} batches · ${num(w.units)} units` }))}
+                                    rows={shareRows(rep.wholesaler_breakdown, (w) => Number(w.cost_value), (w) => ({ label: w.wholesaler_title || t('Unknown supplier'), value: money(w.cost_value), sub: t('{batches} batches · {units} units', { batches: w.batches, units: num(w.units) }) }))}
                                 />
                             </>
                         ) : null}

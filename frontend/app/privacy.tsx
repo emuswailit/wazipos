@@ -1,12 +1,13 @@
 // app/privacy.tsx — public privacy policy (wazipos.co.ke/privacy).
 // Draft: have it reviewed against the Kenya Data Protection Act, 2019 before relying on it.
 
-import LegalPage, { LEGAL_CONTACT_EMAIL, type LegalBlock } from '@/components/legal/LegalPage';
+import LegalPage, { type LegalBlock } from '@/components/legal/LegalPage';
+import { t } from '@/utils/i18n';
 
 const BLOCKS: LegalBlock[] = [
     { h: 'Who we are' },
     {
-        p: `WaziPOS runs the WaziPOS app and website: shopping, point of sale, inventory, orders, deliveries, wallets and payments for shoppers and businesses in Kenya. For the personal data described here, WaziPOS is the data controller. Contact us at ${LEGAL_CONTACT_EMAIL}.`,
+        p: `WaziPOS runs the WaziPOS app and website: shopping, point of sale, inventory, orders, deliveries, wallets and payments for shoppers and businesses in Kenya. For the personal data described here, WaziPOS is the data controller. Contact us at {email}.`,
     },
 
     { h: 'What we collect' },
@@ -59,7 +60,7 @@ const BLOCKS: LegalBlock[] = [
     {
         p: 'Under the Data Protection Act, 2019 you may ask to see the personal data we hold about you, correct it, object to some uses, ask us to delete it, or ask for a copy in a usable format. You can also complain to the Office of the Data Protection Commissioner (www.odpc.go.ke).',
     },
-    { p: `To use any of these rights, email ${LEGAL_CONTACT_EMAIL} from the email address or phone number on your account. To delete your account, see the Data deletion page.` },
+    { p: `To use any of these rights, email {email} from the email address or phone number on your account. To delete your account, see the Data deletion page.` },
 
     { h: 'Security' },
     {
@@ -77,8 +78,8 @@ export default function PrivacyScreen() {
     return (
         <LegalPage
             current="/privacy"
-            title="Privacy policy"
-            intro="This policy explains what personal data WaziPOS collects, why, who it is shared with and the choices you have."
+            title={t('Privacy policy')}
+            intro={t('This policy explains what personal data WaziPOS collects, why, who it is shared with and the choices you have.')}
             blocks={BLOCKS}
         />
     );

@@ -38,6 +38,7 @@ import {
 } from "./types";
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 /* =========================================================
  * Helpers
  * ======================================================= */
@@ -306,11 +307,11 @@ export default function AdminGenericsList() {
             if (Platform.OS === "web") {
                 if (typeof window !== "undefined") {
                     window.alert(
-                        `❌ Exception\n\n${fallbackMsg}`
+                        t('❌ Exception\n\n{fallbackMsg}', { fallbackMsg })
                     );
                 }
             } else {
-                Alert.alert("❌ Exception", fallbackMsg);
+                Alert.alert(t('❌ Exception'), fallbackMsg);
             }
         }
     };
@@ -357,7 +358,7 @@ export default function AdminGenericsList() {
                         marginTop: 12,
                     }}
                 >
-                    Loading molecular generics ledger...
+                    {t('Loading molecular generics ledger...')}
                 </Text>
             </View>
         );
@@ -368,8 +369,8 @@ export default function AdminGenericsList() {
         generics.length > 0 ? "server" : "none";
     const sourceLabel =
         sourceTone === "server"
-            ? "Server"
-            : "No data";
+            ? t('Server')
+            : t('No data');
 
     const sharedProps: AdminGenericsSharedProps = {
         query,
@@ -411,7 +412,7 @@ export default function AdminGenericsList() {
 
             <Stack.Screen
                 options={{
-                    title: "Generic Medications",
+                    title: t('Generic Medications'),
                     headerShown: true,
                     headerTintColor: theme.primary,
                     headerShadowVisible: false,
@@ -426,7 +427,7 @@ export default function AdminGenericsList() {
             />
 
             <DetailsDock
-                placeholder="Pick a generic to see its details here."
+                placeholder={t('Pick a generic to see its details here.')}
                 pane={
                     <AdminGenericDetailsModal
                         routeItem={selectedItem}

@@ -3,6 +3,7 @@
 import { STATUS_META, type FoodOrder } from '@/api/diningApi';
 import { AdminBadgePill } from '@/components/common/listScreen';
 import React from 'react';
+import { t } from '@/utils/i18n';
 
 export const kes = (v: unknown) => `KES ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
@@ -13,7 +14,7 @@ export function FoodStatusPill({ order }: { order: Pick<FoodOrder, 'status'> }) 
 
 export function PaidPill({ order }: { order: Pick<FoodOrder, 'is_paid' | 'status'> }) {
     if (order.status === 'CANCELLED') return null;
-    return <AdminBadgePill badge={order.is_paid ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Not paid', tone: 'warning' }} />;
+    return <AdminBadgePill badge={order.is_paid ? { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: t('Not paid'), tone: 'warning' }} />;
 }
 
 export function when(iso?: string | null) {

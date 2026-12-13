@@ -14,6 +14,7 @@ import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { CalendarDays, Clock, MapPin, Pin, User } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Share, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export const isWeb = Platform.OS === 'web';
 export const pointer = isWeb ? ({ cursor: 'pointer' } as any) : null;
@@ -130,13 +131,13 @@ export function AnnouncementCard({ a, footer }: { a: Announcement; footer?: Reac
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                 {a.pinned ? <Pin size={15} color={theme.primary} style={{ marginTop: 2 }} /> : null}
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{a.title}</Text>
-                {a.audience === 'MEMBERS' ? <Chip label="Members" color={theme.warning} /> : null}
+                {a.audience === 'MEMBERS' ? <Chip label={t('Members')} color={theme.warning} /> : null}
             </View>
-            {a.from_denomination ? <Chip label={`From ${a.from_denomination}`} color={theme.success} /> : null}
+            {a.from_denomination ? <Chip label={t('From {from_denomination}', { from_denomination: a.from_denomination })} color={theme.success} /> : null}
             <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 20 }}>{a.body}</Text>
             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
                 {fmtDate(a.publish_at || a.created)}
-                {a.expires_at ? ` · until ${fmtDate(a.expires_at)}` : ''}
+                {a.expires_at ? t(' · until {expires_at}', { expires_at: fmtDate(a.expires_at) }) : ''}
             </Text>
             {footer}
         </Card>
@@ -190,8 +191,8 @@ export function EventCard({ e, footer }: { e: ChurchEvent; footer?: React.ReactN
             <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, textDecorationLine: e.is_cancelled ? 'line-through' : 'none' }}>{e.title}</Text>
-                    {e.is_cancelled ? <Chip label="Cancelled" color={theme.danger} /> : null}
-                    {e.audience === 'MEMBERS' ? <Chip label="Members" color={theme.warning} /> : null}
+                    {e.is_cancelled ? <Chip label={t('Cancelled')} color={theme.danger} /> : null}
+                    {e.audience === 'MEMBERS' ? <Chip label={t('Members')} color={theme.warning} /> : null}
                     {e.group ? <Chip label={e.group.name} color={theme.primary} /> : null}
                     {e.from_denomination ? <Chip label={e.from_denomination} color={theme.success} /> : null}
                 </View>
@@ -208,7 +209,7 @@ export function EventCard({ e, footer }: { e: ChurchEvent; footer?: React.ReactN
 export function ThisWeek({ schedule, events }: { schedule: ScheduleItem[]; events: ChurchEvent[] }) {
     const weekEnd = Date.now() + 7 * 86400000;
     const soon = events.filter((e) => new Date(e.starts_at).getTime() <= weekEnd);
-    if (!schedule.length && !soon.length) return <EmptyNote icon={CalendarDays} title="No programme yet" text="The church hasn't posted its weekly programme." />;
+    if (!schedule.length && !soon.length) return <EmptyNote icon={CalendarDays} title={t('No programme yet')} text={t('The church hasn\'t posted its weekly programme.')} />;
     return (
         <View style={{ gap: 10 }}>
             <ScheduleList items={schedule} />
@@ -230,21 +231,21 @@ export async function shareChurch(church: { code: string | null; title: string }
         if (isWeb) {
             const nav: any = typeof navigator !== 'undefined' ? navigator : null;
             if (nav?.share) {
-                await nav.share({ title: church.title, text: `${church.title} — notices and weekly programme`, url });
+                await nav.share({ title: church.title, text: t('{title} — notices and weekly programme', { title: church.title }), url });
                 return;
             }
             if (nav?.clipboard?.writeText) {
                 await nav.clipboard.writeText(url);
-                toast.success('Link copied', 'Anyone can open it to see the public notices and programme.');
+                toast.success('Link copied', t("Anyone can open it to see the public notices and programme."));
                 return;
             }
             toast.info('Share this link', url, { duration: 0 });
             return;
         }
-        await Share.share({ message: `${church.title} — notices and weekly programme: ${url}`, url, title: church.title });
+        await Share.share({ message: t('{title} — notices and weekly programme: {url}', { title: church.title, url }), url, title: church.title });
     } catch (e: any) {
         if (String(e?.name) === 'AbortError') return;
-        toast.warning("Couldn't open sharing", url);
+        toast.warning(t("Couldn't open sharing"), url);
     }
 }
 
@@ -284,7 +285,7 @@ export function useChurchAdmin(): ChurchAdminState {
                 AsyncStorage.setItem(`${HOME_KEY}:${scope}`, JSON.stringify(h)).catch(() => undefined);
                 AsyncStorage.setItem(`${PICK_KEY}:${scope}`, h.church.id).catch(() => undefined);
             } else {
-                setError(res ? describeResponse(res, 'Could not open your church.').message : "You're offline. Showing what's saved on this device.");
+                setError(res ? describeResponse(res, t("Could not open your church.")).message : t('You\'re offline. Showing what\'s saved on this device.'));
             }
             setLoading(false);
         },
@@ -337,7 +338,7 @@ export function ChurchAdminGate({ state, children }: { state: ChurchAdminState; 
         if (state.loading) return <Loading />;
         return (
             <View style={{ padding: 24 }}>
-                <InlineNotice tone="warning" message={state.error || "You don't help run any church on WaziPOS."} />
+                <InlineNotice tone="warning" message={state.error || t('You don\'t help run any church on WaziPOS.')} />
             </View>
         );
     }
@@ -379,11 +380,11 @@ export function ChurchSwitcher({ state }: { state: ChurchAdminState }) {
 }
 
 /** Standard result handling for admin writes: toast + returns the payload, or null. */
-export async function runWrite<T = any>(promise: Promise<any>, key: string, success: string, fallback = 'That did not work.'): Promise<{ data: T | null; error: string | null }> {
+export async function runWrite<T = any>(promise: Promise<any>, key: string, success: string, fallback = t("That did not work.")): Promise<{ data: T | null; error: string | null }> {
     const res: any = await promise.catch(() => null);
     if (isServerOk(res)) {
         toast.success(success);
         return { data: res.data[key] as T, error: null };
     }
-    return { data: null, error: res ? describeResponse(res, fallback).message : "You're offline. Connect and try again." };
+    return { data: null, error: res ? describeResponse(res, fallback).message : t("You're offline. Connect and try again.") };
 }

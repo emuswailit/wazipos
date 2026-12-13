@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { useDeliveryAvailability } from './useDeliveryAvailability';
+import { t as tx } from '@/utils/i18n';
 
 export type StaffFulfilment = 'PICKUP' | 'DELIVERY';
 
@@ -102,11 +103,11 @@ export function StaffDeliveryPlanner({ state, loadOptions, optionsKey, notReadyH
                         else if (still && still.total !== state.option?.total) state.setOption(still);
                     } else {
                         setOptions([]);
-                        setError(apiError(res, 'Could not load delivery options.'));
+                        setError(apiError(res, tx("Could not load delivery options.")));
                         state.setOption(null);
                     }
                 })
-                .catch((e: any) => alive && setError(e?.message || 'Could not reach the server.'))
+                .catch((e: any) => alive && setError(e?.message || tx('Could not reach the server.')))
                 .finally(() => alive && setLoading(false));
         }, 350);
         return () => {
@@ -146,17 +147,17 @@ export function StaffDeliveryPlanner({ state, loadOptions, optionsKey, notReadyH
                 <View style={{ gap: 8 }}>
                     {destinationSlot}
                     {!loadOptions ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{notReadyHint || 'Add items to see delivery options.'}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{notReadyHint || tx('Add items to see delivery options.')}</Text>
                     ) : loading && !options ? (
                         <View className="flex-row items-center gap-2">
                             <ActivityIndicator size="small" color={theme.primary} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Pricing delivery…</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Pricing delivery…')}</Text>
                         </View>
                     ) : error ? (
                         <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text>
                     ) : options && options.length === 0 ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            No delivery option reaches this destination. Add delivery persons, rates or courier partners in Delivery settings.
+                            {tx('No delivery option reaches this destination. Add delivery persons, rates or courier partners in Delivery settings.')}
                         </Text>
                     ) : (
                         (options ?? []).map((opt) => <OptionCard key={opt.key} option={opt} active={state.option?.key === opt.key} onPress={() => state.setOption(opt)} />)
@@ -181,14 +182,12 @@ function OptionCard({ option, active, onPress }: { option: DeliveryOption; activ
             <View className="flex-row items-center gap-2">
                 <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={18} color={active ? theme.primary : theme.textDark} />
                 <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                    {courier ? `Courier · ${via || 'courier'}` : `Direct · ${via || 'delivery'}`}
+                    {courier ? tx('Courier · {value}', { value: via || tx('courier') }) : tx('Direct · {value}', { value: via || tx('delivery') })}
                 </Text>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>KES {Number(option.total).toLocaleString()}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('KES {total}', { total: Number(option.total).toLocaleString() })}</Text>
             </View>
             {option.legs.map((leg, i) => (
-                <Text key={i} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, paddingLeft: 26 }} numberOfLines={2}>
-                    {leg.label}
-                    {leg.to_title ? ` (${leg.to_title})` : ''} · {leg.provider_title} · {leg.mode_label.toLowerCase()} · {Number(leg.distance_km).toLocaleString()} km · KES {Number(leg.cost).toLocaleString()}
+                <Text key={i} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, paddingLeft: 26 }} numberOfLines={2}>{tx('{label}{value} · {provider_title} · {mode_label} · {distance_km} km · KES {cost}', { label: leg.label, value: leg.to_title ? ` (${leg.to_title})` : '', provider_title: leg.provider_title, mode_label: leg.mode_label.toLowerCase(), distance_km: Number(leg.distance_km).toLocaleString(), cost: Number(leg.cost).toLocaleString() })}
                 </Text>
             ))}
         </Pressable>
@@ -230,14 +229,14 @@ function AgentChooser({ option, value, onChange }: { option: DeliveryOption; val
     return (
         <View style={{ gap: 6 }}>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>
-                DELIVERY PERSON · {String(leg.provider_title || '').toUpperCase()} · {(MODE_LABELS as any)[leg.mode]?.toUpperCase?.() ?? leg.mode_label.toUpperCase()}
-                {mine && leg.provider !== mine ? ' (PARTNER)' : ''}
+                {tx('DELIVERY PERSON · {string} · {value}', { string: String(leg.provider_title || '').toUpperCase(), value: (MODE_LABELS as any)[leg.mode]?.toUpperCase?.() ?? leg.mode_label.toUpperCase() })}
+                {mine && leg.provider !== mine ? tx(' (PARTNER)') : ''}
             </Text>
             {agents === null ? (
                 <ActivityIndicator size="small" color={theme.primary} />
             ) : agents.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    No active delivery person for this mode — pick one at dispatch, or add one in Delivery settings.
+                    {tx('No active delivery person for this mode — pick one at dispatch, or add one in Delivery settings.')}
                 </Text>
             ) : (
                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>

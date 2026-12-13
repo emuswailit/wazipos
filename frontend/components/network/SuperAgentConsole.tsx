@@ -21,6 +21,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Banner, Body, Card, Checklist, EarningsCard, FindPerson, Muted, OptionPicker, Page, Pill, Row, StatementCard, Stats, Tabs, TONES } from './kit';
+import { t } from '@/utils/i18n';
 
 type Tab = 'agents' | 'field' | 'businesses' | 'earnings' | 'add';
 
@@ -40,7 +41,7 @@ export default function SuperAgentConsole() {
             if (isOk(res)) {
                 setHome(res.data.data);
                 setError(null);
-            } else setError(errorOf(res, 'Could not load your super agent.'));
+            } else setError(errorOf(res, t("Could not load your super agent.")));
         } finally {
             setLoading(false);
         }
@@ -49,14 +50,14 @@ export default function SuperAgentConsole() {
 
     if (!home) {
         return (
-            <Page title="Super agent" loading={loading} onRefresh={load}>
+            <Page title={t('Super agent')} loading={loading} onRefresh={load}>
                 {error ? (
                     <>
                         <Banner tone="red">{error}</Banner>
-                        <SheetButton variant="secondary" label="My network" onPress={() => router.push('/myNetwork' as any)} />
+                        <SheetButton variant="secondary" label={t('My network')} onPress={() => router.push('/myNetwork' as any)} />
                     </>
                 ) : (
-                    <Muted>Loading…</Muted>
+                    <Muted>{t('Loading…')}</Muted>
                 )}
             </Page>
         );
@@ -70,27 +71,27 @@ export default function SuperAgentConsole() {
     const approved = profile.status === 'APPROVED';
 
     return (
-        <Page title={profile.title} subtitle="Your network of agents and field assistants." loading={loading} onRefresh={load}>
-            {!approved ? <Banner tone="red">{profile.status_label}: {profile.review_note || 'your network is paused.'}</Banner> : null}
-            {!profile.wallet ? <Banner>Open the super agent's collection wallet: its earnings are paid into it.</Banner> : null}
+        <Page title={profile.title} subtitle={t('Your network of agents and field assistants.')} loading={loading} onRefresh={load}>
+            {!approved ? <Banner tone="red">{profile.status_label}: {profile.review_note || t('your network is paused.')}</Banner> : null}
+            {!profile.wallet ? <Banner>{t('Open the super agent\'s collection wallet: its earnings are paid into it.')}</Banner> : null}
             <Stats
                 items={[
-                    { label: 'Agents', value: String(agents.filter((a) => a.status === 'ACTIVE').length) },
-                    { label: 'Waiting for you', value: String(pendingAgents), color: pendingAgents ? TONES.amber : undefined },
-                    { label: 'Field assistants', value: String(fas.filter((a) => a.status === 'ACTIVE').length) },
-                    { label: 'Businesses', value: String(businesses.length) },
-                    { label: 'Your people earned', value: ksh(home.network_earnings.agents) },
+                    { label: t('Agents'), value: String(agents.filter((a) => a.status === 'ACTIVE').length) },
+                    { label: t('Waiting for you'), value: String(pendingAgents), color: pendingAgents ? TONES.amber : undefined },
+                    { label: t('Field assistants'), value: String(fas.filter((a) => a.status === 'ACTIVE').length) },
+                    { label: t('Businesses'), value: String(businesses.length) },
+                    { label: t('Your people earned'), value: ksh(home.network_earnings.agents) },
                 ]}
             />
             <Tabs<Tab>
                 value={tab}
                 onChange={setTab}
                 options={[
-                    { key: 'agents', label: 'Agents', count: agents.length },
-                    { key: 'field', label: 'Field assistants', count: fas.length },
-                    { key: 'businesses', label: 'Businesses', count: businesses.length },
-                    { key: 'earnings', label: 'Earnings' },
-                    ...(approved ? [{ key: 'add' as Tab, label: '+ Add agent' }] : []),
+                    { key: 'agents', label: t('Agents'), count: agents.length },
+                    { key: 'field', label: t('Field assistants'), count: fas.length },
+                    { key: 'businesses', label: t('Businesses'), count: businesses.length },
+                    { key: 'earnings', label: t('Earnings') },
+                    ...(approved ? [{ key: 'add' as Tab, label: t('+ Add agent') }] : []),
                 ]}
             />
 
@@ -111,12 +112,12 @@ export default function SuperAgentConsole() {
                                 ]
                                     .filter(Boolean)
                                     .join(' · ')}
-                                right={<Pill status={m.status} label={m.status === 'PENDING' && m.role === 'AGENT' ? 'To approve' : undefined} />}
+                                right={<Pill status={m.status} label={m.status === 'PENDING' && m.role === 'AGENT' ? t('To approve') : undefined} />}
                                 onPress={() => setMember(m)}
                             />
                         ))
                     ) : (
-                        <Muted>{tab === 'agents' ? 'No agents yet. Add your first one.' : 'Your agents hire field assistants from their agent desk.'}</Muted>
+                        <Muted>{tab === 'agents' ? t('No agents yet. Add your first one.') : t('Your agents hire field assistants from their agent desk.')}</Muted>
                     )}
                 </Card>
             ) : null}
@@ -124,11 +125,10 @@ export default function SuperAgentConsole() {
             {tab === 'businesses' ? (
                 <Card>
                     {orphaned.length ? (
-                        <Banner tone="red">
-                            {orphaned.length} business(es) have no working agent (they left or are suspended). Move them to another agent so they keep their support.
+                        <Banner tone="red">{t('{count} business(es) have no working agent (they left or are suspended). Move them to another agent so they keep their support.', { count: orphaned.length })}
                         </Banner>
                     ) : null}
-                    {approved && businesses.length ? <SheetButton variant="secondary" icon="swap-horizontal-outline" label="Move businesses to another agent" onPress={() => setMove({})} /> : null}
+                    {approved && businesses.length ? <SheetButton variant="secondary" icon="swap-horizontal-outline" label={t('Move businesses to another agent')} onPress={() => setMove({})} /> : null}
                     {businesses.length ? (
                         businesses.map((b) => (
                             <Row
@@ -142,43 +142,42 @@ export default function SuperAgentConsole() {
                                 ]
                                     .filter(Boolean)
                                     .join(' · ')}
-                                right={<Pill status={b.flags.length ? 'HELD' : b.agent_working === false ? 'SUSPENDED' : b.status} label={b.flags.length ? 'Flagged' : b.agent_working === false ? 'No agent' : b.status_label} />}
+                                right={<Pill status={b.flags.length ? 'HELD' : b.agent_working === false ? 'SUSPENDED' : b.status} label={b.flags.length ? t('Flagged') : b.agent_working === false ? t('No agent') : b.status_label} />}
                             />
                         ))
                     ) : (
-                        <Muted>No businesses yet.</Muted>
+                        <Muted>{t('No businesses yet.')}</Muted>
                     )}
                 </Card>
             ) : null}
 
             {tab === 'earnings' ? (
                 <>
-                    <EarningsCard earnings={earnings} payTo={`${profile.title}'s collection wallet${profile.wallet ? ` (${profile.wallet.account_number})` : ''}`} />
+                    <EarningsCard earnings={earnings} payTo={t("{title}'s collection wallet{value}", { title: profile.title, value: profile.wallet ? ` (${profile.wallet.account_number})` : '' })} />
                     <StatementCard who="super_agent" />
                 </>
             ) : null}
 
             {tab === 'add' ? (
                 <>
-                    <Card title="Add an existing WaziPOS user" icon="person-add-outline">
+                    <Card title={t('Add an existing WaziPOS user')} icon="person-add-outline">
                         <Muted>
-                            Agents need an IPRS-checked national ID, both ID photos, a confirmed phone and email, and their own WaziPOS wallet. You approve them once those are done. One person can
-                            only be in one network, in one role.
+                            {t('Agents need an IPRS-checked national ID, both ID photos, a confirmed phone and email, and their own WaziPOS wallet. You approve them once those are done. One person can only be in one network, in one role.')}
                         </Muted>
                         <FindPerson
                             find={networkApi.findAgent}
-                            actionLabel="Add as agent"
+                            actionLabel={t('Add as agent')}
                             onPick={async (id) => {
                                 const res: any = await networkApi.addAgent(id);
                                 if (isOk(res)) {
                                     await load();
                                     setTab('agents');
-                                } else throw new Error(errorOf(res, 'Not added.'));
+                                } else throw new Error(errorOf(res, t("Not added.")));
                             }}
                         />
                     </Card>
-                    <Card title="Register someone new" icon="id-card-outline">
-                        <Muted>Not on WaziPOS yet: check their ID with IPRS, take both ID photos and confirm their phone, in one go. Pick “Agent”.</Muted>
+                    <Card title={t('Register someone new')} icon="id-card-outline">
+                        <Muted>{t('Not on WaziPOS yet: check their ID with IPRS, take both ID photos and confirm their phone, in one go. Pick “Agent”.')}</Muted>
                         <View style={{ minHeight: 400 }}>
                             <ExpressStaff network />
                         </View>
@@ -239,14 +238,14 @@ function MoveSheet({ agents, businesses, from: initialFrom, onClose, onMoved }: 
     const targets = agents.filter((a) => a.id !== from && a.status === 'ACTIVE' && a.working !== false);
     const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
     const save = async () => {
-        if (!from || !to) return alert('Pick both agents', 'Choose whose businesses to move, and to whom.');
+        if (!from || !to) return alert(t('Pick both agents'), t('Choose whose businesses to move, and to whom.'));
         setBusy(true);
         try {
             const res: any = await networkApi.moveBusinesses(from, to, picked, note.trim() || undefined);
             if (isOk(res)) {
-                alert('Moved', `${res.data.result?.moved ?? ''} business(es) moved.`, undefined, 'success');
+                alert(t('Moved'), t('{value} business(es) moved.', { value: res.data.result?.moved ?? '' }), undefined, 'success');
                 onMoved();
-            } else alert('Not moved', errorOf(res, 'Not moved.'));
+            } else alert(t('Not moved'), errorOf(res, t("Not moved.")));
         } finally {
             setBusy(false);
         }
@@ -255,35 +254,35 @@ function MoveSheet({ agents, businesses, from: initialFrom, onClose, onMoved }: 
         <AdminSheet
             visible
             onClose={onClose}
-            title="Move businesses"
+            title={t('Move businesses')}
             icon="swap-horizontal-outline"
-            footer={<SheetButton grow label={picked.length ? `Move ${picked.length} business(es)` : `Move all ${theirs.length}`} icon="swap-horizontal-outline" loading={busy} disabled={!from || !to || !theirs.length} onPress={save} />}
+            footer={<SheetButton grow label={picked.length ? t('Move {count} business(es)', { count: picked.length }) : t('Move all {count}', { count: theirs.length })} icon="swap-horizontal-outline" loading={busy} disabled={!from || !to || !theirs.length} onPress={save} />}
         >
             <View style={{ gap: 12 }}>
                 <Muted>
-                    The new agent supports them and earns their usage share from today. Bounties not yet earned are not paid on moved businesses. Open leads move with them.
+                    {t('The new agent supports them and earns their usage share from today. Bounties not yet earned are not paid on moved businesses. Open leads move with them.')}
                 </Muted>
                 <OptionPicker
-                    label="From agent"
+                    label={t('From agent')}
                     required
                     value={from}
                     onChange={(v) => {
                         setFrom(v);
                         setPicked([]);
                     }}
-                    options={agents.filter((a) => (a.businesses ?? 0) > 0).map((a) => ({ value: a.id, label: `${a.user.name} · ${a.businesses} business(es)${a.status === 'ENDED' ? ' · left' : a.status !== 'ACTIVE' ? ` · ${a.status.toLowerCase()}` : ''}` }))}
+                    options={agents.filter((a) => (a.businesses ?? 0) > 0).map((a) => ({ value: a.id, label: t('{name} · {businesses} business(es){value}', { name: a.user.name, businesses: a.businesses, value: a.status === 'ENDED' ? t(' · left') : a.status !== 'ACTIVE' ? ` · ${a.status.toLowerCase()}` : '' }) }))}
                 />
                 <OptionPicker
-                    label="To agent"
+                    label={t('To agent')}
                     required
                     value={to}
                     onChange={setTo}
                     options={targets.map((a) => ({ value: a.id, label: `${a.user.name}${a.businesses !== undefined ? ` · ${a.businesses} business(es)` : ''}` }))}
-                    placeholder={targets.length ? 'Choose' : 'No other working agent'}
+                    placeholder={targets.length ? t('Choose') : t('No other working agent')}
                 />
                 {theirs.length ? (
                     <View style={{ gap: 4 }}>
-                        <Body bold>Their businesses (tick some, or move all)</Body>
+                        <Body bold>{t('Their businesses (tick some, or move all)')}</Body>
                         {theirs.map((b) => {
                             const on = picked.includes(b.entity);
                             return (
@@ -297,9 +296,9 @@ function MoveSheet({ agents, businesses, from: initialFrom, onClose, onMoved }: 
                         })}
                     </View>
                 ) : from ? (
-                    <Muted>This agent has no businesses to move.</Muted>
+                    <Muted>{t('This agent has no businesses to move.')}</Muted>
                 ) : null}
-                <CustomTextField label="Note (optional, the agents are told)" value={note} onChangeText={setNote} multiline />
+                <CustomTextField label={t('Note (optional, the agents are told)')} value={note} onChangeText={setNote} multiline />
             </View>
         </AdminSheet>
     );
@@ -330,15 +329,15 @@ export function MemberSheet({
         try {
             const res: any = await fn();
             if (isOk(res)) {
-                alert('Saved', res.data.response_message || 'Saved', undefined, 'success');
+                alert(t('Saved'), res.data.response_message || t('Saved'), undefined, 'success');
                 onChanged();
-            } else alert('Not saved', errorOf(res, 'Not saved.'));
+            } else alert(t('Not saved'), errorOf(res, 'Not saved.'));
         } finally {
             setBusy(null);
         }
     };
     const needNote = (status: MemberStatus) => {
-        if (!note.trim()) return alert('Add a note', 'Say why: they are told.');
+        if (!note.trim()) return alert(t('Add a note'), t('Say why: they are told.'));
         void run(status, () => setStatus(m.id, status, note.trim()));
     };
     return (
@@ -350,14 +349,14 @@ export function MemberSheet({
             icon="person-outline"
             footer={
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                    {onMove ? <SheetButton variant="secondary" label="Move their businesses" icon="swap-horizontal-outline" onPress={onMove} /> : null}
-                    {m.status === 'ACTIVE' ? <SheetButton variant="secondary" label="Suspend" loading={busy === 'SUSPENDED'} onPress={() => needNote('SUSPENDED')} /> : null}
-                    {m.status === 'SUSPENDED' ? <SheetButton label="Reactivate" loading={busy === 'ACTIVE'} onPress={() => run('ACTIVE', () => setStatus(m.id, 'ACTIVE'))} /> : null}
-                    {m.status !== 'ENDED' ? <SheetButton variant="danger" label="End" loading={busy === 'ENDED'} onPress={() => needNote('ENDED')} /> : null}
+                    {onMove ? <SheetButton variant="secondary" label={t('Move their businesses')} icon="swap-horizontal-outline" onPress={onMove} /> : null}
+                    {m.status === 'ACTIVE' ? <SheetButton variant="secondary" label={t('Suspend')} loading={busy === 'SUSPENDED'} onPress={() => needNote('SUSPENDED')} /> : null}
+                    {m.status === 'SUSPENDED' ? <SheetButton label={t('Reactivate')} loading={busy === 'ACTIVE'} onPress={() => run('ACTIVE', () => setStatus(m.id, 'ACTIVE'))} /> : null}
+                    {m.status !== 'ENDED' ? <SheetButton variant="danger" label={t('End')} loading={busy === 'ENDED'} onPress={() => needNote('ENDED')} /> : null}
                     {m.status === 'PENDING' && approve ? (
                         <SheetButton
                             grow
-                            label="Approve"
+                            label={t('Approve')}
                             icon="checkmark"
                             disabled={(!!m.identity && !m.identity.every((c) => c.ok)) || m.terms_accepted === false}
                             loading={busy === 'approve'}
@@ -369,23 +368,23 @@ export function MemberSheet({
         >
             <View style={{ gap: 12 }}>
                 <Muted>{[m.user.phone, m.user.email].filter(Boolean).join(' · ')}</Muted>
-                {m.agent_name ? <Muted>Agent: {m.agent_name}</Muted> : null}
-                {m.earned !== undefined ? <Muted>Earned {ksh(m.earned)} · paid {ksh(m.paid)}</Muted> : null}
-                {m.grace_until ? <Banner>Moved in from the old agent scheme: checks due by {day(m.grace_until)}. Earnings are held until then.</Banner> : null}
+                {m.agent_name ? <Muted>{t('Agent: {agent_name}', { agent_name: m.agent_name })}</Muted> : null}
+                {m.earned !== undefined ? <Muted>{t('Earned {earned} · paid {paid}', { earned: ksh(m.earned), paid: ksh(m.paid) })}</Muted> : null}
+                {m.grace_until ? <Banner>{t('Moved in from the old agent scheme: checks due by {day}. Earnings are held until then.', { day: day(m.grace_until) })}</Banner> : null}
                 {m.identity ? (
                     <>
                         <Checklist items={m.identity} />
-                        {!m.identity.every((c) => c.ok) ? <Banner>They finish these in WaziPOS → My network. You can approve once all are done.</Banner> : null}
+                        {!m.identity.every((c) => c.ok) ? <Banner>{t('They finish these in WaziPOS → My network. You can approve once all are done.')}</Banner> : null}
                     </>
                 ) : null}
                 {m.note ? <Banner tone="blue">{m.note}</Banner> : null}
-                {m.status === 'ENDED' ? <Banner tone="red">Left the network. Move their businesses to another agent.</Banner> : null}
-                {m.terms_accepted === false && m.status !== 'ENDED' ? <Banner>They haven't accepted the {m.role_label.toLowerCase()} terms yet (WaziPOS → My network).</Banner> : null}
+                {m.status === 'ENDED' ? <Banner tone="red">{t('Left the network. Move their businesses to another agent.')}</Banner> : null}
+                {m.terms_accepted === false && m.status !== 'ENDED' ? <Banner>{t('They haven\'t accepted the {role_label} terms yet (WaziPOS → My network).', { role_label: m.role_label.toLowerCase() })}</Banner> : null}
                 {m.status === 'ACTIVE' && m.blocked_reason ? (
-                    <Banner tone="red">Can't work for now: {m.blocked_reason.replace(/^Your /, 'their ').replace(/^You are/, 'they are')}</Banner>
+                    <Banner tone="red">{t('Can\'t work for now:')} {m.blocked_reason.replace(/^Your /, 'their ').replace(/^You are/, 'they are')}</Banner>
                 ) : null}
-                {m.role === 'AGENT' ? <Muted>Suspending or ending an agent also stops their field assistants.</Muted> : null}
-                <CustomTextField label="Note (needed to suspend or end)" value={note} onChangeText={setNote} multiline />
+                {m.role === 'AGENT' ? <Muted>{t('Suspending or ending an agent also stops their field assistants.')}</Muted> : null}
+                <CustomTextField label={t('Note (needed to suspend or end)')} value={note} onChangeText={setNote} multiline />
             </View>
         </AdminSheet>
     );
@@ -409,7 +408,7 @@ function AdministratorsCard() {
     }, []);
     useFocusEffect(useCallback(() => void load(), [load]));
     const add = async () => {
-        if (!phone.trim() && !idNumber.trim()) return alert('Who?', 'Enter their phone number or national ID number.');
+        if (!phone.trim() && !idNumber.trim()) return alert(t('Who?'), t('Enter their phone number or national ID number.'));
         setBusy('add');
         try {
             const res: any = await networkApi.addAdministrator(idNumber.trim() ? { id_number: idNumber.trim() } : { phone: phone.trim() });
@@ -417,7 +416,7 @@ function AdministratorsCard() {
                 take(res);
                 setPhone('');
                 setIdNumber('');
-            } else alert('Not added', errorOf(res, 'Not added.'));
+            } else alert(t('Not added'), errorOf(res, t("Not added.")));
         } finally {
             setBusy(null);
         }
@@ -427,16 +426,15 @@ function AdministratorsCard() {
         try {
             const res: any = await networkApi.removeAdministrator(a.id);
             if (isOk(res)) take(res);
-            else alert('Not removed', errorOf(res, 'Not removed.'));
+            else alert(t('Not removed'), errorOf(res, t("Not removed.")));
         } finally {
             setBusy(null);
         }
     };
     return (
-        <Card title="Administrators" icon="shield-checkmark-outline">
+        <Card title={t('Administrators')} icon="shield-checkmark-outline">
             <Muted>
-                Administrators add and approve agents and move businesses. They must be active office staff here (register them above as “Office staff”) and can't be agents or field
-                assistants. Someone who stops working here stops being an administrator.
+                {t('Administrators add and approve agents and move businesses. They must be active office staff here (register them above as “Office staff”) and can\'t be agents or field assistants. Someone who stops working here stops being an administrator.')}
             </Muted>
             {rows.map((a) => (
                 <Row
@@ -445,21 +443,21 @@ function AdministratorsCard() {
                     sub={a.phone ?? ''}
                     right={
                         !a.active ? (
-                            <Pill status="ENDED" label="Left: not counted" />
+                            <Pill status="ENDED" label={t('Left: not counted')} />
                         ) : isOwner && !a.is_owner && !a.is_business_administrator ? (
-                            <SheetButton variant="ghost" label="Remove" loading={busy === a.id} onPress={() => remove(a)} />
+                            <SheetButton variant="ghost" label={t('Remove')} loading={busy === a.id} onPress={() => remove(a)} />
                         ) : undefined
                     }
                 />
             ))}
             {isOwner ? (
                 <>
-                    <CustomTextField label="Office staff member's phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-                    <CustomTextField label="or their national ID number" value={idNumber} onChangeText={setIdNumber} keyboardType="number-pad" />
-                    <SheetButton label="Make administrator" icon="add" loading={busy === 'add'} onPress={add} />
+                    <CustomTextField label={t('Office staff member\'s phone number')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+                    <CustomTextField label={t('or their national ID number')} value={idNumber} onChangeText={setIdNumber} keyboardType="number-pad" />
+                    <SheetButton label={t('Make administrator')} icon="add" loading={busy === 'add'} onPress={add} />
                 </>
             ) : (
-                <Muted>Only the owner changes administrators.</Muted>
+                <Muted>{t('Only the owner changes administrators.')}</Muted>
             )}
         </Card>
     );

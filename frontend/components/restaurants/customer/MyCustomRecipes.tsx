@@ -12,6 +12,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { kes, when } from '../shared';
 import { FoodPayment } from './FoodPayment';
+import { t } from '@/utils/i18n';
 
 export function MyCustomRecipes({ version, onOrdered }: { version: number; onOrdered: () => void }) {
     const { theme } = useListTokens();
@@ -31,7 +32,7 @@ export function MyCustomRecipes({ version, onOrdered }: { version: number; onOrd
     if (!active.length) return null;
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>YOUR CUSTOM DISHES</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('YOUR CUSTOM DISHES')}</Text>
             {active.map((r) => (
                 <RecipeCard
                     key={r.id}
@@ -71,7 +72,7 @@ function RecipeCard({ recipe: r, onChanged, onAccepted, onOrdered }: { recipe: C
                 setOption(list[0] ?? null);
             } else {
                 setOptions([]);
-                setError(errorText(res, 'No delivery options.'));
+                setError(errorText(res, t("No delivery options.")));
             }
         });
     }, [open, r.id, r.status, r.service_type, options]);
@@ -85,9 +86,9 @@ function RecipeCard({ recipe: r, onChanged, onAccepted, onOrdered }: { recipe: C
                 onAccepted();
                 setOrder(res.data.accepted.food_order);
             }
-            else setError(errorText(res, 'Could not accept.'));
+            else setError(errorText(res, t("Could not accept.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setBusy(false);
         }
@@ -114,11 +115,11 @@ function RecipeCard({ recipe: r, onChanged, onAccepted, onOrdered }: { recipe: C
                         {r.ingredients.map((i) => `${i.name}${i.portions > 1 ? ` ×${i.portions}` : ''}`).join(', ')}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, fontStyle: 'italic' }}>“{r.instructions}”</Text>
-                    {r.restaurant_note ? <Text style={{ color: r.status === 'DECLINED' ? '#f43f5e' : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>Kitchen: {r.restaurant_note}</Text> : null}
+                    {r.restaurant_note ? <Text style={{ color: r.status === 'DECLINED' ? '#f43f5e' : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Kitchen: {restaurant_note}', { restaurant_note: r.restaurant_note })}</Text> : null}
                     {r.status === 'QUOTED' && !order ? (
                         <View style={{ gap: 8 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
-                                Priced at {kes(r.quoted_price)}{r.ready_in_minutes ? ` · ready in about ${r.ready_in_minutes} min` : ''}
+                                {t('Priced at {quoted_price}', { quoted_price: kes(r.quoted_price) })}{r.ready_in_minutes ? t(' · ready in about {ready_in_minutes} min', { ready_in_minutes: r.ready_in_minutes }) : ''}
                             </Text>
                             {r.service_type === 'DELIVERY' ? (
                                 options === null ? (
@@ -130,7 +131,7 @@ function RecipeCard({ recipe: r, onChanged, onAccepted, onOrdered }: { recipe: C
                                             <Pressable key={o.key} onPress={() => setOption(o)} className="flex-row items-center rounded-xl p-2.5" style={{ gap: 8, borderWidth: 1.5, borderColor: on ? theme.primary : border }}>
                                                 <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={18} color={on ? theme.primary : theme.textDark} />
                                                 <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                                                    {o.method === 'COURIER' ? 'Courier' : 'Rider'} · {o.legs.find((l) => l.kind !== 'TRANSIT')?.provider_title ?? 'delivery'}
+                                                    {o.method === 'COURIER' ? t('Courier') : t('Rider')} · {o.legs.find((l) => l.kind !== 'TRANSIT')?.provider_title ?? t('delivery')}
                                                 </Text>
                                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{kes(o.total)}</Text>
                                             </Pressable>
@@ -139,10 +140,10 @@ function RecipeCard({ recipe: r, onChanged, onAccepted, onOrdered }: { recipe: C
                                 )
                             ) : null}
                             <SheetButton
-                                label={`Accept & order · ${kes(total)}`}
+                                label={t('Accept & order · {total}', { total: kes(total) })}
                                 icon="checkmark-circle-outline"
                                 loading={busy}
-                                loadingLabel="Ordering…"
+                                loadingLabel={t('Ordering…')}
                                 disabled={r.service_type === 'DELIVERY' && !option}
                                 onPress={() => void accept()}
                             />
@@ -150,14 +151,14 @@ function RecipeCard({ recipe: r, onChanged, onAccepted, onOrdered }: { recipe: C
                     ) : null}
                     {order ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 13 }}>Ordered · {order.reference}. Pay now{order.service_type === 'DELIVERY' ? ' so the kitchen can start' : ' or at the restaurant'}.</Text>
+                            <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 13 }}>{t('Ordered · {reference}. Pay now', { reference: order.reference })}{order.service_type === 'DELIVERY' ? t(' so the kitchen can start') : t(' or at the restaurant')}.</Text>
                             <FoodPayment order={order} onPaid={() => { onChanged(); onOrdered(); }} />
-                            {order.service_type !== 'DELIVERY' ? <SheetButton label="I'll pay at the restaurant" variant="ghost" onPress={() => { onChanged(); onOrdered(); }} /> : null}
+                            {order.service_type !== 'DELIVERY' ? <SheetButton label={t('I\'ll pay at the restaurant')} variant="ghost" onPress={() => { onChanged(); onOrdered(); }} /> : null}
                         </View>
                     ) : null}
                     {['REQUESTED', 'QUOTED'].includes(r.status) && !order ? (
                         <SheetButton
-                            label="Cancel request"
+                            label={t('Cancel request')}
                             variant="ghost"
                             onPress={async () => {
                                 const res: any = await diningApi.cancelRecipe(r.id);

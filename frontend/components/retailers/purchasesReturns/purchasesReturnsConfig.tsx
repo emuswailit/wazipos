@@ -6,6 +6,7 @@
 import { CellText, formatDate, formatDateTime, textOr, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 
 import type { PurchasesReturn } from './RetailerPurchasesReturnsList';
+import { t } from '@/utils/i18n';
 
 export const RETURN_STATUSES = ['PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED'] as const;
 export type ReturnStatus = (typeof RETURN_STATUSES)[number];
@@ -38,7 +39,7 @@ export const purchasesReturnsConfig: AdminListConfig<PurchasesReturn> = {
     addLabel: 'New return',
     emptyMessage: 'Send stock back to a wholesaler from Stock adjustments: decrease the item and pick “Wholesaler return”.',
     keyOf: (r, i) => `${r.id || 'return'}-${i}`,
-    titleOf: (r) => textOr(r.product_title, 'Unknown product'),
+    titleOf: (r) => textOr(r.product_title, t("Unknown product")),
     subtitleOf: (r) => [textOr(r.wholesaler_title, ''), reasonLabel(r)].filter(Boolean).join(' · ') || null,
     avatarOf: (r) => ({ icon: 'return-down-back-outline', color: STATUS_COLOR[r.status as ReturnStatus] ?? '#64748b' }),
     badgesOf: (r) => [statusBadge(r)],

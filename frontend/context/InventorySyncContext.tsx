@@ -26,6 +26,7 @@ import React, {
     useState,
 } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -983,7 +984,7 @@ export const InventorySyncProvider: React.FC<{
                         problem: 'exception',
                         data: {
                             message:
-                                e?.message || 'Request threw',
+                                e?.message || t("Request threw"),
                         },
                     };
                 }
@@ -1035,7 +1036,7 @@ export const InventorySyncProvider: React.FC<{
                                 res?.data?.response_message ||
                                 res?.data?.message ||
                                 res?.problem ||
-                                'Push failed',
+                                t("Push failed"),
                             draft_id: draftId,
                         };
                     }
@@ -1054,7 +1055,7 @@ export const InventorySyncProvider: React.FC<{
 
             if (failed > 0) {
                 setLastSyncError(
-                    `${failed} stock change${failed === 1 ? '' : 's'} couldn't be saved to the server${succeeded ? ` (${succeeded} saved)` : ''}.`
+                    t("{failed} stock change{value} couldn't be saved to the server{value2}.", { failed, value: failed === 1 ? '' : 's', value2: succeeded ? ` (${succeeded} saved)` : '' })
                 );
             } else if (succeeded > 0) {
                 setLastSyncError(null);
@@ -1107,7 +1108,7 @@ export const InventorySyncProvider: React.FC<{
                 ws.onopen = () => {
                     setIsLiveConnected(true);
                     reconnectAttemptRef.current = 0;
-                    log('WebSocket — connected');
+                    log(t("WebSocket — connected"));
                 };
 
                 ws.onmessage = async (event) => {
@@ -1449,6 +1450,6 @@ export const InventorySyncProvider: React.FC<{
 export const useInventorySync = () => {
     const context = useContext(InventorySyncContext);
     if (!context)
-        throw new Error('useInventorySync missing Provider');
+        throw new Error(t('useInventorySync missing Provider'));
     return context;
 };

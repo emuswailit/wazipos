@@ -31,6 +31,7 @@ import {
 } from "./types";
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 function showResultAlert(
     title: string,
     responseMessage: string,
@@ -252,11 +253,11 @@ export default function AdminDrugClassesList() {
             if (Platform.OS === "web") {
                 if (typeof window !== "undefined") {
                     window.alert(
-                        `❌ Exception\n\n${fallbackMsg}`
+                        t('❌ Exception\n\n{fallbackMsg}', { fallbackMsg })
                     );
                 }
             } else {
-                Alert.alert("❌ Exception", fallbackMsg);
+                Alert.alert(t('❌ Exception'), fallbackMsg);
             }
         }
     };
@@ -304,7 +305,7 @@ export default function AdminDrugClassesList() {
                         marginTop: 12,
                     }}
                 >
-                    Loading drug classes ledger...
+                    {t('Loading drug classes ledger...')}
                 </Text>
             </View>
         );
@@ -314,8 +315,8 @@ export default function AdminDrugClassesList() {
         classifications.length > 0 ? "server" : "none";
     const sourceLabel =
         sourceTone === "server"
-            ? "Server"
-            : "No data";
+            ? t('Server')
+            : t('No data');
 
     const sharedProps: AdminDrugClassesSharedProps = {
         query,
@@ -356,7 +357,7 @@ export default function AdminDrugClassesList() {
 
             <Stack.Screen
                 options={{
-                    title: "Drug Classes Manager",
+                    title: t('Drug Classes Manager'),
                     headerShown: true,
                     headerStyle: {
                         backgroundColor: theme.surface,
@@ -372,7 +373,7 @@ export default function AdminDrugClassesList() {
             />
 
             <DetailsDock
-                placeholder="Pick a class to see its details here."
+                placeholder={t('Pick a class to see its details here.')}
                 pane={
                     <AdminDrugClassDetailsModal
                         routeItem={selectedItem}

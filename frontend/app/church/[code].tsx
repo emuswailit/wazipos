@@ -6,12 +6,13 @@
 import PublicChurchScreen from '@/components/church/PublicChurchScreen';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
+import { t } from '@/utils/i18n';
 
 export default function PublicChurchRoute() {
     const { code } = useLocalSearchParams<{ code: string }>();
     return (
         <>
-            <Stack.Screen options={{ title: 'Church', headerShown: false }} />
+            <Stack.Screen options={{ title: t('Church'), headerShown: false }} />
             <PublicChurchScreen code={String(code || '')} />
         </>
     );

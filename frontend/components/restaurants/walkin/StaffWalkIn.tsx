@@ -22,6 +22,7 @@ import { kes } from '../shared';
 import OrderPad, { type OrderPadInput } from './OrderPad';
 import WalkInOrderView from './WalkInOrderView';
 import { useDiningKind } from '../diningKind';
+import { t as tx } from '@/utils/i18n';
 
 
 /** Take payment for a placed walk-in order (everything due, food and drinks together). */
@@ -66,16 +67,16 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
 
     const take = async () => {
         setError(null);
-        if (isMomo && phone.replace(/\D/g, '').length < 9) return setError("Enter the customer's mobile money number.");
+        if (isMomo && phone.replace(/\D/g, '').length < 9) return setError(tx('Enter the customer\'s mobile money number.'));
         setBusy(true);
         try {
             const res: any = await qrMenuApi.staffPay(order.token, isMomo ? { mobile_money_phone: phone.trim() } : { payment_method: methodId });
-            if (!isOk(res)) return setError(errorText(res, 'The payment was not taken.'));
+            if (!isOk(res)) return setError(errorText(res, tx("The payment was not taken.")));
             const next: WalkInOrder = res.data.order;
             setPayment(next.payment ?? null);
             onOrder(next);
         } catch {
-            setError('Could not reach the server. Try again.');
+            setError(tx('Could not reach the server. Try again.'));
         } finally {
             setBusy(false);
         }
@@ -85,7 +86,7 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
         return (
             <View className="flex-row items-center rounded-2xl p-4" style={{ gap: 10, backgroundColor: 'rgba(16,185,129,0.12)' }}>
                 <Ionicons name="checkmark-circle" size={22} color="#10b981" />
-                <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Paid in full · {kes(order.total)}</Text>
+                <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Paid in full · {total}', { total: kes(order.total) })}</Text>
             </View>
         );
     }
@@ -94,16 +95,16 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
         <View style={{ gap: 14, padding: 18, borderRadius: 20, backgroundColor: theme.panel, borderWidth: 1, borderColor: border, ...liftShadow }}>
             <View className="flex-row items-end justify-between">
                 <View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>AMOUNT DUE</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>{tx('AMOUNT DUE')}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 28, letterSpacing: -0.5, marginTop: 2 }}>{kes(due)}</Text>
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Take payment</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Take payment')}</Text>
             </View>
             {/* WaziPOS Credit for the food bill: the diner repays the lender later (consent by SMS code). */}
             {order.food_order?.id && !waiting ? <CreditOffer kind="food" orderId={String(order.food_order.id)} onPaid={() => void qrMenuApi.staffOrder(order.token).then((res: any) => isOk(res) && onOrder(res.data.order))} /> : null}
             {methods.length ? (
                 <View style={{ gap: 8 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>PAID BY</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>{tx('PAID BY')}</Text>
                     <PaymentMethodCards
                         methods={methods.map((m: any) => ({ id: String(m.id), title: String(m.title) }))}
                         value={methodId}
@@ -112,19 +113,19 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
                     />
                 </View>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Payment methods aren’t loaded on this device yet — it will be recorded as cash.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Payment methods aren’t loaded on this device yet — it will be recorded as cash.')}</Text>
             )}
-            {isMomo ? <CustomTextField label="Customer’s mobile money number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" editable={!waiting} /> : null}
+            {isMomo ? <CustomTextField label={tx('Customer’s mobile money number')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" editable={!waiting} /> : null}
             {waiting ? (
                 <View className="flex-row items-center rounded-2xl p-3.5" style={{ gap: 10, backgroundColor: theme.primarySoft }}>
                     <ActivityIndicator color={theme.primary} />
-                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>Prompt sent. Waiting for the customer to enter their mobile money PIN…</Text>
+                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Prompt sent. Waiting for the customer to enter their mobile money PIN…')}</Text>
                 </View>
             ) : (
-                <PrimaryCTA label={isMomo ? `Send prompt · ${kes(due)}` : `Record payment · ${kes(due)}`} icon={isMomo ? Smartphone : Check} loading={busy} onPress={() => void take()} />
+                <PrimaryCTA label={isMomo ? tx('Send prompt · {due}', { due: kes(due) }) : tx('Record payment · {due}', { due: kes(due) })} icon={isMomo ? Smartphone : Check} loading={busy} onPress={() => void take()} />
             )}
             {payment?.status === 'FAILED' ? (
-                <InlineNotice tone="danger" message={`${payment.description || 'The payment did not go through.'} Try again or pick another method.`} />
+                <InlineNotice tone="danger" message={tx('{value} Try again or pick another method.', { value: payment.description || tx('The payment did not go through.') })} />
             ) : null}
             {error ? <InlineNotice tone="danger" message={error} /> : null}
         </View>
@@ -142,8 +143,8 @@ export default function StaffWalkIn({ onClose, onPlaced }: { onClose?: () => voi
     const loadMenu = () =>
         qrMenuApi
             .staffMenu()
-            .then((res: any) => (isOk(res) ? (setMenu(res.data.menu), setError(null)) : setError(errorText(res, 'Could not load the menu.'))))
-            .catch(() => setError('Could not reach the server.'));
+            .then((res: any) => (isOk(res) ? (setMenu(res.data.menu), setError(null)) : setError(errorText(res, tx("Could not load the menu.")))))
+            .catch(() => setError(tx('Could not reach the server.')));
     useEffect(() => {
         void loadMenu();
     }, []);
@@ -151,7 +152,7 @@ export default function StaffWalkIn({ onClose, onPlaced }: { onClose?: () => voi
     const place = async (input: OrderPadInput): Promise<string | null> => {
         try {
             const res: any = await qrMenuApi.staffPlace({ ...input, token: attempt.current });
-            if (!isOk(res)) return errorText(res, 'The order could not be placed.');
+            if (!isOk(res)) return errorText(res, tx("The order could not be placed."));
             attempt.current = newOrderToken();
             setOrder(res.data.order);
             onPlaced?.();
@@ -170,7 +171,7 @@ export default function StaffWalkIn({ onClose, onPlaced }: { onClose?: () => voi
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View className="flex-row items-center px-3 py-2.5" style={{ gap: 10, borderBottomWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                 {onClose ? (
-                    <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back to orders" className="items-center justify-center" style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: border }}>
+                    <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={tx('Back to orders')} className="items-center justify-center" style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: border }}>
                         <Ionicons name="arrow-back" size={20} color={theme.text} />
                     </Pressable>
                 ) : (
@@ -179,9 +180,9 @@ export default function StaffWalkIn({ onClose, onPlaced }: { onClose?: () => voi
                     </View>
                 )}
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{order ? (paid ? 'Order paid' : 'Take payment') : 'New order'}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{order ? (paid ? tx('Order paid') : tx('Take payment')) : tx('New order')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                        {order ? [order.food_order?.reference, order.tab?.reference, order.table].filter(Boolean).join(' · ') : `${menu?.restaurant.title ?? Noun} · food and drinks`}
+                        {order ? [order.food_order?.reference, order.tab?.reference, order.table].filter(Boolean).join(' · ') : tx('{value} · food and drinks', { value: menu?.restaurant.title ?? Noun })}
                     </Text>
                 </View>
             </View>
@@ -189,10 +190,10 @@ export default function StaffWalkIn({ onClose, onPlaced }: { onClose?: () => voi
                 <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
                     <TakePayment order={order} onOrder={(o) => { setOrder(o); onPlaced?.(); }} />
                     <WalkInOrderView order={order} mode="staff" />
-                    <SheetButton label="New order" icon="add" variant={paid ? 'primary' : 'secondary'} onPress={next} />
+                    <SheetButton label={tx('New order')} icon="add" variant={paid ? 'primary' : 'secondary'} onPress={next} />
                     {!paid ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>
-                            Paying later? Start a new order — this one stays unpaid on the orders board{order.tab ? ' and in Bar' : ''}.
+                            {tx('Paying later? Start a new order — this one stays unpaid on the orders board')}{order.tab ? tx(' and in Bar') : ''}.
                         </Text>
                     ) : null}
                 </ScrollView>
@@ -203,7 +204,7 @@ export default function StaffWalkIn({ onClose, onPlaced }: { onClose?: () => voi
                     {error ? (
                         <>
                             <InlineNotice tone="danger" message={error} />
-                            <SheetButton label="Try again" icon="refresh" onPress={() => void loadMenu()} />
+                            <SheetButton label={tx('Try again')} icon="refresh" onPress={() => void loadMenu()} />
                         </>
                     ) : (
                         <ActivityIndicator color={theme.primary} />

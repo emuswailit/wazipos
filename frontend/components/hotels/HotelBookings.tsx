@@ -22,9 +22,10 @@ import StayBill from './StayBill';
 import { RoomPayment } from './RoomPayment';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 type Filter = 'ALL' | 'ARRIVING' | 'NEW' | 'IN_HOUSE' | 'LEAVING' | 'DONE';
 
-const stay = (b: RoomBooking) => `${prettyDate(b.checkin_date)} → ${prettyDate(b.checkout_date)} · ${b.nights} night${b.nights === 1 ? '' : 's'}`;
+const stay = (b: RoomBooking) => tx("{value} → {value2} · {nights} night{value3}", { value: prettyDate(b.checkin_date), value2: prettyDate(b.checkout_date), nights: b.nights, value3: b.nights === 1 ? '' : 's' });
 const pill = (b: RoomBooking) => <AdminBadgePill badge={{ label: STAY_META[b.status]?.label ?? b.status_label, tone: STAY_META[b.status]?.tone ?? 'neutral' }} />;
 
 const config: AdminListConfig<RoomBooking> = {
@@ -41,11 +42,11 @@ const config: AdminListConfig<RoomBooking> = {
     avatarOf: (b) => ({ uri: b.room_image_url, icon: 'bed-outline' }),
     badgesOf: (b) => [
         { label: STAY_META[b.status]?.label ?? b.status_label, tone: STAY_META[b.status]?.tone ?? 'neutral' },
-        ...(b.status === 'CANCELLED' || b.status === 'NO_SHOW' ? [] : [b.is_paid ? ({ label: 'Paid', tone: 'success' } as const) : ({ label: 'Not paid', tone: 'warning' } as const)]),
+        ...(b.status === 'CANCELLED' || b.status === 'NO_SHOW' ? [] : [b.is_paid ? ({ label: tx('Paid'), tone: 'success' } as const) : ({ label: tx('Not paid'), tone: 'warning' } as const)]),
     ],
-    metaOf: (b) => (b.created ? `Booked ${when(b.created)}` : null),
+    metaOf: (b) => (b.created ? tx("Booked {value}", { value: when(b.created) }) : null),
     metaIcon: 'time-outline',
-    metricOf: (b) => ({ value: kes(b.bill_total ?? b.total), label: `${b.guests} guest${b.guests === 1 ? '' : 's'}` }),
+    metricOf: (b) => ({ value: kes(b.bill_total ?? b.total), label: tx("{guests} guest{value}", { guests: b.guests, value: b.guests === 1 ? '' : 's' }) }),
     primaryColumn: { label: 'Guest', flex: 1.8 },
     columns: [
         { key: 'room', label: 'Room', flex: 1.1, render: (b) => b.room_title || '—' },
@@ -83,10 +84,10 @@ export default function HotelBookings() {
                 setOpen(a.data.room_bookings ?? []);
                 setError(null);
                 setLastSynced(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-            } else setError(errorText(a, 'Could not load stays.'));
+            } else setError(errorText(a, tx("Could not load stays.")));
             if (isOk(b)) setDone(b.data.room_bookings ?? []);
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -133,7 +134,7 @@ export default function HotelBookings() {
                 entity={String(user?.entity_id || user?.entity || '')}
                 mode="staff"
                 onBack={() => setBooking(false)}
-                backLabel="Stays"
+                backLabel={tx('Stays')}
                 onBooked={(b) => {
                     replace(b);
                     setBooking(false);
@@ -152,7 +153,7 @@ export default function HotelBookings() {
                 setQuery={setQuery}
                 onRefresh={load}
                 refreshing={refreshing}
-                sourceLabel="Live · every 30 s"
+                sourceLabel={tx('Live · every 30 s')}
                 sourceTone="server"
                 lastSyncedTime={lastSynced}
                 error={error}
@@ -160,21 +161,21 @@ export default function HotelBookings() {
                 allItems={filtered}
                 onOpenCreate={() => setBooking(true)}
                 onPressItem={(b) => setSelectedId(b.id)}
-                rowActions={(b) => [{ icon: 'open-outline', label: 'Open stay', onPress: () => setSelectedId(b.id), tone: 'primary' }]}
+                rowActions={(b) => [{ icon: 'open-outline', label: tx('Open stay'), onPress: () => setSelectedId(b.id), tone: 'primary' }]}
                 stats={[
-                    { label: 'Arriving', value: String(groups.ARRIVING.length), color: groups.ARRIVING.length ? '#3b82f6' : undefined },
-                    { label: 'In house', value: String(groups.IN_HOUSE.length) },
-                    { label: 'Leaving', value: String(groups.LEAVING.length), color: groups.LEAVING.length ? '#d97706' : undefined },
-                    { label: 'To confirm', value: String(groups.NEW.length) },
+                    { label: tx('Arriving'), value: String(groups.ARRIVING.length), color: groups.ARRIVING.length ? '#3b82f6' : undefined },
+                    { label: tx('In house'), value: String(groups.IN_HOUSE.length) },
+                    { label: tx('Leaving'), value: String(groups.LEAVING.length), color: groups.LEAVING.length ? '#d97706' : undefined },
+                    { label: tx('To confirm'), value: String(groups.NEW.length) },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All open', icon: 'apps-outline', count: open.length },
-                        { key: 'NEW', label: 'To confirm', icon: 'notifications-outline', count: groups.NEW.length },
-                        { key: 'ARRIVING', label: 'Arriving', icon: 'log-in-outline', count: groups.ARRIVING.length },
-                        { key: 'IN_HOUSE', label: 'In house', icon: 'bed-outline', count: groups.IN_HOUSE.length },
-                        { key: 'LEAVING', label: 'Leaving', icon: 'log-out-outline', count: groups.LEAVING.length },
-                        { key: 'DONE', label: 'Past', icon: 'archive-outline', count: done.length },
+                        { key: 'ALL', label: tx('All open'), icon: 'apps-outline', count: open.length },
+                        { key: 'NEW', label: tx('To confirm'), icon: 'notifications-outline', count: groups.NEW.length },
+                        { key: 'ARRIVING', label: tx('Arriving'), icon: 'log-in-outline', count: groups.ARRIVING.length },
+                        { key: 'IN_HOUSE', label: tx('In house'), icon: 'bed-outline', count: groups.IN_HOUSE.length },
+                        { key: 'LEAVING', label: tx('Leaving'), icon: 'log-out-outline', count: groups.LEAVING.length },
+                        { key: 'DONE', label: tx('Past'), icon: 'archive-outline', count: done.length },
                     ],
                     value: filter,
                     onChange: setFilter,
@@ -229,9 +230,9 @@ function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBookin
         try {
             const res: any = await fn();
             if (isOk(res)) onChanged(res.data.room_booking);
-            else setError(errorText(res, 'That did not work.'));
+            else setError(errorText(res, tx("That did not work.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -248,12 +249,12 @@ function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBookin
     const early = booking.checkin_date > today;
 
     return (
-        <AdminSheet visible onClose={onClose} title={booking.guest_name || 'Guest'} subtitle={[booking.room_title, booking.reference].filter(Boolean).join(' · ')} icon="bed-outline" width={560}>
+        <AdminSheet visible onClose={onClose} title={booking.guest_name || tx('Guest')} subtitle={[booking.room_title, booking.reference].filter(Boolean).join(' · ')} icon="bed-outline" width={560}>
             <View style={{ gap: 14 }}>
                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                     {pill(booking)}
-                    {live || booking.status === 'CHECKED_OUT' ? <AdminBadgePill badge={booking.is_paid ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Not paid', tone: 'warning' }} /> : null}
-                    <AdminBadgePill badge={{ label: booking.origin === 'STAFF' ? 'Taken at the desk' : 'Booked in the app', tone: 'neutral' }} />
+                    {live || booking.status === 'CHECKED_OUT' ? <AdminBadgePill badge={booking.is_paid ? { label: tx('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: tx('Not paid'), tone: 'warning' }} /> : null}
+                    <AdminBadgePill badge={{ label: booking.origin === 'STAFF' ? tx('Taken at the desk') : tx('Booked in the app'), tone: 'neutral' }} />
                 </View>
                 <View className="rounded-2xl p-3" style={{ gap: 8, borderWidth: 1, borderColor: border }}>
                     {row('Stay', stay(booking))}
@@ -269,14 +270,14 @@ function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBookin
 
                 {live && due > 0 ? (
                     <View className="rounded-2xl p-3" style={{ gap: 12, borderWidth: 1, borderColor: border }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Take payment · {kes(due)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Take payment · {due}', { due: kes(due) })}</Text>
                         {methods.length ? (
-                            <ChoiceChips<string> label="Paid by" options={methods.map((m: any) => ({ value: String(m.id), label: String(m.title).charAt(0) + String(m.title).slice(1).toLowerCase() }))} value={methodId} onChange={setMethodId} />
+                            <ChoiceChips<string> label={tx('Paid by')} options={methods.map((m: any) => ({ value: String(m.id), label: String(m.title).charAt(0) + String(m.title).slice(1).toLowerCase() }))} value={methodId} onChange={setMethodId} />
                         ) : null}
                         {isMomo ? (
-                            <RoomPayment booking={booking} defaultPhone={booking.guest_phone ?? ''} onPaid={onChanged} label={`Send mobile money prompt · ${kes(due)}`} />
+                            <RoomPayment booking={booking} defaultPhone={booking.guest_phone ?? ''} onPaid={onChanged} label={tx('Send mobile money prompt · {due}', { due: kes(due) })} />
                         ) : (
-                            <SheetButton label={`Record payment · ${kes(due)}`} icon="checkmark" loading={busy === 'pay'} disabled={!!busy && busy !== 'pay'} onPress={() => void act('pay', () => hotelApi.recordPayment(booking.id, methodId || null))} />
+                            <SheetButton label={tx('Record payment · {due}', { due: kes(due) })} icon="checkmark" loading={busy === 'pay'} disabled={!!busy && busy !== 'pay'} onPress={() => void act('pay', () => hotelApi.recordPayment(booking.id, methodId || null))} />
                         )}
                     </View>
                 ) : null}
@@ -284,14 +285,14 @@ function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBookin
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
 
                 <View style={{ gap: 8 }}>
-                    {booking.status === 'BOOKED' ? move('CONFIRMED', 'Confirm booking', 'checkmark-done-outline') : null}
+                    {booking.status === 'BOOKED' ? move('CONFIRMED', tx("Confirm booking"), 'checkmark-done-outline') : null}
                     {booking.status === 'BOOKED' || booking.status === 'CONFIRMED'
-                        ? move('CHECKED_IN', early ? `Check-in opens ${prettyDate(booking.checkin_date)}` : 'Check in', 'log-in-outline', booking.status === 'BOOKED' ? 'secondary' : 'primary', early)
+                        ? move('CHECKED_IN', early ? tx("Check-in opens {value}", { value: prettyDate(booking.checkin_date) }) : 'Check in', 'log-in-outline', booking.status === 'BOOKED' ? 'secondary' : 'primary', early)
                         : null}
-                    {booking.status === 'CHECKED_IN' ? move('CHECKED_OUT', due > 0 ? 'Take payment to check out' : 'Check out', 'log-out-outline', 'primary', due > 0) : null}
+                    {booking.status === 'CHECKED_IN' ? move('CHECKED_OUT', due > 0 ? tx("Take payment to check out") : 'Check out', 'log-out-outline', 'primary', due > 0) : null}
                     {booking.status === 'BOOKED' || booking.status === 'CONFIRMED' ? (
                         <View className="flex-row" style={{ gap: 8 }}>
-                            <View style={{ flex: 1 }}>{move('NO_SHOW', 'No show', 'eye-off-outline', 'secondary')}</View>
+                            <View style={{ flex: 1 }}>{move('NO_SHOW', tx("No show"), 'eye-off-outline', 'secondary')}</View>
                             <View style={{ flex: 1 }}>{move('CANCELLED', 'Cancel booking', 'close-circle-outline', 'danger')}</View>
                         </View>
                     ) : null}

@@ -18,6 +18,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { Card, Chip, ChurchAdminGate, ChurchSwitcher, fmtDateTime, runWrite, SectionHeading, useChurchAdmin, type ChurchAdminState } from '../churchShared';
+import { t as tx, tr } from '@/utils/i18n';
 
 const MAX = 459;
 const TEMPLATES: { label: string; text: string }[] = [
@@ -74,15 +75,15 @@ function MessagesBody({ state, isLeaderOnly, canSend }: { state: ChurchAdminStat
     }, [aud, ready, state.church, text.length > 160]);
 
     const send = () => {
-        if (!text.trim()) return setError('Write the message.');
-        if (!preview?.recipients) return setError('Nobody in this audience has a phone number.');
-        alert(`Send to ${preview.recipients} ${preview.recipients === 1 ? 'person' : 'people'}?`, `"${text.trim().slice(0, 140)}${text.length > 140 ? '…' : ''}"\n\n${preview.label}. Uses ${preview.recipients} of your ${preview.left} SMS left this month.`, [
-            { text: 'Cancel', style: 'cancel' },
+        if (!text.trim()) return setError(tx('Write the message.'));
+        if (!preview?.recipients) return setError(tx('Nobody in this audience has a phone number.'));
+        alert(tx('Send to {recipients} {value}?', { recipients: preview.recipients, value: preview.recipients === 1 ? tx('person') : tx('people') }), tx('"{text}{value}"\n\n{label}. Uses {recipients} of your {left} SMS left this month.', { text: text.trim().slice(0, 140), value: text.length > 140 ? '…' : '', label: preview.label, recipients: preview.recipients, left: preview.left }), [
+            { text: tx('Cancel'), style: 'cancel' },
             {
-                text: 'Send',
+                text: tx('Send'),
                 onPress: async () => {
                     setBusy(true);
-                    const { data, error: err } = await runWrite<SmsMessage>(state.api('SendSms', { audience: aud, message: text.trim() }), 'message', 'Sending your message');
+                    const { data, error: err } = await runWrite<SmsMessage>(state.api('SendSms', { audience: aud, message: text.trim() }), 'message', tx("Sending your message"));
                     setBusy(false);
                     if (data) {
                         setText('');
@@ -94,32 +95,32 @@ function MessagesBody({ state, isLeaderOnly, canSend }: { state: ChurchAdminStat
         ]);
     };
 
-    if (!canSend) return <View style={{ padding: 16 }}><InlineNotice tone="warning" message="Your church role can't send SMS." /></View>;
+    if (!canSend) return <View style={{ padding: 16 }}><InlineNotice tone="warning" message={tx('Your church role can\'t send SMS.')} /></View>;
 
     const kinds = isLeaderOnly
-        ? [{ value: 'GROUP' as const, label: 'My group' }]
+        ? [{ value: 'GROUP' as const, label: tx('My group') }]
         : [
-              { value: 'ALL' as const, label: 'All members' },
-              { value: 'HEADS' as const, label: 'Household heads' },
-              { value: 'GROUP' as const, label: 'A group' },
-              { value: 'FAMILY' as const, label: 'A family' },
-              { value: 'AGE' as const, label: 'Age band' },
-              { value: 'GENDER' as const, label: 'Women / men' },
+              { value: 'ALL' as const, label: tx('All members') },
+              { value: 'HEADS' as const, label: tx('Household heads') },
+              { value: 'GROUP' as const, label: tx('A group') },
+              { value: 'FAMILY' as const, label: tx('A family') },
+              { value: 'AGE' as const, label: tx('Age band') },
+              { value: 'GENDER' as const, label: tx('Women / men') },
           ];
 
     return (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 860, width: '100%', alignSelf: 'center', gap: 12 }} refreshControl={<RefreshControl refreshing={log.refreshing} onRefresh={() => void log.refresh()} tintColor={theme.primary} />} keyboardShouldPersistTaps="handled">
             <ChurchSwitcher state={state} />
-            <PosHeader icon={MessageSquare} title="Send SMS" subtitle={preview ? `${preview.used} of ${preview.quota} SMS used this month` : 'Text members by group, family or age'} />
+            <PosHeader icon={MessageSquare} title={tx('Send SMS')} subtitle={preview ? tx('{used} of {quota} SMS used this month', { used: preview.used, quota: preview.quota }) : tx('Text members by group, family or age')} />
             <Card>
-                <ChoiceChips label="Who gets it" options={kinds} value={aud.kind} onChange={(kind) => setAud({ kind, include_visitors: aud.include_visitors })} />
-                {aud.kind === 'GROUP' ? <SelectDropdown label="Group" options={groups} value={aud.group_id ?? ''} onChange={(v) => setAud({ ...aud, group_id: v })} placeholder="Pick a group" /> : null}
-                {aud.kind === 'FAMILY' ? <SelectDropdown label="Family" options={families} value={aud.family_id ?? ''} onChange={(v) => setAud({ ...aud, family_id: v })} placeholder="Pick a family" /> : null}
+                <ChoiceChips label={tx('Who gets it')} options={kinds} value={aud.kind} onChange={(kind) => setAud({ kind, include_visitors: aud.include_visitors })} />
+                {aud.kind === 'GROUP' ? <SelectDropdown label={tx('Group')} options={groups} value={aud.group_id ?? ''} onChange={(v) => setAud({ ...aud, group_id: v })} placeholder={tx('Pick a group')} /> : null}
+                {aud.kind === 'FAMILY' ? <SelectDropdown label={tx('Family')} options={families} value={aud.family_id ?? ''} onChange={(v) => setAud({ ...aud, family_id: v })} placeholder={tx('Pick a family')} /> : null}
                 {aud.kind === 'GENDER' ? (
                     <ChoiceChips
                         options={[
-                            { value: 'Female', label: 'Women' },
-                            { value: 'Male', label: 'Men' },
+                            { value: 'Female', label: tx('Women') },
+                            { value: 'Male', label: tx('Men') },
                         ]}
                         value={aud.gender ?? null}
                         onChange={(g) => setAud({ ...aud, gender: g as 'Female' | 'Male' })}
@@ -128,17 +129,17 @@ function MessagesBody({ state, isLeaderOnly, canSend }: { state: ChurchAdminStat
                 {aud.kind === 'AGE' ? (
                     <View style={{ flexDirection: 'row', gap: 10 }}>
                         <View style={{ flex: 1 }}>
-                            <CustomTextField label="From age" value={aud.min_age ?? ''} onChangeText={(t) => setAud({ ...aud, min_age: t.replace(/\D/g, '') })} keyboardType="number-pad" placeholder="13" />
+                            <CustomTextField label={tx('From age')} value={aud.min_age ?? ''} onChangeText={(t) => setAud({ ...aud, min_age: t.replace(/\D/g, '') })} keyboardType="number-pad" placeholder="13" />
                         </View>
                         <View style={{ flex: 1 }}>
-                            <CustomTextField label="To age" value={aud.max_age ?? ''} onChangeText={(t) => setAud({ ...aud, max_age: t.replace(/\D/g, '') })} keyboardType="number-pad" placeholder="35" />
+                            <CustomTextField label={tx('To age')} value={aud.max_age ?? ''} onChangeText={(t) => setAud({ ...aud, max_age: t.replace(/\D/g, '') })} keyboardType="number-pad" placeholder="35" />
                         </View>
                     </View>
                 ) : null}
                 <ChoiceChips
                     options={[
-                        { value: 'no', label: 'Members only' },
-                        { value: 'yes', label: 'Include visitors' },
+                        { value: 'no', label: tx('Members only') },
+                        { value: 'yes', label: tx('Include visitors') },
                     ]}
                     value={aud.include_visitors ? 'yes' : 'no'}
                     onChange={(v) => setAud({ ...aud, include_visitors: v === 'yes' })}
@@ -149,35 +150,33 @@ function MessagesBody({ state, isLeaderOnly, canSend }: { state: ChurchAdminStat
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {TEMPLATES.map((t) => (
                         <Text key={t.label} onPress={() => setText(t.text)} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: theme.primarySoft, overflow: 'hidden' }}>
-                            {t.label}
+                            {tr(t.label)}
                         </Text>
                     ))}
                 </View>
-                <CustomTextField label="Message" value={text} onChangeText={(t) => setText(t.slice(0, MAX))} multiline placeholder="Write your message" />
-                <Text style={{ color: text.length > 160 ? theme.warning : theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    {text.length}/{MAX} characters{text.length > 160 ? ` · ${Math.ceil(text.length / 153)} SMS each` : ''}
+                <CustomTextField label={tx('Message')} value={text} onChangeText={(t) => setText(t.slice(0, MAX))} multiline placeholder={tx('Write your message')} />
+                <Text style={{ color: text.length > 160 ? theme.warning : theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count}/{MAX} characters', { count: text.length, MAX })}{text.length > 160 ? tx(' · {ceil} SMS each', { ceil: Math.ceil(text.length / 153) }) : ''}
                 </Text>
                 {preview ? (
                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold }}>
-                        Reaches {preview.recipients} {preview.recipients === 1 ? 'person' : 'people'} ({preview.label}) · {preview.left} SMS left this month
+                        {tx('Reaches {recipients}', { recipients: preview.recipients })} {preview.recipients === 1 ? tx('person') : tx('people')} ({preview.label}) · {preview.left} {tx('SMS left this month')}
                     </Text>
                 ) : null}
                 {error ? <InlineNotice tone="danger" message={error} /> : null}
-                <PrimaryCTA label={busy ? 'Sending…' : 'Send SMS'} onPress={send} disabled={busy || !ready || !text.trim()} loading={busy} />
+                <PrimaryCTA label={busy ? tx('Sending…') : tx('Send SMS')} onPress={send} disabled={busy || !ready || !text.trim()} loading={busy} />
             </Card>
 
-            <SectionHeading title="Sent" hint={log.sourceLabel} />
-            {!log.items.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular }}>Nothing sent yet.</Text> : null}
+            <SectionHeading title={tx('Sent')} hint={log.sourceLabel} />
+            {!log.items.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular }}>{tx('Nothing sent yet.')}</Text> : null}
             {log.items.map((m) => (
                 <Card key={m.id}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold }}>{m.audience_label}</Text>
-                        <Chip label={m.status === 'SENT' ? 'Sent' : m.status === 'PARTIAL' ? 'Partly sent' : m.status === 'FAILED' ? 'Failed' : 'Sending'} color={m.status === 'SENT' ? theme.success : m.status === 'FAILED' ? theme.danger : theme.warning} />
+                        <Chip label={m.status === 'SENT' ? tx('Sent') : m.status === 'PARTIAL' ? tx('Partly sent') : m.status === 'FAILED' ? tx('Failed') : tx('Sending')} color={m.status === 'SENT' ? theme.success : m.status === 'FAILED' ? theme.danger : theme.warning} />
                     </View>
                     <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5 }}>{m.body}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {fmtDateTime(m.created)} · {m.sent}/{m.recipients} delivered to the network{m.failed ? ` · ${m.failed} failed` : ''}
-                        {m.sent_by ? ` · by ${m.sent_by}` : ''}
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{dateTime} · {sent}/{recipients} delivered to the network', { dateTime: fmtDateTime(m.created), sent: m.sent, recipients: m.recipients })}{m.failed ? tx(' · {failed} failed', { failed: m.failed }) : ''}
+                        {m.sent_by ? tx(' · by {sent_by}', { sent_by: m.sent_by }) : ''}
                     </Text>
                 </Card>
             ))}

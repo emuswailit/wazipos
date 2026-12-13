@@ -20,6 +20,7 @@ import { Formik } from 'formik';
 import { useCallback, useEffect, useMemo } from 'react';
 import { Text, View } from 'react-native';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -41,7 +42,7 @@ const schema = Yup.object({
     roles: Yup.array().of(Yup.string()).min(1, 'Pick at least one role').required('Pick at least one role'),
     // New employees: where their commission / pay goes (a USER payout account).
     payout_number: Yup.string().nullable(),
-    payout_business: Yup.string().when('payout_type', { is: 'PAYBILL', then: (s) => s.required('Enter the paybill number') }),
+    payout_business: Yup.string().when('payout_type', { is: 'PAYBILL', then: (s) => s.required(t("Enter the paybill number")) }),
 });
 
 /** Payout account details for CreateEmployee, or undefined when left blank (the server then needs an existing one). */
@@ -90,7 +91,7 @@ export default function AdminEmployeeEditModal({ visible, onClose, isSubmittingR
         () =>
             users.map((u) => {
                 const f: any = u.fields ?? u;
-                const name = userName(f) || 'Unknown user';
+                const name = userName(f) || t("Unknown user");
                 const phone = f.phone || 'no phone';
                 const identifier = f.identifier_number || f.identifier || f.id_number || '';
                 return { id: u.pk || u.id, title: identifier ? `${name} · ${phone} (${identifier})` : `${name} · ${phone}` };
@@ -136,88 +137,88 @@ export default function AdminEmployeeEditModal({ visible, onClose, isSubmittingR
                     <AdminFormSheet
                         visible={visible}
                         onClose={onClose}
-                        title={isEdit ? 'Edit employee' : 'New employee'}
-                        subtitle={isEdit ? initialData?.title || initialData?.user_title : 'Link a user to your entity'}
+                        title={isEdit ? t('Edit employee') : t('New employee')}
+                        subtitle={isEdit ? initialData?.title || initialData?.user_title : t('Link a user to your entity')}
                         icon="people-outline"
-                        submitLabel={isEdit ? 'Save changes' : 'Add employee'}
+                        submitLabel={isEdit ? t('Save changes') : t('Add employee')}
                         submitting={form.isSubmitting || isSubmittingRemote}
                         onSubmit={() => form.handleSubmit()}
                     >
-                        <FormSection title="Person" hint="Search by phone, ID number or name." zIndex={60}>
+                        <FormSection title={t('Person')} hint={t('Search by phone, ID number or name.')} zIndex={60}>
                             <LiveSearchAutocompletePicker
                                 name="user_id"
-                                label="User account"
+                                label={t('User account')}
                                 options={userOptions}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                                 loading={searchUsersApi.loading}
-                                placeholder="Type phone, ID or name…"
-                                loadingPlaceholder="Searching users…"
-                                noMatchText="No users found."
-                                emptyText="Start typing to search users."
+                                placeholder={t('Type phone, ID or name…')}
+                                loadingPlaceholder={t('Searching users…')}
+                                noMatchText={t('No users found.')}
+                                emptyText={t('Start typing to search users.')}
                                 onSearch={handleUserSearch}
                                 initialTitle={pickedUserTitle}
                             />
                             {confirmName ? <PickedUser name={confirmName} contact={confirmContact} /> : null}
                         </FormSection>
 
-                        <FormSection title="Position" zIndex={50}>
+                        <FormSection title={t('Position')} zIndex={50}>
                             <FormRow zIndex={50}>
                                 <CustomAutocompletePicker
                                     name="designation"
-                                    label="Designation"
+                                    label={t('Designation')}
                                     options={designationOptions}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    placeholder="Select designation…"
-                                    loadingPlaceholder="Loading designations…"
+                                    placeholder={t('Select designation…')}
+                                    loadingPlaceholder={t('Loading designations…')}
                                     loading={isDesignationsSyncing && designationOptions.length === 0}
                                     initialTitle={initialData?.designation_title}
                                 />
                                 <CustomAutocompletePicker
                                     name="department"
-                                    label="Department (optional)"
+                                    label={t('Department (optional)')}
                                     options={departmentOptions}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
-                                    placeholder="Select department…"
-                                    loadingPlaceholder="Loading departments…"
+                                    placeholder={t('Select department…')}
+                                    loadingPlaceholder={t('Loading departments…')}
                                     loading={isDepartmentsSyncing && departmentOptions.length === 0}
                                     initialTitle={initialData?.department_title}
                                 />
                             </FormRow>
                             <CustomMultiselectAutocompletePicker
                                 name="roles"
-                                label="Roles"
+                                label={t('Roles')}
                                 options={roleOptions}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                                 loading={isRolesSyncing && roleOptions.length === 0}
-                                placeholder="Select roles…"
-                                loadingPlaceholder="Loading roles…"
-                                noMatchText="No roles match."
+                                placeholder={t('Select roles…')}
+                                loadingPlaceholder={t('Loading roles…')}
+                                noMatchText={t('No roles match.')}
                             />
                         </FormSection>
 
-                        <FormSection title="Employment" zIndex={40}>
+                        <FormSection title={t('Employment')} zIndex={40}>
                             <FormRow zIndex={40}>
-                                <DateField name="hire_date" label="Hire date" placeholder="Select date" required bare />
-                                <DateField name="terminal_date" label="End date (optional)" placeholder="Select date" bare />
+                                <DateField name="hire_date" label={t('Hire date')} placeholder={t('Select date')} required bare />
+                                <DateField name="terminal_date" label={t('End date (optional)')} placeholder={t('Select date')} bare />
                             </FormRow>
-                            <CustomTextField name="advert" label="Advert / source (optional)" placeholder="e.g. Referral, job board…" />
+                            <CustomTextField name="advert" label={t('Advert / source (optional)')} placeholder={t('e.g. Referral, job board…')} />
                         </FormSection>
 
                         {!isEdit ? <PayoutPrefill name={confirmName} phone={f?.phone} form={form} /> : null}
                         {!isEdit ? (
                             <FormSection
-                                title="Payout account"
-                                hint="Where their sales commission and other pay go. Required unless they already have one; they can change it later in My payout accounts."
+                                title={t('Payout account')}
+                                hint={t('Where their sales commission and other pay go. Required unless they already have one; they can change it later in My payout accounts.')}
                             >
                                 <ChoiceChips<'MOBILE' | 'TILL' | 'PAYBILL'>
                                     options={[
-                                        { value: 'MOBILE', label: 'Mobile money' },
-                                        { value: 'TILL', label: 'Till' },
-                                        { value: 'PAYBILL', label: 'Paybill' },
+                                        { value: 'MOBILE', label: t('Mobile money') },
+                                        { value: 'TILL', label: t('Till') },
+                                        { value: 'PAYBILL', label: t('Paybill') },
                                     ]}
                                     value={form.values.payout_type as 'MOBILE' | 'TILL' | 'PAYBILL'}
                                     onChange={(v) => form.setFieldValue('payout_type', v)}
@@ -225,17 +226,17 @@ export default function AdminEmployeeEditModal({ visible, onClose, isSubmittingR
                                 <FormRow>
                                     <CustomTextField
                                         name="payout_name"
-                                        label="Account name"
-                                        placeholder={confirmName || 'Name on the account'}
+                                        label={t('Account name')}
+                                        placeholder={confirmName || t('Name on the account')}
                                     />
                                     <CustomTextField
                                         name="payout_number"
-                                        label={form.values.payout_type === 'MOBILE' ? 'Mobile money number' : form.values.payout_type === 'TILL' ? 'Till number' : 'Account number'}
+                                        label={form.values.payout_type === 'MOBILE' ? t('Mobile money number') : form.values.payout_type === 'TILL' ? t('Till number') : t('Account number')}
                                         placeholder={form.values.payout_type === 'MOBILE' ? (f?.phone || 'e.g. 0712345678') : ''}
                                         keyboardType="phone-pad"
                                     />
                                 </FormRow>
-                                {form.values.payout_type === 'PAYBILL' ? <CustomTextField name="payout_business" label="Paybill number" keyboardType="number-pad" /> : null}
+                                {form.values.payout_type === 'PAYBILL' ? <CustomTextField name="payout_business" label={t('Paybill number')} keyboardType="number-pad" /> : null}
                             </FormSection>
                         ) : null}
                     </AdminFormSheet>
@@ -265,7 +266,7 @@ function PickedUser({ name, contact }: { name: string; contact: string }) {
                     {name}
                 </Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                    {contact || 'No contact on file'}
+                    {contact || t('No contact on file')}
                 </Text>
             </View>
         </View>

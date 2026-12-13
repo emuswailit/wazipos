@@ -1,0 +1,35 @@
+// utils/i18n/sw/entities.ts — Swahili for the entities screens. English -> Kiswahili; keep {placeholders}.
+
+const SW: Record<string, string> = {
+    "Search category or note…": "Tafuta aina au maelezo…",
+    "Record what the business spends — rent, transport, airtime, salaries.": "Rekodi matumizi ya biashara — kodi ya nyumba, usafiri, muda wa maongezi, mishahara.",
+    "Delete expense": "Futa matumizi",
+    "Delete this {amount} expense?": "Futa matumizi haya ya {amount}?",
+    "Pick an expense to see it here.": "Chagua matumizi uyaone hapa.",
+    "Edit expense": "Hariri matumizi",
+    "New expense": "Matumizi mapya",
+    "What the business spent": "Biashara ilitumia nini",
+    "Expense": "Matumizi",
+    "Recurs {string}": "Yanajirudia {string}",
+    "Select a category…": "Chagua aina…",
+    "No categories yet": "Bado hakuna aina",
+    "Add categories under Finance → Expense Categories.": "Ongeza aina chini ya Fedha → Aina za matumizi.",
+    "What was it for? (optional)": "Yalikuwa ya nini? (si lazima)",
+    "Daily": "Kila siku",
+    "Weekly": "Kila wiki",
+    "Monthly": "Kila mwezi",
+    "Quarterly": "Kila robo mwaka",
+    "Yearly": "Kila mwaka",
+    "Expense categories": "Aina za matumizi",
+    "Group expenses, e.g. Rent (monthly), Transport, Airtime, Salaries (monthly).": "Panga matumizi, mf. Kodi ya nyumba (kila mwezi), Usafiri, Muda wa maongezi, Mishahara (kila mwezi).",
+    "Recurring": "Yanajirudia",
+    "Recurs": "Yanajirudia",
+    "Delete category": "Futa aina",
+    "Delete “{title}”? Expenses keep their amounts but lose this category.": "Futa “{title}”? Matumizi yanabaki na viasi vyake lakini yanapoteza aina hii.",
+    "Pick a category to see it here.": "Chagua aina uione hapa.",
+    "Group your expenses": "Panga matumizi yako",
+    "e.g. Rent, Transport, Airtime": "mf. Kodi ya nyumba, Usafiri, Muda wa maongezi",
+    "For costs that come back on a schedule, like rent or salaries.": "Kwa gharama zinazorudi kwa ratiba, kama kodi ya nyumba au mishahara.",
+};
+
+export default SW;

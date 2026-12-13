@@ -17,6 +17,7 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { BreakdownCard, matches, num, PeriodBar, ReportHeader, shareRows, usePeriod, useReport, useVariant } from '../ReportKit';
+import { t as tx } from '@/utils/i18n';
 
 /* ------------------------------------------------------------- types */
 
@@ -102,8 +103,8 @@ const config: AdminListConfig<MovementRow> = {
     titleOf: (m) => typeOf(m.type).label,
     subtitleOf: (m) => [m.reference, m.batch && `Batch ${m.batch}`, m.note].filter(Boolean).join(' · ') || null,
     avatarOf: (m) => ({ icon: typeOf(m.type).icon, color: typeOf(m.type).color }),
-    badgesOf: (m) => [{ label: m.direction === 'IN' ? 'In' : 'Out', tone: m.direction === 'IN' ? 'success' : 'danger', icon: m.direction === 'IN' ? 'arrow-down' : 'arrow-up' }],
-    metaOf: (m) => `${formatDateTime(m.datetime || m.date)} · balance ${num(m.balance_after)}`,
+    badgesOf: (m) => [{ label: m.direction === 'IN' ? tx('In') : tx('Out'), tone: m.direction === 'IN' ? 'success' : 'danger', icon: m.direction === 'IN' ? 'arrow-down' : 'arrow-up' }],
+    metaOf: (m) => tx("{value} · balance {value2}", { value: formatDateTime(m.datetime || m.date), value2: num(m.balance_after) }),
     metaIcon: 'time-outline',
     metricOf: (m) => ({ value: signed(m.signed_quantity), label: 'units', color: m.signed_quantity >= 0 ? '#10b981' : '#f43f5e' }),
     primaryColumn: { label: 'Movement', flex: 1.2 },
@@ -117,7 +118,7 @@ const config: AdminListConfig<MovementRow> = {
 };
 
 const readId = (p: any) => String(p?.remote_id ?? p?.product_id ?? p?.id ?? '').trim();
-const readTitle = (p: any) => p?.title ?? p?.product_title ?? p?.long_title ?? p?.product_name ?? 'Unknown product';
+const readTitle = (p: any) => p?.title ?? p?.product_title ?? p?.long_title ?? p?.product_name ?? tx("Unknown product");
 
 type Filter = 'ALL' | ProductMovementType;
 
@@ -164,14 +165,14 @@ export default function ProductMovementReport() {
             <View style={{ zIndex: 50, maxWidth: 520 }}>
                 <CustomAutocompletePicker
                     name="product"
-                    label="Product"
+                    label={tx('Product')}
                     options={options}
                     theme={theme}
                     isDarkMode={isDarkMode}
                     initialTitle={product?.title || rep?.product.title}
                     loading={productsList.length === 0}
-                    placeholder="Search a product…"
-                    loadingPlaceholder="Loading products…"
+                    placeholder={tx('Search a product…')}
+                    loadingPlaceholder={tx('Loading products…')}
                     onAfterSelect={(id, title) => {
                         setProduct({ id, title });
                         setType('ALL');
@@ -183,7 +184,7 @@ export default function ProductMovementReport() {
     );
 
     return (
-        <DetailsDock placeholder="Pick a movement to see it here." pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
+        <DetailsDock placeholder={tx('Pick a movement to see it here.')} pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
             <AdminListView<MovementRow, Filter>
                 variant={variant}
                 config={config}
@@ -197,18 +198,18 @@ export default function ProductMovementReport() {
                 error={product ? r.error : null}
                 {...paged}
                 onPressItem={setViewing}
-                emptyComponent={product ? undefined : <EmptyState icon="search-outline" title="Pick a product" message="Choose a product above to see every unit in and out." />}
+                emptyComponent={product ? undefined : <EmptyState icon="search-outline" title={tx('Pick a product')} message={tx('Choose a product above to see every unit in and out.')} />}
                 stats={[
-                    { label: 'Opening', value: num(k?.opening_balance) },
-                    { label: 'In', value: `+${num(k?.total_in)}`, color: '#10b981' },
-                    { label: 'Out', value: `−${num(k?.total_out)}`, color: '#f43f5e' },
-                    { label: 'Closing', value: num(k?.closing_balance) },
+                    { label: tx('Opening'), value: num(k?.opening_balance) },
+                    { label: tx('In'), value: `+${num(k?.total_in)}`, color: '#10b981' },
+                    { label: tx('Out'), value: `−${num(k?.total_out)}`, color: '#f43f5e' },
+                    { label: tx('Closing'), value: num(k?.closing_balance) },
                 ]}
                 filters={
                     rep
                         ? {
                               options: [
-                                  { key: 'ALL', label: 'All', icon: 'apps-outline', count: all.length },
+                                  { key: 'ALL', label: tx('All'), icon: 'apps-outline', count: all.length },
                                   ...present.map((t) => ({ key: t as Filter, label: typeOf(t).label, count: all.filter((m) => m.type === t).length })),
                               ],
                               value: type,
@@ -225,31 +226,31 @@ export default function ProductMovementReport() {
                                 <PeriodBar state={period} options={['7D', '30D', 'MONTH', 'LAST_MONTH', 'YEAR', 'CUSTOM']} />
                             </>
                         }
-                        note={rep ? `${rep.product.title}${rep.product.category ? ` · ${rep.product.category}` : ''} · ${num(rep.product.current_stock)} in stock now · ${formatDate(rep.period.from)} – ${formatDate(rep.period.to)}` : null}
+                        note={rep ? tx('{title}{value} · {current_stock} in stock now · {from} – {to}', { title: rep.product.title, value: rep.product.category ? ` · ${rep.product.category}` : '', current_stock: num(rep.product.current_stock), from: formatDate(rep.period.from), to: formatDate(rep.period.to) }) : null}
                     >
                         {rep ? (
                             <>
                                 <BreakdownCard
-                                    title="By batch"
+                                    title={tx('By batch')}
                                     icon="file-tray-stacked-outline"
                                     rows={rep.receipt_breakdown.map((b) => ({
-                                        label: b.batch ? `Batch ${b.batch}` : 'No batch',
+                                        label: b.batch ? tx('Batch {batch}', { batch: b.batch }) : tx('No batch'),
                                         value: `${num(b.current)} left`,
-                                        sub: `Received ${num(b.received)} · sold ${num(b.sold)}${b.expiry_date ? ` · expires ${formatDate(b.expiry_date)}` : ''}${b.is_active ? '' : ' · closed'}`,
+                                        sub: tx('Received {received} · sold {sold}{value}{value2}', { received: num(b.received), sold: num(b.sold), value: b.expiry_date ? ` · expires ${formatDate(b.expiry_date)}` : '', value2: b.is_active ? '' : tx(' · closed') }),
                                         share: b.received ? b.current / b.received : 0,
                                         color: b.is_active ? undefined : '#94a3b8',
                                     }))}
                                 />
                                 <BreakdownCard
-                                    title="By day"
+                                    title={tx('By day')}
                                     icon="calendar-outline"
                                     accent="#0ea5e9"
                                     rows={shareRows(
                                         rep.daily_summary.filter((d) => d.in || d.out).slice(-10).reverse(),
                                         (d) => d.in + d.out,
-                                        (d) => ({ label: formatDate(d.date), value: signed(d.net), sub: `+${num(d.in)} in · −${num(d.out)} out · balance ${num(d.balance)}`, color: d.net < 0 ? '#f43f5e' : '#10b981' }),
+                                        (d) => ({ label: formatDate(d.date), value: signed(d.net), sub: tx('+{in} in · −{out} out · balance {balance}', { in: num(d.in), out: num(d.out), balance: num(d.balance) }), color: d.net < 0 ? '#f43f5e' : '#10b981' }),
                                     )}
-                                    empty="No movement in this period."
+                                    empty={tx("No movement in this period.")}
                                 />
                             </>
                         ) : null}

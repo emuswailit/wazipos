@@ -10,6 +10,7 @@ import { ScrollView, View } from 'react-native';
 
 import { isVatable, productBadges, productImage } from './productsConfig';
 import type { ProductItem } from './types';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     routeItem: ProductItem | null;
@@ -27,22 +28,22 @@ export default function AdminProductDetailsModal({ routeItem: p, onClose, format
         <AdminDetailsSheet
             visible={!!p}
             onClose={onClose}
-            heading="Product details"
+            heading={tx('Product details')}
             icon="cube-outline"
             title={textOr(p?.title, 'Untitled product')}
             subtitle={textOr(p?.long_preparation_title || p?.preparation_title, '') || textOr(p?.manufacturer_title, '')}
             avatar={{ uri: productImage(p), label: p?.title }}
             badges={p ? productBadges(p) : []}
             stats={[
-                { label: 'Units / pack', value: p?.units_per_pack ? String(p.units_per_pack) : '—' },
-                { label: 'Pack tag', value: textOr(p?.pack_tag) },
+                { label: tx('Units / pack'), value: p?.units_per_pack ? String(p.units_per_pack) : '—' },
+                { label: tx('Pack tag'), value: textOr(p?.pack_tag) },
                 ...(TAXES_ACTIVE ? [{ label: 'VAT', value: isVatable(p) ? 'Vatable' : 'Exempt', color: isVatable(p) ? '#8b5cf6' : undefined }] : []),
             ]}
             sections={[
                 ...(images.length > 1
                     ? [
                         {
-                            title: 'Images',
+                            title: tx('Images'),
                             icon: 'images-outline' as const,
                             children: (
                                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -57,34 +58,34 @@ export default function AdminProductDetailsModal({ routeItem: p, onClose, format
                     ]
                     : []),
                 {
-                    title: 'Product',
+                    title: tx('Product'),
                     icon: 'medkit-outline',
                     fields: [
-                        { label: 'Preparation', value: textOr(p?.long_preparation_title || p?.preparation_title, '') },
-                        { label: 'Formulation', value: textOr(p?.formulation_title, '') },
-                        { label: 'Category', value: textOr(p?.category_title, '') },
-                        { label: 'Manufacturer', value: textOr(p?.manufacturer_title, '') },
-                        { label: 'Country of origin', value: textOr(p?.country_of_origin, '') },
-                        { label: 'Barcode', value: textOr(p?.bar_code, ''), mono: true },
-                        { label: 'Description', value: textOr(p?.description, ''), full: true },
+                        { label: tx('Preparation'), value: textOr(p?.long_preparation_title || p?.preparation_title, '') },
+                        { label: tx('Formulation'), value: textOr(p?.formulation_title, '') },
+                        { label: tx('Category'), value: textOr(p?.category_title, '') },
+                        { label: tx('Manufacturer'), value: textOr(p?.manufacturer_title, '') },
+                        { label: tx('Country of origin'), value: textOr(p?.country_of_origin, '') },
+                        { label: tx('Barcode'), value: textOr(p?.bar_code, ''), mono: true },
+                        { label: tx('Description'), value: textOr(p?.description, ''), full: true },
                     ],
                 },
                 {
-                    title: 'Who can stock it',
+                    title: tx('Who can stock it'),
                     icon: 'storefront-outline',
-                    fields: [{ label: 'Allowed entity types', value: <ChipList items={allowed} empty="Not restricted" />, full: true }],
+                    fields: [{ label: tx('Allowed entity types'), value: <ChipList items={allowed} empty={tx("Not restricted")} />, full: true }],
                 },
                 {
-                    title: 'Record',
+                    title: tx('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Created', value: p ? formatDateHandler(p.created) : '' },
-                        { label: 'Last updated', value: p ? formatDateHandler(p.updated) : '' },
+                        { label: tx('Created'), value: p ? formatDateHandler(p.created) : '' },
+                        { label: tx('Last updated'), value: p ? formatDateHandler(p.updated) : '' },
                     ],
                 },
             ]}
             onEdit={p ? () => (onClose(), onOpenEditTrigger(p)) : undefined}
-            editLabel="Edit product"
+            editLabel={tx('Edit product')}
         />
     );
 }

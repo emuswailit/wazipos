@@ -3,6 +3,7 @@
 import retailersApi from "@/api/retailersApi";
 import { useApi } from "@/hooks/useApi";
 import { useEffect, useRef, useState } from "react";
+import { t } from '@/utils/i18n';
 
 export type Courier = { id: string; entity_title: string; };
 export type CollectionPoint = { id: string; name: string; address: string; latitude: number; longitude: number; };
@@ -60,7 +61,7 @@ export function useLogistics(
                     setCouriers(results);
                 }
             } catch (err: any) {
-                if (!cancelled) setError(err?.message || "Failed to load couriers");
+                if (!cancelled) setError(err?.message || t('Failed to load couriers'));
             } finally {
                 if (!cancelled) setCouriersLoading(false);
             }
@@ -88,7 +89,7 @@ export function useLogistics(
                     setDeliveryEntities(results);
                 }
             } catch (err: any) {
-                if (!cancelled) setError(err?.message || "Failed to load transporters");
+                if (!cancelled) setError(err?.message || t('Failed to load transporters'));
             } finally {
                 if (!cancelled) setDeliveryEntitiesLoading(false);
             }
@@ -126,7 +127,7 @@ export function useLogistics(
                     setCollectionPoints(results);
                 }
             } catch (err: any) {
-                if (!cancelled) setError(err?.message || "Failed to load collection points");
+                if (!cancelled) setError(err?.message || t('Failed to load collection points'));
             } finally {
                 if (!cancelled) setPointsLoading(false);
             }

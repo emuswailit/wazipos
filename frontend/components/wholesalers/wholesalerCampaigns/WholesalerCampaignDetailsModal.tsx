@@ -29,6 +29,7 @@ import {
     Text,
     View,
 } from "react-native";
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -124,10 +125,10 @@ export default function WholesalerCampaignDetailsModal({
 
             if (env?.response_code !== 0) {
                 alert(
-                    "Could not publish",
+                    t('Could not publish'),
                     env?.response_message ??
                     flattenErrors(env?.errors ?? {}) ??
-                    "Server rejected the request.",
+                    t('Server rejected the request.'),
                     undefined,
                     "danger"
                 );
@@ -135,8 +136,8 @@ export default function WholesalerCampaignDetailsModal({
             }
 
             alert(
-                "Published",
-                "The campaign is now live. Retailers in the audience can see it and opt in.",
+                t('Published'),
+                t('The campaign is now live. Retailers in the audience can see it and opt in.'),
                 [
                     {
                         text: "OK",
@@ -147,8 +148,8 @@ export default function WholesalerCampaignDetailsModal({
             );
         } catch (e: any) {
             alert(
-                "Could not publish",
-                e?.message ?? "Unknown error",
+                t('Could not publish'),
+                e?.message ?? t('Unknown error'),
                 undefined,
                 "danger"
             );
@@ -161,12 +162,11 @@ export default function WholesalerCampaignDetailsModal({
         if (!campaign || !canPublish) return;
         const count = audience.length;
         alert(
-            "Publish campaign?",
-            `"${campaign.title}" will become visible to ${count} retailer${count === 1 ? "" : "s"
-            }. They can then opt in. You can close it later, but you cannot return it to draft.`,
+            t('Publish campaign?'),
+            t('"{title}" will become visible to {count} retailer{value}. They can then opt in. You can close it later, but you cannot return it to draft.', { title: campaign.title, count, value: count === 1 ? "" : "s" }),
             [
-                { text: "Cancel" },
-                { text: "Publish", onPress: doPublish },
+                { text: t('Cancel') },
+                { text: t('Publish'), onPress: doPublish },
             ],
             "default"
         );
@@ -177,7 +177,7 @@ export default function WholesalerCampaignDetailsModal({
             dockable
             visible={visible}
             onClose={onClose}
-            title={campaign?.title ?? "Campaign"}
+            title={campaign?.title ?? t('Campaign')}
             maxHeightRatio={0.92}
         >
             {isLoading || !campaign ? (
@@ -245,16 +245,16 @@ export default function WholesalerCampaignDetailsModal({
                         >
                             <View style={{ flexDirection: "row", gap: 16 }}>
                                 <Meta
-                                    label="Starts"
+                                    label={t('Starts')}
                                     value={fmtDate(campaign.start)}
                                 />
                                 <Meta
-                                    label="Ends"
+                                    label={t('Ends')}
                                     value={fmtDate(campaign.end)}
                                 />
                                 {campaign.budget_cap ? (
                                     <Meta
-                                        label="Budget"
+                                        label={t('Budget')}
                                         value={`KSh ${campaign.budget_cap}`}
                                     />
                                 ) : null}
@@ -286,17 +286,17 @@ export default function WholesalerCampaignDetailsModal({
                             }}
                         >
                             <Stat
-                                label="Items"
+                                label={t('Items')}
                                 value={String(items.length)}
                             />
                             <Stat
-                                label="Retailers"
+                                label={t('Retailers')}
                                 value={String(audience.length)}
                             />
                         </View>
 
                         {/* Items — full list, outer ScrollView handles overflow */}
-                        <Section title="Items">
+                        <Section title={t('Items')}>
                             {items.length === 0 ? (
                                 <Text
                                     style={{
@@ -304,7 +304,7 @@ export default function WholesalerCampaignDetailsModal({
                                         fontSize: 13,
                                     }}
                                 >
-                                    No items yet.
+                                    {t('No items yet.')}
                                 </Text>
                             ) : (
                                 items.map((it) => {
@@ -312,9 +312,9 @@ export default function WholesalerCampaignDetailsModal({
                                         (it as any)
                                             .wholesaler_receipt_title ??
                                         (it as any).product_title ??
-                                        `Receipt ${String(
+                                        t('Receipt {wholesaler_receipt}', { wholesaler_receipt: String(
                                             it.wholesaler_receipt
-                                        ).slice(0, 8)}`;
+                                        ).slice(0, 8) });
 
                                     const batch = (it as any)
                                         .wholesaler_receipt_batch as
@@ -359,7 +359,7 @@ export default function WholesalerCampaignDetailsModal({
                                                             marginTop: 2,
                                                         }}
                                                     >
-                                                        Batch {batch}
+                                                        {t('Batch {batch}', { batch })}
                                                     </Text>
                                                 ) : null}
                                             </View>
@@ -370,8 +370,7 @@ export default function WholesalerCampaignDetailsModal({
                                                     flexShrink: 0,
                                                 }}
                                             >
-                                                Suggested{" "}
-                                                {it.suggested_quantity}
+                                                {t('Suggested {suggested_quantity}', { suggested_quantity: it.suggested_quantity })}
                                             </Text>
                                         </View>
                                     );
@@ -380,7 +379,7 @@ export default function WholesalerCampaignDetailsModal({
                         </Section>
 
                         {/* Audience — full list */}
-                        <Section title="Retailers">
+                        <Section title={t('Retailers')}>
                             {audience.length === 0 ? (
                                 <Text
                                     style={{
@@ -388,7 +387,7 @@ export default function WholesalerCampaignDetailsModal({
                                         fontSize: 13,
                                     }}
                                 >
-                                    No retailers selected.
+                                    {t('No retailers selected.')}
                                 </Text>
                             ) : (
                                 audience.map((a: any) => (
@@ -405,9 +404,9 @@ export default function WholesalerCampaignDetailsModal({
                                         >
                                             {a.retailer_title ??
                                                 a.retailer?.title ??
-                                                `Retailer ${String(
+                                                t('Retailer {retailer}', { retailer: String(
                                                     a.retailer
-                                                ).slice(0, 8)}`}
+                                                ).slice(0, 8) })}
                                         </Text>
                                     </View>
                                 ))
@@ -433,7 +432,7 @@ export default function WholesalerCampaignDetailsModal({
                                     disabled={!canPublish}
                                     size="lg"
                                 >
-                                    Publish campaign
+                                    {t('Publish campaign')}
                                 </Button>
                                 {!canPublish ? (
                                     <Text
@@ -445,9 +444,9 @@ export default function WholesalerCampaignDetailsModal({
                                         }}
                                     >
                                         {!hasItems
-                                            ? "Add at least one product first."
+                                            ? t('Add at least one product first.')
                                             : !hasAudience
-                                                ? "Add at least one retailer first."
+                                                ? t('Add at least one retailer first.')
                                                 : " "}
                                     </Text>
                                 ) : null}
@@ -460,7 +459,7 @@ export default function WholesalerCampaignDetailsModal({
                                 onPress={() => onEditBuilder(campaign)}
                                 size={canPublish ? "md" : "lg"}
                             >
-                                Products & retailers
+                                {t('Products & retailers')}
                             </Button>
                         ) : null}
 
@@ -470,12 +469,12 @@ export default function WholesalerCampaignDetailsModal({
                                 onPress={() => onEditMeta(campaign)}
                                 size="md"
                             >
-                                Edit details
+                                {t('Edit details')}
                             </Button>
                         ) : null}
 
                         <Button variant="ghost" onPress={onClose}>
-                            Close
+                            {t('Close')}
                         </Button>
                     </View>
                 </>

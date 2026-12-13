@@ -11,6 +11,7 @@ import { toast } from '@/components/common/Toast';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Linking, Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 // A4 at 72 PPI.
@@ -59,10 +60,10 @@ export async function sharePdf(html: string, fileTitle: string) {
     try {
         const uri = await makePdf(html);
         if (!(await Sharing.isAvailableAsync())) {
-            toast.warning('Sharing not available', 'This phone can’t open the share sheet.');
+            toast.warning(t("Sharing not available"), t("This phone can’t open the share sheet."));
             return;
         }
-        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: `Share ${fileTitle}` });
+        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: t('Share {fileTitle}', { fileTitle }) });
     } catch (e: any) {
         toast.error('Couldn’t make the PDF', String(e?.message ?? 'Try again.'));
     }
@@ -90,13 +91,13 @@ export async function shareLink(url: string, name: string, via: 'any' | 'whatsap
         if (isWeb) {
             if (nav?.share) return await nav.share({ title: 'CV', text, url });
             await nav?.clipboard?.writeText(url);
-            toast.success('Link copied', 'Paste it into WhatsApp, email or anywhere.');
+            toast.success('Link copied', t("Paste it into WhatsApp, email or anywhere."));
             return;
         }
         const { Share } = require('react-native');
         await Share.share({ message: text, url });
     } catch (e: any) {
-        if (String(e?.name) !== 'AbortError') toast.warning('Couldn’t share', url);
+        if (String(e?.name) !== 'AbortError') toast.warning(t("Couldn’t share"), url);
     }
 }
 

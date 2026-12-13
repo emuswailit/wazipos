@@ -49,6 +49,7 @@ import {
 } from "react-native";
 import * as Yup from "yup";
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Debug logging — remove once the campaign flow is stable.
@@ -256,8 +257,8 @@ function InventoryCheckboxList({
                         }}
                     >
                         {hasSuggested
-                            ? `Rec. ${attached!.suggested_quantity}`
-                            : "Rec. …"}
+                            ? tx('Rec. {suggested_quantity}', { suggested_quantity: attached!.suggested_quantity })
+                            : tx('Rec. …')}
                     </Text>
                 </View>
 
@@ -324,7 +325,7 @@ function InventoryCheckboxList({
                                 fontSize: 11,
                             }}
                         >
-                            + Price Discount
+                            {tx('+ Price Discount')}
                         </Text>
                     </Pressable>
                 )}
@@ -392,7 +393,7 @@ function InventoryCheckboxList({
                                 fontSize: 11,
                             }}
                         >
-                            + Qty Discount
+                            {tx('+ Qty Discount')}
                         </Text>
                     </Pressable>
                 )}
@@ -421,7 +422,7 @@ function InventoryCheckboxList({
                 <TextInput
                     value={search}
                     onChangeText={setSearch}
-                    placeholder="Search by product, barcode, batch…"
+                    placeholder={tx('Search by product, barcode, batch…')}
                     placeholderTextColor="#94a3b8"
                     autoCorrect={false}
                     autoCapitalize="none"
@@ -460,8 +461,7 @@ function InventoryCheckboxList({
                             fontFamily: theme.font.medium,
                             fontSize: 11,
                         }}
-                    >
-                        {selectedIds.size} of {inStock.length} selected
+                    >{tx('{size} of {count} selected', { size: selectedIds.size, count: inStock.length })}
                     </Text>
 
                     <View style={{ flexDirection: "row", gap: 12 }}>
@@ -483,7 +483,7 @@ function InventoryCheckboxList({
                                             : 1,
                                 }}
                             >
-                                Select all
+                                {tx('Select all')}
                             </Text>
                         </Pressable>
                         <Pressable
@@ -504,7 +504,7 @@ function InventoryCheckboxList({
                                             : 1,
                                 }}
                             >
-                                Clear
+                                {tx('Clear')}
                             </Text>
                         </Pressable>
                     </View>
@@ -521,19 +521,19 @@ function InventoryCheckboxList({
                             fontSize: 12,
                         }}
                     >
-                        Loading inventory…
+                        {tx('Loading inventory…')}
                     </Text>
                 </View>
             ) : inStock.length === 0 ? (
                 <View style={{ padding: 32, alignItems: "center" }}>
                     <Text style={{ color: theme.textDark, fontSize: 13 }}>
-                        No inventory available
+                        {tx('No inventory available')}
                     </Text>
                 </View>
             ) : filtered.length === 0 ? (
                 <View style={{ padding: 32, alignItems: "center" }}>
                     <Text style={{ color: theme.textDark, fontSize: 13 }}>
-                        No inventory matches that search
+                        {tx('No inventory matches that search')}
                     </Text>
                 </View>
             ) : (
@@ -684,7 +684,7 @@ function InventoryCheckboxList({
                                                             fontSize: 11,
                                                         }}
                                                     >
-                                                        Batch {item.batch}
+                                                        {tx('Batch {batch}', { batch: item.batch })}
                                                     </Text>
                                                 ) : null}
                                                 <View
@@ -720,7 +720,7 @@ function InventoryCheckboxList({
                                                         fontSize: 11,
                                                     }}
                                                 >
-                                                    KSh {price.toFixed(2)}
+                                                    {tx('KSh {price}', { price: price.toFixed(2) })}
                                                 </Text>
                                             </View>
                                         </View>
@@ -814,7 +814,7 @@ function RetailerCheckboxList({
                 <TextInput
                     value={search}
                     onChangeText={setSearch}
-                    placeholder="Search retailers by name, town, phone…"
+                    placeholder={tx('Search retailers by name, town, phone…')}
                     placeholderTextColor="#94a3b8"
                     autoCorrect={false}
                     autoCapitalize="none"
@@ -853,8 +853,7 @@ function RetailerCheckboxList({
                             fontFamily: theme.font.medium,
                             fontSize: 11,
                         }}
-                    >
-                        {value.length} of {retailers.length} selected
+                    >{tx('{count} of {count2} selected', { count: value.length, count2: retailers.length })}
                     </Text>
 
                     <View style={{ flexDirection: "row", gap: 12 }}>
@@ -876,7 +875,7 @@ function RetailerCheckboxList({
                                             : 1,
                                 }}
                             >
-                                Select all
+                                {tx('Select all')}
                             </Text>
                         </Pressable>
                         <Pressable
@@ -897,7 +896,7 @@ function RetailerCheckboxList({
                                             : 1,
                                 }}
                             >
-                                Clear
+                                {tx('Clear')}
                             </Text>
                         </Pressable>
                     </View>
@@ -914,19 +913,19 @@ function RetailerCheckboxList({
                             fontSize: 12,
                         }}
                     >
-                        Loading retailers…
+                        {tx('Loading retailers…')}
                     </Text>
                 </View>
             ) : retailers.length === 0 ? (
                 <View style={{ padding: 32, alignItems: "center" }}>
                     <Text style={{ color: theme.textDark, fontSize: 13 }}>
-                        No retailers available
+                        {tx('No retailers available')}
                     </Text>
                 </View>
             ) : filtered.length === 0 ? (
                 <View style={{ padding: 32, alignItems: "center" }}>
                     <Text style={{ color: theme.textDark, fontSize: 13 }}>
-                        No retailers match that search
+                        {tx('No retailers match that search')}
                     </Text>
                 </View>
             ) : (
@@ -1061,19 +1060,19 @@ export default function WholesalerCampaignBuilderModal({
                 receipt_id: String(it.wholesaler_receipt),
                 title:
                     (it as any).wholesaler_receipt_title ??
-                    `Receipt #${it.wholesaler_receipt}`,
+                    tx('Receipt #{wholesaler_receipt}', { wholesaler_receipt: it.wholesaler_receipt }),
                 unit_price: String(it.published_unit_price ?? 0),
                 suggested_quantity: it.suggested_quantity ?? 0,
                 price_discount: it.wholesaler_price_discount
                     ? {
                         id: String(it.wholesaler_price_discount),
-                        label: "Discounted",
+                        label: tx('Discounted'),
                     }
                     : null,
                 quantity_discount: it.wholesaler_quantity_discount
                     ? {
                         id: String(it.wholesaler_quantity_discount),
-                        label: "Bonus",
+                        label: tx('Bonus'),
                     }
                     : null,
             })),
@@ -1333,7 +1332,7 @@ export default function WholesalerCampaignBuilderModal({
 
                 if ((r?.data?.response_code ?? 0) !== 0) {
                     alert(
-                        r?.data?.response_message ?? "Could not remove item",
+                        r?.data?.response_message ?? tx('Could not remove item'),
                         flattenErrors(r?.data?.errors ?? {}) || undefined,
                         undefined,
                         "danger"
@@ -1358,7 +1357,7 @@ export default function WholesalerCampaignBuilderModal({
                 if ((r?.data?.response_code ?? 0) !== 0) {
                     alert(
                         r?.data?.response_message ??
-                        "Could not remove retailer",
+                        tx('Could not remove retailer'),
                         flattenErrors(r?.data?.errors ?? {}) || undefined,
                         undefined,
                         "danger"
@@ -1391,7 +1390,7 @@ export default function WholesalerCampaignBuilderModal({
 
                 if ((r?.data?.response_code ?? 0) !== 0) {
                     alert(
-                        r?.data?.response_message ?? "Could not add item",
+                        r?.data?.response_message ?? tx('Could not add item'),
                         flattenErrors(r?.data?.errors ?? {}) || undefined,
                         undefined,
                         "danger"
@@ -1415,7 +1414,7 @@ export default function WholesalerCampaignBuilderModal({
 
                 if ((r?.data?.response_code ?? 0) !== 0) {
                     alert(
-                        r?.data?.response_message ?? "Could not add retailer",
+                        r?.data?.response_message ?? tx('Could not add retailer'),
                         flattenErrors(r?.data?.errors ?? {}) || undefined,
                         undefined,
                         "danger"
@@ -1426,8 +1425,8 @@ export default function WholesalerCampaignBuilderModal({
 
             LOG("submit — all writes succeeded");
             alert(
-                "Success",
-                "Campaign updated.",
+                tx('Success'),
+                tx('Campaign updated.'),
                 [
                     {
                         text: "OK",
@@ -1443,8 +1442,8 @@ export default function WholesalerCampaignBuilderModal({
             // eslint-disable-next-line no-console
             console.error("[builder] submit threw:", e);
             alert(
-                "Save failed",
-                e?.message ?? "Unknown error",
+                tx('Save failed'),
+                e?.message ?? tx('Unknown error'),
                 undefined,
                 "danger"
             );
@@ -1576,7 +1575,7 @@ export default function WholesalerCampaignBuilderModal({
                                                 letterSpacing: 0.3,
                                             }}
                                         >
-                                            Projected effect
+                                            {tx('Projected effect')}
                                         </Text>
 
                                         <View
@@ -1587,23 +1586,23 @@ export default function WholesalerCampaignBuilderModal({
                                             }}
                                         >
                                             <Stat
-                                                label="Items"
+                                                label={tx('Items')}
                                                 value={String(
                                                     projection.item_count
                                                 )}
                                             />
                                             <Stat
-                                                label="Retailers"
+                                                label={tx('Retailers')}
                                                 value={String(
                                                     projection.retailer_count
                                                 )}
                                             />
                                             <Stat
-                                                label="Discounted"
+                                                label={tx('Discounted')}
                                                 value={`${projection.discounted_items} / ${projection.item_count}`}
                                             />
                                             <Stat
-                                                label="Bonus offers"
+                                                label={tx('Bonus offers')}
                                                 value={String(
                                                     projection.bonus_items
                                                 )}
@@ -1617,10 +1616,7 @@ export default function WholesalerCampaignBuilderModal({
                                                 lineHeight: 16,
                                             }}
                                         >
-                                            Full projection (profit, margin,
-                                            and bonus dilution) becomes
-                                            available after saving, once each
-                                            item exists on the campaign.
+                                            {tx('Full projection (profit, margin, and bonus dilution) becomes available after saving, once each item exists on the campaign.')}
                                         </Text>
                                     </View>
                                 ) : null;
@@ -1635,7 +1631,7 @@ export default function WholesalerCampaignBuilderModal({
                                                 fontWeight: "600",
                                             }}
                                         >
-                                            Products
+                                            {tx('Products')}
                                         </Text>
                                         <Text
                                             style={{
@@ -1643,9 +1639,7 @@ export default function WholesalerCampaignBuilderModal({
                                                 fontSize: 12,
                                             }}
                                         >
-                                            Check the receipts you want. Attach
-                                            optional price and quantity
-                                            discounts per item.
+                                            {tx('Check the receipts you want. Attach optional price and quantity discounts per item.')}
                                         </Text>
                                     </View>
 
@@ -1696,7 +1690,7 @@ export default function WholesalerCampaignBuilderModal({
                                                 fontWeight: "600",
                                             }}
                                         >
-                                            Retailers
+                                            {tx('Retailers')}
                                         </Text>
                                         <Text
                                             style={{
@@ -1705,11 +1699,11 @@ export default function WholesalerCampaignBuilderModal({
                                             }}
                                         >
                                             {expectedRetailerType
-                                                ? `Showing ${expectedRetailerType.replace(
+                                                ? tx('Showing {replace} entities. Check the ones who will see this campaign.', { replace: expectedRetailerType.replace(
                                                     /([a-z])([A-Z])/g,
                                                     "$1 $2"
-                                                )} entities. Check the ones who will see this campaign.`
-                                                : "Wholesaler category not recognised — no retailers available."}
+                                                ) })
+                                                : tx('Wholesaler category not recognised — no retailers available.')}
                                         </Text>
                                     </View>
 
@@ -1767,16 +1761,14 @@ export default function WholesalerCampaignBuilderModal({
                                                 color: theme.textDark,
                                                 fontSize: 12,
                                             }}
-                                        >
-                                            {items.length} products
+                                        >{tx('{count} products', { count: items.length })}
                                         </Text>
                                         <Text
                                             style={{
                                                 color: theme.textDark,
                                                 fontSize: 12,
                                             }}
-                                        >
-                                            {retailerIds.length} retailers
+                                        >{tx('{count} retailers', { count: retailerIds.length })}
                                         </Text>
                                     </View>
 
@@ -1792,7 +1784,7 @@ export default function WholesalerCampaignBuilderModal({
                                             disabled={formik.isSubmitting}
                                             fullWidth={false}
                                         >
-                                            Cancel
+                                            {tx('Cancel')}
                                         </Button>
                                         <Button
                                             onPress={formik.handleSubmit}
@@ -1803,7 +1795,7 @@ export default function WholesalerCampaignBuilderModal({
                                             }
                                             fullWidth={false}
                                         >
-                                            Save
+                                            {tx('Save')}
                                         </Button>
                                     </View>
                                 </View>
@@ -1835,7 +1827,7 @@ export default function WholesalerCampaignBuilderModal({
                                                     fontWeight: "700",
                                                 }}
                                             >
-                                                Build campaign
+                                                {tx('Build campaign')}
                                             </Text>
                                             <Text
                                                 style={{
@@ -1843,8 +1835,7 @@ export default function WholesalerCampaignBuilderModal({
                                                     fontSize: 12,
                                                 }}
                                             >
-                                                Pick products and discounts,
-                                                then choose retailers.
+                                                {tx('Pick products and discounts, then choose retailers.')}
                                             </Text>
                                         </View>
 
@@ -1907,8 +1898,8 @@ export default function WholesalerCampaignBuilderModal({
                                                             }}
                                                         >
                                                             {t === "products"
-                                                                ? `Products · ${items.length}`
-                                                                : `Retailers · ${retailerIds.length}`}
+                                                                ? tx('Products · {count}', { count: items.length })
+                                                                : tx('Retailers · {count}', { count: retailerIds.length })}
                                                         </Text>
                                                     </Pressable>
                                                 );

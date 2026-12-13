@@ -13,6 +13,7 @@ import { Formik } from 'formik';
 import React, { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Yup from 'yup';
+import { t as tx } from '@/utils/i18n';
 
 const schema = Yup.object({
     phone: Yup.string()
@@ -47,12 +48,12 @@ export default function ConsentScreen() {
 
                     {done ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Thank you</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Thank you')}</Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
-                                Your consent is recorded. WaziPOS vendors and their staff may now send you SMS and call you on this number.
+                                {tx('Your consent is recorded. WaziPOS vendors and their staff may now send you SMS and call you on this number.')}
                             </Text>
                             <Pressable onPress={() => router.replace('/welcome' as any)} className="mt-2 h-12 rounded-xl items-center justify-center" style={{ backgroundColor: theme.primary }}>
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>Continue to WaziPOS</Text>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Continue to WaziPOS')}</Text>
                             </Pressable>
                         </View>
                     ) : (
@@ -66,25 +67,25 @@ export default function ConsentScreen() {
                                     if (res.ok && String(res.data?.response_code) === '0') setDone(true);
                                     else {
                                         const errs = res.data?.errors;
-                                        setError((Array.isArray(errs) && errs.join(' ')) || res.data?.response_message || 'That code did not work.');
+                                        setError((Array.isArray(errs) && errs.join(' ')) || res.data?.response_message || tx('That code did not work.'));
                                     }
                                 } catch (e: any) {
-                                    setError(e?.message || 'Could not reach the server.');
+                                    setError(e?.message || tx('Could not reach the server.'));
                                 }
                             }}
                         >
                             {(f) => (
                                 <View style={{ gap: 14 }}>
                                     <View style={{ gap: 6 }}>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Confirm your consent</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Confirm your consent')}</Text>
                                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
-                                            Enter the code we sent you by SMS. It allows WaziPOS vendors and their staff to text and call you on that number.
+                                            {tx('Enter the code we sent you by SMS. It allows WaziPOS vendors and their staff to text and call you on that number.')}
                                         </Text>
                                     </View>
-                                    <CustomTextField name="phone" label="Phone number" required placeholder="0712345678" keyboardType="phone-pad" />
+                                    <CustomTextField name="phone" label={tx('Phone number')} required placeholder="0712345678" keyboardType="phone-pad" />
                                     <CustomTextField
                                         name="code"
-                                        label="6-digit code"
+                                        label={tx('6-digit code')}
                                         required
                                         placeholder="••••••"
                                         keyboardType="number-pad"
@@ -103,10 +104,10 @@ export default function ConsentScreen() {
                                         className="h-12 rounded-xl items-center justify-center"
                                         style={{ backgroundColor: theme.primary, opacity: f.isSubmitting ? 0.7 : 1 }}
                                     >
-                                        {f.isSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>I agree — confirm</Text>}
+                                        {f.isSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{tx('I agree — confirm')}</Text>}
                                     </Pressable>
                                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, textAlign: 'center' }}>
-                                        Didn't ask to register? Ignore the SMS — nothing happens without this code.
+                                        {tx('Didn\'t ask to register? Ignore the SMS — nothing happens without this code.')}
                                     </Text>
                                 </View>
                             )}

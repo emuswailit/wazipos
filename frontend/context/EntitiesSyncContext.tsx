@@ -27,6 +27,7 @@ import React, {
     useState,
 } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -500,7 +501,7 @@ export const EntitiesSyncProvider: React.FC<{
 
             // 1. Load entity cache
             try {
-                const cached: EntityItem[] = await trackSync('Saved businesses', async () => {
+                const cached: EntityItem[] = await trackSync(t("Saved businesses"), async () => {
                     if (isWeb && dbInstance?.entities) {
                         return withDb(() => dbInstance.entities.toArray());
                     } else if (db?.getEntities) {
@@ -727,7 +728,7 @@ export const useEntitiesSync = () => {
     const context = useContext(EntitiesSyncContext);
 
     if (!context) {
-        throw new Error('useEntitiesSync must be used within an EntitiesSyncProvider');
+        throw new Error(t('useEntitiesSync must be used within an EntitiesSyncProvider'));
     }
 
     return context;

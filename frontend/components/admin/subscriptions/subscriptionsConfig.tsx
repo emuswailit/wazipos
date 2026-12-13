@@ -4,6 +4,7 @@
 
 import { CellText, formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import type { SubscriptionNormalized } from '@/databases/types';
+import { t } from '@/utils/i18n';
 
 export function daysLeft(s: SubscriptionNormalized): number | null {
     const end = new Date(String(s.endDate ?? '').replace(' ', 'T'));
@@ -12,9 +13,9 @@ export function daysLeft(s: SubscriptionNormalized): number | null {
 }
 
 export function subscriptionBadges(s: SubscriptionNormalized): AdminBadge[] {
-    if (!s.isActive) return [{ label: 'Expired', tone: 'neutral' }];
+    if (!s.isActive) return [{ label: t('Expired'), tone: 'neutral' }];
     const d = daysLeft(s);
-    return [d !== null && d <= 7 ? { label: d <= 0 ? 'Ends today' : `${d} days left`, tone: 'warning' } : { label: 'Active', tone: 'success' }];
+    return [d !== null && d <= 7 ? { label: d <= 0 ? t('Ends today') : t('{d} days left', { d }), tone: 'warning' } : { label: t('Active'), tone: 'success' }];
 }
 
 export const subscriptionsConfig: AdminListConfig<SubscriptionNormalized> = {
@@ -30,7 +31,7 @@ export const subscriptionsConfig: AdminListConfig<SubscriptionNormalized> = {
     avatarOf: (s) => ({ icon: 'card-outline', color: s.isActive ? '#10b981' : '#64748b' }),
     badgesOf: subscriptionBadges,
     metricOf: (s) => ({ value: String(s.months ?? 0), label: s.months === 1 ? 'month' : 'months' }),
-    metaOf: (s) => `Ends ${formatDate(s.endDate)}`,
+    metaOf: (s) => t("Ends {value}", { value: formatDate(s.endDate) }),
     metaIcon: 'hourglass-outline',
     primaryColumn: { label: 'Entity', flex: 2.4 },
     columns: [

@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Banknote, Check, ChevronRight, CreditCard, HandCoins, Landmark, Minus, Plus, Smartphone, Wallet, WifiOff } from 'lucide-react-native';
 import React from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 const pointer = isWeb ? ({ cursor: 'pointer' } as any) : null;
@@ -99,7 +100,7 @@ export function QtyStepper({
         <View>
             {label ? <FieldLabel>{label}</FieldLabel> : null}
             <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surfaceAlt, borderRadius: 12, borderWidth: 1.5, borderColor: danger ? theme.danger : 'transparent', padding: 3 }}>
-                <Pressable onPress={() => onStep(-1)} accessibilityRole="button" accessibilityLabel="Decrease quantity" style={{ width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.panel, ...pointer }}>
+                <Pressable onPress={() => onStep(-1)} accessibilityRole="button" accessibilityLabel={tx('Decrease quantity')} style={{ width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.panel, ...pointer }}>
                     <Minus size={14} color={theme.text} strokeWidth={2.5} />
                 </Pressable>
                 <TextInput
@@ -113,7 +114,7 @@ export function QtyStepper({
                     placeholderTextColor={theme.textMuted}
                     style={{ width: 46, textAlign: 'center', fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: danger ? theme.danger : theme.text, paddingVertical: 0, ...noOutline }}
                 />
-                <Pressable onPress={() => onStep(1)} accessibilityRole="button" accessibilityLabel="Increase quantity" style={{ width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary, ...pointer }}>
+                <Pressable onPress={() => onStep(1)} accessibilityRole="button" accessibilityLabel={tx('Increase quantity')} style={{ width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary, ...pointer }}>
                     <Plus size={14} color="#fff" strokeWidth={2.5} />
                 </Pressable>
             </View>
@@ -198,7 +199,7 @@ export function TotalsCard({ rows, totalLabel = 'Total', total }: { rows: TotalR
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                 <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>{totalLabel}</Text>
                 <Text style={{ fontFamily: theme.font.bold, fontSize: 22, color: theme.text, letterSpacing: -0.3 }}>
-                    <Text style={{ fontSize: 13, color: theme.textMuted }}>KES </Text>
+                    <Text style={{ fontSize: 13, color: theme.textMuted }}>{tx('KES')} </Text>
                     {money(total)}
                 </Text>
             </View>
@@ -277,7 +278,7 @@ export function CheckoutBar({ caption, total, actionLabel, onPress, disabled, lo
             <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: theme.font.semibold, fontSize: 11, color: theme.textMuted }}>{caption}</Text>
                 <Text style={{ fontFamily: theme.font.bold, fontSize: 20, color: theme.text, letterSpacing: -0.3 }}>
-                    <Text style={{ fontSize: 12, color: theme.textMuted }}>KES </Text>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>{tx('KES')} </Text>
                     {money(total)}
                 </Text>
             </View>
@@ -292,7 +293,7 @@ export function CheckoutBar({ caption, total, actionLabel, onPress, disabled, lo
 
 /* ------------------------------------------------------------ notices */
 
-export function OfflineNotice({ title = 'Offline — cash sales only', message }: { title?: string; message: string }) {
+export function OfflineNotice({ title = tx("Offline — cash sales only"), message }: { title?: string; message: string }) {
     const { theme } = useAuth();
     return (
         <View style={{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 16, backgroundColor: theme.warningSoft, marginBottom: 12 }}>

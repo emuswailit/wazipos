@@ -4,6 +4,7 @@ import { ActivityIndicator, Modal, ScrollView, Text, TextInput, TouchableOpacity
 import * as Yup from "yup";
 import FormulationAutocomplete from "./FormulationAutocomplete";
 import GenericsMultiAutocomplete from "./GenericsMultiAutocomplete";
+import { t } from '@/utils/i18n';
 
 interface PreparationFormModalProps {
     visible: boolean;
@@ -39,14 +40,14 @@ export default function PreparationFormModal({ visible, onClose, isDarkMode, the
                 <View style={{ backgroundColor: theme.panel, borderBottomColor: theme.border }} className="h-16 w-full border-b px-6 flex-row justify-between items-center shadow-sm">
                     <View className="flex-row items-center gap-x-3">
                         <View style={{ backgroundColor: theme.primary + "15" }} className="px-2.5 py-1 rounded-md">
-                            <Text style={{ color: theme.primary }} className="text-[10px] font-black tracking-widest uppercase">System Entry</Text>
+                            <Text style={{ color: theme.primary }} className="text-[10px] font-black tracking-widest uppercase">{t('System Entry')}</Text>
                         </View>
                         <Text style={{ color: theme.text }} className="text-base font-black">
-                            {initialData ? "Modify Preparation Strength" : "Create Product Preparation"}
+                            {initialData ? t('Modify Preparation Strength') : t('Create Product Preparation')}
                         </Text>
                     </View>
                     <TouchableOpacity onPress={onClose} className="p-2 rounded-xl bg-red-500/10 active:bg-red-500/20">
-                        <Text className="text-red-500 font-bold text-xs px-2">✕ Cancel</Text>
+                        <Text className="text-red-500 font-bold text-xs px-2">{t('✕ Cancel')}</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -71,8 +72,8 @@ export default function PreparationFormModal({ visible, onClose, isDarkMode, the
                                 <View style={{ backgroundColor: theme.panel, borderColor: theme.border }} className="p-6 rounded-2xl border shadow-sm flex-col w-full gap-y-4">
 
                                     <View style={{ zIndex: 110 }} className="items-start w-full">
-                                        <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">Preparation Label Name & Strength</Text>
-                                        <TextInput onChangeText={handleChange("title")} onBlur={handleBlur("title")} value={values.title} placeholder="e.g. AMOXYCILLIN 500MG" placeholderTextColor="#64748b" style={{ backgroundColor: theme.background, borderColor: touched.title && errors.title ? "#ef4444" : theme.border, color: theme.text }} className="w-full rounded-xl px-4 h-[42px] border text-sm font-medium outline-none" />
+                                        <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">{t('Preparation Label Name & Strength')}</Text>
+                                        <TextInput onChangeText={handleChange("title")} onBlur={handleBlur("title")} value={values.title} placeholder={t('e.g. AMOXYCILLIN 500MG')} placeholderTextColor="#64748b" style={{ backgroundColor: theme.background, borderColor: touched.title && errors.title ? "#ef4444" : theme.border, color: theme.text }} className="w-full rounded-xl px-4 h-[42px] border text-sm font-medium outline-none" />
                                         {touched.title && errors.title && <Text className="text-red-500 text-[11px] font-semibold mt-1">{errors.title}</Text>}
                                     </View>
 
@@ -85,8 +86,8 @@ export default function PreparationFormModal({ visible, onClose, isDarkMode, the
                                     {touched.generics && errors.generics && <Text style={{ zIndex: 85 }} className="text-red-500 text-[11px] font-semibold mt-1">{errors.generics}</Text>}
 
                                     <View style={{ zIndex: 10 }} className="items-start w-full">
-                                        <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">Clinical Note Constraints Summary (Optional)</Text>
-                                        <TextInput onChangeText={handleChange("description")} onBlur={handleBlur("description")} value={values.description} placeholder="Provide specific batch notes guidelines..." placeholderTextColor="#64748b" style={{ backgroundColor: theme.background, borderColor: theme.border, color: theme.text }} className="w-full rounded-xl px-4 h-[42px] border text-sm font-medium outline-none" />
+                                        <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">{t('Clinical Note Constraints Summary (Optional)')}</Text>
+                                        <TextInput onChangeText={handleChange("description")} onBlur={handleBlur("description")} value={values.description} placeholder={t('Provide specific batch notes guidelines...')} placeholderTextColor="#64748b" style={{ backgroundColor: theme.background, borderColor: theme.border, color: theme.text }} className="w-full rounded-xl px-4 h-[42px] border text-sm font-medium outline-none" />
                                     </View>
 
                                     <TouchableOpacity onPress={() => handleSubmit()} disabled={isSubmittingRemote} style={{ backgroundColor: theme.primary, zIndex: 1 }} className="w-full h-12 rounded-xl items-center justify-center shadow-md active:opacity-90 mt-4">
@@ -94,7 +95,7 @@ export default function PreparationFormModal({ visible, onClose, isDarkMode, the
                                             <ActivityIndicator color="#ffffff" size="small" />
                                         ) : (
                                             <Text className="text-white font-bold text-sm uppercase tracking-wider">
-                                                {initialData ? "Update Preparation" : "Create Preparation"}
+                                                {initialData ? t('Update Preparation') : t('Create Preparation')}
                                             </Text>
                                         )}
                                     </TouchableOpacity>

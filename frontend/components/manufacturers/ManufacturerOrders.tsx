@@ -15,35 +15,36 @@ import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-nat
 import OrderDetailsSheet, { errorText, ok } from './OrderDetailsSheet';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 type Scope = 'OPEN' | 'DONE';
 
 export const ordersConfig = (side: 'seller' | 'buyer'): AdminListConfig<DistributorOrder> => ({
-    title: side === 'seller' ? 'Distributor orders' : 'Manufacturer orders',
+    title: side === 'seller' ? tx('Distributor orders') : tx('Manufacturer orders'),
     noun: ['order', 'orders'],
     icon: 'cube-outline',
-    searchPlaceholder: side === 'seller' ? 'Search reference or distributor…' : 'Search reference or manufacturer…',
-    addLabel: side === 'seller' ? 'New order' : undefined,
-    emptyTitle: 'No orders',
-    emptyMessage: side === 'seller' ? 'Orders distributors place with you appear here.' : 'Order from a manufacturer under Buy from manufacturers.',
+    searchPlaceholder: side === 'seller' ? tx('Search reference or distributor…') : tx('Search reference or manufacturer…'),
+    addLabel: side === 'seller' ? tx('New order') : undefined,
+    emptyTitle: tx('No orders'),
+    emptyMessage: side === 'seller' ? tx('Orders distributors place with you appear here.') : tx('Order from a manufacturer under Buy from manufacturers.'),
     keyOf: (o) => o.id,
     titleOf: (o) => (side === 'seller' ? o.distributor_title : o.manufacturer_title),
-    subtitleOf: (o) => `${o.reference_number} · ${o.items.length} product(s) · ${o.delivery_method === 'SELF' ? 'pickup' : 'delivery'}`,
+    subtitleOf: (o) => tx('{reference_number} · {count} product(s) · {value}', { reference_number: o.reference_number, count: o.items.length, value: o.delivery_method === 'SELF' ? tx('pickup') : tx('delivery') }),
     avatarOf: (o) => ({ label: side === 'seller' ? o.distributor_title : o.manufacturer_title }),
     badgesOf: (o) => [
         { label: ORDER_STATUS_META[o.status].label, tone: ORDER_STATUS_META[o.status].tone },
-        ...(o.order_origin === 'STAFF' && side === 'seller' ? [{ label: 'Taken here', tone: 'neutral' as const }] : []),
+        ...(o.order_origin === 'STAFF' && side === 'seller' ? [{ label: tx('Taken here'), tone: 'neutral' as const }] : []),
     ],
     metaOf: (o) => formatDate(o.created),
     metaIcon: 'calendar-outline',
     metricOf: (o) => ({ value: formatKES(o.final_price_total), label: o.status === 'SUBMITTED' ? 'unpaid' : 'paid' }),
-    primaryColumn: { label: side === 'seller' ? 'Distributor' : 'Manufacturer', flex: 1.8 },
+    primaryColumn: { label: side === 'seller' ? tx('Distributor') : tx('Manufacturer'), flex: 1.8 },
     columns: [
-        { key: 'ref', label: 'Reference', flex: 1, render: (o) => o.reference_number },
-        { key: 'status', label: 'Status', flex: 1.1, render: (o) => ORDER_STATUS_META[o.status].label },
-        { key: 'items', label: 'Products', flex: 0.7, align: 'right', render: (o) => String(o.items.length) },
-        { key: 'total', label: 'Total', flex: 1, align: 'right', render: (o) => formatKES(o.final_price_total) },
-        { key: 'how', label: 'Fulfilment', flex: 0.9, render: (o) => (o.delivery_method === 'SELF' ? 'Pickup' : 'Delivery') },
-        { key: 'date', label: 'Placed', flex: 1, render: (o) => formatDate(o.created) },
+        { key: 'ref', label: tx('Reference'), flex: 1, render: (o) => o.reference_number },
+        { key: 'status', label: tx('Status'), flex: 1.1, render: (o) => ORDER_STATUS_META[o.status].label },
+        { key: 'items', label: tx('Products'), flex: 0.7, align: 'right', render: (o) => String(o.items.length) },
+        { key: 'total', label: tx('Total'), flex: 1, align: 'right', render: (o) => formatKES(o.final_price_total) },
+        { key: 'how', label: tx('Fulfilment'), flex: 0.9, render: (o) => (o.delivery_method === 'SELF' ? 'Pickup' : 'Delivery') },
+        { key: 'date', label: tx('Placed'), flex: 1, render: (o) => formatDate(o.created) },
     ],
 });
 
@@ -65,7 +66,7 @@ export default function ManufacturerOrders() {
             if (ok(res)) {
                 setRows(res.data.orders ?? []);
                 setLoadError(null);
-            } else setLoadError(errorText(res, 'Could not load orders.'));
+            } else setLoadError(errorText(res, tx("Could not load orders.")));
         } catch (e: any) {
             setLoadError(e?.message || 'Could not reach the server.');
         } finally {
@@ -83,7 +84,7 @@ export default function ManufacturerOrders() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick an order to work on it."
+                placeholder={tx('Pick an order to work on it.')}
                 pane={viewing ? <OrderDetailsSheet order={viewing} role="seller" onClose={() => setViewing(null)} onChanged={upsert} /> : null}
             >
                 <AdminListView<DistributorOrder, string>
@@ -93,19 +94,19 @@ export default function ManufacturerOrders() {
                     setQuery={setQuery}
                     onRefresh={load}
                     refreshing={refreshing}
-                    sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                    sourceLabel={loadError ? tx('Not loaded') : tx('Server')}
                     sourceTone={loadError ? 'none' : 'server'}
                     error={loadError}
-                    header={<View style={{ marginBottom: 8 }}><SegmentedControl<Scope> value={scope} onChange={setScope} options={[{ key: 'OPEN', label: 'Open' }, { key: 'DONE', label: 'Done' }]} /></View>}
+                    header={<View style={{ marginBottom: 8 }}><SegmentedControl<Scope> value={scope} onChange={setScope} options={[{ key: 'OPEN', label: tx('Open') }, { key: 'DONE', label: tx('Done') }]} /></View>}
                     items={items}
                     allItems={items}
                     onOpenCreate={() => setCreating(true)}
                     onPressItem={setViewing}
                     stats={[
-                        { label: 'Orders', value: rows.length.toLocaleString() },
-                        { label: 'Awaiting payment', value: rows.filter((o) => o.status === 'SUBMITTED').length.toLocaleString(), color: '#f59e0b' },
-                        { label: 'To prepare', value: rows.filter((o) => ['PAID', 'PREPARING', 'PACKED'].includes(o.status)).length.toLocaleString(), color: '#3b82f6' },
-                        { label: 'Ready', value: rows.filter((o) => o.status === 'READY').length.toLocaleString(), color: '#8b5cf6' },
+                        { label: tx('Orders'), value: rows.length.toLocaleString() },
+                        { label: tx('Awaiting payment'), value: rows.filter((o) => o.status === 'SUBMITTED').length.toLocaleString(), color: '#f59e0b' },
+                        { label: tx('To prepare'), value: rows.filter((o) => ['PAID', 'PREPARING', 'PACKED'].includes(o.status)).length.toLocaleString(), color: '#3b82f6' },
+                        { label: tx('Ready'), value: rows.filter((o) => o.status === 'READY').length.toLocaleString(), color: '#8b5cf6' },
                     ]}
                     page={1}
                     pageSize={100 as any}
@@ -166,8 +167,8 @@ function StaffOrderSheet({ visible, onClose, onCreated }: { visible: boolean; on
     const total = lines.reduce((s, l) => s + Number(l.lot.final_unit_price) * Number(l.quantity || 0) - Number(l.discount || 0), 0);
 
     const submit = async () => {
-        if (!distributor) return setError('Pick the distributor');
-        if (!lines.length) return setError('Add at least one product');
+        if (!distributor) return setError(tx('Pick the distributor'));
+        if (!lines.length) return setError(tx('Add at least one product'));
         setSaving(true);
         setError(null);
         try {
@@ -178,9 +179,9 @@ function StaffOrderSheet({ visible, onClose, onCreated }: { visible: boolean; on
                 items: lines.map((l) => ({ batch_id: l.lot.id, quantity: Number(l.quantity), ...(l.discount ? { discount: l.discount } : {}) })),
             });
             if (ok(res)) onCreated(res.data.order);
-            else setError(errorText(res, 'Could not create the order.'));
+            else setError(errorText(res, tx("Could not create the order.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setSaving(false);
         }
@@ -192,15 +193,15 @@ function StaffOrderSheet({ visible, onClose, onCreated }: { visible: boolean; on
     );
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title="New order" subtitle="Taken by your staff for a distributor" icon="cart-outline" submitLabel={`Create · ${formatKES(total)}`} submitting={saving} onSubmit={() => void submit()} error={error} width={640}>
-            <FormSection title="Distributor">
+        <AdminFormSheet visible={visible} onClose={onClose} title={tx('New order')} subtitle={tx('Taken by your staff for a distributor')} icon="cart-outline" submitLabel={tx('Create · {total}', { total: formatKES(total) })} submitting={saving} onSubmit={() => void submit()} error={error} width={640}>
+            <FormSection title={tx('Distributor')}>
                 {distributor ? (
                     <Pressable onPress={() => setDistributor(null)} style={{ padding: 10, borderRadius: 10, backgroundColor: chipBg }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{distributor.title} · change</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{tx('{title} · change', { title: distributor.title })}</Text>
                     </Pressable>
                 ) : (
                     <>
-                        {field(wq, setWq, 'Search distributors by name or town…')}
+                        {field(wq, setWq, tx("Search distributors by name or town…"))}
                         {distributors.map((w) => (
                             <Pressable key={w.id} onPress={() => setDistributor(w)} style={{ paddingVertical: 8 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.medium }}>{w.title}{w.town ? ` · ${w.town}` : ''}</Text>
@@ -208,13 +209,13 @@ function StaffOrderSheet({ visible, onClose, onCreated }: { visible: boolean; on
                         ))}
                     </>
                 )}
-                <ChoiceChips<'CASH' | 'CREDIT'> label="Terms" options={[{ value: 'CASH', label: 'Cash' }, { value: 'CREDIT', label: 'Credit' }]} value={terms} onChange={setTerms} />
+                <ChoiceChips<'CASH' | 'CREDIT'> label={tx('Terms')} options={[{ value: 'CASH', label: tx('Cash') }, { value: 'CREDIT', label: tx('Credit') }]} value={terms} onChange={setTerms} />
             </FormSection>
-            <FormSection title="Products" hint="Price is the lot's price after any running discount; add a counter discount if agreed (never below cost).">
+            <FormSection title={tx('Products')} hint={tx('Price is the lot\'s price after any running discount; add a counter discount if agreed (never below cost).')}>
                 {field(lq, setLq, 'Search your stock…')}
                 {picks.map((l) => (
                     <Pressable key={l.id} onPress={() => { setLines((x) => [...x, { lot: l, quantity: '1', discount: '' }]); setLq(''); }} style={{ paddingVertical: 8 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.medium }}>{l.title} · {formatKES(l.final_unit_price)} · {l.current_quantity} {l.unit_of_issue} left</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.medium }}>{tx('{title} · {final_unit_price} · {current_quantity} {unit_of_issue} left', { title: l.title, final_unit_price: formatKES(l.final_unit_price), current_quantity: l.current_quantity, unit_of_issue: l.unit_of_issue })}</Text>
                     </Pressable>
                 ))}
                 {lines.map((l, idx) => (

@@ -12,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* ---------------------------------------------------------
  * Dynamic imports — native vs web
@@ -235,8 +236,7 @@ export default function ScannerViewfinder({
 
                     {hasPermission === false && (
                         <Text className="text-white text-xs p-4 text-center font-bold">
-                            Camera access denied. Check system
-                            settings.
+                            {t('Camera access denied. Check system settings.')}
                         </Text>
                     )}
 
@@ -269,7 +269,7 @@ export default function ScannerViewfinder({
                 className="absolute bottom-3 bg-red-600 px-4 py-1.5 rounded-lg shadow-sm z-20"
             >
                 <Text className="text-white text-xs font-black">
-                    Cancel Scan
+                    {t('Cancel Scan')}
                 </Text>
             </TouchableOpacity>
         </View>

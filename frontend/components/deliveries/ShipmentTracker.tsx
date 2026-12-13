@@ -19,6 +19,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 
 import { formatKES } from '@/components/retailers/retailerRequisitions/primitives';
 import { LegActions } from './LegActions';
+import { t } from '@/utils/i18n';
 
 const STATUS_TEXT: Record<string, string> = {
     QUOTED: 'Waiting to be dispatched',
@@ -73,9 +74,9 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
         try {
             const res: any = await deliveriesApi.getShipment(JSON.parse(linkKey));
             if (isOk(res)) setShipment(res.data?.shipment ?? null);
-            else setError(apiError(res, 'Could not load the delivery.'));
+            else setError(apiError(res, t("Could not load the delivery.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -96,7 +97,7 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
         return (
             <View className="flex-row items-center gap-2 py-2">
                 <ActivityIndicator size="small" color={theme.primary} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Loading delivery…</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Loading delivery…')}</Text>
             </View>
         );
     }
@@ -112,8 +113,7 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
                 <View className="flex-1 min-w-0">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{STATUS_TEXT[shipment.status] ?? shipment.status}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                        {shipment.method === 'COURIER' ? 'By courier' : 'Direct delivery'} · KES {formatKES(shipment.total_cost)}
-                        {shipment.tracking_number ? ` · ${shipment.tracking_number}` : ''}
+                        {shipment.method === 'COURIER' ? t('By courier') : t('Direct delivery')} {t('· KES {total_cost}{value}', { total_cost: formatKES(shipment.total_cost), value: shipment.tracking_number ? ` · ${shipment.tracking_number}` : '' })}
                     </Text>
                 </View>
             </View>
@@ -121,10 +121,10 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
             {/* The buyer's code: they give it to whoever hands the goods over. */}
             {!isSeller && shipment.delivery_code && shipment.status !== 'DELIVERED' ? (
                 <View className="rounded-xl px-3 py-2.5 items-center" style={{ backgroundColor: `${theme.primary}10` }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.6 }}>YOUR DELIVERY CODE</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.6 }}>{t('YOUR DELIVERY CODE')}</Text>
                     <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 26, letterSpacing: 6 }}>{shipment.delivery_code}</Text>
                     <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                        Give it only when you have the goods in hand.
+                        {t('Give it only when you have the goods in hand.')}
                     </Text>
                 </View>
             ) : null}
@@ -142,16 +142,16 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
                     <AgentPicker
                         leg={firstPersonLeg}
                         sellerId={shipment.entity}
-                        actionLabel="Dispatch"
+                        actionLabel={t('Dispatch')}
                         onPick={async (choice) => {
                             const res: any = await deliveriesApi.dispatchOrder(link, choice.agent, { vehicle: choice.vehicle, dispatch_office: choice.dispatchOffice });
-                            if (!isOk(res)) return apiError(res, 'Could not dispatch the order.');
+                            if (!isOk(res)) return apiError(res, t("Could not dispatch the order."));
                             changed(res.data?.shipment);
                             return null;
                         }}
                     />
                 ) : (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Dispatch once the order is paid.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('Dispatch once the order is paid.')}</Text>
                 )
             ) : null}
 
@@ -159,7 +159,7 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
             {isSeller && shipment.status === 'AWAITING_PICKUP' ? <CollectionConfirm shipmentId={shipment.id} onDone={changed} /> : null}
 
             {shipment.delivered_at ? (
-                <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>Delivered · {formatDateTime(shipment.delivered_at)}</Text>
+                <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Delivered · {delivered_at}', { delivered_at: formatDateTime(shipment.delivered_at) })}</Text>
             ) : null}
         </View>
     );
@@ -198,27 +198,27 @@ function LegRow({
                         {[who, MODE_LABELS[leg.mode], `${Number(leg.distance_km).toLocaleString()} km`, where].filter(Boolean).join(' · ')}
                     </Text>
                     {leg.waybill_number ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>Waybill {leg.waybill_number}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Waybill {waybill_number}', { waybill_number: leg.waybill_number })}</Text>
                     ) : null}
                 </View>
                 <View className="items-end">
                     <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 11.5 }}>{st.text}</Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>KES {formatKES(leg.cost)}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{t('KES {cost}', { cost: formatKES(leg.cost) })}</Text>
                 </View>
             </View>
             {canAct || canReassign ? (
                 <Pressable onPress={() => setOpen((v) => !v)} hitSlop={6}>
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{open ? 'Hide actions' : 'Update this leg'}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{open ? t('Hide actions') : t('Update this leg')}</Text>
                 </Pressable>
             ) : null}
             {open && canAct ? <LegActions leg={leg} onChanged={onChanged} /> : null}
             {open && canReassign ? (
                 <AgentPicker
                     leg={leg}
-                    actionLabel="Reassign"
+                    actionLabel={t('Reassign')}
                     onPick={async (choice) => {
                         const res: any = await deliveriesApi.assignShipmentLeg(leg.id, choice.agent, choice.vehicle);
-                        if (!isOk(res)) return apiError(res, 'Could not reassign.');
+                        if (!isOk(res)) return apiError(res, t("Could not reassign."));
                         onChanged(res.data?.shipment);
                         return null;
                     }}
@@ -273,7 +273,7 @@ function AgentPicker({
                             .filter((a: DeliveryAgent) => a.is_active && a.mode === leg.mode)
                             .map((a: DeliveryAgent) => ({ key: `${a.id}|`, agent: a.id, name: a.name, ok: true, own: true })),
                     );
-                else setError(apiError(res, 'Could not load delivery persons.'));
+                else setError(apiError(res, t("Could not load delivery persons.")));
             });
         };
         deliveriesApi
@@ -298,7 +298,7 @@ function AgentPicker({
                     })),
                 );
             })
-            .catch(() => alive && setError('Could not reach the server.'));
+            .catch(() => alive && setError(t('Could not reach the server.')));
         return () => {
             alive = false;
         };
@@ -331,26 +331,26 @@ function AgentPicker({
         <View style={{ gap: 6 }}>
             {offices.length ? (
                 <>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>DROP AT THE COURIER'S OFFICE</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t('DROP AT THE COURIER\'S OFFICE')}</Text>
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                        {offices.map((o) => chip(o.id, office ? office === o.id : o.current, o.title, `${Number(o.distance_km).toLocaleString()} km from you${o.recommended ? ' · recommended' : ''}`, () => setOffice(o.id)))}
+                        {offices.map((o) => chip(o.id, office ? office === o.id : o.current, o.title, t("{value} km from you{value2}", { value: Number(o.distance_km).toLocaleString(), value2: o.recommended ? ' · recommended' : '' }), () => setOffice(o.id)))}
                     </View>
                 </>
             ) : null}
             <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>
-                WHO TAKES IT · {MODE_LABELS[leg.mode].toUpperCase()} PLANNED
+                {t('WHO TAKES IT · {value} PLANNED', { value: MODE_LABELS[leg.mode].toUpperCase() })}
             </Text>
             {rows === null ? (
                 <ActivityIndicator size="small" color={theme.primary} />
             ) : rows.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    No one can take this right now: none of your people or vehicles fit, and no WaziPOS rider or driver is available nearby. Add people or fleet vehicles in Delivery settings, or try again shortly.
+                    {t('No one can take this right now: none of your people or vehicles fit, and no WaziPOS rider or driver is available nearby. Add people or fleet vehicles in Delivery settings, or try again shortly.')}
                 </Text>
             ) : (
                 <>
                     {[
-                        { title: 'YOUR PEOPLE & FLEET', list: rows.filter((r) => r.own) },
-                        { title: 'WAZIPOS RIDERS & DRIVERS NEAR YOU', list: rows.filter((r) => !r.own) },
+                        { title: t('YOUR PEOPLE & FLEET'), list: rows.filter((r) => r.own) },
+                        { title: t('WAZIPOS RIDERS & DRIVERS NEAR YOU'), list: rows.filter((r) => !r.own) },
                     ]
                         .filter((g) => g.list.length)
                         .map((g) => (
@@ -380,9 +380,9 @@ function CollectionConfirm({ shipmentId, onDone }: { shipmentId: string; onDone:
         try {
             const res: any = await deliveriesApi.confirmShipmentCollected(shipmentId, code.trim());
             if (isOk(res)) onDone(res.data?.shipment);
-            else setError(apiError(res, 'Could not confirm collection.'));
+            else setError(apiError(res, t("Could not confirm collection.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setBusy(false);
         }
@@ -392,14 +392,14 @@ function CollectionConfirm({ shipmentId, onDone }: { shipmentId: string; onDone:
             <TextInput
                 value={code}
                 onChangeText={setCode}
-                placeholder="Buyer's 6-digit code"
+                placeholder={t('Buyer\'s 6-digit code')}
                 placeholderTextColor={theme.textDark}
                 keyboardType="number-pad"
                 maxLength={6}
                 className="rounded-xl px-3"
                 style={{ height: 42, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.bold, fontSize: 14, letterSpacing: 4 }}
             />
-            <SheetButton label="Confirm collected" icon="checkmark-done" onPress={submit} loading={busy} disabled={code.trim().length < 6} grow />
+            <SheetButton label={t('Confirm collected')} icon="checkmark-done" onPress={submit} loading={busy} disabled={code.trim().length < 6} grow />
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
         </View>
     );

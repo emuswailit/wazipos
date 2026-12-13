@@ -35,6 +35,7 @@ import {
     View,
 } from 'react-native';
 import * as Yup from 'yup';
+import { t, tr } from '@/utils/i18n';
 
 /* =========================================================
  * Shapes
@@ -188,12 +189,12 @@ function confirmWithoutForecast(): Promise<boolean> {
             CONFIRM_MESSAGE,
             [
                 {
-                    text: 'Cancel',
+                    text: t('Cancel'),
                     style: 'cancel',
                     onPress: () => settle(false),
                 },
                 {
-                    text: 'Add to list',
+                    text: t('Add to list'),
                     onPress: () => settle(true),
                 },
             ],
@@ -272,7 +273,7 @@ export default function RequestDraftsFormModal({
             const productTitle =
                 selectedProduct?.title ||
                 values.productTitle ||
-                'Product';
+                t('Product');
 
             const selectedWholesalers = wholesalers.filter((w) =>
                 values.target_wholesaler_ids.includes(w.id)
@@ -318,14 +319,14 @@ export default function RequestDraftsFormModal({
                     <AdminFormSheet
                         visible={visible}
                         onClose={onClose}
-                        title={initialItem ? 'Edit product' : 'Add product'}
-                        subtitle="Request basket"
+                        title={initialItem ? t('Edit product') : t('Add product')}
+                        subtitle={t('Request basket')}
                         icon="basket-outline"
-                        submitLabel={initialItem ? 'Save changes' : 'Add to basket'}
+                        submitLabel={initialItem ? t('Save changes') : t('Add to basket')}
                         submitting={isSubmitting}
                         onSubmit={() => handleSubmit()}
                     >
-                        <FormSection title="Product" zIndex={40}>
+                        <FormSection title={t('Product')} zIndex={40}>
                             <View style={{ zIndex: 300 }}>
                                 <ProductPickerAutocomplete
                                     name="productId"
@@ -334,18 +335,18 @@ export default function RequestDraftsFormModal({
                                     titleKey="title"
                                     subtitleKey="bar_code"
                                     products={products as unknown as Product[]}
-                                    label="Product"
+                                    label={t('Product')}
                                     required
-                                    placeholder={loadingProducts && products.length === 0 ? 'Loading catalogue…' : 'Search products…'}
+                                    placeholder={loadingProducts && products.length === 0 ? t('Loading catalogue…') : t('Search products…')}
                                     disabled={!!loadingProducts && products.length === 0}
                                     error={show('productId')}
                                 />
                             </View>
                         </FormSection>
 
-                        <FormSection title="How many, how soon">
+                        <FormSection title={t('How many, how soon')}>
                             <CustomTextField
-                                label="Quantity"
+                                label={t('Quantity')}
                                 required
                                 value={values.quantity}
                                 onChangeText={(v) => setFieldValue('quantity', v.replace(/[^0-9]/g, ''))}
@@ -354,11 +355,11 @@ export default function RequestDraftsFormModal({
                                     setFieldTouched('quantity', true, true);
                                 }}
                                 keyboardType="number-pad"
-                                placeholder={DEFAULT_QUANTITY}
+                                placeholder={tr(DEFAULT_QUANTITY)}
                                 error={show('quantity')}
                             />
                             <ChoiceChips
-                                label="Urgency"
+                                label={t('Urgency')}
                                 options={URGENCY_OPTIONS.map((u) => ({ value: u.value, label: u.label, color: u.tint }))}
                                 value={values.urgency}
                                 onChange={(v) => setFieldValue('urgency', v)}
@@ -366,25 +367,25 @@ export default function RequestDraftsFormModal({
                         </FormSection>
 
                         <FormSection
-                            title="Wholesalers"
-                            hint={picked > 0 ? `${picked} selected — only these will be asked for a quote.` : 'Leave empty to ask every wholesaler that stocks it.'}
+                            title={t('Wholesalers')}
+                            hint={picked > 0 ? t('{picked} selected — only these will be asked for a quote.', { picked }) : t('Leave empty to ask every wholesaler that stocks it.')}
                             zIndex={30}
                         >
                             <EntitiesMultiselectPicker
                                 options={wholesalerOptions}
                                 value={values.target_wholesaler_ids}
                                 loading={loadingWholesalers}
-                                placeholder="Select wholesalers…"
+                                placeholder={t('Select wholesalers…')}
                                 onChange={(ids: string[]) => setFieldValue('target_wholesaler_ids', ids)}
                             />
                         </FormSection>
 
-                        <FormSection title="Note" hint="Optional — shown to the wholesalers.">
+                        <FormSection title={t('Note')} hint={t('Optional — shown to the wholesalers.')}>
                             <CustomTextField
                                 value={values.note}
                                 onChangeText={(v) => setFieldValue('note', v)}
                                 onBlur={() => setFieldTouched('note', true, true)}
-                                placeholder="e.g. Need it before Friday"
+                                placeholder={t('e.g. Need it before Friday')}
                                 multiline
                                 numberOfLines={3}
                                 error={show('note')}

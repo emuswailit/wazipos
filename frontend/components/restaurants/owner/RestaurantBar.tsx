@@ -16,6 +16,7 @@ import { BarSell } from './bar/BarSell';
 import { BarStock } from './bar/BarStock';
 import { BarTabs } from './bar/BarTabs';
 import { useBarData } from './bar/useBarData';
+import { t as tx } from '@/utils/i18n';
 
 type Seg = 'SELL' | 'TABS' | 'STOCK';
 
@@ -35,11 +36,11 @@ export default function RestaurantBar() {
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View className="px-3 pt-3" style={{ gap: 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
                 <View className="flex-row items-center justify-between">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Bar</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Bar')}</Text>
                     <View className="flex-row items-center" style={{ gap: 6 }}>
                         <Ionicons name={bar.isOnline ? 'cloud-done-outline' : 'cloud-offline-outline'} size={15} color={bar.isOnline ? '#10b981' : '#d97706'} />
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {bar.isOnline ? (bar.syncedAt ? `Synced ${bar.syncedAt}` : 'Online') : 'Offline · cash sales still work'}
+                            {bar.isOnline ? (bar.syncedAt ? tx('Synced {syncedAt}', { syncedAt: bar.syncedAt }) : tx('Online')) : tx('Offline · cash sales still work')}
                         </Text>
                     </View>
                 </View>
@@ -52,9 +53,9 @@ export default function RestaurantBar() {
                         if (s !== 'SELL') setTarget(null);
                     }}
                     options={[
-                        { key: 'SELL', label: target ? 'Add round' : 'Sell' },
-                        { key: 'TABS', label: `Tabs${bar.tabs.length ? ` · ${bar.tabs.length}` : ''}` },
-                        { key: 'STOCK', label: 'Stock' },
+                        { key: 'SELL', label: target ? tx('Add round') : tx('Sell') },
+                        { key: 'TABS', label: tx('Tabs{value}', { value: bar.tabs.length ? ` · ${bar.tabs.length}` : '' }) },
+                        { key: 'STOCK', label: tx('Stock') },
                     ]}
                 />
                 {toast ? (

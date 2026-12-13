@@ -13,6 +13,7 @@ import deliveriesApi, { apiError, isOk, type LegStatus, type ShipmentLeg } from 
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import React, { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const OPEN: LegStatus[] = ['PENDING', 'ASSIGNED', 'PICKED_UP'];
 
@@ -37,9 +38,9 @@ export function LegActions({ leg, onChanged }: Props) {
         try {
             const res: any = await deliveriesApi.updateShipmentLeg(leg.id, status, extra);
             if (isOk(res)) onChanged(res.data?.shipment);
-            else setError(apiError(res, 'Could not update the delivery.'));
+            else setError(apiError(res, t("Could not update the delivery.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -62,19 +63,19 @@ export function LegActions({ leg, onChanged }: Props) {
     return (
         <View style={{ gap: 8 }}>
             {!picked ? (
-                <SheetButton label={leg.kind === 'TRANSIT' ? 'Received at origin office' : 'Picked up'} icon="cube-outline" onPress={() => run('PICKED_UP')} loading={busy === 'PICKED_UP'} grow />
+                <SheetButton label={leg.kind === 'TRANSIT' ? t('Received at origin office') : t('Picked up')} icon="cube-outline" onPress={() => run('PICKED_UP')} loading={busy === 'PICKED_UP'} grow />
             ) : leg.kind === 'HANDOVER' ? (
-                <SheetButton label="Handed to the courier" icon="swap-horizontal" onPress={() => run('HANDED_OVER')} loading={busy === 'HANDED_OVER'} grow />
+                <SheetButton label={t('Handed to the courier')} icon="swap-horizontal" onPress={() => run('HANDED_OVER')} loading={busy === 'HANDED_OVER'} grow />
             ) : leg.kind === 'TRANSIT' ? (
                 <>
                     {input(waybill, setWaybill, 'Waybill number (optional)')}
-                    <SheetButton label="Arrived at the destination office" icon="business-outline" onPress={() => run('HANDED_OVER', { waybill_number: waybill.trim() })} loading={busy === 'HANDED_OVER'} grow />
+                    <SheetButton label={t('Arrived at the destination office')} icon="business-outline" onPress={() => run('HANDED_OVER', { waybill_number: waybill.trim() })} loading={busy === 'HANDED_OVER'} grow />
                 </>
             ) : (
                 <>
-                    {input(code, setCode, "Recipient's 6-digit code", true)}
+                    {input(code, setCode, t("Recipient's 6-digit code"), true)}
                     <SheetButton
-                        label="Delivered"
+                        label={t('Delivered')}
                         icon="checkmark-done"
                         onPress={() => run('DELIVERED', { delivery_code: code.trim() })}
                         loading={busy === 'DELIVERED'}
@@ -83,7 +84,7 @@ export function LegActions({ leg, onChanged }: Props) {
                     />
                 </>
             )}
-            <SheetButton label="Report a failed delivery" variant="ghost" icon="alert-circle-outline" onPress={() => run('FAILED')} loading={busy === 'FAILED'} grow />
+            <SheetButton label={t('Report a failed delivery')} variant="ghost" icon="alert-circle-outline" onPress={() => run('FAILED')} loading={busy === 'FAILED'} grow />
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
         </View>
     );

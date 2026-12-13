@@ -13,6 +13,7 @@ import { Pressable } from '@/components/common/StablePressable';
 import * as Yup from "yup";
 
 import type { RetailerCampaignItem } from "./types";
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -61,26 +62,26 @@ export default function RetailerCampaignItemEditModal({ visible, item, quantity,
                 const bonusEarned = bonus > 0 && suggested > 0 ? Math.floor(clamped / suggested) * bonus : 0;
                 const error = formik.submitCount > 0 ? formik.errors.quantity : undefined;
                 const bump = (delta: number) => formik.setFieldValue("quantity", String(bound(clamped + delta)));
-                const title = item?.product_title || (item?.batch ? `Batch ${item.batch}` : "Campaign item");
+                const title = item?.product_title || (item?.batch ? t('Batch {batch}', { batch: item.batch }) : t('Campaign item'));
                 const facts = [item?.published_unit_price ? `KSh ${item.published_unit_price}` : "", suggested > 0 ? `suggested ${suggested}` : "", max != null ? `max ${max}` : ""].filter(Boolean);
 
                 return (
                     <AdminSheet
                         visible={visible}
                         onClose={onClose}
-                        title="Adjust quantity"
+                        title={t('Adjust quantity')}
                         subtitle={title}
                         icon="calculator-outline"
                         width={480}
                         footer={
                             <>
-                                <SheetButton label="Cancel" variant="secondary" onPress={onClose} grow={!wide} />
-                                <SheetButton label="Save quantity" icon="checkmark" onPress={() => formik.handleSubmit()} disabled={clamped === quantity || !item} grow={!wide} />
+                                <SheetButton label={t('Cancel')} variant="secondary" onPress={onClose} grow={!wide} />
+                                <SheetButton label={t('Save quantity')} icon="checkmark" onPress={() => formik.handleSubmit()} disabled={clamped === quantity || !item} grow={!wide} />
                             </>
                         }
                     >
                         {!item ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>No item selected.</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('No item selected.')}</Text>
                         ) : (
                             <>
                                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, padding: 12, backgroundColor: chipBg }}>
@@ -97,7 +98,7 @@ export default function RetailerCampaignItemEditModal({ visible, item, quantity,
                                     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
                                         <Step icon="remove" disabled={clamped <= 0} onPress={() => bump(-1)} />
                                         <View style={{ flex: 1 }}>
-                                            <CustomTextField name="quantity" keyboardType="number-pad" textAlign="center" accessibilityLabel="Quantity" />
+                                            <CustomTextField name="quantity" keyboardType="number-pad" textAlign="center" accessibilityLabel={t('Quantity')} />
                                         </View>
                                         <Step icon="add" disabled={max != null && clamped >= max} onPress={() => bump(1)} />
                                     </View>
@@ -105,23 +106,23 @@ export default function RetailerCampaignItemEditModal({ visible, item, quantity,
                                         <Text style={{ color: "#e11d48", fontFamily: theme.font.medium, fontSize: 12.5, textAlign: "center" }}>{error}</Text>
                                     ) : bonusEarned > 0 ? (
                                         <Text style={{ color: "#059669", fontFamily: theme.font.bold, fontSize: 12.5, textAlign: "center" }}>
-                                            Earns +{bonusEarned} free unit{bonusEarned === 1 ? "" : "s"}
+                                            {t('Earns +{bonusEarned} free unit{value}', { bonusEarned, value: bonusEarned === 1 ? "" : "s" })}
                                         </Text>
                                     ) : bonus > 0 && suggested > 0 ? (
                                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: "center" }}>
-                                            +{bonus} free for every {suggested}
+                                            {t('+{bonus} free for every {suggested}', { bonus, suggested })}
                                         </Text>
                                     ) : null}
                                 </View>
 
                                 <View style={{ gap: 8 }}>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: "uppercase", marginLeft: 4 }}>Quick add</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: "uppercase", marginLeft: 4 }}>{t('Quick add')}</Text>
                                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                                         {QUICK_ADDS.map((n) => (
                                             <Chip key={n} label={`+${n}`} onPress={() => bump(n)} />
                                         ))}
-                                        {suggested > 0 ? <Chip label={`Suggested (${suggested})`} onPress={() => formik.setFieldValue("quantity", String(bound(suggested)))} /> : null}
-                                        <Chip label="Clear" muted onPress={() => formik.setFieldValue("quantity", "0")} />
+                                        {suggested > 0 ? <Chip label={t('Suggested ({suggested})', { suggested })} onPress={() => formik.setFieldValue("quantity", String(bound(suggested)))} /> : null}
+                                        <Chip label={t('Clear')} muted onPress={() => formik.setFieldValue("quantity", "0")} />
                                     </View>
                                 </View>
                             </>
@@ -140,7 +141,7 @@ function Step({ icon, onPress, disabled }: { icon: "add" | "remove"; onPress: ()
             onPress={onPress}
             disabled={disabled}
             accessibilityRole="button"
-            accessibilityLabel={icon === "add" ? "Increase quantity" : "Decrease quantity"}
+            accessibilityLabel={icon === "add" ? t('Increase quantity') : t('Decrease quantity')}
             style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: chipBg, opacity: disabled ? 0.4 : pressed ? 0.7 : 1, ...webPointer })}
         >
             <Ionicons name={icon} size={20} color={theme.text} />

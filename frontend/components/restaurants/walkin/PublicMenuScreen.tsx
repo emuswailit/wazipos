@@ -15,6 +15,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import OrderPad, { type OrderPadInput } from './OrderPad';
 import WalkInOrderView from './WalkInOrderView';
+import { t as tx } from '@/utils/i18n';
 
 const storeKey = (entity: string) => `qr_menu_orders:${entity}`;
 const CLOSED = ['COMPLETED', 'CANCELLED', 'DELIVERED'];
@@ -54,7 +55,7 @@ export default function PublicMenuScreen({ entity, table }: { entity: string; ta
             if (isOk(res)) setMenu(res.data.menu);
             else setError(errorText(res, 'This menu could not be opened.'));
         } catch {
-            setError('Could not reach the restaurant’s menu. Check your connection.');
+            setError(tx('Could not reach the restaurant’s menu. Check your connection.'));
         } finally {
             setLoading(false);
         }
@@ -94,7 +95,7 @@ export default function PublicMenuScreen({ entity, table }: { entity: string; ta
     const place = async (input: OrderPadInput): Promise<string | null> => {
         try {
             const res: any = await qrMenuApi.place(entity, { ...input, token: attempt.current });
-            if (!isOk(res)) return errorText(res, 'Your order could not be sent. Please try again.');
+            if (!isOk(res)) return errorText(res, tx("Your order could not be sent. Please try again."));
             attempt.current = newOrderToken();
             const placed: WalkInOrder = res.data.order;
             setOrders((prev) => [...prev.filter((o) => o.token !== placed.token), placed]);
@@ -104,7 +105,7 @@ export default function PublicMenuScreen({ entity, table }: { entity: string; ta
             void loadMenu();
             return null;
         } catch {
-            return 'Could not reach the restaurant. Check your connection and try again.';
+            return tx("Could not reach the restaurant. Check your connection and try again.");
         }
     };
 
@@ -125,8 +126,8 @@ export default function PublicMenuScreen({ entity, table }: { entity: string; ta
         return (
             <View style={{ flex: 1, backgroundColor: theme.background, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
                 <Ionicons name="qr-code-outline" size={36} color={theme.textDark} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>{error || 'This menu could not be opened.'}</Text>
-                <SheetButton label="Try again" icon="refresh" onPress={() => { setLoading(true); void loadMenu(); }} />
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>{error || tx('This menu could not be opened.')}</Text>
+                <SheetButton label={tx('Try again')} icon="refresh" onPress={() => { setLoading(true); void loadMenu(); }} />
             </View>
         );
     }
@@ -142,23 +143,23 @@ export default function PublicMenuScreen({ entity, table }: { entity: string; ta
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }} numberOfLines={1}>{menu.restaurant.title}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                        {[menu.table?.title, [menu.restaurant.building, menu.restaurant.road, menu.restaurant.town].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'Order from your table'}
+                        {[menu.table?.title, [menu.restaurant.building, menu.restaurant.road, menu.restaurant.town].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || tx('Order from your table')}
                     </Text>
                 </View>
             </View>
             {showOrders ? (
                 <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
                     <View style={{ gap: 4 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{following ? 'Order sent' : 'Thank you!'}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{following ? tx('Order sent') : tx('Thank you!')}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                            {following ? `We’re on it${table_title ? ` — it will come to ${table_title}` : ''}. This page updates as your order moves.` : 'Everything here is complete.'}
+                            {following ? tx('We’re on it{value}. This page updates as your order moves.', { value: table_title ? ` — it will come to ${table_title}` : '' }) : tx('Everything here is complete.')}
                         </Text>
                     </View>
                     {[...orders].reverse().map((o) => (
                         <WalkInOrderView key={o.token} order={o} mode="guest" onChanged={() => void loadOrders()} />
                     ))}
-                    <SheetButton label="Order something else" icon="add" variant="secondary" onPress={() => setAdding(true)} />
-                    {!following ? <SheetButton label="Clear and start again" icon="refresh" variant="ghost" onPress={startNew} /> : null}
+                    <SheetButton label={tx('Order something else')} icon="add" variant="secondary" onPress={() => setAdding(true)} />
+                    {!following ? <SheetButton label={tx('Clear and start again')} icon="refresh" variant="ghost" onPress={startNew} /> : null}
                 </ScrollView>
             ) : (
                 <OrderPad menu={menu} mode="guest" onPlace={place} onCancel={orders.length ? () => setAdding(false) : undefined} />

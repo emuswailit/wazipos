@@ -17,6 +17,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Card, Chip, EmptyNote, Meta, pointer } from './churchShared';
+import { t } from '@/utils/i18n';
 
 export default function FindChurches() {
     const { theme } = useAuth();
@@ -56,7 +57,7 @@ export default function FindChurches() {
         if (isServerOk(res)) {
             setRows(res.data.result.churches);
             setError(null);
-        } else setError(res ? describeResponse(res, 'Could not search churches.').message : "You're offline. Connect to find churches.");
+        } else setError(res ? describeResponse(res, t("Could not search churches.")).message : t('You\'re offline. Connect to find churches.'));
     }, []);
 
     useEffect(() => {
@@ -75,28 +76,28 @@ export default function FindChurches() {
 
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 860, width: '100%', alignSelf: 'center', gap: 12 }} keyboardShouldPersistTaps="handled">
-            <PosHeader icon={Search} title="Find a church" subtitle={coords ? 'Nearest first' : 'Search by name, town or denomination'} />
+            <PosHeader icon={Search} title={t('Find a church')} subtitle={coords ? t('Nearest first') : t('Search by name, town or denomination')} />
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField value={q} onChangeText={setQ} placeholder="e.g. PCEA, Nakuru, St. Paul's" autoCorrect={false} />
+                    <CustomTextField value={q} onChangeText={setQ} placeholder={t('e.g. PCEA, Nakuru, St. Paul\'s')} autoCorrect={false} />
                 </View>
-                <SoftButton label={coords ? 'Near me ✓' : locating ? 'Locating…' : 'Near me'} icon={LocateFixed} onPress={() => (coords ? setCoords(null) : void nearMe())} disabled={locating} />
+                <SoftButton label={coords ? t('Near me ✓') : locating ? t('Locating…') : t('Near me')} icon={LocateFixed} onPress={() => (coords ? setCoords(null) : void nearMe())} disabled={locating} />
             </View>
             {denoms.length > 1 ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     <View style={{ flexGrow: 1, minWidth: 220 }}>
-                        <SelectDropdown label="Denomination" options={denoms} value={denom} onChange={setDenom} placeholder="All denominations" />
+                        <SelectDropdown label={t('Denomination')} options={denoms} value={denom} onChange={setDenom} placeholder={t('All denominations')} />
                     </View>
                     {regions.length > 1 ? (
                         <View style={{ flexGrow: 1, minWidth: 200 }}>
-                            <SelectDropdown label="Region" options={regions} value={region} onChange={setRegion} placeholder="All regions" />
+                            <SelectDropdown label={t('Region')} options={regions} value={region} onChange={setRegion} placeholder={t('All regions')} />
                         </View>
                     ) : null}
                 </View>
             ) : null}
             {error ? <InlineNotice tone="warning" message={error} /> : null}
             {busy && !rows ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
-            {rows && !rows.length ? <EmptyNote icon={Church} title="No churches found" text="Try another name or town. Churches appear here once they join WaziPOS." /> : null}
+            {rows && !rows.length ? <EmptyNote icon={Church} title={t('No churches found')} text={t('Try another name or town. Churches appear here once they join WaziPOS.')} /> : null}
             {(rows ?? []).map((c) => (
                 <Pressable key={c.id} onPress={() => router.push(`/churches?church=${c.id}` as any)} accessibilityRole="button" accessibilityLabel={c.title} style={pointer}>
                     <Card>
@@ -106,11 +107,11 @@ export default function FindChurches() {
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }} numberOfLines={1}>{c.title}</Text>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>{[c.denomination, c.region, c.town].filter(Boolean).join(' · ') || 'Church'}</Text>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>{[c.denomination, c.region, c.town].filter(Boolean).join(' · ') || t('Church')}</Text>
                             </View>
-                            {c.is_member ? <Chip label="Your church" color={theme.success} /> : null}
+                            {c.is_member ? <Chip label={t('Your church')} color={theme.success} /> : null}
                         </View>
-                        {c.distance_km != null ? <Meta icon={MapPin} text={`${c.distance_km} km away`} /> : null}
+                        {c.distance_km != null ? <Meta icon={MapPin} text={t('{distance_km} km away', { distance_km: c.distance_km })} /> : null}
                         {(c.services ?? []).map((s) => (
                             <Meta key={s} icon={Clock} text={s} />
                         ))}

@@ -7,6 +7,7 @@ import api from "@/api/wholesalersApi";
 import { WholesalerQuantityDiscountFormModal } from "@/components/common";
 import { useAlert } from "@/components/common/AlertProvider";
 import type { QuantityDiscount } from "./types";
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -51,10 +52,10 @@ export default function QuantityDiscountEditModal({
             onClose={onClose}
             onSaved={() => {
                 alert(
-                    "Saved",
+                    t('Saved'),
                     discount
-                        ? "Quantity discount updated."
-                        : "Quantity discount created.",
+                        ? t('Quantity discount updated.')
+                        : t('Quantity discount created.'),
                     [{ text: "OK", onPress: onSaved }]
                 );
             }}

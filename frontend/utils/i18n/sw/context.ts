@@ -1,0 +1,38 @@
+// utils/i18n/sw/context.ts — Swahili for the context screens. English -> Kiswahili; keep {placeholders}.
+
+const SW: Record<string, string> = {
+    "Invalid string token incoming payload parameter.": "Invalid string token incoming payload parameter.",
+    "Signed out": "Umetoka",
+    "Switching to {switchingTo}…": "Inahamia {switchingTo}…",
+    "Signing out, clearing this device and loading fresh data.": "Inatoka, inasafisha kifaa hiki na kupakia data mpya.",
+    "useCadresSync must be used within CadresSyncProvider": "useCadresSync must be used within CadresSyncProvider",
+    "useClustersSync must be used within ClustersSyncProvider": "useClustersSync must be used within ClustersSyncProvider",
+    "useCustomerOrdersSync must be used within a CustomerOrdersSyncProvider": "useCustomerOrdersSync must be used within a CustomerOrdersSyncProvider",
+    "useDepartmentsSync must be used within DepartmentsSyncProvider": "useDepartmentsSync must be used within DepartmentsSyncProvider",
+    "useDesignationsSync must be used within DesignationsSyncProvider": "useDesignationsSync must be used within DesignationsSyncProvider",
+    "useEmployeesSync must be used within EmployeesSyncProvider": "useEmployeesSync must be used within EmployeesSyncProvider",
+    "useEntitiesSync must be used within an EntitiesSyncProvider": "useEntitiesSync must be used within an EntitiesSyncProvider",
+    "Could not load forecasts.": "Utabiri haukuweza kupakiwa.",
+    "useFrequenciesSync must be used within a FrequenciesSyncProvider": "useFrequenciesSync must be used within a FrequenciesSyncProvider",
+    "useInventorySync missing Provider": "useInventorySync missing Provider",
+    "usePreparationsSync must be used within a PreparationsSyncProvider": "usePreparationsSync must be used within a PreparationsSyncProvider",
+    "useProductsSync must be used within a ProductsSyncProvider": "useProductsSync must be used within a ProductsSyncProvider",
+    "Could not create indent.": "Ombi halikuweza kutengenezwa.",
+    "Update rejected.": "Sasisho limekataliwa.",
+    "Add-to-indent rejected.": "Kuongeza kwenye ombi kumekataliwa.",
+    "Retailer indent closed successfully": "Ombi la muuzaji wa rejareja limefungwa",
+    "Malformed ITEM_ADD op.": "Malformed ITEM_ADD op.",
+    "Malformed ITEM_SET_QTY op.": "Malformed ITEM_SET_QTY op.",
+    "Malformed ITEM_REMOVE op.": "Malformed ITEM_REMOVE op.",
+    "Unknown op kind: {kind}": "Unknown op kind: {kind}",
+    "useRetailerIndentsSync must be used within a RetailerIndentsSyncProvider": "useRetailerIndentsSync must be used within a RetailerIndentsSyncProvider",
+    "useRetailerOrdersSync must be used within a RetailerOrdersSyncProvider": "useRetailerOrdersSync must be used within a RetailerOrdersSyncProvider",
+    "useRetailerOutOfStocksSync must be used within a RetailerOutOfStocksSyncProvider": "useRetailerOutOfStocksSync must be used within a RetailerOutOfStocksSyncProvider",
+    "useRetailerProductRequestsSync must be used within a RetailerProductRequestsSyncProvider": "useRetailerProductRequestsSync must be used within a RetailerProductRequestsSyncProvider",
+    "useRolesSync must be used within RolesSyncProvider": "useRolesSync must be used within RolesSyncProvider",
+    "useRoutesSync must be used within a RoutesSyncProvider": "useRoutesSync must be used within a RoutesSyncProvider",
+    "useSubscriptionSync must be used within a SubscriptionSyncProvider": "useSubscriptionSync must be used within a SubscriptionSyncProvider",
+    "useWholesalerReceiptsSync missing Provider": "useWholesalerReceiptsSync missing Provider",
+};
+
+export default SW;

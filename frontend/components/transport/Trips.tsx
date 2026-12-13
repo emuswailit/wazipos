@@ -13,6 +13,7 @@ import { DateField } from '@/components/common/DateField';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Card, cleanTime, DateRange, daysAgo, hhmm, IconButton, Muted, PickList, Pill, Row, Status, today, useFields, useLoad, useSubmit } from './ui';
+import { t as tx } from '@/utils/i18n';
 
 // sold_seats always starts with "D" (the driver's seat): count passengers only.
 const seatsCount = (x: any) => (Array.isArray(x) ? x.filter((s) => s !== 'D').length : typeof x === 'number' ? x : null);
@@ -44,14 +45,14 @@ export default function Trips() {
                 <View style={{ flex: 1, minWidth: 280 }}>
                     <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
                 </View>
-                <SheetButton label="Start a trip" icon="play-outline" onPress={() => setStarting(true)} />
+                <SheetButton label={tx('Start a trip')} icon="play-outline" onPress={() => setStarting(true)} />
             </View>
-            <Muted>Trips recorded in this period (by the day they were set up).</Muted>
+            <Muted>{tx('Trips recorded in this period (by the day they were set up).')}</Muted>
             <Status error={error} loading={loading && !data} />
-            {data && !data.trips.length ? <EmptyState icon="navigate-outline" title="No trips in this period" message="Crew start trips from their desk; you can start one here too." /> : null}
+            {data && !data.trips.length ? <EmptyState icon="navigate-outline" title={tx('No trips in this period')} message={tx('Crew start trips from their desk; you can start one here too.')} /> : null}
             {data?.trips.length ? (
                 <Card>
-                    <Row head cells={['Departure', 'Vehicle', 'Route', 'Seats sold', 'Status', '']} flex={[1.4, 1, 2, 1, 1, 1]} />
+                    <Row head cells={['Departure', 'Vehicle', 'Route', tx("Seats sold"), 'Status', '']} flex={[1.4, 1, 2, 1, 1, 1]} />
                     {data.trips.map((t) => {
                         const sold = seatsCount(t.sold_seats);
                         return (
@@ -64,9 +65,9 @@ export default function Trips() {
                                     t.vehicle_registration || '—',
                                     t.route_title || '—',
                                     sold !== null ? `${sold}${t.vehicle_seats ? ` / ${t.vehicle_seats}` : ''}` : '—',
-                                    <Pill key="s" label={isTrue(t.is_active) ? 'Open' : 'Closed'} color={isTrue(t.is_active) ? '#10b981' : '#64748b'} />,
+                                    <Pill key="s" label={isTrue(t.is_active) ? tx('Open') : tx('Closed')} color={isTrue(t.is_active) ? '#10b981' : '#64748b'} />,
                                     isTrue(t.is_active) ? (
-                                        <IconButton key="c" icon="stop-circle-outline" label={busy === t.id ? 'Closing…' : 'Close'} color="#f43f5e" onPress={() => void close(t)} />
+                                        <IconButton key="c" icon="stop-circle-outline" label={busy === t.id ? tx('Closing…') : tx('Close')} color="#f43f5e" onPress={() => void close(t)} />
                                     ) : (
                                         ''
                                     ),
@@ -106,26 +107,26 @@ export function StartTripSheet({ vehicles, routes, fixedVehicle, onClose, onSave
     const vehicle = vehicles.find((x) => x.id === v.vehicle);
     const vehicleRoutes = vehicle ? (vehicle.routes ?? []).map((r: any) => ({ id: r.id, title: r.title })) : (routes as any[]).map((r) => ({ id: r.id, title: r.title }));
     const save = () => {
-        if (!v.vehicle) return s.setError('Pick the vehicle.');
-        if (!v.route) return s.setError('Pick the route.');
+        if (!v.vehicle) return s.setError(tx("Pick the vehicle."));
+        if (!v.route) return s.setError(tx("Pick the route."));
         const time = cleanTime(v.departure_time);
-        if (!time) return s.setError('Enter the departure time as HH:MM.');
+        if (!time) return s.setError(tx("Enter the departure time as HH:MM."));
         void s.run(() => transportApi.saveTrip({ vehicle: v.vehicle, route: v.route, departure_date: v.departure_date.slice(0, 10), departure_time: time }), onSaved);
     };
     return (
-        <AdminFormSheet visible onClose={onClose} title="Start a trip" subtitle="The vehicle’s open trip, if any, is closed." icon="play-outline" submitLabel="Start" submitting={s.saving} onSubmit={save} error={s.error} width={560}>
+        <AdminFormSheet visible onClose={onClose} title={tx('Start a trip')} subtitle={tx('The vehicle’s open trip, if any, is closed.')} icon="play-outline" submitLabel={tx('Start')} submitting={s.saving} onSubmit={save} error={s.error} width={560}>
             {!fixedVehicle ? (
-                <FormSection title="Vehicle">
-                    <PickList label="Vehicle" options={vehicles.map((x) => ({ id: x.id, title: x.registration, sub: x.driver_title ?? undefined }))} value={v.vehicle} onChange={(x: string) => { set('vehicle', x); set('route', ''); }} empty="No active vehicles." />
+                <FormSection title={tx('Vehicle')}>
+                    <PickList label={tx('Vehicle')} options={vehicles.map((x) => ({ id: x.id, title: x.registration, sub: x.driver_title ?? undefined }))} value={v.vehicle} onChange={(x: string) => { set('vehicle', x); set('route', ''); }} empty={tx("No active vehicles.")} />
                 </FormSection>
             ) : null}
-            <FormSection title="Route">
-                <PickList label="Route" options={vehicleRoutes} value={v.route} onChange={(x: string) => set('route', x)} empty="This vehicle has no routes: add them in Vehicles." />
+            <FormSection title={tx('Route')}>
+                <PickList label={tx('Route')} options={vehicleRoutes} value={v.route} onChange={(x: string) => set('route', x)} empty={tx("This vehicle has no routes: add them in Vehicles.")} />
             </FormSection>
-            <FormSection title="Departure" hint="Not in the past.">
+            <FormSection title={tx('Departure')} hint={tx('Not in the past.')}>
                 <FormRow>
-                    <DateField label="Date" value={v.departure_date} onChangeText={(x: string) => set('departure_date', x)} />
-                    <CustomTextField label="Time" placeholder="HH:MM" {...bind('departure_time')} />
+                    <DateField label={tx('Date')} value={v.departure_date} onChangeText={(x: string) => set('departure_date', x)} />
+                    <CustomTextField label={tx('Time')} placeholder="HH:MM" {...bind('departure_time')} />
                 </FormRow>
             </FormSection>
         </AdminFormSheet>
@@ -137,14 +138,13 @@ function TripSheet({ trip, onClose }: { trip: string; onClose: () => void }) {
     const tickets = data?.trip_tickets ?? [];
     const total = tickets.reduce((s, t) => s + Number(t.fare || 0), 0);
     return (
-        <AdminSheet visible onClose={onClose} title={data ? `${data.vehicle_registration ?? ''} · ${data.route_title ?? ''}` : 'Trip'} subtitle={data ? `${data.departure_date} ${hhmm(data.departure_time)}` : undefined} icon="navigate-outline" width={720}>
+        <AdminSheet visible onClose={onClose} title={data ? `${data.vehicle_registration ?? ''} · ${data.route_title ?? ''}` : tx('Trip')} subtitle={data ? `${data.departure_date} ${hhmm(data.departure_time)}` : undefined} icon="navigate-outline" width={720}>
             <Status error={error} loading={loading && !data} />
             {data ? (
                 <View style={{ gap: 8 }}>
-                    <Muted>
-                        {tickets.length} ticket{tickets.length === 1 ? '' : 's'} · {ksh(total)}
+                    <Muted>{tx('{count} ticket{value} · {total}', { count: tickets.length, value: tickets.length === 1 ? '' : 's', total: ksh(total) })}
                     </Muted>
-                    {tickets.length ? <Row head cells={['Passenger', 'Seat', 'To', 'Fare', 'Paid by']} /> : <Muted>No tickets on this trip.</Muted>}
+                    {tickets.length ? <Row head cells={['Passenger', 'Seat', 'To', 'Fare', 'Paid by']} /> : <Muted>{tx('No tickets on this trip.')}</Muted>}
                     {tickets.map((t) => (
                         <Row key={t.id} cells={[personName(t) === 'Unnamed' ? t.reference_number || '—' : personName(t), t.seat || '—', t.destination_title || '—', ksh(t.fare), t.payment_method_title || '—']} />
                     ))}

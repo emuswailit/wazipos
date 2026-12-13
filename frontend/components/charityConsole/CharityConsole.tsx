@@ -36,6 +36,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
+import { t, tr } from '@/utils/i18n';
 
 type Tab = 'OVERVIEW' | 'CAMPAIGNS' | 'DONATIONS' | 'PAYOUTS' | 'OFFICERS' | 'SETTINGS';
 
@@ -62,7 +63,7 @@ export default function CharityConsole() {
                     const list: Charity[] = res.data.result ?? [];
                     setCharities(list);
                     setCharity((c) => c || list[0]?.id || '');
-                } else setError(errorOf(res, 'Could not load your charities.'));
+                } else setError(errorOf(res, t("Could not load your charities.")));
             });
         }, []),
     );
@@ -74,7 +75,7 @@ export default function CharityConsole() {
             if (isOk(res)) {
                 setData(res.data.console);
                 setError(null);
-            } else setError(errorOf(res, 'Could not load the charity.'));
+            } else setError(errorOf(res, t("Could not load the charity.")));
         } finally {
             setLoading(false);
         }
@@ -84,9 +85,9 @@ export default function CharityConsole() {
     }, [load]);
 
     return (
-        <Screen title="Charity console" subtitle={data?.title} refreshing={loading && !!data} onRefresh={load} maxWidth={900}>
+        <Screen title={t('Charity console')} subtitle={data?.title} refreshing={loading && !!data} onRefresh={load} maxWidth={900}>
             {charities && charities.length > 1 ? <ChoiceChips<string> options={charities.map((c) => ({ value: c.id, label: c.title }))} value={charity} onChange={setCharity} /> : null}
-            {charities && !charities.length ? <Empty icon="heart-outline" title="You don't run a charity" text="Create one from the Business tab (Start selling → Charity), or ask its owner to appoint you." /> : null}
+            {charities && !charities.length ? <Empty icon="heart-outline" title={t('You don\'t run a charity')} text={t('Create one from the Business tab (Start selling → Charity), or ask its owner to appoint you.')} /> : null}
             {error ? <Banner text={error} tone="danger" /> : null}
             {!data && charity ? <Loading /> : null}
             {data ? (
@@ -96,8 +97,8 @@ export default function CharityConsole() {
                             tone={data.verification === 'REJECTED' ? 'danger' : 'warning'}
                             text={
                                 data.verification === 'REJECTED'
-                                    ? `WaziPOS did not verify the charity${data.verification_note ? `: ${data.verification_note}` : ''}. Update the registration under Settings to resubmit.`
-                                    : 'Waiting for WaziPOS to verify the charity. Donors can find it once verified. Add the registration number under Settings.'
+                                    ? t('WaziPOS did not verify the charity{value}. Update the registration under Settings to resubmit.', { value: data.verification_note ? `: ${data.verification_note}` : '' })
+                                    : t('Waiting for WaziPOS to verify the charity. Donors can find it once verified. Add the registration number under Settings.')
                             }
                         />
                     ) : null}
@@ -106,12 +107,12 @@ export default function CharityConsole() {
                         value={tab}
                         onChange={setTab}
                         options={[
-                            { value: 'OVERVIEW', label: 'Overview', icon: 'speedometer-outline' },
-                            { value: 'CAMPAIGNS', label: 'Campaigns', icon: 'megaphone-outline' },
-                            { value: 'DONATIONS', label: 'Donations', icon: 'heart-outline' },
-                            { value: 'PAYOUTS', label: 'Payouts', icon: 'send-outline', badge: data.awaiting_pin || undefined },
-                            { value: 'OFFICERS', label: 'Officers', icon: 'shield-outline' },
-                            { value: 'SETTINGS', label: 'Settings', icon: 'settings-outline' },
+                            { value: 'OVERVIEW', label: t('Overview'), icon: 'speedometer-outline' },
+                            { value: 'CAMPAIGNS', label: t('Campaigns'), icon: 'megaphone-outline' },
+                            { value: 'DONATIONS', label: t('Donations'), icon: 'heart-outline' },
+                            { value: 'PAYOUTS', label: t('Payouts'), icon: 'send-outline', badge: data.awaiting_pin || undefined },
+                            { value: 'OFFICERS', label: t('Officers'), icon: 'shield-outline' },
+                            { value: 'SETTINGS', label: t('Settings'), icon: 'settings-outline' },
                         ]}
                     />
                     {tab === 'OVERVIEW' ? <Overview data={data} /> : null}
@@ -138,9 +139,9 @@ function WalletCard({ data, onChanged }: { data: Console; onChanged: () => void 
         try {
             const res: any = await charitiesApi.openWallet(data.id);
             if (isOk(res)) {
-                alert('Wallet open', 'Donations now land in the charity wallet.', undefined, 'success');
+                alert(t('Wallet open'), t('Donations now land in the charity wallet.'), undefined, 'success');
                 onChanged();
-            } else alert('Not opened', errorOf(res, 'The wallet could not be opened.'));
+            } else alert(t('Not opened'), errorOf(res, t("The wallet could not be opened.")));
         } finally {
             setBusy(false);
         }
@@ -149,16 +150,16 @@ function WalletCard({ data, onChanged }: { data: Console; onChanged: () => void 
     return (
         <View className="rounded-3xl p-5" style={[{ gap: 8 }, gradient(active ? '#be185d' : '#475569', active ? '#f97316' : '#64748b')]}>
             <View className="flex-row items-center justify-between">
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' }}>Charity wallet</Text>
-                <Pill label={active ? 'Active' : 'Not open'} color="#fff" />
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('Charity wallet')}</Text>
+                <Pill label={active ? t('Active') : t('Not open')} color="#fff" />
             </View>
-            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30, letterSpacing: -0.5 }}>{active ? (w.balance === null || w.balance === undefined ? 'Balance unavailable' : money(w.balance)) : '—'}</Text>
+            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30, letterSpacing: -0.5 }}>{active ? (w.balance === null || w.balance === undefined ? t('Balance unavailable') : money(w.balance)) : '—'}</Text>
             <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 12 }}>
-                {active ? `JamboPay wallet ${w.account_number} · held by ${w.holder ?? 'the owner'}` : w.note || 'Opened on the owner’s JamboPay profile (ID, date of birth, gender and a confirmed phone).'}
+                {active ? t('JamboPay wallet {account_number} · held by {value}', { account_number: w.account_number, value: w.holder ?? t('the owner') }) : w.note || t('Opened on the owner’s JamboPay profile (ID, date of birth, gender and a confirmed phone).')}
             </Text>
             {!active ? (
                 <Pressable onPress={open} disabled={busy} className="self-start rounded-full px-4 py-2 mt-1" style={{ backgroundColor: '#fff' }}>
-                    <Text style={{ color: '#be185d', fontFamily: theme.font.bold, fontSize: 12.5 }}>{busy ? 'Opening…' : 'Open the charity wallet'}</Text>
+                    <Text style={{ color: '#be185d', fontFamily: theme.font.bold, fontSize: 12.5 }}>{busy ? t('Opening…') : t('Open the charity wallet')}</Text>
                 </Pressable>
             ) : null}
         </View>
@@ -171,13 +172,13 @@ function Overview({ data }: { data: Console }) {
     return (
         <>
             <StatGrid>
-                <Stat label="Raised this month" value={money(data.raised_this_month, { compact: true })} icon="trending-up-outline" tone="success" />
-                <Stat label="Raised in total" value={money(data.raised, { compact: true })} icon="heart-outline" tone="brand" />
-                <Stat label="Donors" value={String(data.donors ?? 0)} icon="people-outline" tone="info" />
-                <Stat label="Paid out" value={money(data.paid_out, { compact: true })} icon="send-outline" />
+                <Stat label={t('Raised this month')} value={money(data.raised_this_month, { compact: true })} icon="trending-up-outline" tone="success" />
+                <Stat label={t('Raised in total')} value={money(data.raised, { compact: true })} icon="heart-outline" tone="brand" />
+                <Stat label={t('Donors')} value={String(data.donors ?? 0)} icon="people-outline" tone="info" />
+                <Stat label={t('Paid out')} value={money(data.paid_out, { compact: true })} icon="send-outline" />
             </StatGrid>
-            <Section title="Latest donations">
-                {!data.recent.length ? <Empty icon="heart-outline" title="No donations yet" text="Share the charity, and start a campaign." /> : null}
+            <Section title={t('Latest donations')}>
+                {!data.recent.length ? <Empty icon="heart-outline" title={t('No donations yet')} text={t('Share the charity, and start a campaign.')} /> : null}
                 {data.recent.length ? (
                     <Card padded={false}>
                         {data.recent.map((d, i) => (
@@ -216,12 +217,12 @@ function Campaigns({ data, onChanged }: { data: Console; onChanged: () => void }
     const [editing, setEditing] = useState<Campaign | 'new' | null>(null);
     return (
         <>
-            <SheetButton label="New campaign" icon="add-circle-outline" onPress={() => setEditing('new')} />
-            {!data.campaigns_list.length ? <Empty icon="megaphone-outline" title="No campaigns yet" text="Start a donation campaign with a minimum amount, a target and an end date." /> : null}
+            <SheetButton label={t('New campaign')} icon="add-circle-outline" onPress={() => setEditing('new')} />
+            {!data.campaigns_list.length ? <Empty icon="megaphone-outline" title={t('No campaigns yet')} text={t('Start a donation campaign with a minimum amount, a target and an end date.')} /> : null}
             {data.campaigns_list.map((c) => (
                 <View key={c.id} style={{ gap: 6 }}>
                     <CampaignCard campaign={c} onPress={() => setEditing(c)} />
-                    {!c.is_active ? <Pill label="Closed — tap to edit" /> : null}
+                    {!c.is_active ? <Pill label={t('Closed — tap to edit')} /> : null}
                 </View>
             ))}
             <CampaignEditor charity={data.id} campaign={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChanged(); }} />
@@ -269,26 +270,26 @@ function CampaignEditor({ charity, campaign, onClose, onSaved }: { charity: stri
                 is_active: active,
             });
             if (isOk(res)) {
-                alert('Saved', active ? 'Donors can give to this campaign.' : 'The campaign is closed.', undefined, 'success');
+                alert(t('Saved'), active ? t('Donors can give to this campaign.') : t('The campaign is closed.'), undefined, 'success');
                 onSaved();
-            } else setErr(errorOf(res, 'The campaign could not be saved.'));
+            } else setErr(errorOf(res, t("The campaign could not be saved.")));
         } finally {
             setBusy(false);
         }
     };
 
     return (
-        <Sheet visible={!!campaign} onClose={onClose} title={existing ? 'Edit campaign' : 'New campaign'} subtitle={existing ? `${money(existing.raised)} raised so far` : 'Donors give from their wallet or by M-Pesa / Airtel'} footer={<SheetButton label="Save campaign" icon="save-outline" loading={busy} disabled={!title.trim() || !Number(min)} onPress={save} />}>
-            <CustomTextField label="Campaign name" value={title} onChangeText={setTitle} placeholder="e.g. School fees for 50 girls" />
-            <CustomTextField label="Story" value={story} onChangeText={setStory} multiline placeholder="What the money will do, and for whom" />
+        <Sheet visible={!!campaign} onClose={onClose} title={existing ? t('Edit campaign') : t('New campaign')} subtitle={existing ? t('{raised} raised so far', { raised: money(existing.raised) }) : t('Donors give from their wallet or by M-Pesa / Airtel')} footer={<SheetButton label={t('Save campaign')} icon="save-outline" loading={busy} disabled={!title.trim() || !Number(min)} onPress={save} />}>
+            <CustomTextField label={t('Campaign name')} value={title} onChangeText={setTitle} placeholder={t('e.g. School fees for 50 girls')} />
+            <CustomTextField label={t('Story')} value={story} onChangeText={setStory} multiline placeholder={t('What the money will do, and for whom')} />
             <FormRow>
-                <CustomTextField label="Minimum donation (KES)" value={min} onChangeText={(v) => setMin(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
-                <CustomTextField label="Target (KES, optional)" value={target} onChangeText={(v) => setTarget(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
+                <CustomTextField label={t('Minimum donation (KES)')} value={min} onChangeText={(v) => setMin(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
+                <CustomTextField label={t('Target (KES, optional)')} value={target} onChangeText={(v) => setTarget(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
             </FormRow>
-            <CustomTextField label="Suggested amounts" value={suggested} onChangeText={setSuggested} placeholder="e.g. 200, 500, 1000" hint="Quick picks for donors; each at least the minimum." />
-            <CustomTextField label="Ends on (optional)" value={ends} onChangeText={setEnds} placeholder="YYYY-MM-DD" />
+            <CustomTextField label={t('Suggested amounts')} value={suggested} onChangeText={setSuggested} placeholder="e.g. 200, 500, 1000" hint={t('Quick picks for donors; each at least the minimum.')} />
+            <CustomTextField label={t('Ends on (optional)')} value={ends} onChangeText={setEnds} placeholder="YYYY-MM-DD" />
             <View className="flex-row items-center" style={{ gap: 12 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Open for donations</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Open for donations')}</Text>
                 <Switch value={active} onValueChange={setActive} trackColor={{ true: theme.primary, false: undefined }} />
             </View>
             {err ? <Banner text={err} tone="danger" /> : null}
@@ -310,12 +311,12 @@ function Donations({ charity, campaigns }: { charity: string; campaigns: Campaig
     const total = (list ?? []).filter((d) => d.status === 'SUCCESS').reduce((s, d) => s + Number(d.amount), 0);
     return (
         <>
-            {campaigns.length ? <Tabs<string> value={appeal} onChange={setAppeal} options={[{ value: '', label: 'All' }, ...campaigns.map((c) => ({ value: c.id, label: c.title }))]} /> : null}
+            {campaigns.length ? <Tabs<string> value={appeal} onChange={setAppeal} options={[{ value: '', label: t('All') }, ...campaigns.map((c) => ({ value: c.id, label: c.title }))]} /> : null}
             {!list ? <Loading /> : null}
-            {list ? <KV label="Received (shown)" value={money(total)} strong /> : null}
-            {list && !list.length ? <Empty icon="heart-outline" title="No donations yet" /> : null}
-            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search donor, reference, campaign…" /> : null}
-            {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={`No donations match “${q.trim()}”`} /> : null}
+            {list ? <KV label={t('Received (shown)')} value={money(total)} strong /> : null}
+            {list && !list.length ? <Empty icon="heart-outline" title={t('No donations yet')} /> : null}
+            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search donor, reference, campaign…')} /> : null}
+            {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={t('No donations match “{q}”', { q: q.trim() })} /> : null}
             {shown.length ? (
                 <Card padded={false}>
                     {shown.map((d, i) => (
@@ -354,36 +355,36 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
         try {
             const res: any = await charitiesApi.authorizePayout(data.id, approving.id, pin.trim());
             if (isOk(res)) {
-                alert('Sent', 'The payout is on its way.', undefined, 'success');
+                alert(t('Sent'), t('The payout is on its way.'), undefined, 'success');
                 setApproving(null);
                 setPin('');
                 void load();
                 onChanged();
-            } else alert('Not sent', errorOf(res, 'The payout was not authorised.'));
+            } else alert(t('Not sent'), errorOf(res, t("The payout was not authorised.")));
         } finally {
             setBusy(false);
         }
     };
     const resend = async (p: Payout) => {
         const res: any = await charitiesApi.resendPayoutOtp(data.id, p.id);
-        if (isOk(res)) alert('OTP sent', 'Check your phone for the new OTP.', undefined, 'success');
-        else alert('Not sent', errorOf(res, 'Try again.'));
+        if (isOk(res)) alert(t('OTP sent'), t('Check your phone for the new OTP.'), undefined, 'success');
+        else alert(t('Not sent'), errorOf(res, 'Try again.'));
     };
     const cancel = async (p: Payout) => {
         const res: any = await charitiesApi.cancelPayout(data.id, p.id);
         if (isOk(res)) void load();
-        else alert('Not cancelled', errorOf(res, 'Try again.'));
+        else alert(t('Not cancelled'), errorOf(res, 'Try again.'));
     };
 
     const active = data.wallet.status === 'ACTIVE';
     return (
         <>
-            {!active ? <Banner text="Open the charity wallet first." tone="warning" /> : <SheetButton label="New payout" icon="send-outline" onPress={() => setCreating(true)} />}
-            {!data.is_holder && active ? <Banner text={`Payouts you prepare are approved by ${data.wallet.holder ?? 'the wallet holder'} with the OTP JamboPay texts them.`} tone="info" /> : null}
+            {!active ? <Banner text={t('Open the charity wallet first.')} tone="warning" /> : <SheetButton label={t('New payout')} icon="send-outline" onPress={() => setCreating(true)} />}
+            {!data.is_holder && active ? <Banner text={t('Payouts you prepare are approved by {value} with the OTP JamboPay texts them.', { value: data.wallet.holder ?? t('the wallet holder') })} tone="info" /> : null}
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="send-outline" title="No payouts yet" text="Send money from the charity wallet to mobile money, a till, paybill, bank or another JamboPay wallet." /> : null}
-            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search recipient, number, reference…" /> : null}
-            {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={`No payouts match “${q.trim()}”`} /> : null}
+            {list && !list.length ? <Empty icon="send-outline" title={t('No payouts yet')} text={t('Send money from the charity wallet to mobile money, a till, paybill, bank or another JamboPay wallet.')} /> : null}
+            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search recipient, number, reference…')} /> : null}
+            {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={t('No payouts match “{q}”', { q: q.trim() })} /> : null}
             {shown.map((p) => {
                 const st = MONEY_STATUS[p.status];
                 const meta = SEND_META[p.destination_type];
@@ -406,17 +407,17 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
                         {p.note && p.status !== 'SUCCESS' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{p.note}</Text> : null}
                         {p.status === 'AWAITING_PIN' ? (
                             <View className="flex-row" style={{ gap: 8 }}>
-                                <SheetButton label="Cancel" variant="secondary" grow onPress={() => cancel(p)} />
-                                {data.is_holder ? <SheetButton label="New OTP" variant="secondary" grow onPress={() => resend(p)} /> : null}
-                                {data.is_holder ? <SheetButton label="Approve with OTP" icon="lock-closed-outline" grow onPress={() => { setApproving(p); setPin(''); }} /> : null}
+                                <SheetButton label={t('Cancel')} variant="secondary" grow onPress={() => cancel(p)} />
+                                {data.is_holder ? <SheetButton label={t('New OTP')} variant="secondary" grow onPress={() => resend(p)} /> : null}
+                                {data.is_holder ? <SheetButton label={t('Approve with OTP')} icon="lock-closed-outline" grow onPress={() => { setApproving(p); setPin(''); }} /> : null}
                             </View>
                         ) : null}
                     </Card>
                 );
             })}
             <PayoutSheet data={data} visible={creating} onClose={() => setCreating(false)} onPrepared={(p) => { setCreating(false); void load(); onChanged(); if (data.is_holder) setApproving(p); }} />
-            <Sheet visible={!!approving} onClose={() => setApproving(null)} title="Approve payout" subtitle={approving ? `${money(approving.amount)} to ${approving.destination_name || approving.destination_number}` : undefined} footer={<SheetButton label="Send" icon="send-outline" loading={busy} disabled={!pin.trim()} onPress={approve} />}>
-                <CustomTextField label="OTP" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={8} hint="Enter the OTP we sent to your phone by SMS" />
+            <Sheet visible={!!approving} onClose={() => setApproving(null)} title={t('Approve payout')} subtitle={approving ? t("{value} to {value2}", { value: money(approving.amount), value2: approving.destination_name || approving.destination_number }) : undefined} footer={<SheetButton label={t('Send')} icon="send-outline" loading={busy} disabled={!pin.trim()} onPress={approve} />}>
+                <CustomTextField label="OTP" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={8} hint={t('Enter the OTP we sent to your phone by SMS')} />
             </Sheet>
         </>
     );
@@ -466,7 +467,7 @@ function PayoutSheet({ data, visible, onClose, onPrepared }: { data: Console; vi
                 setNumber('');
                 setPurpose('');
                 onPrepared(res.data.payout);
-            } else setErr(errorOf(res, 'The payout could not be prepared.'));
+            } else setErr(errorOf(res, t("The payout could not be prepared.")));
         } finally {
             setBusy(false);
         }
@@ -477,25 +478,25 @@ function PayoutSheet({ data, visible, onClose, onPrepared }: { data: Console; vi
         <Sheet
             visible={visible}
             onClose={onClose}
-            title="New payout"
-            subtitle={bal !== null ? `Wallet balance ${money(bal)}` : 'From the charity wallet'}
-            footer={<SheetButton label="Prepare payout" icon="arrow-forward" loading={busy} disabled={!Number(amount) || !number.trim() || (kind === 'PAYBILL' && !business.trim()) || (kind === 'BANK' && !bank)} onPress={submit} />}
+            title={t('New payout')}
+            subtitle={bal !== null ? t('Wallet balance {bal}', { bal: money(bal) }) : t('From the charity wallet')}
+            footer={<SheetButton label={t('Prepare payout')} icon="arrow-forward" loading={busy} disabled={!Number(amount) || !number.trim() || (kind === 'PAYBILL' && !business.trim()) || (kind === 'BANK' && !bank)} onPress={submit} />}
         >
-            <ChoiceChips<SendType> label="Send to" options={(Object.keys(SEND_META) as SendType[]).map((k) => ({ value: k, label: SEND_META[k].label, icon: SEND_META[k].icon as IconName }))} value={kind} onChange={setKind} />
-            <CustomTextField label="Amount (KES)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
-            {kind === 'PAYBILL' ? <CustomTextField label="Paybill number" value={business} onChangeText={setBusiness} keyboardType="number-pad" placeholder="e.g. 247247" /> : null}
+            <ChoiceChips<SendType> label={t('Send to')} options={(Object.keys(SEND_META) as SendType[]).map((k) => ({ value: k, label: SEND_META[k].label, icon: SEND_META[k].icon as IconName }))} value={kind} onChange={setKind} />
+            <CustomTextField label={t('Amount (KES)')} value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
+            {kind === 'PAYBILL' ? <CustomTextField label={t('Paybill number')} value={business} onChangeText={setBusiness} keyboardType="number-pad" placeholder="e.g. 247247" /> : null}
             {kind === 'BANK' ? (
                 banks.length ? (
-                    <ChoiceChips<string> label="Bank" options={banks.map((b) => ({ value: b.id, label: b.title }))} value={bank} onChange={setBank} />
+                    <ChoiceChips<string> label={t('Bank')} options={banks.map((b) => ({ value: b.id, label: b.title }))} value={bank} onChange={setBank} />
                 ) : (
-                    <Banner text="Loading banks…" tone="info" />
+                    <Banner text={t('Loading banks…')} tone="info" />
                 )
             ) : null}
-            <CustomTextField label={SEND_META[kind].numberLabel} value={number} onChangeText={setNumber} keyboardType={kind === 'MOBILE' || kind === 'TILL' ? 'phone-pad' : 'default'} />
-            <CustomTextField label="Paid to (name)" value={name} onChangeText={setName} placeholder="e.g. St Mary's School" />
-            <CustomTextField label="Purpose" value={purpose} onChangeText={setPurpose} placeholder="e.g. Term 1 fees" />
-            {data.campaigns_list.length ? <ChoiceChips<string> label="From campaign (optional)" options={[{ value: '', label: 'General' }, ...data.campaigns_list.map((c) => ({ value: c.id, label: c.title }))]} value={appeal} onChange={setAppeal} /> : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>The wallet holder approves every payout with an OTP JamboPay sends to their phone.</Text>
+            <CustomTextField label={tr(SEND_META[kind].numberLabel)} value={number} onChangeText={setNumber} keyboardType={kind === 'MOBILE' || kind === 'TILL' ? 'phone-pad' : 'default'} />
+            <CustomTextField label={t('Paid to (name)')} value={name} onChangeText={setName} placeholder={t('e.g. St Mary\'s School')} />
+            <CustomTextField label={t('Purpose')} value={purpose} onChangeText={setPurpose} placeholder={t('e.g. Term 1 fees')} />
+            {data.campaigns_list.length ? <ChoiceChips<string> label={t('From campaign (optional)')} options={[{ value: '', label: t('General') }, ...data.campaigns_list.map((c) => ({ value: c.id, label: c.title }))]} value={appeal} onChange={setAppeal} /> : null}
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('The wallet holder approves every payout with an OTP JamboPay sends to their phone.')}</Text>
             {err ? <Banner text={err} tone="danger" /> : null}
         </Sheet>
     );
@@ -529,11 +530,11 @@ function Officers({ charity }: { charity: string }) {
             setAdding(false);
             setPhone('');
             void load();
-        } else alert('Not saved', errorOf(res, 'Try again.'));
+        } else alert(t('Not saved'), errorOf(res, 'Try again.'));
     };
     return (
         <>
-            <SheetButton label="Appoint an officer" icon="shield-checkmark-outline" onPress={() => setAdding(true)} />
+            <SheetButton label={t('Appoint an officer')} icon="shield-checkmark-outline" onPress={() => setAdding(true)} />
             {!list ? <Loading /> : null}
             {list?.length ? (
                 <Card padded={false}>
@@ -543,10 +544,10 @@ function Officers({ charity }: { charity: string }) {
                             first={i === 0}
                             avatar={o.name}
                             title={o.name}
-                            subtitle={`${o.role === 'OWNER' ? 'Owner · wallet holder' : ROLES.find((r) => r.value === o.role)?.label ?? o.role} · ${o.phone ?? ''}`}
+                            subtitle={`${o.role === 'OWNER' ? t("Owner · wallet holder") : ROLES.find((r) => r.value === o.role)?.label ?? o.role} · ${o.phone ?? ''}`}
                             right={
                                 o.role === 'OWNER' ? (
-                                    <Pill label="Owner" tone="brand" />
+                                    <Pill label={t('Owner')} tone="brand" />
                                 ) : (
                                     <Pressable onPress={async () => { const r: any = await charitiesApi.removeOfficer(charity, o.id); if (isOk(r)) void load(); }} hitSlop={8}>
                                         <Ionicons name="trash-outline" size={18} color="#f43f5e" />
@@ -557,9 +558,9 @@ function Officers({ charity }: { charity: string }) {
                     ))}
                 </Card>
             ) : null}
-            <Sheet visible={adding} onClose={() => setAdding(false)} title="Appoint an officer" subtitle="Officers run campaigns and prepare payouts." footer={<SheetButton label="Save" icon="save-outline" disabled={!phone.trim()} onPress={save} />}>
-                <CustomTextField label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
-                <ChoiceChips<string> label="Role" options={ROLES} value={role} onChange={setRole} />
+            <Sheet visible={adding} onClose={() => setAdding(false)} title={t('Appoint an officer')} subtitle={t('Officers run campaigns and prepare payouts.')} footer={<SheetButton label={t('Save')} icon="save-outline" disabled={!phone.trim()} onPress={save} />}>
+                <CustomTextField label={t('Phone number')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
+                <ChoiceChips<string> label={t('Role')} options={ROLES} value={role} onChange={setRole} />
             </Sheet>
         </>
     );
@@ -582,26 +583,26 @@ function Settings({ data, onChanged }: { data: Console; onChanged: () => void })
         try {
             const res: any = await charitiesApi.saveProfile(data.id, { category, registration_number: reg, tagline, about, website, is_listed: listed });
             if (isOk(res)) {
-                alert('Saved', 'Charity details saved.', undefined, 'success');
+                alert(t('Saved'), t('Charity details saved.'), undefined, 'success');
                 onChanged();
-            } else alert('Not saved', errorOf(res, 'Try again.'));
+            } else alert(t('Not saved'), errorOf(res, 'Try again.'));
         } finally {
             setBusy(false);
         }
     };
     return (
         <Card>
-            <KV label="Verification" value={<Pill label={data.verification.charAt(0) + data.verification.slice(1).toLowerCase()} tone={VERIFY_TONE[data.verification]} />} />
-            <ChoiceChips<CharityCategory> label="Cause" options={(Object.keys(CATEGORY_META) as CharityCategory[]).map((k) => ({ value: k, label: CATEGORY_META[k].label }))} value={category} onChange={setCategory} />
-            <CustomTextField label="Registration number (NGO / PBO / CBO / trust)" value={reg} onChangeText={setReg} hint="WaziPOS checks it before donors can find the charity." />
-            <CustomTextField label="Tagline" value={tagline} onChangeText={setTagline} placeholder="One line on what you do" />
-            <CustomTextField label="About" value={about} onChangeText={setAbout} multiline />
-            <CustomTextField label="Website" value={website} onChangeText={setWebsite} autoCapitalize="none" />
+            <KV label={t('Verification')} value={<Pill label={data.verification.charAt(0) + data.verification.slice(1).toLowerCase()} tone={VERIFY_TONE[data.verification]} />} />
+            <ChoiceChips<CharityCategory> label={t('Cause')} options={(Object.keys(CATEGORY_META) as CharityCategory[]).map((k) => ({ value: k, label: CATEGORY_META[k].label }))} value={category} onChange={setCategory} />
+            <CustomTextField label={t('Registration number (NGO / PBO / CBO / trust)')} value={reg} onChangeText={setReg} hint={t('WaziPOS checks it before donors can find the charity.')} />
+            <CustomTextField label={t('Tagline')} value={tagline} onChangeText={setTagline} placeholder={t('One line on what you do')} />
+            <CustomTextField label={t('About')} value={about} onChangeText={setAbout} multiline />
+            <CustomTextField label={t('Website')} value={website} onChangeText={setWebsite} autoCapitalize="none" />
             <View className="flex-row items-center" style={{ gap: 12 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Listed in Community → Charities</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Listed in Community → Charities')}</Text>
                 <Switch value={listed} onValueChange={setListed} trackColor={{ true: theme.primary, false: undefined }} />
             </View>
-            <SheetButton label="Save details" icon="save-outline" loading={busy} onPress={save} />
+            <SheetButton label={t('Save details')} icon="save-outline" loading={busy} onPress={save} />
         </Card>
     );
 }
@@ -631,38 +632,38 @@ export function CharityDesk() {
             setDeciding(null);
             setNote('');
             void load();
-        } else alert('Not saved', errorOf(res, 'Try again.'));
+        } else alert(t('Not saved'), errorOf(res, 'Try again.'));
     };
     return (
-        <Screen title="Charities desk" subtitle="Verify charities before donors can find them">
+        <Screen title={t('Charities desk')} subtitle={t('Verify charities before donors can find them')}>
             <Tabs<'PENDING' | 'VERIFIED' | 'REJECTED'>
                 value={status}
                 onChange={setStatus}
                 options={[
-                    { value: 'PENDING', label: 'Waiting', icon: 'time-outline' },
-                    { value: 'VERIFIED', label: 'Verified', icon: 'checkmark-circle-outline' },
-                    { value: 'REJECTED', label: 'Rejected', icon: 'close-circle-outline' },
+                    { value: 'PENDING', label: t('Waiting'), icon: 'time-outline' },
+                    { value: 'VERIFIED', label: t('Verified'), icon: 'checkmark-circle-outline' },
+                    { value: 'REJECTED', label: t('Rejected'), icon: 'close-circle-outline' },
                 ]}
             />
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="heart-outline" title="Nothing here" /> : null}
-            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search name, registration, town…" /> : null}
-            {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={`No charities match “${q.trim()}”`} /> : null}
+            {list && !list.length ? <Empty icon="heart-outline" title={t('Nothing here')} /> : null}
+            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search name, registration, town…')} /> : null}
+            {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={t('No charities match “{q}”', { q: q.trim() })} /> : null}
             {shown.map((c) => (
                 <Card key={c.id} onPress={() => { setDeciding(c); setNote(c.verification_note ?? ''); }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.title}</Text>
-                    <KV label="Registration" value={c.registration_number || 'Not given'} />
-                    <KV label="Owner" value={`${c.owner ?? '—'} · ${c.owner_phone ?? ''}`} />
-                    <KV label="Wallet" value={c.wallet?.status === 'ACTIVE' ? c.wallet.account_number : 'Not open'} />
-                    <KV label="Cause" value={c.category_label} />
+                    <KV label={t('Registration')} value={c.registration_number || 'Not given'} />
+                    <KV label={t('Owner')} value={`${c.owner ?? '—'} · ${c.owner_phone ?? ''}`} />
+                    <KV label={t('Wallet')} value={c.wallet?.status === 'ACTIVE' ? c.wallet.account_number : 'Not open'} />
+                    <KV label={t('Cause')} value={c.category_label} />
                 </Card>
             ))}
-            <Sheet visible={!!deciding} onClose={() => setDeciding(null)} title={deciding?.title ?? ''} subtitle="Check the registration with the NGO / PBO board before verifying.">
+            <Sheet visible={!!deciding} onClose={() => setDeciding(null)} title={deciding?.title ?? ''} subtitle={t('Check the registration with the NGO / PBO board before verifying.')}>
                 {deciding?.about ? <Text style={{ color: theme.text, fontSize: 13 }}>{deciding.about}</Text> : null}
-                <CustomTextField label="Note to the charity" value={note} onChangeText={setNote} multiline placeholder="Required when rejecting" />
+                <CustomTextField label={t('Note to the charity')} value={note} onChangeText={setNote} multiline placeholder={t('Required when rejecting')} />
                 <FormRow>
-                    <SheetButton label="Reject" variant="danger" grow disabled={!note.trim()} onPress={() => decide('REJECT')} />
-                    <SheetButton label="Verify" icon="checkmark" grow onPress={() => decide('VERIFY')} />
+                    <SheetButton label={t('Reject')} variant="danger" grow disabled={!note.trim()} onPress={() => decide('REJECT')} />
+                    <SheetButton label={t('Verify')} icon="checkmark" grow onPress={() => decide('VERIFY')} />
                 </FormRow>
             </Sheet>
         </Screen>

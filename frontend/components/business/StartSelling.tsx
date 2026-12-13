@@ -39,6 +39,7 @@ import * as Yup from 'yup';
 import LocationNotice from '@/components/common/LocationNotice';
 import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 import { PASSPORTS_ACCEPTED } from '@/utils/idPolicy';
+import { t as tx, tr } from '@/utils/i18n';
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
 
@@ -117,7 +118,7 @@ export default function StartSelling() {
                 {loadError ? (
                     <>
                         <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{loadError}</Text>
-                        <SheetButton label="Try again" onPress={() => void load()} />
+                        <SheetButton label={tx('Try again')} onPress={() => void load()} />
                     </>
                 ) : (
                     <ActivityIndicator color={theme.primary} />
@@ -147,9 +148,9 @@ export default function StartSelling() {
                                 <Ionicons name="construct-outline" size={22} color="#d97706" />
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
-                                        {settingUp.approval === 'REJECTED' ? `${settingUp.title} needs changes` : settingUp.approval === 'PENDING' ? `${settingUp.title} is awaiting approval` : `Finish setting up ${settingUp.title}`}
+                                        {settingUp.approval === 'REJECTED' ? tx('{title} needs changes', { title: settingUp.title }) : settingUp.approval === 'PENDING' ? tx('{title} is awaiting approval', { title: settingUp.title }) : tx('Finish setting up {title}', { title: settingUp.title })}
                                     </Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Open the checklist to see what is left.</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Open the checklist to see what is left.')}</Text>
                                 </View>
                                 <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
                             </Pressable>
@@ -172,22 +173,22 @@ export default function StartSelling() {
                     {owned.length > 0 ? (
                         <Pressable onPress={() => setAdding(false)} hitSlop={8} className="flex-row items-center self-start" style={{ gap: 4 }}>
                             <Ionicons name="chevron-back" size={16} color={theme.primary} />
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Your businesses</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Your businesses')}</Text>
                         </Pressable>
                     ) : null}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>{owned.length > 0 ? 'Add a business' : 'Start selling on WaziPOS'}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>{owned.length > 0 ? tx('Add a business') : tx('Start selling on WaziPOS')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
                         {owned.length > 0
-                            ? 'Open another branch or business under your name.'
-                            : 'Shopping needs only your email. To open a shop we need to know who you are — it keeps buyers and sellers safe.'}
+                            ? tx('Open another branch or business under your name.')
+                            : tx('Shopping needs only your email. To open a shop we need to know who you are — it keeps buyers and sellers safe.')}
                     </Text>
                 </View>
 
                 {/* Steps */}
                 <View className="flex-row" style={{ gap: 8 }}>
                     {[
-                        { n: 1, label: 'Your details', done: readiness.ready },
-                        { n: 2, label: 'Your business', done: false },
+                        { n: 1, label: tx('Your details'), done: readiness.ready },
+                        { n: 2, label: tx('Your business'), done: false },
                     ].map((s) => {
                         const active = step === s.n;
                         return (
@@ -248,7 +249,7 @@ export function ProfileStep({ readiness, onSaved }: { readiness: SellerReadiness
     return (
         <IdentityVerify
             purpose="so we know who owns the business"
-            continueLabel="Continue to my business"
+            continueLabel={tx('Continue to my business')}
             onVerified={() => void reload()}
             onPassport={social || !PASSPORTS_ACCEPTED ? undefined : () => setPassport(true)}
         />
@@ -277,7 +278,7 @@ function PassportStep({ readiness, onSaved, onNationalId }: { readiness: SellerR
                 // for the same document.
                 const sameDoc = onFile && v.identifier_type === readiness.identifier_type && v.identifier_number.trim() === (readiness.identifier_number ?? '');
                 if (!doc && !sameDoc) {
-                    setErrors(['Upload a photo or scan of your ID / passport']);
+                    setErrors([tx("Upload a photo or scan of your ID / passport")]);
                     return;
                 }
                 try {
@@ -289,7 +290,7 @@ function PassportStep({ readiness, onSaved, onNationalId }: { readiness: SellerR
                         const r: SellerReadiness = res.data.readiness;
                         setNote(r.consent_note ?? null);
                         onSaved(r);
-                    } else setErrors(errorsOf(res, 'Your details could not be saved.'));
+                    } else setErrors(errorsOf(res, tx("Your details could not be saved.")));
                 } catch (e: any) {
                     setErrors([e?.message || 'Could not reach the server.']);
                 }
@@ -298,18 +299,18 @@ function PassportStep({ readiness, onSaved, onNationalId }: { readiness: SellerR
             {(f) => (
                 <View style={{ gap: 14 }}>
                     <View style={{ gap: 4 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>Your passport</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{tx('Your passport')}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                            Your phone, passport number and a photo of the passport page with your details. WaziPOS checks it before approving your business.
+                            {tx('Your phone, passport number and a photo of the passport page with your details. WaziPOS checks it before approving your business.')}
                         </Text>
                     </View>
-                    <CustomTextField name="phone" label="Phone" required placeholder="0712345678" keyboardType="phone-pad" />
+                    <CustomTextField name="phone" label={tx('Phone')} required placeholder="0712345678" keyboardType="phone-pad" />
                     <CustomTextField
                         name="identifier_number"
-                        label={f.values.identifier_type === 'Passport' ? 'Passport number' : 'ID number'}
+                        label={f.values.identifier_type === 'Passport' ? tx('Passport number') : tx('ID number')}
                         required
                         autoCapitalize="characters"
-                        placeholder={f.values.identifier_type === 'Passport' ? 'e.g. AK0123456' : 'e.g. 12345678'}
+                        placeholder={f.values.identifier_type === 'Passport' ? tx('e.g. AK0123456') : 'e.g. 12345678'}
                     />
                     <Pressable
                         onPress={async () => {
@@ -324,10 +325,10 @@ function PassportStep({ readiness, onSaved, onNationalId }: { readiness: SellerR
                         </View>
                         <View className="flex-1" style={{ gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
-                                {doc ? 'Document ready to upload' : onFile ? 'Document on file' : 'Upload your ID / passport *'}
+                                {doc ? tx('Document ready to upload') : onFile ? tx('Document on file') : tx('Upload your ID / passport *')}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                {doc ? `${doc.name} — tap to change` : onFile ? 'Tap to upload a newer copy' : 'A clear photo of the page with your details. Required.'}
+                                {doc ? tx('{name} — tap to change', { name: doc.name }) : onFile ? tx('Tap to upload a newer copy') : tx('A clear photo of the page with your details. Required.')}
                             </Text>
                         </View>
                     </Pressable>
@@ -339,9 +340,9 @@ function PassportStep({ readiness, onSaved, onNationalId }: { readiness: SellerR
                         </View>
                     ) : null}
                     {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{note}</Text> : null}
-                    <SheetButton label="Save & continue" icon="arrow-forward" loading={f.isSubmitting} loadingLabel="Saving…" onPress={() => f.handleSubmit()} />
+                    <SheetButton label={tx('Save & continue')} icon="arrow-forward" loading={f.isSubmitting} loadingLabel={tx('Saving…')} onPress={() => f.handleSubmit()} />
                     <Pressable onPress={onNationalId} hitSlop={8} style={{ alignSelf: 'center' }}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>Use my Kenyan national ID instead</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Use my Kenyan national ID instead')}</Text>
                     </Pressable>
                 </View>
             )}
@@ -384,24 +385,24 @@ function BusinessLocation({ pin, onChange, retail, required = true }: { pin: Lat
 
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{required ? 'BUSINESS LOCATION *' : 'BUSINESS LOCATION (OPTIONAL)'}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{required ? tx('BUSINESS LOCATION *') : tx('BUSINESS LOCATION (OPTIONAL)')}</Text>
             <View className="flex-row rounded-2xl p-3" style={{ gap: 10, backgroundColor: `${theme.primary}0d`, borderWidth: 1, borderColor: `${theme.primary}33` }}>
                 <Ionicons name="location" size={18} color={theme.primary} style={{ marginTop: 1 }} />
                 <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
                     {retail
-                        ? 'Create a shop or pharmacy while you are standing in it, then tap "Use my current location". Buyers nearby, the shop front and deliveries all find you by this pin.'
-                        : 'Set where the business operates from — ideally while you are there, using "Use my current location". Deliveries are priced from this pin.'}
+                        ? tx('Create a shop or pharmacy while you are standing in it, then tap "Use my current location". Buyers nearby, the shop front and deliveries all find you by this pin.')
+                        : tx('Set where the business operates from — ideally while you are there, using "Use my current location". Deliveries are priced from this pin.')}
                 </Text>
             </View>
-            <SheetButton label={pin && accuracy !== null ? 'Update to my current location' : 'Use my current location'} icon="navigate-outline" variant="secondary" loading={locating} loadingLabel="Locating…" onPress={() => void useHere()} />
+            <SheetButton label={pin && accuracy !== null ? tx('Update to my current location') : tx('Use my current location')} icon="navigate-outline" variant="secondary" loading={locating} loadingLabel={tx('Locating…')} onPress={() => void useHere()} />
             {pin && accuracy !== null ? (
                 <Text style={{ color: accuracy > 100 ? '#d97706' : '#10b981', fontFamily: theme.font.medium, fontSize: 11.5 }}>
                     {accuracy > 100
-                        ? `Accurate to about ${Math.round(accuracy)} m — move closer to a window or outdoors and try again, or adjust the pin.`
-                        : `Located to within about ${Math.round(accuracy)} m.`}
+                        ? tx('Accurate to about {accuracy} m — move closer to a window or outdoors and try again, or adjust the pin.', { accuracy: Math.round(accuracy) })
+                        : tx('Located to within about {accuracy} m.', { accuracy: Math.round(accuracy) })}
                 </Text>
             ) : null}
-            {locError ? <LocationNotice compact failure={{ ...locError, message: `${locError.message} You can also drop a pin on the map instead.` }} onRetry={() => void useHere()} /> : null}
+            {locError ? <LocationNotice compact failure={{ ...locError, message: tx('{message} You can also drop a pin on the map instead.', { message: locError.message }) }} onRetry={() => void useHere()} /> : null}
             <LocationPinPicker value={pin} onChange={(p) => { setAccuracy(null); onChange(p); }} height={200} />
         </View>
     );
@@ -429,9 +430,9 @@ function EmailGate({ hasEmail, onConfirmed }: { hasEmail: boolean; onConfirmed: 
         try {
             const res: any = await verifyApi.status();
             if (res?.data?.verification?.email_verified) onConfirmed();
-            else setMsg('Not confirmed yet. Open the link in the email, then check again.');
+            else setMsg(tx('Not confirmed yet. Open the link in the email, then check again.'));
         } catch (e: any) {
-            setMsg(e?.message || 'Could not reach the server.');
+            setMsg(e?.message || tx('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -441,9 +442,9 @@ function EmailGate({ hasEmail, onConfirmed }: { hasEmail: boolean; onConfirmed: 
         setMsg(null);
         try {
             const res: any = await verifyApi.sendEmailLink();
-            setMsg(okRes(res) ? 'A new link is on its way. Open it, then tap "I\'ve opened it".' : errorsOf(res, 'The email could not be sent.').join(' '));
+            setMsg(okRes(res) ? tx('A new link is on its way. Open it, then tap "I\'ve opened it".') : errorsOf(res, 'The email could not be sent.').join(' '));
         } catch (e: any) {
-            setMsg(e?.message || 'Could not reach the server.');
+            setMsg(e?.message || tx('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -452,18 +453,18 @@ function EmailGate({ hasEmail, onConfirmed }: { hasEmail: boolean; onConfirmed: 
         <View style={{ gap: 12 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <Ionicons name="mail-outline" size={20} color={theme.primary} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>Confirm your email first</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('Confirm your email first')}</Text>
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 19 }}>
                 {hasEmail
-                    ? 'A business needs a confirmed email. Open the link we emailed you, then come back here.'
-                    : 'A business needs a confirmed email. Add your email address to your profile, then open the link we send.'}
+                    ? tx('A business needs a confirmed email. Open the link we emailed you, then come back here.')
+                    : tx('A business needs a confirmed email. Add your email address to your profile, then open the link we send.')}
             </Text>
             {msg ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{msg}</Text> : null}
             {hasEmail ? (
                 <View className="flex-row" style={{ gap: 10 }}>
-                    <SheetButton label="I've opened it" variant="secondary" loading={busy === 'check'} loadingLabel="Checking…" disabled={!!busy} onPress={() => void check()} grow />
-                    <SheetButton label="Send a new link" variant="secondary" loading={busy === 'send'} loadingLabel="Sending…" disabled={!!busy} onPress={() => void resend()} grow />
+                    <SheetButton label={tx('I\'ve opened it')} variant="secondary" loading={busy === 'check'} loadingLabel={tx('Checking…')} disabled={!!busy} onPress={() => void check()} grow />
+                    <SheetButton label={tx('Send a new link')} variant="secondary" loading={busy === 'send'} loadingLabel={tx('Sending…')} disabled={!!busy} onPress={() => void resend()} grow />
                 </View>
             ) : null}
         </View>
@@ -520,7 +521,7 @@ export function BusinessStep({
                     });
                     const token = res.data?.business?.tokens?.access;
                     if (res.ok && String(res.data?.response_code) === '0' && token) await onCreated(token);
-                    else setErrors(errorsOf(res, 'Your business could not be created.'));
+                    else setErrors(errorsOf(res, tx("Your business could not be created.")));
                 } catch (e: any) {
                     setErrors([e?.message || 'Could not reach the server.']);
                 }
@@ -544,17 +545,17 @@ export function BusinessStep({
                     }
                     setStep((s) => Math.min(s + 1, BUSINESS_STEPS.length - 1));
                 };
-                const payoutLabel = toPayoutAccount(f.values) ? [f.values.payout_type, f.values.payout_number || f.values.payout_paybill].filter(Boolean).join(' ') : 'Add later';
+                const payoutLabel = toPayoutAccount(f.values) ? [f.values.payout_type, f.values.payout_number || f.values.payout_paybill].filter(Boolean).join(' ') : tx('Add later');
                 const review: { k: string; v: string; go: number | 'me' }[] = [
                     { k: 'Owner', v: who || '-', go: 'me' },
                     { k: 'Business', v: f.values.title, go: 0 },
                     { k: 'Kind', v: typeLabel(f.values.entity_type), go: 0 },
                     { k: TAXES_ACTIVE ? 'Tax' : 'Registered as', v: taxSummary(f.values), go: 0 },
                     { k: 'Address', v: [f.values.building, f.values.road, f.values.town].filter(Boolean).join(', '), go: 1 },
-                    { k: 'Map pin', v: pin ? `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}` : 'Not set', go: 1 },
+                    { k: tx("Map pin"), v: pin ? `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}` : 'Not set', go: 1 },
                     ...(hideCollectionWallet
                         ? []
-                        : [{ k: 'Own wallet', v: f.values.collection_wallet ? `Yes: confirm ${f.values.collection_wallet_phone || 'your phone'} with the SMS code on Profile → Business wallet` : 'No: WaziPOS collects for you (open one later)', go: 2 as number | 'me' }]),
+                        : [{ k: 'Own wallet', v: f.values.collection_wallet ? tx("Yes: confirm {value} with the SMS code on Profile → Business wallet", { value: f.values.collection_wallet_phone || 'your phone' }) : tx("No: WaziPOS collects for you (open one later)"), go: 2 as number | 'me' }]),
                     { k: 'Paid to', v: payoutLabel, go: 2 },
                 ];
                 return (
@@ -566,34 +567,34 @@ export function BusinessStep({
                                     <Pressable key={s.key} disabled={i >= step} onPress={() => setStep(i)} style={{ flex: 1, gap: 6 }}>
                                         <View style={{ height: 5, borderRadius: 3, backgroundColor: i <= step ? theme.primary : border }} />
                                         <Text numberOfLines={1} style={{ color: i === step ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
-                                            {s.label}
+                                            {tr(s.label)}
                                         </Text>
                                     </Pressable>
                                 ))}
                             </View>
                             <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
                                 <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                    Step {step + 1} of {BUSINESS_STEPS.length}
-                                    {who ? ` · Owner: ${who}` : ''}
+                                    {tx('Step {value} of {count}', { value: step + 1, count: BUSINESS_STEPS.length })}
+                                    {who ? tx(' · Owner: {who}', { who }) : ''}
                                 </Text>
                                 <Pressable onPress={onEditProfile} hitSlop={8}>
-                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>My details</Text>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('My details')}</Text>
                                 </Pressable>
                             </View>
                         </View>
 
                         {current.key === 'what' ? (
                             <>
-                                <StepTitle theme={theme} title="What is the business?" text="Its name and what kind of business it is." />
-                                <CustomTextField name="title" label="Business name" required placeholder="e.g. Mama Njeri Pharmacy" autoCapitalize="words" />
+                                <StepTitle theme={theme} title={tx('What is the business?')} text={tx('Its name and what kind of business it is.')} />
+                                <CustomTextField name="title" label={tx('Business name')} required placeholder={tx('e.g. Mama Njeri Pharmacy')} autoCapitalize="words" />
                                 <ChoiceChips<string>
-                                    label="Kind of business"
+                                    label={tx('Kind of business')}
                                     required
                                     options={readiness.business_types.map((t) => ({ value: t.value, label: t.label }))}
                                     value={f.values.entity_type}
                                     onChange={(t) => f.setFieldValue('entity_type', t)}
                                 />
-                                <CustomTextField name="description" label="About the business" placeholder="Optional: what you sell or do" multiline />
+                                <CustomTextField name="description" label={tx('About the business')} placeholder={tx('Optional: what you sell or do')} multiline />
                                 <TaxIdentityFields />
                             </>
                         ) : null}
@@ -602,32 +603,32 @@ export function BusinessStep({
                             <>
                                 <StepTitle
                                     theme={theme}
-                                    title="Where is it?"
-                                    text={locationRequired(f.values.entity_type) ? 'The address, and the pin buyers and riders use to find you.' : 'The address. A map pin is optional for this kind of business.'}
+                                    title={tx('Where is it?')}
+                                    text={locationRequired(f.values.entity_type) ? tx('The address, and the pin buyers and riders use to find you.') : tx('The address. A map pin is optional for this kind of business.')}
                                 />
                                 <FormRow>
-                                    <CustomTextField name="town" label="Town" required placeholder="e.g. Nairobi" autoCapitalize="words" />
-                                    <CustomTextField name="road" label="Road / street" required placeholder="e.g. Moi Avenue" autoCapitalize="words" />
+                                    <CustomTextField name="town" label={tx('Town')} required placeholder={tx('e.g. Nairobi')} autoCapitalize="words" />
+                                    <CustomTextField name="road" label={tx('Road / street')} required placeholder={tx('e.g. Moi Avenue')} autoCapitalize="words" />
                                 </FormRow>
-                                <CustomTextField name="building" label="Building" required placeholder="e.g. Imenti House, 2nd floor" autoCapitalize="words" />
+                                <CustomTextField name="building" label={tx('Building')} required placeholder={tx('e.g. Imenti House, 2nd floor')} autoCapitalize="words" />
                                 <BusinessLocation pin={pin} onChange={setPin} retail={RETAIL_TYPES.has(f.values.entity_type)} required={locationRequired(f.values.entity_type)} />
                             </>
                         ) : null}
 
                         {current.key === 'money' ? (
                             <>
-                                <StepTitle theme={theme} title="How you get paid" text="Optional for most businesses. You can change both later." />
+                                <StepTitle theme={theme} title={tx('How you get paid')} text={tx('Optional for most businesses. You can change both later.')} />
                                 {hideCollectionWallet ? null : <CollectionWalletField />}
                                 <EntityPayoutFields
                                     required={PAYOUT_REQUIRED_TYPES.has(f.values.entity_type)}
-                                    hint={PAYOUT_REQUIRED_TYPES.has(f.values.entity_type) ? undefined : 'Where your sales money is paid. You can add it later under Payout accounts.'}
+                                    hint={PAYOUT_REQUIRED_TYPES.has(f.values.entity_type) ? undefined : tx('Where your sales money is paid. You can add it later under Payout accounts.')}
                                 />
                             </>
                         ) : null}
 
                         {current.key === 'review' ? (
                             <>
-                                <StepTitle theme={theme} title="Check and submit" text="WaziPOS reviews every new business. We email and text you once it is approved." />
+                                <StepTitle theme={theme} title={tx('Check and submit')} text={tx('WaziPOS reviews every new business. We email and text you once it is approved.')} />
                                 <View className="rounded-2xl" style={{ borderWidth: 1, borderColor: border, overflow: 'hidden' }}>
                                     {review.map((r, i) => (
                                         <Pressable
@@ -660,7 +661,7 @@ export function BusinessStep({
                         <View className="flex-row" style={{ gap: 10 }}>
                             {step > 0 ? (
                                 <SheetButton
-                                    label="Back"
+                                    label={tx('Back')}
                                     icon="arrow-back"
                                     variant="secondary"
                                     onPress={() => {
@@ -671,9 +672,9 @@ export function BusinessStep({
                             ) : null}
                             <View style={{ flex: 1 }}>
                                 {last ? (
-                                    <SheetButton label="Submit for approval" icon="send-outline" loading={f.isSubmitting} loadingLabel="Submitting…" onPress={() => f.handleSubmit()} />
+                                    <SheetButton label={tx('Submit for approval')} icon="send-outline" loading={f.isSubmitting} loadingLabel={tx('Submitting…')} onPress={() => f.handleSubmit()} />
                                 ) : (
-                                    <SheetButton label="Next" icon="arrow-forward" onPress={() => void next()} />
+                                    <SheetButton label={tx('Next')} icon="arrow-forward" onPress={() => void next()} />
                                 )}
                             </View>
                         </View>

@@ -20,6 +20,7 @@ import { InventoryDetailsModal } from './InventoryDetailsModal';
 import RetailerInventoryAddModal from './RetailerInventoryAddModal';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const configArgs = {
     title: 'Inventory',
     addLabel: 'Receive stock',
@@ -78,7 +79,7 @@ export default function RetailerInventoryList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a stock item to see its details here."
+                placeholder={t('Pick a stock item to see its details here.')}
                 pane={
                     <InventoryDetailsModal item={details} onClose={() => setDetails(null)} onEdit={openEdit} />
                 }
@@ -91,21 +92,21 @@ export default function RetailerInventoryList() {
                     setQuery={inv.setQuery}
                     onRefresh={refresh}
                     refreshing={isManualRefreshing || isSyncing}
-                    sourceLabel={isLiveConnected ? 'Live sync' : isOnline ? 'Connecting…' : 'Offline · on this device'}
+                    sourceLabel={isLiveConnected ? t('Live sync') : isOnline ? t('Connecting…') : t('Offline · on this device')}
                     sourceTone={isLiveConnected ? 'server' : 'cache'}
                     lastSyncedTime={lastSyncedTime}
                     onOpenCreate={() => openEdit(null)}
                     onPressItem={setDetails}
                     onEditItem={openEdit}
                     rowActions={(r) => [
-                        { icon: 'eye-outline', label: 'View', onPress: () => setDetails(r) },
-                        { icon: 'create-outline', label: 'Edit', onPress: () => openEdit(r), tone: 'primary' },
+                        { icon: 'eye-outline', label: t('View'), onPress: () => setDetails(r) },
+                        { icon: 'create-outline', label: t('Edit'), onPress: () => openEdit(r), tone: 'primary' },
                     ]}
                     stats={[
-                        { label: 'Items', value: inv.total.toLocaleString() },
-                        { label: 'Stock value', value: `KES ${formatKES(inv.stockWorth)}` },
-                        { label: 'Low', value: inv.counts.LOW.toLocaleString(), color: inv.counts.LOW ? '#f59e0b' : undefined },
-                        { label: 'Expired', value: inv.counts.EXPIRED.toLocaleString(), color: inv.counts.EXPIRED ? '#f43f5e' : undefined },
+                        { label: t('Items'), value: inv.total.toLocaleString() },
+                        { label: t('Stock value'), value: `KES ${formatKES(inv.stockWorth)}` },
+                        { label: t('Low'), value: inv.counts.LOW.toLocaleString(), color: inv.counts.LOW ? '#f59e0b' : undefined },
+                        { label: t('Expired'), value: inv.counts.EXPIRED.toLocaleString(), color: inv.counts.EXPIRED ? '#f43f5e' : undefined },
                     ]}
                     filters={{
                         options: INVENTORY_FILTERS.filter((f) => f !== 'UNSYNCED' || inv.counts.UNSYNCED > 0).map((f) => ({

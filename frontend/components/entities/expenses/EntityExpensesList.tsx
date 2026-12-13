@@ -19,6 +19,7 @@ import { useWindowDimensions } from 'react-native';
 import * as Yup from 'yup';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Range = 'ALL' | 'MONTH' | 'WEEK' | 'TODAY';
 
 const kes = (v: unknown) => `KES ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -86,7 +87,7 @@ export default function EntityExpensesList() {
     const count = (r: Range) => list.items.filter((e) => inRange(e, r)).length;
 
     const openForm = (e: EntityExpense | null) => {
-        if (!list.isOnline) return alert('You’re offline', 'Changes need an internet connection.');
+        if (!list.isOnline) return alert(t('You’re offline'), t('Changes need an internet connection.'));
         setViewing(null);
         setEditing(e);
         setFormError(null);
@@ -99,7 +100,7 @@ export default function EntityExpensesList() {
         try {
             const body = { expense_category: v.expense_category || null, expense_date: v.expense_date || undefined, amount: v.amount, description: v.description.trim() || undefined };
             const res: any = editing ? await expensesApi.updateEntityExpense({ entity_expense: editing.id, ...body } as any) : await expensesApi.createEntityExpense(body as any);
-            if (!isOk(res)) return setFormError(apiError(res, 'Could not save the expense.'));
+            if (!isOk(res)) return setFormError(apiError(res, t("Could not save the expense.")));
             setFormOpen(false);
             setEditing(null);
             await list.refresh();
@@ -111,17 +112,17 @@ export default function EntityExpensesList() {
     };
 
     const remove = (e: EntityExpense) =>
-        alert('Delete expense', `Delete this ${kes(e.amount)} expense?`, [
-            { text: 'Keep', style: 'cancel' },
+        alert(t('Delete expense'), t('Delete this {amount} expense?', { amount: kes(e.amount) }), [
+            { text: t('Keep'), style: 'cancel' },
             {
-                text: 'Delete',
+                text: t('Delete'),
                 style: 'destructive',
                 onPress: async () => {
                     const res: any = await expensesApi.deleteEntityExpense({ entity_expense: e.id } as any).catch(() => null);
                     if (isOk(res)) {
                         setViewing(null);
                         list.patch((x) => x.filter((i) => i.id !== e.id));
-                    } else alert('Not deleted', apiError(res, 'Could not delete the expense.'), undefined, 'danger');
+                    } else alert(t('Not deleted'), apiError(res, t("Could not delete the expense.")), undefined, 'danger');
                 },
             },
         ], 'danger');
@@ -129,14 +130,14 @@ export default function EntityExpensesList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick an expense to see it here."
+                placeholder={t('Pick an expense to see it here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={config}
                         item={viewing}
                         onClose={() => setViewing(null)}
                         onEdit={(e) => openForm(e)}
-                        actions={viewing ? <SheetButton label="Delete" icon="trash-outline" variant="danger" onPress={() => remove(viewing)} /> : null}
+                        actions={viewing ? <SheetButton label={t('Delete')} icon="trash-outline" variant="danger" onPress={() => remove(viewing)} /> : null}
                     />
                 }
             >
@@ -159,20 +160,20 @@ export default function EntityExpensesList() {
                     onPressItem={setViewing}
                     onEditItem={openForm}
                     rowActions={(e) => [
-                        { icon: 'create-outline', label: 'Edit', onPress: () => openForm(e), tone: 'primary' },
-                        { icon: 'trash-outline', label: 'Delete', onPress: () => remove(e), tone: 'danger' },
+                        { icon: 'create-outline', label: t('Edit'), onPress: () => openForm(e), tone: 'primary' },
+                        { icon: 'trash-outline', label: t('Delete'), onPress: () => remove(e), tone: 'danger' },
                     ]}
                     stats={[
-                        { label: 'Today', value: kes(sum('TODAY')) },
-                        { label: 'This month', value: kes(sum('MONTH')), color: '#f43f5e' },
-                        { label: 'All time', value: kes(sum('ALL')) },
+                        { label: t('Today'), value: kes(sum('TODAY')) },
+                        { label: t('This month'), value: kes(sum('MONTH')), color: '#f43f5e' },
+                        { label: t('All time'), value: kes(sum('ALL')) },
                     ]}
                     filters={{
                         options: [
-                            { key: 'MONTH', label: 'This month', icon: 'calendar-outline', count: count('MONTH') },
-                            { key: 'WEEK', label: 'Last 7 days', icon: 'time-outline', count: count('WEEK') },
-                            { key: 'TODAY', label: 'Today', icon: 'today-outline', count: count('TODAY') },
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: count('ALL') },
+                            { key: 'MONTH', label: t('This month'), icon: 'calendar-outline', count: count('MONTH') },
+                            { key: 'WEEK', label: t('Last 7 days'), icon: 'time-outline', count: count('WEEK') },
+                            { key: 'TODAY', label: t('Today'), icon: 'today-outline', count: count('TODAY') },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: count('ALL') },
                         ],
                         value: range,
                         onChange: setRange,
@@ -191,7 +192,7 @@ export default function EntityExpensesList() {
                 }}
                 validationSchema={Yup.object({
                     amount: Yup.number().typeError('Enter the amount').moreThan(0, 'Enter the amount').required('Enter the amount'),
-                    expense_date: Yup.string().required('When was it spent?'),
+                    expense_date: Yup.string().required(t("When was it spent?")),
                 })}
                 onSubmit={save}
             >
@@ -199,27 +200,27 @@ export default function EntityExpensesList() {
                     <AdminFormSheet
                         visible={formOpen}
                         onClose={() => !saving && setFormOpen(false)}
-                        title={editing ? 'Edit expense' : 'New expense'}
-                        subtitle="What the business spent"
+                        title={editing ? t('Edit expense') : t('New expense')}
+                        subtitle={t('What the business spent')}
                         icon="receipt-outline"
-                        submitLabel={editing ? 'Save changes' : 'Add expense'}
+                        submitLabel={editing ? t('Save changes') : t('Add expense')}
                         submitting={saving}
                         error={formError}
                         onSubmit={() => f.handleSubmit()}
                     >
-                        <FormSection title="Expense" zIndex={30}>
+                        <FormSection title={t('Expense')} zIndex={30}>
                             <SelectDropdown
                                 name="expense_category"
-                                label="Category"
-                                options={cats.items.map((c) => ({ value: c.id, label: c.title, description: c.is_recurrent === 'true' ? `Recurs ${String(c.recurrence_period || '').toLowerCase()}` : undefined }))}
-                                placeholder={cats.items.length ? 'Select a category…' : 'No categories yet'}
-                                helperText={cats.items.length ? undefined : 'Add categories under Finance → Expense Categories.'}
+                                label={t('Category')}
+                                options={cats.items.map((c) => ({ value: c.id, label: c.title, description: c.is_recurrent === 'true' ? t('Recurs {string}', { string: String(c.recurrence_period || '').toLowerCase() }) : undefined }))}
+                                placeholder={cats.items.length ? t('Select a category…') : t('No categories yet')}
+                                helperText={cats.items.length ? undefined : t('Add categories under Finance → Expense Categories.')}
                             />
                             <FormRow>
-                                <CustomTextField name="amount" label="Amount (KES)" required placeholder="0" keyboardType="decimal-pad" />
-                                <DateField name="expense_date" label="Date" required />
+                                <CustomTextField name="amount" label={t('Amount (KES)')} required placeholder="0" keyboardType="decimal-pad" />
+                                <DateField name="expense_date" label={t('Date')} required />
                             </FormRow>
-                            <CustomTextField name="description" label="Note" placeholder="What was it for? (optional)" multiline />
+                            <CustomTextField name="description" label={t('Note')} placeholder={t('What was it for? (optional)')} multiline />
                         </FormSection>
                     </AdminFormSheet>
                 )}

@@ -13,6 +13,7 @@ import { resolveImageUrl } from '@/lib/images';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import { t, tr } from '@/utils/i18n';
 
 const TABLE_MAX_WIDTH = 1600;
 const isWeb = Platform.OS === 'web';
@@ -123,12 +124,12 @@ export function stockOutImageUrl(item: RetailerOutOfStockNormalized): string | n
 }
 
 export function stockOutTitle(item: RetailerOutOfStockNormalized): string {
-    return String(item.product_title ?? '').trim() || 'Unnamed product';
+    return String(item.product_title ?? '').trim() || t('Unnamed product');
 }
 
 function notifyNoOffers(productTitle: string) {
-    const title = 'No Offers';
-    const message = `There are no wholesaler offers for "${productTitle}" yet. Check back once suppliers submit quotes.`;
+    const title = t('No Offers');
+    const message = t('There are no wholesaler offers for "{productTitle}" yet. Check back once suppliers submit quotes.', { productTitle });
     if (Platform.OS === 'web') {
         if (typeof window !== 'undefined') window.alert(`${title}\n\n${message}`);
         return;
@@ -173,7 +174,7 @@ export function OffersChip({ item, onPress, size = 'md' }: { item: RetailerOutOf
             }}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={has ? `View ${n} offer${n === 1 ? '' : 's'}` : 'No offers yet'}
+            accessibilityLabel={has ? t('View {n} offer{value}', { n, value: n === 1 ? '' : 's' }) : t('No offers yet')}
             className="flex-row items-center self-start gap-1 rounded-full"
             style={{
                 paddingHorizontal: size === 'sm' ? 8 : 10,
@@ -184,11 +185,11 @@ export function OffersChip({ item, onPress, size = 'md' }: { item: RetailerOutOf
         >
             <Ionicons name="pricetags-outline" size={size === 'sm' ? 11 : 12} color={has ? '#10b981' : theme.textDark} />
             <Text style={{ color: has ? '#10b981' : theme.textDark, fontFamily: theme.font.bold, fontSize: size === 'sm' ? 11 : 12 }} numberOfLines={1}>
-                {has ? `${n} offer${n === 1 ? '' : 's'}` : 'No offers'}
+                {has ? t('{n} offer{value}', { n, value: n === 1 ? '' : 's' }) : t('No offers')}
             </Text>
             {has && best !== null ? (
                 <Text style={{ color: '#10b981', fontFamily: theme.font.medium, fontSize: size === 'sm' ? 10 : 11, opacity: 0.85 }} numberOfLines={1}>
-                    · from {formatKES(best)}
+                    {t('· from {best}', { best: formatKES(best) })}
                 </Text>
             ) : null}
         </Pressable>
@@ -214,8 +215,8 @@ function StockOutFilterChips({ value, onChange, counts }: { value: StockOutFilte
                         className="flex-row items-center gap-1.5 px-3 h-8 rounded-full border"
                         style={{ borderColor: active ? color : idleBorder, backgroundColor: active ? `${color}14` : 'transparent', ...webPointer }}
                     >
-                        <Ionicons name={STOCKOUT_FILTER_ICONS[f]} size={13} color={active ? color : theme.textDark} />
-                        <Text style={{ color: active ? color : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{STOCKOUT_FILTER_LABELS[f]}</Text>
+                        <Ionicons name={tr(STOCKOUT_FILTER_ICONS[f])} size={13} color={active ? color : theme.textDark} />
+                        <Text style={{ color: active ? color : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(STOCKOUT_FILTER_LABELS[f])}</Text>
                         <Text style={{ color: active ? color : theme.textDark, fontFamily: theme.font.medium, fontSize: 11, opacity: 0.85 }}>{n}</Text>
                     </Pressable>
                 );
@@ -312,7 +313,7 @@ export function RetailerOutOfStocksWebView({
                 {/* ============ Compact header: title · source · stats · actions ============ */}
                 <View className="flex-row items-center mb-3 gap-4 flex-wrap">
                     <Text className="tracking-tight" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>
-                        Out of Stock
+                        {t('Out of Stock')}
                     </Text>
                     <View className="flex-row items-center gap-1.5">
                         <View className="w-2 h-2 rounded-full" style={{ backgroundColor: sourceDotColor(sourceTone) }} />
@@ -324,31 +325,31 @@ export function RetailerOutOfStocksWebView({
 
                     <View className="flex-1" />
 
-                    <InlineStat label="Requests" value={counts.total.toLocaleString()} />
-                    <InlineStat label="Waiting" value={counts.pending.toLocaleString()} color={counts.pending > 0 ? '#f59e0b' : undefined} />
-                    <InlineStat label="With offers" value={counts.withOffers.toLocaleString()} color={counts.withOffers > 0 ? '#10b981' : undefined} />
+                    <InlineStat label={t('Requests')} value={counts.total.toLocaleString()} />
+                    <InlineStat label={t('Waiting')} value={counts.pending.toLocaleString()} color={counts.pending > 0 ? '#f59e0b' : undefined} />
+                    <InlineStat label={t('With offers')} value={counts.withOffers.toLocaleString()} color={counts.withOffers > 0 ? '#10b981' : undefined} />
 
                     <Pressable
                         onPress={onOpenCreate}
                         accessibilityRole="button"
-                        accessibilityLabel="Add out-of-stock"
+                        accessibilityLabel={t('Add out-of-stock')}
                         className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg border"
                         style={{ borderColor: theme.primary, backgroundColor: `${theme.primary}12`, ...webPointer }}
                     >
                         <Ionicons name="add" size={15} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Add</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Add')}</Text>
                     </Pressable>
                     <Pressable
                         onPress={onRefresh}
                         disabled={refreshing}
                         accessibilityRole="button"
-                        accessibilityLabel="Refresh out-of-stocks"
+                        accessibilityLabel={t('Refresh out-of-stocks')}
                         className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg"
                         style={{ backgroundColor: theme.primary, opacity: refreshing ? 0.6 : 1, ...webPointer }}
                     >
                         <Ionicons name="refresh" size={14} color="#fff" />
                         <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12 }}>
-                            {refreshing ? 'Refreshing…' : 'Refresh'}
+                            {refreshing ? t('Refreshing…') : t('Refresh')}
                         </Text>
                     </Pressable>
                 </View>
@@ -364,30 +365,30 @@ export function RetailerOutOfStocksWebView({
                 >
                     {/* Toolbar */}
                     <View className="flex-row flex-wrap items-center gap-3 px-4 py-3 border-b" style={{ borderBottomColor: borderColor }}>
-                        <SearchBar value={query} onChangeText={setQuery} placeholder="Search product, customer, wholesaler…" size="sm" maxWidth={360} style={{ minWidth: 220 }} />
+                        <SearchBar value={query} onChangeText={setQuery} placeholder={t('Search product, customer, wholesaler…')} size="sm" maxWidth={360} style={{ minWidth: 220 }} />
 
                         <StockOutFilterChips value={activeFilter} onChange={setActiveFilter} counts={counts.byFilter} />
 
                         {hasActiveFilter ? (
                             <Pressable onPress={clearFilters} hitSlop={6} style={webPointer}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Clear</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Clear')}</Text>
                             </Pressable>
                         ) : null}
 
                         <View className="flex-1" />
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {counts.visible.toLocaleString()} {counts.visible === 1 ? 'request' : 'requests'}
+                            {counts.visible.toLocaleString()} {counts.visible === 1 ? t('request') : t('requests')}
                         </Text>
                     </View>
 
                     {/* Column header */}
                     <View className="flex-row items-center px-5 py-2.5" style={{ backgroundColor: headerBg }}>
-                        <HeaderCell flex={COLS.product}>Product</HeaderCell>
-                        <HeaderCell flex={COLS.customer}>Customer</HeaderCell>
-                        <HeaderCell flex={COLS.qty} align="right">Needed</HeaderCell>
-                        <HeaderCell flex={COLS.offers}>Offers</HeaderCell>
-                        <HeaderCell flex={COLS.status}>Status</HeaderCell>
-                        <HeaderCell flex={COLS.created}>Created</HeaderCell>
+                        <HeaderCell flex={COLS.product}>{t('Product')}</HeaderCell>
+                        <HeaderCell flex={COLS.customer}>{t('Customer')}</HeaderCell>
+                        <HeaderCell flex={COLS.qty} align="right">{t('Needed')}</HeaderCell>
+                        <HeaderCell flex={COLS.offers}>{t('Offers')}</HeaderCell>
+                        <HeaderCell flex={COLS.status}>{t('Status')}</HeaderCell>
+                        <HeaderCell flex={COLS.created}>{t('Created')}</HeaderCell>
                         <View style={{ flex: COLS.chevron }} />
                     </View>
 
@@ -405,10 +406,10 @@ export function RetailerOutOfStocksWebView({
                                         <Ionicons name={hasActiveFilter ? 'search' : 'alert-circle-outline'} size={22} color={theme.primary} />
                                     </View>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
-                                        {hasActiveFilter ? 'No matching requests' : 'No out-of-stocks yet'}
+                                        {hasActiveFilter ? t('No matching requests') : t('No out-of-stocks yet')}
                                     </Text>
                                     <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                                        {hasActiveFilter ? 'Try a different search or filter.' : 'Record products customers asked for that you don’t have.'}
+                                        {hasActiveFilter ? t('Try a different search or filter.') : t('Record products customers asked for that you don’t have.')}
                                     </Text>
                                     <Pressable
                                         onPress={hasActiveFilter ? clearFilters : onOpenCreate}
@@ -416,7 +417,7 @@ export function RetailerOutOfStocksWebView({
                                         style={{ borderColor, ...webPointer }}
                                     >
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>
-                                            {hasActiveFilter ? 'Clear filters' : 'Add out-of-stock'}
+                                            {hasActiveFilter ? t('Clear filters') : t('Add out-of-stock')}
                                         </Text>
                                     </Pressable>
                                 </View>
@@ -493,7 +494,7 @@ function Row({ item, isFirst, onPress, onViewOffers }: { item: RetailerOutOfStoc
             onHoverIn={() => setHovered(true)}
             onHoverOut={() => setHovered(false)}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${stockOutTitle(item)}`}
+            accessibilityLabel={t('Open {stockOutTitle}', { stockOutTitle: stockOutTitle(item) })}
             className="flex-row items-center px-5 py-3"
             style={{
                 backgroundColor: hovered ? hoverBg : 'transparent',
@@ -515,7 +516,7 @@ function Row({ item, isFirst, onPress, onViewOffers }: { item: RetailerOutOfStoc
                     {item.is_special_order ? (
                         <View className="flex-row items-center gap-1 mt-1">
                             <Ionicons name="star" size={11} color="#8b5cf6" />
-                            <Text style={{ color: '#8b5cf6', fontFamily: theme.font.bold, fontSize: 11 }}>Special order</Text>
+                            <Text style={{ color: '#8b5cf6', fontFamily: theme.font.bold, fontSize: 11 }}>{t('Special order')}</Text>
                         </View>
                     ) : null}
                 </View>
@@ -524,7 +525,7 @@ function Row({ item, isFirst, onPress, onViewOffers }: { item: RetailerOutOfStoc
             {/* Customer */}
             <View style={{ flex: COLS.customer, paddingRight: 12 }}>
                 <Text style={{ color: item.customer_name ? theme.text : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                    {item.customer_name || 'Walk-in'}
+                    {item.customer_name || t('Walk-in')}
                 </Text>
                 {item.customer_phone ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 2 }} numberOfLines={1}>

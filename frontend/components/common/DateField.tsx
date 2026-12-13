@@ -1,5 +1,6 @@
 // components/common/DateField.tsx
 
+import { t, tr } from '@/utils/i18n';
 import { useAuth } from '@/context/AuthContext';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFormikContext } from 'formik';
@@ -206,7 +207,7 @@ export function DateField({
                     fontSize: labelFontSize,
                 }}
             >
-                {label}
+                {tr(label)}
             </Text>
             {required ? (
                 <Text
@@ -298,7 +299,7 @@ export function DateField({
                         fontSize: 11,
                     }}
                 >
-                    {fieldError}
+                    {tr(fieldError)}
                 </Text>
             )
             : helperText
@@ -312,7 +313,7 @@ export function DateField({
                             opacity: 0.75,
                         }}
                     >
-                        {helperText}
+                        {tr(helperText)}
                     </Text>
                 )
                 : null;
@@ -331,7 +332,7 @@ export function DateField({
         ? format(fieldValue)
         : hasValue
             ? prettyPrint(fieldValue)
-            : placeholder;
+            : tr(placeholder);
 
     /* ========================================================
      * WEB
@@ -466,7 +467,7 @@ export function DateField({
                 >
                     {hasValue
                         ? prettyPrint(fieldValue)
-                        : placeholder}
+                        : tr(placeholder)}
                 </Text>
 
                 {ClearButton}
@@ -528,7 +529,7 @@ export function DateField({
                                             fontSize: 12,
                                         }}
                                     >
-                                        Cancel
+                                        {t('Cancel')}
                                     </Text>
                                 </Pressable>
 
@@ -539,7 +540,7 @@ export function DateField({
                                         fontSize: theme.fontSize.base,
                                     }}
                                 >
-                                    {label ?? 'Select date'}
+                                    {label ?? t('Select date')}
                                 </Text>
 
                                 <Pressable
@@ -557,7 +558,7 @@ export function DateField({
                                             fontSize: 12,
                                         }}
                                     >
-                                        Done
+                                        {t('Done')}
                                     </Text>
                                 </Pressable>
                             </View>

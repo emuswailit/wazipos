@@ -4,6 +4,7 @@
 
 import { formatDate, textOr, type AdminListConfig } from '@/components/admin/kit';
 import type { DepartmentItem } from '@/databases/types';
+import { t as tx } from '@/utils/i18n';
 
 const departmentTypeLabel = (t?: string | null) => (t ? t.charAt(0) + t.slice(1).toLowerCase() : '');
 
@@ -15,7 +16,7 @@ export const departmentsConfig: AdminListConfig<DepartmentItem> = {
     addLabel: 'Add department',
     emptyMessage: 'Add the departments in your facility, e.g. Pharmacy, Laboratory, Wards.',
     keyOf: (d, i) => `${d.id || 'department'}-${i}`,
-    titleOf: (d) => textOr(d.title, 'Untitled department'),
+    titleOf: (d) => textOr(d.title, tx("Untitled department")),
     subtitleOf: (d) => textOr(d.description, '') || null,
     avatarOf: (d) => ({ icon: 'business-outline', label: d.title }),
     badgesOf: (d) => (d.department_type ? [{ label: departmentTypeLabel(d.department_type), tone: 'info' }] : []),

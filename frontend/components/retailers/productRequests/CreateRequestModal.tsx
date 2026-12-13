@@ -41,6 +41,7 @@ import React, {
 } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import { t as tx, tr } from '@/utils/i18n';
 
 /* =========================================================
  * Shapes
@@ -138,14 +139,12 @@ function confirmSubmitWithoutBasis(
     linesCount: number,
     totalUnits: number
 ): Promise<boolean> {
-    const title = 'Quantities are manually entered';
+    const title = tx('Quantities are manually entered');
     const body =
-        `You entered ${totalUnits} unit${totalUnits === 1 ? '' : 's'
-        } across ${linesCount} line${linesCount === 1 ? '' : 's'
-        } without a forecast basis.\n\n` +
-        'Wholesalers will treat these numbers as your committed request. ' +
-        'There is no demand signal, stock-out history, or prediction behind them.\n\n' +
-        'Send this request anyway?';
+        tx("You entered {totalUnits} unit{value} across {linesCount} line{value2} without a forecast basis.\n\n", { totalUnits, value: totalUnits === 1 ? '' : 's', linesCount, value2: linesCount === 1 ? '' : 's' }) +
+        tx("Wholesalers will treat these numbers as your committed request. ") +
+        tx("There is no demand signal, stock-out history, or prediction behind them.\n\n") +
+        tx("Send this request anyway?");
 
     if (Platform.OS === 'web') {
         if (typeof window === 'undefined') return Promise.resolve(true);
@@ -173,12 +172,12 @@ function confirmSubmitWithoutBasis(
             body,
             [
                 {
-                    text: 'Cancel',
+                    text: tx('Cancel'),
                     style: 'cancel',
                     onPress: () => settle(false),
                 },
                 {
-                    text: 'Send anyway',
+                    text: tx('Send anyway'),
                     onPress: () => settle(true),
                 },
             ],
@@ -240,13 +239,13 @@ function lineErrors(line: DraftLine): LineErrors {
         errs.product = 'Pick a product';
     }
     if (parseQty(line.requested_quantity) <= 0) {
-        errs.quantity = 'Enter a quantity';
+        errs.quantity = tx("Enter a quantity");
     }
     if (
         !line.target_wholesaler_ids ||
         line.target_wholesaler_ids.length === 0
     ) {
-        errs.wholesalers = 'Select at least one wholesaler';
+        errs.wholesalers = tx("Select at least one wholesaler");
     }
     return errs;
 }
@@ -483,7 +482,7 @@ export function CreateRequestModal({
     /* -------- Footer hint -------- */
     const footerHint = useMemo<string | null>(() => {
         if (requiredLineIndices.length === 0) {
-            return 'Add at least one line with a product and a wholesaler.';
+            return tx("Add at least one line with a product and a wholesaler.");
         }
         if (invalidRequiredIndices.length === 0) return null;
 
@@ -500,20 +499,17 @@ export function CreateRequestModal({
         const parts: string[] = [];
         if (missingWholesalers > 0) {
             parts.push(
-                `${missingWholesalers} line${missingWholesalers === 1 ? '' : 's'
-                } need a wholesaler`
+                tx("{missingWholesalers} line{value} need a wholesaler", { missingWholesalers, value: missingWholesalers === 1 ? '' : 's' })
             );
         }
         if (missingProduct > 0) {
             parts.push(
-                `${missingProduct} line${missingProduct === 1 ? '' : 's'
-                } need a product`
+                tx("{missingProduct} line{value} need a product", { missingProduct, value: missingProduct === 1 ? '' : 's' })
             );
         }
         if (missingQty > 0) {
             parts.push(
-                `${missingQty} line${missingQty === 1 ? '' : 's'
-                } need a quantity`
+                tx("{missingQty} line{value} need a quantity", { missingQty, value: missingQty === 1 ? '' : 's' })
             );
         }
         return parts.join(' · ');
@@ -580,24 +576,23 @@ export function CreateRequestModal({
 
             if (result?.ok) {
                 notify(
-                    'Request sent',
+                    tx('Request sent'),
                     result.message ||
-                    `${cleaned.length} line${cleaned.length === 1 ? '' : 's'
-                    } sent to wholesalers.`
+                    tx('{count} line{value} sent to wholesalers.', { count: cleaned.length, value: cleaned.length === 1 ? '' : 's' })
                 );
                 onClose();
             } else {
                 notify(
-                    'Request rejected',
+                    tx('Request rejected'),
                     result?.message ||
-                    'The server rejected the request.'
+                    tx('The server rejected the request.')
                 );
             }
         } catch (e: any) {
             notify(
-                'Could not send request',
+                tx('Could not send request'),
                 e?.message ??
-                'Unexpected error. Please try again.'
+                tx('Unexpected error. Please try again.')
             );
         } finally {
             setIsSubmitting(false);
@@ -620,19 +615,19 @@ export function CreateRequestModal({
             visible={visible}
             onClose={isSubmitting ? () => { } : onClose}
             dismissible={!isSubmitting}
-            title="New product request"
-            subtitle="Ask wholesalers for products you can't find"
+            title={tx('New product request')}
+            subtitle={tx('Ask wholesalers for products you can\'t find')}
             icon="search-circle-outline"
             width={760}
             footer={
                 <>
                     {sheetWide ? (
                         <Text style={{ flex: 1, color: footerHint ? '#b45309' : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
-                            {footerHint ?? `${requiredLineIndices.length} product${requiredLineIndices.length === 1 ? '' : 's'} · ${totalUnits.toLocaleString()} units`}
+                            {footerHint ?? tx('{count} product{value} · {totalUnits} units', { count: requiredLineIndices.length, value: requiredLineIndices.length === 1 ? '' : 's', totalUnits: totalUnits.toLocaleString() })}
                         </Text>
                     ) : null}
-                    <SheetButton label="Cancel" variant="secondary" onPress={onClose} disabled={isSubmitting} grow={!sheetWide} />
-                    <SheetButton label="Send request" icon="paper-plane-outline" onPress={handleSubmit} disabled={!canSubmit} loading={isSubmitting} loadingLabel="Sending…" grow={!sheetWide} />
+                    <SheetButton label={tx('Cancel')} variant="secondary" onPress={onClose} disabled={isSubmitting} grow={!sheetWide} />
+                    <SheetButton label={tx('Send request')} icon="paper-plane-outline" onPress={handleSubmit} disabled={!canSubmit} loading={isSubmitting} loadingLabel={tx('Sending…')} grow={!sheetWide} />
                 </>
             }
         >
@@ -652,8 +647,8 @@ export function CreateRequestModal({
                     <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}14` }}>
                         <Ionicons name="add" size={24} color={theme.primary} />
                     </View>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Add a product</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>Pick the product, how many you need and which wholesalers to ask.</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Add a product')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>{tx('Pick the product, how many you need and which wholesalers to ask.')}</Text>
                 </Pressable>
             ) : (
                 lines.map((line, idx) => {
@@ -665,23 +660,23 @@ export function CreateRequestModal({
                     return (
                         <View key={idx} style={{ borderRadius: 18, padding: 14, gap: 12, backgroundColor: chipBg, zIndex: lines.length - idx }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>Product {idx + 1}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('Product {value}', { value: idx + 1 })}</Text>
                                 <Pressable
                                     onPress={() => removeLine(idx)}
                                     disabled={isSubmitting}
                                     hitSlop={8}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`Remove product ${idx + 1}`}
+                                    accessibilityLabel={tx('Remove product {value}', { value: idx + 1 })}
                                     style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: isSubmitting ? 0.5 : 1, ...webPointer }}
                                 >
                                     <Ionicons name="trash-outline" size={14} color="#e11d48" />
-                                    <Text style={{ color: '#e11d48', fontFamily: theme.font.bold, fontSize: 12 }}>Remove</Text>
+                                    <Text style={{ color: '#e11d48', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Remove')}</Text>
                                 </Pressable>
                             </View>
 
                             <View style={{ zIndex: 30 }}>
                                 <ProductPickerAutocomplete
-                                    label="Product"
+                                    label={tx('Product')}
                                     products={products as unknown as Product[]}
                                     titleKey="title"
                                     subtitleKey="bar_code"
@@ -705,13 +700,13 @@ export function CreateRequestModal({
                                         markTouched(idx, 'product');
                                     }}
                                     error={productError}
-                                    placeholder="Search products…"
+                                    placeholder={tx('Search products…')}
                                 />
                             </View>
 
                             <FormRow>
                                 <CustomTextField
-                                    label="Quantity"
+                                    label={tx('Quantity')}
                                     required
                                     value={line.requested_quantity}
                                     onChangeText={(v) => updateLine(idx, { requested_quantity: v.replace(/[^0-9]/g, '') })}
@@ -720,11 +715,11 @@ export function CreateRequestModal({
                                     editable={!isSubmitting}
                                     keyboardType="number-pad"
                                     inputMode="numeric"
-                                    placeholder={DEFAULT_QUANTITY}
+                                    placeholder={tr(DEFAULT_QUANTITY)}
                                     error={qtyError}
                                 />
                                 <ChoiceChips
-                                    label="Urgency"
+                                    label={tx('Urgency')}
                                     options={URGENCY_CHOICES}
                                     value={line.urgency ?? 'medium'}
                                     onChange={(v) => updateLine(idx, { urgency: v })}
@@ -734,16 +729,16 @@ export function CreateRequestModal({
 
                             <View style={{ zIndex: 20 }}>
                                 <EntitiesMultiselectPicker
-                                    label="Wholesalers"
+                                    label={tx('Wholesalers')}
                                     options={wholesalerOptions}
                                     value={line.target_wholesaler_ids}
                                     onChange={(ids) => handleWholesalersChange(idx, ids)}
                                     disabled={isSubmitting}
                                     required
                                     error={wholesalerError}
-                                    placeholder="Select at least one wholesaler…"
-                                    searchPlaceholder="Search wholesalers…"
-                                    emptyText="No wholesalers available"
+                                    placeholder={tx('Select at least one wholesaler…')}
+                                    searchPlaceholder={tx('Search wholesalers…')}
+                                    emptyText={tx('No wholesalers available')}
                                 />
                             </View>
                         </View>
@@ -751,14 +746,14 @@ export function CreateRequestModal({
                 })
             )}
 
-            {lines.length > 0 ? <SheetButton label="Add another product" variant="secondary" icon="add" onPress={addEmptyLine} disabled={isSubmitting} /> : null}
+            {lines.length > 0 ? <SheetButton label={tx('Add another product')} variant="secondary" icon="add" onPress={addEmptyLine} disabled={isSubmitting} /> : null}
 
-            <FormSection title="Note">
+            <FormSection title={tx('Note')}>
                 <CustomTextField
-                    label="Note to wholesalers"
+                    label={tx('Note to wholesalers')}
                     value={overallNote}
                     onChangeText={setOverallNote}
-                    placeholder="Anything you want wholesalers to know"
+                    placeholder={tx('Anything you want wholesalers to know')}
                     multiline
                     numberOfLines={3}
                     editable={!isSubmitting}

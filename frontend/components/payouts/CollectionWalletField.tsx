@@ -20,6 +20,7 @@ import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import { useFormikContext } from 'formik';
 import { Switch, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 /** Types that never get a collection wallet (manufacturers; the platform, banks; charities have their own). */
 export const NO_WALLET_TYPES = new Set(['GeneralManufacturer', 'PharmaceuticalManufacturer', 'AgrovetManufacturer', 'Default', 'Bank', 'Charity']);
@@ -55,14 +56,14 @@ export default function CollectionWalletField({ zIndex = 31 }: { zIndex?: number
     );
 
     return (
-        <FormSection title="Collection wallet" zIndex={zIndex}>
+        <FormSection title={tx('Collection wallet')} zIndex={zIndex}>
             {rule === 'OPTIONAL' ? (
                 <>
                     <View className="flex-row items-center" style={{ gap: 12 }}>
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Open a collection wallet (optional)</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Open a collection wallet (optional)')}</Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
-                                Customers' mobile-money payments land straight in the business's own JamboPay wallet. Without it, WaziPOS collects them and pays your payout account (orders being delivered always go through WaziPOS). You can also open it later from Profile → Business wallet.
+                                {tx('Customers\' mobile-money payments land straight in the business\'s own JamboPay wallet. Without it, WaziPOS collects them and pays your payout account (orders being delivered always go through WaziPOS). You can also open it later from Profile → Business wallet.')}
                             </Text>
                         </View>
                         <Switch value={!!f.values.collection_wallet} onValueChange={(v) => void f.setFieldValue('collection_wallet', v)} trackColor={{ true: theme.primary, false: undefined }} />
@@ -71,20 +72,20 @@ export default function CollectionWalletField({ zIndex = 31 }: { zIndex?: number
                         <>
                             <CustomTextField
                                 name="collection_wallet_phone"
-                                label="Administrator's mobile-money number"
-                                placeholder="Safaricom or Airtel, e.g. 0712345678 (blank: the owner's phone)"
+                                label={tx('Administrator\'s mobile-money number')}
+                                placeholder={tx('Safaricom or Airtel, e.g. 0712345678 (blank: the owner\'s phone)')}
                                 keyboardType="phone-pad"
                             />
                             <Note
                                 icon="shield-checkmark-outline"
-                                text="The owner administers the wallet. Their national ID is verified with IPRS, and we SMS a code to this number: enter it on Profile → Business wallet to open the wallet. Payouts are released with an OTP sent to this number."
+                                text={tx('The owner administers the wallet. Their national ID is verified with IPRS, and we SMS a code to this number: enter it on Profile → Business wallet to open the wallet. Payouts are released with an OTP sent to this number.')}
                             />
                         </>
                     ) : null}
                 </>
             ) : null}
-            {rule === 'CHARITY' ? <Note icon="heart-outline" text="The charity gets its own wallet automatically: donations land in it, and you pay out from it." /> : null}
-            {f.values.entity_type === 'Sacco' ? <Note icon="business-outline" text="Members pay into the sacco's payout account below, from their WaziPOS wallets." /> : null}
+            {rule === 'CHARITY' ? <Note icon="heart-outline" text={tx('The charity gets its own wallet automatically: donations land in it, and you pay out from it.')} /> : null}
+            {f.values.entity_type === 'Sacco' ? <Note icon="business-outline" text={tx('Members pay into the sacco\'s payout account below, from their WaziPOS wallets.')} /> : null}
         </FormSection>
     );
 }

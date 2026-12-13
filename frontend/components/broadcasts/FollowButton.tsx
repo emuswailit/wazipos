@@ -17,6 +17,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export function FollowSheet({
     visible,
@@ -58,11 +59,11 @@ export function FollowSheet({
             const res: any = await broadcastsApi.follow(entityId, { allow_push: push, allow_sms: sms, allow_email: email }, source);
             if (isOk(res)) {
                 onChanged(res.data.follow);
-                toast.success(following ? 'Saved' : `Following ${entityTitle}`, following ? undefined : 'It is in your favourites now.');
+                toast.success(following ? 'Saved' : t("Following {entityTitle}", { entityTitle }), following ? undefined : t("It is in your favourites now."));
                 onClose();
-            } else setError((res?.data?.errors || []).join(' ') || 'Could not follow.');
+            } else setError((res?.data?.errors || []).join(' ') || t('Could not follow.'));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -74,11 +75,11 @@ export function FollowSheet({
             const res: any = await broadcastsApi.unfollow(entityId);
             if (isOk(res)) {
                 onChanged(res.data.follow);
-                toast.success(`Unfollowed ${entityTitle}`, "You won't get its messages.");
+                toast.success(t("Unfollowed {entityTitle}", { entityTitle }), t("You won't get its messages."));
                 onClose();
-            } else setError((res?.data?.errors || []).join(' ') || 'Could not unfollow.');
+            } else setError((res?.data?.errors || []).join(' ') || t('Could not unfollow.'));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -88,28 +89,28 @@ export function FollowSheet({
         <AdminSheet
             visible={visible}
             onClose={onClose}
-            title={following ? `Following ${entityTitle}` : `Follow ${entityTitle}`}
-            subtitle="Pick how it may contact you"
+            title={following ? t('Following {entityTitle}', { entityTitle }) : t('Follow {entityTitle}', { entityTitle })}
+            subtitle={t('Pick how it may contact you')}
             icon={following ? 'heart' : 'heart-outline'}
             width={520}
             dismissible={!busy}
             footer={
                 <>
-                    {following ? <SheetButton label="Unfollow" variant="danger" loading={busy === 'stop'} loadingLabel="Stopping…" disabled={!!busy} onPress={() => void stop()} grow /> : null}
-                    <SheetButton label={following ? 'Save' : 'Follow'} icon="heart" loading={busy === 'save'} loadingLabel="Saving…" disabled={!!busy} onPress={() => void save()} grow />
+                    {following ? <SheetButton label={t('Unfollow')} variant="danger" loading={busy === 'stop'} loadingLabel={t('Stopping…')} disabled={!!busy} onPress={() => void stop()} grow /> : null}
+                    <SheetButton label={following ? t('Save') : t('Follow')} icon="heart" loading={busy === 'save'} loadingLabel={t('Saving…')} disabled={!!busy} onPress={() => void save()} grow />
                 </>
             }
         >
             <View style={{ gap: 14 }}>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                    Following adds {entityTitle} to your favourites and lets it send you news and offers in your WaziPOS inbox. Tick the other ways it may reach you. It never sees your phone number or email.
+                    {t('Following adds {entityTitle} to your favourites and lets it send you news and offers in your WaziPOS inbox. Tick the other ways it may reach you. It never sees your phone number or email.', { entityTitle })}
                 </Text>
                 {error ? <InlineNotice message={error} /> : null}
-                <SwitchField label="App notifications" hint="A notification on your phone or screen" value={push} onChange={setPush} />
-                <SwitchField label="SMS" hint="Texts to your phone number" value={sms} onChange={setSms} />
-                <SwitchField label="Email" hint="Emails to your address" value={email} onChange={setEmail} />
+                <SwitchField label={t('App notifications')} hint={t('A notification on your phone or screen')} value={push} onChange={setPush} />
+                <SwitchField label="SMS" hint={t('Texts to your phone number')} value={sms} onChange={setSms} />
+                <SwitchField label={t('Email')} hint={t('Emails to your address')} value={email} onChange={setEmail} />
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
-                    Change or stop this any time: here, in Messages → Following, from any of its messages, or with the "Stop messages" link in its emails.
+                    {t('Change or stop this any time: here, in Messages → Following, from any of its messages, or with the "Stop messages" link in its emails.')}
                 </Text>
             </View>
         </AdminSheet>
@@ -144,7 +145,7 @@ export default function FollowButton({ entityId, entityTitle, source = 'business
             <Pressable
                 onPress={() => setOpen(true)}
                 accessibilityRole="button"
-                accessibilityLabel={following ? `Following ${entityTitle}` : `Follow ${entityTitle}`}
+                accessibilityLabel={following ? t('Following {entityTitle}', { entityTitle }) : t('Follow {entityTitle}', { entityTitle })}
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -159,7 +160,7 @@ export default function FollowButton({ entityId, entityTitle, source = 'business
                 }}
             >
                 {loading ? <ActivityIndicator size="small" color={color} /> : <Ionicons name={following ? 'heart' : 'heart-outline'} size={compact ? 15 : 17} color={color} />}
-                <Text style={{ color, fontFamily: theme.font.bold, fontSize: compact ? 12 : 13 }}>{following ? 'Following' : 'Follow'}</Text>
+                <Text style={{ color, fontFamily: theme.font.bold, fontSize: compact ? 12 : 13 }}>{following ? t('Following') : t('Follow')}</Text>
             </Pressable>
             <FollowSheet visible={open} entityId={entityId} entityTitle={entityTitle} state={state} source={source} onClose={() => setOpen(false)} onChanged={setState} />
         </>

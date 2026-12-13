@@ -17,6 +17,7 @@ import { useWindowDimensions } from 'react-native';
 import * as Yup from 'yup';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'RECURRING' | 'ONE_OFF';
 
 const PERIODS: RecurrencePeriod[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'];
@@ -36,8 +37,8 @@ const config: AdminListConfig<EntityExpenseCategory> = {
     titleOf: (c) => c.title,
     subtitleOf: (c) => c.description || null,
     avatarOf: () => ({ icon: 'pricetag-outline' }),
-    badgesOf: (c) => [recurs(c) ? { label: PERIOD_LABEL[c.recurrence_period as RecurrencePeriod] ?? 'Recurring', tone: 'violet', icon: 'repeat' } : { label: 'One-off', tone: 'neutral' }],
-    metaOf: (c) => (c.updated ? `Updated ${formatDate(c.updated)}` : null),
+    badgesOf: (c) => [recurs(c) ? { label: PERIOD_LABEL[c.recurrence_period as RecurrencePeriod] ?? t('Recurring'), tone: 'violet', icon: 'repeat' } : { label: 'One-off', tone: 'neutral' }],
+    metaOf: (c) => (c.updated ? t("Updated {value}", { value: formatDate(c.updated) }) : null),
     metaIcon: 'time-outline',
     primaryColumn: { label: 'Category', flex: 1.5 },
     columns: [
@@ -70,7 +71,7 @@ export default function EntityExpenseCategoriesList() {
     const recurring = list.items.filter(recurs).length;
 
     const openForm = (c: EntityExpenseCategory | null) => {
-        if (!list.isOnline) return alert('You’re offline', 'Changes need an internet connection.');
+        if (!list.isOnline) return alert(t('You’re offline'), t('Changes need an internet connection.'));
         setViewing(null);
         setEditing(c);
         setFormError(null);
@@ -90,7 +91,7 @@ export default function EntityExpenseCategoriesList() {
             const res: any = editing
                 ? await expensesApi.updateEntityExpenseCategory({ entity_expense_category: editing.id, ...payload } as any)
                 : await expensesApi.createEntityExpenseCategory(payload as any);
-            if (!isOk(res)) return setFormError(apiError(res, 'Could not save the category.'));
+            if (!isOk(res)) return setFormError(apiError(res, t("Could not save the category.")));
             setFormOpen(false);
             setEditing(null);
             await list.refresh();
@@ -102,17 +103,17 @@ export default function EntityExpenseCategoriesList() {
     };
 
     const remove = (c: EntityExpenseCategory) =>
-        alert('Delete category', `Delete “${c.title}”? Expenses keep their amounts but lose this category.`, [
-            { text: 'Keep', style: 'cancel' },
+        alert(t('Delete category'), t('Delete “{title}”? Expenses keep their amounts but lose this category.', { title: c.title }), [
+            { text: t('Keep'), style: 'cancel' },
             {
-                text: 'Delete',
+                text: t('Delete'),
                 style: 'destructive',
                 onPress: async () => {
                     const res: any = await expensesApi.deleteEntityExpenseCategory({ entity_expense_category: c.id } as any).catch(() => null);
                     if (isOk(res)) {
                         setViewing(null);
                         list.patch((x) => x.filter((i) => i.id !== c.id));
-                    } else alert('Not deleted', apiError(res, 'Could not delete the category.'), undefined, 'danger');
+                    } else alert(t('Not deleted'), apiError(res, t("Could not delete the category.")), undefined, 'danger');
                 },
             },
         ], 'danger');
@@ -120,14 +121,14 @@ export default function EntityExpenseCategoriesList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a category to see it here."
+                placeholder={t('Pick a category to see it here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={config}
                         item={viewing}
                         onClose={() => setViewing(null)}
                         onEdit={(c) => openForm(c)}
-                        actions={viewing ? <SheetButton label="Delete" icon="trash-outline" variant="danger" onPress={() => remove(viewing)} /> : null}
+                        actions={viewing ? <SheetButton label={t('Delete')} icon="trash-outline" variant="danger" onPress={() => remove(viewing)} /> : null}
                     />
                 }
             >
@@ -147,17 +148,17 @@ export default function EntityExpenseCategoriesList() {
                     onPressItem={setViewing}
                     onEditItem={openForm}
                     rowActions={(c) => [
-                        { icon: 'create-outline', label: 'Edit', onPress: () => openForm(c), tone: 'primary' },
-                        { icon: 'trash-outline', label: 'Delete', onPress: () => remove(c), tone: 'danger' },
+                        { icon: 'create-outline', label: t('Edit'), onPress: () => openForm(c), tone: 'primary' },
+                        { icon: 'trash-outline', label: t('Delete'), onPress: () => remove(c), tone: 'danger' },
                     ]}
                     stats={[
-                        { label: 'Categories', value: String(list.items.length) },
-                        { label: 'Recurring', value: String(recurring) },
+                        { label: t('Categories'), value: String(list.items.length) },
+                        { label: t('Recurring'), value: String(recurring) },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: list.items.length },
-                            { key: 'RECURRING', label: 'Recurring', icon: 'repeat-outline', count: recurring },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: list.items.length },
+                            { key: 'RECURRING', label: t('Recurring'), icon: 'repeat-outline', count: recurring },
                             { key: 'ONE_OFF', label: 'One-off', icon: 'flash-outline', count: list.items.length - recurring },
                         ],
                         value: filter,
@@ -175,30 +176,30 @@ export default function EntityExpenseCategoriesList() {
                     is_recurrent: editing ? recurs(editing) : false,
                     recurrence_period: (editing?.recurrence_period ?? 'MONTHLY') as RecurrencePeriod,
                 }}
-                validationSchema={Yup.object({ title: Yup.string().trim().required('Name the category, e.g. Rent') })}
+                validationSchema={Yup.object({ title: Yup.string().trim().required(t("Name the category, e.g. Rent")) })}
                 onSubmit={save}
             >
                 {(f) => (
                     <AdminFormSheet
                         visible={formOpen}
                         onClose={() => !saving && setFormOpen(false)}
-                        title={editing ? 'Edit category' : 'New category'}
-                        subtitle="Group your expenses"
+                        title={editing ? t('Edit category') : t('New category')}
+                        subtitle={t('Group your expenses')}
                         icon="pricetag-outline"
-                        submitLabel={editing ? 'Save changes' : 'Add category'}
+                        submitLabel={editing ? t('Save changes') : t('Add category')}
                         submitting={saving}
                         error={formError}
                         onSubmit={() => f.handleSubmit()}
                     >
-                        <FormSection title="Category">
-                            <CustomTextField name="title" label="Name" required placeholder="e.g. Rent, Transport, Airtime" autoCapitalize="words" />
-                            <CustomTextField name="description" label="Description" placeholder="Optional" multiline />
+                        <FormSection title={t('Category')}>
+                            <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. Rent, Transport, Airtime')} autoCapitalize="words" />
+                            <CustomTextField name="description" label={t('Description')} placeholder={t('Optional')} multiline />
                         </FormSection>
-                        <FormSection title="Recurring" hint="For costs that come back on a schedule, like rent or salaries.">
-                            <SwitchField name="is_recurrent" label="Recurs" row />
+                        <FormSection title={t('Recurring')} hint={t('For costs that come back on a schedule, like rent or salaries.')}>
+                            <SwitchField name="is_recurrent" label={t('Recurs')} row />
                             {f.values.is_recurrent ? (
                                 <ChoiceChips<RecurrencePeriod>
-                                    label="Every"
+                                    label={t('Every')}
                                     options={PERIODS.map((p) => ({ value: p, label: PERIOD_LABEL[p] }))}
                                     value={f.values.recurrence_period}
                                     onChange={(p) => f.setFieldValue('recurrence_period', p)}

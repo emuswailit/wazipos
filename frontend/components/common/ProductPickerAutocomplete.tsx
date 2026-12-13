@@ -30,6 +30,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 /* ---- Web-only portal ---- */
 let ReactDOM: any = null;
@@ -330,7 +331,7 @@ export function ProductPickerAutocomplete({
                 setResults(res);
             } catch (e: any) {
                 setApiError(
-                    e?.message ?? 'Failed to load products.'
+                    e?.message ?? tx("Failed to load products.")
                 );
             } finally {
                 setLoading(false);
@@ -496,7 +497,7 @@ export function ProductPickerAutocomplete({
         if (query && results.length === 0)
             return 'No products match your search.';
         if (!query && results.length === 0)
-            return 'Start typing to search products.';
+            return tx("Start typing to search products.");
         return null;
     }, [loading, apiError, query, results.length]);
 

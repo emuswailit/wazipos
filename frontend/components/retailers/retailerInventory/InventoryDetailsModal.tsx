@@ -9,6 +9,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 
 import { expiryLabel, formatKES, isExpired, preparationTitle, productTitle } from '@/components/common/inventory/inventoryHelpers';
+import { t } from '@/utils/i18n';
 
 interface InventoryDetailsModalProps {
     item: any | null;
@@ -35,48 +36,48 @@ export function InventoryDetailsModal({ item, onClose, onEdit }: InventoryDetail
         <AdminDetailsSheet
             visible={!!item}
             onClose={onClose}
-            heading="Stock item"
+            heading={t('Stock item')}
             icon="cube-outline"
             title={productTitle(item)}
             subtitle={preparationTitle(item) || textOr(item.manufacturer_title, '') || null}
             avatar={{ uri: resolveImageUrl(item.thumbnail_url || item.image_url || item.images?.[0]), icon: 'cube-outline', label: productTitle(item) }}
             badges={[
                 expired
-                    ? { label: 'Expired', tone: 'danger', icon: 'close-circle' }
+                    ? { label: t('Expired'), tone: 'danger', icon: 'close-circle' }
                     : expiring
                         ? { label: expiryLabel(item), tone: 'warning', icon: 'hourglass-outline' }
                         : { label: expiryLabel(item), tone: 'success' },
-                ...(qty <= 0 ? [{ label: 'Out of stock', tone: 'danger' as const }] : []),
+                ...(qty <= 0 ? [{ label: t('Out of stock'), tone: 'danger' as const }] : []),
             ]}
             stats={[
-                { label: 'In stock', value: qty.toLocaleString(), color: qty <= 0 ? '#f43f5e' : undefined },
-                { label: 'Received', value: received.toLocaleString() },
-                { label: 'Stock value', value: `KES ${formatKES(stockValue)}` },
+                { label: t('In stock'), value: qty.toLocaleString(), color: qty <= 0 ? '#f43f5e' : undefined },
+                { label: t('Received'), value: received.toLocaleString() },
+                { label: t('Stock value'), value: `KES ${formatKES(stockValue)}` },
             ]}
             sections={[
                 {
-                    title: 'Batch & expiry',
+                    title: t('Batch & expiry'),
                     icon: 'calendar-outline',
                     fields: [
-                        { label: 'Batch', value: textOr(item.batch, ''), mono: true },
-                        { label: 'Barcode', value: textOr(item.bar_code, ''), mono: true },
-                        { label: 'Manufactured', value: formatDate(item.manufacture_date) },
-                        { label: 'Expires', value: formatDate(item.expiry_date) },
-                        { label: 'Days left', value: daysToExpiry === null ? '' : daysToExpiry.toLocaleString() },
-                        { label: 'Units per pack', value: String(item.units_per_pack ?? 1) },
+                        { label: t('Batch'), value: textOr(item.batch, ''), mono: true },
+                        { label: t('Barcode'), value: textOr(item.bar_code, ''), mono: true },
+                        { label: t('Manufactured'), value: formatDate(item.manufacture_date) },
+                        { label: t('Expires'), value: formatDate(item.expiry_date) },
+                        { label: t('Days left'), value: daysToExpiry === null ? '' : daysToExpiry.toLocaleString() },
+                        { label: t('Units per pack'), value: String(item.units_per_pack ?? 1) },
                     ],
                 },
                 {
-                    title: 'Supplier',
+                    title: t('Supplier'),
                     icon: 'business-outline',
                     fields: [
-                        { label: 'Received from', value: textOr(item.received_from_title, '') },
-                        { label: 'Manufacturer', value: textOr(item.manufacturer_title, '') },
-                        { label: 'Country of origin', value: textOr(item.origin_country_title, '') },
+                        { label: t('Received from'), value: textOr(item.received_from_title, '') },
+                        { label: t('Manufacturer'), value: textOr(item.manufacturer_title, '') },
+                        { label: t('Country of origin'), value: textOr(item.origin_country_title, '') },
                     ],
                 },
                 {
-                    title: 'Pricing',
+                    title: t('Pricing'),
                     icon: 'pricetag-outline',
                     children: (
                         <PriceBlock
@@ -89,7 +90,7 @@ export function InventoryDetailsModal({ item, onClose, onEdit }: InventoryDetail
                 },
             ]}
             onEdit={onEdit ? () => (onClose(), onEdit(item)) : undefined}
-            editLabel="Edit item"
+            editLabel={t('Edit item')}
         />
     );
 }
@@ -104,11 +105,11 @@ function PriceBlock({ buying, selling, final, stockValue }: { buying: string; se
     );
     return (
         <View style={{ borderRadius: 16, padding: 14, gap: 6, backgroundColor: chipBg }}>
-            <Row label="Buying price (per unit)" value={buying} />
-            <Row label="Selling price (per unit)" value={selling} strike={!!final} color={final ? theme.textDark : undefined} />
-            {final ? <Row label="Discounted price" value={final} color="#10b981" /> : null}
+            <Row label={t('Buying price (per unit)')} value={buying} />
+            <Row label={t('Selling price (per unit)')} value={selling} strike={!!final} color={final ? theme.textDark : undefined} />
+            {final ? <Row label={t('Discounted price')} value={final} color="#10b981" /> : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8, marginTop: 2, borderTopWidth: 1, borderTopColor: divider }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Stock value</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Stock value')}</Text>
                 <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 16 }}>{stockValue}</Text>
             </View>
         </View>

@@ -15,6 +15,7 @@ import {
     useWindowDimensions,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export function SubscriptionBanner() {
     const { theme, user } = useAuth();
@@ -31,7 +32,7 @@ export function SubscriptionBanner() {
     if (isSyncing && !latestSubscription) return null;
 
     // Get entity title directly from the logged-in user's context
-    const entityTitle = user?.entity_title || latestSubscription?.entity_title || 'My Entity';
+    const entityTitle = user?.entity_title || latestSubscription?.entity_title || t('My Entity');
     const entityType =
         user?.entity_type ||
         user?.roles?.find((r: any) => r.entity_type)?.entity_type ||
@@ -104,16 +105,16 @@ export function SubscriptionBanner() {
                 className={`flex-row items-center gap-3 ${isSheet ? 'gap-4 flex-wrap' : 'md:gap-6 md:flex-1 md:justify-center'}`}
             >
                 <Text className="font-bold text-[13px]" style={{ color: isActive ? '#065f46' : '#991b1b', fontFamily: theme.font.bold }}>
-                    {isActive ? 'Active' : 'Expired'}
+                    {isActive ? t('Active') : t('Expired')}
                 </Text>
                 <Text className="text-[13px]" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
-                    • {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left
+                    • {daysLeft} {daysLeft === 1 ? t('day') : t('days')} {t('left')}
                 </Text>
                 <Text className="text-[13px]" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
-                    • {activeCount} active {activeCount === 1 ? 'subscription' : 'subscriptions'}
+                    {t('• {activeCount} active', { activeCount })} {activeCount === 1 ? t('subscription') : t('subscriptions')}
                 </Text>
                 <Text className="text-[13px]" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
-                    • {monthlyAmountText}/mo
+                    {t('• {monthlyAmountText}/mo', { monthlyAmountText })}
                 </Text>
             </View>
 
@@ -126,20 +127,20 @@ export function SubscriptionBanner() {
                 >
                     <View className="w-1.5 h-1.5 rounded-full bg-green-500" />
                     <Text className="text-[10px] uppercase tracking-wider font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>
-                        Live Sync
+                        {t('Live Sync')}
                     </Text>
                 </View>
 
                 <Pressable
                     onPress={openDetails}
                     accessibilityRole="button"
-                    accessibilityLabel="View subscription details"
+                    accessibilityLabel={t('View subscription details')}
                     className={`rounded-lg flex-row items-center gap-1.5 border ${isSheet ? 'px-5 py-2.5' : 'px-4 py-2'}`}
                     style={{ borderColor: statusBorder, backgroundColor: theme.surface }}
                 >
                     <Ionicons name="list" size={14} color={theme.text} />
                     <Text className="text-xs uppercase tracking-wider font-bold" style={{ color: theme.text, fontFamily: theme.font.bold }}>
-                        Details
+                        {t('Details')}
                     </Text>
                 </Pressable>
 
@@ -155,7 +156,7 @@ export function SubscriptionBanner() {
                         style={{ backgroundColor: isActive ? theme.primary : '#ef4444' }}
                     >
                         <Text className="text-xs uppercase tracking-wider font-bold text-white" style={{ fontFamily: theme.font.bold }}>
-                            Renew Now
+                            {t('Renew Now')}
                         </Text>
                     </Pressable>
                 )}
@@ -195,11 +196,11 @@ export function SubscriptionBanner() {
                             color={statusColor}
                         />
                         <Text className="font-bold text-xs" style={{ color: theme.text, fontFamily: theme.font.bold }}>
-                            Subscription {isActive ? `Active · ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}` : 'Expired'}
+                            {t('Subscription')} {isActive ? t('Active · {daysLeft} {value}', { daysLeft, value: daysLeft === 1 ? t('day') : t('days') }) : t('Expired')}
                         </Text>
                     </View>
                     <Text className="text-[11px] font-bold uppercase tracking-wider" style={{ color: statusColor, fontFamily: theme.font.bold }}>
-                        View Details
+                        {t('View Details')}
                     </Text>
                 </Pressable>
             )}

@@ -13,6 +13,7 @@ import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const SNOOZE_DAYS = 7;
 const snoozeKey = (entityId: string) => `wazipos_wallet_prompt_snooze_${entityId}`;
@@ -62,12 +63,12 @@ export default function CollectionWalletPrompt() {
                 </View>
                 <View style={{ flex: 1, gap: 3 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
-                        {waitingForCode ? `Finish opening ${name}'s wallet` : `Open a JamboPay wallet for ${name}`}
+                        {waitingForCode ? t('Finish opening {name}\'s wallet', { name }) : t('Open a JamboPay wallet for {name}', { name })}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
                         {waitingForCode
-                            ? `Enter the code we texted to ${status.setup?.phone || 'your phone'} to open it.`
-                            : "Customers' M-Pesa and Airtel Money payments land straight in it, and you pay out from it. Needs your national ID (checked with IPRS) and a mobile-money number."}
+                            ? t('Enter the code we texted to {value} to open it.', { value: status.setup?.phone || t('your phone') })
+                            : t('Customers\' M-Pesa and Airtel Money payments land straight in it, and you pay out from it. Needs your national ID (checked with IPRS) and a mobile-money number.')}
                     </Text>
                 </View>
             </View>
@@ -79,10 +80,10 @@ export default function CollectionWalletPrompt() {
                     accessibilityRole="button"
                 >
                     <Ionicons name={waitingForCode ? 'keypad-outline' : 'add-circle-outline'} size={17} color="#fff" />
-                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{waitingForCode ? 'Enter code' : 'Open wallet'}</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{waitingForCode ? t('Enter code') : t('Open wallet')}</Text>
                 </Pressable>
                 <Pressable onPress={() => void snooze()} className="px-4 items-center justify-center rounded-xl h-11" style={{ borderWidth: 1, borderColor: theme.border }} accessibilityRole="button">
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13.5 }}>Not now</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Not now')}</Text>
                 </Pressable>
             </View>
         </View>

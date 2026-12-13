@@ -12,10 +12,11 @@ import { useAuth } from '@/context/AuthContext';
 
 import { useConsoleMenu, type ConsoleSection, type ConsoleTile } from './menu';
 import { Tap } from './ui';
+import { t as tx } from '@/utils/i18n';
 
 function greeting(d: Date) {
     const h = d.getHours();
-    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    return h < 12 ? tx('Good morning') : h < 17 ? tx('Good afternoon') : tx('Good evening');
 }
 
 export default function Launcher({ onOpen, focus }: { onOpen?: () => void; focus?: string | null }) {
@@ -54,10 +55,10 @@ export default function Launcher({ onOpen, focus }: { onOpen?: () => void; focus
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 20, flexWrap: 'wrap' }}>
                 <View style={{ flex: 1, minWidth: 260 }}>
                     <Text style={{ fontFamily: theme.font.medium, fontSize: 15, color: theme.textMuted }}>
-                        {focused ? 'Section' : `${greeting(new Date())}, ${firstName}`}
+                        {focused ? tx('Section') : `${greeting(new Date())}, ${firstName}`}
                     </Text>
                     <Text style={{ fontFamily: theme.font.bold, fontSize: 32, color: theme.text, letterSpacing: -0.8, marginTop: 2 }}>
-                        {focused ? focused.title : user?.entity_title || 'WaziPOS'}
+                        {focused ? focused.title : user?.entity_title || tx('WaziPOS')}
                     </Text>
                 </View>
                 <View
@@ -70,12 +71,12 @@ export default function Launcher({ onOpen, focus }: { onOpen?: () => void; focus
                     <TextInput
                         value={query}
                         onChangeText={setQuery}
-                        placeholder="Find a screen…"
+                        placeholder={tx('Find a screen…')}
                         placeholderTextColor={theme.textMuted}
                         style={{ flex: 1, height: '100%', fontFamily: theme.font.medium, fontSize: 17, color: theme.text, outlineStyle: 'none' } as any}
                     />
                     {query ? (
-                        <Tap onPress={() => setQuery('')} accessibilityLabel="Clear" style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceAlt }}>
+                        <Tap onPress={() => setQuery('')} accessibilityLabel={tx('Clear')} style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceAlt }}>
                             <X size={18} color={theme.text} />
                         </Tap>
                     ) : null}
@@ -95,9 +96,8 @@ export default function Launcher({ onOpen, focus }: { onOpen?: () => void; focus
                         <sell.icon size={44} color="#fff" strokeWidth={2} />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <Text style={{ fontFamily: theme.font.bold, fontSize: 30, color: '#fff', letterSpacing: -0.6 }}>Start selling</Text>
-                        <Text style={{ fontFamily: theme.font.medium, fontSize: 16, color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>
-                            {sell.title} · tap products or scan barcodes
+                        <Text style={{ fontFamily: theme.font.bold, fontSize: 30, color: '#fff', letterSpacing: -0.6 }}>{tx('Start selling')}</Text>
+                        <Text style={{ fontFamily: theme.font.medium, fontSize: 16, color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>{tx('{title} · tap products or scan barcodes', { title: sell.title })}
                         </Text>
                     </View>
                     <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
@@ -108,7 +108,7 @@ export default function Launcher({ onOpen, focus }: { onOpen?: () => void; focus
 
             {shown.length === 0 ? (
                 <Text style={{ fontFamily: theme.font.medium, fontSize: 16, color: theme.textMuted, textAlign: 'center', paddingVertical: 40 }}>
-                    Nothing matches “{query.trim()}”.
+                    {tx('Nothing matches “{query}”.', { query: query.trim() })}
                 </Text>
             ) : null}
 

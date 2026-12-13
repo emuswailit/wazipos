@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -27,18 +28,18 @@ export function SubscriptionErrorModal({ visible, message, onClose }: Props) {
                             <Ionicons name="lock-closed" size={32} color="#f59e0b" />
                         </View>
                         <Text className="text-center font-bold text-lg mb-2" style={{ color: theme.text, fontFamily: theme.font.bold }}>
-                            Subscription Required
+                            {t('Subscription Required')}
                         </Text>
                         <Text className="text-center text-sm mb-2" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
                             {message}
                         </Text>
                         <Text className="text-center text-xs opacity-75" style={{ color: theme.textDark, fontFamily: theme.font.regular }}>
-                            Please renew your subscription to continue using this feature.
+                            {t('Please renew your subscription to continue using this feature.')}
                         </Text>
                     </View>
                     <View className="flex-row border-t" style={{ borderTopColor: theme.border }}>
                         <Pressable onPress={onClose} className="flex-1 py-4 items-center border-r" style={{ borderRightColor: theme.border }}>
-                            <Text className="font-bold uppercase tracking-wider text-xs" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>Dismiss</Text>
+                            <Text className="font-bold uppercase tracking-wider text-xs" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>{t('Dismiss')}</Text>
                         </Pressable>
                         <Pressable
                             onPress={() => {
@@ -47,7 +48,7 @@ export function SubscriptionErrorModal({ visible, message, onClose }: Props) {
                             }}
                             className="flex-1 py-4 items-center"
                         >
-                            <Text className="font-bold uppercase tracking-wider text-xs" style={{ color: theme.primary, fontFamily: theme.font.bold }}>Subscribe Now</Text>
+                            <Text className="font-bold uppercase tracking-wider text-xs" style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('Subscribe Now')}</Text>
                         </Pressable>
                     </View>
                 </View>

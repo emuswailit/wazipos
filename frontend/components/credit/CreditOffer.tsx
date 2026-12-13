@@ -19,6 +19,7 @@ import { isServerOk } from '@/utils/serverResponse';
 import { Building2, CalendarClock, CheckCircle2, ChevronDown, ChevronUp, HandCoins, MessageSquareText, Square, SquareCheck } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null;
 const kes = (n: number) => `KES ${Math.round(Number(n || 0)).toLocaleString('en-KE')}`;
@@ -73,7 +74,7 @@ export default function CreditOffer({ kind, orderId, onPaid, defaultOpen }: Prop
             <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 14, backgroundColor: `${theme.success}14`, marginBottom: 12 }}>
                 <CheckCircle2 size={18} color={theme.success} />
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
-                    Paid with WaziPOS Credit by {f.lender.name} · {kes(f.total_due)} due {day(f.due_date)}
+                    {tx('Paid with WaziPOS Credit by {name} · {total_due} due {day}', { name: f.lender.name, total_due: kes(f.total_due), day: day(f.due_date) })}
                 </Text>
             </View>
         );
@@ -94,12 +95,12 @@ export default function CreditOffer({ kind, orderId, onPaid, defaultOpen }: Prop
         if (isServerOk(res)) {
             setConsent(res.data.consent);
             toast.info('Code sent', `Ask the customer for the code sent to ${res.data.consent.phone}.`);
-        } else fail(res, 'The code was not sent.');
+        } else fail(res, tx("The code was not sent."));
     };
 
     const borrow = async () => {
-        if (offers.mode === 'self' && !terms) return setError('Tick that you accept the loan terms.');
-        if (offers.mode === 'consent' && (!consent || code.trim().length < 6)) return setError('Enter the 6-digit code the customer received.');
+        if (offers.mode === 'self' && !terms) return setError(tx('Tick that you accept the loan terms.'));
+        if (offers.mode === 'consent' && (!consent || code.trim().length < 6)) return setError(tx('Enter the 6-digit code the customer received.'));
         setBusy(true);
         setError(null);
         const res: any = await creditApi
@@ -109,9 +110,9 @@ export default function CreditOffer({ kind, orderId, onPaid, defaultOpen }: Prop
         if (isServerOk(res)) {
             const f: Facility = res.data.facility;
             setPaid(f);
-            toast.success('Order paid', `${f.lender.name} paid ${kes(f.principal)}. Repay ${kes(f.total_due)} by ${day(f.due_date)}.`);
+            toast.success('Order paid', tx("{name} paid {value}. Repay {value2} by {value3}.", { name: f.lender.name, value: kes(f.principal), value2: kes(f.total_due), value3: day(f.due_date) }));
             onPaid?.(f);
-        } else fail(res, 'The loan was not approved.');
+        } else fail(res, tx("The loan was not approved."));
     };
 
     return (
@@ -121,9 +122,9 @@ export default function CreditOffer({ kind, orderId, onPaid, defaultOpen }: Prop
                     <HandCoins size={20} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>Lipa Baadaye · WaziPOS Credit</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Lipa Baadaye · WaziPOS Credit')}</Text>
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {offers.mode === 'self' ? 'A lender pays this order now' : `Let ${offers.borrower.name || 'the customer'} pay later`} — repay in 7, 14 or 28 days from {kes(cheapest)} extra
+                        {offers.mode === 'self' ? tx('A lender pays this order now') : tx('Let {value} pay later', { value: offers.borrower.name || tx('the customer') })} {tx('— repay in 7, 14 or 28 days from {cheapest} extra', { cheapest: kes(cheapest) })}
                     </Text>
                 </View>
                 {open ? <ChevronUp size={18} color={VIOLET} /> : <ChevronDown size={18} color={VIOLET} />}
@@ -146,7 +147,7 @@ export default function CreditOffer({ kind, orderId, onPaid, defaultOpen }: Prop
                         </View>
                     ) : (
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            Lender: <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{lender.name}</Text> · {lender.regulator} licence {lender.licence}
+                            {tx('Lender:')} <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{lender.name}</Text> {tx('· {regulator} licence {licence}', { regulator: lender.regulator, licence: lender.licence })}
                         </Text>
                     )}
 
@@ -156,7 +157,7 @@ export default function CreditOffer({ kind, orderId, onPaid, defaultOpen }: Prop
                             const on = x.tenor === tenor;
                             return (
                                 <Pressable key={x.tenor} onPress={() => setTenor(x.tenor)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={{ flex: 1, padding: 10, borderRadius: 14, borderWidth: 1.5, borderColor: on ? VIOLET : theme.border, backgroundColor: on ? `${VIOLET}14` : theme.panel, alignItems: 'center', ...pointer }}>
-                                    <Text style={{ color: on ? VIOLET : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{x.tenor} days</Text>
+                                    <Text style={{ color: on ? VIOLET : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('{tenor} days', { tenor: x.tenor })}</Text>
                                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>+{kes(x.charges)}</Text>
                                 </Pressable>
                             );
@@ -165,46 +166,46 @@ export default function CreditOffer({ kind, orderId, onPaid, defaultOpen }: Prop
 
                     {/* Key facts */}
                     <View style={{ padding: 12, borderRadius: 14, backgroundColor: theme.panel, gap: 6 }}>
-                        <Row label={`${lender.name} pays the seller`} value={kes(q.principal)} />
-                        <Row label={`Interest (${q.rate_pct}% for ${q.tenor} days)`} value={kes(q.interest)} />
-                        <Row label="Admin fee" value={kes(q.admin_fee)} />
-                        <Row label="Excise duty on the fee" value={kes(q.excise)} />
+                        <Row label={tx('{name} pays the seller', { name: lender.name })} value={kes(q.principal)} />
+                        <Row label={tx('Interest ({rate_pct}% for {tenor} days)', { rate_pct: q.rate_pct, tenor: q.tenor })} value={kes(q.interest)} />
+                        <Row label={tx('Admin fee')} value={kes(q.admin_fee)} />
+                        <Row label={tx('Excise duty on the fee')} value={kes(q.excise)} />
                         <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 2 }} />
-                        <Row label="You repay" value={kes(q.total)} strong />
+                        <Row label={tx('You repay')} value={kes(q.total)} strong />
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                             <CalendarClock size={13} color={theme.textMuted} />
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>By {day(q.due_date)} · APR {Math.round(q.apr)}% · repay early or in parts</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('By {day} · APR {apr}% · repay early or in parts', { day: day(q.due_date), apr: Math.round(q.apr) })}</Text>
                         </View>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5 }}>Late: {q.late_fee}.</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5 }}>{tx('Late: {late_fee}.', { late_fee: q.late_fee })}</Text>
                     </View>
 
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5 }}>
-                        WaziScore {offers.score.score} · limit available {kes(offers.available_limit)}. Repayments go straight to {lender.name} by M-Pesa / Airtel Money.
+                        {tx('WaziScore {score} · limit available {available_limit}. Repayments go straight to {name} by M-Pesa / Airtel Money.', { score: offers.score.score, available_limit: kes(offers.available_limit), name: lender.name })}
                     </Text>
 
                     {offers.mode === 'self' ? (
                         <Pressable onPress={() => setTerms((t) => !t)} accessibilityRole="checkbox" accessibilityState={{ checked: terms }} style={{ flexDirection: 'row', gap: 10, ...pointer }}>
                             {terms ? <SquareCheck size={20} color={VIOLET} /> : <Square size={20} color={theme.textMuted} />}
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 12.5, lineHeight: 18 }}>
-                                I agree to repay {kes(q.total)} to {lender.name} by {day(q.due_date)}{lender.terms ? ' and accept its terms' : ''}. Late repayment may be reported to credit bureaus.
+                                {tx('I agree to repay {total} to {name} by {day}', { total: kes(q.total), name: lender.name, day: day(q.due_date) })}{lender.terms ? tx(' and accept its terms') : ''}{tx('. Late repayment may be reported to credit bureaus.')}
                             </Text>
                         </Pressable>
                     ) : !consent ? (
                         <>
-                            <CustomTextField label="Customer's phone (on WaziPOS)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Leave empty to use the order's phone" />
+                            <CustomTextField label={tx('Customer\'s phone (on WaziPOS)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={tx('Leave empty to use the order\'s phone')} />
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>
-                                The customer gets an SMS with these terms and a code. Entering the code is their agreement.
+                                {tx('The customer gets an SMS with these terms and a code. Entering the code is their agreement.')}
                             </Text>
                         </>
                     ) : (
-                        <CustomTextField label={`Code sent to ${consent.phone}`} value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="6 digits" />
+                        <CustomTextField label={tx('Code sent to {phone}', { phone: consent.phone })} value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder={tx('6 digits')} />
                     )}
 
                     {error ? <InlineNotice tone="danger" message={error} /> : null}
                     {offers.mode === 'consent' && !consent ? (
-                        <PrimaryCTA label="Send the customer a consent code" icon={MessageSquareText} onPress={() => void sendCode()} loading={busy} />
+                        <PrimaryCTA label={tx('Send the customer a consent code')} icon={MessageSquareText} onPress={() => void sendCode()} loading={busy} />
                     ) : (
-                        <PrimaryCTA label={`Pay ${kes(q.principal)} now · repay ${kes(q.total)}`} icon={HandCoins} onPress={() => void borrow()} loading={busy} />
+                        <PrimaryCTA label={tx('Pay {principal} now · repay {total}', { principal: kes(q.principal), total: kes(q.total) })} icon={HandCoins} onPress={() => void borrow()} loading={busy} />
                     )}
                     {busy ? <ActivityIndicator color={VIOLET} /> : null}
                 </View>

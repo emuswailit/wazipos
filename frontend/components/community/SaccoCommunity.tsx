@@ -32,6 +32,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'MINE' | 'FIND' | 'REQUESTS' | 'CHARITIES' | 'GIVING';
 
@@ -56,16 +57,16 @@ export default function SaccoCommunity() {
     if (open) return <SaccoDetail id={open} onBack={() => setOpen(null)} />;
     if (charity) return <CharityScreen id={charity} onBack={() => setCharity(null)} />;
     return (
-        <Screen title="Community" subtitle="Your saccos and the charities you support, paid from your WaziPOS wallet.">
+        <Screen title={tx('Community')} subtitle={tx('Your saccos and the charities you support, paid from your WaziPOS wallet.')}>
             <Tabs<Tab>
                 value={tab}
                 onChange={setTab}
                 options={[
-                    { value: 'MINE', label: 'My saccos', icon: 'people-outline' },
-                    { value: 'FIND', label: 'Find a sacco', icon: 'search-outline' },
-                    { value: 'REQUESTS', label: 'Requests', icon: 'mail-outline' },
-                    { value: 'CHARITIES', label: 'Charities', icon: 'heart-outline' },
-                    { value: 'GIVING', label: 'My giving', icon: 'gift-outline' },
+                    { value: 'MINE', label: tx('My saccos'), icon: 'people-outline' },
+                    { value: 'FIND', label: tx('Find a sacco'), icon: 'search-outline' },
+                    { value: 'REQUESTS', label: tx('Requests'), icon: 'mail-outline' },
+                    { value: 'CHARITIES', label: tx('Charities'), icon: 'heart-outline' },
+                    { value: 'GIVING', label: tx('My giving'), icon: 'gift-outline' },
                 ]}
             />
             {tab === 'MINE' ? <MySaccos onOpen={setOpen} onFind={() => setTab('FIND')} /> : null}
@@ -89,7 +90,7 @@ function MySaccos({ onOpen, onFind }: { onOpen: (id: string) => void; onFind: ()
         if (isOk(res)) {
             setList(res.data.result ?? []);
             setError(null);
-        } else setError(errorOf(res, 'Could not load your saccos.'));
+        } else setError(errorOf(res, tx("Could not load your saccos.")));
     }, []);
     useFocusEffect(
         useCallback(() => {
@@ -97,15 +98,15 @@ function MySaccos({ onOpen, onFind }: { onOpen: (id: string) => void; onFind: ()
         }, [load]),
     );
 
-    if (error) return <Banner text={error} tone="danger" action={{ label: 'Try again', onPress: load }} />;
+    if (error) return <Banner text={error} tone="danger" action={{ label: tx('Try again'), onPress: load }} />;
     if (!list) return <Loading />;
     if (!list.length)
         return (
             <Empty
                 icon="people-circle-outline"
-                title="You're not in a sacco yet"
-                text="Find your sacco and ask to join, or ask its officials to add you with your phone number."
-                action={<SheetButton label="Find a sacco" icon="search-outline" onPress={onFind} />}
+                title={tx('You\'re not in a sacco yet')}
+                text={tx('Find your sacco and ask to join, or ask its officials to add you with your phone number.')}
+                action={<SheetButton label={tx('Find a sacco')} icon="search-outline" onPress={onFind} />}
             />
         );
 
@@ -113,9 +114,8 @@ function MySaccos({ onOpen, onFind }: { onOpen: (id: string) => void; onFind: ()
     const paid = list.reduce((s, x) => s + Number(x.total_paid), 0);
     return (
         <>
-            <Hero eyebrow="Due across your saccos" title={money(due)} subtitle={due > 0 ? 'Pay from your wallet before the due dates.' : "You're up to date. 🎉"}>
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>
-                    {list.length} sacco{list.length === 1 ? '' : 's'} · {money(paid)} paid in total
+            <Hero eyebrow={tx('Due across your saccos')} title={money(due)} subtitle={due > 0 ? tx('Pay from your wallet before the due dates.') : tx('You\'re up to date. 🎉')}>
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} sacco{value} · {paid} paid in total', { count: list.length, value: list.length === 1 ? '' : 's', paid: money(paid) })}
                 </Text>
             </Hero>
             {list.map((s) => (
@@ -127,16 +127,16 @@ function MySaccos({ onOpen, onFind }: { onOpen: (id: string) => void; onFind: ()
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{s.title}</Text>
                             <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                Member since {day(s.member_since)} · {s.plans_count} plan{s.plans_count === 1 ? '' : 's'}
+                                {tx('Member since {day} · {plans_count} plan{value}', { day: day(s.member_since), plans_count: s.plans_count, value: s.plans_count === 1 ? '' : 's' })}
                             </Text>
                         </View>
-                        {s.is_admin ? <Pill label="Official" tone="brand" /> : null}
+                        {s.is_admin ? <Pill label={tx('Official')} tone="brand" /> : null}
                         <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                     </View>
                     <View className="flex-row" style={{ gap: 10 }}>
-                        <MiniStat label="Due now" value={Number(s.due_now) > 0 ? money(s.due_now) : 'Nothing'} tone={Number(s.due_now) > 0 ? '#f59e0b' : '#10b981'} />
-                        <MiniStat label="Next due" value={s.next_due_on ? day(s.next_due_on) : '—'} />
-                        <MiniStat label="Paid" value={money(s.total_paid, { compact: true })} />
+                        <MiniStat label={tx('Due now')} value={Number(s.due_now) > 0 ? money(s.due_now) : 'Nothing'} tone={Number(s.due_now) > 0 ? '#f59e0b' : '#10b981'} />
+                        <MiniStat label={tx('Next due')} value={s.next_due_on ? day(s.next_due_on) : '—'} />
+                        <MiniStat label={tx('Paid')} value={money(s.total_paid, { compact: true })} />
                     </View>
                 </Card>
             ))}
@@ -180,11 +180,11 @@ function FindSaccos({ onOpen }: { onOpen: (id: string) => void }) {
         try {
             const res: any = await saccoApi.requestToJoin(asking.id, note.trim() || undefined);
             if (isOk(res)) {
-                alert('Request sent', `${asking.title} will review your request. We'll let you know.`, undefined, 'success');
+                alert(tx('Request sent'), tx('{title} will review your request. We\'ll let you know.', { title: asking.title }), undefined, 'success');
                 setAsking(null);
                 setNote('');
                 void search(q);
-            } else alert('Not sent', errorOf(res, 'Could not send your request.'));
+            } else alert(tx('Not sent'), errorOf(res, tx("Could not send your request.")));
         } finally {
             setBusy(false);
         }
@@ -192,9 +192,9 @@ function FindSaccos({ onOpen }: { onOpen: (id: string) => void }) {
 
     return (
         <>
-            <SearchBar value={q} onChangeText={setQ} placeholder="Search saccos by name or town" grow={false} />
+            <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search saccos by name or town')} grow={false} />
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="search-outline" title="No saccos found" text="Try another name, or ask your sacco to join WaziPOS." /> : null}
+            {list && !list.length ? <Empty icon="search-outline" title={tx('No saccos found')} text={tx('Try another name, or ask your sacco to join WaziPOS.')} /> : null}
             {list && list.length ? (
                 <Card padded={false}>
                     {list.map((s, i) => (
@@ -203,19 +203,19 @@ function FindSaccos({ onOpen }: { onOpen: (id: string) => void }) {
                             first={i === 0}
                             icon="business-outline"
                             title={s.title}
-                            subtitle={[s.town, s.about].filter(Boolean).join(' · ') || 'Sacco'}
+                            subtitle={[s.town, s.about].filter(Boolean).join(' · ') || tx('Sacco')}
                             onPress={s.is_member ? () => onOpen(s.id) : undefined}
                             right={
                                 s.is_member ? (
-                                    <Pill label="Member" tone="success" />
+                                    <Pill label={tx('Member')} tone="success" />
                                 ) : s.request_pending ? (
-                                    <Pill label="Requested" tone="warning" />
+                                    <Pill label={tx('Requested')} tone="warning" />
                                 ) : s.accepts_join_requests ? (
                                     <Pressable onPress={() => setAsking(s)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: theme.primary }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>Join</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Join')}</Text>
                                     </Pressable>
                                 ) : (
-                                    <Pill label="By invite" />
+                                    <Pill label={tx('By invite')} />
                                 )
                             }
                         />
@@ -225,11 +225,11 @@ function FindSaccos({ onOpen }: { onOpen: (id: string) => void }) {
             <Sheet
                 visible={!!asking}
                 onClose={() => setAsking(null)}
-                title={`Join ${asking?.title ?? ''}`}
-                subtitle="The sacco's officials approve new members."
-                footer={<SheetButton label="Send request" icon="send-outline" loading={busy} loadingLabel="Sending…" onPress={send} />}
+                title={tx('Join {value}', { value: asking?.title ?? '' })}
+                subtitle={tx('The sacco\'s officials approve new members.')}
+                footer={<SheetButton label={tx('Send request')} icon="send-outline" loading={busy} loadingLabel={tx('Sending…')} onPress={send} />}
             >
-                <CustomTextField label="Message (optional)" value={note} onChangeText={setNote} multiline placeholder="e.g. Your member number, who referred you" />
+                <CustomTextField label={tx('Message (optional)')} value={note} onChangeText={setNote} multiline placeholder={tx('e.g. Your member number, who referred you')} />
             </Sheet>
         </>
     );
@@ -248,7 +248,7 @@ function MyRequests() {
         void load();
     }, [load]);
     if (!list) return <Loading />;
-    if (!list.length) return <Empty icon="mail-outline" title="No requests" text="Requests you send to join a sacco appear here." />;
+    if (!list.length) return <Empty icon="mail-outline" title={tx('No requests')} text={tx('Requests you send to join a sacco appear here.')} />;
     const tone = (s: string) => (s === 'APPROVED' ? 'success' : s === 'REJECTED' ? 'danger' : s === 'PENDING' ? 'warning' : 'neutral');
     return (
         <Card padded={false}>
@@ -265,11 +265,11 @@ function MyRequests() {
                                 onPress={async () => {
                                     const res: any = await saccoApi.withdrawRequest(r.id);
                                     if (isOk(res)) void load();
-                                    else alert('Not withdrawn', errorOf(res, 'Try again.'));
+                                    else alert(tx('Not withdrawn'), errorOf(res, 'Try again.'));
                                 }}
                                 hitSlop={6}
                             >
-                                <Pill label="Withdraw" tone="warning" icon="close" />
+                                <Pill label={tx('Withdraw')} tone="warning" icon="close" />
                             </Pressable>
                         ) : (
                             <Pill label={r.status.charAt(0) + r.status.slice(1).toLowerCase()} tone={tone(r.status) as any} />
@@ -303,7 +303,7 @@ function SaccoDetail({ id, onBack }: { id: string; onBack: () => void }) {
             if (isOk(res)) {
                 setPage(res.data.page);
                 setError(null);
-            } else setError(errorOf(res, 'Could not load the sacco.'));
+            } else setError(errorOf(res, tx("Could not load the sacco.")));
         } finally {
             setLoading(false);
         }
@@ -320,26 +320,26 @@ function SaccoDetail({ id, onBack }: { id: string; onBack: () => void }) {
     const act = async (fn: () => Promise<any>, fallback: string) => {
         const res: any = await fn();
         if (isOk(res)) void load();
-        else alert('Not done', errorOf(res, fallback));
+        else alert(tx('Not done'), errorOf(res, fallback));
     };
 
     return (
-        <Screen onBack={onBack} title={page?.title ?? 'Sacco'} subtitle={page?.pays_to ? `Payments go to ${page.pays_to}` : undefined} refreshing={loading && !!page} onRefresh={load}>
+        <Screen onBack={onBack} title={page?.title ?? tx('Sacco')} subtitle={page?.pays_to ? tx('Payments go to {pays_to}', { pays_to: page.pays_to }) : undefined} refreshing={loading && !!page} onRefresh={load}>
             {error ? <Banner text={error} tone="danger" /> : null}
             {!page ? <Loading /> : null}
             {page ? (
                 <>
-                    <Hero eyebrow="Due now" title={money(page.due_now)} subtitle={`${money(page.total_paid)} paid to ${page.title} so far`}>
+                    <Hero eyebrow={tx('Due now')} title={money(page.due_now)} subtitle={tx('{total_paid} paid to {title} so far', { total_paid: money(page.total_paid), title: page.title })}>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                            <HeroAction label="Other payment" icon="add-circle-outline" onPress={() => setIntent({ plan: null, mode: 'IMPROMPTU' })} />
-                            <HeroAction label="My wallet" icon="wallet-outline" onPress={() => router.push('/myWallet' as any)} />
+                            <HeroAction label={tx('Other payment')} icon="add-circle-outline" onPress={() => setIntent({ plan: null, mode: 'IMPROMPTU' })} />
+                            <HeroAction label={tx('My wallet')} icon="wallet-outline" onPress={() => router.push('/myWallet' as any)} />
                         </View>
                     </Hero>
 
                     {awaiting ? <PinCard payment={awaiting} onDone={() => { setAwaiting(null); void load(); }} /> : null}
 
-                    <Section title="Plans" hint="Tap a plan for its schedule, rotation and settings.">
-                        {page.plans.length === 0 ? <Empty icon="layers-outline" title="No plans yet" text="The sacco hasn't set up contribution plans on WaziPOS." /> : null}
+                    <Section title={tx('Plans')} hint={tx('Tap a plan for its schedule, rotation and settings.')}>
+                        {page.plans.length === 0 ? <Empty icon="layers-outline" title={tx('No plans yet')} text={tx('The sacco hasn\'t set up contribution plans on WaziPOS.')} /> : null}
                         {page.plans.map((p) => (
                             <PlanCard
                                 key={p.id}
@@ -347,16 +347,16 @@ function SaccoDetail({ id, onBack }: { id: string; onBack: () => void }) {
                                 expanded={openPlan === p.id}
                                 onToggle={() => setOpenPlan(openPlan === p.id ? null : p.id)}
                                 onPay={(mode, cycle, owed) => setIntent({ plan: p, mode, cycle, owed })}
-                                onJoin={() => act(() => saccoApi.joinPlan(id, p.id), 'Could not join the plan.')}
-                                onLeave={() => act(() => saccoApi.leavePlan(id, p.id), 'Could not leave the plan.')}
-                                onAuto={(on) => act(() => saccoApi.setAutoRequest(id, p.id, on), 'Could not change scheduled payments.')}
+                                onJoin={() => act(() => saccoApi.joinPlan(id, p.id), tx("Could not join the plan."))}
+                                onLeave={() => act(() => saccoApi.leavePlan(id, p.id), tx("Could not leave the plan."))}
+                                onAuto={(on) => act(() => saccoApi.setAutoRequest(id, p.id, on), tx("Could not change scheduled payments."))}
                             />
                         ))}
                     </Section>
 
-                    <Section title="My payments">
+                    <Section title={tx('My payments')}>
                         {page.payments.length === 0 ? (
-                            <Empty icon="receipt-outline" title="No payments yet" />
+                            <Empty icon="receipt-outline" title={tx('No payments yet')} />
                         ) : (
                             <Card padded={false}>
                                 {page.payments.map((c, i) => (
@@ -414,18 +414,18 @@ function PlanCard({
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{plan.title}</Text>
                     <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {meta.label} · {scheduled ? `${money(plan.amount)} ${FREQUENCY_LABEL[plan.frequency].toLowerCase()}` : 'any amount, any time'}
-                        {plan.rotation_enabled ? ' · rotating' : ''}
+                        {meta.label} · {scheduled ? `${money(plan.amount)} ${FREQUENCY_LABEL[plan.frequency].toLowerCase()}` : tx('any amount, any time')}
+                        {plan.rotation_enabled ? tx(' · rotating') : ''}
                     </Text>
                 </View>
-                {!plan.enrolled ? <Pill label="Not joined" /> : due > 0 ? <Pill label={`Due ${money(due)}`} tone="warning" /> : scheduled ? <Pill label="Paid" tone="success" icon="checkmark" /> : null}
+                {!plan.enrolled ? <Pill label={tx('Not joined')} /> : due > 0 ? <Pill label={tx('Due {due}', { due: money(due) })} tone="warning" /> : scheduled ? <Pill label={tx('Paid')} tone="success" icon="checkmark" /> : null}
                 <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textDark} />
             </Pressable>
 
             {plan.enrolled && c ? (
                 <View style={{ gap: 6 }}>
                     <View className="flex-row justify-between">
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>Cycle {c.number} · due {day(c.due_on)}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Cycle {number} · due {day}', { number: c.number, day: day(c.due_on) })}</Text>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>
                             {money(c.my_paid)} / {money(per)}
                         </Text>
@@ -433,7 +433,7 @@ function PlanCard({
                     <Progress value={per ? Number(c.my_paid) / per : 0} tone={due > 0 ? 'warning' : 'success'} />
                     {c.recipient ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                            This cycle's pot goes to <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{c.recipient.member.name}</Text>
+                            {tx('This cycle\'s pot goes to')} <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{c.recipient.member.name}</Text>
                         </Text>
                     ) : null}
                 </View>
@@ -441,29 +441,29 @@ function PlanCard({
 
             <View className="flex-row" style={{ gap: 8 }}>
                 {!plan.enrolled ? (
-                    <SheetButton label="Join this plan" icon="add-outline" onPress={onJoin} grow />
+                    <SheetButton label={tx('Join this plan')} icon="add-outline" onPress={onJoin} grow />
                 ) : scheduled && due > 0 ? (
-                    <SheetButton label={`Pay ${money(due)}`} icon="wallet-outline" onPress={() => onPay('SCHEDULED', c?.number, due)} grow />
+                    <SheetButton label={tx('Pay {due}', { due: money(due) })} icon="wallet-outline" onPress={() => onPay('SCHEDULED', c?.number, due)} grow />
                 ) : (
-                    <SheetButton label={scheduled ? 'Pay extra' : 'Pay'} icon="wallet-outline" variant={scheduled ? 'secondary' : 'primary'} onPress={() => onPay('IMPROMPTU')} grow />
+                    <SheetButton label={scheduled ? tx('Pay extra') : tx('Pay')} icon="wallet-outline" variant={scheduled ? 'secondary' : 'primary'} onPress={() => onPay('IMPROMPTU')} grow />
                 )}
             </View>
 
             {expanded && plan.enrolled ? (
                 <View style={{ gap: 12, paddingTop: 4, borderTopWidth: 1, borderColor: t.divider }}>
-                    <KV label="Paid into this plan" value={money(plan.total_paid)} strong />
+                    <KV label={tx('Paid into this plan')} value={money(plan.total_paid)} strong />
                     {plan.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{plan.description}</Text> : null}
                     {plan.arrears.length ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Earlier cycles you still owe</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Earlier cycles you still owe')}</Text>
                             {plan.arrears.map((a) => (
                                 <View key={a.cycle} className="flex-row items-center" style={{ gap: 10 }}>
                                     <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                        Cycle {a.cycle} · {day(a.due_on)}
+                                        {tx('Cycle {cycle} · {day}', { cycle: a.cycle, day: day(a.due_on) })}
                                     </Text>
                                     <Text style={{ color: '#f43f5e', fontFamily: theme.font.bold, fontSize: 12.5 }}>{money(a.owed)}</Text>
                                     <Pressable onPress={() => onPay('SCHEDULED', a.cycle, Number(a.owed))} className="rounded-full px-3 py-1" style={{ backgroundColor: theme.primary }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11.5 }}>Pay</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Pay')}</Text>
                                     </Pressable>
                                 </View>
                             ))}
@@ -471,14 +471,14 @@ function PlanCard({
                     ) : null}
                     {plan.rotation_enabled && plan.upcoming.length ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Rotation ahead</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Rotation ahead')}</Text>
                             {plan.upcoming.map((u) => (
                                 <View key={u.number} className="flex-row items-center" style={{ gap: 10 }}>
                                     <View className="w-7 h-7 rounded-full items-center justify-center" style={{ backgroundColor: u.is_me ? theme.primary : t.chipBg }}>
                                         <Text style={{ color: u.is_me ? '#fff' : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{u.number}</Text>
                                     </View>
                                     <Text style={{ flex: 1, color: theme.text, fontFamily: u.is_me ? theme.font.bold : theme.font.medium, fontSize: 12.5 }}>
-                                        {u.is_me ? 'You' : u.recipient?.member.name ?? '—'}
+                                        {u.is_me ? tx('You') : u.recipient?.member.name ?? '—'}
                                     </Text>
                                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{day(u.due_on)}</Text>
                                 </View>
@@ -488,15 +488,15 @@ function PlanCard({
                     {scheduled ? (
                         <View className="flex-row items-center" style={{ gap: 12 }}>
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>Scheduled payments</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Scheduled payments')}</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, lineHeight: 16 }}>
-                                    On each due date we prepare it from your wallet and text you to approve it with an OTP.
+                                    {tx('On each due date we prepare it from your wallet and text you to approve it with an OTP.')}
                                 </Text>
                             </View>
                             <Switch value={!!plan.enrollment?.auto_request} onValueChange={onAuto} trackColor={{ true: theme.primary, false: undefined }} />
                         </View>
                     ) : null}
-                    {!plan.is_mandatory ? <SheetButton label="Leave this plan" variant="ghost" icon="exit-outline" onPress={onLeave} /> : null}
+                    {!plan.is_mandatory ? <SheetButton label={tx('Leave this plan')} variant="ghost" icon="exit-outline" onPress={onLeave} /> : null}
                 </View>
             ) : null}
         </Card>
@@ -547,7 +547,7 @@ function PaySheet({ sacco, intent, onClose, onPrepared }: { sacco: SaccoPage | n
 
     if (!sacco) return null;
     const general = intent?.mode === 'IMPROMPTU' && !intent.plan;
-    const title = intent?.plan ? intent.plan.title : 'Other payment';
+    const title = intent?.plan ? intent.plan.title : tx('Other payment');
 
     const submit = async () => {
         if (!intent) return;
@@ -560,7 +560,7 @@ function PaySheet({ sacco, intent, onClose, onPrepared }: { sacco: SaccoPage | n
                     ? await saccoApi.payScheduled(sacco.id, intent.plan.id, intent.cycle, n && n !== intent.owed ? n : undefined)
                     : await saccoApi.payImpromptu(sacco.id, n, planId || undefined, purpose.trim() || undefined, planId ? undefined : narrative || undefined);
             if (isOk(res)) onPrepared(res.data.contribution);
-            else setErr(errorOf(res, 'The payment could not be prepared.'));
+            else setErr(errorOf(res, tx("The payment could not be prepared.")));
         } finally {
             setBusy(false);
         }
@@ -571,25 +571,25 @@ function PaySheet({ sacco, intent, onClose, onPrepared }: { sacco: SaccoPage | n
         <Sheet
             visible={!!intent}
             onClose={onClose}
-            title={`Pay ${sacco.title}`}
-            subtitle={intent?.mode === 'SCHEDULED' && intent.cycle ? `${title} · cycle ${intent.cycle}` : title}
+            title={tx('Pay {title}', { title: sacco.title })}
+            subtitle={intent?.mode === 'SCHEDULED' && intent.cycle ? tx('{title} · cycle {cycle}', { title, cycle: intent.cycle }) : title}
             footer={
                 <SheetButton
-                    label="Continue"
+                    label={tx('Continue')}
                     icon="arrow-forward"
                     loading={busy}
-                    loadingLabel="Preparing…"
+                    loadingLabel={tx('Preparing…')}
                     disabled={!Number(amount) || (general && !planId && (!narrative || (narrative === 'OTHER' && !purpose.trim())))}
                     onPress={submit}
                 />
             }
         >
-            <CustomTextField label="Amount (KES)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" placeholder="e.g. 1000" />
+            <CustomTextField label={tx('Amount (KES)')} value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" placeholder="e.g. 1000" />
             {quick.length ? (
                 <View className="flex-row" style={{ gap: 8 }}>
                     {quick.map((q) => (
                         <Pressable key={q} onPress={() => setAmount(String(q))} className="rounded-full px-3 py-1.5" style={{ backgroundColor: `${theme.primary}14` }}>
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>All due · {money(q)}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('All due · {q}', { q: money(q) })}</Text>
                         </Pressable>
                     ))}
                 </View>
@@ -597,14 +597,14 @@ function PaySheet({ sacco, intent, onClose, onPrepared }: { sacco: SaccoPage | n
             {general ? (
                 <>
                     <ChoiceChips<string>
-                        label="Into a plan (optional)"
-                        options={[{ value: '', label: 'No plan' }, ...sacco.plans.filter((p) => p.enrolled).map((p) => ({ value: p.id, label: p.title }))]}
+                        label={tx('Into a plan (optional)')}
+                        options={[{ value: '', label: tx('No plan') }, ...sacco.plans.filter((p) => p.enrolled).map((p) => ({ value: p.id, label: p.title }))]}
                         value={planId}
                         onChange={setPlanId}
                     />
                     {!planId ? (
                         <ChoiceChips<PlanKind>
-                            label="Payment for"
+                            label={tx('Payment for')}
                             required
                             options={(Object.keys(KIND_META) as PlanKind[]).map((k) => ({ value: k, label: KIND_META[k].label, icon: KIND_META[k].icon as any, color: KIND_META[k].color }))}
                             value={narrative || null}
@@ -612,17 +612,17 @@ function PaySheet({ sacco, intent, onClose, onPrepared }: { sacco: SaccoPage | n
                         />
                     ) : null}
                     <CustomTextField
-                        label={narrative === 'OTHER' && !planId ? "What it's for (required)" : 'Note (optional)'}
+                        label={narrative === 'OTHER' && !planId ? tx('What it\'s for (required)') : tx('Note (optional)')}
                         value={purpose}
                         onChangeText={setPurpose}
-                        placeholder={narrative === 'LOAN_REPAYMENT' ? 'Loan number' : 'e.g. Fine, event contribution'}
+                        placeholder={narrative === 'LOAN_REPAYMENT' ? tx('Loan number') : tx('e.g. Fine, event contribution')}
                     />
                 </>
             ) : intent?.mode === 'IMPROMPTU' ? (
-                <CustomTextField label="Note (optional)" value={purpose} onChangeText={setPurpose} placeholder="e.g. Extra savings" />
+                <CustomTextField label={tx('Note (optional)')} value={purpose} onChangeText={setPurpose} placeholder={tx('e.g. Extra savings')} />
             ) : null}
-            <Banner text={`Paid from your WaziPOS wallet straight to ${sacco.pays_to ?? 'the sacco'}. You'll approve it with the OTP we send to your phone.`} tone="info" />
-            {err ? <Banner text={err} tone="danger" action={/wallet/i.test(err) ? { label: 'Open My Wallet', onPress: () => router.push('/myWallet' as any) } : undefined} /> : null}
+            <Banner text={tx('Paid from your WaziPOS wallet straight to {value}. You\'ll approve it with the OTP we send to your phone.', { value: sacco.pays_to ?? tx('the sacco') })} tone="info" />
+            {err ? <Banner text={err} tone="danger" action={/wallet/i.test(err) ? { label: tx('Open My Wallet'), onPress: () => router.push('/myWallet' as any) } : undefined} /> : null}
         </Sheet>
     );
 }
@@ -645,8 +645,8 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
             const now: SaccoPayment | undefined = res?.data?.contribution;
             if ((now && now.status !== 'PENDING') || tries >= 24) {
                 if (poll.current) clearInterval(poll.current);
-                if (now?.status === 'SUCCESS') alert('Paid 🎉', `${money(now.amount)} reached ${now.sacco_title}. A receipt is on its way.`, undefined, 'success');
-                else if (now?.status === 'FAILED') alert('Not paid', now.note || 'The payment did not go through.');
+                if (now?.status === 'SUCCESS') alert(tx('Paid 🎉'), tx('{amount} reached {sacco_title}. A receipt is on its way.', { amount: money(now.amount), sacco_title: now.sacco_title }), undefined, 'success');
+                else if (now?.status === 'FAILED') alert(tx('Not paid'), now.note || tx('The payment did not go through.'));
                 onDone();
             }
         }, 5000);
@@ -655,8 +655,8 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
     const resend = async () => {
         setErr(null);
         const res: any = await saccoApi.resendOtp(payment.id).catch(() => null);
-        if (isOk(res)) alert('OTP sent', 'Check your phone for the new OTP.', undefined, 'success');
-        else setErr(errorOf(res, 'A new OTP could not be sent.'));
+        if (isOk(res)) alert(tx('OTP sent'), tx('Check your phone for the new OTP.'), undefined, 'success');
+        else setErr(errorOf(res, tx("A new OTP could not be sent.")));
     };
 
     const send = async () => {
@@ -667,7 +667,7 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
             if (isOk(res)) {
                 setSent(true);
                 follow();
-            } else setErr(errorOf(res, 'The payment was not authorised.'));
+            } else setErr(errorOf(res, tx("The payment was not authorised.")));
         } finally {
             setBusy(false);
         }
@@ -680,20 +680,20 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
                     <Ionicons name={sent ? 'hourglass-outline' : 'lock-closed-outline'} size={19} color="#f59e0b" />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{sent ? 'Sending your payment…' : 'Approve with the OTP sent to your phone'}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{sent ? tx('Sending your payment…') : tx('Approve with the OTP sent to your phone')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {money(payment.amount)} · {payment.plan_title ?? payment.purpose ?? 'payment'}
-                        {payment.auto_requested ? ' · prepared by scheduled payments' : ''}
+                        {money(payment.amount)} · {payment.plan_title ?? payment.purpose ?? tx('payment')}
+                        {payment.auto_requested ? tx(' · prepared by scheduled payments') : ''}
                     </Text>
                 </View>
             </View>
             {!sent ? (
                 <>
-                    <CustomTextField label="OTP" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={8} hint="Enter the OTP we sent to your phone by SMS" />
+                    <CustomTextField label="OTP" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={8} hint={tx('Enter the OTP we sent to your phone by SMS')} />
                     {err ? <Banner text={err} tone="danger" /> : null}
                     <View className="flex-row" style={{ gap: 8 }}>
                         <SheetButton
-                            label="Cancel"
+                            label={tx('Cancel')}
                             variant="secondary"
                             grow
                             onPress={async () => {
@@ -701,12 +701,12 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
                                 onDone();
                             }}
                         />
-                        <SheetButton label="New OTP" variant="secondary" grow onPress={resend} />
-                        <SheetButton label="Pay now" icon="send-outline" grow loading={busy} loadingLabel="Sending…" disabled={!pin.trim()} onPress={send} />
+                        <SheetButton label={tx('New OTP')} variant="secondary" grow onPress={resend} />
+                        <SheetButton label={tx('Pay now')} icon="send-outline" grow loading={busy} loadingLabel={tx('Sending…')} disabled={!pin.trim()} onPress={send} />
                     </View>
                 </>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>We'll confirm as soon as it lands. You can leave this screen.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('We\'ll confirm as soon as it lands. You can leave this screen.')}</Text>
             )}
         </Card>
     );

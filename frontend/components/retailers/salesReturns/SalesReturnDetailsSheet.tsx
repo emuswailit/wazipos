@@ -7,6 +7,7 @@ import React from 'react';
 
 import { isUnsynced, returnQty } from './salesReturnsConfig';
 import type { SalesReturn } from './SalesReturnsList';
+import { t } from '@/utils/i18n';
 
 export function SalesReturnDetailsSheet({
     item: r,
@@ -24,27 +25,27 @@ export function SalesReturnDetailsSheet({
         <AdminDetailsSheet
             visible={!!r}
             onClose={onClose}
-            heading="Sales return"
+            heading={t('Sales return')}
             icon="return-up-back-outline"
-            title={textOr(r?.retailer_receipt_title, 'Unknown item')}
-            subtitle={r?.customer_order_number ? `Order ${r.customer_order_number}` : 'Customer return'}
+            title={textOr(r?.retailer_receipt_title, t("Unknown item"))}
+            subtitle={r?.customer_order_number ? t('Order {customer_order_number}', { customer_order_number: r.customer_order_number }) : t('Customer return')}
             avatar={{ icon: 'return-up-back-outline', color: '#0ea5e9' }}
-            badges={r && isUnsynced(r) ? [{ label: 'Not uploaded', tone: 'info', icon: 'cloud-upload-outline' }] : []}
-            stats={r ? [{ label: 'Units returned', value: returnQty(r).toLocaleString() }, { label: 'Order', value: textOr(r.customer_order_number) }] : []}
+            badges={r && isUnsynced(r) ? [{ label: t('Not uploaded'), tone: 'info', icon: 'cloud-upload-outline' }] : []}
+            stats={r ? [{ label: t('Units returned'), value: returnQty(r).toLocaleString() }, { label: t('Order'), value: textOr(r.customer_order_number) }] : []}
             sections={[
-                { title: 'Justification', icon: 'chatbox-ellipses-outline', fields: [{ label: 'Why', value: textOr(r?.justification, ''), full: true }] },
+                { title: t('Justification'), icon: 'chatbox-ellipses-outline', fields: [{ label: t('Why'), value: textOr(r?.justification, ''), full: true }] },
                 {
-                    title: 'Record',
+                    title: t('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Recorded', value: formatDateTime(r?.created) },
-                        { label: 'Last updated', value: formatDateTime(r?.updated) },
+                        { label: t('Recorded'), value: formatDateTime(r?.created) },
+                        { label: t('Last updated'), value: formatDateTime(r?.updated) },
                     ],
                 },
             ]}
-            actions={r ? <SheetButton label="Delete" icon="trash-outline" variant="danger" onPress={() => (onClose(), onDelete(r))} grow={!wide} /> : null}
+            actions={r ? <SheetButton label={t('Delete')} icon="trash-outline" variant="danger" onPress={() => (onClose(), onDelete(r))} grow={!wide} /> : null}
             onEdit={r ? () => (onClose(), onEdit(r)) : undefined}
-            editLabel="Edit"
+            editLabel={t('Edit')}
         />
     );
 }

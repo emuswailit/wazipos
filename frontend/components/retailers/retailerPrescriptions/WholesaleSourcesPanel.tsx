@@ -15,6 +15,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { kes } from './prescriptionsConfig';
+import { t } from '@/utils/i18n';
 
 interface WholesaleOffer {
     wholesaler: string;
@@ -72,8 +73,7 @@ export function WholesaleSourcesPanel({ prescriptionId, refreshKey }: Props) {
         <View style={{ borderRadius: 16, borderWidth: 1, borderColor: AMBER.border, backgroundColor: AMBER.bg, padding: 14, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name="alert-circle" size={18} color={AMBER.fg} />
-                <Text style={{ flex: 1, color: AMBER.fg, fontFamily: theme.font.bold, fontSize: 14 }}>
-                    {items.length} medicine{items.length === 1 ? '' : 's'} to source
+                <Text style={{ flex: 1, color: AMBER.fg, fontFamily: theme.font.bold, fontSize: 14 }}>{t('{count} medicine{value} to source', { count: items.length, value: items.length === 1 ? '' : 's' })}
                 </Text>
                 {loading ? <ActivityIndicator size="small" color={AMBER.fg} /> : null}
             </View>
@@ -84,7 +84,7 @@ export function WholesaleSourcesPanel({ prescriptionId, refreshKey }: Props) {
                         {it.item_title}
                     </Text>
                     <Text style={{ color: theme.textMuted ?? theme.text, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {it.required_unit_quantity ? `Prescribed ${it.required_unit_quantity}` : 'No quantity set'} · you have {it.in_stock_quantity}
+                        {it.required_unit_quantity ? t('Prescribed {required_unit_quantity}', { required_unit_quantity: it.required_unit_quantity }) : t('No quantity set')} {t('· you have {in_stock_quantity}', { in_stock_quantity: it.in_stock_quantity })}
                     </Text>
                     {it.sources.length ? (
                         it.sources.map((o) => (
@@ -94,20 +94,19 @@ export function WholesaleSourcesPanel({ prescriptionId, refreshKey }: Props) {
                                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={1}>
                                         {o.wholesaler_title}
                                     </Text>
-                                    <Text style={{ color: theme.textMuted ?? theme.text, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
-                                        {o.product_title} · {o.available_quantity.toLocaleString()} in stock
-                                        {o.expiry_date ? ` · exp ${o.expiry_date}` : ''}
+                                    <Text style={{ color: theme.textMuted ?? theme.text, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>{t('{product_title} · {available_quantity} in stock', { product_title: o.product_title, available_quantity: o.available_quantity.toLocaleString() })}
+                                        {o.expiry_date ? t(' · exp {expiry_date}', { expiry_date: o.expiry_date }) : ''}
                                     </Text>
                                 </View>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
                                     {kes(o.unit_price)}
-                                    <Text style={{ fontFamily: theme.font.medium, fontSize: 11 }}>/{o.unit || 'unit'}</Text>
+                                    <Text style={{ fontFamily: theme.font.medium, fontSize: 11 }}>/{o.unit || t('unit')}</Text>
                                 </Text>
                             </View>
                         ))
                     ) : (
                         <Text style={{ color: AMBER.fg, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            No pharmaceutical wholesaler has it in stock right now.
+                            {t('No pharmaceutical wholesaler has it in stock right now.')}
                         </Text>
                     )}
                 </View>
@@ -119,7 +118,7 @@ export function WholesaleSourcesPanel({ prescriptionId, refreshKey }: Props) {
                 style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: AMBER.fg, ...webPointer }}
             >
                 <Ionicons name="cart-outline" size={16} color={AMBER.fg} />
-                <Text style={{ color: AMBER.fg, fontFamily: theme.font.bold, fontSize: 13 }}>Open wholesale marketplace</Text>
+                <Text style={{ color: AMBER.fg, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Open wholesale marketplace')}</Text>
             </Pressable>
         </View>
     );

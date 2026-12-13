@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import { t } from '@/utils/i18n';
 
 export interface FulfilmentChoice {
     pickup_required: boolean;
@@ -50,17 +51,17 @@ export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPick
     const options: { key: boolean; title: string; body: string; icon: keyof typeof Ionicons.glyphMap; disabled?: boolean }[] = [
         {
             key: false,
-            title: 'The patient chooses',
+            title: t('The patient chooses'),
             body: canDeliver
-                ? 'They pick collection or delivery when paying. If they want delivery, they pay the shipping from your pharmacy to their location.'
-                : 'Not available: this prescription was uploaded without a location, so delivery can’t be priced.',
+                ? t("They pick collection or delivery when paying. If they want delivery, they pay the shipping from your pharmacy to their location.")
+                : t("Not available: this prescription was uploaded without a location, so delivery can’t be priced."),
             icon: 'bicycle-outline',
             disabled: !canDeliver,
         },
         {
             key: true,
-            title: 'Must collect in person',
-            body: 'For medicines that need your advice or pharmaceutical care, e.g. guided administration. No shipping is charged.',
+            title: t('Must collect in person'),
+            body: t("For medicines that need your advice or pharmaceutical care, e.g. guided administration. No shipping is charged."),
             icon: 'storefront-outline',
         },
     ];
@@ -70,7 +71,7 @@ export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPick
             visible={visible}
             onClose={submitting ? () => { } : onClose}
             title={title}
-            subtitle="How does the patient get the medicines?"
+            subtitle={t('How does the patient get the medicines?')}
             icon="paper-plane-outline"
             submitLabel={submitLabel}
             submitting={submitting}
@@ -115,7 +116,7 @@ export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPick
 
                 {pickupRequired ? (
                     <View style={{ gap: 8, marginTop: 4 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Why must they come in? (shown to the patient)</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Why must they come in? (shown to the patient)')}</Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                             {REASONS.map((r) => {
                                 const on = reason === r;
@@ -133,7 +134,7 @@ export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPick
                         <TextInput
                             value={reason}
                             onChangeText={setReason}
-                            placeholder="Or type a reason"
+                            placeholder={t('Or type a reason')}
                             placeholderTextColor={theme.textSubtle}
                             maxLength={256}
                             style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}

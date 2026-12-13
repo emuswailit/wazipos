@@ -49,6 +49,7 @@ import React, {
     useState,
 } from 'react';
 import { isServerOk } from '@/utils/serverResponse';
+import { t } from '@/utils/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Response shapes                                                     */
@@ -1168,7 +1169,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                         responseMessage ||
                         errors[0] ||
                         res?.problem ||
-                        'CreateRetailerIndent was rejected by the server.',
+                        t("CreateRetailerIndent was rejected by the server."),
                     );
                     return {
                         ok: false,
@@ -1199,7 +1200,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
 
                 if (!indentId) {
                     const fallback =
-                        'Server returned no indent id.';
+                        t("Server returned no indent id.");
                     return {
                         ok: false,
                         message: fallback,
@@ -1337,7 +1338,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                 entity: input.entity,
                 entity_title: input.entity_title,
                 source: 'MANUAL',
-                source_label: 'Manually added',
+                source_label: t("Manually added"),
                 retailer_indent: indentRemoteId,
                 wholesale_receipt: input.wholesale_receipt,
                 wholesale_receipt_title:
@@ -1510,7 +1511,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
 
                         const err: any = new Error(
                             created.message ??
-                            'Could not create indent.',
+                            t('Could not create indent.'),
                         );
                         err.responseMessage =
                             created.responseMessage ??
@@ -1587,7 +1588,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                         const message =
                             responseMessage ||
                             errors[0] ||
-                            'Update rejected.';
+                            t('Update rejected.');
                         const err: any = new Error(message);
                         err.responseMessage = responseMessage;
                         err.errors = errors;
@@ -1665,7 +1666,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                     const message =
                         responseMessage ||
                         errors[0] ||
-                        'Add-to-indent rejected.';
+                        t('Add-to-indent rejected.');
                     const err: any = new Error(message);
                     err.responseMessage = responseMessage;
                     err.errors = errors;
@@ -1858,7 +1859,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                         message:
                             responseMessage ||
                             errors[0] ||
-                            'Update rejected.',
+                            t('Update rejected.'),
                         errors,
                     };
                 }
@@ -1915,7 +1916,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                         responseMessage ||
                         errors[0] ||
                         e?.message ||
-                        'Could not reach the server.',
+                        t('Could not reach the server.'),
                     errors,
                 };
             }
@@ -1982,7 +1983,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                         message:
                             responseMessage ||
                             errors[0] ||
-                            'Item not removed.',
+                            t('Item not removed.'),
                         errors,
                     };
                 }
@@ -2049,7 +2050,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                         responseMessage ||
                         errors[0] ||
                         e?.message ||
-                        'Could not reach the server.',
+                        t('Could not reach the server.'),
                     errors,
                 };
             }
@@ -2079,7 +2080,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                         message:
                             responseMessage ||
                             errors[0] ||
-                            'Indent was not closed.',
+                            t('Indent was not closed.'),
                         errors,
                     };
                 }
@@ -2110,7 +2111,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                     ok: true,
                     message:
                         responseMessage ||
-                        'Retailer indent closed successfully',
+                        t('Retailer indent closed successfully'),
                     errors: [],
                 };
             } catch (e: any) {
@@ -2134,7 +2135,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                         responseMessage ||
                         errors[0] ||
                         e?.message ||
-                        'Could not reach the server.',
+                        t('Could not reach the server.'),
                     errors,
                 };
             }
@@ -2167,7 +2168,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
             errors[0] ||
             String(
                 res?.problem ??
-                'Server rejected the operation.',
+                t("Server rejected the operation."),
             );
 
         return {
@@ -2194,7 +2195,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                     if (!op.wholesale_receipt || !op.quantity) {
                         return {
                             ok: false,
-                            message: 'Malformed ITEM_ADD op.',
+                            message: t('Malformed ITEM_ADD op.'),
                             errors: [],
                         };
                     }
@@ -2302,7 +2303,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                     ) {
                         return {
                             ok: false,
-                            message: 'Malformed ITEM_SET_QTY op.',
+                            message: t('Malformed ITEM_SET_QTY op.'),
                             errors: [],
                         };
                     }
@@ -2320,7 +2321,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                     if (!op.item_id) {
                         return {
                             ok: false,
-                            message: 'Malformed ITEM_REMOVE op.',
+                            message: t('Malformed ITEM_REMOVE op.'),
                             errors: [],
                         };
                     }
@@ -2345,7 +2346,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                 default:
                     return {
                         ok: false,
-                        message: `Unknown op kind: ${op.kind}`,
+                        message: t('Unknown op kind: {kind}', { kind: op.kind }),
                         errors: [],
                     };
             }
@@ -2416,11 +2417,11 @@ export const RetailerIndentsSyncProvider: React.FC<{
                             ok: false,
                             message:
                                 created.message ??
-                                'CreateRetailerIndent failed.',
+                                t("CreateRetailerIndent failed."),
                             responseMessage:
                                 created.responseMessage ??
                                 created.message ??
-                                'CreateRetailerIndent failed.',
+                                t("CreateRetailerIndent failed."),
                             errors:
                                 created.errors &&
                                     created.errors.length > 0
@@ -2428,7 +2429,7 @@ export const RetailerIndentsSyncProvider: React.FC<{
                                     : created.message
                                         ? [created.message]
                                         : [
-                                            'CreateRetailerIndent failed.',
+                                            t("CreateRetailerIndent failed."),
                                         ],
                         });
                         break;
@@ -2960,7 +2961,7 @@ export const useRetailerIndentsSync = () => {
     const context = useContext(RetailerIndentsSyncContext);
     if (!context) {
         throw new Error(
-            'useRetailerIndentsSync must be used within a RetailerIndentsSyncProvider',
+            t('useRetailerIndentsSync must be used within a RetailerIndentsSyncProvider'),
         );
     }
     return context;

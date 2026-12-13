@@ -22,6 +22,7 @@ import { Platform } from 'react-native';
 
 // 🌟 Using the centralized type
 import { PreparationItem } from '@/databases/types';
+import { t } from '@/utils/i18n';
 
 interface PreparationsContextType {
     preparationsList: PreparationItem[];
@@ -169,7 +170,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
                 }
             }
         } catch (e) {
-            log('Failed to load cache:', e);
+            log(t("Failed to load cache:"), e);
         }
         return [];
     };
@@ -201,7 +202,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
                 await scopedSecure.setItemAsync(EXPO_PREPARATIONS_LAST_SYNC_KEY, nowStr);
             }
         } catch (e) {
-            log('Failed to save cache:', e);
+            log(t("Failed to save cache:"), e);
         }
         return finalList;
     };
@@ -253,7 +254,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
                 return savedListWithIds;
             });
         } catch (e) {
-            log('Persist failed:', e);
+            log(t("Persist failed:"), e);
         }
     }, []);
 
@@ -265,7 +266,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
             const res = await getPreparationsApi.request({ action: 'GetPreparations' });
 
             if (!res?.ok) {
-                log('Fetch failed:', res?.problem, res?.status);
+                log(t("Fetch failed:"), res?.problem, res?.status);
                 return;
             }
 
@@ -275,7 +276,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
             const normalized: PreparationItem[] = list.map(normalizePreparation);
             await persistPreparations(normalized);
         } catch (e) {
-            log('Request threw:', e);
+            log(t("Request threw:"), e);
         } finally {
             inFlightRef.current = false;
         }
@@ -285,7 +286,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
         if (!isAllowedEntity) return;
         setIsPreparationsRefreshing(true);
         try {
-            await trackSync('Drug preparations', runRemotePreparationsSynchronizer, !!token && isOnlineRef.current);
+            await trackSync(t("Drug preparations"), runRemotePreparationsSynchronizer, !!token && isOnlineRef.current);
         } finally {
             setIsPreparationsRefreshing(false);
         }
@@ -313,7 +314,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
             }
 
             if (cancelled) return;
-            await trackSync('Drug preparations', () => actionsRef.current.runRemotePreparationsSynchronizer(), !!token && isOnlineRef.current);
+            await trackSync(t("Drug preparations"), () => actionsRef.current.runRemotePreparationsSynchronizer(), !!token && isOnlineRef.current);
 
             if (cancelled) return;
             if (intervalRef.current) clearInterval(intervalRef.current);
@@ -367,7 +368,7 @@ export const PreparationsSyncProvider: React.FC<{ children: React.ReactNode }> =
 export const usePreparationsSync = () => {
     const context = useContext(PreparationsSyncContext);
     if (!context) {
-        throw new Error('usePreparationsSync must be used within a PreparationsSyncProvider');
+        throw new Error(t('usePreparationsSync must be used within a PreparationsSyncProvider'));
     }
     return context;
 };

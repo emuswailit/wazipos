@@ -13,6 +13,7 @@ import {
     useWindowDimensions,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface Props {
     theme: any;
@@ -50,8 +51,8 @@ export default function ProductImagesPicker({
                 await ImagePicker.requestCameraPermissionsAsync();
             if (!status.granted) {
                 Alert.alert(
-                    'Permission Refused',
-                    'Camera hardware access is required to capture product shots.'
+                    t('Permission Refused'),
+                    t('Camera hardware access is required to capture product shots.')
                 );
                 return false;
             }
@@ -60,8 +61,8 @@ export default function ProductImagesPicker({
                 await ImagePicker.requestMediaLibraryPermissionsAsync();
             if (!status.granted) {
                 Alert.alert(
-                    'Permission Refused',
-                    'Media gallery access is required to choose files.'
+                    t('Permission Refused'),
+                    t('Media gallery access is required to choose files.')
                 );
                 return false;
             }
@@ -70,11 +71,11 @@ export default function ProductImagesPicker({
     };
 
     const warnLimit = () => {
-        const msg = `You can upload a maximum of ${MAX_IMAGES} product images.`;
+        const msg = t("You can upload a maximum of {MAX_IMAGES} product images.", { MAX_IMAGES });
         if (Platform.OS === 'web') {
             if (typeof window !== 'undefined') window.alert(msg);
         } else {
-            Alert.alert('Limit Reached', msg);
+            Alert.alert(t('Limit Reached'), msg);
         }
     };
 
@@ -276,8 +277,7 @@ export default function ProductImagesPicker({
                 style={{ color: theme.textDark, fontFamily: theme.font.bold }}
                 className="text-[10px] uppercase tracking-wider mb-1"
             >
-                Product Visual Attachments ({images.length}/
-                {MAX_IMAGES})
+                {t('Product Visual Attachments ({count}/{MAX_IMAGES})', { count: images.length, MAX_IMAGES })}
             </Text>
 
             {/* Action buttons - Compact 38px height */}
@@ -296,7 +296,7 @@ export default function ProductImagesPicker({
                         style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 11 }}
                         className="uppercase tracking-wider"
                     >
-                        📁 Open Gallery
+                        {t('📁 Open Gallery')}
                     </Text>
                 </TouchableOpacity>
 
@@ -314,7 +314,7 @@ export default function ProductImagesPicker({
                         className="text-white uppercase tracking-wider"
                         style={{ fontFamily: theme.font.bold, fontSize: 11 }}
                     >
-                        📸 Launch Camera
+                        {t('📸 Launch Camera')}
                     </Text>
                 </TouchableOpacity>
             </View>

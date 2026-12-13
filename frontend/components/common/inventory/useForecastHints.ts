@@ -10,6 +10,7 @@ import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { isServerOk } from '@/utils/serverResponse';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useEffect, useState } from 'react';
+import { t } from '@/utils/i18n';
 
 export type ForecastHint = Pick<OutlookProduct, 'days_of_cover' | 'stockout_on' | 'reorder_qty' | 'forecast_units' | 'accuracy_pct' | 'avg_daily' | 'flags'>;
 export type ForecastHints = Record<string, ForecastHint>;
@@ -60,8 +61,8 @@ export function hintLabel(h: ForecastHint | undefined): string | null {
     if (!h) return null;
     if (h.stockout_on) {
         const d = new Date(`${h.stockout_on}T00:00:00`).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' });
-        return `Runs out ~${d}`;
+        return t('Runs out ~{d}', { d });
     }
-    if (h.days_of_cover != null) return h.days_of_cover > 90 ? '90+ days of stock' : `~${Math.round(h.days_of_cover)} days of stock`;
+    if (h.days_of_cover != null) return h.days_of_cover > 90 ? t('90+ days of stock') : t('~{days_of_cover} days of stock', { days_of_cover: Math.round(h.days_of_cover) });
     return null;
 }

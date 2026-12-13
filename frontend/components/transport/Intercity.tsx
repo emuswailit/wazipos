@@ -17,6 +17,7 @@ import { DateField } from '@/components/common/DateField';
 import React, { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Card, cleanTime, DateRange, daysAhead, hhmm, Muted, PickList, Pill, Row, Status, today, TownPicker, useFields, useLoad, useSubmit, when } from './ui';
+import { t as tx } from '@/utils/i18n';
 
 type Kind = 'journeys' | 'journeyBookings' | 'transfers' | 'transferBookings' | 'points';
 const sold = (x: any) => (Array.isArray(x) ? x.filter((s) => s !== 'D').length : null);
@@ -51,11 +52,11 @@ export default function Intercity() {
         <View style={{ gap: 12 }}>
             <SegmentedControl
                 options={[
-                    { key: 'journeys', label: 'Journeys' },
-                    { key: 'journeyBookings', label: 'Bookings' },
-                    { key: 'transfers', label: 'Transfers' },
-                    { key: 'transferBookings', label: 'Transfer bookings' },
-                    { key: 'points', label: 'Pick-up points' },
+                    { key: 'journeys', label: tx('Journeys') },
+                    { key: 'journeyBookings', label: tx('Bookings') },
+                    { key: 'transfers', label: tx('Transfers') },
+                    { key: 'transferBookings', label: tx('Transfer bookings') },
+                    { key: 'points', label: tx('Pick-up points') },
                 ]}
                 value={kind}
                 onChange={setKind}
@@ -63,35 +64,35 @@ export default function Intercity() {
             />
             <View className="flex-row flex-wrap items-end" style={{ gap: 8 }}>
                 <View style={{ flex: 1, minWidth: 280 }}>{dated ? <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} /> : null}</View>
-                {add ? <SheetButton label={kind === 'journeys' ? 'New journey' : kind === 'transfers' ? 'New transfer' : 'New pick-up point'} icon="add" onPress={add} /> : null}
+                {add ? <SheetButton label={kind === 'journeys' ? tx('New journey') : kind === 'transfers' ? tx('New transfer') : tx('New pick-up point')} icon="add" onPress={add} /> : null}
             </View>
-            {dated ? <Muted>{kind === 'journeys' ? 'Journeys departing in this period.' : 'Recorded in this period.'}</Muted> : null}
+            {dated ? <Muted>{kind === 'journeys' ? tx('Journeys departing in this period.') : tx('Recorded in this period.')}</Muted> : null}
             <Status error={error} loading={loading && !data} />
-            {data && !rows.length ? <EmptyState icon="bus-outline" title="Nothing here yet" actionLabel={add ? 'Add one' : undefined} onAction={add ?? undefined} /> : null}
+            {data && !rows.length ? <EmptyState icon="bus-outline" title={tx('Nothing here yet')} actionLabel={add ? tx('Add one') : undefined} onAction={add ?? undefined} /> : null}
             {rows.length ? (
                 <Card>
                     {kind === 'journeys' ? (
                         <>
-                            <Row head cells={['Departure', 'From → To', 'Vehicle', 'Fare', 'Seats sold', 'Status']} flex={[1.4, 2, 1, 1, 1, 1]} />
+                            <Row head cells={['Departure', tx("From → To"), 'Vehicle', 'Fare', tx("Seats sold"), 'Status']} flex={[1.4, 2, 1, 1, 1, 1]} />
                             {(rows as Journey[]).map((j) => (
                                 <Row
                                     key={j.id}
                                     flex={[1.4, 2, 1, 1, 1, 1]}
                                     onPress={() => setJourney(j)}
                                     cells={[
-                                        `${j.departure_date} ${hhmm(j.departure_time)}\nreport ${hhmm(j.reporting_time)}`,
+                                        tx("{departure_date} {value}\nreport {value2}", { departure_date: j.departure_date, value: hhmm(j.departure_time), value2: hhmm(j.reporting_time) }),
                                         `${j.origin_town_title ?? '—'} → ${j.destination_town_title ?? '—'}`,
                                         j.vehicle_registration || '—',
                                         ksh(j.journey_fare),
                                         String(sold(j.sold_seats) ?? '—') + (avail(j.available_seats) !== null ? ` · ${avail(j.available_seats)} free` : ''),
-                                        <Pill key="s" label={isTrue(j.is_active) ? 'On' : 'Cancelled'} color={isTrue(j.is_active) ? '#10b981' : '#64748b'} />,
+                                        <Pill key="s" label={isTrue(j.is_active) ? tx('On') : tx('Cancelled')} color={isTrue(j.is_active) ? '#10b981' : '#64748b'} />,
                                     ]}
                                 />
                             ))}
                         </>
                     ) : kind === 'transfers' ? (
                         <>
-                            <Row head cells={['Date', 'Town: from → to', 'Vehicle / driver', 'Fare', 'Status']} />
+                            <Row head cells={['Date', tx("Town: from → to"), tx("Vehicle / driver"), 'Fare', 'Status']} />
                             {(rows as Transfer[]).map((t) => (
                                 <Row
                                     key={t.id}
@@ -101,7 +102,7 @@ export default function Intercity() {
                                         `${t.town_title ?? '—'}: ${t.origin_transfer_point_title ?? '—'} → ${t.destination_transfer_point_title ?? '—'}`,
                                         [t.vehicle_registration, t.driver_title].filter(Boolean).join(' · ') || '—',
                                         ksh(t.transfer_fare),
-                                        <Pill key="s" label={isTrue(t.is_active) ? 'On' : 'Cancelled'} color={isTrue(t.is_active) ? '#10b981' : '#64748b'} />,
+                                        <Pill key="s" label={isTrue(t.is_active) ? tx('On') : tx('Cancelled')} color={isTrue(t.is_active) ? '#10b981' : '#64748b'} />,
                                     ]}
                                 />
                             ))}
@@ -113,13 +114,13 @@ export default function Intercity() {
                                 <Row
                                     key={p.id}
                                     onPress={() => setPoint(p)}
-                                    cells={[p.title, p.city_title || '—', p.abbreviation || '—', <Pill key="s" label={isTrue(p.is_active) ? 'Active' : 'Off'} color={isTrue(p.is_active) ? '#10b981' : '#64748b'} />]}
+                                    cells={[p.title, p.city_title || '—', p.abbreviation || '—', <Pill key="s" label={isTrue(p.is_active) ? tx('Active') : tx('Off')} color={isTrue(p.is_active) ? '#10b981' : '#64748b'} />]}
                                 />
                             ))}
                         </>
                     ) : (
                         <>
-                            <Row head cells={['Booked', 'Passenger', 'Seat / pick-up', 'Amount', 'Paid']} />
+                            <Row head cells={['Booked', 'Passenger', tx("Seat / pick-up"), 'Amount', 'Paid']} />
                             {(rows as Booking[]).map((b) => (
                                 <Row
                                     key={b.id}
@@ -128,7 +129,7 @@ export default function Intercity() {
                                         `${personName(b)}${b.passenger_phone ? `\n${b.passenger_phone}` : ''}`,
                                         [b.seat, b.preferred_pick_up_point].filter(Boolean).join(' · ') || '—',
                                         b.amount ? ksh(b.amount) : '—',
-                                        <Pill key="p" label={isTrue(b.is_paid) ? 'Paid' : (b.status || 'Unpaid').toLowerCase()} color={isTrue(b.is_paid) ? '#10b981' : '#f59e0b'} />,
+                                        <Pill key="p" label={isTrue(b.is_paid) ? tx('Paid') : (b.status || 'Unpaid').toLowerCase()} color={isTrue(b.is_paid) ? '#10b981' : '#f59e0b'} />,
                                     ]}
                                 />
                             ))}
@@ -143,7 +144,7 @@ export default function Intercity() {
     );
 }
 
-const vehicleOptions = (vs: Vehicle[]) => vs.map((v) => ({ id: v.id, title: v.registration, sub: `${v.seats} seats` }));
+const vehicleOptions = (vs: Vehicle[]) => vs.map((v) => ({ id: v.id, title: v.registration, sub: tx("{seats} seats", { seats: v.seats }) }));
 const crewOptions = (crew: Personnel[], type: string) => crew.filter((p) => p.personnel_type === type).map((p) => ({ id: p.id, title: personName(p) }));
 
 function JourneySheet({ journey, vehicles, crew, onClose, onSaved }: { journey: Journey | null; vehicles: Vehicle[]; crew: Personnel[]; onClose: () => void; onSaved: () => void }) {
@@ -167,15 +168,15 @@ function JourneySheet({ journey, vehicles, crew, onClose, onSaved }: { journey: 
     const s = useSubmit();
     const search = useCallback((q: string) => transportApi.towns(q), []);
     const save = () => {
-        if (!v.origin_town || !v.destination_town) return s.setError('Pick the towns it leaves from and goes to.');
-        if (v.origin_town === v.destination_town) return s.setError('The two towns must differ.');
-        if (!v.vehicle) return s.setError('Pick the vehicle.');
-        if (!(Number(v.journey_fare) > 0)) return s.setError('Enter the fare.');
+        if (!v.origin_town || !v.destination_town) return s.setError(tx("Pick the towns it leaves from and goes to."));
+        if (v.origin_town === v.destination_town) return s.setError(tx("The two towns must differ."));
+        if (!v.vehicle) return s.setError(tx("Pick the vehicle."));
+        if (!(Number(v.journey_fare) > 0)) return s.setError(tx("Enter the fare."));
         const rep = cleanTime(v.reporting_time);
         const dep = cleanTime(v.departure_time);
         const arr = cleanTime(v.expected_arrival_time);
-        if (!rep || !dep) return s.setError('Enter reporting and departure times as HH:MM.');
-        if (arr === null) return s.setError('Enter the arrival time as HH:MM (or leave it blank).');
+        if (!rep || !dep) return s.setError(tx("Enter reporting and departure times as HH:MM."));
+        if (arr === null) return s.setError(tx("Enter the arrival time as HH:MM (or leave it blank)."));
         const details: Record<string, any> = {
             origin_town: v.origin_town,
             destination_town: v.destination_town,
@@ -197,33 +198,33 @@ function JourneySheet({ journey, vehicles, crew, onClose, onSaved }: { journey: 
         void s.run(() => transportApi.saveJourney(details), onSaved);
     };
     return (
-        <AdminFormSheet visible onClose={onClose} title={journey ? 'Edit journey' : 'New journey'} icon="bus-outline" submitting={s.saving} onSubmit={save} error={s.error} width={680}>
-            <FormSection title="Towns">
-                <TownPicker label="From" value={v.origin_town} title={v.origin_title} search={search} onChange={(id, t) => { set('origin_town', id); set('origin_title', t); }} />
-                <TownPicker label="To" value={v.destination_town} title={v.destination_title} search={search} onChange={(id, t) => { set('destination_town', id); set('destination_title', t); }} />
+        <AdminFormSheet visible onClose={onClose} title={journey ? tx('Edit journey') : tx('New journey')} icon="bus-outline" submitting={s.saving} onSubmit={save} error={s.error} width={680}>
+            <FormSection title={tx('Towns')}>
+                <TownPicker label={tx('From')} value={v.origin_town} title={v.origin_title} search={search} onChange={(id, t) => { set('origin_town', id); set('origin_title', t); }} />
+                <TownPicker label={tx('To')} value={v.destination_town} title={v.destination_title} search={search} onChange={(id, t) => { set('destination_town', id); set('destination_title', t); }} />
             </FormSection>
-            <FormSection title="When">
+            <FormSection title={tx('When')}>
                 <FormRow>
-                    <DateField label="Departure date" value={v.departure_date} onChangeText={(x: string) => set('departure_date', x)} />
-                    <CustomTextField label="Report by" placeholder="HH:MM" {...bind('reporting_time')} />
-                    <CustomTextField label="Departs" placeholder="HH:MM" {...bind('departure_time')} />
+                    <DateField label={tx('Departure date')} value={v.departure_date} onChangeText={(x: string) => set('departure_date', x)} />
+                    <CustomTextField label={tx('Report by')} placeholder="HH:MM" {...bind('reporting_time')} />
+                    <CustomTextField label={tx('Departs')} placeholder="HH:MM" {...bind('departure_time')} />
                 </FormRow>
                 <FormRow>
-                    <DateField label="Arrives (date)" value={v.expected_arrival_date} onChangeText={(x: string) => set('expected_arrival_date', x)} />
-                    <CustomTextField label="Arrives (time)" placeholder="HH:MM" {...bind('expected_arrival_time')} />
+                    <DateField label={tx('Arrives (date)')} value={v.expected_arrival_date} onChangeText={(x: string) => set('expected_arrival_date', x)} />
+                    <CustomTextField label={tx('Arrives (time)')} placeholder="HH:MM" {...bind('expected_arrival_time')} />
                 </FormRow>
             </FormSection>
-            <FormSection title="Bus and crew">
-                <PickList label="Vehicle" options={vehicleOptions(vehicles)} value={v.vehicle} onChange={(x: string) => set('vehicle', x)} empty="No active vehicles." />
-                <PickList label="Drivers" multi options={crewOptions(crew, 'DRIVER')} value={v.drivers} onChange={(x: string[]) => set('drivers', x)} empty="No drivers yet." />
-                <PickList label="Conductors" multi options={crewOptions(crew, 'CONDUCTOR')} value={v.conductors} onChange={(x: string[]) => set('conductors', x)} empty="No conductors yet." />
+            <FormSection title={tx('Bus and crew')}>
+                <PickList label={tx('Vehicle')} options={vehicleOptions(vehicles)} value={v.vehicle} onChange={(x: string) => set('vehicle', x)} empty={tx("No active vehicles.")} />
+                <PickList label={tx('Drivers')} multi options={crewOptions(crew, 'DRIVER')} value={v.drivers} onChange={(x: string[]) => set('drivers', x)} empty={tx("No drivers yet.")} />
+                <PickList label={tx('Conductors')} multi options={crewOptions(crew, 'CONDUCTOR')} value={v.conductors} onChange={(x: string[]) => set('conductors', x)} empty={tx("No conductors yet.")} />
             </FormSection>
-            <FormSection title="Fare and pick-up">
+            <FormSection title={tx('Fare and pick-up')}>
                 <FormRow>
-                    <CustomTextField label="Fare (KSh)" required keyboardType="decimal-pad" {...bind('journey_fare')} />
-                    <CustomTextField label="Pick-up point" placeholder="e.g. Accra Road office" {...bind('official_pick_up_point')} />
+                    <CustomTextField label={tx('Fare (KSh)')} required keyboardType="decimal-pad" {...bind('journey_fare')} />
+                    <CustomTextField label={tx('Pick-up point')} placeholder={tx('e.g. Accra Road office')} {...bind('official_pick_up_point')} />
                 </FormRow>
-                {journey ? <ChoiceChips label="Status" options={[{ value: 'yes', label: 'On' }, { value: 'no', label: 'Cancelled' }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} /> : null}
+                {journey ? <ChoiceChips label={tx('Status')} options={[{ value: 'yes', label: tx('On') }, { value: 'no', label: tx('Cancelled') }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} /> : null}
             </FormSection>
         </AdminFormSheet>
     );
@@ -244,16 +245,16 @@ function TransferSheet({ transfer, vehicles, crew, points, onClose, onSaved }: {
         is_active: transfer ? isTrue(transfer.is_active) : true,
     });
     const s = useSubmit();
-    const towns = [...new Map(points.filter((p) => isTrue(p.is_active)).map((p) => [p.city, { id: p.city, title: p.city_title ?? 'Town' }])).values()];
+    const towns = [...new Map(points.filter((p) => isTrue(p.is_active)).map((p) => [p.city, { id: p.city, title: p.city_title ?? tx('Town') }])).values()];
     const townPoints = points.filter((p) => p.city === v.town && isTrue(p.is_active)).map((p) => ({ id: p.id, title: p.title }));
     const save = () => {
-        if (!v.town) return s.setError('Pick the town.');
-        if (!v.origin_transfer_point || !v.destination_transfer_point) return s.setError('Pick both pick-up points.');
-        if (v.origin_transfer_point === v.destination_transfer_point) return s.setError('The two points must differ.');
-        if (!(Number(v.transfer_fare) > 0)) return s.setError('Enter the fare.');
+        if (!v.town) return s.setError(tx("Pick the town."));
+        if (!v.origin_transfer_point || !v.destination_transfer_point) return s.setError(tx("Pick both pick-up points."));
+        if (v.origin_transfer_point === v.destination_transfer_point) return s.setError(tx("The two points must differ."));
+        if (!(Number(v.transfer_fare) > 0)) return s.setError(tx("Enter the fare."));
         const rep = cleanTime(v.reporting_time);
         const dep = cleanTime(v.departure_time);
-        if (!rep || !dep) return s.setError('Enter reporting and departure times as HH:MM.');
+        if (!rep || !dep) return s.setError(tx("Enter reporting and departure times as HH:MM."));
         const details: Record<string, any> = {
             town: v.town,
             origin_transfer_point: v.origin_transfer_point,
@@ -273,31 +274,31 @@ function TransferSheet({ transfer, vehicles, crew, points, onClose, onSaved }: {
         void s.run(() => transportApi.saveTransfer(details), onSaved);
     };
     return (
-        <AdminFormSheet visible onClose={onClose} title={transfer ? 'Edit transfer' : 'New transfer'} subtitle="A feeder run between two of your pick-up points in one town." icon="swap-horizontal-outline" submitting={s.saving} onSubmit={save} error={s.error} width={640}>
-            <FormSection title="Where">
-                <PickList label="Town" options={towns} value={v.town} onChange={(x: string) => { set('town', x); set('origin_transfer_point', ''); set('destination_transfer_point', ''); }} empty="Add pick-up points first." />
+        <AdminFormSheet visible onClose={onClose} title={transfer ? tx('Edit transfer') : tx('New transfer')} subtitle={tx('A feeder run between two of your pick-up points in one town.')} icon="swap-horizontal-outline" submitting={s.saving} onSubmit={save} error={s.error} width={640}>
+            <FormSection title={tx('Where')}>
+                <PickList label={tx('Town')} options={towns} value={v.town} onChange={(x: string) => { set('town', x); set('origin_transfer_point', ''); set('destination_transfer_point', ''); }} empty={tx("Add pick-up points first.")} />
                 {v.town ? (
                     <>
-                        <PickList label="From" options={townPoints} value={v.origin_transfer_point} onChange={(x: string) => set('origin_transfer_point', x)} />
-                        <PickList label="To" options={townPoints} value={v.destination_transfer_point} onChange={(x: string) => set('destination_transfer_point', x)} />
+                        <PickList label={tx('From')} options={townPoints} value={v.origin_transfer_point} onChange={(x: string) => set('origin_transfer_point', x)} />
+                        <PickList label={tx('To')} options={townPoints} value={v.destination_transfer_point} onChange={(x: string) => set('destination_transfer_point', x)} />
                     </>
                 ) : null}
             </FormSection>
-            <FormSection title="When and fare">
+            <FormSection title={tx('When and fare')}>
                 <FormRow>
-                    <DateField label="Date" value={v.transfer_date} onChangeText={(x: string) => set('transfer_date', x)} />
-                    <CustomTextField label="Report by" placeholder="HH:MM" {...bind('reporting_time')} />
-                    <CustomTextField label="Departs" placeholder="HH:MM" {...bind('departure_time')} />
+                    <DateField label={tx('Date')} value={v.transfer_date} onChangeText={(x: string) => set('transfer_date', x)} />
+                    <CustomTextField label={tx('Report by')} placeholder="HH:MM" {...bind('reporting_time')} />
+                    <CustomTextField label={tx('Departs')} placeholder="HH:MM" {...bind('departure_time')} />
                 </FormRow>
                 <FormRow>
-                    <CustomTextField label="Fare (KSh)" required keyboardType="decimal-pad" {...bind('transfer_fare')} />
-                    <CustomTextField label="Meeting point" {...bind('official_pick_up_point')} />
+                    <CustomTextField label={tx('Fare (KSh)')} required keyboardType="decimal-pad" {...bind('transfer_fare')} />
+                    <CustomTextField label={tx('Meeting point')} {...bind('official_pick_up_point')} />
                 </FormRow>
             </FormSection>
-            <FormSection title="Vehicle and driver">
-                <PickList label="Vehicle" options={vehicleOptions(vehicles)} value={v.vehicle} onChange={(x: string) => set('vehicle', x)} allowNone />
-                <PickList label="Driver" options={crewOptions(crew, 'DRIVER')} value={v.driver} onChange={(x: string) => set('driver', x)} allowNone />
-                {transfer ? <ChoiceChips label="Status" options={[{ value: 'yes', label: 'On' }, { value: 'no', label: 'Cancelled' }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} /> : null}
+            <FormSection title={tx('Vehicle and driver')}>
+                <PickList label={tx('Vehicle')} options={vehicleOptions(vehicles)} value={v.vehicle} onChange={(x: string) => set('vehicle', x)} allowNone />
+                <PickList label={tx('Driver')} options={crewOptions(crew, 'DRIVER')} value={v.driver} onChange={(x: string) => set('driver', x)} allowNone />
+                {transfer ? <ChoiceChips label={tx('Status')} options={[{ value: 'yes', label: tx('On') }, { value: 'no', label: tx('Cancelled') }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} /> : null}
             </FormSection>
         </AdminFormSheet>
     );
@@ -308,8 +309,8 @@ function PointSheet({ point, onClose, onSaved }: { point: TransferPoint | null; 
     const s = useSubmit();
     const search = useCallback((q: string) => transportApi.towns(q), []);
     const save = () => {
-        if (!v.town) return s.setError('Pick the town.');
-        if (!v.title.trim()) return s.setError('Name the pick-up point.');
+        if (!v.town) return s.setError(tx("Pick the town."));
+        if (!v.title.trim()) return s.setError(tx("Name the pick-up point."));
         void s.run(
             () =>
                 transportApi.saveTransferPoint({
@@ -323,13 +324,13 @@ function PointSheet({ point, onClose, onSaved }: { point: TransferPoint | null; 
         );
     };
     return (
-        <AdminFormSheet visible onClose={onClose} title={point ? 'Edit pick-up point' : 'New pick-up point'} icon="location-outline" submitting={s.saving} onSubmit={save} error={s.error} width={520}>
-            <FormSection title="Pick-up point">
-                <TownPicker label="Town" value={v.town} title={v.town_title} search={search} onChange={(id, t) => { set('town', id); set('town_title', t); }} />
-                <CustomTextField label="Name" required placeholder="e.g. Westlands stage" {...bind('title')} />
-                <CustomTextField label="Short name" placeholder="e.g. WSTL" {...bind('abbreviation')} />
-                <ChoiceChips label="Status" options={[{ value: 'yes', label: 'Active' }, { value: 'no', label: 'Off' }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} />
-                <Muted>Pick-up points are used by transfers.</Muted>
+        <AdminFormSheet visible onClose={onClose} title={point ? tx('Edit pick-up point') : tx('New pick-up point')} icon="location-outline" submitting={s.saving} onSubmit={save} error={s.error} width={520}>
+            <FormSection title={tx('Pick-up point')}>
+                <TownPicker label={tx('Town')} value={v.town} title={v.town_title} search={search} onChange={(id, t) => { set('town', id); set('town_title', t); }} />
+                <CustomTextField label={tx('Name')} required placeholder={tx('e.g. Westlands stage')} {...bind('title')} />
+                <CustomTextField label={tx('Short name')} placeholder={tx('e.g. WSTL')} {...bind('abbreviation')} />
+                <ChoiceChips label={tx('Status')} options={[{ value: 'yes', label: tx('Active') }, { value: 'no', label: tx('Off') }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} />
+                <Muted>{tx('Pick-up points are used by transfers.')}</Muted>
             </FormSection>
         </AdminFormSheet>
     );

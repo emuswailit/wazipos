@@ -23,6 +23,7 @@ import AdminDrugCategoryDetailsModal from "./AdminDrugCategoryDetailsModal";
 import AdminDrugCategoryEditModal from "./AdminDrugCategoryEditModal";
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 /* =========================================================
  * Constants
  * ======================================================= */
@@ -238,10 +239,10 @@ export default function AdminDrugCategoriesList() {
 
             if (Platform.OS === "web") {
                 if (typeof window !== "undefined") {
-                    window.alert(`❌ Exception\n\n${fallbackMsg}`);
+                    window.alert(t('❌ Exception\n\n{fallbackMsg}', { fallbackMsg }));
                 }
             } else {
-                Alert.alert("❌ Exception", fallbackMsg);
+                Alert.alert(t('❌ Exception'), fallbackMsg);
             }
         }
     };
@@ -297,7 +298,7 @@ export default function AdminDrugCategoriesList() {
                         marginTop: 12,
                     }}
                 >
-                    Loading drug categories ledger...
+                    {t('Loading drug categories ledger...')}
                 </Text>
             </View>
         );
@@ -306,7 +307,7 @@ export default function AdminDrugCategoriesList() {
     /* ---------------- Shared view props ---------------- */
     const sourceTone: "server" | "cache" | "none" = drugCategories.length > 0 ? "server" : "none";
     const sourceLabel =
-        sourceTone === "server" ? "Server · live" : "No data";
+        sourceTone === "server" ? t('Server · live') : t('No data');
 
     const sharedProps: AdminDrugCategoriesSharedProps = {
         query,
@@ -340,7 +341,7 @@ export default function AdminDrugCategoriesList() {
 
             <Stack.Screen
                 options={{
-                    title: "Drug Categories",
+                    title: t('Drug Categories'),
                     headerShown: true,
                     headerTintColor: theme.primary,
                     headerShadowVisible: false,
@@ -355,7 +356,7 @@ export default function AdminDrugCategoriesList() {
             />
 
             <DetailsDock
-                placeholder="Pick a category to see its details here."
+                placeholder={t('Pick a category to see its details here.')}
                 pane={
                     <AdminDrugCategoryDetailsModal
                         routeItem={selectedCategory}

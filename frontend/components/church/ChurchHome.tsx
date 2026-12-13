@@ -19,6 +19,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { AnnouncementCard, Card, Chip, EmptyNote, EventCard, Loading, pointer, shareChurch, ThisWeek } from './churchShared';
+import { t } from '@/utils/i18n';
 
 type Tab = 'notices' | 'week' | 'events';
 
@@ -37,16 +38,16 @@ export default function ChurchHome() {
     useEffect(() => {
         if (params.hide !== '1') return;
         alert(
-            'Hide the Church menu?',
-            "It disappears from your menu on every device. Church SMS from your church still reach you. Bring it back any time from Profile → Menu sections.",
+            t('Hide the Church menu?'),
+            t('It disappears from your menu on every device. Church SMS from your church still reach you. Bring it back any time from Profile → Menu sections.'),
             [
-                { text: 'Keep it', style: 'cancel', onPress: () => router.replace('/churches' as any) },
+                { text: t('Keep it'), style: 'cancel', onPress: () => router.replace('/churches' as any) },
                 {
-                    text: 'Hide menu',
+                    text: t('Hide menu'),
                     style: 'destructive',
                     onPress: () => {
                         void setHidden('church', true);
-                        toast.success('Church menu hidden', 'Show it again from Profile → Menu sections.');
+                        toast.success(t("Church menu hidden"), t("Show it again from Profile → Menu sections."));
                         router.replace('/(tabs)' as any);
                     },
                 },
@@ -63,7 +64,7 @@ export default function ChurchHome() {
             setError(null);
         } else {
             setMine((m) => m ?? []);
-            setError(res ? describeResponse(res, 'Could not load your churches.').message : "You're offline.");
+            setError(res ? describeResponse(res, t("Could not load your churches.")).message : t('You\'re offline.'));
         }
     }, []);
 
@@ -79,23 +80,23 @@ export default function ChurchHome() {
     if (!open && !params.code) {
         return (
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
-                <PosHeader icon={Church} title="My church" subtitle="Notices, the weekly programme and your family register" />
+                <PosHeader icon={Church} title={t('My church')} subtitle={t('Notices, the weekly programme and your family register')} />
                 {error ? <InlineNotice tone="warning" message={error} /> : null}
                 <EmptyNote
                     icon={Church}
-                    title="You're not in a church register yet"
-                    text="Find your church to see its notices and programme. To see your family here, ask the church secretary to register your family with your phone number."
-                    action={<SoftButton label="Find a church" icon={Search} onPress={() => router.push('/churchFind' as any)} />}
+                    title={t('You\'re not in a church register yet')}
+                    text={t('Find your church to see its notices and programme. To see your family here, ask the church secretary to register your family with your phone number.')}
+                    action={<SoftButton label={t('Find a church')} icon={Search} onPress={() => router.push('/churchFind' as any)} />}
                 />
                 {managed.length ? (
                     <Card style={{ marginTop: 8 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>You help run {managed.map((m) => m.title).join(', ')}</Text>
-                        <SoftButton label="Open Church admin" icon={HeartHandshake} onPress={() => router.push('/churchDashboard' as any)} />
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{t('You help run {map}', { map: managed.map((m) => m.title).join(', ') })}</Text>
+                        <SoftButton label={t('Open Church admin')} icon={HeartHandshake} onPress={() => router.push('/churchDashboard' as any)} />
                     </Card>
                 ) : null}
                 <Pressable onPress={() => router.push('/churches?hide=1' as any)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', marginTop: 24, padding: 8, ...pointer }}>
                     <EyeOff size={14} color={theme.textMuted} />
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>Not for me — hide the Church menu</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Not for me — hide the Church menu')}</Text>
                 </Pressable>
             </ScrollView>
         );
@@ -134,7 +135,7 @@ export function ChurchPageView({ churchId, code }: { churchId?: string | null; c
         if (isServerOk(res)) {
             setPage(res.data.page);
             setError(null);
-        } else setError(res ? describeResponse(res, 'Could not open this church.').message : "You're offline.");
+        } else setError(res ? describeResponse(res, t("Could not open this church.")).message : t('You\'re offline.'));
     }, [churchId, code]);
 
     useEffect(() => {
@@ -158,10 +159,10 @@ export function ChurchPageView({ churchId, code }: { churchId?: string | null; c
                     <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }} numberOfLines={2}>{c.title}</Text>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
-                            {[c.denomination, c.town].filter(Boolean).join(' · ') || 'Church'}
+                            {[c.denomination, c.town].filter(Boolean).join(' · ') || t('Church')}
                         </Text>
                     </View>
-                    {page.is_member ? <Chip label="Member" color={theme.success} /> : null}
+                    {page.is_member ? <Chip label={t('Member')} color={theme.success} /> : null}
                 </View>
                 {c.about ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 19 }}>{c.about}</Text> : null}
                 {c.road ? (
@@ -171,9 +172,9 @@ export function ChurchPageView({ churchId, code }: { churchId?: string | null; c
                     </View>
                 ) : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {c.code ? <SoftButton label="Share" icon={Share2} onPress={() => void shareChurch(c)} /> : null}
-                    {page.is_member ? <SoftButton label="My family" icon={HouseHeart} onPress={() => router.push(`/churchFamily?church=${c.id}` as any)} /> : null}
-                    {page.can_manage ? <SoftButton label="Manage" icon={HeartHandshake} tone="navy" onPress={() => router.push('/churchDashboard' as any)} /> : null}
+                    {c.code ? <SoftButton label={t('Share')} icon={Share2} onPress={() => void shareChurch(c)} /> : null}
+                    {page.is_member ? <SoftButton label={t('My family')} icon={HouseHeart} onPress={() => router.push(`/churchFamily?church=${c.id}` as any)} /> : null}
+                    {page.can_manage ? <SoftButton label={t('Manage')} icon={HeartHandshake} tone="navy" onPress={() => router.push('/churchDashboard' as any)} /> : null}
                 </View>
             </Card>
 
@@ -191,16 +192,16 @@ export function ChurchPageView({ churchId, code }: { churchId?: string | null; c
                 page.announcements.length ? (
                     page.announcements.map((a) => <AnnouncementCard key={a.id} a={a} />)
                 ) : (
-                    <EmptyNote icon={Megaphone} title="No notices right now" />
+                    <EmptyNote icon={Megaphone} title={t('No notices right now')} />
                 )
             ) : null}
             {tab === 'week' ? <ThisWeek schedule={page.schedule} events={page.events} /> : null}
             {tab === 'events' ? (
-                page.events.length ? page.events.map((e) => <EventCard key={e.id} e={e} />) : <EmptyNote icon={CalendarDays} title="No upcoming events" />
+                page.events.length ? page.events.map((e) => <EventCard key={e.id} e={e} />) : <EmptyNote icon={CalendarDays} title={t('No upcoming events')} />
             ) : null}
             {!page.is_member ? (
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5, textAlign: 'center', marginTop: 8 }}>
-                    Members also see members-only notices. Ask the church secretary to register your family with your phone number.
+                    {t('Members also see members-only notices. Ask the church secretary to register your family with your phone number.')}
                 </Text>
             ) : null}
         </ScrollView>

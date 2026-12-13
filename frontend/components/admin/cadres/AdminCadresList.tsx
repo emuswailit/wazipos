@@ -16,6 +16,7 @@ import AdminCadresMobileView from './AdminCadresMobileView';
 import AdminCadresWebView from './AdminCadresWebView';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -123,12 +124,12 @@ export default function AdminCadresList() {
                 setIsFormModalOpen(false);
                 setEditingItem(null);
                 await forceCadresRefresh();
-                alert('Success', `Cadre ${editingItem ? 'updated' : 'created'} successfully.`, undefined, 'success');
+                alert(t('Success'), t('Cadre {value} successfully.', { value: editingItem ? t('updated') : t('created') }), undefined, 'success');
             } else {
-                alert('Failed', 'Could not save the cadre.', undefined, 'danger');
+                alert(t('Failed'), t('Could not save the cadre.'), undefined, 'danger');
             }
         } catch (err: any) {
-            alert('Error', err?.message || 'Unexpected error.', undefined, 'danger');
+            alert(t('Error'), err?.message || t('Unexpected error.'), undefined, 'danger');
         }
     };
 
@@ -136,7 +137,7 @@ export default function AdminCadresList() {
         query, setQuery,
         onRefresh: forceCadresRefresh,
         refreshing: isCadresSyncing || isCadresRefreshing,
-        sourceLabel: sourceTone === 'server' ? 'Server' : 'Offline',
+        sourceLabel: sourceTone === 'server' ? t('Server') : t('Offline'),
         sourceTone,
         lastSyncedTime,
         items: paginated,
@@ -155,7 +156,7 @@ export default function AdminCadresList() {
         <View className="flex-1" style={{ backgroundColor: theme.background }}>
             <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
             <DetailsDock
-                placeholder="Pick a cadre to see its details here."
+                placeholder={t('Pick a cadre to see its details here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={cadresConfig}

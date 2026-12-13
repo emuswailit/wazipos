@@ -8,6 +8,7 @@ import React from 'react';
 
 import { canEditItems, prescriptionsConfig } from './prescriptionsConfig';
 import type { PageSize, PrescriptionCounts, PrescriptionNormalized } from './RetailerPrescriptionsList';
+import { t } from '@/utils/i18n';
 
 export interface RetailerPrescriptionsViewProps {
     query: string;
@@ -66,17 +67,17 @@ export function prescriptionsListProps(p: RetailerPrescriptionsViewProps, varian
                 : [],
         filters: {
             options: [
-                { key: 'ALL', label: 'All', icon: 'apps-outline' },
-                { key: 'QUEUED', label: 'Queued', icon: 'time-outline', count: p.counts.queuing },
+                { key: 'ALL', label: t('All'), icon: 'apps-outline' },
+                { key: 'QUEUED', label: t('Queued'), icon: 'time-outline', count: p.counts.queuing },
             ],
             value: p.onlyPending ? 'QUEUED' : 'ALL',
             onChange: (k) => p.setOnlyPending(() => k === 'QUEUED'),
             allKey: 'ALL',
         },
         stats: [
-            { label: 'Prescriptions', value: p.counts.total.toLocaleString() },
-            { label: 'Queued', value: p.counts.queuing.toLocaleString(), color: p.counts.queuing ? '#f59e0b' : undefined },
-            { label: 'Needs verification', value: p.counts.needsVerification.toLocaleString(), color: p.counts.needsVerification ? '#f59e0b' : undefined },
+            { label: t('Prescriptions'), value: p.counts.total.toLocaleString() },
+            { label: t('Queued'), value: p.counts.queuing.toLocaleString(), color: p.counts.queuing ? '#f59e0b' : undefined },
+            { label: t('Needs verification'), value: p.counts.needsVerification.toLocaleString(), color: p.counts.needsVerification ? '#f59e0b' : undefined },
         ],
         page: p.page,
         pageSize: p.pageSize,
@@ -92,7 +93,7 @@ export function prescriptionsListProps(p: RetailerPrescriptionsViewProps, varian
 
 function prescriptionItemsLabel(rx: PrescriptionNormalized) {
     const n = (rx.prescription_items || rx.items || []).length;
-    return n > 0 ? 'Manage medicines' : 'Digitize prescription';
+    return n > 0 ? t('Manage medicines') : t('Digitize prescription');
 }
 
 export function RetailerPrescriptionsWebView(props: RetailerPrescriptionsViewProps) {

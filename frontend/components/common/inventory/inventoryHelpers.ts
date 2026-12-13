@@ -7,6 +7,7 @@
 import { resolveImageUrl } from '@/lib/images';
 import type { AdminBadge } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
+import { t as tx } from '@/utils/i18n';
 
 export const INVENTORY_FILTERS = ['ALL', 'ACTIVE', 'LOW', 'OUT', 'EXPIRING', 'EXPIRED', 'UNSYNCED'] as const;
 export type InventoryFilter = (typeof INVENTORY_FILTERS)[number];
@@ -136,7 +137,7 @@ export function expiryRelative(item: any): string | null {
     const d = item?.days_to_expiry;
     if (typeof d !== 'number') return null;
     if (d === 0) return 'today';
-    if (d < 0) return `${Math.abs(d)} day${d === -1 ? '' : 's'} ago`;
+    if (d < 0) return tx("{value} day{value2} ago", { value: Math.abs(d), value2: d === -1 ? '' : 's' });
     return `in ${d} day${d === 1 ? '' : 's'}`;
 }
 
@@ -155,7 +156,7 @@ export function formatDate(raw: string | null | undefined): string {
 
 export function productTitle(item: any): string {
     const t = item?.title || item?.product_title || item?.long_title || item?.product_name;
-    return String(t ?? '').trim() || 'Unnamed product';
+    return String(t ?? '').trim() || tx('Unnamed product');
 }
 
 /** The preparation (strength / form / pack), or null when absent or already part of the product title. */
@@ -190,26 +191,26 @@ export function healthColor(item: any): string {
 /* ---------------------------------------------------------------- badges */
 
 export function expiryBadge(item: any): AdminBadge {
-    if (isExpired(item)) return { label: 'Expired', tone: 'danger', icon: 'close-circle' };
+    if (isExpired(item)) return { label: tx('Expired'), tone: 'danger', icon: 'close-circle' };
     if (isExpiringSoon(item)) {
         const rel = expiryRelative(item);
-        return { label: rel ? `Expires ${rel}` : 'Expiring', tone: 'warning', icon: 'hourglass-outline' };
+        return { label: rel ? tx('Expires {rel}', { rel }) : tx('Expiring'), tone: 'warning', icon: 'hourglass-outline' };
     }
-    if (!item?.expiry_date) return { label: 'No expiry', tone: 'neutral' };
-    return { label: 'In date', tone: 'success', icon: 'checkmark-circle' };
+    if (!item?.expiry_date) return { label: tx('No expiry'), tone: 'neutral' };
+    return { label: tx('In date'), tone: 'success', icon: 'checkmark-circle' };
 }
 
 export function stockBadge(item: any): AdminBadge | null {
-    if (isOutOfStock(item)) return { label: 'Out of stock', tone: 'danger' };
-    if (isLowStock(item)) return { label: 'Low stock', tone: 'warning', icon: 'trending-down' };
+    if (isOutOfStock(item)) return { label: tx('Out of stock'), tone: 'danger' };
+    if (isLowStock(item)) return { label: tx('Low stock'), tone: 'warning', icon: 'trending-down' };
     return null;
 }
 
 export function syncBadge(item: any): AdminBadge | null {
     if (!isUnsynced(item)) return null;
     return item?.sync_error
-        ? { label: 'Sync failed', tone: 'danger', icon: 'alert-circle' }
-        : { label: 'Not synced', tone: 'info', icon: 'cloud-upload-outline' };
+        ? { label: tx('Sync failed'), tone: 'danger', icon: 'alert-circle' }
+        : { label: tx('Not synced'), tone: 'info', icon: 'cloud-upload-outline' };
 }
 
 export function inventoryBadges(item: any): AdminBadge[] {

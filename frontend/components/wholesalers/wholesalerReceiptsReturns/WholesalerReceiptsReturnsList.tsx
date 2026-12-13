@@ -17,6 +17,7 @@ import { useWindowDimensions } from 'react-native';
 import { WholesalerReceiptReturnDecisionModal, type DecisionStatus } from './WholesalerReceiptDecisionModal';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | WholesalerReturnStatus;
 type Mode = 'accept' | 'reject' | 'cancel';
 
@@ -57,7 +58,7 @@ const config: AdminListConfig<WholesalerReturnRecord> = {
     badgesOf: (r) => [STATUS[r.status] ?? { label: r.status, tone: 'neutral' }],
     metaOf: (r) => (r.created ? formatDateTime(r.created) : null),
     metaIcon: 'time-outline',
-    metricOf: (r) => ({ value: `${r.quantity ?? 0} units`, label: refundOf(r) ? kes(refundOf(r)) : 'refund not set' }),
+    metricOf: (r) => ({ value: `${r.quantity ?? 0} units`, label: refundOf(r) ? kes(refundOf(r)) : t('refund not set') }),
     primaryColumn: { label: 'Product', flex: 1.9 },
     columns: [
         { key: 'qty', label: 'Units', flex: 0.6, align: 'right', render: (r) => String(r.quantity ?? 0) },
@@ -106,14 +107,14 @@ export default function WholesalerReceiptsReturnsList() {
     const paged = usePaged(filtered, `${query}|${filter}`);
 
     const open = (m: Mode, r: WholesalerReturnRecord) => {
-        if (!list.isOnline) return alert('You’re offline', 'Deciding on a return needs an internet connection. The returns are still shown from this device.');
+        if (!list.isOnline) return alert(t('You’re offline'), t('Deciding on a return needs an internet connection. The returns are still shown from this device.'));
         if (m === 'cancel') {
             return alert(
-                'Cancel return',
-                `Cancel this return of ${r.quantity ?? 0} unit(s)? The retailer's stock adjustment will be reversed.`,
+                t('Cancel return'),
+                t('Cancel this return of {value} unit(s)? The retailer\'s stock adjustment will be reversed.', { value: r.quantity ?? 0 }),
                 [
-                    { text: 'Keep', style: 'cancel' },
-                    { text: 'Cancel return', style: 'destructive', onPress: () => { setMode('cancel'); setTarget(r); } },
+                    { text: t('Keep'), style: 'cancel' },
+                    { text: t('Cancel return'), style: 'destructive', onPress: () => { setMode('cancel'); setTarget(r); } },
                 ],
                 'danger',
             );
@@ -139,14 +140,14 @@ export default function WholesalerReceiptsReturnsList() {
                 if (routeEnvelope(env) === 'success') {
                     setTarget(null);
                     await list.refresh();
-                    setResponse({ kind: 'success', title: m === 'accept' ? 'Return accepted' : m === 'reject' ? 'Return rejected' : 'Return cancelled', envelope: env, fallback: null });
+                    setResponse({ kind: 'success', title: m === 'accept' ? t("Return accepted") : m === 'reject' ? t("Return rejected") : t("Return cancelled"), envelope: env, fallback: null });
                 } else {
-                    setResponse({ kind: 'error', title: `Could not ${what} the return`, envelope: env, fallback: null });
+                    setResponse({ kind: 'error', title: t("Could not {what} the return", { what }), envelope: env, fallback: null });
                 }
             } catch (e: any) {
                 const env = e?.response ? extractEnvelope(e.response) : null;
                 const has = !!(env?.response_message || env?.errors);
-                setResponse({ kind: 'error', title: `Could not ${what} the return`, envelope: has ? env : null, fallback: has ? null : e?.message ?? 'Network error.' });
+                setResponse({ kind: 'error', title: t("Could not {what} the return", { what }), envelope: has ? env : null, fallback: has ? null : e?.message ?? 'Network error.' });
             } finally {
                 setSubmitting(false);
             }
@@ -172,24 +173,24 @@ export default function WholesalerReceiptsReturnsList() {
                 rowActions={(r) =>
                     r.status === 'PENDING'
                         ? [
-                              { icon: 'checkmark-circle-outline', label: 'Accept', onPress: () => open('accept', r), tone: 'primary' },
-                              { icon: 'close-circle-outline', label: 'Reject', onPress: () => open('reject', r), tone: 'danger' },
-                              { icon: 'ban-outline', label: 'Cancel', onPress: () => open('cancel', r), tone: 'muted' },
+                              { icon: 'checkmark-circle-outline', label: t('Accept'), onPress: () => open('accept', r), tone: 'primary' },
+                              { icon: 'close-circle-outline', label: t('Reject'), onPress: () => open('reject', r), tone: 'danger' },
+                              { icon: 'ban-outline', label: t('Cancel'), onPress: () => open('cancel', r), tone: 'muted' },
                           ]
                         : []
                 }
                 stats={[
-                    { label: 'To decide', value: String(counts.PENDING ?? 0), color: counts.PENDING ? '#f59e0b' : undefined },
-                    { label: 'Units waiting', value: String(counts.pendingUnits) },
-                    { label: 'Accepted', value: String(counts.ACCEPTED ?? 0) },
+                    { label: t('To decide'), value: String(counts.PENDING ?? 0), color: counts.PENDING ? '#f59e0b' : undefined },
+                    { label: t('Units waiting'), value: String(counts.pendingUnits) },
+                    { label: t('Accepted'), value: String(counts.ACCEPTED ?? 0) },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All', icon: 'apps-outline', count: counts.ALL },
-                        { key: 'PENDING', label: 'To decide', icon: 'hourglass-outline', count: counts.PENDING ?? 0 },
-                        { key: 'ACCEPTED', label: 'Accepted', icon: 'checkmark-circle-outline', count: counts.ACCEPTED ?? 0 },
-                        { key: 'REJECTED', label: 'Rejected', icon: 'close-circle-outline', count: counts.REJECTED ?? 0 },
-                        { key: 'CANCELLED', label: 'Cancelled', icon: 'ban-outline', count: counts.CANCELLED ?? 0 },
+                        { key: 'ALL', label: t('All'), icon: 'apps-outline', count: counts.ALL },
+                        { key: 'PENDING', label: t('To decide'), icon: 'hourglass-outline', count: counts.PENDING ?? 0 },
+                        { key: 'ACCEPTED', label: t('Accepted'), icon: 'checkmark-circle-outline', count: counts.ACCEPTED ?? 0 },
+                        { key: 'REJECTED', label: t('Rejected'), icon: 'close-circle-outline', count: counts.REJECTED ?? 0 },
+                        { key: 'CANCELLED', label: t('Cancelled'), icon: 'ban-outline', count: counts.CANCELLED ?? 0 },
                     ],
                     value: filter,
                     onChange: setFilter,

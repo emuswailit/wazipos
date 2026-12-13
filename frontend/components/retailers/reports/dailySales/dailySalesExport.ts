@@ -13,6 +13,7 @@ import type {
     PaymentRow,
     ProductRow,
 } from './DailySalesReport';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Excel
@@ -26,13 +27,13 @@ export function buildDailySalesSheets(
     const summary: SheetSpec = {
         name: 'Summary',
         rows: [
-            ['Daily sales report'],
+            [t("Daily sales report")],
             ['Entity', report.entity.title],
             ['From', report.period.from],
             ['To', report.period.to],
             ['Days', report.period.days],
             [
-                'Include cancelled',
+                t("Include cancelled"),
                 report.filters.include_cancelled ? 'Yes' : 'No',
             ],
             [],
@@ -46,11 +47,11 @@ export function buildDailySalesSheets(
             ['Paid', k.paid_total],
             ['Balance due', k.balance_due_total],
             ['Units sold', k.units_sold],
-            ['Returns count', k.returns_count],
+            [t("Returns count"), k.returns_count],
             ['Units returned', k.units_returned],
-            ['Returns value', k.returns_value],
+            [t("Returns value"), k.returns_value],
             ['Net after returns', k.net_after_returns],
-            ['Stock on hand (units)', k.receipts_on_hand_units],
+            [t("Stock on hand (units)"), k.receipts_on_hand_units],
             ['Stock value', k.receipts_on_hand_value],
         ],
     };
@@ -58,7 +59,7 @@ export function buildDailySalesSheets(
     const originAndChannel: SheetSpec = {
         name: 'Origin & Channel',
         rows: [
-            ['Order origin', 'Orders', 'Net', 'Paid'],
+            [t("Order origin"), 'Orders', 'Net', 'Paid'],
             ...report.origin_counts.map((r) => [
                 r.order_origin,
                 r.orders_count,
@@ -103,7 +104,7 @@ export function buildDailySalesSheets(
 
     const opRows: any[][] = [];
     report.origin_payment_breakdown.forEach((op: OriginPaymentRow) => {
-        opRows.push([`Origin: ${op.order_origin}`]);
+        opRows.push([t("Origin: {order_origin}", { order_origin: op.order_origin })]);
         opRows.push(['Method', 'Orders', 'Net', 'Paid']);
         op.methods.forEach((m) => {
             opRows.push([
@@ -132,11 +133,11 @@ export function buildDailySalesSheets(
         rows: [
             [
                 'Product',
-                'Sold qty',
-                'Returned qty',
-                'Net qty',
-                'Gross value',
-                'Net value',
+                t("Sold qty"),
+                t("Returned qty"),
+                t("Net qty"),
+                t("Gross value"),
+                t("Net value"),
                 'Stock',
                 'Stock value',
             ],

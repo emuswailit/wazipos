@@ -23,6 +23,7 @@ import React, {
     useState,
 } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface ProductsContextType {
     productsList: ProductItem[];
@@ -390,7 +391,7 @@ function logRawResponse(res: any, label: string) {
                 JSON.stringify(payload, null, 2).slice(0, 2000)
             );
         } catch {
-            always('  (could not stringify error body)');
+            always(t("  (could not stringify error body)"));
         }
     }
 }
@@ -539,7 +540,7 @@ export const ProductsSyncProvider: React.FC<{
                 await writeLocalProducts(next);
                 setProductsList(next);
                 await markSynced();
-                always(`Replaced from ${source} — ${next.length} products (kept ${kept}, added ${added}, removed ${removed})`);
+                always(t("Replaced from {source} — {length} products (kept {kept}, added {added}, removed {removed})", { source, length: next.length, kept, added, removed }));
             }),
         [enqueueWrite, markSynced]
     );
@@ -560,7 +561,7 @@ export const ProductsSyncProvider: React.FC<{
                 await writeLocalProducts(next);
                 setProductsList(next);
                 await markSynced();
-                always(`Merged partial HTTP page — ${incoming.length} incoming, ${next.length} total`);
+                always(t("Merged partial HTTP page — {length} incoming, {length2} total", { length: incoming.length, length2: next.length }));
             }),
         [enqueueWrite, markSynced]
     );
@@ -571,9 +572,9 @@ export const ProductsSyncProvider: React.FC<{
         inFlightRef.current = true;
         try {
             const res = await getProductsApi.request({ action: 'GetAllProducts' });
-            logRawResponse(res, 'HTTP response');
+            logRawResponse(res, t("HTTP response"));
             if (!res?.ok) {
-                always('HTTP fetch failed:', res?.problem, res?.status);
+                always(t("HTTP fetch failed:"), res?.problem, res?.status);
                 return;
             }
             const body: any = res.data;
@@ -583,7 +584,7 @@ export const ProductsSyncProvider: React.FC<{
             if (complete) await replaceProducts(normalized, 'http');
             else await mergeProducts(normalized);
         } catch (e) {
-            always('HTTP fetch threw:', e);
+            always(t("HTTP fetch threw:"), e);
         } finally {
             inFlightRef.current = false;
         }
@@ -636,7 +637,7 @@ export const ProductsSyncProvider: React.FC<{
             if (generation !== wsGenerationRef.current) return;
             reconnectDelayRef.current = RECONNECT_MIN_MS;
             setIsLiveConnected(true);
-            always('Live sync connected — waiting for snapshot');
+            always(t("Live sync connected — waiting for snapshot"));
         };
 
         ws.onmessage = async (event) => {
@@ -650,7 +651,7 @@ export const ProductsSyncProvider: React.FC<{
             }
             if (msg?.type === 'products.snapshot' || (Array.isArray(msg?.products) && msg?.type === undefined)) {
                 const products = Array.isArray(msg.products) ? msg.products : [];
-                always(`Snapshot (${msg.reason ?? 'push'}) — ${products.length} products`);
+                always(t("Snapshot ({value}) — {length} products", { value: msg.reason ?? 'push', length: products.length }));
                 try {
                     await replaceProducts(products.map(normalizeProduct), 'socket');
                 } finally {
@@ -672,7 +673,7 @@ export const ProductsSyncProvider: React.FC<{
             if (AUTH_CLOSE_CODES.has(event?.code)) {
                 // Don't hammer the server with a bad token; a new token reconnects.
                 authBlockedRef.current = true;
-                always(`Live sync rejected (code ${event.code}) — waiting for a new token`);
+                always(t("Live sync rejected (code {code}) — waiting for a new token", { code: event.code }));
                 return;
             }
             if (!tokenRef.current || !isOnlineRef.current) return;
@@ -730,9 +731,9 @@ export const ProductsSyncProvider: React.FC<{
                 if (cancelled) return;
                 if (cached?.length) setProductsList(cached);
                 setLastSyncedAt(last);
-                always(`Loaded ${cached?.length ?? 0} cached products`);
+                always(t("Loaded {value} cached products", { value: cached?.length ?? 0 }));
             } catch (e) {
-                always('Loading cached products failed', e);
+                always(t("Loading cached products failed"), e);
             }
             if (cancelled || !token) return;
             if (isOnlineRef.current) productsLoad.start();
@@ -744,7 +745,7 @@ export const ProductsSyncProvider: React.FC<{
         fallbackTimerRef.current = setInterval(() => {
             const open = wsRef.current?.readyState === WebSocket.OPEN;
             if (!open) {
-                always('Socket down at sync interval — using HTTP');
+                always(t("Socket down at sync interval — using HTTP"));
                 void runRemoteProductsSynchronizer();
                 if (!wsRef.current) connectRef.current();
             }
@@ -797,7 +798,7 @@ export const ProductsSyncProvider: React.FC<{
 export const useProductsSync = () => {
     const context = useContext(ProductsSyncContext);
     if (!context) {
-        throw new Error('useProductsSync must be used within a ProductsSyncProvider');
+        throw new Error(t('useProductsSync must be used within a ProductsSyncProvider'));
     }
     return context;
 };

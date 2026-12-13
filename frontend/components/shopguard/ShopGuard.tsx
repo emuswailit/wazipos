@@ -28,6 +28,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'OVERVIEW' | 'STAFF' | 'SHIFTS' | 'COMMISSIONS' | 'SETTINGS';
 type Range = 7 | 30;
@@ -58,7 +59,7 @@ export default function ShopGuard() {
             if (isOk(res)) {
                 setReport(res.data.report);
                 setError(null);
-            } else setError(apiError(res, 'Could not load the report.'));
+            } else setError(apiError(res, tx("Could not load the report.")));
         } finally {
             setRefreshing(false);
         }
@@ -69,18 +70,18 @@ export default function ShopGuard() {
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View style={{ padding: 16, paddingBottom: 6, gap: 10, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
                 <View>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>Shop guard</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{tx('Shop guard')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        How your shop runs while you're away: shifts, cash counts, sales per hour, and goods that aren't yours.
+                        {tx('How your shop runs while you\'re away: shifts, cash counts, sales per hour, and goods that aren\'t yours.')}
                     </Text>
                 </View>
                 <SegmentedControl<Tab>
                     options={[
-                        { key: 'OVERVIEW', label: 'Overview' },
-                        { key: 'STAFF', label: 'Staff' },
-                        { key: 'SHIFTS', label: 'Shifts' },
-                        { key: 'COMMISSIONS', label: 'Commissions' },
-                        { key: 'SETTINGS', label: 'Settings' },
+                        { key: 'OVERVIEW', label: tx('Overview') },
+                        { key: 'STAFF', label: tx('Staff') },
+                        { key: 'SHIFTS', label: tx('Shifts') },
+                        { key: 'COMMISSIONS', label: tx('Commissions') },
+                        { key: 'SETTINGS', label: tx('Settings') },
                     ]}
                     value={tab}
                     onChange={setTab}
@@ -98,7 +99,7 @@ export default function ShopGuard() {
                     </View>
                 ) : null}
                 {tab === 'OVERVIEW' || tab === 'STAFF' || tab === 'SHIFTS' ? (
-                    <SegmentedControl<'7' | '30'> options={[{ key: '7', label: 'Last 7 days' }, { key: '30', label: 'Last 30 days' }]} value={String(range) as '7' | '30'} onChange={(k) => setRange(Number(k) as Range)} />
+                    <SegmentedControl<'7' | '30'> options={[{ key: '7', label: tx('Last 7 days') }, { key: '30', label: tx('Last 30 days') }]} value={String(range) as '7' | '30'} onChange={(k) => setRange(Number(k) as Range)} />
                 ) : null}
             </View>
             {error ? <Text style={{ marginHorizontal: 16, color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
@@ -145,9 +146,8 @@ function Presence({ title, b, color }: { title: string; b: PresenceBucket; color
         <View style={{ flexGrow: 1, flexBasis: 240 }}>
             <Card tint={color}>
                 <Line bold color={color}>{title}</Line>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{b.per_staff_hour ? `${money(b.per_staff_hour)} / staff hour` : money(b.sales_total)}</Text>
-                <Line dim>
-                    {b.sales_count} sale(s) · {money(b.sales_total)} · {b.staff_hours} staff hours{b.cash_share != null ? ` · ${b.cash_share}% cash` : ''}
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{b.per_staff_hour ? tx('{per_staff_hour} / staff hour', { per_staff_hour: money(b.per_staff_hour) }) : money(b.sales_total)}</Text>
+                <Line dim>{tx('{sales_count} sale(s) · {sales_total} · {staff_hours} staff hours', { sales_count: b.sales_count, sales_total: money(b.sales_total), staff_hours: b.staff_hours })}{b.cash_share != null ? tx(' · {cash_share}% cash', { cash_share: b.cash_share }) : ''}
                 </Line>
             </Card>
         </View>
@@ -163,29 +163,29 @@ function Overview({ report, refreshing, onRefresh }: { report: WatchReport | nul
     return (
         <Page refreshing={refreshing} onRefresh={onRefresh}>
             <Card>
-                <Line bold>On shift now</Line>
-                {report.on_shift.length === 0 ? <Line dim>Nobody is clocked in.</Line> : null}
+                <Line bold>{tx('On shift now')}</Line>
+                {report.on_shift.length === 0 ? <Line dim>{tx('Nobody is clocked in.')}</Line> : null}
                 {report.on_shift.map((s) => (
                     <Line key={s.id} dim>
                         {s.name}
-                        {s.is_owner ? ' (you)' : ''} · since {new Date(s.clock_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        {s.in_inside === false ? ` · ${s.in_distance_m?.toLocaleString()} m from the shop` : s.in_inside == null ? ' · location not shared' : ''}
+                        {s.is_owner ? tx(' (you)') : ''} {tx('· since')} {new Date(s.clock_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {s.in_inside === false ? tx(' · {in_distance_m} m from the shop', { in_distance_m: s.in_distance_m?.toLocaleString() }) : s.in_inside == null ? tx(' · location not shared') : ''}
                     </Line>
                 ))}
             </Card>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                <Presence title="While you're in" b={report.owner_present} color="#10b981" />
-                <Presence title="While you're away" b={report.owner_away} color={drop != null && drop >= 25 ? '#f43f5e' : '#3b82f6'} />
+                <Presence title={tx('While you\'re in')} b={report.owner_present} color="#10b981" />
+                <Presence title={tx('While you\'re away')} b={report.owner_away} color={drop != null && drop >= 25 ? '#f43f5e' : '#3b82f6'} />
             </View>
             {drop != null && drop >= 25 ? (
                 <Card tint="#f43f5e">
-                    <Line bold color="#f43f5e">Sales per staff hour are {drop}% lower when you're away.</Line>
-                    <Line dim>Compare staff in the Staff tab, check cash counts, and book a surprise stock take to look for goods that aren't yours.</Line>
+                    <Line bold color="#f43f5e">{tx('Sales per staff hour are {drop}% lower when you\'re away.', { drop })}</Line>
+                    <Line dim>{tx('Compare staff in the Staff tab, check cash counts, and book a surprise stock take to look for goods that aren\'t yours.')}</Line>
                 </Card>
             ) : null}
             <Card>
-                <Line bold>Alerts</Line>
-                {report.alerts.length === 0 ? <Line dim>No alerts in this period.</Line> : null}
+                <Line bold>{tx('Alerts')}</Line>
+                {report.alerts.length === 0 ? <Line dim>{tx('No alerts in this period.')}</Line> : null}
                 {report.alerts.slice(0, 20).map((al) => (
                     <View key={al.id} style={{ flexDirection: 'row', gap: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: border }}>
                         <Ionicons name="alert-circle-outline" size={16} color="#f59e0b" />
@@ -198,8 +198,8 @@ function Overview({ report, refreshing, onRefresh }: { report: WatchReport | nul
             </Card>
             {report.unknown_scans.length ? (
                 <Card tint="#f59e0b">
-                    <Line bold>Barcodes scanned that you don't stock ({report.unknown_scans.length})</Line>
-                    <Line dim>Scanned at the till but not in your stock: often goods that aren't yours.</Line>
+                    <Line bold>{tx('Barcodes scanned that you don\'t stock ({count})', { count: report.unknown_scans.length })}</Line>
+                    <Line dim>{tx('Scanned at the till but not in your stock: often goods that aren\'t yours.')}</Line>
                     {report.unknown_scans.slice(0, 15).map((u, i) => (
                         <Line key={`${u.barcode}-${i}`} dim>
                             {u.barcode} · {u.user ?? '—'} · {new Date(u.created).toLocaleString()}
@@ -208,10 +208,9 @@ function Overview({ report, refreshing, onRefresh }: { report: WatchReport | nul
                 </Card>
             ) : null}
             <Card>
-                <Line bold>By day</Line>
+                <Line bold>{tx('By day')}</Line>
                 {report.days.map((d) => (
-                    <Line key={d.date} dim>
-                        {d.date} · {money(d.sales_total)} · {money(d.away_total)} while away · you in {d.owner_hours} h
+                    <Line key={d.date} dim>{tx('{date} · {sales_total} · {away_total} while away · you in {owner_hours} h', { date: d.date, sales_total: money(d.sales_total), away_total: money(d.away_total), owner_hours: d.owner_hours })}
                     </Line>
                 ))}
             </Card>
@@ -230,8 +229,8 @@ function Staff({ report, refreshing, onRefresh }: { report: WatchReport | null; 
     const avg = rates.length ? rates.reduce((s, x) => s + x, 0) / rates.length : 0;
     return (
         <Page refreshing={refreshing} onRefresh={onRefresh}>
-            {report.people.length === 0 ? <Line dim>No sales or shifts in this period.</Line> : <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search staff…" />}
-            {q.trim() && !people.length ? <Line dim>{`Nobody matches “${q.trim()}”.`}</Line> : null}
+            {report.people.length === 0 ? <Line dim>{tx('No sales or shifts in this period.')}</Line> : <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search staff…')} />}
+            {q.trim() && !people.length ? <Line dim>{tx('Nobody matches “{q}”.', { q: q.trim() })}</Line> : null}
             {people.map((p) => {
                 const low = avg > 0 && Number(p.per_hour || 0) > 0 && Number(p.per_hour) < avg * 0.6;
                 const variance = Number(p.cash_variance);
@@ -241,16 +240,14 @@ function Staff({ report, refreshing, onRefresh }: { report: WatchReport | null; 
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{p.name}</Text>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{money(p.sales_total)}</Text>
                         </View>
-                        <Line dim>
-                            {p.sales_count} sale(s) · {p.shifts} shift(s), {p.hours} h{p.per_hour ? ` · ${money(p.per_hour)} per hour` : ''}
-                            {p.cash_share != null ? ` · ${p.cash_share}% cash` : ''}
+                        <Line dim>{tx('{sales_count} sale(s) · {shifts} shift(s), {hours} h', { sales_count: p.sales_count, shifts: p.shifts, hours: p.hours })}{p.per_hour ? tx(' · {per_hour} per hour', { per_hour: money(p.per_hour) }) : ''}
+                            {p.cash_share != null ? tx(' · {cash_share}% cash', { cash_share: p.cash_share }) : ''}
                         </Line>
-                        <Line dim>
-                            {money(p.away_total)} while you were away · {money(p.present_total)} while you were in
+                        <Line dim>{tx('{away_total} while you were away · {present_total} while you were in', { away_total: money(p.away_total), present_total: money(p.present_total) })}
                         </Line>
-                        {low ? <Line color="#f59e0b">Sells {Math.round((1 - Number(p.per_hour) / avg) * 100)}% less per hour than the team average.</Line> : null}
-                        {variance ? <Line color={variance < 0 ? '#f43f5e' : '#f59e0b'}>Cash {variance < 0 ? 'short' : 'over'} {money(String(Math.abs(variance)))} across shifts.</Line> : null}
-                        {p.unknown_scans ? <Line color="#f59e0b">{p.unknown_scans} barcode(s) scanned that you don't stock.</Line> : null}
+                        {low ? <Line color="#f59e0b">{tx('Sells {round}% less per hour than the team average.', { round: Math.round((1 - Number(p.per_hour) / avg) * 100) })}</Line> : null}
+                        {variance ? <Line color={variance < 0 ? '#f43f5e' : '#f59e0b'}>{tx('Cash')} {variance < 0 ? tx('short') : tx('over')}{tx('{variance} across shifts.', { variance: money(String(Math.abs(variance))) })}</Line> : null}
+                        {p.unknown_scans ? <Line color="#f59e0b">{tx('{unknown_scans} barcode(s) scanned that you don\'t stock.', { unknown_scans: p.unknown_scans })}</Line> : null}
                     </Card>
                 );
             })}
@@ -279,9 +276,9 @@ function Shifts({ range }: { range: Range }) {
     return (
         <Page refreshing={refreshing} onRefresh={load}>
             {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
-            {rows && rows.length === 0 ? <Line dim>No shifts in this period. Staff clock in from "My shift".</Line> : null}
-            {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search staff…" /> : null}
-            {rows && rows.length && q.trim() && !shown.length ? <Line dim>{`No shifts match “${q.trim()}”.`}</Line> : null}
+            {rows && rows.length === 0 ? <Line dim>{tx('No shifts in this period. Staff clock in from "My shift".')}</Line> : null}
+            {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search staff…')} /> : null}
+            {rows && rows.length && q.trim() && !shown.length ? <Line dim>{tx('No shifts match “{q}”.', { q: q.trim() })}</Line> : null}
             {shown.map((s) => {
                 const v = Number(s.cash_variance || 0);
                 return (
@@ -289,23 +286,22 @@ function Shifts({ range }: { range: Range }) {
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                                 {s.name}
-                                {s.is_owner ? ' (owner)' : ''}
+                                {s.is_owner ? tx(' (owner)') : ''}
                             </Text>
-                            <Text style={{ color: s.status === 'OPEN' ? '#10b981' : theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{s.status === 'OPEN' ? 'On shift' : s.auto_closed ? 'Left open' : 'Closed'}</Text>
+                            <Text style={{ color: s.status === 'OPEN' ? '#10b981' : theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{s.status === 'OPEN' ? tx('On shift') : s.auto_closed ? tx('Left open') : tx('Closed')}</Text>
                         </View>
                         <Line dim>
-                            {new Date(s.clock_in_at).toLocaleString()} – {s.clock_out_at ? new Date(s.clock_out_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'now'}
-                            {s.in_inside === false ? ` · clocked in ${s.in_distance_m?.toLocaleString()} m away` : s.in_inside == null ? ' · no location' : ' · at the shop'}
+                            {new Date(s.clock_in_at).toLocaleString()} – {s.clock_out_at ? new Date(s.clock_out_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : tx('now')}
+                            {s.in_inside === false ? tx(' · clocked in {in_distance_m} m away', { in_distance_m: s.in_distance_m?.toLocaleString() }) : s.in_inside == null ? tx(' · no location') : tx(' · at the shop')}
                         </Line>
                         {s.status === 'CLOSED' ? (
-                            <Line dim>
-                                {s.sales_count} sale(s) {money(s.sales_total)} · cash recorded {money(s.expected_cash)}
-                                {s.counted_cash != null ? ` · counted ${money(s.counted_cash)}` : ' · not counted'}
-                                {Number(s.non_cash_total) ? ` · other ${money(s.non_cash_total)}` : ''}
+                            <Line dim>{tx('{sales_count} sale(s) {sales_total} · cash recorded {expected_cash}', { sales_count: s.sales_count, sales_total: money(s.sales_total), expected_cash: money(s.expected_cash) })}
+                                {s.counted_cash != null ? tx(' · counted {counted_cash}', { counted_cash: money(s.counted_cash) }) : tx(' · not counted')}
+                                {Number(s.non_cash_total) ? tx(' · other {non_cash_total}', { non_cash_total: money(s.non_cash_total) }) : ''}
                             </Line>
                         ) : null}
                         {s.status === 'CLOSED' && s.counted_cash != null && v !== 0 ? (
-                            <Line color={v < 0 ? '#f43f5e' : '#f59e0b'}>{v < 0 ? 'Short' : 'Over'} {money(String(Math.abs(v)))}</Line>
+                            <Line color={v < 0 ? '#f43f5e' : '#f59e0b'}>{v < 0 ? tx('Short') : tx('Over')} {money(String(Math.abs(v)))}</Line>
                         ) : null}
                         {s.note ? <Line dim>“{s.note}”</Line> : null}
                     </View>
@@ -352,11 +348,11 @@ function Commissions() {
             const st = isOk(res) ? res.data.payment.status : 'PENDING';
             if (st === 'SUCCESS' || st === 'DONE') {
                 setPaying(null);
-                alert('Paid in', 'Commission received. Each employee is being paid into their payout account.', undefined, 'success');
+                alert(tx('Paid in'), tx('Commission received. Each employee is being paid into their payout account.'), undefined, 'success');
                 void load();
             } else if (st === 'FAILED') {
                 setPaying(null);
-                alert('Payment failed', 'The payment prompt failed or was cancelled. Try again.', undefined, 'danger');
+                alert(tx('Payment failed'), tx('The payment prompt failed or was cancelled. Try again.'), undefined, 'danger');
                 void load();
             }
         }, 5000);
@@ -368,7 +364,7 @@ function Commissions() {
         const res: any = await shopGuardApi.saveSettings({ commissions_enabled: v });
         if (!isOk(res)) {
             setEnabled(!v);
-            alert('Not saved', apiError(res, 'Could not change the setting.'), undefined, 'danger');
+            alert(tx('Not saved'), apiError(res, tx("Could not change the setting.")), undefined, 'danger');
         }
     };
     const savePlan = async (pl: CommissionPlan, active: boolean) => {
@@ -377,20 +373,20 @@ function Commissions() {
         try {
             const res: any = await shopGuardApi.saveCommissionPlan({ employee: pl.employee, rate_percent: e?.rate || '0', monthly_target: e?.target || '0', is_active: active });
             if (isOk(res)) void load();
-            else alert('Not saved', apiError(res, 'Could not save the commission.'), undefined, 'danger');
+            else alert(tx('Not saved'), apiError(res, tx("Could not save the commission.")), undefined, 'danger');
         } finally {
             setBusy(null);
         }
     };
     const payAll = async () => {
-        if (!phone.trim()) return alert('Phone', 'Enter the M-Pesa number to pay from.');
+        if (!phone.trim()) return alert(tx('Phone'), tx('Enter the M-Pesa number to pay from.'));
         setBusy('pay');
         try {
             const res: any = await shopGuardApi.payCommissions(month, phone.trim());
             if (isOk(res)) {
                 setPaying(res.data.payment.reference);
-                alert('Check your phone', `Enter your M-Pesa PIN to pay ${money(res.data.payment.amount)} for ${res.data.payment.employees} employee(s).`);
-            } else alert('Not sent', apiError(res, 'Could not send the payment prompt.'), undefined, 'danger');
+                alert(tx('Check your phone'), tx('Enter your M-Pesa PIN to pay {amount} for {employees} employee(s).', { amount: money(res.data.payment.amount), employees: res.data.payment.employees }));
+            } else alert(tx('Not sent'), apiError(res, tx("Could not send the payment prompt.")), undefined, 'danger');
         } finally {
             setBusy(null);
         }
@@ -399,15 +395,15 @@ function Commissions() {
     const owed = (rows ?? []).filter((r) => !r.payout_status && Number(r.amount) > 0);
     const owedTotal = owed.reduce((sum, r) => sum + Number(r.amount), 0);
     const statusLabel = (st: CommissionStatement) =>
-        st.payout_status === 'PAID' ? 'Paid' : st.payout_status === 'FUNDED' ? 'Paying the employee…' : st.payout_status === 'AWAITING_PAYMENT' ? 'Waiting for your payment' : period === 'THIS' ? 'So far' : 'Owed';
+        st.payout_status === 'PAID' ? tx('Paid') : st.payout_status === 'FUNDED' ? tx('Paying the employee…') : st.payout_status === 'AWAITING_PAYMENT' ? tx('Waiting for your payment') : period === 'THIS' ? tx('So far') : tx('Owed');
 
     return (
         <Page>
             <Card>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <View style={{ flex: 1 }}>
-                        <Line bold>Pay staff commission</Line>
-                        <Line dim>Optional. When on, each employee you switch on earns their % of the goods value of every paid sale they record on the till (delivery fees excluded), only above their monthly target if you set one.</Line>
+                        <Line bold>{tx('Pay staff commission')}</Line>
+                        <Line dim>{tx('Optional. When on, each employee you switch on earns their % of the goods value of every paid sale they record on the till (delivery fees excluded), only above their monthly target if you set one.')}</Line>
                     </View>
                     {enabled === null ? <ActivityIndicator color={theme.primary} /> : <Switch value={enabled} onValueChange={(v) => void toggleShop(v)} />}
                 </View>
@@ -415,8 +411,8 @@ function Commissions() {
             {enabled ? (
                 <>
                     <Card>
-                        <Line bold>Employees</Line>
-                        <Line dim>Switch commission on or off per employee. It is paid into their own payout account, so each needs one.</Line>
+                        <Line bold>{tx('Employees')}</Line>
+                        <Line dim>{tx('Switch commission on or off per employee. It is paid into their own payout account, so each needs one.')}</Line>
                         {plans === null ? <ActivityIndicator color={theme.primary} /> : null}
                         {(plans ?? []).map((pl) => (
                             <View key={pl.employee} style={{ gap: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: border }}>
@@ -425,7 +421,7 @@ function Commissions() {
                                     <TextInput
                                         value={edits[pl.employee]?.rate ?? ''}
                                         onChangeText={(t) => setEdits((m) => ({ ...m, [pl.employee]: { ...(m[pl.employee] ?? { rate: '', target: '' }), rate: t.replace(/[^0-9.]/g, '') } }))}
-                                        placeholder="% rate"
+                                        placeholder={tx('% rate')}
                                         placeholderTextColor={theme.textDark}
                                         keyboardType="decimal-pad"
                                         style={box}
@@ -433,46 +429,45 @@ function Commissions() {
                                     <TextInput
                                         value={edits[pl.employee]?.target ?? ''}
                                         onChangeText={(t) => setEdits((m) => ({ ...m, [pl.employee]: { ...(m[pl.employee] ?? { rate: '', target: '' }), target: t.replace(/[^0-9.]/g, '') } }))}
-                                        placeholder="Monthly target"
+                                        placeholder={tx('Monthly target')}
                                         placeholderTextColor={theme.textDark}
                                         keyboardType="decimal-pad"
                                         style={box}
                                     />
                                     <Switch value={pl.is_active} onValueChange={(v) => void savePlan(pl, v)} />
-                                    <SheetButton label="Save" variant="secondary" loading={busy === pl.employee} onPress={() => void savePlan(pl, pl.is_active)} />
+                                    <SheetButton label={tx('Save')} variant="secondary" loading={busy === pl.employee} onPress={() => void savePlan(pl, pl.is_active)} />
                                 </View>
                                 {pl.is_active && !pl.has_payout_account ? (
-                                    <Line color="#f59e0b">No payout account yet: their commission waits until they add one (My payout accounts).</Line>
+                                    <Line color="#f59e0b">{tx('No payout account yet: their commission waits until they add one (My payout accounts).')}</Line>
                                 ) : null}
                             </View>
                         ))}
                     </Card>
-                    <SegmentedControl<'THIS' | 'LAST'> options={[{ key: 'LAST', label: `Last month (${lastMonth()})` }, { key: 'THIS', label: `This month (${thisMonth()})` }]} value={period} onChange={setPeriod} />
+                    <SegmentedControl<'THIS' | 'LAST'> options={[{ key: 'LAST', label: tx('Last month ({lastMonth})', { lastMonth: lastMonth() }) }, { key: 'THIS', label: tx('This month ({thisMonth})', { thisMonth: thisMonth() }) }]} value={period} onChange={setPeriod} />
                     {period === 'LAST' && owed.length ? (
                         <Card tint="#3b82f6">
-                            <Line bold>Pay {money(String(owedTotal))} to {owed.length} employee(s)</Line>
-                            <Line dim>One M-Pesa prompt for the total. WaziPOS then pays each employee into their payout account.</Line>
+                            <Line bold>{tx('Pay {owedTotal} to {count} employee(s)', { owedTotal: money(String(owedTotal)), count: owed.length })}</Line>
+                            <Line dim>{tx('One M-Pesa prompt for the total. WaziPOS then pays each employee into their payout account.')}</Line>
                             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-                                <TextInput value={phone} onChangeText={setPhone} placeholder="M-Pesa number to pay from" placeholderTextColor={theme.textDark} keyboardType="phone-pad" style={{ ...box, flexGrow: 3 }} />
-                                <SheetButton label={paying ? 'Waiting…' : 'Pay'} icon="phone-portrait-outline" loading={busy === 'pay' || !!paying} onPress={() => void payAll()} />
+                                <TextInput value={phone} onChangeText={setPhone} placeholder={tx('M-Pesa number to pay from')} placeholderTextColor={theme.textDark} keyboardType="phone-pad" style={{ ...box, flexGrow: 3 }} />
+                                <SheetButton label={paying ? tx('Waiting…') : tx('Pay')} icon="phone-portrait-outline" loading={busy === 'pay' || !!paying} onPress={() => void payAll()} />
                             </View>
                         </Card>
                     ) : null}
                     {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
-                    {rows && rows.length === 0 ? <Line dim>No commission earned in {month}.</Line> : null}
-                    {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search staff…" /> : null}
-                    {rows && rows.length && q.trim() && !shownRows.length ? <Line dim>{`Nobody matches “${q.trim()}”.`}</Line> : null}
+                    {rows && rows.length === 0 ? <Line dim>{tx('No commission earned in {month}.', { month })}</Line> : null}
+                    {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search staff…')} /> : null}
+                    {rows && rows.length && q.trim() && !shownRows.length ? <Line dim>{tx('Nobody matches “{q}”.', { q: q.trim() })}</Line> : null}
                     {shownRows.map((st) => (
                         <Card key={st.employee} tint={st.payout_status === 'PAID' ? '#10b981' : undefined}>
                             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{st.name}</Text>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{money(st.amount)}</Text>
                             </View>
-                            <Line dim>
-                                {st.sales_count} sale(s) · {money(st.sales_total)} · {Number(st.rate_percent)}%{Number(st.monthly_target) ? ` above ${money(st.monthly_target)}` : ''} · {statusLabel(st)}
+                            <Line dim>{tx('{sales_count} sale(s) · {sales_total} · {rate_percent}%', { sales_count: st.sales_count, sales_total: money(st.sales_total), rate_percent: Number(st.rate_percent) })}{Number(st.monthly_target) ? tx(' above {monthly_target}', { monthly_target: money(st.monthly_target) }) : ''} · {statusLabel(st)}
                                 {st.paid_at ? ` ${new Date(st.paid_at).toLocaleDateString()}` : ''}
                             </Line>
-                            {!st.has_payout_account ? <Line color="#f59e0b">No payout account: paid once they add one.</Line> : null}
+                            {!st.has_payout_account ? <Line color="#f59e0b">{tx('No payout account: paid once they add one.')}</Line> : null}
                         </Card>
                     ))}
                 </>
@@ -498,8 +493,8 @@ function Settings() {
             const res: any = await shopGuardApi.saveSettings(s);
             if (isOk(res)) {
                 setS(res.data.settings);
-                alert('Saved', 'Shop guard settings updated.', undefined, 'success');
-            } else alert('Not saved', apiError(res, 'Could not save.'), undefined, 'danger');
+                alert(tx('Saved'), tx('Shop guard settings updated.'), undefined, 'success');
+            } else alert(tx('Not saved'), apiError(res, tx("Could not save.")), undefined, 'danger');
         } finally {
             setSaving(false);
         }
@@ -526,20 +521,20 @@ function Settings() {
         <Page>
             {!s.shop_located ? (
                 <Card tint="#f59e0b">
-                    <Line>Your shop's location isn't set, so clock-ins can't be checked. Set it in your business profile.</Line>
+                    <Line>{tx('Your shop\'s location isn\'t set, so clock-ins can\'t be checked. Set it in your business profile.')}</Line>
                 </Card>
             ) : null}
             <Card>
-                {toggle('alerts_enabled', 'Send me alerts (push + SMS)')}
-                {toggle('commissions_enabled', 'Pay staff commission on recorded sales')}
+                {toggle('alerts_enabled', tx("Send me alerts (push + SMS)"))}
+                {toggle('commissions_enabled', tx("Pay staff commission on recorded sales"))}
             </Card>
             <Card>
-                {num('geofence_m', 'Shop radius (metres)', 'Clock-ins farther than this from the shop are flagged.')}
-                {num('idle_alert_minutes', 'No-sale alert (minutes)', "Told if no sale is recorded this long while staff are on shift and you're away.")}
-                {num('cash_variance_alert', 'Cash count alert (KES)', 'Told when a clock-out count is short or over by this much.')}
-                {num('unknown_scan_alert', 'Unknown barcodes per day', "Told when one person scans this many barcodes you don't stock in a day.")}
+                {num('geofence_m', tx("Shop radius (metres)"), tx("Clock-ins farther than this from the shop are flagged."))}
+                {num('idle_alert_minutes', tx("No-sale alert (minutes)"), tx("Told if no sale is recorded this long while staff are on shift and you're away."))}
+                {num('cash_variance_alert', tx("Cash count alert (KES)"), tx("Told when a clock-out count is short or over by this much."))}
+                {num('unknown_scan_alert', tx("Unknown barcodes per day"), tx("Told when one person scans this many barcodes you don't stock in a day."))}
                 <View style={{ gap: 3 }}>
-                    <Line bold>Extra alert phone</Line>
+                    <Line bold>{tx('Extra alert phone')}</Line>
                     <TextInput
                         value={s.alert_phone}
                         onChangeText={(t) => setS({ ...s, alert_phone: t })}
@@ -549,7 +544,7 @@ function Settings() {
                         style={{ height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium }}
                     />
                 </View>
-                <SheetButton label="Save settings" icon="checkmark" onPress={save} loading={saving} />
+                <SheetButton label={tx('Save settings')} icon="checkmark" onPress={save} loading={saving} />
             </Card>
         </Page>
     );

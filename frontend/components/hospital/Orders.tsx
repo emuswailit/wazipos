@@ -18,6 +18,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useLookups, type Lookups } from './hospitalShared';
+import { t } from '@/utils/i18n';
 
 const KINDS: OrderKind[] = ['LABORATORY', 'RADIOLOGY', 'PHYSIOTHERAPY'];
 
@@ -27,9 +28,9 @@ const lineCharge = (l: any) => l.examination_charge ?? l.procedure_charge ?? nul
 const serviceTitle = (s: EntityService) => s.laboratory_service_title ?? s.radiology_service_title ?? s.physiotherapy_service_title ?? 'Service';
 
 export function orderStatus(o: ServiceOrder): { label: string; tone: 'success' | 'warning' | 'info' | 'neutral' } {
-    if (o.is_closed) return { label: 'Done', tone: 'success' };
-    if (o.is_paid) return { label: 'Paid', tone: 'info' };
-    return { label: o.status ? o.status.charAt(0) + o.status.slice(1).toLowerCase() : 'Open', tone: 'warning' };
+    if (o.is_closed) return { label: t('Done'), tone: 'success' };
+    if (o.is_paid) return { label: t('Paid'), tone: 'info' };
+    return { label: o.status ? o.status.charAt(0) + o.status.slice(1).toLowerCase() : t('Open'), tone: 'warning' };
 }
 
 /* ------------------------------------------------------------------ desk */
@@ -60,9 +61,9 @@ export function OrdersDesk() {
                 value={view}
                 onChange={setView}
                 options={[
-                    { value: 'OPEN', label: 'Work list', badge: (list ?? []).filter((o) => !o.is_closed).length || undefined },
-                    { value: 'DONE', label: 'Done' },
-                    { value: 'CATALOGUE', label: 'Price list', icon: 'pricetags-outline' },
+                    { value: 'OPEN', label: t('Work list'), badge: (list ?? []).filter((o) => !o.is_closed).length || undefined },
+                    { value: 'DONE', label: t('Done') },
+                    { value: 'CATALOGUE', label: t('Price list'), icon: 'pricetags-outline' },
                 ]}
             />
             {view === 'CATALOGUE' ? (
@@ -70,9 +71,9 @@ export function OrdersDesk() {
             ) : (
                 <>
                     {!list ? <Loading /> : null}
-                    {inView.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search patient, reference, department…" /> : null}
-                    {inView.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={`No orders match “${q.trim()}”`} /> : null}
-                    {list && !inView.length ? <Empty icon={ORDER_META[kind].icon as IconName} title={view === 'DONE' ? 'Nothing done yet' : 'No open orders'} text="Orders made from patient files and wards land here." /> : null}
+                    {inView.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search patient, reference, department…')} /> : null}
+                    {inView.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={t('No orders match “{q}”', { q: q.trim() })} /> : null}
+                    {list && !inView.length ? <Empty icon={ORDER_META[kind].icon as IconName} title={view === 'DONE' ? t('Nothing done yet') : t('No open orders')} text={t('Orders made from patient files and wards land here.')} /> : null}
                     {shown.length ? (
                         <Card padded={false}>
                             {shown.map((o, i) => (
@@ -97,7 +98,7 @@ export function OrderRow({ order: o, kind, first, onPress, showPatient = true }:
             icon={ORDER_META[kind].icon as IconName}
             color={ORDER_META[kind].color}
             title={showPatient ? o.dependant_name : `${ORDER_META[kind].label} · ${o.destination_department_title}`}
-            subtitle={`${n} ${ORDER_META[kind].line}${n === 1 ? '' : 's'} · from ${o.origin_department_title} · ${dateTime(o.created)}`}
+            subtitle={t('{n} {line}{value} · from {origin_department_title} · {dateTime}', { n, line: ORDER_META[kind].line, value: n === 1 ? '' : 's', origin_department_title: o.origin_department_title, dateTime: dateTime(o.created) })}
             onPress={onPress}
             right={
                 <View style={{ alignItems: 'flex-end', gap: 3 }}>
@@ -139,8 +140,8 @@ export function OrderDetail({ kind, order, onClose, onChanged }: { kind: OrderKi
             if (isOk(res)) {
                 const next = res.data?.[api.responseKey];
                 if (next) onChanged(next);
-                if (ok) alert('Done', ok, undefined, 'success');
-            } else alert('Not done', errorOf(res, 'Try again.'));
+                if (ok) alert(t('Done'), ok, undefined, 'success');
+            } else alert(t('Not done'), errorOf(res, 'Try again.'));
         } finally {
             setBusy(null);
         }
@@ -148,10 +149,10 @@ export function OrderDetail({ kind, order, onClose, onChanged }: { kind: OrderKi
 
     const total = lines.reduce((s, l) => s + Number(lineCharge(l) || 0), 0);
     return (
-        <Sheet visible={!!order} onClose={onClose} title={order.dependant_name} subtitle={`${ORDER_META[kind].label} · ${order.reference_number ?? ''} · from ${order.origin_department_title}`}>
+        <Sheet visible={!!order} onClose={onClose} title={order.dependant_name} subtitle={t('{label} · {value} · from {origin_department_title}', { label: ORDER_META[kind].label, value: order.reference_number ?? '', origin_department_title: order.origin_department_title })}>
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                 <Pill label={orderStatus(order).label} tone={orderStatus(order).tone} />
-                <Pill label={order.is_paid ? 'Paid' : 'Not paid'} tone={order.is_paid ? 'success' : 'warning'} icon={order.is_paid ? 'checkmark' : 'time-outline'} />
+                <Pill label={order.is_paid ? t('Paid') : t('Not paid')} tone={order.is_paid ? 'success' : 'warning'} icon={order.is_paid ? 'checkmark' : 'time-outline'} />
             </View>
             <Section title={`${ORDER_META[kind].label} ${ORDER_META[kind].line}s`}>
                 {lines.length ? (
@@ -163,7 +164,7 @@ export function OrderDetail({ kind, order, onClose, onChanged }: { kind: OrderKi
                                 icon="ellipse-outline"
                                 color={ORDER_META[kind].color}
                                 title={lineName(l)}
-                                subtitle={l.report ? `Result: ${l.report}` : undefined}
+                                subtitle={l.report ? t('Result: {report}', { report: l.report }) : undefined}
                                 right={
                                     <View className="flex-row items-center" style={{ gap: 10 }}>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{money(lineCharge(l))}</Text>
@@ -178,13 +179,13 @@ export function OrderDetail({ kind, order, onClose, onChanged }: { kind: OrderKi
                         ))}
                     </Card>
                 ) : (
-                    <Banner text={`No ${ORDER_META[kind].line}s yet. Add them below.`} tone="info" />
+                    <Banner text={t('No {line}s yet. Add them below.', { line: ORDER_META[kind].line })} tone="info" />
                 )}
-                <KV label="Total" value={money(total || order.order_total_price)} strong />
+                <KV label={t('Total')} value={money(total || order.order_total_price)} strong />
             </Section>
             {!order.is_closed ? (
                 <>
-                    <Section title={`Add ${ORDER_META[kind].line}s`} hint={services.length ? undefined : `No ${ORDER_META[kind].label.toLowerCase()} price list for ${order.destination_department_title}. Add services under Orders → Price list.`}>
+                    <Section title={t('Add {line}s', { line: ORDER_META[kind].line })} hint={services.length ? undefined : t('No {label} price list for {destination_department_title}. Add services under Orders → Price list.', { label: ORDER_META[kind].label.toLowerCase(), destination_department_title: order.destination_department_title })}>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                             {services
                                 .filter((s) => !picked.has(String(s.id)))
@@ -198,11 +199,11 @@ export function OrderDetail({ kind, order, onClose, onChanged }: { kind: OrderKi
                                 ))}
                         </View>
                     </Section>
-                    <Section title="Report">
-                        <CustomTextField value={report} onChangeText={setReport} multiline placeholder="Findings / results" />
+                    <Section title={t('Report')}>
+                        <CustomTextField value={report} onChangeText={setReport} multiline placeholder={t('Findings / results')} />
                         <View className="flex-row" style={{ gap: 8 }}>
-                            <SheetButton label="Save report" variant="secondary" grow loading={busy === 'report'} disabled={!report.trim()} onPress={() => run('report', api.update(order.id, { report: report.trim(), processed_by: user?.id, reported_by: user?.id }), 'Report saved.')} />
-                            <SheetButton label="Close order" icon="checkmark-done-outline" grow loading={busy === 'close'} onPress={() => run('close', api.update(order.id, { ...(report.trim() ? { report: report.trim() } : {}), reported_by: user?.id, is_closed: true }), 'Order closed.')} />
+                            <SheetButton label={t('Save report')} variant="secondary" grow loading={busy === 'report'} disabled={!report.trim()} onPress={() => run('report', api.update(order.id, { report: report.trim(), processed_by: user?.id, reported_by: user?.id }), t("Report saved."))} />
+                            <SheetButton label={t('Close order')} icon="checkmark-done-outline" grow loading={busy === 'close'} onPress={() => run('close', api.update(order.id, { ...(report.trim() ? { report: report.trim() } : {}), reported_by: user?.id, is_closed: true }), 'Order closed.')} />
                         </View>
                     </Section>
                 </>
@@ -254,22 +255,22 @@ export function NewOrderSheet({
             if (isOk(res)) {
                 setComment('');
                 onCreated(kind, res.data[hospitalApi.orders(kind).responseKey]);
-            } else setErr(errorOf(res, 'The order could not be made.'));
+            } else setErr(errorOf(res, t("The order could not be made.")));
         } finally {
             setBusy(false);
         }
     };
 
     return (
-        <Sheet visible={visible} onClose={onClose} title="New order" subtitle={`For ${patientName}. Add the tests next.`} footer={<SheetButton label="Create order" icon="arrow-forward" loading={busy} disabled={!origin || !dest} onPress={create} />}>
-            <ChoiceChips<OrderKind> label="Order" options={KINDS.map((k) => ({ value: k, label: ORDER_META[k].label }))} value={kind} onChange={setKind} />
+        <Sheet visible={visible} onClose={onClose} title={t('New order')} subtitle={t('For {patientName}. Add the tests next.', { patientName })} footer={<SheetButton label={t('Create order')} icon="arrow-forward" loading={busy} disabled={!origin || !dest} onPress={create} />}>
+            <ChoiceChips<OrderKind> label={t('Order')} options={KINDS.map((k) => ({ value: k, label: ORDER_META[k].label }))} value={kind} onChange={setKind} />
             {destinations.length ? (
-                <ChoiceChips<string> label="To department" options={destinations.map((d) => ({ value: d.id, label: d.title }))} value={dest} onChange={setDest} />
+                <ChoiceChips<string> label={t('To department')} options={destinations.map((d) => ({ value: d.id, label: d.title }))} value={dest} onChange={setDest} />
             ) : (
-                <Banner text={`No ${ORDER_META[kind].label.toLowerCase()} department yet. Add one with type ${ORDER_META[kind].dept} under Departments.`} tone="warning" />
+                <Banner text={t('No {label} department yet. Add one with type {dept} under Departments.', { label: ORDER_META[kind].label.toLowerCase(), dept: ORDER_META[kind].dept })} tone="warning" />
             )}
-            <ChoiceChips<string> label="Requested from" options={origins.map((d) => ({ value: d.id, label: d.title }))} value={origin} onChange={setOrigin} />
-            <CustomTextField label="Clinical note (optional)" value={comment} onChangeText={setComment} multiline placeholder="Why the test is needed" />
+            <ChoiceChips<string> label={t('Requested from')} options={origins.map((d) => ({ value: d.id, label: d.title }))} value={origin} onChange={setOrigin} />
+            <CustomTextField label={t('Clinical note (optional)')} value={comment} onChangeText={setComment} multiline placeholder={t('Why the test is needed')} />
             {err ? <Banner text={err} tone="danger" /> : null}
         </Sheet>
     );
@@ -320,16 +321,16 @@ export function ServicesCatalogue({ kind, lookups }: { kind: OrderKind; lookups:
             setQ('');
             setCharge('');
             void load();
-        } else alert('Not saved', errorOf(res, 'Try again.'));
+        } else alert(t('Not saved'), errorOf(res, 'Try again.'));
     };
 
     const filtered = useMemo(() => (list ?? []).filter((s) => !dept || !s.department || s.department === dept), [list, dept]);
     return (
         <>
             {depts.length > 1 ? <ChoiceChips<string> options={depts.map((d) => ({ value: d.id, label: d.title }))} value={dept} onChange={setDept} /> : null}
-            {!depts.length ? <Banner text={`Add a department of type ${ORDER_META[kind].dept} first.`} tone="warning" /> : <SheetButton label={`Add a ${ORDER_META[kind].line}`} icon="add-circle-outline" onPress={() => setAdding(true)} />}
+            {!depts.length ? <Banner text={t('Add a department of type {dept} first.', { dept: ORDER_META[kind].dept })} tone="warning" /> : <SheetButton label={t('Add a {line}', { line: ORDER_META[kind].line })} icon="add-circle-outline" onPress={() => setAdding(true)} />}
             {!list ? <Loading /> : null}
-            {list && !filtered.length ? <Empty icon="pricetags-outline" title="No services priced yet" text="Pick services from the master list and set your charge." /> : null}
+            {list && !filtered.length ? <Empty icon="pricetags-outline" title={t('No services priced yet')} text={t('Pick services from the master list and set your charge.')} /> : null}
             {filtered.length ? (
                 <Card padded={false}>
                     {filtered.map((s, i) => (
@@ -337,10 +338,10 @@ export function ServicesCatalogue({ kind, lookups }: { kind: OrderKind; lookups:
                     ))}
                 </Card>
             ) : null}
-            <Sheet visible={adding || !!editing} onClose={() => { setAdding(false); setEditing(null); setPick(null); }} title={editing ? serviceTitle(editing) : `Add a ${ORDER_META[kind].line}`} subtitle={editing ? 'Change the charge' : 'Search the master list, then set your charge'} footer={<SheetButton label="Save" icon="save-outline" disabled={!Number(charge) || (!editing && !pick)} onPress={save} />}>
+            <Sheet visible={adding || !!editing} onClose={() => { setAdding(false); setEditing(null); setPick(null); }} title={editing ? serviceTitle(editing) : t('Add a {line}', { line: ORDER_META[kind].line })} subtitle={editing ? t('Change the charge') : t('Search the master list, then set your charge')} footer={<SheetButton label={t('Save')} icon="save-outline" disabled={!Number(charge) || (!editing && !pick)} onPress={save} />}>
                 {!editing ? (
                     <>
-                        <CustomTextField label="Search" value={q} onChangeText={setQ} placeholder="e.g. Full haemogram" />
+                        <CustomTextField label={t('Search')} value={q} onChangeText={setQ} placeholder={t('e.g. Full haemogram')} />
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                             {found.map((f) => (
                                 <Pressable key={f.id} onPress={() => setPick(f)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: pick?.id === f.id ? theme.primary : `${theme.primary}12` }}>
@@ -350,7 +351,7 @@ export function ServicesCatalogue({ kind, lookups }: { kind: OrderKind; lookups:
                         </View>
                     </>
                 ) : null}
-                <CustomTextField label="Charge (KES)" value={charge} onChangeText={(v) => setCharge(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" />
+                <CustomTextField label={t('Charge (KES)')} value={charge} onChangeText={(v) => setCharge(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" />
             </Sheet>
         </>
     );

@@ -19,6 +19,7 @@ import {
     useWindowDimensions,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 const webPointer = isWeb ? ({ cursor: 'pointer' } as any) : {};
@@ -70,13 +71,13 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
     return (
         <View style={{ gap: 18 }} className="flex-col w-full">
             <View className="w-full">
-                <Text style={{ fontFamily: theme.font.bold, fontSize: 11, color: theme.textMuted, letterSpacing: 0.8, marginBottom: 8 }}>FULFILMENT</Text>
+                <Text style={{ fontFamily: theme.font.bold, fontSize: 11, color: theme.textMuted, letterSpacing: 0.8, marginBottom: 8 }}>{t('FULFILMENT')}</Text>
                 <StaffDeliveryPlanner
                     state={delivery}
                     loadOptions={loadDeliveryOptions}
                     optionsKey={deliveryOptionsKey}
                     notReadyHint={deliveryNotReadyHint}
-                    pickupLabel="Over the counter"
+                    pickupLabel={t('Over the counter')}
                     destinationSlot={
                         <View style={{ gap: 6 }}>
                             {normalizedPaymentTitle !== 'CREDIT' ? (
@@ -84,7 +85,7 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
                                     <TextInput
                                         style={{ flex: 1, fontFamily: theme.font.regular, fontSize: theme.fontSize.sm, color: theme.text, backgroundColor: theme.panel, borderColor: theme.border, ...webNoOutline }}
                                         className="h-11 border rounded-xl px-3"
-                                        placeholder="Customer name"
+                                        placeholder={t('Customer name')}
                                         placeholderTextColor="#94a3b8"
                                         value={paymentDetails.customerName}
                                         onChangeText={(text) => setPaymentDetails((prev: any) => ({ ...prev, customerName: text }))}
@@ -92,7 +93,7 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
                                     <TextInput
                                         style={{ flex: 1, fontFamily: theme.font.regular, fontSize: theme.fontSize.sm, color: theme.text, backgroundColor: theme.panel, borderColor: theme.border, ...webNoOutline }}
                                         className="h-11 border rounded-xl px-3"
-                                        placeholder="Customer phone"
+                                        placeholder={t('Customer phone')}
                                         keyboardType="phone-pad"
                                         placeholderTextColor="#94a3b8"
                                         value={paymentDetails.customerPhone}
@@ -100,7 +101,7 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
                                     />
                                 </View>
                             ) : null}
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>Deliver to</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t('Deliver to')}</Text>
                             <LocationPinPicker value={destination} onChange={setDestination} center={shopCenter} height={180} />
                         </View>
                     }
@@ -110,7 +111,7 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
             <View style={{ gap: 14 }} className="w-full">
                 <View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                        <Text style={{ fontFamily: theme.font.bold, fontSize: 11, color: theme.textMuted, letterSpacing: 0.8 }}>PAYMENT METHOD</Text>
+                        <Text style={{ fontFamily: theme.font.bold, fontSize: 11, color: theme.textMuted, letterSpacing: 0.8 }}>{t('PAYMENT METHOD')}</Text>
                         {isPaymentSyncing ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                     </View>
                     <PaymentMethodCards
@@ -122,30 +123,30 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
 
                 {normalizedPaymentTitle === 'MOBILE MONEY' && (
                     <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 12, gap: 6 }}>
-                        <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>Mobile Money Number</Text>
-                        <TextInput style={{ fontFamily: theme.font.regular, fontSize: theme.fontSize.sm, color: theme.text, backgroundColor: theme.panel, borderColor: theme.border, ...webNoOutline }} className="w-full h-11 border rounded-xl px-3" placeholder="e.g. +2547XXXXXXXX" keyboardType="phone-pad" placeholderTextColor="#94a3b8" value={paymentDetails.mobileMoneyNumber} onChangeText={(text) => setPaymentDetails((prev: any) => ({ ...prev, mobileMoneyNumber: text }))} />
+                        <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t('Mobile Money Number')}</Text>
+                        <TextInput style={{ fontFamily: theme.font.regular, fontSize: theme.fontSize.sm, color: theme.text, backgroundColor: theme.panel, borderColor: theme.border, ...webNoOutline }} className="w-full h-11 border rounded-xl px-3" placeholder={t('e.g. +2547XXXXXXXX')} keyboardType="phone-pad" placeholderTextColor="#94a3b8" value={paymentDetails.mobileMoneyNumber} onChangeText={(text) => setPaymentDetails((prev: any) => ({ ...prev, mobileMoneyNumber: text }))} />
                     </View>
                 )}
 
                 {normalizedPaymentTitle === 'CREDIT' && (
                     <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 12, gap: 10 }}>
                         <View className="space-y-1">
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>Customer Name</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t('Customer Name')}</Text>
                             <TextInput
                                 style={{ fontFamily: theme.font.regular, fontSize: theme.fontSize.sm, color: theme.text, backgroundColor: theme.panel, borderColor: theme.border, ...webNoOutline }}
                                 className="w-full h-11 border rounded-xl px-3"
-                                placeholder="Enter full name"
+                                placeholder={t('Enter full name')}
                                 placeholderTextColor="#94a3b8"
                                 value={paymentDetails.customerName}
                                 onChangeText={(text) => setPaymentDetails((prev: any) => ({ ...prev, customerName: text }))}
                             />
                         </View>
                         <View className="space-y-1">
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>Customer Phone</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t('Customer Phone')}</Text>
                             <TextInput
                                 style={{ fontFamily: theme.font.regular, fontSize: theme.fontSize.sm, color: theme.text, backgroundColor: theme.panel, borderColor: theme.border, ...webNoOutline }}
                                 className="w-full h-11 border rounded-xl px-3"
-                                placeholder="Enter phone"
+                                placeholder={t('Enter phone')}
                                 keyboardType="phone-pad"
                                 placeholderTextColor="#94a3b8"
                                 value={paymentDetails.customerPhone}
@@ -153,10 +154,10 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
                             />
                         </View>
                         <View className="space-y-1">
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>Due Date</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t('Due Date')}</Text>
                             <DateField
                                 bare
-                                placeholder="Select due date"
+                                placeholder={t('Select due date')}
                                 value={paymentDetails.dueDate}
                                 onChangeText={(date) => setPaymentDetails((prev: any) => ({ ...prev, dueDate: date }))}
                             />
@@ -175,7 +176,7 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
                                         buyer_phone: paymentDetails.customerPhone,
                                     },
                                 }}
-                                subjectLabel={`Credit to ${paymentDetails.customerName || 'this customer'}`}
+                                subjectLabel={t('Credit to {value}', { value: paymentDetails.customerName || t('this customer') })}
                                 locked={['amount', 'days', 'buyer_name', 'buyer_phone']}
                             />
                         ) : null}
@@ -184,28 +185,28 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
 
                 <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 14, gap: 6 }}>
                     <View className="flex-row justify-between items-center">
-                        <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>Subtotal</Text>
-                        <Text style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: theme.text }}>KES {money(totals.subtotal + totals.totalDiscount)}</Text>
+                        <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{t('Subtotal')}</Text>
+                        <Text style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: theme.text }}>{t('KES {money}', { money: money(totals.subtotal + totals.totalDiscount) })}</Text>
                     </View>
                     {totals.totalDiscount > 0 ? (
                         <View className="flex-row justify-between items-center">
-                            <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>Discount</Text>
-                            <Text style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: theme.danger }}>− KES {money(totals.totalDiscount)}</Text>
+                            <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{t('Discount')}</Text>
+                            <Text style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: theme.danger }}>{t('− KES {totalDiscount}', { totalDiscount: money(totals.totalDiscount) })}</Text>
                         </View>
                     ) : null}
                     {delivery.method === 'DELIVERY' && (
                         <View className="flex-row justify-between items-center">
-                            <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>Delivery</Text>
+                            <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{t('Delivery')}</Text>
                             <Text style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: delivery.option ? theme.text : theme.warning }}>
-                                {delivery.option ? `KES ${money(totals.shippingCost)}` : 'Choose an option'}
+                                {delivery.option ? t('KES {shippingCost}', { shippingCost: money(totals.shippingCost) }) : t('Choose an option')}
                             </Text>
                         </View>
                     )}
                     <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 4 }} />
                     <View className="flex-row justify-between items-end">
-                        <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>Total</Text>
+                        <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>{t('Total')}</Text>
                         <Text style={{ fontFamily: theme.font.bold, fontSize: 22, color: theme.text, letterSpacing: -0.3 }}>
-                            <Text style={{ fontSize: 13, color: theme.textMuted }}>KES </Text>{money(totals.total)}
+                            <Text style={{ fontSize: 13, color: theme.textMuted }}>{t('KES')} </Text>{money(totals.total)}
                         </Text>
                     </View>
                 </View>
@@ -245,7 +246,7 @@ export const FulfillmentModal: React.FC<FulfillmentModalProps> = ({
 
                             <View className="flex-row justify-between items-center mb-4">
                                 <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: theme.text }}>
-                                    Review & pay
+                                    {t('Review & pay')}
                                 </Text>
                                 <TouchableOpacity onPress={onClose}>
                                     <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base }} className="text-slate-400">✕</Text>
@@ -266,7 +267,7 @@ export const FulfillmentModal: React.FC<FulfillmentModalProps> = ({
                                     <ActivityIndicator size="small" color="#fff" />
                                 ) : (
                                     <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base }} className="text-white">
-                                        {isRetryingPayment ? 'Retry Payment' : `Pay KES ${controlProps.totals.total.toFixed(2)}`}
+                                        {isRetryingPayment ? t('Retry Payment') : t('Pay KES {total}', { total: controlProps.totals.total.toFixed(2) })}
                                     </Text>
                                 )}
                             </TouchableOpacity>

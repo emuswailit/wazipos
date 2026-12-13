@@ -7,6 +7,7 @@ import cadresService from '@/api/cadresApi';
 import { CadreItem } from '@/databases/types';
 import { useAuthedList } from '@/hooks/useAuthedList';
 import React, { createContext, useContext, useMemo } from 'react';
+import { t } from '@/utils/i18n';
 
 interface CadresSyncContextValue {
     cadresList: CadreItem[];
@@ -39,6 +40,6 @@ export function CadresSyncProvider({ children }: { children: React.ReactNode }) 
 
 export function useCadresSync() {
     const ctx = useContext(CadresSyncContext);
-    if (!ctx) throw new Error('useCadresSync must be used within CadresSyncProvider');
+    if (!ctx) throw new Error(t('useCadresSync must be used within CadresSyncProvider'));
     return ctx;
 }

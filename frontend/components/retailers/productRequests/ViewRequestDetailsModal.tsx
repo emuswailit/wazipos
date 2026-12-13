@@ -12,6 +12,7 @@ import { Text, View } from 'react-native';
 
 import { requestStatusBadge, urgencyBadge } from './productRequestsConfig';
 import { offerStatusLabel } from './statusPrimitives';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -33,35 +34,35 @@ export function ViewRequestDetailsModal({ visible, request, onClose }: Props) {
         <AdminDetailsSheet
             visible={visible}
             onClose={onClose}
-            heading="Product request"
+            heading={t('Product request')}
             icon="search-circle-outline"
             title={textOr(request.request_number, 'Product request')}
             subtitle={textOr(request.entity_title, '') || null}
             avatar={{ icon: 'search-circle-outline' }}
             badges={badges}
             stats={[
-                { label: 'Lines', value: String(request.total_line_count ?? items.length) },
-                { label: 'Fulfilled', value: `${request.fulfilled_line_count ?? 0}/${request.total_line_count ?? items.length}`, color: (request.fulfilled_line_count ?? 0) > 0 ? '#10b981' : undefined },
-                { label: 'Offers', value: String(offers) },
+                { label: t('Lines'), value: String(request.total_line_count ?? items.length) },
+                { label: t('Fulfilled'), value: `${request.fulfilled_line_count ?? 0}/${request.total_line_count ?? items.length}`, color: (request.fulfilled_line_count ?? 0) > 0 ? '#10b981' : undefined },
+                { label: t('Offers'), value: String(offers) },
             ]}
             sections={[
                 {
-                    title: 'Request',
+                    title: t('Request'),
                     icon: 'document-text-outline',
                     fields: [
-                        { label: 'Created', value: formatDate(request.created) },
-                        { label: 'Expires', value: formatDate(request.expires_at) },
-                        { label: 'Fulfilled on', value: request.fulfilled_at ? formatDate(request.fulfilled_at) : '' },
-                        { label: 'Cancelled on', value: request.cancelled_at ? formatDate(request.cancelled_at) : '' },
-                        { label: 'Note', value: request.note?.trim() ?? '', full: true },
+                        { label: t('Created'), value: formatDate(request.created) },
+                        { label: t('Expires'), value: formatDate(request.expires_at) },
+                        { label: t('Fulfilled on'), value: request.fulfilled_at ? formatDate(request.fulfilled_at) : '' },
+                        { label: t('Cancelled on'), value: request.cancelled_at ? formatDate(request.cancelled_at) : '' },
+                        { label: t('Note'), value: request.note?.trim() ?? '', full: true },
                     ],
                 },
                 {
-                    title: `Requested products (${items.length})`,
+                    title: t('Requested products ({count})', { count: items.length }),
                     icon: 'cube-outline',
                     children: (
                         <View style={{ gap: 10 }}>
-                            {items.length === 0 ? <EmptyNote text="No lines on this request." /> : items.map((line) => <RequestLineCard key={line.id} line={line} />)}
+                            {items.length === 0 ? <EmptyNote text={t('No lines on this request.')} /> : items.map((line) => <RequestLineCard key={line.id} line={line} />)}
                         </View>
                     ),
                 },
@@ -121,7 +122,7 @@ export function LineHeader({ line }: { line: ProductRequestItem }) {
                 {status ? <AdminBadgePill badge={{ label: textOr(status), tone: 'neutral' }} /> : null}
                 {urg ? <AdminBadgePill badge={urg} /> : null}
                 {line.product_bar_code ? <AdminBadgePill badge={{ label: line.product_bar_code, tone: 'neutral', icon: 'barcode-outline' }} /> : null}
-                {Number(line.confirmed_quantity) > 0 ? <AdminBadgePill badge={{ label: `${line.confirmed_quantity} confirmed`, tone: 'success' }} /> : null}
+                {Number(line.confirmed_quantity) > 0 ? <AdminBadgePill badge={{ label: t("{confirmed_quantity} confirmed", { confirmed_quantity: line.confirmed_quantity }), tone: 'success' }} /> : null}
             </View>
             {line.note?.trim() ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={3}>
@@ -136,10 +137,10 @@ export function LineHeader({ line }: { line: ProductRequestItem }) {
 export function OfferSummary({ offer, right }: { offer: ProductRequestOffer; right?: React.ReactNode }) {
     const { theme } = useListTokens();
     const facts = [
-        `${Number(offer.offered_quantity ?? 0).toLocaleString()} unit${offer.offered_quantity === 1 ? '' : 's'}`,
-        offer.offered_unit_price ? `${formatKES(offer.offered_unit_price)} each` : '',
-        offer.batch ? `Batch ${offer.batch}` : '',
-        offer.expiry_date ? `Expires ${formatDate(offer.expiry_date)}` : '',
+        t("{value} unit{value2}", { value: Number(offer.offered_quantity ?? 0).toLocaleString(), value2: offer.offered_quantity === 1 ? '' : 's' }),
+        offer.offered_unit_price ? t("{value} each", { value: formatKES(offer.offered_unit_price) }) : '',
+        offer.batch ? t("Batch {batch}", { batch: offer.batch }) : '',
+        offer.expiry_date ? t("Expires {value}", { value: formatDate(offer.expiry_date) }) : '',
     ].filter(Boolean);
     return (
         <View style={{ gap: 4 }}>
@@ -153,7 +154,7 @@ export function OfferSummary({ offer, right }: { offer: ProductRequestOffer; rig
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginLeft: 23 }}>{facts.join(' · ')}</Text>
             {offer.is_placement ? (
                 <View style={{ marginLeft: 23, flexDirection: 'row' }}>
-                    <AdminBadgePill badge={{ label: 'Consignment', tone: 'violet' }} />
+                    <AdminBadgePill badge={{ label: t('Consignment'), tone: 'violet' }} />
                 </View>
             ) : null}
             {offer.response_note?.trim() ? (
@@ -163,12 +164,12 @@ export function OfferSummary({ offer, right }: { offer: ProductRequestOffer; rig
             ) : null}
             {offer.retailer_response_note?.trim() ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 23 }} numberOfLines={2}>
-                    You: {offer.retailer_response_note.trim()}
+                    {t('You: {retailer_response_note}', { retailer_response_note: offer.retailer_response_note.trim() })}
                 </Text>
             ) : null}
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginLeft: 23, opacity: 0.8 }}>
-                Offered {formatDate(offer.created)}
-                {offer.retailer_confirmed_at ? ` · Confirmed ${formatDate(offer.retailer_confirmed_at)}` : ''}
+                {t('Offered {created}', { created: formatDate(offer.created) })}
+                {offer.retailer_confirmed_at ? t(' · Confirmed {retailer_confirmed_at}', { retailer_confirmed_at: formatDate(offer.retailer_confirmed_at) }) : ''}
             </Text>
         </View>
     );
@@ -181,7 +182,7 @@ function RequestLineCard({ line }: { line: ProductRequestItem }) {
         <View style={{ borderRadius: 18, padding: 14, gap: 10, backgroundColor: chipBg }}>
             <LineHeader line={line} />
             {offers.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>No offers yet.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('No offers yet.')}</Text>
             ) : (
                 offers.map((o, i) => (
                     <View key={o.id} style={{ paddingTop: 10, borderTopWidth: 1, borderTopColor: divider }}>

@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const GREEN = '#10b981';
 const RED = '#f43f5e';
@@ -68,9 +69,9 @@ export default function BusinessPayoutGatesCard() {
 
     const save = async () => {
         setMsg(null);
-        if (makers.some((m) => checkers.includes(m))) return setMsg({ ok: false, text: 'Nobody can be both a maker and a checker.' });
+        if (makers.some((m) => checkers.includes(m))) return setMsg({ ok: false, text: t('Nobody can be both a maker and a checker.') });
         if (admin && (makers.includes(admin) || checkers.includes(admin))) {
-            return setMsg({ ok: false, text: 'The administrator consents in their own right: take them off the makers and checkers.' });
+            return setMsg({ ok: false, text: t('The administrator consents in their own right: take them off the makers and checkers.') });
         }
         setBusy(true);
         try {
@@ -79,7 +80,7 @@ export default function BusinessPayoutGatesCard() {
             // (which frees the new administrator from them).
             const saveAdmin = async () => {
                 const r: any = await walletApi.setBusinessAdministrator(admin);
-                if (!isOk(r)) throw new Error(errorOf(r, 'Administrator not saved.'));
+                if (!isOk(r)) throw new Error(errorOf(r, t("Administrator not saved.")));
                 apply(r.data.collection_wallet);
             };
             const saveGates = async () => {
@@ -92,9 +93,9 @@ export default function BusinessPayoutGatesCard() {
                 if (step) await step();
             }
             const steps = [makers.length ? 'a maker' : null, checkers.length ? `all ${checkers.length} checker(s)` : null, admin ? 'the administrator' : null].filter(Boolean);
-            setMsg({ ok: true, text: steps.length ? `Saved. Each payout needs ${steps.join(', ')}, then your OTP.` : 'Saved. You ask for and release payouts yourself, like a personal wallet.' });
+            setMsg({ ok: true, text: steps.length ? t('Saved. Each payout needs {steps}, then your OTP.', { steps: steps.join(', ') }) : t('Saved. You ask for and release payouts yourself, like a personal wallet.') });
         } catch (e: any) {
-            setMsg({ ok: false, text: e?.message || 'Could not reach the server.' });
+            setMsg({ ok: false, text: e?.message || t('Could not reach the server.') });
         } finally {
             setBusy(false);
         }
@@ -126,38 +127,37 @@ export default function BusinessPayoutGatesCard() {
             <View className="flex-row items-center" style={{ gap: 10 }}>
                 <Ionicons name="shield-checkmark-outline" size={18} color={theme.primary} />
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Payout approvals</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>You hold the wallet: every payout ends with the OTP to your phone</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Payout approvals')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('You hold the wallet: every payout ends with the OTP to your phone')}</Text>
                 </View>
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
-                Optional checks before you release a payout: one of the makers asks for (or agrees to) it, every checker agrees, and the business administrator agrees when it is someone
-                other than you. Leave them empty and the wallet works like your personal wallet.
+                {t('Optional checks before you release a payout: one of the makers asks for (or agrees to) it, every checker agrees, and the business administrator agrees when it is someone other than you. Leave them empty and the wallet works like your personal wallet.')}
             </Text>
             {!hasSetup ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Open the business wallet first (Business wallet, below), then add the approvals here.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Open the business wallet first (Business wallet, below), then add the approvals here.')}</Text>
             ) : people.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    Add employees to the business first: the administrator, makers and checkers are chosen from them.
+                    {t('Add employees to the business first: the administrator, makers and checkers are chosen from them.')}
                 </Text>
             ) : (
                 <>
                     {section(
-                        'Business administrator',
-                        'Runs the business with you. When it is not you, they must agree to every payout. Only you can change this.',
+                        t("Business administrator"),
+                        t("Runs the business with you. When it is not you, they must agree to every payout. Only you can change this."),
                         <>
                             {chip({ id: '', name: 'Me (owner)', phone: null }, admin === '', () => setAdmin(''))}
                             {people.map((p) => chip(p, admin === p.id, () => setAdmin(p.id), makers.includes(p.id) || checkers.includes(p.id)))}
                         </>,
                     )}
                     {section(
-                        `Makers (${makers.length})`,
-                        'Any one of them asks for a payout, or agrees to one you or the administrator asked for.',
+                        t("Makers ({length})", { length: makers.length }),
+                        t("Any one of them asks for a payout, or agrees to one you or the administrator asked for."),
                         people.map((p) => chip(p, makers.includes(p.id), () => toggle(makers, setMakers, p.id), checkers.includes(p.id) || admin === p.id)),
                     )}
                     {section(
-                        `Checkers (${checkers.length})`,
-                        'Every checker must agree to every payout.',
+                        t("Checkers ({length})", { length: checkers.length }),
+                        t("Every checker must agree to every payout."),
                         people.map((p) => chip(p, checkers.includes(p.id), () => toggle(checkers, setCheckers, p.id), makers.includes(p.id) || admin === p.id)),
                     )}
                     {msg ? <Text style={{ color: msg.ok ? GREEN : RED, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{msg.text}</Text> : null}
@@ -169,7 +169,7 @@ export default function BusinessPayoutGatesCard() {
                         accessibilityRole="button"
                     >
                         {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="people-outline" size={17} color="#fff" />}
-                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>Save payout approvals</Text>
+                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{t('Save payout approvals')}</Text>
                     </Pressable>
                 </>
             )}

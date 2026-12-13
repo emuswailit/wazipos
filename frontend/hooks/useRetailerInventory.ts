@@ -13,6 +13,7 @@ import retailersApi from "@/api/retailersApi";
 import type { RetailerReceipt } from "@/databases/types";
 import useApi from "@/hooks/useApi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { t } from '@/utils/i18n';
 
 /* ════════════════════════════════════════════════════════════
  *  Types
@@ -65,7 +66,7 @@ export function getReceiptName(r: RetailerReceipt): string {
         r.product_title?.trim() ||
         r.long_title?.trim() ||
         r.title?.trim() ||
-        "Unnamed product"
+        t('Unnamed product')
     );
 }
 
@@ -258,7 +259,7 @@ export function useRetailerInventory(retailerId: string | null) {
                 setError(
                     e?.response?.data?.detail ??
                     e?.message ??
-                    "Failed to load inventory.",
+                    t('Failed to load inventory.'),
                 );
                 setReceipts([]);
                 setStatus("error");

@@ -26,6 +26,7 @@ import Produce from './Produce';
 import Projects from './Projects';
 import Store from './Store';
 import Tasks from './Tasks';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'today' | 'projects' | 'poultry' | 'dairy' | 'crops' | 'store' | 'produce' | 'customers' | 'tasks' | 'books';
 const TABS: [Tab, string][] = [
@@ -61,8 +62,8 @@ export default function FarmConsole() {
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48, maxWidth: 1200, width: '100%', alignSelf: 'center' }}>
             <View style={{ gap: 4 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Farm</Text>
-                <Muted>Poultry, dairy and crops; inputs from agrovets; produce on the market; each project’s profit.</Muted>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Farm')}</Text>
+                <Muted>{tx('Poultry, dairy and crops; inputs from agrovets; produce on the market; each project’s profit.')}</Muted>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                 {TABS.map(([k, label]) => {
@@ -95,7 +96,7 @@ export default function FarmConsole() {
 
 export function AlertList({ alerts, empty }: { alerts: Alert[]; empty?: string }) {
     const { theme } = useListTokens();
-    if (!alerts.length) return <Muted>{empty ?? 'Nothing needs you right now.'}</Muted>;
+    if (!alerts.length) return <Muted>{empty ?? tx('Nothing needs you right now.')}</Muted>;
     return (
         <View style={{ gap: 8 }}>
             {alerts.map((a, i) => (
@@ -120,45 +121,45 @@ function Today({ go }: { go: (t: Tab) => void }) {
     return (
         <View style={{ gap: 12 }}>
             <Card
-                title={`Today on ${d.farm.title}`}
-                sub={urgent ? `${urgent} urgent` : 'Your morning brief is also emailed at 06:00.'}
+                title={tx('Today on {title}', { title: d.farm.title })}
+                sub={urgent ? tx("{urgent} urgent", { urgent }) : tx('Your morning brief is also emailed at 06:00.')}
                 tint={urgent ? '#ef4444' : undefined}
-                right={<SheetButton label="Refresh" variant="ghost" onPress={() => { void ov.reload(); void al.reload(); }} />}
+                right={<SheetButton label={tx('Refresh')} variant="ghost" onPress={() => { void ov.reload(); void al.reload(); }} />}
             >
                 {al.data ? <AlertList alerts={al.data} /> : <Status error={al.error} loading={al.loading} />}
             </Card>
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                <StatChip label="Tasks due" value={String(d.tasks_due_today)} color={d.tasks_overdue ? '#ef4444' : undefined} />
-                <StatChip label="Overdue" value={String(d.tasks_overdue)} color={d.tasks_overdue ? '#ef4444' : undefined} />
-                <StatChip label="Plots" value={`${d.plots} · ${d.acres} acres`} />
-                <StatChip label="Equipment out" value={String(d.equipment_out)} />
-                <StatChip label="Open orders" value={String(d.orders_waiting)} color={d.orders_waiting ? '#f59e0b' : undefined} />
+                <StatChip label={tx('Tasks due')} value={String(d.tasks_due_today)} color={d.tasks_overdue ? '#ef4444' : undefined} />
+                <StatChip label={tx('Overdue')} value={String(d.tasks_overdue)} color={d.tasks_overdue ? '#ef4444' : undefined} />
+                <StatChip label={tx('Plots')} value={tx("{plots} · {acres} acres", { plots: d.plots, acres: d.acres })} />
+                <StatChip label={tx('Equipment out')} value={String(d.equipment_out)} />
+                <StatChip label={tx('Open orders')} value={String(d.orders_waiting)} color={d.orders_waiting ? '#f59e0b' : undefined} />
             </View>
             {d.month ? (
-                <Card title="This month" sub={`From ${d.month.from}`} right={<SheetButton label="Books" variant="secondary" onPress={() => go('books')} />}>
+                <Card title={tx('This month')} sub={tx('From {from}', { from: d.month.from })} right={<SheetButton label={tx('Books')} variant="secondary" onPress={() => go('books')} />}>
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                        <StatChip label="Sales" value={ksh(d.month.income)} color="#10b981" />
-                        <StatChip label="Expenses" value={ksh(d.month.expenses)} color="#f43f5e" />
-                        <StatChip label="Labour (tasks)" value={ksh(d.month.labour_from_tasks)} />
-                        <StatChip label="Profit" value={ksh(d.month.profit)} color={Number(d.month.profit) >= 0 ? '#10b981' : '#ef4444'} />
+                        <StatChip label={tx('Sales')} value={ksh(d.month.income)} color="#10b981" />
+                        <StatChip label={tx('Expenses')} value={ksh(d.month.expenses)} color="#f43f5e" />
+                        <StatChip label={tx('Labour (tasks)')} value={ksh(d.month.labour_from_tasks)} />
+                        <StatChip label={tx('Profit')} value={ksh(d.month.profit)} color={Number(d.month.profit) >= 0 ? '#10b981' : '#ef4444'} />
                     </View>
                     {d.stock_value ? (
                         <Muted>
-                            In store: inputs {ksh(d.stock_value.inputs)} · produce {ksh(d.stock_value.produce)} · equipment {ksh(d.stock_value.equipment)}
+                            {tx('In store: inputs {inputs} · produce {produce} · equipment {equipment}', { inputs: ksh(d.stock_value.inputs), produce: ksh(d.stock_value.produce), equipment: ksh(d.stock_value.equipment) })}
                         </Muted>
                     ) : null}
                 </Card>
             ) : null}
             <View className="flex-row flex-wrap" style={{ gap: 12 }}>
-                <Tile icon="egg-outline" title="Record the flock’s day" sub="Eggs, deaths, feed, temperature" onPress={() => go('poultry')} />
-                <Tile icon="water-outline" title="Record milking" sub="Litres per cow, AM / PM" onPress={() => go('dairy')} />
-                <Tile icon="leaf-outline" title="Crops" sub="Sprays, safe-harvest dates, harvests" onPress={() => go('crops')} />
-                <Tile icon="storefront-outline" title="Buy inputs" sub="Agrovets near you, restock" onPress={() => go('store')} />
-                <Tile icon="pricetags-outline" title="Sell produce" sub="List on the market, sell at the gate" onPress={() => go('produce')} />
-                <Tile icon="pie-chart-outline" title="Project profit" sub="Each batch, herd and season" onPress={() => go('projects')} />
+                <Tile icon="egg-outline" title={tx('Record the flock’s day')} sub={tx('Eggs, deaths, feed, temperature')} onPress={() => go('poultry')} />
+                <Tile icon="water-outline" title={tx('Record milking')} sub={tx('Litres per cow, AM / PM')} onPress={() => go('dairy')} />
+                <Tile icon="leaf-outline" title={tx('Crops')} sub={tx('Sprays, safe-harvest dates, harvests')} onPress={() => go('crops')} />
+                <Tile icon="storefront-outline" title={tx('Buy inputs')} sub={tx('Agrovets near you, restock')} onPress={() => go('store')} />
+                <Tile icon="pricetags-outline" title={tx('Sell produce')} sub={tx('List on the market, sell at the gate')} onPress={() => go('produce')} />
+                <Tile icon="pie-chart-outline" title={tx('Project profit')} sub={tx('Each batch, herd and season')} onPress={() => go('projects')} />
             </View>
             {d.low_inputs?.length ? (
-                <Card title="Running low" sub="Buy from an agrovet near you (Store & agrovets)." tint="#f59e0b">
+                <Card title={tx('Running low')} sub={tx('Buy from an agrovet near you (Store & agrovets).')} tint="#f59e0b">
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                         {d.low_inputs.map((i: any) => (
                             <Pill key={i.id} label={`${i.title}: ${i.quantity} ${i.unit}`} color="#f59e0b" />

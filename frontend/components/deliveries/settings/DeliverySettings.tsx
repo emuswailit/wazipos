@@ -48,6 +48,7 @@ import * as Yup from 'yup';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { getLocationOrExplain } from '@/utils/deviceLocation';
+import { t as tx } from '@/utils/i18n';
 type Tab = 'AGENTS' | 'RATES' | 'PARTNERS' | 'OFFICES';
 
 const LOCAL_MODES: DeliveryMode[] = ['FOOT', 'BICYCLE', 'MOTORBIKE', 'CAR', 'VAN', 'TRUCK'];
@@ -78,12 +79,12 @@ const agentsConfig: AdminListConfig<DeliveryAgent> = {
     avatarOf: (a) => ({ label: a.name }),
     badgesOf: (a) => [
         { label: MODE_LABELS[a.mode], tone: 'info', icon: MODE_ICONS[a.mode] },
-        a.is_active ? { label: 'Active', tone: 'success', icon: 'ellipse' } : { label: 'Inactive', tone: 'neutral' },
+        a.is_active ? { label: tx('Active'), tone: 'success', icon: 'ellipse' } : { label: tx('Inactive'), tone: 'neutral' },
     ],
     primaryColumn: { label: 'Delivery person', flex: 2.4 },
     columns: [
         { key: 'mode', label: 'Travels by', flex: 1.3, render: (a) => MODE_LABELS[a.mode] },
-        { key: 'cap', label: 'Max load', flex: 1, render: (a) => (a.max_weight_kg ? `${Number(a.max_weight_kg)} kg` : '—') },
+        { key: 'cap', label: 'Max load', flex: 1, render: (a) => (a.max_weight_kg ? tx("{value} kg", { value: Number(a.max_weight_kg) }) : '—') },
         { key: 'phone', label: 'Phone', flex: 1.3, render: (a) => a.phone || '—' },
         { key: 'status', label: 'Status', flex: 1, render: (a) => (a.is_active ? 'Active' : 'Inactive') },
     ],
@@ -98,9 +99,9 @@ const ratesConfig: AdminListConfig<DeliveryRate> = {
     emptyMessage: 'Set a price per way of travel. Buyers are quoted from these.',
     keyOf: (r, i) => `${r.id}-${i}`,
     titleOf: (r) => MODE_LABELS[r.mode],
-    subtitleOf: (r) => `${kes(r.base_fee)} + ${kes(r.rate_per_km)}/km + ${kes(r.rate_per_kg)}/kg`,
+    subtitleOf: (r) => tx("{value} + {value2}/km + {value3}/kg", { value: kes(r.base_fee), value2: kes(r.rate_per_km), value3: kes(r.rate_per_kg) }),
     avatarOf: (r) => ({ label: MODE_LABELS[r.mode] }),
-    badgesOf: (r) => [r.is_active ? { label: 'Active', tone: 'success', icon: 'ellipse' } : { label: 'Inactive', tone: 'neutral' }],
+    badgesOf: (r) => [r.is_active ? { label: tx('Active'), tone: 'success', icon: 'ellipse' } : { label: tx('Inactive'), tone: 'neutral' }],
     primaryColumn: { label: 'Way of travel', flex: 1.6 },
     columns: [
         { key: 'base', label: 'Base fee', flex: 1, align: 'right', render: (r) => kes(r.base_fee) },
@@ -121,18 +122,18 @@ const partnersConfig: AdminListConfig<PlatformProvider> = {
     titleOf: (p) => p.title,
     subtitleOf: (p) =>
         p.kind === 'COURIER'
-            ? `Long-haul courier · ${p.offices} office${p.offices === 1 ? '' : 's'}`
-            : `Delivery company · ${p.agents_on_duty}/${p.agents} on duty · within ${Number(p.service_radius_km)} km`,
+            ? tx("Long-haul courier · {offices} office{value}", { offices: p.offices, value: p.offices === 1 ? '' : 's' })
+            : tx("Delivery company · {agents_on_duty}/{agents} on duty · within {value} km", { agents_on_duty: p.agents_on_duty, agents: p.agents, value: Number(p.service_radius_km) }),
     avatarOf: (p) => ({ label: p.title }),
     badgesOf: (p) => [
-        p.kind === 'COURIER' ? { label: 'Courier', tone: 'violet', icon: 'airplane-outline' } : { label: 'Riders & drivers', tone: 'info', icon: 'bicycle-outline' },
-        { label: 'Whitelisted', tone: 'success', icon: 'shield-checkmark' },
+        p.kind === 'COURIER' ? { label: tx('Courier'), tone: 'violet', icon: 'airplane-outline' } : { label: tx('Riders & drivers'), tone: 'info', icon: 'bicycle-outline' },
+        { label: tx('Whitelisted'), tone: 'success', icon: 'shield-checkmark' },
     ],
     primaryColumn: { label: 'Provider', flex: 2.4 },
     columns: [
         { key: 'kind', label: 'Type', flex: 1.4, render: (p) => (p.kind === 'COURIER' ? 'Long-haul courier' : 'Delivery company') },
-        { key: 'people', label: 'On duty', flex: 1, render: (p) => (p.kind === 'COURIER' ? `${p.offices} offices` : `${p.agents_on_duty} / ${p.agents}`) },
-        { key: 'radius', label: 'Reach', flex: 1, render: (p) => (p.kind === 'COURIER' ? '—' : `${Number(p.service_radius_km)} km`) },
+        { key: 'people', label: 'On duty', flex: 1, render: (p) => (p.kind === 'COURIER' ? tx("{offices} offices", { offices: p.offices }) : `${p.agents_on_duty} / ${p.agents}`) },
+        { key: 'radius', label: 'Reach', flex: 1, render: (p) => (p.kind === 'COURIER' ? '—' : tx("{value} km", { value: Number(p.service_radius_km) })) },
     ],
 };
 
@@ -157,8 +158,8 @@ const officesConfig: AdminListConfig<Office> = {
     subtitleOf: (o) => [officeTypeLabel(o.point_type), o.county_title, o.physical_address].filter(Boolean).join(' · '),
     avatarOf: (o) => ({ label: o.title }),
     badgesOf: (o) => [
-        o.latitude != null ? { label: 'Located', tone: 'success', icon: 'location' } : { label: 'No location', tone: 'warning', icon: 'alert-circle' },
-        o.is_active ? { label: 'Active', tone: 'success', icon: 'ellipse' } : { label: 'Inactive', tone: 'neutral' },
+        o.latitude != null ? { label: tx('Located'), tone: 'success', icon: 'location' } : { label: tx('No location'), tone: 'warning', icon: 'alert-circle' },
+        o.is_active ? { label: tx('Active'), tone: 'success', icon: 'ellipse' } : { label: tx('Inactive'), tone: 'neutral' },
     ],
     primaryColumn: { label: 'Office', flex: 2.4 },
     columns: [
@@ -207,9 +208,9 @@ export default function DeliverySettings() {
             if (isOk(p)) setPartners(p.data.providers ?? []);
             if (isOk(o)) setOffices(o.data.offices ?? []);
             const failed = [a, r, p, o].find((x) => !isOk(x));
-            if (failed) setError(apiError(failed, 'Could not load delivery settings.'));
+            if (failed) setError(apiError(failed, tx("Could not load delivery settings.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -259,9 +260,9 @@ export default function DeliverySettings() {
             if (isOk(res)) {
                 setFormOpen(false);
                 setEditing(null);
-                alert('Saved', 'Delivery settings updated.', undefined, 'success');
+                alert(tx('Saved'), tx('Delivery settings updated.'), undefined, 'success');
                 void load();
-            } else setFormError(apiError(res, 'Could not save.'));
+            } else setFormError(apiError(res, tx("Could not save.")));
         } catch (e: any) {
             setFormError(e?.message || 'Could not reach the server.');
         } finally {
@@ -280,7 +281,7 @@ export default function DeliverySettings() {
                 setQuery={setQuery}
                 onRefresh={load}
                 refreshing={refreshing}
-                sourceLabel={error ? 'Not loaded' : 'Server'}
+                sourceLabel={error ? tx('Not loaded') : tx('Server')}
                 sourceTone={error ? 'none' : 'server'}
                 error={error}
                 items={filtered.slice(pageStart, pageEnd)}
@@ -289,16 +290,16 @@ export default function DeliverySettings() {
                 onPressItem={tab === 'PARTNERS' ? () => undefined : openForm}
                 onEditItem={tab === 'PARTNERS' ? undefined : openForm}
                 stats={[
-                    { label: 'Delivery persons', value: String(agents.filter((a) => a.is_active).length) },
-                    { label: 'Rates', value: String(rates.filter((r) => r.is_active).length) },
-                    { label: 'WaziPOS providers', value: String(partners.length) },
+                    { label: tx('Delivery persons'), value: String(agents.filter((a) => a.is_active).length) },
+                    { label: tx('Rates'), value: String(rates.filter((r) => r.is_active).length) },
+                    { label: tx('WaziPOS providers'), value: String(partners.length) },
                 ]}
                 filters={{
                     options: [
-                        { key: 'AGENTS', label: 'Delivery persons', icon: 'bicycle-outline', count: agents.length },
-                        { key: 'RATES', label: 'Rates', icon: 'pricetags-outline', count: rates.length },
-                        { key: 'PARTNERS', label: 'WaziPOS providers', icon: 'shield-checkmark-outline', count: partners.length },
-                        { key: 'OFFICES', label: 'Offices', icon: 'location-outline', count: offices.length },
+                        { key: 'AGENTS', label: tx('Delivery persons'), icon: 'bicycle-outline', count: agents.length },
+                        { key: 'RATES', label: tx('Rates'), icon: 'pricetags-outline', count: rates.length },
+                        { key: 'PARTNERS', label: tx('WaziPOS providers'), icon: 'shield-checkmark-outline', count: partners.length },
+                        { key: 'OFFICES', label: tx('Offices'), icon: 'location-outline', count: offices.length },
                     ],
                     value: tab,
                     onChange: setTab,
@@ -349,7 +350,7 @@ export function AgentForm({ visible, onClose, initial, saving, error, onSave }: 
         if (visible && employeesList.length === 0) void forceEmployeesRefresh();
     }, [visible, employeesList.length, forceEmployeesRefresh]);
     const employeeOptions = useMemo(
-        () => employeesList.filter((e) => e.user_id).map((e) => ({ id: String(e.user_id), title: e.title || 'Employee' })),
+        () => employeesList.filter((e) => e.user_id).map((e) => ({ id: String(e.user_id), title: e.title || tx('Employee') })),
         [employeesList],
     );
     /** The employee's phone on file (pre-fills the delivery person's phone; still editable). */
@@ -371,7 +372,7 @@ export function AgentForm({ visible, onClose, initial, saving, error, onSave }: 
                 phone: initial?.phone ?? '',
                 is_active: initial?.is_active ?? true,
             }}
-            validationSchema={Yup.object({ user: Yup.string().required('Pick the employee who delivers') })}
+            validationSchema={Yup.object({ user: Yup.string().required(tx("Pick the employee who delivers")) })}
             onSubmit={(v) =>
                 onSave({
                     ...(initial ? {} : { user: v.user }),
@@ -387,26 +388,26 @@ export function AgentForm({ visible, onClose, initial, saving, error, onSave }: 
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={initial ? 'Edit delivery person' : 'New delivery person'}
-                    subtitle={initial?.name ?? 'One of your employees who delivers'}
+                    title={initial ? tx('Edit delivery person') : tx('New delivery person')}
+                    subtitle={initial?.name ?? tx('One of your employees who delivers')}
                     icon="bicycle-outline"
-                    submitLabel={initial ? 'Save changes' : 'Add'}
+                    submitLabel={initial ? tx('Save changes') : tx('Add')}
                     submitting={saving}
                     error={error}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Who" zIndex={20}>
+                    <FormSection title={tx('Who')} zIndex={20}>
                         {initial ? (
-                            <CustomTextField label="Employee" value={initial.name} editable={false} />
+                            <CustomTextField label={tx('Employee')} value={initial.name} editable={false} />
                         ) : (
                             <CustomAutocompletePicker
                                 name="user"
-                                label="Employee"
+                                label={tx('Employee')}
                                 options={employeeOptions}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
-                                placeholder="Search employees…"
-                                emptyText="No employees yet. Add the person under Employees first."
+                                placeholder={tx('Search employees…')}
+                                emptyText={tx('No employees yet. Add the person under Employees first.')}
                                 // The list opens inline so it never covers the Phone field below.
                                 inline
                                 onAfterSelect={(id) => {
@@ -416,20 +417,20 @@ export function AgentForm({ visible, onClose, initial, saving, error, onSave }: 
                         )}
                         <CustomTextField
                             name="phone"
-                            label="Phone"
+                            label={tx('Phone')}
                             placeholder="e.g. 0712345678"
                             keyboardType="phone-pad"
                             inputMode="tel"
                             autoComplete="tel"
                             editable
-                            hint="Customers and your team call this number about deliveries."
+                            hint={tx('Customers and your team call this number about deliveries.')}
                         />
                     </FormSection>
-                    <FormSection title="How they travel" hint="Delivery options offer this mode; it is priced by your rate for it.">
+                    <FormSection title={tx('How they travel')} hint={tx('Delivery options offer this mode; it is priced by your rate for it.')}>
                         <ChoiceChips<DeliveryMode> options={modeOptions(LOCAL_MODES)} value={f.values.mode} onChange={(m) => f.setFieldValue('mode', m)} />
-                        <CustomTextField name="max_weight_kg" label="Most they can carry (kg)" placeholder="Optional" keyboardType="decimal-pad" />
-                        <CustomTextField name="vehicle_registration" label="Vehicle registration" placeholder="Optional" autoCapitalize="characters" />
-                        <SwitchField name="is_active" label="Active" hint="Only active delivery persons can be offered and assigned." />
+                        <CustomTextField name="max_weight_kg" label={tx('Most they can carry (kg)')} placeholder={tx('Optional')} keyboardType="decimal-pad" />
+                        <CustomTextField name="vehicle_registration" label={tx('Vehicle registration')} placeholder={tx('Optional')} autoCapitalize="characters" />
+                        <SwitchField name="is_active" label={tx('Active')} hint={tx('Only active delivery persons can be offered and assigned.')} />
                     </FormSection>
                 </AdminFormSheet>
             )}
@@ -456,8 +457,8 @@ function RateForm({ visible, onClose, initial, saving, error, onSave, takenModes
                 is_active: initial?.is_active ?? true,
             }}
             validationSchema={Yup.object({
-                base_fee: money.required('Enter the base fee'),
-                rate_per_km: money.required('Enter the price per km'),
+                base_fee: money.required(tx("Enter the base fee")),
+                rate_per_km: money.required(tx("Enter the price per km")),
                 rate_per_kg: money,
                 min_fee: money,
             })}
@@ -479,32 +480,32 @@ function RateForm({ visible, onClose, initial, saving, error, onSave, takenModes
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={initial ? `Edit ${MODE_LABELS[initial.mode].toLowerCase()} rate` : 'New delivery rate'}
-                    subtitle="cost = base fee + per km × distance + per kg × weight (never below the minimum)"
+                    title={initial ? tx('Edit {value} rate', { value: MODE_LABELS[initial.mode].toLowerCase() }) : tx('New delivery rate')}
+                    subtitle={tx('cost = base fee + per km × distance + per kg × weight (never below the minimum)')}
                     icon="pricetags-outline"
-                    submitLabel={initial ? 'Save changes' : 'Add rate'}
+                    submitLabel={initial ? tx('Save changes') : tx('Add rate')}
                     submitting={saving}
                     error={error}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Way of travel" hint="Courier: what a long-haul leg costs when you are the courier.">
+                    <FormSection title={tx('Way of travel')} hint={tx('Courier: what a long-haul leg costs when you are the courier.')}>
                         <ChoiceChips<DeliveryMode>
                             options={modeOptions(initial ? [initial.mode] : free)}
                             value={f.values.mode}
                             onChange={(m) => f.setFieldValue('mode', m)}
                         />
                     </FormSection>
-                    <FormSection title="Price (KES)">
-                        <CustomTextField name="base_fee" label="Base fee" required keyboardType="decimal-pad" placeholder="e.g. 100" />
-                        <CustomTextField name="rate_per_km" label="Per km" required keyboardType="decimal-pad" placeholder="e.g. 40" />
-                        <CustomTextField name="rate_per_kg" label="Per kg" keyboardType="decimal-pad" placeholder="e.g. 20" />
-                        <CustomTextField name="min_fee" label="Minimum fee" keyboardType="decimal-pad" placeholder="e.g. 150" />
-                        <CustomTextField name="value_percent" label="% of goods' value (insurance)" keyboardType="decimal-pad" placeholder="e.g. 1" hint="Added to every delivery: this percent of what the goods are worth." />
+                    <FormSection title={tx('Price (KES)')}>
+                        <CustomTextField name="base_fee" label={tx('Base fee')} required keyboardType="decimal-pad" placeholder="e.g. 100" />
+                        <CustomTextField name="rate_per_km" label={tx('Per km')} required keyboardType="decimal-pad" placeholder="e.g. 40" />
+                        <CustomTextField name="rate_per_kg" label={tx('Per kg')} keyboardType="decimal-pad" placeholder="e.g. 20" />
+                        <CustomTextField name="min_fee" label={tx('Minimum fee')} keyboardType="decimal-pad" placeholder="e.g. 150" />
+                        <CustomTextField name="value_percent" label={tx('% of goods\' value (insurance)')} keyboardType="decimal-pad" placeholder="e.g. 1" hint={tx('Added to every delivery: this percent of what the goods are worth.')} />
                     </FormSection>
-                    <FormSection title="Limits" hint="Leave blank for no limit. Options beyond a limit aren't offered.">
-                        <CustomTextField name="max_distance_km" label="Furthest (km)" keyboardType="decimal-pad" placeholder="Optional" />
-                        <CustomTextField name="max_weight_kg" label="Heaviest (kg)" keyboardType="decimal-pad" placeholder="Optional" />
-                        <SwitchField name="is_active" label="Active" />
+                    <FormSection title={tx('Limits')} hint={tx('Leave blank for no limit. Options beyond a limit aren\'t offered.')}>
+                        <CustomTextField name="max_distance_km" label={tx('Furthest (km)')} keyboardType="decimal-pad" placeholder={tx('Optional')} />
+                        <CustomTextField name="max_weight_kg" label={tx('Heaviest (kg)')} keyboardType="decimal-pad" placeholder={tx('Optional')} />
+                        <SwitchField name="is_active" label={tx('Active')} />
                     </FormSection>
                 </AdminFormSheet>
             )}
@@ -536,10 +537,10 @@ function OfficeForm({ visible, onClose, initial, saving, error, onSave }: FormPr
                 is_active: initial?.is_active ?? true,
             }}
             validationSchema={Yup.object({
-                title: Yup.string().trim().required('Enter the office name'),
-                county: Yup.string().required('Pick the county'),
-                latitude: coord.required('Set the location').min(-90).max(90),
-                longitude: coord.required('Set the location').min(-180).max(180),
+                title: Yup.string().trim().required(tx("Enter the office name")),
+                county: Yup.string().required(tx("Pick the county")),
+                latitude: coord.required(tx("Set the location")).min(-90).max(90),
+                longitude: coord.required(tx("Set the location")).min(-180).max(180),
             })}
             onSubmit={(v) =>
                 onSave({
@@ -561,7 +562,7 @@ function OfficeForm({ visible, onClose, initial, saving, error, onSave }: FormPr
                 const useHere = async () => {
                     setLocating(true);
                     try {
-                        const c = await getLocationOrExplain({ purpose: 'set the office location', accuracy: 'high' }, 'Set office location');
+                        const c = await getLocationOrExplain({ purpose: 'set the office location', accuracy: 'high' }, tx("Set office location"));
                         if (c) {
                             f.setFieldValue('latitude', String(c.latitude));
                             f.setFieldValue('longitude', String(c.longitude));
@@ -574,36 +575,36 @@ function OfficeForm({ visible, onClose, initial, saving, error, onSave }: FormPr
                     <AdminFormSheet
                         visible={visible}
                         onClose={onClose}
-                        title={initial ? 'Edit office' : 'New office'}
-                        subtitle={initial?.title ?? 'Where parcels are handed over and collected'}
+                        title={initial ? tx('Edit office') : tx('New office')}
+                        subtitle={initial?.title ?? tx('Where parcels are handed over and collected')}
                         icon="location-outline"
-                        submitLabel={initial ? 'Save changes' : 'Add office'}
+                        submitLabel={initial ? tx('Save changes') : tx('Add office')}
                         submitting={saving}
                         error={error}
                         onSubmit={() => f.handleSubmit()}
                     >
-                        <FormSection title="Office" zIndex={20}>
-                            <CustomTextField name="title" label="Name" required placeholder="e.g. Nakuru Post Office" />
-                            <ChoiceChips<Office['point_type']> label="Kind" options={OFFICE_TYPES} value={f.values.point_type} onChange={(t) => f.setFieldValue('point_type', t)} />
+                        <FormSection title={tx('Office')} zIndex={20}>
+                            <CustomTextField name="title" label={tx('Name')} required placeholder={tx('e.g. Nakuru Post Office')} />
+                            <ChoiceChips<Office['point_type']> label={tx('Kind')} options={OFFICE_TYPES} value={f.values.point_type} onChange={(t) => f.setFieldValue('point_type', t)} />
                             <CustomAutocompletePicker
                                 name="county"
-                                label="County"
+                                label={tx('County')}
                                 options={countyOptions}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
-                                placeholder="Search counties…"
+                                placeholder={tx('Search counties…')}
                                 initialTitle={initial?.county_title ?? undefined}
                             />
-                            <CustomTextField name="code" label="Postal / office code" placeholder="Optional, e.g. 20100" />
+                            <CustomTextField name="code" label={tx('Postal / office code')} placeholder={tx('Optional, e.g. 20100')} />
                         </FormSection>
-                        <FormSection title="Location" hint="Delivery options route parcels through the nearest offices, so this must be accurate.">
-                            <SheetButton label="Use my current location" variant="secondary" icon="locate-outline" onPress={useHere} loading={locating} loadingLabel="Locating…" grow />
-                            <CustomTextField name="latitude" label="Latitude" required keyboardType="numbers-and-punctuation" placeholder="-1.2921" />
-                            <CustomTextField name="longitude" label="Longitude" required keyboardType="numbers-and-punctuation" placeholder="36.8219" />
-                            <CustomTextField name="physical_address" label="Address" placeholder="Optional" />
-                            <CustomTextField name="landmark" label="Landmark" placeholder="Optional" />
-                            <CustomTextField name="phone_number" label="Phone" keyboardType="phone-pad" placeholder="Optional" />
-                            <SwitchField name="is_active" label="Active" hint="Inactive offices aren't used for new deliveries." />
+                        <FormSection title={tx('Location')} hint={tx('Delivery options route parcels through the nearest offices, so this must be accurate.')}>
+                            <SheetButton label={tx('Use my current location')} variant="secondary" icon="locate-outline" onPress={useHere} loading={locating} loadingLabel={tx('Locating…')} grow />
+                            <CustomTextField name="latitude" label={tx('Latitude')} required keyboardType="numbers-and-punctuation" placeholder="-1.2921" />
+                            <CustomTextField name="longitude" label={tx('Longitude')} required keyboardType="numbers-and-punctuation" placeholder="36.8219" />
+                            <CustomTextField name="physical_address" label={tx('Address')} placeholder={tx('Optional')} />
+                            <CustomTextField name="landmark" label={tx('Landmark')} placeholder={tx('Optional')} />
+                            <CustomTextField name="phone_number" label={tx('Phone')} keyboardType="phone-pad" placeholder={tx('Optional')} />
+                            <SwitchField name="is_active" label={tx('Active')} hint={tx('Inactive offices aren\'t used for new deliveries.')} />
                         </FormSection>
                     </AdminFormSheet>
                 );

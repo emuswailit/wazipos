@@ -11,6 +11,7 @@ import {
 import { AlertTriangle, CheckCircle2, Smartphone, X, XCircle } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface Props {
     isOpen: boolean;
@@ -151,7 +152,7 @@ export default function RecordPaymentModal({
 
             if (resData?.payment?.status === "FAILED") {
                 setFailed(true);
-                setPaymentDescription(resData?.payment?.description || "The payment was rejected.");
+                setPaymentDescription(resData?.payment?.description || t("The payment was rejected."));
                 return;
             }
 
@@ -193,7 +194,7 @@ export default function RecordPaymentModal({
                             const wsDescription =
                                 data.payment.description ||
                                 data.payment.jambopay_response?.description ||
-                                "The payment was cancelled or rejected.";
+                                t("The payment was cancelled or rejected.");
 
                             setPaymentDescription(wsDescription);
 
@@ -225,7 +226,7 @@ export default function RecordPaymentModal({
                         setWaitingForPin(false);
                         if (event.code !== 1000) {
                             setFailed(true);
-                            setPaymentDescription("Connection dropped unexpectedly.");
+                            setPaymentDescription(t("Connection dropped unexpectedly."));
                         }
                     }
                 };
@@ -288,7 +289,7 @@ export default function RecordPaymentModal({
                     <View className="flex-row items-center justify-between p-4 sm:p-5 border-b flex-shrink-0" style={{ borderBottomColor: borderColor }}>
                         <View className="flex-1 mr-4 min-w-0">
                             <Text className="text-base sm:text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
-                                Record payment
+                                {t('Record payment')}
                             </Text>
                             <Text className="mt-0.5 uppercase tracking-widest text-[10px]" style={{ fontFamily: theme.font.mono, color: theme.textDark }} numberOfLines={1}>
                                 {orderRef}
@@ -307,14 +308,14 @@ export default function RecordPaymentModal({
                             <View className="flex-1 items-center justify-center py-8">
                                 <CheckCircle2 size={52} color="#10b981" />
                                 <Text className="mt-4 text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
-                                    Payment Successful!
+                                    {t('Payment Successful!')}
                                 </Text>
                                 <Text className="mt-2 text-center text-[13px]" style={{ fontFamily: theme.font.regular, color: theme.textDark }}>
-                                    The order has been paid.
+                                    {t('The order has been paid.')}
                                 </Text>
                                 <Pressable onPress={onClose} className="mt-8 px-8 py-3 rounded-xl border" style={{ borderColor }}>
                                     <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>
-                                        Close
+                                        {t('Close')}
                                     </Text>
                                 </Pressable>
                             </View>
@@ -322,14 +323,14 @@ export default function RecordPaymentModal({
                             <View className="flex-1 items-center justify-center py-8">
                                 <Smartphone size={52} color={theme.primary} />
                                 <Text className="mt-4 text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
-                                    Check your phone
+                                    {t('Check your phone')}
                                 </Text>
                                 <Text className="mt-2 text-center text-[13px]" style={{ fontFamily: theme.font.regular, color: theme.textDark }}>
-                                    Enter your PIN on the payment prompt. The order shows as Paid once the payment is confirmed (this can take a couple of minutes).
+                                    {t('Enter your PIN on the payment prompt. The order shows as Paid once the payment is confirmed (this can take a couple of minutes).')}
                                 </Text>
                                 <Pressable onPress={onClose} className="mt-8 px-8 py-3 rounded-xl border" style={{ borderColor }}>
                                     <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>
-                                        Close
+                                        {t('Close')}
                                     </Text>
                                 </Pressable>
                             </View>
@@ -337,32 +338,32 @@ export default function RecordPaymentModal({
                             <View className="flex-1 items-center justify-center py-4">
                                 <XCircle size={52} color="#f43f5e" />
                                 <Text className="mt-4 text-base sm:text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
-                                    Payment Failed
+                                    {t('Payment Failed')}
                                 </Text>
                                 <View className="mt-4 p-4 rounded-xl w-full border flex-row justify-between items-center" style={{ backgroundColor: inputBg, borderColor: borderColor }}>
                                     <View>
                                         <Text className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ fontFamily: theme.font.bold, color: theme.textDark }}>
-                                            Status
+                                            {t('Status')}
                                         </Text>
                                         <Text className="text-sm font-bold uppercase" style={{ fontFamily: theme.font.bold, color: '#f43f5e' }}>
-                                            {lastWsData?.status || 'FAILED'}
+                                            {lastWsData?.status || t('FAILED')}
                                         </Text>
                                     </View>
                                     <View className="w-2/3 pl-4 border-l" style={{ borderLeftColor: borderColor }}>
                                         <Text className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ fontFamily: theme.font.bold, color: theme.textDark }}>
-                                            Description
+                                            {t('Description')}
                                         </Text>
                                         <Text className="text-sm font-medium" style={{ fontFamily: theme.font.medium, color: theme.text }}>
-                                            {lastWsData?.description || paymentDescription || 'No description provided.'}
+                                            {lastWsData?.description || paymentDescription || t('No description provided.')}
                                         </Text>
                                     </View>
                                 </View>
                                 <View className="flex-col sm:flex-row gap-3 w-full mt-8">
                                     <Pressable onPress={handleCancelWait} className="flex-1 py-3 rounded-xl border items-center justify-center" style={{ borderColor }}>
-                                        <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>Close</Text>
+                                        <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>{t('Close')}</Text>
                                     </Pressable>
                                     <Pressable onPress={handleRetry} className="flex-1 py-3 rounded-xl items-center justify-center" style={{ backgroundColor: theme.primary }}>
-                                        <Text className="uppercase tracking-wide text-[12px] font-bold text-white" style={{ fontFamily: theme.font.bold }}>Try Again</Text>
+                                        <Text className="uppercase tracking-wide text-[12px] font-bold text-white" style={{ fontFamily: theme.font.bold }}>{t('Try Again')}</Text>
                                     </Pressable>
                                 </View>
                             </View>
@@ -370,32 +371,32 @@ export default function RecordPaymentModal({
                             <View className="flex-1 items-center justify-center py-4">
                                 <AlertTriangle size={52} color="#f59e0b" />
                                 <Text className="mt-4 text-base sm:text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
-                                    Request Timed Out
+                                    {t('Request Timed Out')}
                                 </Text>
                                 <View className="mt-4 p-4 rounded-xl w-full border flex-row justify-between items-center" style={{ backgroundColor: inputBg, borderColor: borderColor }}>
                                     <View>
                                         <Text className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ fontFamily: theme.font.bold, color: theme.textDark }}>
-                                            Status
+                                            {t('Status')}
                                         </Text>
                                         <Text className="text-sm font-bold uppercase" style={{ fontFamily: theme.font.bold, color: '#f59e0b' }}>
-                                            {lastWsData?.status || 'PENDING'}
+                                            {lastWsData?.status || t('PENDING')}
                                         </Text>
                                     </View>
                                     <View className="w-2/3 pl-4 border-l" style={{ borderLeftColor: borderColor }}>
                                         <Text className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ fontFamily: theme.font.bold, color: theme.textDark }}>
-                                            Description
+                                            {t('Description')}
                                         </Text>
                                         <Text className="text-sm font-medium" style={{ fontFamily: theme.font.medium, color: theme.text }}>
-                                            {lastWsData?.description || paymentDescription || "We didn't receive a confirmation from your phone."}
+                                            {lastWsData?.description || paymentDescription || t('We didn\'t receive a confirmation from your phone.')}
                                         </Text>
                                     </View>
                                 </View>
                                 <View className="flex-col sm:flex-row gap-3 w-full mt-8">
                                     <Pressable onPress={handleCancelWait} className="flex-1 py-3 rounded-xl border items-center justify-center" style={{ borderColor }}>
-                                        <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>Close</Text>
+                                        <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>{t('Close')}</Text>
                                     </Pressable>
                                     <Pressable onPress={handleRetry} className="flex-1 py-3 rounded-xl items-center justify-center" style={{ backgroundColor: theme.primary }}>
-                                        <Text className="uppercase tracking-wide text-[12px] font-bold text-white" style={{ fontFamily: theme.font.bold }}>Try Again</Text>
+                                        <Text className="uppercase tracking-wide text-[12px] font-bold text-white" style={{ fontFamily: theme.font.bold }}>{t('Try Again')}</Text>
                                     </Pressable>
                                 </View>
                             </View>
@@ -403,25 +404,25 @@ export default function RecordPaymentModal({
                             <View className="flex-1 items-center justify-center py-4">
                                 <ActivityIndicator size="large" color={theme.primary} />
                                 <Text className="mt-4 text-base sm:text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
-                                    Check your phone
+                                    {t('Check your phone')}
                                 </Text>
                                 <Text className="mt-2 text-center text-[13px] px-4" style={{ fontFamily: theme.font.regular, color: theme.textDark }}>
-                                    Please enter your PIN to authorize the {lastWsData?.payment_method_title || 'mobile money'} payment.
+                                    {t('Please enter your PIN to authorize the')} {lastWsData?.payment_method_title || t('mobile money')} {t('payment.')}
                                 </Text>
                                 <Text className="mt-4 text-center text-[11px] font-bold" style={{ fontFamily: theme.font.bold, color: '#f59e0b' }}>
-                                    Time remaining: {countdown}s
+                                    {t('Time remaining: {countdown}s', { countdown })}
                                 </Text>
                                 {paymentDescription && (
                                     <Text className="mt-2 text-center text-xs italic" style={{ fontFamily: theme.font.medium, color: theme.textDark }}>
-                                        Status: {paymentDescription}
+                                        {t('Status: {paymentDescription}', { paymentDescription })}
                                     </Text>
                                 )}
                                 <View className="flex-col sm:flex-row gap-3 w-full mt-8">
                                     <Pressable onPress={handleCancelWait} className="flex-1 py-3 rounded-xl border items-center justify-center" style={{ borderColor }}>
-                                        <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>Cancel</Text>
+                                        <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>{t('Cancel')}</Text>
                                     </Pressable>
                                     <Pressable onPress={handleRetry} className="flex-1 py-3 rounded-xl items-center justify-center" style={{ backgroundColor: theme.background }}>
-                                        <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.primary, fontFamily: theme.font.bold }}>Retry</Text>
+                                        <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('Retry')}</Text>
                                     </Pressable>
                                 </View>
                             </View>
@@ -445,19 +446,18 @@ export default function RecordPaymentModal({
                                 ) : noMethods ? (
                                     <View className="py-6 items-center">
                                         <Text className="text-center" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.sm }}>
-                                            No payment methods loaded
+                                            {t('No payment methods loaded')}
                                         </Text>
-                                        <Text className="text-center mt-1 px-2" style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: theme.fontSize.xs }}>
-                                            {methodsError ? `${methodsError} ` : ''}Check your connection and try again.
+                                        <Text className="text-center mt-1 px-2" style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: theme.fontSize.xs }}>{t('{value}Check your connection and try again.', { value: methodsError ? `${methodsError} ` : '' })}
                                         </Text>
                                         <Pressable onPress={() => void reloadMethods()} className="mt-4 px-5 py-2.5 rounded-xl items-center justify-center" style={{ backgroundColor: theme.primary }}>
-                                            <Text className="uppercase tracking-wide text-[12px] font-bold text-white" style={{ fontFamily: theme.font.bold }}>Try again</Text>
+                                            <Text className="uppercase tracking-wide text-[12px] font-bold text-white" style={{ fontFamily: theme.font.bold }}>{t('Try again')}</Text>
                                         </Pressable>
                                     </View>
                                 ) : (
                                     <>
                                         <Text className="uppercase tracking-widest mb-2" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10 }}>
-                                            Settlement method
+                                            {t('Settlement method')}
                                         </Text>
                                         {paymentMethods.map((m) => {
                                             const active = selectedMethod?.id === m.id;
@@ -470,7 +470,7 @@ export default function RecordPaymentModal({
                                                     style={{ borderColor: active ? theme.primary : borderColor, backgroundColor: active ? `${theme.primary}10` : 'transparent', opacity: loading ? 0.6 : 1 }}
                                                 >
                                                     <Text style={{ color: theme.text, fontFamily: active ? theme.font.bold : theme.font.medium, fontSize: theme.fontSize.sm, flex: 1, minWidth: 0 }} numberOfLines={1}>
-                                                        {m.title || 'Payment Method'}
+                                                        {m.title || t('Payment Method')}
                                                     </Text>
                                                     <View className="w-4 h-4 rounded-full border-2 ml-2" style={{ borderColor: active ? theme.primary : theme.textDark, backgroundColor: active ? theme.primary : 'transparent' }} />
                                                 </Pressable>
@@ -480,7 +480,7 @@ export default function RecordPaymentModal({
                                         {isMobileMoney ? (
                                             <View className="mt-3">
                                                 <Text className="uppercase tracking-widest mb-2" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10 }}>
-                                                    Mobile money phone number
+                                                    {t('Mobile money phone number')}
                                                 </Text>
                                                 <View className="flex-row items-center rounded-xl border px-3 h-11" style={{ borderColor, backgroundColor: inputBg }}>
                                                     <Smartphone size={16} color={theme.textDark} />
@@ -515,7 +515,7 @@ export default function RecordPaymentModal({
                         <View className="p-4 sm:p-5 border-t flex-row justify-end gap-3 flex-shrink-0" style={{ borderTopColor: borderColor }}>
                             <Pressable onPress={onClose} disabled={loading} className="px-5 py-2.5 rounded-xl border items-center justify-center" style={{ borderColor }}>
                                 <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>
-                                    Cancel
+                                    {t('Cancel')}
                                 </Text>
                             </Pressable>
                             <Pressable
@@ -528,7 +528,7 @@ export default function RecordPaymentModal({
                                     <ActivityIndicator size="small" color="#fff" />
                                 ) : (
                                     <Text className="uppercase tracking-wide text-white text-[12px] font-bold" style={{ fontFamily: theme.font.bold }}>
-                                        Record Payment
+                                        {t('Record Payment')}
                                     </Text>
                                 )}
                             </Pressable>

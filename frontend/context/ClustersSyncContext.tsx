@@ -7,6 +7,7 @@ import clustersService from '@/api/clustersApi';
 import { ClusterItem } from '@/databases/types';
 import { useAuthedList } from '@/hooks/useAuthedList';
 import React, { createContext, useContext, useMemo } from 'react';
+import { t } from '@/utils/i18n';
 
 interface ClustersSyncContextValue {
     clustersList: ClusterItem[];
@@ -39,6 +40,6 @@ export function ClustersSyncProvider({ children }: { children: React.ReactNode }
 
 export function useClustersSync() {
     const ctx = useContext(ClustersSyncContext);
-    if (!ctx) throw new Error('useClustersSync must be used within ClustersSyncProvider');
+    if (!ctx) throw new Error(t('useClustersSync must be used within ClustersSyncProvider'));
     return ctx;
 }

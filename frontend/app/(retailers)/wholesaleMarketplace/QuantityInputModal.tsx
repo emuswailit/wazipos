@@ -30,6 +30,7 @@ import {
 } from 'react-native';
 // eslint-disable-next-line import/no-cycle
 import type { MarketplaceProduct } from './index';
+import { t as tx } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 const webNoOutline = isWeb ? ({ outlineStyle: 'none' } as any) : {};
@@ -184,7 +185,7 @@ export default function QuantityInputModal({
             const receiptId = product.receipt_ids[0];
             if (!receiptId) {
                 setErrorText(
-                    'No wholesaler receipt attached to this product.',
+                    tx("No wholesaler receipt attached to this product."),
                 );
                 setBusy(false);
                 return;
@@ -212,7 +213,7 @@ export default function QuantityInputModal({
             if (!res.ok) {
                 setErrorText(
                     res.message ??
-                    'Could not save to indent. Please try again.',
+                    tx("Could not save to indent. Please try again."),
                 );
                 onFeedback?.({
                     ok: false,
@@ -247,7 +248,7 @@ export default function QuantityInputModal({
 
             if (!res.ok) {
                 setErrorText(
-                    res.message ?? 'Could not remove from indent.',
+                    res.message ?? tx("Could not remove from indent."),
                 );
                 onFeedback?.({
                     ok: false,
@@ -339,8 +340,8 @@ export default function QuantityInputModal({
                                 }}
                             >
                                 {isEditing
-                                    ? 'Already on indent'
-                                    : 'Add to indent'}
+                                    ? tx('Already on indent')
+                                    : tx('Add to indent')}
                             </Text>
                             <Text
                                 style={{
@@ -350,8 +351,8 @@ export default function QuantityInputModal({
                                 }}
                             >
                                 {isEditing
-                                    ? 'Update quantity'
-                                    : 'Set quantity'}
+                                    ? tx('Update quantity')
+                                    : tx('Set quantity')}
                             </Text>
                         </View>
 
@@ -360,7 +361,7 @@ export default function QuantityInputModal({
                             disabled={busy}
                             activeOpacity={0.8}
                             accessibilityRole="button"
-                            accessibilityLabel="Close"
+                            accessibilityLabel={tx('Close')}
                             style={{
                                 width: 30,
                                 height: 30,
@@ -438,8 +439,7 @@ export default function QuantityInputModal({
                                         marginTop: 4,
                                     }}
                                 >
-                                    KES {formatMoney(product.price)} /{' '}
-                                    {product.unit}
+                                    {tx('KES {price} / {unit}', { price: formatMoney(product.price), unit: product.unit })}
                                 </Text>
                             </View>
                         </View>
@@ -469,7 +469,7 @@ export default function QuantityInputModal({
                                     color: theme.textDark,
                                 }}
                             >
-                                Quantity
+                                {tx('Quantity')}
                             </Text>
                             {!hasOpenIndent && (
                                 <Text
@@ -480,7 +480,7 @@ export default function QuantityInputModal({
                                         color: '#f59e0b',
                                     }}
                                 >
-                                    A new indent will be created
+                                    {tx('A new indent will be created')}
                                 </Text>
                             )}
                             {hasOpenIndent && isDraftIndent && (
@@ -492,7 +492,7 @@ export default function QuantityInputModal({
                                         color: '#f59e0b',
                                     }}
                                 >
-                                    Draft indent
+                                    {tx('Draft indent')}
                                 </Text>
                             )}
                         </View>
@@ -518,7 +518,7 @@ export default function QuantityInputModal({
                                 disabled={qty <= 1 || busy}
                                 activeOpacity={0.7}
                                 accessibilityRole="button"
-                                accessibilityLabel="Decrease quantity"
+                                accessibilityLabel={tx('Decrease quantity')}
                                 style={{
                                     width: 34,
                                     height: 34,
@@ -562,7 +562,7 @@ export default function QuantityInputModal({
                                 disabled={busy}
                                 activeOpacity={0.7}
                                 accessibilityRole="button"
-                                accessibilityLabel="Increase quantity"
+                                accessibilityLabel={tx('Increase quantity')}
                                 style={{
                                     width: 34,
                                     height: 34,
@@ -586,9 +586,8 @@ export default function QuantityInputModal({
                             }}
                         >
                             {isEditing
-                                ? `Currently ${existingItem!.required_quantity} on this indent · will become ${qty}`
-                                : `Will add ${qty} ${qty === 1 ? 'unit' : 'units'
-                                }`}
+                                ? tx('Currently {required_quantity} on this indent · will become {qty}', { required_quantity: existingItem!.required_quantity, qty })
+                                : tx('Will add {qty} {value}', { qty, value: qty === 1 ? tx('unit') : tx('units') })}
                         </Text>
 
                         {errorText ? (
@@ -621,7 +620,7 @@ export default function QuantityInputModal({
                                 disabled={busy}
                                 activeOpacity={0.8}
                                 accessibilityRole="button"
-                                accessibilityLabel="Remove from indent"
+                                accessibilityLabel={tx('Remove from indent')}
                                 style={{
                                     width: 42,
                                     height: 42,
@@ -666,7 +665,7 @@ export default function QuantityInputModal({
                                     color: theme.text,
                                 }}
                             >
-                                Cancel
+                                {tx('Cancel')}
                             </Text>
                         </TouchableOpacity>
 
@@ -700,8 +699,8 @@ export default function QuantityInputModal({
                                     }}
                                 >
                                     {isEditing
-                                        ? 'Update'
-                                        : 'Add to indent'}
+                                        ? tx('Update')
+                                        : tx('Add to indent')}
                                 </Text>
                             )}
                         </TouchableOpacity>

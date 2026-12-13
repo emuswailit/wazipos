@@ -8,6 +8,7 @@ import client from '@/api/client';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -34,7 +35,7 @@ export async function openSuperAgentDocument(superAgent: string, doc: 'certifica
     const res: any = await client.post('/network/document', { super_agent: superAgent, doc }, { responseType: web ? 'blob' : 'arraybuffer' } as any);
     const type = String(res?.headers?.['content-type'] || '').split(';')[0];
     if (!res?.ok || type.includes('json')) {
-        return 'Could not open the document (not attached, or you may not see it).';
+        return t("Could not open the document (not attached, or you may not see it).");
     }
     if (web) {
         const url = URL.createObjectURL(res.data as Blob);
@@ -45,10 +46,10 @@ export async function openSuperAgentDocument(superAgent: string, doc: 'certifica
     const uri = `${FileSystem.cacheDirectory}${doc}-${superAgent.slice(0, 8)}.${EXT[type] ?? 'bin'}`;
     await FileSystem.writeAsStringAsync(uri, toBase64(res.data as ArrayBuffer), { encoding: FileSystem.EncodingType.Base64 });
     if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri, { mimeType: type || undefined, dialogTitle: doc === 'cr12' ? 'CR12' : 'Certificate' });
+        await Sharing.shareAsync(uri, { mimeType: type || undefined, dialogTitle: doc === 'cr12' ? 'CR12' : t('Certificate') });
         return null;
     }
-    return 'This phone cannot open the file. Open it on the web instead.';
+    return t("This phone cannot open the file. Open it on the web instead.");
 }
 
 /** CSV files, and wht_statement: a yearly withholding tax statement (HTML: print or save as PDF). */
@@ -59,7 +60,7 @@ export async function downloadNetworkCsv(kind: NetworkCsv, params: Record<string
     const web = Platform.OS === 'web';
     const res: any = await client.post('/network/export', { kind, ...params }, { responseType: web ? 'blob' : 'arraybuffer' } as any);
     const type = String(res?.headers?.['content-type'] || '').split(';')[0];
-    if (!res?.ok || type.includes('json')) return 'Could not download it. Try again.';
+    if (!res?.ok || type.includes('json')) return t("Could not download it. Try again.");
     if (web) {
         const url = URL.createObjectURL(res.data as Blob);
         const a = document.createElement('a');
@@ -77,7 +78,7 @@ export async function downloadNetworkCsv(kind: NetworkCsv, params: Record<string
         await Sharing.shareAsync(uri, { mimeType: type || 'text/csv', dialogTitle: filename });
         return null;
     }
-    return 'This phone cannot save the file. Download it on the web instead.';
+    return t("This phone cannot save the file. Download it on the web instead.");
 }
 
 /** Downloads a file any POST endpoint returns (e.g. /taxes/ ExportTaxInvoices). Returns null when done, or an error. */
@@ -85,7 +86,7 @@ export async function downloadPostedFile(path: string, body: Record<string, any>
     const web = Platform.OS === 'web';
     const res: any = await client.post(path, body, { responseType: web ? 'blob' : 'arraybuffer' } as any);
     const type = String(res?.headers?.['content-type'] || '').split(';')[0];
-    if (!res?.ok || type.includes('json')) return 'Could not download it. Try again.';
+    if (!res?.ok || type.includes('json')) return t("Could not download it. Try again.");
     if (web) {
         const url = URL.createObjectURL(res.data as Blob);
         const a = document.createElement('a');
@@ -103,5 +104,5 @@ export async function downloadPostedFile(path: string, body: Record<string, any>
         await Sharing.shareAsync(uri, { mimeType: type || 'text/csv', dialogTitle: filename });
         return null;
     }
-    return 'This phone cannot save the file. Download it on the web instead.';
+    return t("This phone cannot save the file. Download it on the web instead.");
 }

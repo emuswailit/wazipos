@@ -24,6 +24,7 @@ import { OrdersDesk } from './Orders';
 import PatientFile from './PatientFile';
 import { PharmacyDesk } from './Pharmacy';
 import { AdmissionFile, Wards } from './Wards';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'RECEPTION' | 'QUEUE' | 'ORDERS' | 'PHARMACY' | 'WARDS' | 'VISITORS';
 const TAB_OF: Record<string, Tab> = { reception: 'RECEPTION', queue: 'QUEUE', orders: 'ORDERS', pharmacy: 'PHARMACY', wards: 'WARDS', visitors: 'VISITORS' };
@@ -46,17 +47,17 @@ export default function HospitalHub() {
     if (patient) return <PatientFile patient={patient} onBack={() => setPatient(null)} onOpenAdmission={(a) => setAdmission(a)} />;
 
     return (
-        <Screen title="Hospital" subtitle="Reception, clinics, labs, pharmacy and wards" maxWidth={900}>
+        <Screen title={tx('Hospital')} subtitle={tx('Reception, clinics, labs, pharmacy and wards')} maxWidth={900}>
             <Tabs<Tab>
                 value={tab}
                 onChange={setTab}
                 options={[
-                    { value: 'RECEPTION', label: 'Reception', icon: 'people-outline' },
-                    { value: 'QUEUE', label: 'Queues', icon: 'list-outline' },
-                    { value: 'ORDERS', label: 'Lab & imaging', icon: 'flask-outline' },
-                    { value: 'PHARMACY', label: 'Pharmacy', icon: 'medkit-outline' },
-                    { value: 'WARDS', label: 'Wards', icon: 'bed-outline' },
-                    { value: 'VISITORS', label: 'Visitors', icon: 'id-card-outline' },
+                    { value: 'RECEPTION', label: tx('Reception'), icon: 'people-outline' },
+                    { value: 'QUEUE', label: tx('Queues'), icon: 'list-outline' },
+                    { value: 'ORDERS', label: tx('Lab & imaging'), icon: 'flask-outline' },
+                    { value: 'PHARMACY', label: tx('Pharmacy'), icon: 'medkit-outline' },
+                    { value: 'WARDS', label: tx('Wards'), icon: 'bed-outline' },
+                    { value: 'VISITORS', label: tx('Visitors'), icon: 'id-card-outline' },
                 ]}
             />
             {tab === 'RECEPTION' ? <Reception onOpen={setPatient} /> : null}
@@ -86,13 +87,13 @@ function Reception({ onOpen }: { onOpen: (p: Patient) => void }) {
 
     return (
         <>
-            <Hero eyebrow="Today" title={`${visits?.length ?? '—'} patient${visits?.length === 1 ? '' : 's'}`} subtitle={`${waiting} waiting for a department · ${admitted ?? '—'} admitted`} />
-            <Section title="Find a patient" hint="Search by name, the patient's ID number, or the account holder's phone.">
+            <Hero eyebrow={tx('Today')} title={tx("{value} patient{value2}", { value: visits?.length ?? '—', value2: visits?.length === 1 ? '' : 's' })} subtitle={tx('{waiting} waiting for a department · {value} admitted', { waiting, value: admitted ?? '—' })} />
+            <Section title={tx('Find a patient')} hint={tx('Search by name, the patient\'s ID number, or the account holder\'s phone.')}>
                 <PatientSearch onPick={onOpen} />
             </Section>
-            <Section title="Today's visits" action={{ label: 'Refresh', icon: 'refresh', onPress: load }}>
+            <Section title={tx('Today\'s visits')} action={{ label: tx('Refresh'), icon: 'refresh', onPress: load }}>
                 {!visits ? <Loading /> : null}
-                {visits && !visits.length ? <Empty icon="people-outline" title="No visits yet today" text="Check a patient in from their file." /> : null}
+                {visits && !visits.length ? <Empty icon="people-outline" title={tx('No visits yet today')} text={tx('Check a patient in from their file.')} /> : null}
                 {visits?.length ? (
                     <Card padded={false}>
                         {visits.map((v, i) => {
@@ -104,9 +105,9 @@ function Reception({ onOpen }: { onOpen: (p: Patient) => void }) {
                                     avatar={v.dependant_title}
                                     color={genderTone(v.dependant_gender)}
                                     title={v.dependant_title}
-                                    subtitle={`In ${dateTime(v.checkin_time)}${where ? ` · ${where}` : ''}`}
+                                    subtitle={tx('In {dateTime}{value}', { dateTime: dateTime(v.checkin_time), value: where ? ` · ${where}` : '' })}
                                     onPress={() => onOpen(patientFrom(v.dependant, v.dependant_title, v.dependant_gender, v.dependant_age))}
-                                    right={where ? <Pill label="Seen" tone="success" /> : <Pill label="Waiting" tone="warning" />}
+                                    right={where ? <Pill label={tx('Seen')} tone="success" /> : <Pill label={tx('Waiting')} tone="warning" />}
                                 />
                             );
                         })}
@@ -148,9 +149,9 @@ function Queues({ onOpen }: { onOpen: (p: Patient) => void }) {
                     ))}
                 </StatGrid>
             ) : null}
-            {depts.length > 1 ? <Tabs<string> value={dept} onChange={setDept} options={[{ value: '', label: 'All' }, ...depts.map(([id, d]) => ({ value: id, label: d.title, badge: d.n }))]} /> : null}
+            {depts.length > 1 ? <Tabs<string> value={dept} onChange={setDept} options={[{ value: '', label: tx('All') }, ...depts.map(([id, d]) => ({ value: id, label: d.title, badge: d.n }))]} /> : null}
             {!list ? <Loading /> : null}
-            {list && !shown.length ? <Empty icon="list-outline" title="No one waiting" text="Patients sent to a department appear here." /> : null}
+            {list && !shown.length ? <Empty icon="list-outline" title={tx('No one waiting')} text={tx('Patients sent to a department appear here.')} /> : null}
             {shown.length ? (
                 <Card padded={false}>
                     {shown.map((v, i) => (
@@ -160,7 +161,7 @@ function Queues({ onOpen }: { onOpen: (p: Patient) => void }) {
                             avatar={v.dependant_title}
                             color={genderTone(v.dependant_gender)}
                             title={`${v.running_number ? `#${v.running_number}  ` : ''}${v.dependant_title}`}
-                            subtitle={`${v.department_title} · since ${dateTime(v.checkin_time)}`}
+                            subtitle={tx('{department_title} · since {dateTime}', { department_title: v.department_title, dateTime: dateTime(v.checkin_time) })}
                             onPress={() => onOpen(patientFrom(v.dependant, v.dependant_title, v.dependant_gender, v.dependant_age))}
                         />
                     ))}
@@ -188,14 +189,14 @@ function Visitors() {
     const out = async (t: VisitorTicket) => {
         const res: any = await hospitalApi.checkOutVisitor(t.id);
         if (isOk(res)) void load();
-        else alert('Not signed out', errorOf(res, 'Try again.'));
+        else alert(tx('Not signed out'), errorOf(res, 'Try again.'));
     };
     return (
         <>
-            <Hero eyebrow="Visitors inside now" title={String(inside.length)} subtitle={`${list?.length ?? 0} signed in today`} colors={['#0f766e', '#14b8a6']} />
-            <SheetButton label="Sign in a visitor" icon="person-add-outline" onPress={() => setAdding(true)} />
+            <Hero eyebrow={tx('Visitors inside now')} title={String(inside.length)} subtitle={tx('{value} signed in today', { value: list?.length ?? 0 })} colors={['#0f766e', '#14b8a6']} />
+            <SheetButton label={tx('Sign in a visitor')} icon="person-add-outline" onPress={() => setAdding(true)} />
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="id-card-outline" title="No visitors yet today" /> : null}
+            {list && !list.length ? <Empty icon="id-card-outline" title={tx('No visitors yet today')} /> : null}
             {list?.length ? (
                 <Card padded={false}>
                     {list.map((t, i) => (
@@ -204,13 +205,13 @@ function Visitors() {
                             first={i === 0}
                             avatar={t.visitor_names}
                             title={t.visitor_names}
-                            subtitle={`${t.visitor_phone} · in ${dateTime(t.arrival_time)}${t.departure_time ? ` · out ${dateTime(t.departure_time)}` : ''}`}
+                            subtitle={tx('{visitor_phone} · in {dateTime}{value}', { visitor_phone: t.visitor_phone, dateTime: dateTime(t.arrival_time), value: t.departure_time ? ` · out ${dateTime(t.departure_time)}` : '' })}
                             right={
                                 t.departure_time ? (
-                                    <Pill label="Left" />
+                                    <Pill label={tx('Left')} />
                                 ) : (
                                     <Pressable onPress={() => out(t)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: theme.primary }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>Sign out</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Sign out')}</Text>
                                     </Pressable>
                                 )
                             }
@@ -221,15 +222,15 @@ function Visitors() {
             <FormSheet
                 visible={adding}
                 onClose={() => setAdding(false)}
-                title="Sign in a visitor"
-                submitLabel="Issue ticket"
+                title={tx('Sign in a visitor')}
+                submitLabel={tx('Issue ticket')}
                 fields={[
-                    { key: 'visitor_names', label: 'Full name', required: true },
-                    { key: 'visitor_phone', label: 'Phone', required: true },
-                    { key: 'identifier_type', label: 'ID type', type: 'choice', options: [{ value: 'NationalId', label: 'National ID' }, { value: 'Passport', label: 'Passport' }] },
-                    { key: 'identifier_number', label: 'ID number' },
+                    { key: 'visitor_names', label: tx('Full name'), required: true },
+                    { key: 'visitor_phone', label: tx('Phone'), required: true },
+                    { key: 'identifier_type', label: tx('ID type'), type: 'choice', options: [{ value: 'NationalId', label: tx('National ID') }, { value: 'Passport', label: tx('Passport') }] },
+                    { key: 'identifier_number', label: tx('ID number') },
                 ]}
-                onSubmit={(v) => submitWith(hospitalApi.createVisitorTicket({ ...v, country: KENYA_COUNTRY_ID }), 'The ticket could not be issued.', () => { setAdding(false); void load(); })}
+                onSubmit={(v) => submitWith(hospitalApi.createVisitorTicket({ ...v, country: KENYA_COUNTRY_ID }), tx("The ticket could not be issued."), () => { setAdding(false); void load(); })}
             />
         </>
     );

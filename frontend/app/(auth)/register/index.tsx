@@ -26,6 +26,8 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Yup from 'yup';
 import { acceptedIdOptions } from '@/utils/idPolicy';
+import LocalePickers from '@/components/common/LocalePicker';
+import { useT, t as tx } from '@/utils/i18n';
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
 const MIN_AGE_YEARS = 18;
@@ -88,6 +90,7 @@ const FORM_STEPS = [
 
 export default function RegisterScreen() {
     const { theme, login } = useAuth();
+    const { t } = useT();
     const router = useRouter();
     const params = useLocalSearchParams<{ next?: string }>();
     const next = NEXT_ROUTES[String(params.next || '')] ?? null;
@@ -112,9 +115,9 @@ export default function RegisterScreen() {
             const res: any = await call();
             const token = res.data?.tokens?.access;
             if (res.ok && String(res.data?.response_code) === '0' && token) await signIn(token);
-            else setErrors([res.data?.response_message || `${provider} sign-up did not work. Please try again.`]);
+            else setErrors([t(res.data?.response_message || '{provider} sign-up did not work. Please try again.', { provider })]);
         } catch (e: any) {
-            setErrors([e?.message || 'Could not reach the server.']);
+            setErrors([t(e?.message || 'Could not reach the server.')]);
         } finally {
             setSocialBusy(false);
         }
@@ -135,22 +138,23 @@ export default function RegisterScreen() {
                     {starting ? (
                         <View style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
                             <ActivityIndicator color={theme.primary} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Account created — let's get you set up…</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t("Account created — let's get you set up…")}</Text>
                         </View>
                     ) : (
                         <>
                             {/* Header */}
+                            <LocalePickers compact style={{ justifyContent: 'flex-end' }} />
                             <View style={{ gap: 6 }}>
                                 <View className="w-12 h-12 rounded-2xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
                                     <Ionicons name="person-add-outline" size={24} color={theme.primary} />
                                 </View>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26, marginTop: 6 }}>Create your account</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26, marginTop: 6 }}>{t('Create your account')}</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
-                                    {next?.pitch ?? 'Shop, pay and manage your business on WaziPOS.'}
+                                    {t(next?.pitch ?? 'Shop, pay and manage your business on WaziPOS.')}
                                 </Text>
                             </View>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
-                                Quickest: continue with Google or Facebook. You'll add your phone and national ID only when you open a business or a wallet.
+                                {t("Quickest: continue with Google or Facebook. You'll add your phone and national ID only when you open a business or a wallet.")}
                             </Text>
 
                             {/* Social sign-up (placeholders until keys are set — never breaks dev builds) */}
@@ -161,7 +165,7 @@ export default function RegisterScreen() {
 
                             <View className="flex-row items-center" style={{ gap: 10 }}>
                                 <View className="flex-1 h-px" style={{ backgroundColor: theme.border }} />
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>or sign up with your details</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('or sign up with your details')}</Text>
                                 <View className="flex-1 h-px" style={{ backgroundColor: theme.border }} />
                             </View>
 
@@ -210,10 +214,10 @@ export default function RegisterScreen() {
                                             router.replace(`/getStarted${q ? `?${q}` : ''}` as any);
                                         } else {
                                             const errs = res.data?.errors;
-                                            setErrors(Array.isArray(errs) && errs.length ? errs : [res.data?.response_message || res.problem || 'Your account could not be created.']);
+                                            setErrors(Array.isArray(errs) && errs.length ? errs.map((x: string) => t(x)) : [t(res.data?.response_message || res.problem || 'Your account could not be created.')]);
                                         }
                                     } catch (e: any) {
-                                        setErrors([e?.message || 'Could not reach the server.']);
+                                        setErrors([t(e?.message || 'Could not reach the server.')]);
                                     }
                                 }}
                             >
@@ -237,7 +241,7 @@ export default function RegisterScreen() {
                                                 <Pressable key={s.label} disabled={i >= formStep} onPress={() => setFormStep(i)} style={{ flex: 1, gap: 5 }}>
                                                     <View style={{ height: 5, borderRadius: 3, backgroundColor: i <= formStep ? theme.primary : theme.border }} />
                                                     <Text style={{ color: i === formStep ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
-                                                        {i + 1}. {s.label}
+                                                        {i + 1}. {t(s.label)}
                                                     </Text>
                                                 </Pressable>
                                             ))}
@@ -246,24 +250,24 @@ export default function RegisterScreen() {
                                         {formStep === 0 ? (
                                             <>
                                                 <FormRow>
-                                                    <CustomTextField name="first_name" label="First name" required placeholder="Jane" autoCapitalize="words" textContentType="givenName" />
-                                                    <CustomTextField name="last_name" label="Last name" required placeholder="Wanjiku" autoCapitalize="words" textContentType="familyName" />
+                                                    <CustomTextField name="first_name" label={tx('First name')} required placeholder={tx('Jane')} autoCapitalize="words" textContentType="givenName" />
+                                                    <CustomTextField name="last_name" label={tx('Last name')} required placeholder={tx('Wanjiku')} autoCapitalize="words" textContentType="familyName" />
                                                 </FormRow>
-                                                <CustomTextField name="phone" label="Phone" required placeholder="0712345678" keyboardType="phone-pad" textContentType="telephoneNumber" />
-                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>We text a code to this number to confirm it.</Text>
+                                                <CustomTextField name="phone" label={tx('Phone')} required placeholder="0712345678" keyboardType="phone-pad" textContentType="telephoneNumber" />
+                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('We text a code to this number to confirm it.')}</Text>
                                             </>
                                         ) : null}
 
                                         {formStep === 1 ? (
                                             <>
-                                                <CustomTextField name="email" label="Email" required placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" />
+                                                <CustomTextField name="email" label={tx('Email')} required placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" />
                                                 <FormRow>
-                                                    <CustomTextField name="password" label="Password" required placeholder="At least 8 characters" secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
-                                                    <CustomTextField name="confirm_password" label="Repeat password" required placeholder="Type it again" secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
+                                                    <CustomTextField name="password" label={tx('Password')} required placeholder={tx('At least 8 characters')} secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
+                                                    <CustomTextField name="confirm_password" label={tx('Repeat password')} required placeholder={tx('Type it again')} secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
                                                 </FormRow>
                                                 <Pressable onPress={() => setShowPassword((s) => !s)} className="flex-row items-center self-start" style={{ gap: 6 }}>
                                                     <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={15} color={theme.primary} />
-                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{showPassword ? 'Hide passwords' : 'Show passwords'}</Text>
+                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t(showPassword ? 'Hide passwords' : 'Show passwords')}</Text>
                                                 </Pressable>
                                             </>
                                         ) : null}
@@ -276,35 +280,35 @@ export default function RegisterScreen() {
                                             className="flex-row items-center justify-between rounded-xl px-3 h-11"
                                             style={{ borderWidth: 1, borderColor: theme.border }}
                                         >
-                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>More details (optional)</Text>
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('More details (optional)')}</Text>
                                             <Ionicons name={moreOpen ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textDark} />
                                         </Pressable>
                                         {moreOpen ? (
                                             <View style={{ gap: 14 }}>
                                                 <FormRow>
-                                                    <CustomTextField name="middle_name" label="Middle name" placeholder="Optional" autoCapitalize="words" />
-                                                    <DateField name="date_of_birth" label="Date of birth" placeholder="Optional" />
+                                                    <CustomTextField name="middle_name" label={tx('Middle name')} placeholder={tx('Optional')} autoCapitalize="words" />
+                                                    <DateField name="date_of_birth" label={tx('Date of birth')} placeholder={tx('Optional')} />
                                                 </FormRow>
                                                 <ChoiceChips<string>
-                                                    label="Gender"
+                                                    label={tx('Gender')}
                                                     options={[
-                                                        { value: '', label: 'Prefer not to say' },
-                                                        { value: 'Female', label: 'Female' },
-                                                        { value: 'Male', label: 'Male' },
-                                                        { value: 'Other', label: 'Other' },
+                                                        { value: '', label: t('Prefer not to say') },
+                                                        { value: 'Female', label: t('Female') },
+                                                        { value: 'Male', label: t('Male') },
+                                                        { value: 'Other', label: t('Other') },
                                                     ]}
                                                     value={f.values.gender}
                                                     onChange={(g) => f.setFieldValue('gender', g)}
                                                     error={f.submitCount > 0 ? (f.errors.gender as string | undefined) : undefined}
                                                 />
                                                 <ChoiceChips<'' | 'NationalId' | 'Passport'>
-                                                    label="Identity document"
-                                                    hint={f.values.open_wallet ? 'Needed for your wallet.' : 'Optional — helps sellers trust your orders.'}
+                                                    label={tx('Identity document')}
+                                                    hint={t(f.values.open_wallet ? 'Needed for your wallet.' : 'Optional — helps sellers trust your orders.')}
                                                     error={f.submitCount > 0 ? (f.errors.identifier_type as string | undefined) : undefined}
                                                     options={acceptedIdOptions<{ value: '' | 'NationalId' | 'Passport'; label: string; icon: any }>([
-                                                        { value: '', label: 'None', icon: 'remove-circle-outline' },
-                                                        { value: 'NationalId', label: 'National ID', icon: 'id-card-outline' },
-                                                        { value: 'Passport', label: 'Passport', icon: 'airplane-outline' },
+                                                        { value: '', label: t('None'), icon: 'remove-circle-outline' },
+                                                        { value: 'NationalId', label: t('National ID'), icon: 'id-card-outline' },
+                                                        { value: 'Passport', label: t('Passport'), icon: 'airplane-outline' },
                                                     ])}
                                                     value={f.values.identifier_type}
                                                     onChange={(t) => {
@@ -316,7 +320,7 @@ export default function RegisterScreen() {
                                                     <View style={{ gap: 10 }}>
                                                         <CustomTextField
                                                             name="identifier_number"
-                                                            label={f.values.identifier_type === 'Passport' ? 'Passport number' : 'ID number'}
+                                                            label={f.values.identifier_type === 'Passport' ? tx('Passport number') : tx('ID number')}
                                                             required
                                                             autoCapitalize="characters"
                                                         />
@@ -332,7 +336,7 @@ export default function RegisterScreen() {
                                                                 {doc ? <Image source={{ uri: previewUri(doc)! }} style={{ width: 64, height: 44 }} /> : <Ionicons name="camera-outline" size={20} color={theme.primary} />}
                                                             </View>
                                                             <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                                                {doc ? `${doc.name} — tap to change` : 'Add a photo of the document (optional)'}
+                                                                {doc ? t('{name} — tap to change', { name: doc.name }) : t('Add a photo of the document (optional)')}
                                                             </Text>
                                                         </Pressable>
                                                     </View>
@@ -357,9 +361,9 @@ export default function RegisterScreen() {
                                                 {f.values.open_wallet ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
                                             </View>
                                             <View className="flex-1" style={{ gap: 2 }}>
-                                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Also open a WaziPOS wallet (optional)</Text>
+                                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Also open a WaziPOS wallet (optional)')}</Text>
                                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
-                                                    Held at JamboPay in your name. Load money by M-Pesa or Airtel Money and pay it out any time. Needs your ID, date of birth and gender, and opens once you confirm your phone.
+                                                    {t('Held at JamboPay in your name. Load money by M-Pesa or Airtel Money and pay it out any time. Needs your ID, date of birth and gender, and opens once you confirm your phone.')}
                                                 </Text>
                                             </View>
                                         </Pressable>
@@ -373,14 +377,14 @@ export default function RegisterScreen() {
                                                 {f.values.accepted_terms ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
                                             </View>
                                             <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                                                I accept the WaziPOS{' '}
-                                                <Text onPress={() => router.push('/terms' as any)} style={{ color: theme.primary, fontFamily: theme.font.bold }}>terms</Text>
-                                                {' '}and{' '}
-                                                <Text onPress={() => router.push('/privacy' as any)} style={{ color: theme.primary, fontFamily: theme.font.bold }}>privacy policy</Text>.
+                                                {t('I accept the WaziPOS')}{' '}
+                                                <Text onPress={() => router.push('/terms' as any)} style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('terms')}</Text>
+                                                {' '}{t('and')}{' '}
+                                                <Text onPress={() => router.push('/privacy' as any)} style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('privacy policy')}</Text>.
                                             </Text>
                                         </Pressable>
                                         {(f.submitCount > 0 || f.touched.accepted_terms) && f.errors.accepted_terms ? (
-                                            <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{String(f.errors.accepted_terms)}</Text>
+                                            <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{t(String(f.errors.accepted_terms))}</Text>
                                         ) : null}
                                         </>
                                         ) : null}
@@ -389,7 +393,7 @@ export default function RegisterScreen() {
                                             <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)', gap: 4 }}>
                                                 {errors.map((e) => (
                                                     <Text key={e} style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                                        • {e}
+                                                        • {t(e)}
                                                     </Text>
                                                 ))}
                                             </View>
@@ -403,7 +407,7 @@ export default function RegisterScreen() {
                                                     style={{ borderWidth: 1, borderColor: theme.border, gap: 6 }}
                                                 >
                                                     <Ionicons name="arrow-back" size={16} color={theme.text} />
-                                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Back</Text>
+                                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Back')}</Text>
                                                 </Pressable>
                                             ) : null}
                                             <Pressable
@@ -416,7 +420,7 @@ export default function RegisterScreen() {
                                                     <ActivityIndicator color="#fff" />
                                                 ) : (
                                                     <>
-                                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{lastStep ? 'Create account' : 'Next'}</Text>
+                                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{t(lastStep ? 'Create account' : 'Next')}</Text>
                                                         {!lastStep ? <Ionicons name="arrow-forward" size={16} color="#fff" /> : null}
                                                     </>
                                                 )}
@@ -429,13 +433,13 @@ export default function RegisterScreen() {
 
                             <Pressable onPress={() => router.push('/(auth)/login' as any)} hitSlop={8} className="items-center py-1">
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                                    Already have an account? <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>Sign in</Text>
+                                    {t('Already have an account?')} <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('Sign in')}</Text>
                                 </Text>
                             </Pressable>
                         </>
                     )}
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 16 }}>Powered by JamboPay</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 16 }}>{t('Powered by JamboPay')}</Text>
             </ScrollView>
         </KeyboardAvoidingView>
     );

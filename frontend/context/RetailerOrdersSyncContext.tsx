@@ -18,6 +18,7 @@ import React, {
     useState,
 } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -661,7 +662,7 @@ export const RetailerOrdersSyncProvider: React.FC<{
                 } catch (err) {
                     wsWarn(
                         wsTag,
-                        'Dexie write failed',
+                        t("Dexie write failed"),
                         err
                     );
                 }
@@ -681,7 +682,7 @@ export const RetailerOrdersSyncProvider: React.FC<{
             } catch (err) {
                 wsWarn(
                     wsTag,
-                    'AsyncStorage write failed',
+                    t("AsyncStorage write failed"),
                     err
                 );
             }
@@ -708,7 +709,7 @@ export const RetailerOrdersSyncProvider: React.FC<{
                 } catch (err) {
                     wsWarn(
                         wsTag,
-                        'Dexie read failed',
+                        t("Dexie read failed"),
                         err
                     );
                 }
@@ -725,7 +726,7 @@ export const RetailerOrdersSyncProvider: React.FC<{
             } catch (err) {
                 wsWarn(
                     wsTag,
-                    'AsyncStorage read failed',
+                    t("AsyncStorage read failed"),
                     err
                 );
                 return [];
@@ -1243,7 +1244,7 @@ export const useRetailerOrdersSync = () => {
     );
     if (!context) {
         throw new Error(
-            'useRetailerOrdersSync must be used within a RetailerOrdersSyncProvider'
+            t('useRetailerOrdersSync must be used within a RetailerOrdersSyncProvider')
         );
     }
     return context;

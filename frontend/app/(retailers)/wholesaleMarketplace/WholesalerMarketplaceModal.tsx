@@ -8,6 +8,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import WholesalerMarketplaceMobile from './WholesalerMarketplaceMobile';
 import WholesalerMarketplaceWeb from './WholesalerMarketplaceWeb';
+import { t } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 
@@ -84,7 +85,7 @@ export default function WholesalerMarketplaceModal({
                     <Pressable
                         onPress={onClose}
                         accessibilityRole="button"
-                        accessibilityLabel="Close marketplace"
+                        accessibilityLabel={t('Close marketplace')}
                         focusable
                         style={{
                             position: 'absolute',

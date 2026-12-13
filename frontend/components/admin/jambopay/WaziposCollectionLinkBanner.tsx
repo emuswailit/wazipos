@@ -11,6 +11,7 @@ import { isSuperUser } from '@/utils/platformAdmin';
 import { AlertTriangle, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 let dismissedFor: string | null = null;
 
@@ -42,7 +43,7 @@ export default function WaziposCollectionLinkBanner() {
         try {
             const res: any = await jambopayApi.createCollectionAccount();
             if (isOk(res)) setLink(res.data.link);
-            else setError(errorOf(res, 'Not created. Please try again.'));
+            else setError(errorOf(res, t("Not created. Please try again.")));
         } finally {
             setBusy(false);
         }
@@ -59,18 +60,16 @@ export default function WaziposCollectionLinkBanner() {
                 <AlertTriangle size={18} color={amber} />
                 <View style={{ flex: 1, gap: 4 }}>
                     <Text style={{ color: theme?.text, fontFamily: theme?.font?.bold, fontSize: 13 }}>
-                        {link.status === 'MISSING' ? 'Create the WaziPOS collection account' : 'WaziPOS collection account not set up'}
+                        {link.status === 'MISSING' ? t('Create the WaziPOS collection account') : t('WaziPOS collection account not set up')}
                     </Text>
                     <Text style={{ color: theme?.textDark, fontFamily: theme?.font?.medium, fontSize: 12, lineHeight: 17 }}>
                         {link.status === 'MISSING'
-                            ? `${link.entity?.title || 'WaziPOS'} has no collection account record for ${link.till} held by its owner. ${
-                                  link.can_create ? 'Create it now: it is recorded in your name, as the owner.' : `Only its owner${link.owner?.name ? ` (${link.owner.name})` : ''} can create it.`
-                              }`
+                            ? t('{value} has no collection account record for {till} held by its owner. {value2}', { value: link.entity?.title || t('WaziPOS'), till: link.till, value2: link.can_create ? t('Create it now: it is recorded in your name, as the owner.') : `Only its owner${link.owner?.name ? ` (${link.owner.name})` : ''} can create it.` })
                             : link.message}
                     </Text>
                     {error ? <Text style={{ color: '#dc2626', fontFamily: theme?.font?.medium, fontSize: 12 }}>{error}</Text> : null}
                 </View>
-                <Pressable accessibilityLabel="Later" onPress={later} hitSlop={8}>
+                <Pressable accessibilityLabel={t('Later')} onPress={later} hitSlop={8}>
                     <X size={16} color={theme?.textDark} />
                 </Pressable>
             </View>
@@ -81,7 +80,7 @@ export default function WaziposCollectionLinkBanner() {
                     style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 34, borderRadius: 8, backgroundColor: amber, opacity: busy ? 0.6 : 1 }}
                 >
                     {busy ? <ActivityIndicator size="small" color="#fff" /> : null}
-                    <Text style={{ color: '#fff', fontFamily: theme?.font?.semibold, fontSize: 12.5 }}>Create collection account</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme?.font?.semibold, fontSize: 12.5 }}>{t('Create collection account')}</Text>
                 </Pressable>
             ) : null}
         </View>

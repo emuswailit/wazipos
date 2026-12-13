@@ -5,6 +5,7 @@
 import { formatDate, textOr, type AdminListConfig } from '@/components/admin/kit';
 
 import type { DrugClassItem } from './types';
+import { t } from '@/utils/i18n';
 
 export const drugClassesConfig: AdminListConfig<DrugClassItem> = {
     title: 'Drug classes',
@@ -14,10 +15,10 @@ export const drugClassesConfig: AdminListConfig<DrugClassItem> = {
     addLabel: 'Add class',
     emptyMessage: 'Add pharmacological classes, e.g. Beta blockers, Penicillins.',
     keyOf: (c, i) => `${c.id || 'class'}-${i}`,
-    titleOf: (c) => textOr(c.title, 'Untitled class'),
-    subtitleOf: (c) => textOr(c.description, 'No description'),
+    titleOf: (c) => textOr(c.title, t("Untitled class")),
+    subtitleOf: (c) => textOr(c.description, t("No description")),
     avatarOf: (c) => ({ label: c.title }),
-    badgesOf: (c) => (c.category_title ? [{ label: c.category_title, tone: 'info', icon: 'albums-outline' }] : [{ label: 'No category', tone: 'warning' }]),
+    badgesOf: (c) => (c.category_title ? [{ label: c.category_title, tone: 'info', icon: 'albums-outline' }] : [{ label: t('No category'), tone: 'warning' }]),
     metaOf: (c) => (c.created ? formatDate(c.created) : null),
     primaryColumn: { label: 'Class', flex: 3 },
     columns: [

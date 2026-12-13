@@ -35,6 +35,7 @@ import {
 } from "./types";
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 /* =========================================================
  * Alert helper
  *
@@ -294,11 +295,11 @@ export default function AdminDrugSubClassesList() {
             if (Platform.OS === "web") {
                 if (typeof window !== "undefined") {
                     window.alert(
-                        `❌ Exception\n\n${fallbackMsg}`
+                        t('❌ Exception\n\n{fallbackMsg}', { fallbackMsg })
                     );
                 }
             } else {
-                Alert.alert("❌ Exception", fallbackMsg);
+                Alert.alert(t('❌ Exception'), fallbackMsg);
             }
         }
     };
@@ -348,7 +349,7 @@ export default function AdminDrugSubClassesList() {
                         marginTop: 12,
                     }}
                 >
-                    Loading drug subclasses ledger...
+                    {t('Loading drug subclasses ledger...')}
                 </Text>
             </View>
         );
@@ -359,8 +360,8 @@ export default function AdminDrugSubClassesList() {
         subclasses.length > 0 ? "server" : "none";
     const sourceLabel =
         sourceTone === "server"
-            ? "Server"
-            : "No data";
+            ? t('Server')
+            : t('No data');
 
     const sharedProps: AdminDrugSubClassesSharedProps = {
         query,
@@ -402,7 +403,7 @@ export default function AdminDrugSubClassesList() {
 
             <Stack.Screen
                 options={{
-                    title: "Drug Subclasses",
+                    title: t('Drug Subclasses'),
                     headerShown: true,
                     headerTintColor: theme.primary,
                     headerShadowVisible: false,
@@ -417,7 +418,7 @@ export default function AdminDrugSubClassesList() {
             />
 
             <DetailsDock
-                placeholder="Pick a sub-class to see its details here."
+                placeholder={t('Pick a sub-class to see its details here.')}
                 pane={
                     <AdminDrugSubClassDetailsModal
                         routeItem={selectedSubClass}

@@ -1,4 +1,5 @@
 // components/common/CustomTextField.tsx
+import { t, tr } from '@/utils/i18n';
 import { useAuth } from "@/context/AuthContext";
 import { useFormikContext } from "formik";
 import { forwardRef, useState } from "react";
@@ -152,7 +153,7 @@ const PlainField = forwardRef<TextInput, Props>(function PlainField(
                         paddingHorizontal: 2,
                     }}
                 >
-                    {label}
+                    {tr(label)}
                     {required ? <Text style={{ color: "#ef4444" }}> *</Text> : null}
                 </Text>
             ) : null}
@@ -165,6 +166,7 @@ const PlainField = forwardRef<TextInput, Props>(function PlainField(
                     placeholderTextColor={placeholderTextColor ?? (isDarkMode ? "#64748b" : "#94a3b8")}
                     style={[baseStyle, style]}
                     {...rest}
+                    placeholder={tr(rest.placeholder)}
                     onFocus={(e) => {
                         setFocused(true);
                         rest.onFocus?.(e);
@@ -179,7 +181,7 @@ const PlainField = forwardRef<TextInput, Props>(function PlainField(
                         onPress={() => rest.onChangeText?.("")}
                         hitSlop={10}
                         accessibilityRole="button"
-                        accessibilityLabel="Clear"
+                        accessibilityLabel={t('Clear')}
                         style={[
                             { position: "absolute", right: 10, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: isDarkMode ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.07)" },
                             isWebPlatform ? ({ cursor: "pointer" } as any) : null,
@@ -192,11 +194,11 @@ const PlainField = forwardRef<TextInput, Props>(function PlainField(
 
             {hasError ? (
                 <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12, paddingHorizontal: 2 }}>
-                    {error}
+                    {tr(error)}
                 </Text>
             ) : hint ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, paddingHorizontal: 2 }}>
-                    {hint}
+                    {tr(hint)}
                 </Text>
             ) : null}
         </View>

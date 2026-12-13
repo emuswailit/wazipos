@@ -21,6 +21,7 @@ import {
     useState,
 } from "react";
 import { Alert as RNAlert, Animated, Modal as RNModal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -205,7 +206,7 @@ function AlertDialog({ config, onDismiss }: { config: AlertConfig | null; onDism
                                         ...(Platform.OS === "web" ? ({ cursor: "pointer" } as any) : null),
                                     }}
                                 >
-                                    <Text style={{ fontFamily: theme.font.bold, fontSize: 14.5, color: primaryish ? "#fff" : theme.text }}>{b.text ?? "OK"}</Text>
+                                    <Text style={{ fontFamily: theme.font.bold, fontSize: 14.5, color: primaryish ? "#fff" : theme.text }}>{b.text ?? tx('OK')}</Text>
                                 </Pressable>
                             );
                         })}

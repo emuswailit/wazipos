@@ -11,6 +11,7 @@ import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 export default function DispensingPanel({ items, value, onChange, entityType }: {
     items: { title: string; supply_class: 'POM' | 'CONTROLLED'; withdrawal: string | null }[];
@@ -29,48 +30,48 @@ export default function DispensingPanel({ items, value, onChange, entityType }: 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name={controlled ? 'lock-closed' : 'document-text-outline'} size={18} color={tone} />
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, flex: 1 }}>
-                    {controlled ? 'Controlled items — register entry required' : 'Prescription-only items'}
+                    {controlled ? tx('Controlled items — register entry required') : tx('Prescription-only items')}
                 </Text>
             </View>
             {items.map((i) => (
                 <View key={i.title} style={{ gap: 2 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
-                        {i.title} · <Text style={{ color: i.supply_class === 'CONTROLLED' ? '#dc2626' : '#d97706' }}>{i.supply_class === 'CONTROLLED' ? 'Controlled' : 'Prescription only'}</Text>
+                        {i.title} · <Text style={{ color: i.supply_class === 'CONTROLLED' ? '#dc2626' : '#d97706' }}>{i.supply_class === 'CONTROLLED' ? tx('Controlled') : tx('Prescription only')}</Text>
                     </Text>
-                    {i.withdrawal ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{i.withdrawal} — tell the buyer</Text> : null}
+                    {i.withdrawal ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{withdrawal} — tell the buyer', { withdrawal: i.withdrawal })}</Text> : null}
                 </View>
             ))}
             <View style={{ height: 1, backgroundColor: border }} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField label="Buyer's name" required value={value.buyer_name} onChangeText={set('buyer_name')} />
+                    <CustomTextField label={tx('Buyer\'s name')} required value={value.buyer_name} onChangeText={set('buyer_name')} />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField label="Buyer's phone" required value={value.buyer_phone} onChangeText={set('buyer_phone')} keyboardType="phone-pad" />
+                    <CustomTextField label={tx('Buyer\'s phone')} required value={value.buyer_phone} onChangeText={set('buyer_phone')} keyboardType="phone-pad" />
                 </View>
             </View>
-            {controlled ? <CustomTextField label="Buyer's ID number" required value={value.buyer_id_number} onChangeText={set('buyer_id_number')} keyboardType="number-pad" /> : null}
+            {controlled ? <CustomTextField label={tx('Buyer\'s ID number')} required value={value.buyer_id_number} onChangeText={set('buyer_id_number')} keyboardType="number-pad" /> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
                 <View style={{ flex: 1.3 }}>
-                    <CustomTextField label={vet ? 'Prescribing vet' : 'Prescriber'} required={controlled} value={value.prescriber_name} onChangeText={set('prescriber_name')} placeholder={vet ? 'Dr. …' : ''} />
+                    <CustomTextField label={vet ? tx('Prescribing vet') : tx('Prescriber')} required={controlled} value={value.prescriber_name} onChangeText={set('prescriber_name')} placeholder={vet ? tx('Dr. …') : ''} />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField label={vet ? 'KVB reg. no.' : 'Reg. no.'} required={controlled} value={value.prescriber_reg_no} onChangeText={set('prescriber_reg_no')} />
+                    <CustomTextField label={vet ? tx('KVB reg. no.') : tx('Reg. no.')} required={controlled} value={value.prescriber_reg_no} onChangeText={set('prescriber_reg_no')} />
                 </View>
             </View>
-            <CustomTextField label={controlled ? 'Prescription / permit reference' : 'Prescription reference'} required={controlled} value={value.prescription_ref} onChangeText={set('prescription_ref')} />
+            <CustomTextField label={controlled ? tx('Prescription / permit reference') : tx('Prescription reference')} required={controlled} value={value.prescription_ref} onChangeText={set('prescription_ref')} />
             {vet ? (
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Animals treated" value={value.species} onChangeText={set('species')} placeholder="e.g. 3 dairy cows" />
+                        <CustomTextField label={tx('Animals treated')} value={value.species} onChangeText={set('species')} placeholder={tx('e.g. 3 dairy cows')} />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="For (condition)" value={value.purpose} onChangeText={set('purpose')} placeholder="e.g. mastitis" />
+                        <CustomTextField label={tx('For (condition)')} value={value.purpose} onChangeText={set('purpose')} placeholder={tx('e.g. mastitis')} />
                     </View>
                 </View>
             ) : null}
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                {controlled ? 'Every field is needed for controlled items.' : vet ? "A vet's name and registration number, or a prescription reference, is needed." : 'Recorded in your dispensing register.'}
+                {controlled ? tx('Every field is needed for controlled items.') : vet ? tx('A vet\'s name and registration number, or a prescription reference, is needed.') : tx('Recorded in your dispensing register.')}
             </Text>
         </View>
     );

@@ -2,6 +2,7 @@
 
 import { FieldLabel, money, PrimaryCTA, TotalsCard } from '@/components/ui/pos';
 import { Platform, TextInput, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface OrderManifestFooterProps {
     theme: any;
@@ -33,14 +34,14 @@ export default function OrderManifestFooter({
     return (
         <View style={{ width: '100%', gap: 14 }}>
             <View>
-                <FieldLabel>Order notes</FieldLabel>
+                <FieldLabel>{t('Order notes')}</FieldLabel>
                 <TextInput
                     style={{
                         minHeight: 72, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10,
                         backgroundColor: theme.surfaceAlt, color: theme.text, fontFamily: theme.font?.medium, fontSize: 15,
                         ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}),
                     }}
-                    placeholder="Delivery instructions, gate, contact person…"
+                    placeholder={t('Delivery instructions, gate, contact person…')}
                     placeholderTextColor={theme.textMuted}
                     multiline
                     textAlignVertical="top"
@@ -51,13 +52,13 @@ export default function OrderManifestFooter({
 
             <TotalsCard
                 rows={[
-                    { label: 'Items', value: `KES ${money(items)}` },
-                    ...(fee > 0 ? [{ label: 'Delivery', value: `KES ${money(fee)}` }] : []),
+                    { label: t('Items'), value: `KES ${money(items)}` },
+                    ...(fee > 0 ? [{ label: t('Delivery'), value: `KES ${money(fee)}` }] : []),
                 ]}
                 total={total}
             />
 
-            <PrimaryCTA label={submitLabel ?? `Create order · KES ${money(total)}`} onPress={onSubmit} loading={isButtonLoading} />
+            <PrimaryCTA label={submitLabel ?? t('Create order · KES {total}', { total: money(total) })} onPress={onSubmit} loading={isButtonLoading} />
         </View>
     );
 }

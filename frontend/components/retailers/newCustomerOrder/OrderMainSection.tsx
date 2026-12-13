@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Minus, PackageSearch, Plus, ScanLine, Search, Trash2 } from 'lucide-react-native';
 import { Dimensions, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t as tx } from '@/utils/i18n';
 
 const webNoOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {};
 const money = (n: number) => Number(n || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -56,7 +57,7 @@ export const OrderMainSection = (props: OrderMainSectionProps) => {
                     >
                         <Plus size={16} color={isBlankRowPresent ? theme.textMuted : theme.primary} strokeWidth={2.5} />
                         <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: isBlankRowPresent ? theme.textMuted : theme.primary }}>
-                            {isBlankRowPresent ? 'Pick a product above first' : 'Add product'}
+                            {isBlankRowPresent ? tx('Pick a product above first') : tx('Add product')}
                         </Text>
                     </TouchableOpacity>
 
@@ -67,7 +68,7 @@ export const OrderMainSection = (props: OrderMainSectionProps) => {
                             className="lg:hidden"
                         >
                             <ScanLine size={16} color="#fff" strokeWidth={2.4} />
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: '#fff' }}>Scan</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: '#fff' }}>{tx('Scan')}</Text>
                         </TouchableOpacity>
                     )}
                 </View>
@@ -155,7 +156,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                 </View>
                 <TouchableOpacity
                     onPress={() => handleDeleteRow(item.id)}
-                    accessibilityLabel={`Remove line ${index + 1}`}
+                    accessibilityLabel={tx('Remove line {value}', { value: index + 1 })}
                     hitSlop={8}
                     style={{ width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.dangerSoft }}
                     className="lg:hidden"
@@ -175,7 +176,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                 >
                     <Search size={16} color={focused ? theme.primary : theme.textMuted} strokeWidth={2.2} />
                     <TextInput
-                        placeholder="Search product by name…"
+                        placeholder={tx('Search product by name…')}
                         placeholderTextColor={theme.textMuted}
                         value={item.searchQuery}
                         onChangeText={(t) => onUpdate({ searchQuery: t, isDropdownOpen: true })}
@@ -190,7 +191,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                     <ClearInputButton value={item.searchQuery} onClear={() => onUpdate({ searchQuery: '' })} />
                     {receipt ? (
                         <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: 11, color: theme.textMuted }}>
-                            @ KES {money(item.price)}{inParts ? ` / ${part}` : ''}
+                            {tx('@ KES {price}{value}', { price: money(item.price), value: inParts ? ` / ${part}` : '' })}
                         </Text>
                     ) : null}
                 </View>
@@ -225,8 +226,8 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                                         <View style={{ flex: 1, minWidth: 0 }}>
                                             <Text numberOfLines={1} style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: theme.text }}>{p.title}</Text>
                                             <Text numberOfLines={1} style={{ fontFamily: theme.font.regular, fontSize: 11, color: low ? theme.danger : theme.textMuted, marginTop: 1 }}>
-                                                {stockLabel(p, 'unit')} in stock
-                                                {sellsInParts(p) && Number((p as any).part_selling_price) > 0 ? ` · KES ${money((p as any).part_selling_price)} per ${partLabel(p)}` : ''}
+                                                {stockLabel(p, 'unit')} {tx('in stock')}
+                                                {sellsInParts(p) && Number((p as any).part_selling_price) > 0 ? tx(' · KES {part_selling_price} per {partLabel}', { part_selling_price: money((p as any).part_selling_price), partLabel: partLabel(p) }) : ''}
                                             </Text>
                                         </View>
                                         <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>
@@ -250,7 +251,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                     >
                         <PackageSearch size={20} color={theme.textMuted} />
                         <Text style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.textMuted }}>
-                            {retailerReceipts?.length ? 'No products match your search.' : 'No products cached yet — pull down to sync.'}
+                            {retailerReceipts?.length ? tx('No products match your search.') : tx('No products cached yet — pull down to sync.')}
                         </Text>
                     </View>
                 )}
@@ -312,7 +313,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                         {(inParts ? plural(part, 2) : 'Qty').toUpperCase()}
                     </Text>
                     <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', backgroundColor: fieldBg, borderRadius: 12, borderWidth: 1.5, borderColor: overStock ? theme.danger : 'transparent', padding: 3 }}>
-                        <TouchableOpacity onPress={() => step(-1)} accessibilityLabel="Decrease quantity" style={{ width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.panel }}>
+                        <TouchableOpacity onPress={() => step(-1)} accessibilityLabel={tx('Decrease quantity')} style={{ width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.panel }}>
                             <Minus size={14} color={theme.text} strokeWidth={2.5} />
                         </TouchableOpacity>
                         <TextInput
@@ -323,16 +324,16 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                             selectTextOnFocus
                             style={{ width: 46, textAlign: 'center', fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: overStock ? theme.danger : theme.text, ...webNoOutline }}
                         />
-                        <TouchableOpacity onPress={() => step(1)} accessibilityLabel="Increase quantity" style={{ width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary }}>
+                        <TouchableOpacity onPress={() => step(1)} accessibilityLabel={tx('Increase quantity')} style={{ width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary }}>
                             <Plus size={14} color="#fff" strokeWidth={2.5} />
                         </TouchableOpacity>
                     </View>
                 </View>
 
                 <View style={{ flex: 1, minWidth: 96 }} className="lg:flex-none lg:w-[110px]">
-                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 10, color: theme.textMuted, marginBottom: 4, letterSpacing: 0.4 }}>DISCOUNT</Text>
+                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 10, color: theme.textMuted, marginBottom: 4, letterSpacing: 0.4 }}>{tx('DISCOUNT')}</Text>
                     <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', backgroundColor: fieldBg, borderRadius: 12, paddingHorizontal: 10, gap: 4 }}>
-                        <Text style={{ fontFamily: theme.font.semibold, fontSize: 11, color: theme.textMuted }}>KES</Text>
+                        <Text style={{ fontFamily: theme.font.semibold, fontSize: 11, color: theme.textMuted }}>{tx('KES')}</Text>
                         <TextInput
                             keyboardType="numeric"
                             value={String(item.discount)}
@@ -344,7 +345,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                 </View>
 
                 <View style={{ alignItems: 'flex-end', justifyContent: 'center', height: 44, minWidth: 84 }}>
-                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.4 }}>LINE TOTAL</Text>
+                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.4 }}>{tx('LINE TOTAL')}</Text>
                     <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: receipt ? theme.text : theme.textMuted }}>
                         {money(lineTotal)}
                     </Text>
@@ -352,7 +353,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
 
                 <TouchableOpacity
                     onPress={() => handleDeleteRow(item.id)}
-                    accessibilityLabel={`Remove line ${index + 1}`}
+                    accessibilityLabel={tx('Remove line {value}', { value: index + 1 })}
                     style={{ width: 36, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}
                     className="hidden lg:flex hover:bg-rose-50 dark:hover:bg-rose-950"
                 >
@@ -362,8 +363,8 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
 
             {receipt && (canPart || overStock) ? (
                 <Text style={{ color: overStock ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 11 }} className="w-full lg:w-auto">
-                    {overStock ? 'Only ' : 'In stock: '}{stockLabel(receipt, 'unit')}
-                    {inParts ? ` · KES ${money(item.price)} per ${part}` : ''}
+                    {overStock ? tx('Only ') : tx('In stock: ')}{stockLabel(receipt, 'unit')}
+                    {inParts ? tx(' · KES {price} per {part}', { price: money(item.price), part }) : ''}
                 </Text>
             ) : null}
         </View>

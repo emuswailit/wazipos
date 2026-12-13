@@ -20,6 +20,7 @@ import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native
 
 import { kes, type Cart } from '../shared';
 import { FoodPayment } from './FoodPayment';
+import { t, tr } from '@/utils/i18n';
 
 type Props = {
     visible: boolean;
@@ -104,7 +105,7 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                     setOption(list[0] ?? null);
                 } else {
                     setOptions([]);
-                    setOptError(errorText(res, 'No delivery options.'));
+                    setOptError(errorText(res, t("No delivery options.")));
                 }
             })
             .catch(() => alive && setOptError('Could not reach the server.'));
@@ -119,17 +120,17 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
 
     const place = async () => {
         setError(null);
-        if (service !== 'DINE_IN' && !lines.length && !attachedRecipes.length) return setError('Add something from the menu first.');
-        if (!phone.trim()) return setError('Enter your phone so the restaurant can reach you.');
-        if (service === 'DELIVERY' && (!pin || !option)) return setError('Pin where to deliver and pick a delivery option.');
-        if (service !== 'DINE_IN' && !lines.length && !attachedRecipes.length) return setError('Add something from the menu first.');
+        if (service !== 'DINE_IN' && !lines.length && !attachedRecipes.length) return setError(t('Add something from the menu first.'));
+        if (!phone.trim()) return setError(t('Enter your phone so the restaurant can reach you.'));
+        if (service === 'DELIVERY' && (!pin || !option)) return setError(t('Pin where to deliver and pick a delivery option.'));
+        if (service !== 'DINE_IN' && !lines.length && !attachedRecipes.length) return setError(t('Add something from the menu first.'));
         let reservation_at: string | undefined;
         if (service === 'DINE_IN') {
-            if (!/^\d{1,2}:\d{2}$/.test(time.trim())) return setError('Enter the time like 19:30.');
+            if (!/^\d{1,2}:\d{2}$/.test(time.trim())) return setError(t('Enter the time like 19:30.'));
             const [h, m] = time.trim().split(':').map(Number);
             const [y, mo, d] = date.split('-').map(Number);
             const at = new Date(y, mo - 1, d, h, m);
-            if (isNaN(at.getTime()) || at.getTime() < Date.now() - 5 * 60000) return setError('Pick a time from now on.');
+            if (isNaN(at.getTime()) || at.getTime() < Date.now() - 5 * 60000) return setError(t('Pick a time from now on.'));
             reservation_at = at.toISOString();
         }
         setPlacing(true);
@@ -149,9 +150,9 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
             if (isOk(res)) {
                 setPlaced(res.data.food_order);
                 onPlaced(res.data.food_order);
-            } else setError(errorText(res, 'Your order could not be placed.'));
+            } else setError(errorText(res, t("Your order could not be placed.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setPlacing(false);
         }
@@ -160,43 +161,43 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
     const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 } as const;
 
     return (
-        <AdminSheet visible={visible} onClose={onClose} title={placed ? 'Order placed' : 'Your order'} subtitle={restaurant.title} icon="restaurant-outline" width={560}>
+        <AdminSheet visible={visible} onClose={onClose} title={placed ? t('Order placed') : t('Your order')} subtitle={restaurant.title} icon="restaurant-outline" width={560}>
             {placed ? (
                 <View style={{ gap: 14 }}>
                     <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: 'rgba(16,185,129,0.10)' }}>
                         <Ionicons name="checkmark-circle" size={22} color="#10b981" />
                         <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
-                            {placed.service_type === 'DINE_IN' ? 'Table booked' : 'Order sent to the kitchen'} · {placed.reference}
+                            {placed.service_type === 'DINE_IN' ? t('Table booked') : t('Order sent to the kitchen')} · {placed.reference}
                         </Text>
                     </View>
                     {placed.is_paid || Number(placed.amount_due) <= 0 ? (
-                        <SheetButton label="Done" onPress={onClose} />
+                        <SheetButton label={t('Done')} onPress={onClose} />
                     ) : (
                         <>
                             <Text style={muted}>
                                 {placed.service_type === 'DELIVERY'
-                                    ? 'Pay now so the kitchen can start — delivery orders are prepared once paid.'
-                                    : 'Pay now with mobile money, or pay at the restaurant.'}
+                                    ? t('Pay now so the kitchen can start — delivery orders are prepared once paid.')
+                                    : t('Pay now with mobile money, or pay at the restaurant.')}
                             </Text>
                             <FoodPayment order={placed} onPaid={(o) => setPlaced(o)} />
-                            {placed.service_type !== 'DELIVERY' ? <SheetButton label="I'll pay at the restaurant" variant="ghost" onPress={onClose} /> : null}
+                            {placed.service_type !== 'DELIVERY' ? <SheetButton label={t('I\'ll pay at the restaurant')} variant="ghost" onPress={onClose} /> : null}
                         </>
                     )}
                 </View>
             ) : (
                 <View style={{ gap: 16 }}>
                     <ChoiceChips<ServiceType>
-                        label="How do you want it?"
+                        label={t('How do you want it?')}
                         options={(Object.keys(SERVICE_META) as ServiceType[]).map((s) => ({ value: s, label: SERVICE_META[s].label, icon: SERVICE_META[s].icon as any }))}
                         value={service}
                         onChange={setService}
-                        hint={SERVICE_META[service].hint}
+                        hint={tr(SERVICE_META[service].hint)}
                     />
 
                     {/* Priced custom dishes: add them to this order */}
                     {quoted.length ? (
                         <View style={{ gap: 6 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>YOUR CUSTOM DISHES</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t('YOUR CUSTOM DISHES')}</Text>
                             {quoted.map((r) => {
                                 const on = attached.includes(r.id);
                                 return (
@@ -208,7 +209,7 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                                     >
                                         <Ionicons name={on ? 'checkbox' : 'square-outline'} size={19} color={on ? theme.primary : theme.textDark} />
                                         <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                                            {r.title} × {r.servings} <Text style={{ color: theme.textDark, fontSize: 11 }}>custom</Text>
+                                            {r.title} × {r.servings} <Text style={{ color: theme.textDark, fontSize: 11 }}>{t('custom')}</Text>
                                         </Text>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(r.quoted_price)}</Text>
                                     </Pressable>
@@ -229,17 +230,17 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                             ))}
                         </View>
                     ) : (
-                        <Text style={muted}>{service === 'DINE_IN' ? 'Just booking a table — you can order when you arrive, or add dishes from the menu first.' : 'Your order is empty — add dishes from the menu.'}</Text>
+                        <Text style={muted}>{service === 'DINE_IN' ? t('Just booking a table — you can order when you arrive, or add dishes from the menu first.') : t('Your order is empty — add dishes from the menu.')}</Text>
                     )}
 
                     {service === 'DINE_IN' ? (
                         <View style={{ gap: 10 }}>
                             <FormRow>
-                                <DateField label="Date" value={date} onChangeText={setDate} />
-                                <CustomTextField label="Time" value={time} onChangeText={setTime} placeholder="19:30" keyboardType="numbers-and-punctuation" />
+                                <DateField label={t('Date')} value={date} onChangeText={setDate} />
+                                <CustomTextField label={t('Time')} value={time} onChangeText={setTime} placeholder="19:30" keyboardType="numbers-and-punctuation" />
                             </FormRow>
                             <View className="flex-row items-center justify-between">
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>People</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('People')}</Text>
                                 <Stepper value={party} onChange={(n) => setParty(Math.max(1, Math.min(50, n)))} />
                             </View>
                         </View>
@@ -247,7 +248,7 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
 
                     {service === 'DELIVERY' ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>DELIVER TO</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t('DELIVER TO')}</Text>
                             <LocationPinPicker value={pin} onChange={setPin} height={180} />
                             {pin && !options && !optError ? <ActivityIndicator color={theme.primary} /> : null}
                             {optError ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{optError}</Text> : null}
@@ -258,7 +259,7 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                                     <Pressable key={o.key} onPress={() => setOption(o)} className="flex-row items-center rounded-xl p-2.5" style={{ gap: 8, borderWidth: 1.5, borderColor: active ? theme.primary : border }}>
                                         <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={18} color={active ? theme.primary : theme.textDark} />
                                         <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
-                                            {o.method === 'COURIER' ? 'Courier' : 'Rider'} · {via || 'delivery'} · {Number(o.legs[0]?.distance_km || 0).toLocaleString()} km
+                                            {o.method === 'COURIER' ? t('Courier') : t('Rider')} · {via || t('delivery')} {t('· {number} km', { number: Number(o.legs[0]?.distance_km || 0).toLocaleString() })}
                                         </Text>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(o.total)}</Text>
                                     </Pressable>
@@ -268,22 +269,22 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                     ) : null}
 
                     <FormRow>
-                        <CustomTextField label="Your name" value={name} onChangeText={setName} placeholder="Name for the order" />
-                        <CustomTextField label="Phone" value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
+                        <CustomTextField label={t('Your name')} value={name} onChangeText={setName} placeholder={t('Name for the order')} />
+                        <CustomTextField label={t('Phone')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
                     </FormRow>
-                    <CustomTextField label="Notes for the restaurant" value={notes} onChangeText={setNotes} placeholder="Allergies, no onions, birthday table…" multiline />
+                    <CustomTextField label={t('Notes for the restaurant')} value={notes} onChangeText={setNotes} placeholder={t('Allergies, no onions, birthday table…')} multiline />
 
                     <View className="rounded-2xl p-3" style={{ backgroundColor: `${theme.primary}0d`, gap: 4 }}>
-                        {lines.length ? <Row label="Food" value={kes(itemsTotal)} /> : null}
-                        {service === 'DELIVERY' ? <Row label="Delivery" value={option ? kes(deliveryFee) : '—'} /> : null}
-                        <Row label="Total" value={kes(total)} strong />
+                        {lines.length ? <Row label={t('Food')} value={kes(itemsTotal)} /> : null}
+                        {service === 'DELIVERY' ? <Row label={t('Delivery')} value={option ? kes(deliveryFee) : '—'} /> : null}
+                        <Row label={t('Total')} value={kes(total)} strong />
                     </View>
                     {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
                     <SheetButton
-                        label={service === 'DINE_IN' ? (lines.length ? 'Book table & order' : 'Book table') : 'Place order'}
+                        label={service === 'DINE_IN' ? (lines.length ? t('Book table & order') : t('Book table')) : t('Place order')}
                         icon={service === 'DINE_IN' ? 'calendar-outline' : 'checkmark-circle-outline'}
                         loading={placing}
-                        loadingLabel="Placing…"
+                        loadingLabel={t('Placing…')}
                         onPress={() => void place()}
                     />
                 </View>

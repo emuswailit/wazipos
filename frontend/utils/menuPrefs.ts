@@ -10,6 +10,7 @@ import { toast } from '@/components/common/Toast';
 import { useAuth } from '@/context/AuthContext';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { t } from '@/utils/i18n';
 
 const KEY = 'wazipos_hidden_menus_v1';
 
@@ -74,7 +75,7 @@ export function useHiddenMenus() {
             AsyncStorage.setItem(`${KEY}:${userKey}`, JSON.stringify(current)).catch(() => undefined);
             const res: any = await client.post('/authentication/users', { action: 'SetHiddenMenus', hidden_menus: current }).catch(() => null);
             if (!isOk(res)) {
-                toast.warning('Saved on this device only', 'We could not save it to your account. It will apply on this device.');
+                toast.warning(t("Saved on this device only"), t("We could not save it to your account. It will apply on this device."));
             }
         },
         [userKey],

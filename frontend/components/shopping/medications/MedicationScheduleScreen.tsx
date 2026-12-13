@@ -28,6 +28,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 /** A dose can be confirmed from an hour before its time (enforced by the backend too). */
 const CONFIRM_EARLY_MS = 60 * 60_000;
@@ -37,9 +38,9 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 
 function dayLabel(dayStart: number, today: number): string {
     const diff = Math.round((dayStart - today) / DAY_MS);
-    if (diff === 0) return 'Today';
-    if (diff === 1) return 'Tomorrow';
-    if (diff === -1) return 'Yesterday';
+    if (diff === 0) return tx('Today');
+    if (diff === 1) return tx('Tomorrow');
+    if (diff === -1) return tx('Yesterday');
     return new Date(dayStart).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
 }
 
@@ -84,13 +85,13 @@ export default function MedicationScheduleScreen() {
             setError(null);
             try {
                 const fresh = await fetchMedicationSchedule(prescriptionId);
-                if (!fresh) setError("Couldn't load your medication schedule.");
+                if (!fresh) setError(tx('Couldn\'t load your medication schedule.'));
                 else {
                     setSchedule(fresh);
                     void syncReminders(false, fresh);
                 }
             } catch {
-                setError("Couldn't reach the server. Check your connection.");
+                setError(tx('Couldn\'t reach the server. Check your connection.'));
             } finally {
                 setLoading(false);
                 setRefreshing(false);
@@ -128,7 +129,7 @@ export default function MedicationScheduleScreen() {
                 // A confirmed dose no longer needs its reminders.
                 void syncReminders(false, next);
             } else {
-                setDoseError({ id: dose.id, text: (Array.isArray(res.data?.errors) && res.data.errors[0]) || res.data?.response_message || 'That did not work.' });
+                setDoseError({ id: dose.id, text: (Array.isArray(res.data?.errors) && res.data.errors[0]) || res.data?.response_message || tx("That did not work.") });
             }
         } catch {
             setDoseError({ id: dose.id, text: "Couldn't reach the server. Check your connection." });
@@ -178,18 +179,18 @@ export default function MedicationScheduleScreen() {
             <View className="px-4 pt-3 pb-3 border-b" style={{ backgroundColor: theme.panel, borderBottomColor: theme.border }}>
                 <View className="flex-row items-center justify-between">
                     <View className="flex-1 pr-3">
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.lg }}>My medicines</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.lg }}>{tx('My medicines')}</Text>
                         <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                             {medicines.length === 0
-                                ? 'Medicines you buy on a prescription appear here.'
+                                ? tx('Medicines you buy on a prescription appear here.')
                                 : dueNow
-                                    ? `${dueNow} dose${dueNow === 1 ? '' : 's'} to confirm`
-                                    : 'Confirm each dose when you take it.'}
+                                    ? tx('{dueNow} dose{value} to confirm', { dueNow, value: dueNow === 1 ? '' : 's' })
+                                    : tx('Confirm each dose when you take it.')}
                         </Text>
                     </View>
                     <Pressable onPress={() => void load(true)} disabled={refreshing} className="px-3 py-1.5 rounded-full" style={{ backgroundColor: theme.primary, opacity: refreshing ? 0.5 : 1 }}>
                         <Text className="uppercase tracking-widest text-white" style={{ fontFamily: theme.font.bold, fontSize: 10 }}>
-                            {refreshing ? '...' : 'Refresh'}
+                            {refreshing ? '...' : tx('Refresh')}
                         </Text>
                     </Pressable>
                 </View>
@@ -197,7 +198,7 @@ export default function MedicationScheduleScreen() {
                     <Pressable onPress={() => router.setParams({ prescription: undefined } as any)} className="flex-row items-center mt-2">
                         <Ionicons name="funnel-outline" size={13} color={theme.primary} />
                         <Text className="ml-1.5" style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>
-                            Showing one prescription · show all
+                            {tx('Showing one prescription · show all')}
                         </Text>
                     </Pressable>
                 ) : null}
@@ -217,11 +218,11 @@ export default function MedicationScheduleScreen() {
                     <View className="items-center rounded-xl border border-dashed p-8" style={{ borderColor: theme.border }}>
                         <Ionicons name="medkit-outline" size={40} color={theme.textSubtle} />
                         <Text className="mt-3 text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
-                            No medicines yet. Once you pay for medicines on a prescription, your doses and reminders show up here.
+                            {tx('No medicines yet. Once you pay for medicines on a prescription, your doses and reminders show up here.')}
                         </Text>
                         <Pressable onPress={() => router.push('/userPrescriptions' as any)} className="mt-4 px-5 py-2.5 rounded-xl" style={{ backgroundColor: theme.primary }}>
                             <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
-                                My prescriptions
+                                {tx('My prescriptions')}
                             </Text>
                         </Pressable>
                     </View>
@@ -235,10 +236,10 @@ export default function MedicationScheduleScreen() {
                             ok={notificationsOn}
                             text={
                                 !doseRemindersSupported()
-                                    ? 'Dose reminders work in the WaziPOS phone app.'
+                                    ? tx('Dose reminders work in the WaziPOS phone app.')
                                     : notificationsOn
-                                        ? 'You’re reminded 1 hour and 30 minutes before each dose.'
-                                        : 'Dose reminders are off: notifications aren’t allowed for WaziPOS.'
+                                        ? tx('You’re reminded 1 hour and 30 minutes before each dose.')
+                                        : tx('Dose reminders are off: notifications aren’t allowed for WaziPOS.')
                             }
                         />
                         {partial.length > 0 ? (
@@ -247,17 +248,17 @@ export default function MedicationScheduleScreen() {
                                 ok={calendarOn}
                                 text={
                                     !calendarRemindersSupported()
-                                        ? 'You’ll be notified 7, 3 and 1 day(s) before a medicine runs out.'
+                                        ? tx('You’ll be notified 7, 3 and 1 day(s) before a medicine runs out.')
                                         : calendarOn
-                                            ? 'Refill reminders are in your calendar 7, 3 and 1 day(s) before a medicine runs out.'
-                                            : 'Refill reminders aren’t in your calendar yet: calendar access isn’t allowed.'
+                                            ? tx('Refill reminders are in your calendar 7, 3 and 1 day(s) before a medicine runs out.')
+                                            : tx('Refill reminders aren’t in your calendar yet: calendar access isn’t allowed.')
                                 }
                             />
                         ) : null}
                         {needsSetup ? (
                             <Pressable onPress={() => void turnOnReminders()} disabled={settingUp} className="self-start px-4 py-2 rounded-lg mt-1" style={{ backgroundColor: theme.primary, opacity: settingUp ? 0.6 : 1 }}>
                                 <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                                    {settingUp ? 'Setting up…' : 'Turn on reminders'}
+                                    {settingUp ? tx('Setting up…') : tx('Turn on reminders')}
                                 </Text>
                             </Pressable>
                         ) : null}
@@ -267,7 +268,7 @@ export default function MedicationScheduleScreen() {
                 {/* Supply per medicine */}
                 {medicines.length > 0 ? (
                     <>
-                        <SectionTitle text={`Medicines (${medicines.length})`} />
+                        <SectionTitle text={tx('Medicines ({count})', { count: medicines.length })} />
                         {medicines.map((m) => (
                             <MedicineCard key={m.prescription_item} med={m} now={now} onBuyRest={() => router.push(`/userPrescriptions?prescription=${m.prescription}` as any)} />
                         ))}
@@ -277,9 +278,9 @@ export default function MedicationScheduleScreen() {
                 {/* Doses */}
                 {medicines.length > 0 ? (
                     <View className="mt-3">
-                        <SectionTitle text="Doses" />
+                        <SectionTitle text={tx('Doses')} />
                         {days.length === 0 ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>No doses in the next two weeks.</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No doses in the next two weeks.')}</Text>
                         ) : (
                             days.map((group) => (
                                 <View key={group.day} className="mb-4">
@@ -361,17 +362,16 @@ function MedicineCard({ med, now, onBuyRest }: { med: Medicine; now: number; onB
             <View className="h-2 rounded-full mt-3 overflow-hidden" style={{ backgroundColor: theme.surfaceAlt }}>
                 <View style={{ width: `${Math.round(progress * 100)}%`, height: '100%', backgroundColor: theme.success }} />
             </View>
-            <Text className="mt-1.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                {med.administered_doses} of {med.supplied_doses} doses taken
-                {finished ? '' : ` · ${med.doses_left} left`}
-                {runsOut && !finished ? ` · lasts until ${shortDate(runsOut)}, ${formatTime(runsOut)}` : ''}
+            <Text className="mt-1.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{administered_doses} of {supplied_doses} doses taken', { administered_doses: med.administered_doses, supplied_doses: med.supplied_doses })}
+                {finished ? '' : tx(' · {doses_left} left', { doses_left: med.doses_left })}
+                {runsOut && !finished ? tx(' · lasts until {runsOut}, {runsOut2}', { runsOut: shortDate(runsOut), runsOut2: formatTime(runsOut) }) : ''}
             </Text>
 
             {med.is_long_term ? (
                 <View className="flex-row items-start mt-2">
                     <Ionicons name="calendar-outline" size={14} color={theme.primary} />
                     <Text className="ml-1.5 flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        Long-term medicine: check whether you have a follow-up appointment with your prescriber before it finishes.
+                        {tx('Long-term medicine: check whether you have a follow-up appointment with your prescriber before it finishes.')}
                     </Text>
                 </View>
             ) : null}
@@ -380,22 +380,22 @@ function MedicineCard({ med, now, onBuyRest }: { med: Medicine; now: number; onB
                 <View className="rounded-lg p-2.5 mt-3" style={{ backgroundColor: urgent ? theme.dangerSoft : 'rgba(245,158,11,0.12)' }}>
                     <Text style={{ color: urgent ? theme.danger : '#b45309', fontFamily: theme.font.bold, fontSize: 12.5 }}>
                         {left === null
-                            ? 'Partly bought'
+                            ? tx('Partly bought')
                             : left < 0
-                                ? 'This supply has run out'
+                                ? tx('This supply has run out')
                                 : left === 0
-                                    ? 'Runs out today'
-                                    : `Runs out in ${left} day${left === 1 ? '' : 's'}`}
-                        {` · bought ${med.bought_quantity} of ${med.required_unit_quantity}`}
+                                    ? tx('Runs out today')
+                                    : tx('Runs out in {left} day{value}', { left, value: left === 1 ? '' : 's' })}
+                        {tx(' · bought {bought_quantity} of {required_unit_quantity}', { bought_quantity: med.bought_quantity, required_unit_quantity: med.required_unit_quantity })}
                     </Text>
                     <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                         {upcomingReminders.length
-                            ? `Refill reminders: ${upcomingReminders.map((r) => shortDate(r.at)).join(', ')}.`
-                            : 'Buy the rest now so you don’t miss a dose.'}
+                            ? tx('Refill reminders: {map}.', { map: upcomingReminders.map((r) => shortDate(r.at)).join(', ') })
+                            : tx('Buy the rest now so you don’t miss a dose.')}
                     </Text>
                     <Pressable onPress={onBuyRest} className="self-start px-3.5 py-2 rounded-lg mt-2" style={{ backgroundColor: theme.primary }}>
                         <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                            Buy the remaining {med.balance_quantity}
+                            {tx('Buy the remaining {balance_quantity}', { balance_quantity: med.balance_quantity })}
                         </Text>
                     </Pressable>
                 </View>
@@ -436,7 +436,7 @@ function DoseRow({
                 <Text style={{ width: 52, color: overdue ? theme.danger : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{formatTime(at)}</Text>
                 <View className="flex-1 min-w-0 pr-2">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={2}>
-                        {med?.title ?? 'Medicine'}
+                        {med?.title ?? tx('Medicine')}
                     </Text>
                     <Text style={{ color: overdue ? theme.danger : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
                         {[
@@ -451,20 +451,20 @@ function DoseRow({
                 {busy ? (
                     <ActivityIndicator size="small" color={theme.primary} />
                 ) : taken ? (
-                    <Pressable onPress={() => onToggle(false)} accessibilityLabel="Taken. Tap to undo" hitSlop={8} className="flex-row items-center px-3 py-2 rounded-lg" style={{ backgroundColor: theme.successSoft }}>
+                    <Pressable onPress={() => onToggle(false)} accessibilityLabel={tx('Taken. Tap to undo')} hitSlop={8} className="flex-row items-center px-3 py-2 rounded-lg" style={{ backgroundColor: theme.successSoft }}>
                         <Ionicons name="checkmark-circle" size={16} color={theme.success} />
                         <Text className="ml-1.5" style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                            Taken
+                            {tx('Taken')}
                         </Text>
                     </Pressable>
                 ) : canConfirm ? (
                     <Pressable onPress={() => onToggle(true)} className="px-3.5 py-2 rounded-lg" style={{ backgroundColor: theme.primary }}>
                         <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                            Confirm taken
+                            {tx('Confirm taken')}
                         </Text>
                     </Pressable>
                 ) : (
-                    <Text style={{ color: theme.textSubtle, fontFamily: theme.font.medium, fontSize: 12 }}>Upcoming</Text>
+                    <Text style={{ color: theme.textSubtle, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Upcoming')}</Text>
                 )}
             </View>
             {error ? (

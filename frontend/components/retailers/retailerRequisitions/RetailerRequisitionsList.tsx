@@ -39,6 +39,7 @@ import {
 } from './primitives';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 type ReqFilter = 'ALL' | 'UNPAID' | 'SUBMITTED';
 
 const STATUS_TONE: Record<string, AdminBadge['tone']> = {
@@ -50,33 +51,33 @@ const cap = (v: string) => (v ? v.charAt(0) + v.slice(1).toLowerCase() : v);
 /** Cards on phones, a table on wide screens (shared list kit); compact = the cart sits beside it. */
 function buildConfig(compact: boolean): AdminListConfig<RetailerOrder> {
     const cols: AdminListConfig<RetailerOrder>['columns'] = [
-        { key: 'ref', label: 'Reference', flex: 1.3, render: orderRef },
-        { key: 'items', label: 'Items', flex: 0.6, align: 'center', render: (o) => String(orderItemCount(o)) },
-        { key: 'status', label: 'Status', flex: 1.1, render: (o) => <StatusPill status={String(o.status || '')} size="sm" /> },
-        { key: 'payment', label: 'Payment', flex: 0.9, render: (o) => <PaymentPill paid={toBool(o.is_paid)} compact /> },
-        { key: 'balance', label: 'Balance', flex: 1, align: 'right', render: (o) => (balanceOf(o) > 0 ? `KES ${formatKES(balanceOf(o))}` : '—') },
-        { key: 'total', label: 'Total', flex: 1, align: 'right', render: (o) => `KES ${formatKES(totalOf(o))}` },
+        { key: 'ref', label: tx('Reference'), flex: 1.3, render: orderRef },
+        { key: 'items', label: tx('Items'), flex: 0.6, align: 'center', render: (o) => String(orderItemCount(o)) },
+        { key: 'status', label: tx('Status'), flex: 1.1, render: (o) => <StatusPill status={String(o.status || '')} size="sm" /> },
+        { key: 'payment', label: tx('Payment'), flex: 0.9, render: (o) => <PaymentPill paid={toBool(o.is_paid)} compact /> },
+        { key: 'balance', label: tx('Balance'), flex: 1, align: 'right', render: (o) => (balanceOf(o) > 0 ? `KES ${formatKES(balanceOf(o))}` : '—') },
+        { key: 'total', label: tx('Total'), flex: 1, align: 'right', render: (o) => `KES ${formatKES(totalOf(o))}` },
     ];
     return {
-        title: 'Requisitions',
+        title: tx('Requisitions'),
         noun: ['requisition', 'requisitions'],
         icon: 'cart-outline',
-        searchPlaceholder: 'Search reference, wholesaler, product…',
-        emptyTitle: 'No requisitions yet',
-        emptyMessage: 'Orders you place with wholesalers appear here with their payment and delivery.',
+        searchPlaceholder: tx('Search reference, wholesaler, product…'),
+        emptyTitle: tx('No requisitions yet'),
+        emptyMessage: tx('Orders you place with wholesalers appear here with their payment and delivery.'),
         keyOf: (o, i) => String(o.remote_id || o.draft_id || i),
-        titleOf: (o) => o.wholesaler_title || 'Wholesaler',
+        titleOf: (o) => o.wholesaler_title || tx('Wholesaler'),
         subtitleOf: (o) => [orderRef(o), `${orderItemCount(o)} item${orderItemCount(o) === 1 ? '' : 's'}`, formatDate(o.created as any)].filter(Boolean).join(' · '),
         avatarOf: (o) => ({ label: o.wholesaler_title || 'W' }),
         badgesOf: (o) => {
             const st = String(o.status || '').toUpperCase();
             return [
                 ...(st ? [{ label: cap(st), tone: STATUS_TONE[st] ?? 'neutral' } as AdminBadge] : []),
-                toBool(o.is_paid) ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Not paid', tone: 'warning' },
+                toBool(o.is_paid) ? { label: tx('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: tx('Not paid'), tone: 'warning' },
             ];
         },
-        metricOf: (o) => ({ value: `KES ${formatKES(totalOf(o))}`, label: balanceOf(o) > 0 ? `KES ${formatKES(balanceOf(o))} due` : 'paid' }),
-        primaryColumn: { label: 'Wholesaler', flex: 1.8 },
+        metricOf: (o) => ({ value: `KES ${formatKES(totalOf(o))}`, label: balanceOf(o) > 0 ? tx('KES {balanceOf} due', { balanceOf: formatKES(balanceOf(o)) }) : 'paid' }),
+        primaryColumn: { label: tx('Wholesaler'), flex: 1.8 },
         columns: compact ? cols.filter((c) => c.key !== 'items' && c.key !== 'payment') : cols,
     };
 }
@@ -280,25 +281,25 @@ const RetailerRequisitionsList: React.FC = () => {
             setQuery={onQueryChange}
             onRefresh={onRefresh}
             refreshing={refreshing}
-            sourceLabel={isLiveConnected ? 'Live sync' : syncStatus === 'offline' ? 'Offline · on this device' : 'Saved on this device'}
+            sourceLabel={isLiveConnected ? tx('Live sync') : syncStatus === 'offline' ? tx('Offline · on this device') : tx('Saved on this device')}
             sourceTone={isLiveConnected ? 'server' : 'cache'}
             lastSyncedTime={lastSyncedTime ?? undefined}
             items={paginated}
             allItems={visible}
             onPressItem={onView}
             rowActions={(o) => [
-                { icon: selectedKey && o.remote_id === selectedKey ? 'eye' : 'eye-outline', label: 'Open', onPress: () => onView(o), tone: 'primary' },
+                { icon: selectedKey && o.remote_id === selectedKey ? 'eye' : 'eye-outline', label: tx('Open'), onPress: () => onView(o), tone: 'primary' },
             ]}
             stats={[
-                { label: 'Requisitions', value: counts.total.toLocaleString() },
-                { label: 'Not paid', value: counts.unpaid.toLocaleString(), color: counts.unpaid ? '#f59e0b' : undefined },
-                { label: 'Balance due', value: `KES ${formatKES(counts.visibleBalance)}`, color: counts.visibleBalance ? '#f43f5e' : undefined },
+                { label: tx('Requisitions'), value: counts.total.toLocaleString() },
+                { label: tx('Not paid'), value: counts.unpaid.toLocaleString(), color: counts.unpaid ? '#f59e0b' : undefined },
+                { label: tx('Balance due'), value: `KES ${formatKES(counts.visibleBalance)}`, color: counts.visibleBalance ? '#f43f5e' : undefined },
             ]}
             filters={{
                 options: [
-                    { key: 'ALL', label: 'All', icon: 'apps-outline', count: counts.total },
-                    { key: 'UNPAID', label: 'Not paid', icon: 'alert-circle-outline', count: counts.unpaid },
-                    { key: 'SUBMITTED', label: 'Submitted', icon: 'paper-plane-outline', count: counts.submitted },
+                    { key: 'ALL', label: tx('All'), icon: 'apps-outline', count: counts.total },
+                    { key: 'UNPAID', label: tx('Not paid'), icon: 'alert-circle-outline', count: counts.unpaid },
+                    { key: 'SUBMITTED', label: tx('Submitted'), icon: 'paper-plane-outline', count: counts.submitted },
                 ],
                 value: filter,
                 onChange: setFilter,

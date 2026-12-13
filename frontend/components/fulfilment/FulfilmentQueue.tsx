@@ -25,6 +25,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { FulfilmentPanel } from './FulfilmentPanel';
+import { t } from '@/utils/i18n';
 
 type Filter = 'ALL' | FulfilmentStage | 'DONE';
 
@@ -60,12 +61,12 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
             else {
                 // Stop the spinner: show the reason and an empty list (Refresh retries).
                 setOpen((prev) => prev ?? []);
-                setError(apiError(o, 'Could not load the queue.'));
+                setError(apiError(o, t("Could not load the queue.")));
             }
             if (isOk(d)) setDone(d.data?.orders ?? []);
         } catch (e: any) {
             setOpen((prev) => prev ?? []);
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -100,8 +101,8 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
             {open !== null && rows.length === 0 && !error ? (
                 <EmptyState
                     icon="cube-outline"
-                    title={filter === 'DONE' ? 'Nothing handed over yet' : 'Nothing to prepare'}
-                    message={filter === 'DONE' ? 'Collected and dispatched orders appear here.' : 'Paid orders appear here until they are collected or dispatched.'}
+                    title={filter === 'DONE' ? t('Nothing handed over yet') : t('Nothing to prepare')}
+                    message={filter === 'DONE' ? t('Collected and dispatched orders appear here.') : t('Paid orders appear here until they are collected or dispatched.')}
                 />
             ) : null}
             {rows.map((r) => {
@@ -123,9 +124,9 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
                             </Text>
                             <View className="flex-row flex-wrap gap-1.5 mt-1.5">
                                 <AdminBadgePill badge={{ label: STAGE_LABELS[r.stage], tone: STAGE_TONE[r.stage] }} />
-                                <AdminBadgePill badge={{ label: r.fulfilment_method === 'DELIVERY' ? 'Delivery' : 'Pickup', tone: 'neutral' }} />
+                                <AdminBadgePill badge={{ label: r.fulfilment_method === 'DELIVERY' ? t('Delivery') : t('Pickup'), tone: 'neutral' }} />
                                 {r.shipment_status && r.shipment_status !== 'QUOTED' ? (
-                                    <AdminBadgePill badge={{ label: r.shipment_status === 'DELIVERED' ? 'Delivered' : 'Dispatched', tone: 'success' }} />
+                                    <AdminBadgePill badge={{ label: r.shipment_status === 'DELIVERED' ? t('Delivered') : t('Dispatched'), tone: 'success' }} />
                                 ) : null}
                             </View>
                         </View>
@@ -141,32 +142,32 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
             <View className="px-4 pt-4 pb-2" style={{ gap: 10 }}>
                 <View className="flex-row flex-wrap items-center justify-between" style={{ gap: 8 }}>
                     <View>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>Fulfilment</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('Fulfilment')}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            Paid {kind === 'retailer' ? 'retailer' : 'customer'} orders: prepare, pack, then hand over or dispatch
+                            {t('Paid')} {kind === 'retailer' ? t('retailer') : t('customer')} {t('orders: prepare, pack, then hand over or dispatch')}
                         </Text>
                     </View>
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                        <StatChip label="To prepare" value={String((counts.PENDING ?? 0) + (counts.PREPARING ?? 0))} color="#f59e0b" />
-                        <StatChip label="Packed" value={String(counts.PACKED ?? 0)} />
-                        <StatChip label="Ready" value={String(counts.READY ?? 0)} color={theme.primary} />
+                        <StatChip label={t('To prepare')} value={String((counts.PENDING ?? 0) + (counts.PREPARING ?? 0))} color="#f59e0b" />
+                        <StatChip label={t('Packed')} value={String(counts.PACKED ?? 0)} />
+                        <StatChip label={t('Ready')} value={String(counts.READY ?? 0)} color={theme.primary} />
                         <Pressable onPress={load} className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg" style={{ backgroundColor: theme.primary }}>
                             <Ionicons name="refresh" size={14} color="#fff" />
-                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>Refresh</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{t('Refresh')}</Text>
                         </Pressable>
                     </View>
                 </View>
-                <SearchField value={search} onChangeText={setSearch} placeholder="Search reference, buyer, phone…" />
+                <SearchField value={search} onChangeText={setSearch} placeholder={t('Search reference, buyer, phone…')} />
                 <FilterChips<Filter>
                     value={filter}
                     onChange={setFilter}
                     options={[
-                        { key: 'ALL', label: 'All open', count: counts.ALL },
-                        { key: 'PENDING', label: 'Waiting', count: counts.PENDING ?? 0, icon: 'time-outline' },
-                        { key: 'PREPARING', label: 'Preparing', count: counts.PREPARING ?? 0, icon: 'construct-outline' },
-                        { key: 'PACKED', label: 'Packed', count: counts.PACKED ?? 0, icon: 'cube-outline' },
-                        { key: 'READY', label: 'Ready', count: counts.READY ?? 0, icon: 'checkmark-done-outline' },
-                        { key: 'DONE', label: 'Handed over', count: counts.DONE, icon: 'checkmark-circle-outline' },
+                        { key: 'ALL', label: t('All open'), count: counts.ALL },
+                        { key: 'PENDING', label: t('Waiting'), count: counts.PENDING ?? 0, icon: 'time-outline' },
+                        { key: 'PREPARING', label: t('Preparing'), count: counts.PREPARING ?? 0, icon: 'construct-outline' },
+                        { key: 'PACKED', label: t('Packed'), count: counts.PACKED ?? 0, icon: 'cube-outline' },
+                        { key: 'READY', label: t('Ready'), count: counts.READY ?? 0, icon: 'checkmark-done-outline' },
+                        { key: 'DONE', label: t('Handed over'), count: counts.DONE, icon: 'checkmark-circle-outline' },
                     ]}
                 />
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
@@ -181,7 +182,7 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
                         {detail ? (
                             <ScrollView contentContainerStyle={{ padding: 14 }}>{detail}</ScrollView>
                         ) : (
-                            <EmptyState icon="hand-right-outline" title="Pick an order" message="Its preparation steps show here." />
+                            <EmptyState icon="hand-right-outline" title={t('Pick an order')} message={t('Its preparation steps show here.')} />
                         )}
                     </View>
                 </View>
@@ -197,7 +198,7 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
                     <AdminSheet
                         visible={!!selected}
                         onClose={() => setSelectedId(null)}
-                        title={selected?.buyer ?? 'Order'}
+                        title={selected?.buyer ?? t('Order')}
                         subtitle={selected?.reference}
                         icon="cube-outline"
                     >
@@ -222,11 +223,11 @@ function OrderDetail({ row, onChanged }: { row: FulfilmentQueueRow; onChanged: (
                     {[row.reference, row.buyer_phone, `${row.items} item${row.items === 1 ? '' : 's'}`, kes(row.total)].filter(Boolean).join(' · ')}
                 </Text>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>PREPARATION</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('PREPARATION')}</Text>
             <FulfilmentPanel key={row.order_id} link={link} viewer="seller" pickup={pickup} paid version={version} onChanged={onChanged} />
             {!pickup && (row.stage === 'READY' || (row.shipment_status && row.shipment_status !== 'QUOTED')) ? (
                 <>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>DELIVERY</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('DELIVERY')}</Text>
                     <ShipmentTracker key={`s-${row.order_id}`} link={link} version={version} viewer="wholesaler" paid onOrderChanged={onChanged} />
                 </>
             ) : null}

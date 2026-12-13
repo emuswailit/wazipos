@@ -18,6 +18,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 
 import { Bubble } from './JobConversation';
 import { APP_STATUS_META, Badge, fmtDateTime, pointer } from './jobsShared';
+import { t as tx } from '@/utils/i18n';
 
 export default function AdminJobConversations() {
     const { theme } = useAuth();
@@ -30,13 +31,13 @@ export default function AdminJobConversations() {
     const [open, setOpen] = useState<string | null>(null);
 
     const load = useCallback(async () => {
-        if (!isOnline) return setError("You're offline — connect to see conversations.");
+        if (!isOnline) return setError(tx('You\'re offline — connect to see conversations.'));
         try {
             const res: any = await jobsApi.adminThreads({ q: q.trim() || undefined, flagged });
             if (isServerOk(res)) {
                 setRows(res.data.threads.threads);
                 setError(null);
-            } else setError(describeResponse(res, 'Could not load conversations.').message);
+            } else setError(describeResponse(res, tx("Could not load conversations.")).message);
         } finally {
             setRefreshing(false);
         }
@@ -59,17 +60,17 @@ export default function AdminJobConversations() {
                 contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 1000, width: '100%', alignSelf: 'center', gap: 12 }}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={theme.primary} />}
             >
-                <PosHeader icon={MessageSquare} title="Job conversations" subtitle="Businesses and job seekers talking about applications" />
-                {!isOnline ? <OfflineNotice title="Offline" message="Reading conversations needs a connection." /> : null}
-                <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search by advert or business" />
+                <PosHeader icon={MessageSquare} title={tx('Job conversations')} subtitle={tx('Businesses and job seekers talking about applications')} />
+                {!isOnline ? <OfflineNotice title={tx('Offline')} message={tx('Reading conversations needs a connection.')} /> : null}
+                <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search by advert or business')} />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                     {chip(!flagged, 'All', () => setFlagged(false))}
-                    {chip(flagged, 'Flagged (contacts shared)', () => setFlagged(true))}
+                    {chip(flagged, tx("Flagged (contacts shared)"), () => setFlagged(true))}
                 </View>
                 {error ? <InlineNotice tone="danger" message={error} /> : null}
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 30 }} /> : null}
                 {rows && !rows.length ? (
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', paddingVertical: 30 }}>No conversations{flagged ? ' flagged' : ''} yet.</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', paddingVertical: 30 }}>{tx('No conversations')}{flagged ? tx(' flagged') : ''} {tx('yet.')}</Text>
                 ) : null}
                 {rows?.map((r) => {
                     const meta = APP_STATUS_META[r.status];
@@ -79,15 +80,15 @@ export default function AdminJobConversations() {
                                 <View style={{ flex: 1, minWidth: 0 }}>
                                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{r.advert}</Text>
                                     <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                        {r.entity} ↔ {r.applicant ?? 'Applicant'}
+                                        {r.entity} ↔ {r.applicant ?? tx('Applicant')}
                                     </Text>
                                 </View>
                                 <StatusPill tone={meta.tone === 'muted' ? 'info' : meta.tone} label={meta.label} />
                             </View>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                                 <Badge label={`${r.messages} ${r.messages === 1 ? 'line' : 'lines'}`} color={theme.textMuted} />
-                                {r.flagged ? <Badge label={`${r.flagged} with contacts`} color={theme.warning} /> : null}
-                                {r.last ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>Last {fmtDateTime(r.last)}</Text> : null}
+                                {r.flagged ? <Badge label={tx('{flagged} with contacts', { flagged: r.flagged })} color={theme.warning} /> : null}
+                                {r.last ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Last {dateTime}', { dateTime: fmtDateTime(r.last) })}</Text> : null}
                             </View>
                         </Pressable>
                     );
@@ -110,18 +111,18 @@ function ThreadSheet({ applicationId, onClose }: { applicationId: string | null;
         void (async () => {
             const res: any = await jobsApi.adminThread(applicationId);
             if (isServerOk(res)) setThread(res.data.thread);
-            else setError(describeResponse(res, 'Could not load the conversation.').message);
+            else setError(describeResponse(res, tx("Could not load the conversation.")).message);
         })();
     }, [applicationId]);
 
     return (
-        <AdminSheet visible={!!applicationId} onClose={onClose} title="Conversation" subtitle={thread ? `${thread.advert} · ${thread.entity}` : undefined} icon="chatbubbles-outline" width={720}>
+        <AdminSheet visible={!!applicationId} onClose={onClose} title={tx('Conversation')} subtitle={thread ? `${thread.advert} · ${thread.entity}` : undefined} icon="chatbubbles-outline" width={720}>
             <View style={{ gap: 10 }}>
                 {error ? <InlineNotice tone="danger" message={error} /> : null}
                 {!thread && !error ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 20 }} /> : null}
                 {thread ? (
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {thread.entity} ↔ {thread.applicant ?? 'Applicant'} · {APP_STATUS_META[thread.status].label} · CV {thread.cv_unlocked ? 'opened (tokens paid)' : 'not opened'}
+                        {thread.entity} ↔ {thread.applicant ?? tx('Applicant')} {tx('· {label} · CV', { label: APP_STATUS_META[thread.status].label })} {thread.cv_unlocked ? tx('opened (tokens paid)') : tx('not opened')}
                     </Text>
                 ) : null}
                 {thread?.messages.map((m) => <Bubble key={m.id} m={m} mine={m.side === 'EMPLOYER'} showOriginal />)}

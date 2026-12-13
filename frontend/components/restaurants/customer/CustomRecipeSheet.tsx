@@ -18,6 +18,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 
 import { kes } from '../shared';
 import { Stepper } from './FoodCheckout';
+import { t as tx } from '@/utils/i18n';
 
 type Picked = { key: string; ingredient?: string; name: string; portions: number; price: number };
 
@@ -75,17 +76,17 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
 
     const send = async () => {
         setError(null);
-        if (!title.trim()) return setError('Give your dish a name.');
-        if (!picked.length) return setError('Pick at least one ingredient.');
-        if (!instructions.trim()) return setError('Tell the kitchen briefly how to prepare it.');
-        if (service === 'DELIVERY' && !pin) return setError('Pin where to deliver.');
+        if (!title.trim()) return setError(tx('Give your dish a name.'));
+        if (!picked.length) return setError(tx('Pick at least one ingredient.'));
+        if (!instructions.trim()) return setError(tx('Tell the kitchen briefly how to prepare it.'));
+        if (service === 'DELIVERY' && !pin) return setError(tx('Pin where to deliver.'));
         let reservation_at: string | undefined;
         if (service === 'DINE_IN') {
-            if (!/^\d{1,2}:\d{2}$/.test(time.trim())) return setError('Enter the time like 19:30.');
+            if (!/^\d{1,2}:\d{2}$/.test(time.trim())) return setError(tx('Enter the time like 19:30.'));
             const [h, m] = time.trim().split(':').map(Number);
             const [y, mo, d] = date.split('-').map(Number);
             const at = new Date(y, mo - 1, d, h, m);
-            if (isNaN(at.getTime()) || at.getTime() < Date.now()) return setError('Pick a time from now on.');
+            if (isNaN(at.getTime()) || at.getTime() < Date.now()) return setError(tx('Pick a time from now on.'));
             reservation_at = at.toISOString();
         }
         setSending(true);
@@ -107,9 +108,9 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                 setTitle('');
                 setInstructions('');
                 onSent();
-            } else setError(errorText(res, 'Your request could not be sent.'));
+            } else setError(errorText(res, tx("Your request could not be sent.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setSending(false);
         }
@@ -118,27 +119,27 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
     const label = (t: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t}</Text>;
 
     return (
-        <AdminSheet visible={visible} onClose={onClose} title={sent ? 'Request sent' : 'Create your own dish'} subtitle={restaurant.title} icon="color-wand-outline" width={600}>
+        <AdminSheet visible={visible} onClose={onClose} title={sent ? tx('Request sent') : tx('Create your own dish')} subtitle={restaurant.title} icon="color-wand-outline" width={600}>
             {sent ? (
                 <View style={{ gap: 12 }}>
                     <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: 'rgba(16,185,129,0.10)' }}>
                         <Ionicons name="checkmark-circle" size={22} color="#10b981" />
                         <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
-                            The kitchen will price your dish. You'll get a notification — accept the price in My orders to order it.
+                            {tx('The kitchen will price your dish. You\'ll get a notification — accept the price in My orders to order it.')}
                         </Text>
                     </View>
-                    <SheetButton label="Done" onPress={onClose} />
+                    <SheetButton label={tx('Done')} onPress={onClose} />
                 </View>
             ) : (
                 <View style={{ gap: 16 }}>
-                    <CustomTextField label="Name your dish" value={title} onChangeText={setTitle} placeholder="e.g. Grandma's chicken stew" />
+                    <CustomTextField label={tx('Name your dish')} value={title} onChangeText={setTitle} placeholder={tx('e.g. Grandma\'s chicken stew')} />
 
                     {/* Ingredients */}
                     <View style={{ gap: 8 }}>
                         {label('INGREDIENTS')}
                         {ingredients === null ? <ActivityIndicator color={theme.primary} /> : null}
                         {ingredients && ingredients.length === 0 ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>This restaurant hasn't listed ingredients — type what you'd like below.</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('This restaurant hasn\'t listed ingredients — type what you\'d like below.')}</Text>
                         ) : null}
                         {sections.map(([cat, list]) => (
                             <View key={cat} style={{ gap: 6 }}>
@@ -162,21 +163,21 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                                 value={custom}
                                 onChangeText={setCustom}
                                 onSubmitEditing={addCustom}
-                                placeholder="Something else? e.g. coconut milk"
+                                placeholder={tx('Something else? e.g. coconut milk')}
                                 placeholderTextColor={theme.textDark}
                                 className="flex-1 rounded-xl px-3 h-10"
                                 style={{ borderWidth: 1, borderColor: border, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}
                             />
-                            <SheetButton label="Add" icon="add" variant="secondary" onPress={addCustom} />
+                            <SheetButton label={tx('Add')} icon="add" variant="secondary" onPress={addCustom} />
                         </View>
                         {picked.length ? (
                             <View className="rounded-2xl p-3" style={{ backgroundColor: chipBg, gap: 8 }}>
                                 {picked.map((p) => (
                                     <View key={p.key} className="flex-row items-center" style={{ gap: 8 }}>
                                         <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
-                                            {p.name} <Text style={{ color: theme.textDark, fontSize: 11 }}>{p.ingredient ? '' : '(your own)'}</Text>
+                                            {p.name} <Text style={{ color: theme.textDark, fontSize: 11 }}>{p.ingredient ? '' : tx('(your own)')}</Text>
                                         </Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>portions</Text>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tx('portions')}</Text>
                                         <Stepper small value={p.portions} onChange={(n) => setPicked((all) => (n <= 0 ? all.filter((x) => x.key !== p.key) : all.map((x) => (x.key === p.key ? { ...x, portions: Math.min(20, n) } : x))))} />
                                     </View>
                                 ))}
@@ -184,15 +185,15 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                         ) : null}
                     </View>
 
-                    <CustomTextField label="How should it be prepared?" value={instructions} onChangeText={setInstructions} placeholder="e.g. Slow-cook the chicken with tomatoes and dhania, mild spice, serve with rice." multiline maxLength={1000} />
+                    <CustomTextField label={tx('How should it be prepared?')} value={instructions} onChangeText={setInstructions} placeholder={tx('e.g. Slow-cook the chicken with tomatoes and dhania, mild spice, serve with rice.')} multiline maxLength={1000} />
 
                     <View className="flex-row items-center justify-between">
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Servings</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Servings')}</Text>
                         <Stepper value={servings} onChange={(n) => setServings(Math.max(1, Math.min(100, n)))} />
                     </View>
 
                     <ChoiceChips<ServiceType>
-                        label="How will you eat it?"
+                        label={tx('How will you eat it?')}
                         options={(['DINE_IN', 'PICKUP', 'DELIVERY'] as ServiceType[]).map((s) => ({ value: s, label: SERVICE_META[s].label, icon: SERVICE_META[s].icon as any }))}
                         value={service}
                         onChange={setService}
@@ -200,11 +201,11 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                     {service === 'DINE_IN' ? (
                         <View style={{ gap: 10 }}>
                             <FormRow>
-                                <DateField label="Date" value={date} onChangeText={setDate} />
-                                <CustomTextField label="Time" value={time} onChangeText={setTime} placeholder="19:30" />
+                                <DateField label={tx('Date')} value={date} onChangeText={setDate} />
+                                <CustomTextField label={tx('Time')} value={time} onChangeText={setTime} placeholder="19:30" />
                             </FormRow>
                             <View className="flex-row items-center justify-between">
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>People at the table</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('People at the table')}</Text>
                                 <Stepper value={party} onChange={(n) => setParty(Math.max(1, Math.min(50, n)))} />
                             </View>
                         </View>
@@ -213,17 +214,17 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                         <View style={{ gap: 6 }}>
                             {label('DELIVER TO')}
                             <LocationPinPicker value={pin} onChange={setPin} height={170} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>You'll pick a delivery option when you accept the price.</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('You\'ll pick a delivery option when you accept the price.')}</Text>
                         </View>
                     ) : null}
-                    <CustomTextField label="Phone" value={phone} onChangeText={setPhone} placeholder="So the kitchen can ask questions" keyboardType="phone-pad" />
+                    <CustomTextField label={tx('Phone')} value={phone} onChangeText={setPhone} placeholder={tx('So the kitchen can ask questions')} keyboardType="phone-pad" />
 
                     <View className="rounded-2xl p-3" style={{ backgroundColor: `${theme.primary}0d`, gap: 2 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Estimate {estimate > 0 ? kes(estimate) : '—'}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>The restaurant confirms the final price before you pay.</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Estimate {value}', { value: estimate > 0 ? kes(estimate) : '—' })}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('The restaurant confirms the final price before you pay.')}</Text>
                     </View>
                     {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
-                    <SheetButton label="Send to the kitchen" icon="paper-plane-outline" loading={sending} loadingLabel="Sending…" onPress={() => void send()} />
+                    <SheetButton label={tx('Send to the kitchen')} icon="paper-plane-outline" loading={sending} loadingLabel={tx('Sending…')} onPress={() => void send()} />
                 </View>
             )}
         </AdminSheet>

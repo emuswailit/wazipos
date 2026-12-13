@@ -23,6 +23,7 @@ import { useRetailerIndentsSync } from '@/context/RetailerIndentsSyncContext';
 import { RetailerIndent } from '@/databases/types';
 import React, { useEffect, useState } from 'react';
 import { isServerOk } from '@/utils/serverResponse';
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Helpers
@@ -176,7 +177,7 @@ function RetailerIndentEditModal({
                 ok: false,
                 problem: 'exception',
                 data: {
-                    detail: e?.message || 'Request threw',
+                    detail: e?.message || tx("Request threw"),
                 },
             };
         }
@@ -202,8 +203,8 @@ function RetailerIndentEditModal({
             if (parts.length === 0) {
                 parts.push(
                     res?.problem
-                        ? `Update failed (${res.problem}).`
-                        : 'Update failed.',
+                        ? tx("Update failed ({problem}).", { problem: res.problem })
+                        : tx("Update failed."),
                 );
             }
 
@@ -256,64 +257,64 @@ function RetailerIndentEditModal({
         <AdminFormSheet
             visible={!!indent}
             onClose={busy ? () => { } : onClose}
-            title="Edit indent"
+            title={tx('Edit indent')}
             subtitle={[indent.indent_number, indent.entity_title].filter(Boolean).join(' · ') || null}
             icon="options-outline"
-            submitLabel="Save changes"
+            submitLabel={tx('Save changes')}
             submitting={saving}
             onSubmit={handleSave}
             error={errorText}
             width={600}
         >
-            <FormSection title="Planning" hint="Used to work out how much of each item the indent should cover.">
+            <FormSection title={tx('Planning')} hint={tx('Used to work out how much of each item the indent should cover.')}>
                 <FormRow>
                     <CustomTextField
-                        label="Lead time (days)"
+                        label={tx('Lead time (days)')}
                         value={leadTime}
                         onChangeText={(t) => setLeadTime(t.replace(/[^0-9]/g, ''))}
                         keyboardType="number-pad"
                         placeholder="0"
-                        hint="How long wholesalers take to deliver."
+                        hint={tx('How long wholesalers take to deliver.')}
                         editable={!busy}
                     />
                     <CustomTextField
-                        label="Order days"
+                        label={tx('Order days')}
                         value={orderDays}
                         onChangeText={(t) => setOrderDays(t.replace(/[^0-9]/g, ''))}
                         keyboardType="number-pad"
                         placeholder="0"
-                        hint="Days of stock each order should cover."
+                        hint={tx('Days of stock each order should cover.')}
                         editable={!busy}
                     />
                 </FormRow>
                 <CustomTextField
-                    label="Pricing %"
+                    label={tx('Pricing %')}
                     value={pricingPct}
                     onChangeText={(t) => setPricingPct(t.replace(/[^0-9.]/g, ''))}
                     keyboardType="decimal-pad"
                     placeholder="0"
-                    hint="Markup applied when working out profit."
+                    hint={tx('Markup applied when working out profit.')}
                     editable={!busy}
                 />
             </FormSection>
 
-            <FormSection title="Budget">
+            <FormSection title={tx('Budget')}>
                 <CustomTextField
-                    label="Budget amount (KES)"
+                    label={tx('Budget amount (KES)')}
                     value={budgetAmount}
                     onChangeText={(t) => setBudgetAmount(t.replace(/[^0-9.]/g, ''))}
                     keyboardType="decimal-pad"
-                    placeholder="No budget"
-                    hint="Leave empty for no budget."
+                    placeholder={tx('No budget')}
+                    hint={tx('Leave empty for no budget.')}
                     editable={!busy}
                 />
                 <ChoiceChips
-                    label="When over budget"
+                    label={tx('When over budget')}
                     options={BUDGET_OPTIONS}
                     value={budgetOn ? 'true' : 'false'}
                     onChange={setBudgetEnforced}
                     disabled={busy || !budgetAmount}
-                    hint={!budgetAmount ? 'Set a budget amount first.' : budgetOn ? 'Items that would go over the budget are blocked.' : 'You are warned but can still add items.'}
+                    hint={!budgetAmount ? tx('Set a budget amount first.') : budgetOn ? tx('Items that would go over the budget are blocked.') : tx('You are warned but can still add items.')}
                 />
             </FormSection>
         </AdminFormSheet>

@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 const webPointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {};
 const errText = (res: any, fallback: string) => {
@@ -57,18 +58,18 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
             if (res.ok && String(res.data?.response_code ?? '0') === '0' && res.data?.verification) {
                 const next: MyVerification = res.data.verification;
                 setV(next);
-                if (kind === 'phone-send') setMsg({ text: `A new code was sent to ${next.phone}.`, ok: true });
+                if (kind === 'phone-send') setMsg({ text: tx('A new code was sent to {phone}.', { phone: next.phone }), ok: true });
                 if (kind === 'phone-confirm') {
                     setCode('');
-                    setMsg({ text: 'Phone confirmed. Thank you.', ok: true });
+                    setMsg({ text: tx('Phone confirmed. Thank you.'), ok: true });
                 }
-                if (kind === 'email-send') setMsg({ text: `A new link was sent to ${next.email}.`, ok: true });
-                if (kind === 'email-check') setMsg(next.email_verified ? { text: 'Email confirmed. Thank you.', ok: true } : { text: 'Not confirmed yet. Open the link in the email, then check again.', ok: false });
+                if (kind === 'email-send') setMsg({ text: tx('A new link was sent to {email}.', { email: next.email }), ok: true });
+                if (kind === 'email-check') setMsg(next.email_verified ? { text: tx('Email confirmed. Thank you.'), ok: true } : { text: tx('Not confirmed yet. Open the link in the email, then check again.'), ok: false });
             } else {
-                setMsg({ text: errText(res, 'That did not work.'), ok: false });
+                setMsg({ text: errText(res, tx("That did not work.")), ok: false });
             }
         } catch (e: any) {
-            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+            setMsg({ text: e?.message || tx('Could not reach the server.'), ok: false });
         } finally {
             setBusy(null);
         }
@@ -85,15 +86,15 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
             <Pressable
                 onPress={() => router.push('/(tabs)/profile' as any)}
                 accessibilityRole="button"
-                accessibilityLabel={`Confirm your ${what}`}
+                accessibilityLabel={tx('Confirm your {what}', { what })}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(245,158,11,0.35)', backgroundColor: 'rgba(245,158,11,0.07)', paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12, ...webPointer }}
             >
                 <Ionicons name="shield-half-outline" size={18} color="#d97706" />
                 <Text numberOfLines={2} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    <Text style={{ fontFamily: theme.font.bold }}>Confirm your {what}</Text>
-                    {phoneTodo && v.phone_code_pending ? ': enter the code we texted you' : emailTodo && !phoneTodo ? ': open the link we emailed you' : ''}
+                    <Text style={{ fontFamily: theme.font.bold }}>{tx('Confirm your {what}', { what })}</Text>
+                    {phoneTodo && v.phone_code_pending ? tx(': enter the code we texted you') : emailTodo && !phoneTodo ? tx(': open the link we emailed you') : ''}
                 </Text>
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>Confirm</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Confirm')}</Text>
                 <Ionicons name="chevron-forward" size={15} color={theme.primary} />
             </Pressable>
         );
@@ -119,9 +120,9 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
                 </View>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
-                        Confirm your {phoneTodo && emailTodo ? 'phone and email' : phoneTodo ? 'phone' : 'email'}
+                        {tx('Confirm your')} {phoneTodo && emailTodo ? tx('phone and email') : phoneTodo ? tx('phone') : tx('email')}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>So sellers can reach you about orders, and you can recover your account.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('So sellers can reach you about orders, and you can recover your account.')}</Text>
                 </View>
             </View>
 
@@ -131,8 +132,8 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
                         <Ionicons name="phone-portrait-outline" size={13} color={theme.text} /> {v.phone}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {v.phone_code_pending ? 'Enter the 6-digit code we texted you.' : 'Get a code by SMS, then enter it here.'}
-                        {v.phone_sms_error ? ` Last SMS failed: ${v.phone_sms_error}` : ''}
+                        {v.phone_code_pending ? tx('Enter the 6-digit code we texted you.') : tx('Get a code by SMS, then enter it here.')}
+                        {v.phone_sms_error ? tx(' Last SMS failed: {phone_sms_error}', { phone_sms_error: v.phone_sms_error }) : ''}
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                         {v.phone_code_pending ? (
@@ -151,7 +152,7 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
                                 {smallBtn('Confirm', () => void run('phone-confirm'), busy === 'phone-confirm', true, code.length !== 6)}
                             </>
                         ) : null}
-                        {smallBtn(v.phone_code_pending ? 'New code' : 'Text me a code', () => void run('phone-send'), busy === 'phone-send', !v.phone_code_pending)}
+                        {smallBtn(v.phone_code_pending ? tx("New code") : 'Text me a code', () => void run('phone-send'), busy === 'phone-send', !v.phone_code_pending)}
                     </View>
                 </View>
             ) : null}
@@ -163,12 +164,12 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                         {v.email_link_sent_at
-                            ? `Open the link we emailed you on ${new Date(v.email_link_sent_at).toLocaleDateString()} (it works for 3 days).`
-                            : 'We’ll email you a link; opening it confirms your email.'}
+                            ? tx('Open the link we emailed you on {value} (it works for 3 days).', { value: new Date(v.email_link_sent_at).toLocaleDateString() })
+                            : tx('We’ll email you a link; opening it confirms your email.')}
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                        {v.email_link_sent_at ? smallBtn('I’ve opened it', () => void run('email-check'), busy === 'email-check') : null}
-                        {smallBtn(v.email_link_sent_at ? 'Send a new link' : 'Email me a link', () => void run('email-send'), busy === 'email-send', !v.email_link_sent_at)}
+                        {v.email_link_sent_at ? smallBtn(tx("I’ve opened it"), () => void run('email-check'), busy === 'email-check') : null}
+                        {smallBtn(v.email_link_sent_at ? 'Send a new link' : tx("Email me a link"), () => void run('email-send'), busy === 'email-send', !v.email_link_sent_at)}
                     </View>
                 </View>
             ) : null}

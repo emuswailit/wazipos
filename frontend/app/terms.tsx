@@ -1,7 +1,8 @@
 // app/terms.tsx — public terms of service (wazipos.co.ke/terms).
 // Draft: have it reviewed before relying on it.
 
-import LegalPage, { LEGAL_CONTACT_EMAIL, type LegalBlock } from '@/components/legal/LegalPage';
+import LegalPage, { type LegalBlock } from '@/components/legal/LegalPage';
+import { t } from '@/utils/i18n';
 
 const BLOCKS: LegalBlock[] = [
     { h: 'Using WaziPOS' },
@@ -60,7 +61,7 @@ const BLOCKS: LegalBlock[] = [
 
     { h: 'Changes and law' },
     {
-        p: `We may update these terms; the date above shows the latest version. These terms are governed by the laws of Kenya. Questions: ${LEGAL_CONTACT_EMAIL}.`,
+        p: `We may update these terms; the date above shows the latest version. These terms are governed by the laws of Kenya. Questions: {email}.`,
     },
 ];
 
@@ -68,8 +69,8 @@ export default function TermsScreen() {
     return (
         <LegalPage
             current="/terms"
-            title="Terms of service"
-            intro="These terms explain the rules for using WaziPOS as a shopper or a business."
+            title={t('Terms of service')}
+            intro={t('These terms explain the rules for using WaziPOS as a shopper or a business.')}
             blocks={BLOCKS}
         />
     );

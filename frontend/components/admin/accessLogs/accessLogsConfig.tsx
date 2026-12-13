@@ -7,6 +7,7 @@
 import type { AccessLog, AccessSource } from '@/api/accessLogsApi';
 import { AdminBadgePill, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import React from 'react';
+import { t } from '@/utils/i18n';
 
 export const formatWhen = (iso: string) => {
     const d = new Date(iso);
@@ -46,7 +47,7 @@ export function deviceOf(ua: string): string {
     if (app) return app;
     const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : null;
     const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : null;
-    if (browser && os) return `${browser} on ${os}`;
+    if (browser && os) return t("{browser} on {os}", { browser, os });
     return browser || os || ua.slice(0, 40);
 }
 
@@ -65,7 +66,7 @@ export const accessLogsConfig: AdminListConfig<AccessLog> = {
     avatarOf: (l) => ({ label: l.user_label || l.ip }),
     badgesOf: (l) => {
         const source = sourceBadge(l);
-        return [statusBadge(l), ...(source ? [source] : []), ...(l.user ? [{ label: 'Signed in', tone: 'info', icon: 'person-outline' } as AdminBadge] : [])];
+        return [statusBadge(l), ...(source ? [source] : []), ...(l.user ? [{ label: t('Signed in'), tone: 'info', icon: 'person-outline' } as AdminBadge] : [])];
     },
     metaOf: (l) => formatWhen(l.created),
     metaIcon: 'time-outline',
@@ -81,7 +82,7 @@ export const accessLogsConfig: AdminListConfig<AccessLog> = {
         { key: 'source', label: 'Source', flex: 0.9, render: (l) => (l.source ? SOURCE_LABELS[l.source] ?? l.source : '—') },
         { key: 'screen', label: 'Screen', flex: 1.4, render: (l) => textOr(l.client_route) },
         { key: 'status', label: 'Status', flex: 0.8, render: (l) => <AdminBadgePill badge={statusBadge(l)} /> },
-        { key: 'time', label: 'Time', flex: 0.7, align: 'right', render: (l) => `${l.duration_ms} ms` },
+        { key: 'time', label: 'Time', flex: 0.7, align: 'right', render: (l) => t("{duration_ms} ms", { duration_ms: l.duration_ms }) },
     ],
 };
 

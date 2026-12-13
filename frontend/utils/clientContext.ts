@@ -7,6 +7,7 @@
 // and watches for 401 "session_ended" (one device at a time, utils/sessionEvents.ts).
 // The backend allows these headers in CORS_ALLOW_HEADERS.
 
+import { getLanguage } from '@/utils/i18n';
 import type { ApisauceInstance } from 'apisauce';
 import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
@@ -40,6 +41,8 @@ export function withClientHeaders<T extends ApisauceInstance>(api: T): T {
         if (!request.headers) request.headers = {} as any;
         const headers = request.headers as any;
         for (const [k, v] of Object.entries(clientHeaders())) headers[k] = v;
+        // The app's language (utils/i18n), so the server can answer in it. A CORS-safelisted header.
+        headers['Accept-Language'] = getLanguage();
     });
     // One device at a time: a 401 "session_ended" signs this device out (utils/sessionEvents.ts).
     api.addMonitor((response) => {

@@ -17,6 +17,7 @@ import { Banner, Card, Empty, Hero, Loading, money, Pill, Row, Screen, Section }
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const BODA_AMOUNTS = [50, 100, 150, 200, 300];
 const SEATS = [1, 2, 3, 4, 5];
@@ -64,7 +65,7 @@ export default function PayFare() {
 
     const find = async (value = code) => {
         const c = value.replace(/\s+/g, '').toUpperCase();
-        if (!c) return setErr('Enter the pay number shown in the vehicle, or its registration.');
+        if (!c) return setErr(t('Enter the pay number shown in the vehicle, or its registration.'));
         setErr(null);
         setDone(null);
         setFinding(true);
@@ -72,7 +73,7 @@ export default function PayFare() {
             const res: any = await faresApi.lookup(c);
             if (!isOk(res)) {
                 setVehicle(null);
-                return setErr(errorOf(res, 'Vehicle not found.'));
+                return setErr(errorOf(res, t("Vehicle not found.")));
             }
             const v: FareVehicle = res.data.fare;
             setVehicle(v);
@@ -120,7 +121,7 @@ export default function PayFare() {
                 setWalletTx(null);
                 setOtp('');
                 void loadFares();
-            } else setErr(errorOf(res, 'The fare was not paid.'));
+            } else setErr(errorOf(res, t("The fare was not paid.")));
         } finally {
             setPaying(false);
         }
@@ -130,28 +131,28 @@ export default function PayFare() {
     const chipText = (selected: boolean) => ({ color: selected ? '#fff' : theme.text, fontFamily: theme.font.bold, fontSize: 14 });
 
     return (
-        <Screen title="Pay fare" subtitle="Matatu, boda and tuktuk" onBack={router.canGoBack() ? () => router.back() : undefined} refreshing={loadingFares && !!fares} onRefresh={loadFares}>
-            <Hero eyebrow="Matatu · Boda · Tuktuk" title="Pay your fare" subtitle="Type the pay number shown in the vehicle. The money goes straight to the vehicle's wallet." colors={['#10b981', '#22b8f0']} />
+        <Screen title={t('Pay fare')} subtitle={t('Matatu, boda and tuktuk')} onBack={router.canGoBack() ? () => router.back() : undefined} refreshing={loadingFares && !!fares} onRefresh={loadFares}>
+            <Hero eyebrow={t('Matatu · Boda · Tuktuk')} title={t('Pay your fare')} subtitle={t('Type the pay number shown in the vehicle. The money goes straight to the vehicle\'s wallet.')} colors={['#10b981', '#22b8f0']} />
 
             {done ? (
                 <Banner
                     tone={done.method === 'MOBILE' ? 'info' : 'success'}
                     icon={done.method === 'MOBILE' ? 'phone-portrait-outline' : 'checkmark-circle-outline'}
-                    text={`${done.amount ? `${money(done.amount)} · ` : ''}${done.message ?? 'Fare sent.'}`}
+                    text={`${done.amount ? `${money(done.amount)} · ` : ''}${done.message ?? t("Fare sent.")}`}
                 />
             ) : null}
 
             <Card>
                 <CustomTextField
-                    label="Vehicle pay number or registration"
+                    label={t('Vehicle pay number or registration')}
                     value={code}
                     onChangeText={(v: string) => setCode(v.toUpperCase())}
-                    placeholder="e.g. 1002345 or KDA 123A"
+                    placeholder={t('e.g. 1002345 or KDA 123A')}
                     autoCapitalize="characters"
                     returnKeyType="search"
                     onSubmitEditing={() => void find()}
                 />
-                <SheetButton label={vehicle ? 'Find another vehicle' : 'Find vehicle'} icon="search" variant={vehicle ? 'secondary' : 'primary'} loading={finding} loadingLabel="Finding…" disabled={!code.trim()} onPress={() => void find()} />
+                <SheetButton label={vehicle ? t('Find another vehicle') : t('Find vehicle')} icon="search" variant={vehicle ? 'secondary' : 'primary'} loading={finding} loadingLabel={t('Finding…')} disabled={!code.trim()} onPress={() => void find()} />
             </Card>
 
             {vehicle ? (
@@ -160,7 +161,7 @@ export default function PayFare() {
 
                     {vehicle.mode === 'ROUTE' ? (
                         <>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Where are you going?</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Where are you going?')}</Text>
                             <View style={{ gap: 8 }}>
                                 {vehicle.destinations.map((d) => (
                                     <Pressable key={d.id} onPress={() => setDestination(d.id)} className="flex-row items-center rounded-2xl px-4 py-3" style={chip(destination === d.id)}>
@@ -169,7 +170,7 @@ export default function PayFare() {
                                     </Pressable>
                                 ))}
                             </View>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Seats</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Seats')}</Text>
                             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                                 {SEATS.map((n) => (
                                     <Pressable key={n} onPress={() => setSeats(n)} className="rounded-2xl px-5 py-2.5" style={chip(seats === n)}>
@@ -187,15 +188,15 @@ export default function PayFare() {
                                     </Pressable>
                                 ))}
                             </View>
-                            <CustomTextField label="Amount (KES)" value={amount} onChangeText={(v: string) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" hint="The fare agreed with the rider" />
+                            <CustomTextField label={t('Amount (KES)')} value={amount} onChangeText={(v: string) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" hint={t('The fare agreed with the rider')} />
                         </>
                     )}
 
                     <ChoiceChips<FareMethod>
-                        label="Pay with"
+                        label={t('Pay with')}
                         options={[
-                            { value: 'WALLET', label: 'My WaziPOS wallet', icon: 'wallet-outline' },
-                            { value: 'MOBILE', label: 'M-Pesa / Airtel', icon: 'phone-portrait-outline' },
+                            { value: 'WALLET', label: t('My WaziPOS wallet'), icon: 'wallet-outline' },
+                            { value: 'MOBILE', label: t('M-Pesa / Airtel'), icon: 'phone-portrait-outline' },
                         ]}
                         value={method}
                         onChange={setMethod}
@@ -203,23 +204,23 @@ export default function PayFare() {
                     {method === 'WALLET' ? (
                         vehicle.has_wallet ? (
                             walletTx ? (
-                                <CustomTextField label="OTP" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={8} hint="Enter the OTP we sent to your phone by SMS" />
+                                <CustomTextField label="OTP" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={8} hint={t('Enter the OTP we sent to your phone by SMS')} />
                             ) : (
-                                <Banner tone="info" text="We'll send an OTP to your phone by SMS to confirm the payment." />
+                                <Banner tone="info" text={t('We\'ll send an OTP to your phone by SMS to confirm the payment.')} />
                             )
                         ) : (
-                            <Banner tone="warning" text="You don't have a WaziPOS wallet yet. Open one (it's free), or pay with M-Pesa / Airtel." action={{ label: 'Open My Wallet', onPress: () => router.push('/myWallet' as any) }} />
+                            <Banner tone="warning" text={t('You don\'t have a WaziPOS wallet yet. Open one (it\'s free), or pay with M-Pesa / Airtel.')} action={{ label: t('Open My Wallet'), onPress: () => router.push('/myWallet' as any) }} />
                         )
                     ) : (
-                        <CustomTextField label="Phone to pay from" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" hint="You'll get a prompt: enter your M-Pesa / Airtel PIN" />
+                        <CustomTextField label={t('Phone to pay from')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" hint={t('You\'ll get a prompt: enter your M-Pesa / Airtel PIN')} />
                     )}
 
                     {err ? <Banner tone="danger" text={err} /> : null}
                     <SheetButton
-                        label={total > 0 ? (method === 'WALLET' && !walletTx ? `Get OTP to pay ${money(total)}` : `Pay ${money(total)}`) : vehicle.mode === 'ROUTE' ? 'Choose where you are going' : 'Enter the amount'}
+                        label={total > 0 ? (method === 'WALLET' && !walletTx ? t('Get OTP to pay {total}', { total: money(total) }) : t('Pay {total}', { total: money(total) })) : vehicle.mode === 'ROUTE' ? t('Choose where you are going') : t('Enter the amount')}
                         icon="checkmark-circle"
                         loading={paying}
-                        loadingLabel={method === 'MOBILE' ? 'Sending prompt…' : 'Paying…'}
+                        loadingLabel={method === 'MOBILE' ? t('Sending prompt…') : t('Paying…')}
                         disabled={!ready}
                         onPress={pay}
                     />
@@ -228,11 +229,11 @@ export default function PayFare() {
                 <Banner tone="danger" text={err} />
             ) : null}
 
-            <Section title="Recent fares" hint="Tap one to pay that vehicle again">
+            <Section title={t('Recent fares')} hint={t('Tap one to pay that vehicle again')}>
                 {fares === null ? (
                     <Loading />
                 ) : fares.length === 0 ? (
-                    <Empty icon="bus-outline" title="No fares yet" text="Fares you pay in the app or by USSD from your phone show here." />
+                    <Empty icon="bus-outline" title={t('No fares yet')} text={t('Fares you pay in the app or by USSD from your phone show here.')} />
                 ) : (
                     <Card padded={false}>
                         {fares.map((f, i) => {

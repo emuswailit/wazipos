@@ -21,6 +21,7 @@ import { errorText } from '@/utils/apiFeedback';
 import { isPlatformAdmin as isPlatformAdminUser } from '@/utils/platformAdmin';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'UNVERIFIED' | PayoutAccountType;
 
 
@@ -33,7 +34,7 @@ export default function AdminPayoutAccountsList() {
     // only their own entity's accounts, and can't verify them.
     const isPlatformAdmin = isPlatformAdminUser(u);
     const ownEntity = useMemo(
-        () => (u?.entity_id ? { id: String(u.entity_id), title: String(u.entity_title || 'Your entity') } : null),
+        () => (u?.entity_id ? { id: String(u.entity_id), title: String(u.entity_title || tx("Your entity")) } : null),
         [u?.entity_id, u?.entity_title],
     );
 
@@ -65,7 +66,7 @@ export default function AdminPayoutAccountsList() {
                 setLoadError(null);
                 setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } else {
-                setLoadError(errorText(res, 'Could not load payout accounts.'));
+                setLoadError(errorText(res, tx("Could not load payout accounts.")));
             }
         } catch (e: any) {
             setLoadError(e?.message || 'Could not reach the server.');
@@ -144,10 +145,10 @@ export default function AdminPayoutAccountsList() {
                 if (res.ok && String(res.data?.response_code) === '0') {
                     setFormOpen(false);
                     setEditing(null);
-                    alert('Saved', `Payout account ${editing ? 'updated' : 'created'}.`, undefined, 'success');
+                    alert(tx('Saved'), tx('Payout account {value}.', { value: editing ? tx('updated') : tx('created') }), undefined, 'success');
                     void load();
                 } else {
-                    setFormError(errorText(res, 'Could not save the payout account.'));
+                    setFormError(errorText(res, tx("Could not save the payout account.")));
                 }
             } catch (e: any) {
                 setFormError(e?.message || 'Could not reach the server.');
@@ -164,7 +165,7 @@ export default function AdminPayoutAccountsList() {
         setQuery,
         onRefresh: load,
         refreshing,
-        sourceLabel: loadError ? 'Not loaded' : 'Server',
+        sourceLabel: loadError ? tx('Not loaded') : tx('Server'),
         sourceTone: (loadError ? 'none' : 'server') as 'none' | 'server',
         lastSyncedTime,
         error: loadError,
@@ -174,17 +175,17 @@ export default function AdminPayoutAccountsList() {
         onPressItem: (a: PayoutAccount) => setViewing(a),
         onEditItem: openEdit,
         stats: [
-            { label: 'Accounts', value: accounts.length.toLocaleString() },
-            { label: 'Active', value: counts.active.toLocaleString(), color: '#10b981' },
-            { label: 'Unverified', value: counts.unverified.toLocaleString(), color: counts.unverified ? '#f59e0b' : undefined },
-            { label: 'Entities', value: counts.entities.toLocaleString() },
+            { label: tx('Accounts'), value: accounts.length.toLocaleString() },
+            { label: tx('Active'), value: counts.active.toLocaleString(), color: '#10b981' },
+            { label: tx('Unverified'), value: counts.unverified.toLocaleString(), color: counts.unverified ? '#f59e0b' : undefined },
+            { label: tx('Entities'), value: counts.entities.toLocaleString() },
         ],
         filters: {
             options: [
-                { key: 'ALL' as Filter, label: 'All', icon: 'apps-outline' as const, count: accounts.length },
-                { key: 'ACTIVE' as Filter, label: 'Active', icon: 'ellipse' as const, count: counts.active },
-                { key: 'INACTIVE' as Filter, label: 'Inactive', icon: 'pause-circle-outline' as const },
-                { key: 'UNVERIFIED' as Filter, label: 'Unverified', icon: 'shield-outline' as const, count: counts.unverified },
+                { key: 'ALL' as Filter, label: tx('All'), icon: 'apps-outline' as const, count: accounts.length },
+                { key: 'ACTIVE' as Filter, label: tx('Active'), icon: 'ellipse' as const, count: counts.active },
+                { key: 'INACTIVE' as Filter, label: tx('Inactive'), icon: 'pause-circle-outline' as const },
+                { key: 'UNVERIFIED' as Filter, label: tx('Unverified'), icon: 'shield-outline' as const, count: counts.unverified },
                 ...(Object.keys(ACCOUNT_TYPE_META) as PayoutAccountType[]).map((t) => ({
                     key: t as Filter,
                     label: ACCOUNT_TYPE_META[t].label,
@@ -196,7 +197,7 @@ export default function AdminPayoutAccountsList() {
             onChange: setFilter,
             allKey: 'ALL' as Filter,
         },
-        rowActions: (a: PayoutAccount) => [{ icon: 'create-outline' as const, label: 'Edit payout account', onPress: () => openEdit(a), tone: 'primary' as const }],
+        rowActions: (a: PayoutAccount) => [{ icon: 'create-outline' as const, label: tx('Edit payout account'), onPress: () => openEdit(a), tone: 'primary' as const }],
         page,
         pageSize,
         totalItems,
@@ -214,7 +215,7 @@ export default function AdminPayoutAccountsList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a payout account to see its details here."
+                placeholder={tx('Pick a payout account to see its details here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={payoutAccountsConfig}

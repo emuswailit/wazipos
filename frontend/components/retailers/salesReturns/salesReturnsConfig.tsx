@@ -5,6 +5,7 @@
 import { CellText, formatDate, formatDateTime, textOr, type AdminListConfig } from '@/components/common/listScreen';
 
 import type { SalesReturn } from './SalesReturnsList';
+import { t } from '@/utils/i18n';
 
 export const returnQty = (r: SalesReturn) => {
     const n = Number(r.quantity ?? 0);
@@ -21,10 +22,10 @@ export const salesReturnsConfig: AdminListConfig<SalesReturn> = {
     addLabel: 'New return',
     emptyMessage: 'Record items customers bring back so stock and sales stay accurate.',
     keyOf: (r, i) => `${r.id || r.draft_id || 'ret'}-${i}`,
-    titleOf: (r) => textOr(r.retailer_receipt_title, 'Unknown item'),
+    titleOf: (r) => textOr(r.retailer_receipt_title, t("Unknown item")),
     subtitleOf: (r) => [r.customer_order_number ? `Order ${r.customer_order_number}` : '', textOr(r.justification, '')].filter(Boolean).join(' · ') || null,
     avatarOf: () => ({ icon: 'return-up-back-outline', color: '#0ea5e9' }),
-    badgesOf: (r) => (isUnsynced(r) ? [{ label: 'Not uploaded', tone: 'info', icon: 'cloud-upload-outline' }] : []),
+    badgesOf: (r) => (isUnsynced(r) ? [{ label: t('Not uploaded'), tone: 'info', icon: 'cloud-upload-outline' }] : []),
     metricOf: (r) => ({ value: returnQty(r).toLocaleString(), label: returnQty(r) === 1 ? 'unit' : 'units' }),
     metaOf: (r) => formatDate(r.created),
     primaryColumn: { label: 'Item', flex: 3 },

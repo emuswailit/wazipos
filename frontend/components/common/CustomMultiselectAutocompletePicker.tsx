@@ -54,6 +54,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from '@/components/common/StablePressable';
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t } from '@/utils/i18n';
 
 /** Room kept clear at the bottom (sheet action footers) and top (headers) when choosing a side. */
 const BOTTOM_RESERVE = 96;
@@ -147,11 +148,11 @@ export default function CustomMultiselectAutocompletePicker({
     theme,
     isDarkMode,
     loading = false,
-    placeholder = "Search to add...",
-    loadingPlaceholder = "Loading options...",
-    emptyText = "No options available.",
+    placeholder = t("Search to add..."),
+    loadingPlaceholder = t("Loading options..."),
+    emptyText = t("No options available."),
     noMatchText = "No matches.",
-    allPickedText = "All options selected.",
+    allPickedText = t("All options selected."),
     dropdownMaxHeight = DEFAULT_DROPDOWN_MAX_HEIGHT,
     onAfterSelect,
     onAfterRemove,
@@ -410,7 +411,7 @@ export default function CustomMultiselectAutocompletePicker({
                         }}
                         numberOfLines={1}
                     >
-                        {selectedChips.length > 0 ? "Add more…" : loading ? loadingPlaceholder : placeholder}
+                        {selectedChips.length > 0 ? t('Add more…') : loading ? loadingPlaceholder : placeholder}
                     </Text>
                 ) : (
                 <TextInput
@@ -689,10 +690,9 @@ function TouchPicker({
                     {/* Header */}
                     <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={1}>
-                            {label || "Choose"}
+                            {label || t('Choose')}
                         </Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2 }}>
-                            {selectedIds.length} selected · tap to select · scroll on the strip at the right
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2 }}>{t('{count} selected · tap to select · scroll on the strip at the right', { count: selectedIds.length })}
                         </Text>
                     </View>
                     {/* Search */}
@@ -712,7 +712,7 @@ function TouchPicker({
                             <TextInput
                                 value={q}
                                 onChangeText={setQ}
-                                placeholder="Search"
+                                placeholder={t('Search')}
                                 placeholderTextColor={isDarkMode ? "#64748b" : "#94a3b8"}
                                 style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 16, ...({ outlineStyle: "none" } as any) }}
                             />
@@ -816,7 +816,7 @@ function TouchPicker({
                             style={{ height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: theme.primary }}
                         >
                             <Text style={{ color: "#fff", fontFamily: theme.font.bold, fontSize: 14.5 }}>
-                                Done{selectedIds.length ? ` (${selectedIds.length})` : ""}
+                                {t('Done{value}', { value: selectedIds.length ? ` (${selectedIds.length})` : "" })}
                             </Text>
                         </Pressable>
                     </View>

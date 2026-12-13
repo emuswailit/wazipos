@@ -28,6 +28,7 @@ import {
     type Quotation,
 } from './prescriptionsConfig';
 import type { PrescriptionNormalized } from './RetailerPrescriptionsList';
+import { t } from '@/utils/i18n';
 
 interface RetailerPrescriptionDetailsModalProps {
     item: PrescriptionNormalized | null;
@@ -51,7 +52,7 @@ export function RetailerPrescriptionDetailsModal({ item, onClose, onDigitize, on
     const quotation = isAdmin ? null : myQuotation(item);
     const quotations = quotationsOf(item);
     const quotedCount = quotation ? meds.filter((m) => quoteLineFor(quotation, m.id)).length : 0;
-    const digitizeLabel = isAdmin ? (meds.length ? 'Edit medicines' : 'Digitize prescription') : meds.length ? 'Quote & manage medicines' : 'Digitize prescription';
+    const digitizeLabel = isAdmin ? (meds.length ? t('Edit medicines') : t('Digitize prescription')) : meds.length ? t('Quote & manage medicines') : t('Digitize prescription');
     const openDigitize = () => {
         if (!item || !onDigitize) return;
         onClose();
@@ -63,7 +64,7 @@ export function RetailerPrescriptionDetailsModal({ item, onClose, onDigitize, on
             <AdminDetailsSheet
                 visible={!!item}
                 onClose={onClose}
-                heading="Prescription"
+                heading={t('Prescription')}
                 icon="document-text-outline"
                 title={textOr(item?.patient_name, 'Unnamed patient')}
                 subtitle={patientLine(item) || null}
@@ -72,36 +73,36 @@ export function RetailerPrescriptionDetailsModal({ item, onClose, onDigitize, on
                 stats={
                     isAdmin
                         ? [
-                            { label: 'Medicines', value: String(meds.length) },
-                            { label: 'Quotations', value: `${quotations.filter((q) => q.status !== 'REQUESTED').length}/${quotations.length}` },
-                            { label: 'Received', value: formatDateTime(item?.created) },
+                            { label: t('Medicines'), value: String(meds.length) },
+                            { label: t('Quotations'), value: `${quotations.filter((q) => q.status !== 'REQUESTED').length}/${quotations.length}` },
+                            { label: t('Received'), value: formatDateTime(item?.created) },
                         ]
                         : [
-                            { label: 'Medicines', value: String(meds.length) },
-                            { label: 'You quoted', value: `${quotedCount}/${meds.length}`, color: quotedCount ? '#10b981' : undefined },
-                            quotation?.order ? { label: 'Your quote', value: kes(quotation.order.total) } : { label: 'Received', value: formatDateTime(item?.created) },
+                            { label: t('Medicines'), value: String(meds.length) },
+                            { label: t('You quoted'), value: `${quotedCount}/${meds.length}`, color: quotedCount ? '#10b981' : undefined },
+                            quotation?.order ? { label: t('Your quote'), value: kes(quotation.order.total) } : { label: t('Received'), value: formatDateTime(item?.created) },
                         ]
                 }
                 sections={[
                     ...(reading || verify
-                        ? [{ title: 'AI extraction', icon: 'sparkles-outline' as const, children: <AiBanner reading={reading} /> }]
+                        ? [{ title: t('AI extraction'), icon: 'sparkles-outline' as const, children: <AiBanner reading={reading} /> }]
                         : []),
                     {
-                        title: 'Prescription',
+                        title: t('Prescription'),
                         icon: 'document-text-outline' as const,
                         fields: [
-                            { label: 'Uploaded to', value: (item as any)?.entity_title || 'No pharmacy chosen' },
+                            { label: t('Uploaded to'), value: (item as any)?.entity_title || t("No pharmacy chosen") },
                             {
-                                label: 'Digitized by',
-                                value: (item as any)?.digitized_at ? (item as any)?.digitized_by_entity_title || 'WaziPOS admin' : 'Not yet',
+                                label: t('Digitized by'),
+                                value: (item as any)?.digitized_at ? (item as any)?.digitized_by_entity_title || t("WaziPOS admin") : 'Not yet',
                             },
-                            { label: 'Comment', value: (item as any)?.comment || '', full: true },
+                            { label: t('Comment'), value: (item as any)?.comment || '', full: true },
                         ],
                     },
-                    { title: 'Prescription image', icon: 'image-outline', children: <ImagePreview uri={image} onZoom={() => setZoomOpen(true)} /> },
-                    { title: `Medicines (${meds.length})`, icon: 'medkit-outline', children: <MedicineList meds={meds} canDigitize={canDigitize} quotation={quotation} /> },
+                    { title: t('Prescription image'), icon: 'image-outline', children: <ImagePreview uri={image} onZoom={() => setZoomOpen(true)} /> },
+                    { title: t('Medicines ({count})', { count: meds.length }), icon: 'medkit-outline', children: <MedicineList meds={meds} canDigitize={canDigitize} quotation={quotation} /> },
                     ...(isAdmin
-                        ? [{ title: `Pharmacy quotations (${quotations.length})`, icon: 'storefront-outline' as const, children: <QuotationList quotations={quotations} meds={meds} /> }]
+                        ? [{ title: t('Pharmacy quotations ({count})', { count: quotations.length }), icon: 'storefront-outline' as const, children: <QuotationList quotations={quotations} meds={meds} /> }]
                         : []),
                 ]}
                 actions={
@@ -116,7 +117,7 @@ export function RetailerPrescriptionDetailsModal({ item, onClose, onDigitize, on
                             />
                         ) : null}
                         {meds.length > 0 && onProceedToDispense && item ? (
-                            <SheetButton label="Dispense" icon="bag-check-outline" onPress={() => (onClose(), onProceedToDispense(item))} grow={!wide} />
+                            <SheetButton label={t('Dispense')} icon="bag-check-outline" onPress={() => (onClose(), onProceedToDispense(item))} grow={!wide} />
                         ) : null}
                     </>
                 }
@@ -134,7 +135,7 @@ function AiBanner({ reading }: { reading: boolean }) {
         <View className="flex-row items-center gap-2 rounded-2xl px-3.5 py-3" style={{ backgroundColor: `${color}14` }}>
             <Ionicons name={reading ? 'sparkles' : 'alert-circle'} size={18} color={color} />
             <Text style={{ flex: 1, color, fontFamily: theme.font.bold, fontSize: 12.5, lineHeight: 18 }}>
-                {reading ? 'AI is reading the medicines from the image…' : 'Check the medicines AI found before dispensing.'}
+                {reading ? t('AI is reading the medicines from the image…') : t('Check the medicines AI found before dispensing.')}
             </Text>
         </View>
     );
@@ -146,16 +147,16 @@ function ImagePreview({ uri, onZoom }: { uri: string | null; onZoom: () => void 
         return (
             <View className="rounded-2xl items-center justify-center py-8" style={{ backgroundColor: chipBg }}>
                 <Ionicons name="image-outline" size={28} color={theme.textDark} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 6 }}>No image attached</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 6 }}>{t('No image attached')}</Text>
             </View>
         );
     }
     return (
-        <Pressable onPress={onZoom} accessibilityRole="imagebutton" accessibilityLabel="Zoom prescription image" style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: chipBg, ...webPointer }}>
+        <Pressable onPress={onZoom} accessibilityRole="imagebutton" accessibilityLabel={t('Zoom prescription image')} style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: chipBg, ...webPointer }}>
             <Image source={{ uri }} style={{ width: '100%', height: 220 }} resizeMode="contain" />
             <View style={{ position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(15,23,42,0.65)' }}>
                 <Ionicons name="expand" size={13} color="#fff" />
-                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11 }}>Tap to zoom</Text>
+                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11 }}>{t('Tap to zoom')}</Text>
             </View>
         </Pressable>
     );
@@ -167,7 +168,7 @@ function QuotationList({ quotations, meds }: { quotations: Quotation[]; meds: an
     if (quotations.length === 0) {
         return (
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                Not sent to any pharmacy yet. Once it is digitized, the customer can request quotations.
+                {t('Not sent to any pharmacy yet. Once it is digitized, the customer can request quotations.')}
             </Text>
         );
     }
@@ -179,17 +180,17 @@ function QuotationList({ quotations, meds }: { quotations: Quotation[]; meds: an
                     <View key={q.id} style={{ borderRadius: 16, padding: 12, gap: 6, backgroundColor: chipBg }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
-                                {q.entity_title || 'Pharmacy'}
+                                {q.entity_title || t('Pharmacy')}
                             </Text>
                             {badge ? <AdminBadgePill badge={badge} /> : null}
                         </View>
                         {q.lines.length ? (
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                Quoted {q.lines.length} of {meds.length} medicine{meds.length === 1 ? '' : 's'}
-                                {isPaidQuotation(q) ? ' · paid' : ''}
+                                {t('Quoted {count} of {count2} medicine{value}', { count: q.lines.length, count2: meds.length, value: meds.length === 1 ? '' : 's' })}
+                                {isPaidQuotation(q) ? t(' · paid') : ''}
                             </Text>
                         ) : (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>No prices yet.</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('No prices yet.')}</Text>
                         )}
                     </View>
                 );
@@ -203,10 +204,10 @@ function MedicineList({ meds, canDigitize, quotation }: { meds: any[]; canDigiti
     if (meds.length === 0) {
         return (
             <View className="rounded-2xl items-center px-4 py-6 border" style={{ borderColor: border, borderStyle: 'dashed' }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>No medicines added yet.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{t('No medicines added yet.')}</Text>
                 {canDigitize ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center', marginTop: 2 }}>
-                        Use “Digitize” to read them from the image or add them yourself.
+                        {t('Use “Digitize” to read them from the image or add them yourself.')}
                     </Text>
                 ) : null}
             </View>
@@ -227,10 +228,10 @@ function MedicineList({ meds, canDigitize, quotation }: { meds: any[]; canDigiti
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
                                 {[m.dose ? `Dose ${m.dose}` : '', m.days ? `${m.days} days` : '', m.required_unit_quantity ? `Qty ${m.required_unit_quantity}` : ''].filter(Boolean).join(' · ') ||
-                                    'No dosing details'}
+                                    t('No dosing details')}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }}>
-                                {allowsPartial(m) ? 'Partial purchase allowed' : 'Full dose only'}
+                                {allowsPartial(m) ? t('Partial purchase allowed') : t('Full dose only')}
                             </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -239,12 +240,12 @@ function MedicineList({ meds, canDigitize, quotation }: { meds: any[]; canDigiti
                                     const line = quoteLineFor(quotation, m.id);
                                     return (
                                         <AdminBadgePill
-                                            badge={line ? { label: `${line.quantity} × ${kes(line.unit_price)}`, tone: 'primary', icon: 'pricetag' } : { label: 'Not quoted', tone: 'neutral' }}
+                                            badge={line ? { label: `${line.quantity} × ${kes(line.unit_price)}`, tone: 'primary', icon: 'pricetag' } : { label: t('Not quoted'), tone: 'neutral' }}
                                         />
                                     );
                                 })()
                             ) : null}
-                            <AdminBadgePill badge={verified ? { label: 'Verified', tone: 'success' } : { label: 'Review', tone: 'warning' }} />
+                            <AdminBadgePill badge={verified ? { label: t('Verified'), tone: 'success' } : { label: t('Review'), tone: 'warning' }} />
                         </View>
                     </View>
                 );
@@ -261,7 +262,7 @@ function ZoomViewer({ uri, visible, onClose }: { uri: string | null; visible: bo
                 <Pressable
                     onPress={onClose}
                     accessibilityRole="button"
-                    accessibilityLabel="Close image"
+                    accessibilityLabel={t('Close image')}
                     style={{ position: 'absolute', top: 48, right: 24, zIndex: 10, padding: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)', ...webPointer }}
                 >
                     <Ionicons name="close" size={26} color="#fff" />

@@ -60,6 +60,7 @@ import { isServerOk } from '@/utils/serverResponse';
 import type { PageSize } from './types';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 /* =========================================================
  * Status routing
  * ======================================================= */
@@ -527,7 +528,7 @@ export default function RetailerProductRequestsList({
                         ok: false,
                         message:
                             message ??
-                            'The server rejected the request.',
+                            t('The server rejected the request.'),
                     };
                 }
 
@@ -535,8 +536,7 @@ export default function RetailerProductRequestsList({
                     ok: true,
                     message:
                         message ??
-                        `${payload.items.length} line${payload.items.length === 1 ? '' : 's'
-                        } sent to wholesalers.`,
+                        t('{count} line{value} sent to wholesalers.', { count: payload.items.length, value: payload.items.length === 1 ? '' : 's' }),
                 };
             } catch (e: any) {
                 return {
@@ -545,7 +545,7 @@ export default function RetailerProductRequestsList({
                         e?.response?.data?.response_message ??
                         e?.response?.data?.message ??
                         e?.message ??
-                        'Could not reach the server. Check your connection.',
+                        t('Could not reach the server. Check your connection.'),
                 };
             }
         },
@@ -577,7 +577,7 @@ export default function RetailerProductRequestsList({
             const msg =
                 (res as any)?.data?.response_message ??
                 (res as any)?.data?.message ??
-                'Server rejected the publish.';
+                t("Server rejected the publish.");
             throw new Error(msg);
         }
 
@@ -614,10 +614,10 @@ export default function RetailerProductRequestsList({
         isLiveConnected,
         sourceLabel:
             sourceTone === 'server'
-                ? 'Server · live'
+                ? t('Server · live')
                 : sourceTone === 'cache'
-                    ? 'Local cache'
-                    : 'No data',
+                    ? t('Local cache')
+                    : t('No data'),
         sourceTone,
         lastSyncedTime,
         pendingRequestCount: 0,
@@ -642,7 +642,7 @@ export default function RetailerProductRequestsList({
     return (
         <>
             <DetailsDock
-                placeholder="Pick a request to see its lines and offers here."
+                placeholder={t('Pick a request to see its lines and offers here.')}
                 pane={
                     detailsTarget ? (
                         <ViewRequestDetailsModal

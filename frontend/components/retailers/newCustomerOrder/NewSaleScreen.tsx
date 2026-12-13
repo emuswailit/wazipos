@@ -26,6 +26,7 @@ import {
     View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { t as tx } from '@/utils/i18n';
 
 export default function CreateOrderScreen() {
     const { theme, user } = useAuth() as any;
@@ -97,7 +98,7 @@ export default function CreateOrderScreen() {
                         {/* Cash sales saved offline and not yet on the server */}
                         <PendingSyncBanner kind="customer" />
                         {!isOnline ? (
-                            <OfflineNotice message="Sales are saved on this device (stock is taken off locally) and sent to the server as soon as the connection is back." />
+                            <OfflineNotice message={tx('Sales are saved on this device (stock is taken off locally) and sent to the server as soon as the connection is back.')} />
                         ) : null}
                         <View className="w-full flex-row justify-between items-center mb-4 relative z-40" style={{ gap: 12 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
@@ -106,16 +107,16 @@ export default function CreateOrderScreen() {
                                 </View>
                                 <View style={{ flex: 1, minWidth: 0 }}>
                                     <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.lg, color: theme.text, letterSpacing: -0.2 }}>
-                                        New sale
+                                        {tx('New sale')}
                                     </Text>
                                     <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.xs, color: theme.textMuted }}>
-                                        {itemCount} {itemCount === 1 ? 'item' : 'items'} · KES {grandTotalLabel}
+                                        {itemCount} {itemCount === 1 ? tx('item') : tx('items')} {tx('· KES {grandTotalLabel}', { grandTotalLabel })}
                                     </Text>
                                 </View>
                             </View>
                             <TouchableOpacity onPress={() => setIsScannerOpen(true)} style={{ backgroundColor: theme.navy, gap: 8 }} className="hidden lg:flex px-4 h-11 rounded-xl active:opacity-90 flex-row items-center">
                                 <ScanLine size={16} color="#fff" strokeWidth={2.4} />
-                                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: '#fff' }}>Scan barcodes</Text>
+                                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: '#fff' }}>{tx('Scan barcodes')}</Text>
                             </TouchableOpacity>
                         </View>
 
@@ -152,13 +153,13 @@ export default function CreateOrderScreen() {
                                 <TouchableOpacity onPress={handleSaveOrder} disabled={isSaving || !selectedPaymentMethodId} style={[saveButtonStyle(theme), { opacity: (isSaving || !selectedPaymentMethodId) ? 0.5 : 1 }]} className="mt-5 w-full h-[52px] rounded-2xl flex-row items-center justify-center">
                                     {isSaving ? <ActivityIndicator size="small" color="#fff" /> : (
                                         <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: '#fff' }}>
-                                            {isRetryingPayment ? 'Retry payment' : `Save order · KES ${grandTotalLabel}`}
+                                            {isRetryingPayment ? tx('Retry payment') : tx('Save order · KES {grandTotalLabel}', { grandTotalLabel })}
                                         </Text>
                                     )}
                                 </TouchableOpacity>
                                 {!selectedPaymentMethodId ? (
                                     <Text style={{ fontFamily: theme.font.medium, fontSize: 11, color: theme.textMuted, textAlign: 'center', marginTop: 8 }}>
-                                        Pick a payment method to continue
+                                        {tx('Pick a payment method to continue')}
                                     </Text>
                                 ) : null}
                             </View>
@@ -176,14 +177,14 @@ export default function CreateOrderScreen() {
                         <View className="flex-row items-center justify-between">
                             <View className="flex-col flex-1 mr-3">
                                 <Text style={{ fontFamily: theme.font.semibold, fontSize: 11, color: theme.textMuted }}>
-                                    {itemCount} {itemCount === 1 ? 'item' : 'items'} · Total
+                                    {itemCount} {itemCount === 1 ? tx('item') : tx('items')} {tx('· Total')}
                                 </Text>
                                 <Text style={{ fontFamily: theme.font.bold, fontSize: 20, color: theme.text, letterSpacing: -0.3 }}>
-                                    <Text style={{ fontSize: 12, color: theme.textMuted }}>KES </Text>{grandTotalLabel}
+                                    <Text style={{ fontSize: 12, color: theme.textMuted }}>{tx('KES')} </Text>{grandTotalLabel}
                                 </Text>
                             </View>
                             <TouchableOpacity onPress={openFulfillmentSheet} style={[saveButtonStyle(theme), { minWidth: 150, gap: 6 }]} className="h-12 px-5 rounded-2xl flex-row items-center justify-center">
-                                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: '#fff' }}>Review & pay</Text>
+                                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: '#fff' }}>{tx('Review & pay')}</Text>
                                 <ChevronRight size={16} color="#fff" strokeWidth={2.6} />
                             </TouchableOpacity>
                         </View>

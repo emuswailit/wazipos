@@ -6,6 +6,7 @@ import { AdminFormSheet, FormSection } from '@/components/admin/kit';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -42,16 +43,16 @@ export default function AdminDrugCategoryEditModal({ visible, onClose, isSubmitt
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit category' : 'New category'}
-                    subtitle={isEdit ? initialData?.title : 'Drug category · body system'}
+                    title={isEdit ? t('Edit category') : t('New category')}
+                    subtitle={isEdit ? initialData?.title : t('Drug category · body system')}
                     icon="albums-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create category'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create category')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Category">
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Cardiovascular system" />
-                        <CustomTextField name="description" label="Description" required placeholder="What this category covers…" multiline numberOfLines={4} />
+                    <FormSection title={t('Category')}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. Cardiovascular system')} />
+                        <CustomTextField name="description" label={t('Description')} required placeholder={t('What this category covers…')} multiline numberOfLines={4} />
                     </FormSection>
                 </AdminFormSheet>
             )}

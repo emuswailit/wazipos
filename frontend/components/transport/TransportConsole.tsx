@@ -22,6 +22,7 @@ import Subscriptions from './Subscriptions';
 import Takings from './Takings';
 import Trips from './Trips';
 import { Card, Muted, Status, useLoad } from './ui';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'overview' | 'routes' | 'offices' | 'fleet' | 'crew' | 'trips' | 'takings' | 'dues' | 'intercity';
 const TABS: [Tab, string][] = [
@@ -55,8 +56,8 @@ export default function TransportConsole() {
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48, maxWidth: 1200, width: '100%', alignSelf: 'center' }}>
             <View style={{ gap: 4 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Transport</Text>
-                <Muted>Routes and fares, vehicles and crew, trips and takings.</Muted>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Transport')}</Text>
+                <Muted>{tx('Routes and fares, vehicles and crew, trips and takings.')}</Muted>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                 {TABS.map(([k, label]) => {
@@ -94,9 +95,9 @@ function Overview({ go }: { go: (t: Tab) => void }) {
         setOpening(true);
         try {
             const out = await transportApi.openSaccoWallet();
-            alert('Collection wallet', `Open: ${out?.account_number ?? ''}`, undefined, 'success');
+            alert(tx('Collection wallet'), tx('Open: {value}', { value: out?.account_number ?? '' }), undefined, 'success');
         } catch (e: any) {
-            alert('Not opened', e?.message, undefined, 'danger');
+            alert(tx('Not opened'), e?.message, undefined, 'danger');
         }
         setOpening(false);
         void reload();
@@ -106,44 +107,44 @@ function Overview({ go }: { go: (t: Tab) => void }) {
     return (
         <View style={{ gap: 12 }}>
             <RefreshControl refreshing={false} />
-            <Card title={`Today · ${data.entity.title}`} sub={data.today.date} right={<SheetButton label="Refresh" variant="ghost" onPress={() => void reload()} />}>
+            <Card title={tx('Today · {title}', { title: data.entity.title })} sub={data.today.date} right={<SheetButton label={tx('Refresh')} variant="ghost" onPress={() => void reload()} />}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <StatChip label="Takings" value={ksh(data.today.takings)} color="#10b981" />
-                    <StatChip label="Paid fares" value={String(data.today.payments)} />
-                    <StatChip label="Pending" value={String(data.today.pending)} color={data.today.pending ? '#f59e0b' : undefined} />
-                    <StatChip label="Tickets" value={String(data.today.tickets)} />
-                    <StatChip label="Trips" value={String(data.today.trips)} />
-                    <StatChip label="Open trips" value={String(c.open_trips)} />
+                    <StatChip label={tx('Takings')} value={ksh(data.today.takings)} color="#10b981" />
+                    <StatChip label={tx('Paid fares')} value={String(data.today.payments)} />
+                    <StatChip label={tx('Pending')} value={String(data.today.pending)} color={data.today.pending ? '#f59e0b' : undefined} />
+                    <StatChip label={tx('Tickets')} value={String(data.today.tickets)} />
+                    <StatChip label={tx('Trips')} value={String(data.today.trips)} />
+                    <StatChip label={tx('Open trips')} value={String(c.open_trips)} />
                 </View>
-                <SheetButton label="See takings" variant="secondary" onPress={() => go('takings')} />
+                <SheetButton label={tx('See takings')} variant="secondary" onPress={() => go('takings')} />
             </Card>
             <View className="flex-row flex-wrap" style={{ gap: 12 }}>
-                <Tile title="Routes & fares" value={`${c.routes} routes · ${c.fares} fares`} onPress={() => go('routes')} />
-                <Tile title="Vehicles" value={`${c.active_vehicles} active of ${c.vehicles}`} onPress={() => go('fleet')} />
-                <Tile title="Crew" value={`${c.crew} active`} onPress={() => go('crew')} />
-                <Tile title="Intercity" value={`${c.journeys_ahead} journeys ahead`} onPress={() => go('intercity')} />
+                <Tile title={tx('Routes & fares')} value={tx("{routes} routes · {fares} fares", { routes: c.routes, fares: c.fares })} onPress={() => go('routes')} />
+                <Tile title={tx('Vehicles')} value={tx("{active_vehicles} active of {vehicles}", { active_vehicles: c.active_vehicles, vehicles: c.vehicles })} onPress={() => go('fleet')} />
+                <Tile title={tx('Crew')} value={tx("{crew} active", { crew: c.crew })} onPress={() => go('crew')} />
+                <Tile title={tx('Intercity')} value={tx("{journeys_ahead} journeys ahead", { journeys_ahead: c.journeys_ahead })} onPress={() => go('intercity')} />
             </View>
             {!c.routes ? (
-                <Card title="Start here" tint="#f59e0b" sub="Passengers and crew need your fare chart.">
-                    <Muted>1. Add your routes and fares. 2. Add crew through Team → Add a person. 3. Add vehicles with their owner and routes.</Muted>
-                    <SheetButton label="Add routes and fares" onPress={() => go('routes')} />
+                <Card title={tx('Start here')} tint="#f59e0b" sub={tx('Passengers and crew need your fare chart.')}>
+                    <Muted>{tx('1. Add your routes and fares. 2. Add crew through Team → Add a person. 3. Add vehicles with their owner and routes.')}</Muted>
+                    <SheetButton label={tx('Add routes and fares')} onPress={() => go('routes')} />
                 </Card>
             ) : null}
-            <Card title="Collection wallet" sub="Intercity fares without a vehicle wallet, and every due, are paid into it.">
+            <Card title={tx('Collection wallet')} sub={tx('Intercity fares without a vehicle wallet, and every due, are paid into it.')}>
                 {data.sacco_wallet ? (
                     <Muted>
                         {data.sacco_wallet.account_name} · {data.sacco_wallet.account_number}
                     </Muted>
                 ) : (
                     <>
-                        <Muted>Not open yet. Only the business’s owner can open it.</Muted>
-                        <SheetButton label="Open collection wallet" icon="wallet-outline" loading={opening} loadingLabel="Opening…" onPress={() => void openWallet()} />
+                        <Muted>{tx('Not open yet. Only the business’s owner can open it.')}</Muted>
+                        <SheetButton label={tx('Open collection wallet')} icon="wallet-outline" loading={opening} loadingLabel={tx('Opening…')} onPress={() => void openWallet()} />
                     </>
                 )}
             </Card>
             {data.vehicles_without_wallet ? (
-                <Card title="Vehicles without a wallet" tint="#f43f5e" sub={`${data.vehicles_without_wallet} active vehicle(s) have no open wallet: their fares can't go straight to them.`}>
-                    <SheetButton label="Open their wallets" variant="secondary" onPress={() => go('fleet')} />
+                <Card title={tx('Vehicles without a wallet')} tint="#f43f5e" sub={tx('{vehicles_without_wallet} active vehicle(s) have no open wallet: their fares can\'t go straight to them.', { vehicles_without_wallet: data.vehicles_without_wallet })}>
+                    <SheetButton label={tx('Open their wallets')} variant="secondary" onPress={() => go('fleet')} />
                 </Card>
             ) : null}
         </View>

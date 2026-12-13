@@ -5,6 +5,7 @@
 import { formatDate, textOr, type AdminListConfig } from '@/components/admin/kit';
 
 import type { DrugCategoryItem } from './AdminDrugCategoriesList';
+import { t } from '@/utils/i18n';
 
 export const drugCategoriesConfig: AdminListConfig<DrugCategoryItem> = {
     title: 'Drug categories',
@@ -14,8 +15,8 @@ export const drugCategoriesConfig: AdminListConfig<DrugCategoryItem> = {
     addLabel: 'Add category',
     emptyMessage: 'Group drug classes by body system, e.g. Cardiovascular, Respiratory.',
     keyOf: (c, i) => `${c.id || 'category'}-${i}`,
-    titleOf: (c) => textOr(c.title, 'Untitled category'),
-    subtitleOf: (c) => textOr(c.description, 'No description'),
+    titleOf: (c) => textOr(c.title, t("Untitled category")),
+    subtitleOf: (c) => textOr(c.description, t("No description")),
     avatarOf: (c) => ({ label: c.title }),
     metaOf: (c) => (c.created ? formatDate(c.created) : null),
     primaryColumn: { label: 'Category', flex: 3.4 },

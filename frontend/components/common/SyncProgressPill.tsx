@@ -13,6 +13,7 @@ import { CircleCheck, CloudDownload } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '@/utils/i18n';
 
 const SHOW_DELAY_MS = 500;
 const DONE_HOLD_MS = 1_400;
@@ -72,8 +73,8 @@ export default function SyncProgressPill() {
     const names = activeLabels.slice(0, MAX_NAMES).join(', ');
     const extra = activeLabels.length - MAX_NAMES;
     const detail = isDone
-        ? `${total} ${total === 1 ? 'dataset' : 'datasets'} up to date`
-        : `Loading ${names}${extra > 0 ? ` +${extra} more` : ''}`;
+        ? t("{total} {value} up to date", { total, value: total === 1 ? 'dataset' : 'datasets' })
+        : t("Loading {names}{value}", { names, value: extra > 0 ? ` +${extra} more` : '' });
 
     // Sits just above the offline pill when both are up.
     const base = insets.bottom + (Platform.OS === 'web' ? 18 : 88);
@@ -88,7 +89,7 @@ export default function SyncProgressPill() {
             <Animated.View
                 accessibilityRole="progressbar"
                 accessibilityLiveRegion="polite"
-                accessibilityLabel={isDone ? 'Data ready on this device' : `Loading data on this device, ${done} of ${total}. ${detail}`}
+                accessibilityLabel={isDone ? t('Data ready on this device') : t('Loading data on this device, {done} of {total}. {detail}', { done, total, detail })}
                 accessibilityValue={{ min: 0, max: total, now: done }}
                 style={{
                     opacity: fade,
@@ -115,7 +116,7 @@ export default function SyncProgressPill() {
                     )}
                     <View style={{ flex: 1, minWidth: 0 }}>
                         <Text numberOfLines={1} style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>
-                            {isDone ? 'Data ready on this device' : 'Loading data on this device'}
+                            {isDone ? t('Data ready on this device') : t('Loading data on this device')}
                         </Text>
                         <Text numberOfLines={1} style={{ color: 'rgba(255,255,255,0.72)', fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }}>
                             {detail}

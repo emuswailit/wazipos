@@ -9,6 +9,7 @@ import { escapeHtml } from '@/services/printHtml';
 import { desktopBridge, type DesktopPrinter } from '@/utils/desktop';
 
 import { getConsoleSettings } from './settings';
+import { t as tx } from '@/utils/i18n';
 
 export interface ReceiptLine {
     title: string;
@@ -53,14 +54,14 @@ function taxSection(t: ReceiptTaxBlock | null | undefined, row: (l: string, r: s
     if (!t) return '';
     const out: string[] = ['<hr>'];
     if (t.seller_kra_pin) out.push(row('KRA PIN', escapeHtml(t.seller_kra_pin)));
-    if (t.invoice_number) out.push(row('Tax invoice', escapeHtml(t.invoice_number)));
+    if (t.invoice_number) out.push(row(tx("Tax invoice"), escapeHtml(t.invoice_number)));
     if (t.vat_registered) {
         for (const c of t.by_code) {
             const rate = Number(c.rate) ? ` ${Number(c.rate)}%` : '';
             out.push(row(`${escapeHtml(c.code)} ${escapeHtml(c.label)}${rate}`, fmt(Number(c.net))));
             if (Number(c.tax)) out.push(row('&nbsp;&nbsp;VAT', fmt(Number(c.tax)), 'muted'));
         }
-        out.push(row(t.prices_include_vat ? 'VAT included' : 'VAT', fmt(Number(t.tax_total))));
+        out.push(row(t.prices_include_vat ? tx("VAT included") : 'VAT', fmt(Number(t.tax_total))));
     } else {
         out.push('<div class="c muted">Seller not VAT-registered: no VAT charged</div>');
     }
@@ -106,9 +107,9 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 ${r.branch ? `<div class="c">${escapeHtml(r.branch)}</div>` : ''}
 ${r.businessPhone ? `<div class="c">Tel ${escapeHtml(r.businessPhone)}</div>` : ''}
 <hr>
-${row('Receipt', escapeHtml(r.orderNumber || (r.offline ? 'Saved offline' : '—')))}
+${row('Receipt', escapeHtml(r.orderNumber || (r.offline ? tx("Saved offline") : '—')))}
 ${row('Date', escapeHtml(date))}
-${row('Served by', escapeHtml(r.cashier))}
+${row(tx("Served by"), escapeHtml(r.cashier))}
 ${r.customer ? row('Customer', escapeHtml(r.customer)) : ''}
 <hr>
 ${lines}
@@ -189,7 +190,7 @@ export async function resolvePrinter(manual = false): Promise<ResolvedPrinter> {
     const chosen = printers.find((p) => p.name === choice);
     if (chosen && chosen.online !== false) return { kind: 'printer', name: chosen.name };
     if (manual) return { kind: 'ask' };
-    return { kind: 'none', reason: chosen ? `${choice} is not connected` : `${choice} is not installed on this computer` };
+    return { kind: 'none', reason: chosen ? tx("{choice} is not connected", { choice }) : tx("{choice} is not installed on this computer", { choice }) };
 }
 
 /**
@@ -198,7 +199,7 @@ export async function resolvePrinter(manual = false): Promise<ResolvedPrinter> {
  */
 export async function printReceipt(r: ReceiptData, manual = false): Promise<PrintOutcome> {
     const bridge = desktopBridge();
-    if (!bridge) return { ok: false, error: 'Receipts print from the WaziPOS desktop app.' };
+    if (!bridge) return { ok: false, error: tx("Receipts print from the WaziPOS desktop app.") };
     const target = await resolvePrinter(manual);
     if (target.kind === 'none') return { ok: true, skipped: true, error: target.reason };
     const s = getConsoleSettings();
@@ -206,7 +207,7 @@ export async function printReceipt(r: ReceiptData, manual = false): Promise<Prin
     const copies = target.kind === 'printer' ? Math.max(1, s.copies) : 1;
     for (let i = 0; i < copies; i++) {
         const res = await bridge.printHtml(html, {
-            title: 'Receipt',
+            title: tx('Receipt'),
             silent: target.kind === 'printer',
             deviceName: target.kind === 'printer' ? target.name : undefined,
             receipt: true,
@@ -221,15 +222,15 @@ export async function printReceipt(r: ReceiptData, manual = false): Promise<Prin
 /** Open the cash drawer wired to the receipt printer (only when that printer is attached). */
 export async function openCashDrawer(manual = false): Promise<PrintOutcome> {
     const bridge = desktopBridge();
-    if (!bridge?.rawPrint) return { ok: false, error: 'Update the WaziPOS desktop app to open the drawer.' };
+    if (!bridge?.rawPrint) return { ok: false, error: tx("Update the WaziPOS desktop app to open the drawer.") };
     const target = await resolvePrinter(false);
     if (target.kind !== 'printer') {
         return manual
-            ? { ok: false, error: 'No receipt printer is connected: the drawer opens through it.' }
+            ? { ok: false, error: tx("No receipt printer is connected: the drawer opens through it.") }
             : { ok: true, skipped: true };
     }
     const res = await bridge.rawPrint(target.name, 'drawer');
-    return res.ok ? { ok: true } : { ok: false, error: res.error || 'The drawer did not open.' };
+    return res.ok ? { ok: true } : { ok: false, error: res.error || tx("The drawer did not open.") };
 }
 
 /** A short test receipt (Console settings → Test print). */
@@ -240,8 +241,8 @@ export function testReceipt(business: string, cashier: string): ReceiptData {
         orderNumber: 'TEST',
         when: new Date(),
         lines: [
-            { title: 'Test item one', quantity: 2, price: 50, discount: 0, total: 100 },
-            { title: 'A longer product name that wraps onto two lines', quantity: 1, price: 249.5, discount: 20, total: 229.5 },
+            { title: tx('Test item one'), quantity: 2, price: 50, discount: 0, total: 100 },
+            { title: tx('A longer product name that wraps onto two lines'), quantity: 1, price: 249.5, discount: 20, total: 229.5 },
         ],
         subtotal: 329.5,
         discount: 20,

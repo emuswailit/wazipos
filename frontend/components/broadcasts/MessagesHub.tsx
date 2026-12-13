@@ -22,6 +22,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import FollowButton, { FollowSheet } from './FollowButton';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'inbox' | 'following';
 
@@ -58,11 +59,11 @@ export default function MessagesHub() {
     if (messageId) return <MessageView id={messageId} onBack={() => router.setParams({ message: undefined } as any)} />;
     return (
         <ScrollShell>
-            <PosHeader icon={InboxIcon} title="Messages" subtitle="News and offers from businesses you follow, and messages from where you work" />
+            <PosHeader icon={InboxIcon} title={tx('Messages')} subtitle={tx('News and offers from businesses you follow, and messages from where you work')} />
             <SegmentedControl
                 options={[
-                    { key: 'inbox', label: 'Inbox' },
-                    { key: 'following', label: 'Following' },
+                    { key: 'inbox', label: tx('Inbox') },
+                    { key: 'following', label: tx('Following') },
                 ]}
                 value={tab}
                 onChange={(k) => setTab(k as Tab)}
@@ -113,9 +114,9 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
                 setHasMore(!!box.has_more);
                 setUnread(box.unread || 0);
                 setPage(p);
-            } else setError(errorOf(res, 'Could not load your messages.'));
+            } else setError(errorOf(res, tx("Could not load your messages.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -139,12 +140,12 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
         if (isOk(res)) {
             setItems((l) => l.map((m) => ({ ...m, read: true })));
             setUnread(0);
-        } else toast.fromResponse(res, 'Could not mark them read.');
+        } else toast.fromResponse(res, tx("Could not mark them read."));
     };
 
     return (
         <View style={{ gap: 10 }}>
-            <SearchField value={q} onChangeText={setQ} placeholder="Search messages or businesses" variant="mobile" />
+            <SearchField value={q} onChangeText={setQ} placeholder={tx('Search messages or businesses')} variant="mobile" />
             <View className="flex-row items-center" style={{ gap: 8, flexWrap: 'wrap' }}>
                 {(['all', 'unread'] as const).map((k) => {
                     const on = (k === 'unread') === onlyUnread;
@@ -155,7 +156,7 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
                             style={{ paddingHorizontal: 12, height: 32, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : 'transparent' }}
                         >
                             <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
-                                {k === 'all' ? 'All' : `Unread${unread ? ` (${unread})` : ''}`}
+                                {k === 'all' ? tx('All') : tx('Unread{value}', { value: unread ? ` (${unread})` : '' })}
                             </Text>
                         </Pressable>
                     );
@@ -163,7 +164,7 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
                 <View style={{ flex: 1 }} />
                 {unread ? (
                     <Pressable onPress={() => void markAll()} hitSlop={8}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Mark all read</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Mark all read')}</Text>
                     </Pressable>
                 ) : null}
             </View>
@@ -171,9 +172,9 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
             {loading && items.length === 0 ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
             {!loading && items.length === 0 && !error ? (
                 q.trim() || onlyUnread ? (
-                    <EmptyState icon="search-outline" title="Nothing matches" message={onlyUnread ? 'No unread messages.' : 'Try other words.'} />
+                    <EmptyState icon="search-outline" title={tx('Nothing matches')} message={onlyUnread ? tx('No unread messages.') : tx('Try other words.')} />
                 ) : (
-                    <EmptyState icon="mail-open-outline" title="No messages yet" message="Follow the shops, salons and restaurants you like (the heart on their page) to get their news and offers here." />
+                    <EmptyState icon="mail-open-outline" title={tx('No messages yet')} message={tx('Follow the shops, salons and restaurants you like (the heart on their page) to get their news and offers here.')} />
                 )
             ) : null}
             {items.map((m) => (
@@ -187,7 +188,7 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
                         <View className="flex-row items-center" style={{ gap: 6 }}>
                             <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>
                                 {m.business.title}
-                                {m.reason === 'STAFF' ? ' · work' : ''}
+                                {m.reason === 'STAFF' ? tx(' · work') : ''}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{when(m.sent_at)}</Text>
                             {!m.read ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.primary }} /> : null}
@@ -199,15 +200,14 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
                             {m.snippet}
                         </Text>
                         {m.products_count ? (
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 11.5, marginTop: 2 }}>
-                                {m.products_count} product{m.products_count === 1 ? '' : 's'}
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 11.5, marginTop: 2 }}>{tx('{products_count} product{value}', { products_count: m.products_count, value: m.products_count === 1 ? '' : 's' })}
                             </Text>
                         ) : null}
                     </View>
                     {m.image ? <Image source={{ uri: m.image }} style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: theme.background }} /> : null}
                 </Pressable>
             ))}
-            {hasMore ? <SoftButton label={loading ? 'Loading…' : 'Show older messages'} tone="neutral" onPress={() => void load(page + 1)} disabled={loading} /> : null}
+            {hasMore ? <SoftButton label={loading ? tx('Loading…') : tx('Show older messages')} tone="neutral" onPress={() => void load(page + 1)} disabled={loading} /> : null}
         </View>
     );
 }
@@ -231,9 +231,9 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
             if (isOk(res)) {
                 setMsg(res.data.message);
                 setFollow(res.data.message.follow);
-            } else setError(errorOf(res, 'This message is not available.'));
+            } else setError(errorOf(res, tx("This message is not available.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         }
     }, [id]);
     useEffect(() => {
@@ -248,22 +248,22 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
     const remove = async () => {
         const res: any = await broadcastsApi.hide(id);
         if (isOk(res)) {
-            toast.success('Removed from your inbox');
+            toast.success(tx("Removed from your inbox"));
             onBack();
-        } else toast.fromResponse(res, 'Could not remove it.');
+        } else toast.fromResponse(res, tx("Could not remove it."));
     };
     const report = () => {
         const send = async (reason: string) => {
             const res: any = await broadcastsApi.report(id, reason, true);
             if (isOk(res)) {
-                toast.success('Reported', `Thank you. You won't get more messages from ${msg?.business.title}.`);
+                toast.success('Reported', tx("Thank you. You won't get more messages from {title}.", { title: msg?.business.title }));
                 void load();
-            } else toast.fromResponse(res, 'Could not report it.');
+            } else toast.fromResponse(res, tx("Could not report it."));
         };
-        appAlert('Report this message?', `WaziPOS will look at it, and you'll stop getting messages from ${msg?.business.title}.`, [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Spam', onPress: () => void send('Spam') },
-            { text: 'Offensive or a scam', style: 'destructive', onPress: () => void send('Offensive or a scam') },
+        appAlert(tx("Report this message?"), tx("WaziPOS will look at it, and you'll stop getting messages from {title}.", { title: msg?.business.title }), [
+            { text: tx('Cancel'), style: 'cancel' },
+            { text: tx('Spam'), onPress: () => void send('Spam') },
+            { text: tx('Offensive or a scam'), style: 'destructive', onPress: () => void send('Offensive or a scam') },
         ]);
     };
 
@@ -272,7 +272,7 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
         <ScrollShell>
             <Pressable onPress={onBack} className="flex-row items-center" style={{ gap: 6, alignSelf: 'flex-start' }} hitSlop={8}>
                 <Ionicons name="chevron-back" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Messages</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Messages')}</Text>
             </Pressable>
             {error ? <InlineNotice message={error} /> : null}
             {!msg && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
@@ -284,7 +284,7 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{msg.business.title}</Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                                 {new Date(msg.sent_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-                                {msg.reason === 'STAFF' ? ' · to the team' : ''}
+                                {msg.reason === 'STAFF' ? tx(' · to the team') : ''}
                             </Text>
                         </View>
                         {msg.reason === 'FOLLOWER' ? <FollowButton entityId={msg.business.id} entityTitle={msg.business.title} source="message" compact /> : null}
@@ -296,7 +296,7 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
 
                     {msg.products.length ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' }}>Products</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' }}>{tx('Products')}</Text>
                             {msg.products.map((p) => (
                                 <View key={p.sku} className="flex-row items-center" style={{ gap: 12, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                                     {p.image ? (
@@ -308,40 +308,40 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
                                     )}
                                     <View style={{ flex: 1, minWidth: 0 }}>
                                         <Text numberOfLines={2} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{p.title}</Text>
-                                        {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>KES {Number(p.price).toLocaleString()}</Text> : null}
+                                        {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
                                     </View>
                                 </View>
                             ))}
                         </View>
                     ) : null}
 
-                    {msg.link_url ? <SoftButton label={msg.link_label || 'Open'} onPress={openLink} /> : null}
+                    {msg.link_url ? <SoftButton label={msg.link_label || tx('Open')} onPress={openLink} /> : null}
 
                     <View style={{ height: 1, backgroundColor: border, marginVertical: 4 }} />
                     {msg.reason === 'FOLLOWER' ? (
                         <View style={{ gap: 10 }}>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
                                 {follow?.following
-                                    ? `You get this because you follow ${msg.business.title} (${[follow.allow_push && 'app', follow.allow_sms && 'SMS', follow.allow_email && 'email'].filter(Boolean).join(', ') || 'inbox only'}).`
-                                    : `You no longer follow ${msg.business.title}: it can't send you more messages.`}
+                                    ? tx('You get this because you follow {title} ({value}).', { title: msg.business.title, value: [follow.allow_push && 'app', follow.allow_sms && 'SMS', follow.allow_email && 'email'].filter(Boolean).join(', ') || tx('inbox only') })
+                                    : tx('You no longer follow {title}: it can\'t send you more messages.', { title: msg.business.title })}
                             </Text>
                             <View className="flex-row" style={{ gap: 10, flexWrap: 'wrap' }}>
-                                {follow?.following ? <SoftButton label="Change how it reaches me" tone="neutral" onPress={() => setSheet(true)} /> : null}
+                                {follow?.following ? <SoftButton label={tx('Change how it reaches me')} tone="neutral" onPress={() => setSheet(true)} /> : null}
                                 {follow?.following ? (
                                     <SoftButton
-                                        label="Stop messages"
+                                        label={tx('Stop messages')}
                                         tone="neutral"
                                         onPress={() =>
-                                            appAlert(`Stop messages from ${msg.business.title}?`, 'You will unfollow it. Follow it again any time.', [
-                                                { text: 'Keep', style: 'cancel' },
+                                            appAlert(tx("Stop messages from {title}?", { title: msg.business.title }), tx("You will unfollow it. Follow it again any time."), [
+                                                { text: tx('Keep'), style: 'cancel' },
                                                 {
-                                                    text: 'Stop',
+                                                    text: tx('Stop'),
                                                     style: 'destructive',
                                                     onPress: async () => {
                                                         const res: any = await broadcastsApi.unfollow(msg.business.id);
                                                         if (isOk(res)) {
                                                             setFollow(res.data.follow);
-                                                            toast.success(`Unfollowed ${msg.business.title}`);
+                                                            toast.success(tx("Unfollowed {title}", { title: msg.business.title }));
                                                         } else toast.fromResponse(res, 'Could not unfollow.');
                                                     },
                                                 },
@@ -352,20 +352,20 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
                             </View>
                         </View>
                     ) : (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>A message to the team from where you work.</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('A message to the team from where you work.')}</Text>
                     )}
                     <View className="flex-row" style={{ gap: 18, flexWrap: 'wrap' }}>
                         <Pressable onPress={() => void remove()} hitSlop={8} className="flex-row items-center" style={{ gap: 6 }}>
                             <Ionicons name="trash-outline" size={15} color={theme.textDark} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Remove from inbox</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Remove from inbox')}</Text>
                         </Pressable>
                         {msg.reason === 'FOLLOWER' && !msg.reported ? (
                             <Pressable onPress={report} hitSlop={8} className="flex-row items-center" style={{ gap: 6 }}>
                                 <Ionicons name="flag-outline" size={15} color="#e11d48" />
-                                <Text style={{ color: '#e11d48', fontFamily: theme.font.semibold, fontSize: 12.5 }}>Report</Text>
+                                <Text style={{ color: '#e11d48', fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Report')}</Text>
                             </Pressable>
                         ) : null}
-                        {msg.reported ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>You reported this message.</Text> : null}
+                        {msg.reported ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('You reported this message.')}</Text> : null}
                     </View>
                     <FollowSheet visible={sheet} entityId={msg.business.id} entityTitle={msg.business.title} state={follow} source="message" onClose={() => setSheet(false)} onChanged={setFollow} />
                 </View>
@@ -390,9 +390,9 @@ function FollowingList() {
         try {
             const res: any = await broadcastsApi.myFollows();
             if (isOk(res)) setRows(res.data.follows);
-            else setError(errorOf(res, 'Could not load who you follow.'));
+            else setError(errorOf(res, tx("Could not load who you follow.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         }
     }, []);
     useFocusEffect(
@@ -417,11 +417,11 @@ function FollowingList() {
         return () => clearTimeout(t);
     }, [q]);
 
-    const channels = (f: FollowState) => [f.allow_push && 'App', f.allow_sms && 'SMS', f.allow_email && 'Email'].filter(Boolean).join(' · ') || 'Inbox only';
+    const channels = (f: FollowState) => [f.allow_push && 'App', f.allow_sms && 'SMS', f.allow_email && 'Email'].filter(Boolean).join(' · ') || tx("Inbox only");
 
     return (
         <View style={{ gap: 10 }}>
-            <SearchField value={q} onChangeText={setQ} placeholder="Find a business to follow" variant="mobile" />
+            <SearchField value={q} onChangeText={setQ} placeholder={tx('Find a business to follow')} variant="mobile" />
             {searching ? <ActivityIndicator color={theme.primary} /> : null}
             {found ? (
                 found.length ? (
@@ -436,7 +436,7 @@ function FollowingList() {
                         </View>
                     ))
                 ) : !searching ? (
-                    <EmptyState icon="search-outline" title="No business found" message="Try its name or town." />
+                    <EmptyState icon="search-outline" title={tx('No business found')} message={tx('Try its name or town.')} />
                 ) : null
             ) : null}
 
@@ -445,7 +445,7 @@ function FollowingList() {
                     {error ? <InlineNotice message={error} /> : null}
                     {rows === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
                     {rows && rows.length === 0 ? (
-                        <EmptyState icon="heart-outline" title="You don't follow any business yet" message="Search above, or tap the heart on a shop, salon or restaurant page. You choose how each may reach you." />
+                        <EmptyState icon="heart-outline" title={tx('You don\'t follow any business yet')} message={tx('Search above, or tap the heart on a shop, salon or restaurant page. You choose how each may reach you.')} />
                     ) : null}
                     {rows?.map((f) => (
                         <Pressable

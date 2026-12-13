@@ -9,6 +9,7 @@ import { useListTokens, webPointer } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const ok = (res: any) => res?.ok && res.data?.response_code === 0;
 
@@ -28,7 +29,7 @@ export default function DemoModeCard() {
         const res: any = await verifyApi.setDemoMode(next).catch(() => null);
         setBusy(false);
         if (ok(res)) setOn(!!res.data.demo?.demo_mode);
-        else setError(res?.data?.response_message || 'Demo mode was not changed. Try again.');
+        else setError(res?.data?.response_message || t('Demo mode was not changed. Try again.'));
     };
 
     if (on === null) return null;
@@ -46,18 +47,18 @@ export default function DemoModeCard() {
                     <Ionicons name="flask-outline" size={19} color={on ? amber : theme.primary} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Demo mode {on ? 'is on' : ''}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Demo mode')} {on ? t('is on') : ''}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>
                         {on
-                            ? 'You are seeing sample businesses only. Nothing you order is real and no money moves.'
-                            : 'Try WaziPOS with sample shops, restaurants and hotels. Real businesses are hidden while it is on.'}
+                            ? t('You are seeing sample businesses only. Nothing you order is real and no money moves.')
+                            : t('Try WaziPOS with sample shops, restaurants and hotels. Real businesses are hidden while it is on.')}
                     </Text>
                 </View>
                 {busy ? <ActivityIndicator color={theme.primary} /> : <Switch value={on} onValueChange={toggle} trackColor={{ true: amber }} />}
             </Pressable>
             {on ? (
                 <Text style={{ color: amber, fontFamily: theme.font.semibold, fontSize: 12 }}>
-                    Pull down to refresh lists you already opened. Turn it off to see real businesses again.
+                    {t('Pull down to refresh lists you already opened. Turn it off to see real businesses again.')}
                 </Text>
             ) : null}
             {error ? <Text style={{ color: '#ef4444', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}

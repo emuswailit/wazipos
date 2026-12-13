@@ -29,6 +29,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import { t as tx } from '@/utils/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Feedback shape                                                      */
@@ -201,7 +202,7 @@ export function OutOfStockOffersModal({
 
         if (!res.ok) {
             setErrorText(
-                res.message ?? 'Could not add to indent.',
+                res.message ?? tx("Could not add to indent."),
             );
         }
 
@@ -229,7 +230,7 @@ export function OutOfStockOffersModal({
 
         if (!res.ok) {
             setErrorText(
-                res.message ?? 'Could not remove from indent.',
+                res.message ?? tx("Could not remove from indent."),
             );
         }
 
@@ -290,8 +291,8 @@ export function OutOfStockOffersModal({
 
     if (!item) return null;
 
-    const qtyLabel = `Qty ${parsedQuantity.toLocaleString()}`;
-    const footerStatus = selectionIsSaved ? `Saved on indent · ${qtyLabel}` : selectedOffer ? `Selected · ${qtyLabel}` : `No offer selected · ${qtyLabel}`;
+    const qtyLabel = tx('Qty {parsedQuantity}', { parsedQuantity: parsedQuantity.toLocaleString() });
+    const footerStatus = selectionIsSaved ? tx("Saved on indent · {qtyLabel}", { qtyLabel }) : selectedOffer ? tx("Selected · {qtyLabel}", { qtyLabel }) : tx("No offer selected · {qtyLabel}", { qtyLabel });
     const indentLabel = currentOpenIndent
         ? `${currentOpenIndent.indent_number || currentOpenIndent.remote_id}${currentOpenIndent.entity_title ? ` · ${currentOpenIndent.entity_title}` : ''}`
         : null;
@@ -301,8 +302,8 @@ export function OutOfStockOffersModal({
             visible={!!item}
             onClose={onClose}
             dismissible={!busy}
-            title={item.product_title || 'Out of stock item'}
-            subtitle={selectionIsSaved ? 'Saved to indent' : 'Add to indent'}
+            title={item.product_title || tx('Out of stock item')}
+            subtitle={selectionIsSaved ? tx('Saved to indent') : tx('Add to indent')}
             icon="cart-outline"
             width={720}
             footer={
@@ -310,10 +311,10 @@ export function OutOfStockOffersModal({
                     <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         {busy ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                         <Text numberOfLines={2} style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {busy ? 'Saving…' : footerStatus}
+                            {busy ? tx('Saving…') : footerStatus}
                         </Text>
                     </View>
-                    <SheetButton label="Done" variant="secondary" onPress={onClose} disabled={busy} />
+                    <SheetButton label={tx('Done')} variant="secondary" onPress={onClose} disabled={busy} />
                 </>
             }
         >
@@ -321,7 +322,7 @@ export function OutOfStockOffersModal({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12, backgroundColor: indentLabel ? chipBg : 'rgba(245,158,11,0.10)' }}>
                 <Ionicons name={indentLabel ? 'document-text-outline' : 'sparkles-outline'} size={18} color={indentLabel ? theme.primary : '#d97706'} />
                 <Text style={{ flex: 1, color: indentLabel ? theme.text : '#b45309', fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
-                    {indentLabel ? `Saving to indent ${indentLabel}` : 'A new indent will be created when you pick an offer.'}
+                    {indentLabel ? tx('Saving to indent {indentLabel}', { indentLabel }) : tx('A new indent will be created when you pick an offer.')}
                 </Text>
             </View>
 
@@ -334,7 +335,7 @@ export function OutOfStockOffersModal({
 
             {/* Quantity */}
             <View style={{ gap: 8 }}>
-                <SectionLabel text="Required quantity" />
+                <SectionLabel text={tx('Required quantity')} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <StepButton icon="remove" disabled={busy || parsedQuantity <= 1} onPress={() => setQuantityText(String(Math.max(1, parsedQuantity - 1)))} />
                     <TextInput
@@ -346,7 +347,7 @@ export function OutOfStockOffersModal({
                         placeholder="0"
                         placeholderTextColor={theme.textDark}
                         editable={!busy}
-                        accessibilityLabel="Required quantity"
+                        accessibilityLabel={tx('Required quantity')}
                         style={{
                             flex: 1,
                             height: 48,
@@ -363,20 +364,20 @@ export function OutOfStockOffersModal({
                     <StepButton icon="add" disabled={busy} onPress={() => setQuantityText(String(parsedQuantity + 1))} />
                 </View>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 4 }}>
-                    {selectionIsSaved ? 'Change the quantity, then tap Update quantity.' : 'Pre-filled from the request. Pick an offer to save it.'}
+                    {selectionIsSaved ? tx('Change the quantity, then tap Update quantity.') : tx('Pre-filled from the request. Pick an offer to save it.')}
                 </Text>
                 {selectionIsSaved && selectedOffer && parsedQuantity > 0 && savedItemsByOfferId[selectedOffer.id]?.required_quantity !== parsedQuantity ? (
-                    <SheetButton label="Update quantity" icon="checkmark" onPress={handleQuantityBlur} loading={busy} />
+                    <SheetButton label={tx('Update quantity')} icon="checkmark" onPress={handleQuantityBlur} loading={busy} />
                 ) : null}
             </View>
 
             {/* Offers */}
             <View style={{ gap: 8 }}>
-                <SectionLabel text={`Wholesaler offers (${offers.length})`} />
+                <SectionLabel text={tx('Wholesaler offers ({count})', { count: offers.length })} />
                 {offers.length === 0 ? (
                     <View style={{ alignItems: 'center', gap: 6, borderRadius: 16, paddingVertical: 24, backgroundColor: chipBg }}>
                         <Ionicons name="storefront-outline" size={22} color={theme.textDark} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>No wholesaler has this in stock yet.</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No wholesaler has this in stock yet.')}</Text>
                     </View>
                 ) : (
                     offers.map((o) => (
@@ -384,7 +385,7 @@ export function OutOfStockOffersModal({
                     ))
                 )}
                 {offers.length > 0 ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 4 }}>Tap an offer to add it to the indent; tap it again to remove it.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 4 }}>{tx('Tap an offer to add it to the indent; tap it again to remove it.')}</Text>
                 ) : null}
             </View>
         </AdminSheet>
@@ -407,7 +408,7 @@ function StepButton({ icon, onPress, disabled }: { icon: 'add' | 'remove'; onPre
             onPress={onPress}
             disabled={disabled}
             accessibilityRole="button"
-            accessibilityLabel={icon === 'add' ? 'Increase quantity' : 'Decrease quantity'}
+            accessibilityLabel={icon === 'add' ? tx('Increase quantity') : tx('Decrease quantity')}
             style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: chipBg, opacity: disabled ? 0.4 : pressed ? 0.7 : 1, ...webPointer })}
         >
             <Ionicons name={icon} size={20} color={theme.text} />
@@ -429,7 +430,7 @@ function OfferRow({
     onSelect: () => void;
 }) {
     const { theme, chipBg } = useListTokens();
-    const title = offer.title || offer.product_title || 'Untitled offer';
+    const title = offer.title || offer.product_title || tx('Untitled offer');
     const hasDiscount = !!offer.discount_unit_selling_price && offer.discount_unit_selling_price !== '0.00';
     const supplier = offer.received_from_details?.title || offer.manufacturer_title || 'Unknown supplier';
 
@@ -439,7 +440,7 @@ function OfferRow({
             disabled={busy}
             accessibilityRole="radio"
             accessibilityState={{ selected, disabled: busy }}
-            accessibilityLabel={`${title} from ${supplier}`}
+            accessibilityLabel={tx("{title} from {supplier}", { title, supplier })}
             style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -459,19 +460,18 @@ function OfferRow({
                     <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                         {title}
                     </Text>
-                    {saved ? <AdminBadgePill badge={{ label: 'Saved', tone: 'success', icon: 'checkmark' }} /> : null}
+                    {saved ? <AdminBadgePill badge={{ label: tx('Saved'), tone: 'success', icon: 'checkmark' }} /> : null}
                 </View>
                 <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 2 }}>
                     {supplier}
                 </Text>
-                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }}>
-                    {Number(offer.current_unit_quantity ?? 0).toLocaleString()} in stock{offer.unit_of_receipt ? ` · ${offer.unit_of_receipt}` : ''}
+                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }}>{tx('{number} in stock{value}', { number: Number(offer.current_unit_quantity ?? 0).toLocaleString(), value: offer.unit_of_receipt ? ` · ${offer.unit_of_receipt}` : '' })}
                 </Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>KES {formatMoney(offer.final_unit_selling_price ?? offer.unit_selling_price)}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('KES {money}', { money: formatMoney(offer.final_unit_selling_price ?? offer.unit_selling_price) })}</Text>
                 {hasDiscount ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 2, textDecorationLine: 'line-through' }}>KES {formatMoney(offer.unit_selling_price)}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 2, textDecorationLine: 'line-through' }}>{tx('KES {unit_selling_price}', { unit_selling_price: formatMoney(offer.unit_selling_price) })}</Text>
                 ) : null}
             </View>
             <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={20} color={selected ? theme.primary : theme.textDark} />

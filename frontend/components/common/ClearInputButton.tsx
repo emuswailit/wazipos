@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { X } from 'lucide-react-native';
 import React from 'react';
 import { Platform, Pressable } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export default function ClearInputButton({ value, onClear, size = 14, disabled }: { value?: string | null; onClear: () => void; size?: number; disabled?: boolean }) {
     const { theme, isDarkMode } = useAuth();
@@ -17,7 +18,7 @@ export default function ClearInputButton({ value, onClear, size = 14, disabled }
             onPress={onClear}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
+            accessibilityLabel={t('Clear search')}
             style={[
                 { width: size + 10, height: size + 10, borderRadius: (size + 10) / 2, alignItems: 'center', justifyContent: 'center', marginLeft: 6, backgroundColor: isDarkMode ? 'rgba(148,163,184,0.18)' : 'rgba(15,23,42,0.07)' },
                 Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null,

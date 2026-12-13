@@ -14,6 +14,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const INACTIVE_TEXT = '#94a3b8'; // slate-400
 
@@ -81,13 +82,13 @@ export default function WebSidebar() {
                             letterSpacing: -0.5,
                         }}
                     >
-                        wazi
+                        {t('wazi')}
                         <Text
                             style={{
                                 color: theme.primary,
                             }}
                         >
-                            pos
+                            {t('pos')}
                         </Text>
                     </Text>
 
@@ -101,7 +102,7 @@ export default function WebSidebar() {
                             marginTop: 4,
                         }}
                     >
-                        Unified Platform
+                        {t('Unified Platform')}
                     </Text>
                 </View>
 
@@ -295,7 +296,7 @@ export default function WebSidebar() {
                 <TouchableOpacity
                     onPress={toggleTheme}
                     accessibilityRole="button"
-                    accessibilityLabel="Toggle dark mode"
+                    accessibilityLabel={t('Toggle dark mode')}
                     className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 web:hover:bg-slate-800/60 active:bg-slate-800 transition-all"
                 >
                     <Text style={{ fontSize: 16 }}>

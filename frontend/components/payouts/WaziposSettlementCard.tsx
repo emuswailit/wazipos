@@ -22,6 +22,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 
 import WaziposBankAccountModal, { type WaziposBankDetails } from './WaziposBankAccountModal';
+import { t as tx } from '@/utils/i18n';
 
 /** WaziPOS admins (is_staff / superuser), whichever business they are signed in to. */
 export function canManageWaziposSettlement(user: any): boolean {
@@ -67,8 +68,8 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                 setLoadError(null);
             } else if (res?.status === 404) {
                 // The server doesn't have this endpoint yet (backend not deployed / restarted).
-                setLoadError("The server doesn't support this yet. Deploy the latest backend and restart it, then reopen this page.");
-            } else setLoadError(apiError(res, 'Could not load the settlement details.'));
+                setLoadError(tx("The server doesn't support this yet. Deploy the latest backend and restart it, then reopen this page."));
+            } else setLoadError(apiError(res, tx("Could not load the settlement details.")));
         } catch (e: any) {
             setLoadError(e?.message || 'Could not reach the server.');
         }
@@ -98,9 +99,9 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
         setCheckingId(id);
         try {
             const res: any = await payoutAccountsApi.checkWaziposPayout(id);
-            if (!isOk(res)) alert('Not checked', apiError(res, 'The payout could not be checked.'));
+            if (!isOk(res)) alert(tx('Not checked'), apiError(res, tx("The payout could not be checked.")));
         } catch (e: any) {
-            alert('Not checked', e?.message || 'Could not reach the server.');
+            alert(tx('Not checked'), e?.message || tx('Could not reach the server.'));
         } finally {
             setCheckingId(null);
             void load();
@@ -127,9 +128,9 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
             if (isOk(res)) {
                 setFormOpen(false);
                 setEditing(null);
-                alert('Saved', 'The WaziPOS bank account was saved.', undefined, 'success');
+                alert(tx('Saved'), tx('The WaziPOS bank account was saved.'), undefined, 'success');
                 void load();
-            } else setFormError(apiError(res, 'Could not save the bank account.'));
+            } else setFormError(apiError(res, tx("Could not save the bank account.")));
         } catch (e: any) {
             setFormError(e?.message || 'Could not reach the server.');
         } finally {
@@ -142,9 +143,9 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
         try {
             const res: any = await payoutAccountsApi.setWaziposBankAccountActive(a.id, on);
             if (isOk(res)) void load();
-            else alert('Not changed', apiError(res, 'The bank account could not be changed.'));
+            else alert(tx('Not changed'), apiError(res, tx("The bank account could not be changed.")));
         } catch (e: any) {
-            alert('Not changed', e?.message || 'Could not reach the server.');
+            alert(tx('Not changed'), e?.message || tx('Could not reach the server.'));
         } finally {
             setBusyId(null);
         }
@@ -153,17 +154,17 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
     const confirmActivate = (a: PayoutAccount) => {
         const current = accounts.find((x) => isActiveAccount(x) && x.id !== a.id);
         alert(
-            'Make this the active bank account?',
-            `Settlements and token payments will go to ${a.account_entity_title ?? 'the bank'} ${masked(a.account_number)}.${current ? ` ${current.account_name} (${masked(current.account_number)}) will be switched off.` : ''}`,
-            [{ text: 'Cancel', style: 'cancel' }, { text: 'Activate', onPress: () => void setActive(a, true) }],
+            tx('Make this the active bank account?'),
+            tx('Settlements and token payments will go to {value} {masked}.{value2}', { value: a.account_entity_title ?? tx('the bank'), masked: masked(a.account_number), value2: current ? ` ${current.account_name} (${masked(current.account_number)}) will be switched off.` : '' }),
+            [{ text: tx('Cancel'), style: 'cancel' }, { text: tx('Activate'), onPress: () => void setActive(a, true) }],
         );
     };
 
     const confirmDeactivate = (a: PayoutAccount) => {
         alert(
-            'Deactivate this bank account?',
-            'WaziPOS will have no active bank account: nothing can be settled, and token payments wait until one is activated.',
-            [{ text: 'Cancel', style: 'cancel' }, { text: 'Deactivate', style: 'destructive', onPress: () => void setActive(a, false) }],
+            tx('Deactivate this bank account?'),
+            tx('WaziPOS will have no active bank account: nothing can be settled, and token payments wait until one is activated.'),
+            [{ text: tx('Cancel'), style: 'cancel' }, { text: tx('Deactivate'), style: 'destructive', onPress: () => void setActive(a, false) }],
             'warning',
         );
     };
@@ -174,11 +175,11 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
     const amountError = !amount
         ? null
         : !Number.isInteger(value)
-          ? 'Whole shillings only'
+          ? tx("Whole shillings only")
           : value < min
-            ? `At least ${kes(min)}`
+            ? tx("At least {value}", { value: kes(min) })
             : available !== null && value > available
-              ? `Only ${kes(available)} can be settled`
+              ? tx("Only {value} can be settled", { value: kes(available) })
               : null;
     const canSettle = !!active && !!amount && !amountError && available !== null && !settling;
 
@@ -188,10 +189,10 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
             const res: any = await payoutAccountsApi.settleToBank(value);
             if (isOk(res)) {
                 setAmount('');
-                alert('Settlement sent', `${kes(value)} is on its way to ${active?.bank ?? 'the bank'} ${masked(active?.account_number ?? '')}.`, undefined, 'success');
-            } else alert('Not settled', apiError(res, 'The settlement could not be made.'));
+                alert(tx('Settlement sent'), tx('{kes} is on its way to {value} {masked}.', { kes: kes(value), value: active?.bank ?? tx('the bank'), masked: masked(active?.account_number ?? '') }), undefined, 'success');
+            } else alert(tx('Not settled'), apiError(res, tx("The settlement could not be made.")));
         } catch (e: any) {
-            alert('Not settled', e?.message || 'Could not reach the server.');
+            alert(tx('Not settled'), e?.message || tx('Could not reach the server.'));
         } finally {
             setSettling(false);
             void load();
@@ -201,9 +202,9 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
     const confirmSettle = () => {
         if (!active) return;
         alert(
-            `Settle ${kes(value)}?`,
-            `${kes(value)} will be paid from the WaziPOS collection account to ${active.bank ?? 'the bank'} ${active.account_number} (${active.account_name}).`,
-            [{ text: 'Cancel', style: 'cancel' }, { text: 'Settle', onPress: () => void settle() }],
+            tx('Settle {kes}?', { kes: kes(value) }),
+            tx('{kes} will be paid from the WaziPOS collection account to {value} {account_number} ({account_name}).', { kes: kes(value), value: active.bank ?? tx('the bank'), account_number: active.account_number, account_name: active.account_name }),
+            [{ text: tx('Cancel'), style: 'cancel' }, { text: tx('Settle'), onPress: () => void settle() }],
         );
     };
 
@@ -213,7 +214,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
     const canChange = data ? data.can_change_accounts !== false : true;
     const addButton = !canChange ? (
         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-            Only the owner of {data?.platform_title || 'the platform business'} (the system super admin) can add or change its bank accounts.
+            {tx('Only the owner of')} {data?.platform_title || tx('the platform business')} {tx('(the system super admin) can add or change its bank accounts.')}
         </Text>
     ) : (
         <Pressable
@@ -223,7 +224,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
             accessibilityRole="button"
         >
             <Ionicons name="add-circle-outline" size={17} color={theme.primary} />
-            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Add bank account</Text>
+            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Add bank account')}</Text>
         </Pressable>
     );
 
@@ -240,34 +241,33 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                 <>
                     {/* Collection account */}
                     <View className="flex-row" style={{ gap: 8 }}>
-                        <Figure label="Collection balance" value={kes(data!.collection_balance)} theme={theme} />
-                        <Figure label="Owed onward" value={kes(data!.owed)} theme={theme} />
-                        <Figure label="Surplus (can settle)" value={kes(data!.available)} theme={theme} strong />
+                        <Figure label={tx('Collection balance')} value={kes(data!.collection_balance)} theme={theme} />
+                        <Figure label={tx('Owed onward')} value={kes(data!.owed)} theme={theme} />
+                        <Figure label={tx('Surplus (can settle)')} value={kes(data!.available)} theme={theme} strong />
                     </View>
                     <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                        {data!.source_account ? `Account ${data!.source_account}. ` : ''}
-                        Owed onward is every unpaid payout from it
-                        {Number(data!.network_reserved || 0) > 0 ? `, including ${kes(data!.network_reserved)} the agent network has earned and not yet been paid` : ''}. Only the
-                        surplus can be settled.
+                        {data!.source_account ? tx('Account {source_account}. ', { source_account: data!.source_account }) : ''}
+                        {tx('Owed onward is every unpaid payout from it')}
+                        {Number(data!.network_reserved || 0) > 0 ? tx(', including {network_reserved} the agent network has earned and not yet been paid', { network_reserved: kes(data!.network_reserved) }) : ''}{tx('. Only the surplus can be settled.')}
                     </Text>
                     {data!.collection_balance === null ? (
                         <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>
-                            The collection account balance couldn't be read from JamboPay, so settling is paused. Open this page again shortly.
+                            {tx('The collection account balance couldn\'t be read from JamboPay, so settling is paused. Open this page again shortly.')}
                         </Text>
                     ) : null}
 
                     {/* Settle */}
                     <View className="rounded-xl" style={{ padding: 12, gap: 8, borderWidth: 1, borderColor: theme.border }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Settle to bank</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Settle to bank')}</Text>
                         <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {active ? `To ${active.bank ?? 'bank'} · ${active.account_name} · ${masked(active.account_number)}` : 'Add and activate a bank account first.'}
+                            {active ? tx('To {value} · {account_name} · {masked}', { value: active.bank ?? tx('bank'), account_name: active.account_name, masked: masked(active.account_number) }) : tx('Add and activate a bank account first.')}
                         </Text>
                         <View className="flex-row items-center" style={{ gap: 8 }}>
                             <View
                                 className="flex-row items-center rounded-lg"
                                 style={{ flex: 1, borderWidth: 1, borderColor: amountError ? theme.danger : theme.border, paddingHorizontal: 10 }}
                             >
-                                <Text style={{ color: muted, fontFamily: theme.font.semibold, fontSize: 13 }}>KES</Text>
+                                <Text style={{ color: muted, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('KES')}</Text>
                                 <TextInput
                                     value={amount}
                                     onChangeText={(t) => setAmount(t.replace(/[^0-9]/g, ''))}
@@ -275,12 +275,12 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                     placeholder={available !== null ? String(Math.floor(available)) : '0'}
                                     placeholderTextColor={muted}
                                     editable={!!active && !settling}
-                                    accessibilityLabel="Amount to settle"
+                                    accessibilityLabel={tx('Amount to settle')}
                                     style={{ flex: 1, paddingVertical: 9, paddingHorizontal: 8, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}
                                 />
                                 {available !== null && available >= min ? (
-                                    <Pressable onPress={() => setAmount(String(Math.floor(available)))} accessibilityRole="button" accessibilityLabel="Settle all available">
-                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>All</Text>
+                                    <Pressable onPress={() => setAmount(String(Math.floor(available)))} accessibilityRole="button" accessibilityLabel={tx('Settle all available')}>
+                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('All')}</Text>
                                     </Pressable>
                                 ) : null}
                             </View>
@@ -292,23 +292,23 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                 accessibilityRole="button"
                             >
                                 {settling ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="arrow-redo-outline" size={16} color="#fff" />}
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>Settle</Text>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Settle')}</Text>
                             </Pressable>
                         </View>
                         {amountError ? <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 11.5 }}>{amountError}</Text> : null}
                     </View>
 
                     {/* Bank accounts */}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Bank accounts</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Bank accounts')}</Text>
                     {accounts.length === 0 ? (
                         <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
                             {data!.wazipos_missing
-                                ? "WaziPOS has no business record or bank account yet. Add the bank account: the WAZIPOS business is created with it."
-                                : 'No bank account yet. Add the bank account WaziPOS is settled to.'}
+                                ? tx('WaziPOS has no business record or bank account yet. Add the bank account: the WAZIPOS business is created with it.')
+                                : tx('No bank account yet. Add the bank account WaziPOS is settled to.')}
                         </Text>
                     ) : null}
                     {accounts.length > 0 && !accounts.some(isActiveAccount) ? (
-                        <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>No active bank account: activate one to settle.</Text>
+                        <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('No active bank account: activate one to settle.')}</Text>
                     ) : null}
                     {accounts.map((a) => {
                         const on = isActiveAccount(a);
@@ -325,23 +325,23 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                             {a.account_name}
                                         </Text>
                                         <Text numberOfLines={1} style={{ color: muted, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                            {a.account_entity_title ?? 'Bank'}
+                                            {a.account_entity_title ?? tx('Bank')}
                                             {a.bank_branch_title ? ` · ${a.bank_branch_title}` : ''} · {a.account_number}
                                         </Text>
                                     </View>
                                 </View>
                                 <View className="flex-row items-center" style={{ gap: 6 }}>
-                                    <Badge text={on ? 'Active · default' : 'Inactive'} color={on ? theme.success : muted} theme={theme} />
+                                    <Badge text={on ? tx('Active · default') : tx('Inactive')} color={on ? theme.success : muted} theme={theme} />
                                     <View style={{ flex: 1 }} />
                                     {!canChange ? null : busyId === a.id ? (
                                         <ActivityIndicator size="small" color={theme.primary} />
                                     ) : (
                                         <>
-                                            <SmallButton label="Edit" icon="create-outline" color={theme.primary} theme={theme} onPress={() => openForm(a)} />
+                                            <SmallButton label={tx('Edit')} icon="create-outline" color={theme.primary} theme={theme} onPress={() => openForm(a)} />
                                             {on ? (
-                                                <SmallButton label="Deactivate" icon="pause-circle-outline" color={theme.danger} theme={theme} onPress={() => confirmDeactivate(a)} />
+                                                <SmallButton label={tx('Deactivate')} icon="pause-circle-outline" color={theme.danger} theme={theme} onPress={() => confirmDeactivate(a)} />
                                             ) : (
-                                                <SmallButton label="Activate" icon="checkmark-circle-outline" color={theme.success} theme={theme} onPress={() => confirmActivate(a)} />
+                                                <SmallButton label={tx('Activate')} icon="checkmark-circle-outline" color={theme.success} theme={theme} onPress={() => confirmActivate(a)} />
                                             )}
                                         </>
                                     )}
@@ -354,14 +354,14 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                     {/* Recent payouts to WaziPOS */}
                     {data!.payouts.length > 0 ? (
                         <>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Recent payouts to WaziPOS</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Recent payouts to WaziPOS')}</Text>
                             {data!.payouts.slice(0, 10).map((p) => {
                                 const c = theme[STATUS_COLOR[p.status] ?? 'primary'] ?? theme.primary;
                                 return (
                                     <View key={p.id} className="flex-row items-center" style={{ gap: 8 }}>
                                         <View style={{ flex: 1, minWidth: 0 }}>
                                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
-                                                {PAYOUT_KIND[p.order_kind ?? ''] ?? (p.payee_kind === 'SETTLEMENT' ? 'Settlement' : p.payee_kind_label)} · {p.order_reference}
+                                                {PAYOUT_KIND[p.order_kind ?? ''] ?? (p.payee_kind === 'SETTLEMENT' ? tx('Settlement') : p.payee_kind_label)} · {p.order_reference}
                                             </Text>
                                             <Text numberOfLines={1} style={{ color: muted, fontFamily: theme.font.regular, fontSize: 11.5 }}>
                                                 {new Date(p.paid_at ?? p.due_at ?? Date.now()).toLocaleString()}
@@ -380,7 +380,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                                 <ActivityIndicator size="small" color={theme.primary} />
                                             ) : (
                                                 <SmallButton
-                                                    label={p.status === 'FAILED' ? 'Retry' : 'Check'}
+                                                    label={p.status === 'FAILED' ? tx('Retry') : tx('Check')}
                                                     icon={p.status === 'FAILED' ? 'refresh-outline' : 'sync-outline'}
                                                     color={p.status === 'FAILED' ? theme.danger : theme.primary}
                                                     theme={theme}

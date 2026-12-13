@@ -5,6 +5,7 @@
 import { AdminDetailsSheet, textOr } from '@/components/admin/kit';
 
 import type { DrugSubClassItem } from './types';
+import { t } from '@/utils/i18n';
 
 interface Props {
     routeItem: DrugSubClassItem | null;
@@ -19,26 +20,26 @@ export default function AdminDrugSubClassDetailsModal({ routeItem: c, onClose, f
         <AdminDetailsSheet
             visible={!!c}
             onClose={onClose}
-            heading="Sub-class details"
+            heading={t('Sub-class details')}
             icon="git-network-outline"
-            title={textOr(c?.title, 'Untitled sub-class')}
-            subtitle="Drug sub-class"
+            title={textOr(c?.title, t("Untitled sub-class"))}
+            subtitle={t('Drug sub-class')}
             avatar={{ label: c?.title }}
-            badges={c?.drug_class_title ? [{ label: c.drug_class_title, tone: 'info', icon: 'layers-outline' }] : [{ label: 'No class', tone: 'warning' }]}
+            badges={c?.drug_class_title ? [{ label: c.drug_class_title, tone: 'info', icon: 'layers-outline' }] : [{ label: t('No class'), tone: 'warning' }]}
             sections={[
-                { title: 'Description', icon: 'document-text-outline', fields: [{ label: 'About this sub-class', value: textOr(c?.description, ''), full: true }] },
-                { title: 'Classification', icon: 'layers-outline', fields: [{ label: 'Drug class', value: textOr(c?.drug_class_title, '') }] },
+                { title: t('Description'), icon: 'document-text-outline', fields: [{ label: t('About this sub-class'), value: textOr(c?.description, ''), full: true }] },
+                { title: t('Classification'), icon: 'layers-outline', fields: [{ label: t('Drug class'), value: textOr(c?.drug_class_title, '') }] },
                 {
-                    title: 'Record',
+                    title: t('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Created', value: c ? formatDateHandler(c.created) : '' },
-                        { label: 'Last updated', value: c ? formatDateHandler(c.updated) : '' },
+                        { label: t('Created'), value: c ? formatDateHandler(c.created) : '' },
+                        { label: t('Last updated'), value: c ? formatDateHandler(c.updated) : '' },
                     ],
                 },
             ]}
             onEdit={c ? () => (onClose(), onOpenEditTrigger(c)) : undefined}
-            editLabel="Edit sub-class"
+            editLabel={t('Edit sub-class')}
         />
     );
 }

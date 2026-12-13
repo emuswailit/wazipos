@@ -14,6 +14,7 @@ import { sessionStillOwns, stillIn } from '@/utils/spaceGuard';
 import { currentScope } from '@/utils/storageScope';
 
 import { notifyPendingOrdersChanged } from './pendingOrdersSignal';
+import { t } from '@/utils/i18n';
 
 const KEY = 'wazipos_dining_outbox';
 const NETWORK = ['NETWORK_ERROR', 'TIMEOUT_ERROR', 'CONNECTION_ERROR', 'SERVER_ERROR'];
@@ -50,7 +51,7 @@ const isNetworkFailure = (res: any) => !res || NETWORK.includes(res.problem) || 
 const isAccepted = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
 const errorOf = (res: any) => {
     const e = res?.data?.errors;
-    return (Array.isArray(e) && e.join(' ')) || res?.data?.response_message || `Refused (HTTP ${res?.status ?? '?'})`;
+    return (Array.isArray(e) && e.join(' ')) || res?.data?.response_message || t('Refused (HTTP {value})', { value: res?.status ?? '?' });
 };
 
 /**

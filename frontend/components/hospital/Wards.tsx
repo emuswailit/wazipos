@@ -28,6 +28,7 @@ import { Text, View } from 'react-native';
 import { FormSheet, GenderAge, submitWith, useLookups, type Field, type Lookups } from './hospitalShared';
 import { NewOrderSheet, OrderDetail, OrderRow } from './Orders';
 import { PrescriptionSheet } from './Pharmacy';
+import { t as tx } from '@/utils/i18n';
 
 /* ------------------------------------------------------------------ ward list */
 
@@ -60,15 +61,15 @@ export function Wards({ onOpen }: { onOpen: (a: Admission) => void }) {
                     setWard('');
                 }}
                 options={[
-                    { value: 'IN', label: 'Admitted', icon: 'bed-outline', badge: (list ?? []).filter((a) => !a.discharge_date).length || undefined },
-                    { value: 'OUT', label: 'Discharged', icon: 'exit-outline' },
+                    { value: 'IN', label: tx('Admitted'), icon: 'bed-outline', badge: (list ?? []).filter((a) => !a.discharge_date).length || undefined },
+                    { value: 'OUT', label: tx('Discharged'), icon: 'exit-outline' },
                 ]}
             />
-            {wards.length > 1 ? <Tabs<string> value={ward} onChange={setWard} options={[{ value: '', label: 'All wards' }, ...wards.map(([id, title]) => ({ value: id, label: title }))]} /> : null}
+            {wards.length > 1 ? <Tabs<string> value={ward} onChange={setWard} options={[{ value: '', label: tx('All wards') }, ...wards.map(([id, title]) => ({ value: id, label: title }))]} /> : null}
             {!list ? <Loading /> : null}
-            {inWard.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search patient, IP number, bed…" /> : null}
-            {inWard.length && q.trim() && !filtered.length ? <Empty icon="search-outline" title={`No patients match “${q.trim()}”`} /> : null}
-            {list && !inWard.length ? <Empty icon="bed-outline" title={view === 'IN' ? 'No one admitted' : 'No discharges yet'} text="Admit patients from their patient file." /> : null}
+            {inWard.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search patient, IP number, bed…')} /> : null}
+            {inWard.length && q.trim() && !filtered.length ? <Empty icon="search-outline" title={tx('No patients match “{q}”', { q: q.trim() })} /> : null}
+            {list && !inWard.length ? <Empty icon="bed-outline" title={view === 'IN' ? tx('No one admitted') : tx('No discharges yet')} text={tx('Admit patients from their patient file.')} /> : null}
             {filtered.map((a) => (
                 <Card key={a.id} onPress={() => onOpen(a)}>
                     <View className="flex-row items-center" style={{ gap: 10 }}>
@@ -77,8 +78,7 @@ export function Wards({ onOpen }: { onOpen: (a: Admission) => void }) {
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{a.dependant_name}</Text>
-                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                {a.destination_department_title} · since {day(a.admission_date)}
+                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{destination_department_title} · since {day}', { destination_department_title: a.destination_department_title, day: day(a.admission_date) })}
                             </Text>
                         </View>
                         <GenderAge gender={a.dependant_gender} age={a.dependant_age} />
@@ -118,38 +118,38 @@ export function AdmissionFile({ admission: initial, onBack }: { admission: Admis
     const discharged = !!a.discharge_date;
     return (
         <Screen onBack={onBack} title={a.dependant_name} subtitle={`${a.destination_department_title}${a.bed_number ? ` · bed ${a.bed_number}` : ''}`} maxWidth={860} onRefresh={reload}>
-            <Hero eyebrow={discharged ? `Discharged ${day(a.discharge_date)}` : `Admitted ${day(a.admission_date)}`} title={a.dependant_name} subtitle={a.diagnosis || 'No diagnosis recorded'} colors={discharged ? ['#475569', '#64748b'] : undefined}>
+            <Hero eyebrow={discharged ? tx('Discharged {day}', { day: day(a.discharge_date) }) : tx('Admitted {day}', { day: day(a.admission_date) })} title={a.dependant_name} subtitle={a.diagnosis || tx('No diagnosis recorded')} colors={discharged ? ['#475569', '#64748b'] : undefined}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <HeroAction label="Update" icon="create-outline" onPress={() => setEditing('update')} />
-                    {!discharged ? <HeroAction label="Discharge" icon="exit-outline" onPress={() => setTab('DISCHARGE')} /> : null}
+                    <HeroAction label={tx('Update')} icon="create-outline" onPress={() => setEditing('update')} />
+                    {!discharged ? <HeroAction label={tx('Discharge')} icon="exit-outline" onPress={() => setTab('DISCHARGE')} /> : null}
                 </View>
             </Hero>
             <Tabs<Tab>
                 value={tab}
                 onChange={setTab}
                 options={[
-                    { value: 'OVERVIEW', label: 'Overview', icon: 'grid-outline' },
-                    { value: 'BP', label: 'BP chart', icon: 'heart-outline' },
-                    { value: 'NOTES', label: 'Notes', icon: 'document-text-outline' },
-                    { value: 'TREATMENT', label: 'Treatment', icon: 'clipboard-outline' },
-                    { value: 'MEDS', label: 'Medication', icon: 'medkit-outline' },
-                    { value: 'CARE', label: 'Care plans', icon: 'heart-half-outline' },
-                    { value: 'ASSESS', label: 'Assessments', icon: 'reader-outline' },
-                    { value: 'THEATRE', label: 'Theatre', icon: 'cut-outline' },
-                    { value: 'ORDERS', label: 'Orders', icon: 'flask-outline' },
-                    { value: 'DISCHARGE', label: 'Discharge', icon: 'exit-outline' },
+                    { value: 'OVERVIEW', label: tx('Overview'), icon: 'grid-outline' },
+                    { value: 'BP', label: tx('BP chart'), icon: 'heart-outline' },
+                    { value: 'NOTES', label: tx('Notes'), icon: 'document-text-outline' },
+                    { value: 'TREATMENT', label: tx('Treatment'), icon: 'clipboard-outline' },
+                    { value: 'MEDS', label: tx('Medication'), icon: 'medkit-outline' },
+                    { value: 'CARE', label: tx('Care plans'), icon: 'heart-half-outline' },
+                    { value: 'ASSESS', label: tx('Assessments'), icon: 'reader-outline' },
+                    { value: 'THEATRE', label: tx('Theatre'), icon: 'cut-outline' },
+                    { value: 'ORDERS', label: tx('Orders'), icon: 'flask-outline' },
+                    { value: 'DISCHARGE', label: tx('Discharge'), icon: 'exit-outline' },
                 ]}
             />
 
             {tab === 'OVERVIEW' ? (
                 <Card>
-                    <KV label="Ward" value={a.destination_department_title} strong />
-                    <KV label="Admitted from" value={a.origin_department_title} />
-                    <KV label="Bed" value={a.bed_number || '—'} />
-                    <KV label="Inpatient no." value={a.inpatient_number || '—'} />
-                    <KV label="Type" value={a.admission_type} />
-                    <KV label="Admitted" value={dateTime(a.admission_date)} />
-                    {a.discharge_date ? <KV label="Discharged" value={dateTime(a.discharge_time || a.discharge_date)} /> : null}
+                    <KV label={tx('Ward')} value={a.destination_department_title} strong />
+                    <KV label={tx('Admitted from')} value={a.origin_department_title} />
+                    <KV label={tx('Bed')} value={a.bed_number || '—'} />
+                    <KV label={tx('Inpatient no.')} value={a.inpatient_number || '—'} />
+                    <KV label={tx('Type')} value={a.admission_type} />
+                    <KV label={tx('Admitted')} value={dateTime(a.admission_date)} />
+                    {a.discharge_date ? <KV label={tx('Discharged')} value={dateTime(a.discharge_time || a.discharge_date)} /> : null}
                     <View className="flex-row" style={{ gap: 6 }}>
                         <GenderAge gender={a.dependant_gender} age={a.dependant_age} />
                     </View>
@@ -158,8 +158,8 @@ export function AdmissionFile({ admission: initial, onBack }: { admission: Admis
             {tab === 'BP' ? <BpChart admission={a} /> : null}
             {tab === 'NOTES' ? (
                 <>
-                    <EntryLog admission={a} title="Nursing notes (cardex)" listAction="GetPatientNursingCadexEntries" createAction="CreatePatientNursingCadexEntry" />
-                    <EntryLog admission={a} title="Continuation sheet" listAction="GetContinuationSheetEntries" createAction="CreateContinuationSheetEntry" />
+                    <EntryLog admission={a} title={tx('Nursing notes (cardex)')} listAction="GetPatientNursingCadexEntries" createAction="CreatePatientNursingCadexEntry" />
+                    <EntryLog admission={a} title={tx('Continuation sheet')} listAction="GetContinuationSheetEntries" createAction="CreateContinuationSheetEntry" />
                 </>
             ) : null}
             {tab === 'TREATMENT' ? <TreatmentSheet admission={a} lookups={lookups} /> : null}
@@ -173,18 +173,18 @@ export function AdmissionFile({ admission: initial, onBack }: { admission: Admis
             <FormSheet
                 visible={editing === 'update'}
                 onClose={() => setEditing(null)}
-                title="Update admission"
+                title={tx('Update admission')}
                 initial={a}
                 fields={[
-                    { key: 'bed_number', label: 'Bed', half: true },
-                    { key: 'inpatient_number', label: 'Inpatient no.', half: true },
-                    { key: 'diagnosis', label: 'Diagnosis', type: 'multiline' },
+                    { key: 'bed_number', label: tx('Bed'), half: true },
+                    { key: 'inpatient_number', label: tx('Inpatient no.'), half: true },
+                    { key: 'diagnosis', label: tx('Diagnosis'), type: 'multiline' },
                 ]}
                 onSubmit={(v) =>
                     submitWith(hospitalApi.updateAdmission(a.id, v), 'Not saved.', (res) => {
                         setEditing(null);
                         if (res.data.admission) setA(res.data.admission);
-                        alert('Saved', 'Admission updated.', undefined, 'success');
+                        alert(tx('Saved'), tx('Admission updated.'), undefined, 'success');
                     })
                 }
             />
@@ -208,9 +208,9 @@ function BpChart({ admission }: { admission: Admission }) {
     const recent = (list ?? []).slice(0, 12).reverse();
     const max = Math.max(160, ...recent.map((x) => Number(x.systolic_pressure) || 0));
     return (
-        <Section title="Blood pressure" action={{ label: 'Record', icon: 'add', onPress: () => setAdding(true) }}>
+        <Section title={tx('Blood pressure')} action={{ label: tx('Record'), icon: 'add', onPress: () => setAdding(true) }}>
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="heart-outline" title="No readings yet" /> : null}
+            {list && !list.length ? <Empty icon="heart-outline" title={tx('No readings yet')} /> : null}
             {recent.length ? (
                 <Card>
                     <View className="flex-row items-end" style={{ gap: 6, height: 120 }}>
@@ -227,24 +227,24 @@ function BpChart({ admission }: { admission: Admission }) {
                             );
                         })}
                     </View>
-                    <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 11 }}>Last {recent.length} readings · light bar systolic, dark bar diastolic</Text>
+                    <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 11 }}>{tx('Last {count} readings · light bar systolic, dark bar diastolic', { count: recent.length })}</Text>
                 </Card>
             ) : null}
             {list?.length ? (
                 <Card padded={false}>
                     {list.map((x, i) => {
                         const high = Number(x.systolic_pressure) >= 140 || Number(x.diastolic_pressure) >= 90;
-                        return <Row key={x.id} first={i === 0} icon="heart-outline" color={high ? '#f43f5e' : t.theme.primary} title={`${x.systolic_pressure}/${x.diastolic_pressure} mmHg`} subtitle={dateTime(x.created)} right={high ? <Pill label="High" tone="danger" /> : undefined} />;
+                        return <Row key={x.id} first={i === 0} icon="heart-outline" color={high ? '#f43f5e' : t.theme.primary} title={tx("{systolic_pressure}/{diastolic_pressure} mmHg", { systolic_pressure: x.systolic_pressure, diastolic_pressure: x.diastolic_pressure })} subtitle={dateTime(x.created)} right={high ? <Pill label={tx('High')} tone="danger" /> : undefined} />;
                     })}
                 </Card>
             ) : null}
             <FormSheet
                 visible={adding}
                 onClose={() => setAdding(false)}
-                title="Blood pressure"
+                title={tx('Blood pressure')}
                 fields={[
-                    { key: 'systolic_pressure', label: 'Systolic', type: 'number', required: true, half: true },
-                    { key: 'diastolic_pressure', label: 'Diastolic', type: 'number', required: true, half: true },
+                    { key: 'systolic_pressure', label: tx('Systolic'), type: 'number', required: true, half: true },
+                    { key: 'diastolic_pressure', label: tx('Diastolic'), type: 'number', required: true, half: true },
                 ]}
                 onSubmit={(v) => submitWith(hospitalApi.ward('CreateBloodPressureChartEntry', { ...v, admission: admission.id }), 'Not saved.', () => { setAdding(false); void load(); })}
             />
@@ -266,16 +266,16 @@ function EntryLog({ admission, title, listAction, createAction }: { admission: A
         void load();
     }, [load]);
     return (
-        <Section title={title} action={{ label: 'Add entry', icon: 'add', onPress: () => setAdding(true) }}>
+        <Section title={title} action={{ label: tx('Add entry'), icon: 'add', onPress: () => setAdding(true) }}>
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="document-text-outline" title="No entries yet" /> : null}
+            {list && !list.length ? <Empty icon="document-text-outline" title={tx('No entries yet')} /> : null}
             {list?.map((e) => (
                 <Card key={e.id}>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11.5 }}>{dateTime(e.created)}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 20 }}>{e.entry}</Text>
                 </Card>
             ))}
-            <FormSheet visible={adding} onClose={() => setAdding(false)} title={title} fields={[{ key: 'entry', label: 'Entry', type: 'multiline', required: true }]} onSubmit={(v) => submitWith(hospitalApi.ward(createAction, { ...v, admission: admission.id }), 'Not saved.', () => { setAdding(false); void load(); })} />
+            <FormSheet visible={adding} onClose={() => setAdding(false)} title={title} fields={[{ key: 'entry', label: tx('Entry'), type: 'multiline', required: true }]} onSubmit={(v) => submitWith(hospitalApi.ward(createAction, { ...v, admission: admission.id }), 'Not saved.', () => { setAdding(false); void load(); })} />
         </Section>
     );
 }
@@ -294,9 +294,9 @@ function TreatmentSheet({ admission, lookups }: { admission: Admission; lookups:
     }, [load]);
     const titleOf = (opts: { id: string; title: string }[], id: string) => opts.find((o) => o.id === String(id))?.title ?? '';
     return (
-        <Section title="Treatment sheet" action={{ label: 'Add', icon: 'add', onPress: () => setAdding(true) }}>
+        <Section title={tx('Treatment sheet')} action={{ label: tx('Add'), icon: 'add', onPress: () => setAdding(true) }}>
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="clipboard-outline" title="No treatment entries yet" /> : null}
+            {list && !list.length ? <Empty icon="clipboard-outline" title={tx('No treatment entries yet')} /> : null}
             {list?.length ? (
                 <Card padded={false}>
                     {list.map((e, i) => (
@@ -305,7 +305,7 @@ function TreatmentSheet({ admission, lookups }: { admission: Admission; lookups:
                             first={i === 0}
                             icon="medical-outline"
                             color="#f97316"
-                            title={titleOf(lookups.preparations, e.preparation) || 'Drug'}
+                            title={titleOf(lookups.preparations, e.preparation) || tx('Drug')}
                             subtitle={[titleOf(lookups.frequencies, e.frequency), titleOf(lookups.routes, e.route), e.duration ? `${e.duration}` : null, e.entry_time, dateTime(e.created)].filter(Boolean).join(' · ')}
                             right={String(e.is_dda) === 'true' ? <Pill label="DDA" tone="danger" /> : undefined}
                         />
@@ -315,14 +315,14 @@ function TreatmentSheet({ admission, lookups }: { admission: Admission; lookups:
             <FormSheet
                 visible={adding}
                 onClose={() => setAdding(false)}
-                title="Treatment sheet entry"
+                title={tx('Treatment sheet entry')}
                 fields={[
-                    { key: 'preparation', label: 'Drug', type: 'pick', required: true, options: lookups.preparations.slice(0, 40) },
-                    { key: 'frequency', label: 'Frequency', type: 'pick', required: true, options: lookups.frequencies },
-                    { key: 'route', label: 'Route', type: 'pick', required: true, options: lookups.routes },
-                    { key: 'duration', label: 'Duration', required: true, placeholder: 'e.g. 5 days' },
-                    { key: 'entry_time', label: 'Time', type: 'choice', required: true, options: ['Morning', 'Afternoon', 'Evening', 'Night'].map((v) => ({ value: v, label: v })) },
-                    { key: 'is_dda', label: 'Dangerous drug (DDA)', type: 'bool' },
+                    { key: 'preparation', label: tx('Drug'), type: 'pick', required: true, options: lookups.preparations.slice(0, 40) },
+                    { key: 'frequency', label: tx('Frequency'), type: 'pick', required: true, options: lookups.frequencies },
+                    { key: 'route', label: tx('Route'), type: 'pick', required: true, options: lookups.routes },
+                    { key: 'duration', label: tx('Duration'), required: true, placeholder: tx('e.g. 5 days') },
+                    { key: 'entry_time', label: tx('Time'), type: 'choice', required: true, options: ['Morning', 'Afternoon', 'Evening', 'Night'].map((v) => ({ value: v, label: v })) },
+                    { key: 'is_dda', label: tx('Dangerous drug (DDA)'), type: 'bool' },
                 ]}
                 onSubmit={(v) => submitWith(hospitalApi.ward('CreateTreatmentSheetEntry', { ...v, is_dda: v.is_dda ? 'true' : 'false', admission: admission.id }), 'Not saved.', () => { setAdding(false); void load(); })}
             />
@@ -347,12 +347,12 @@ function Medication({ admission, lookups }: { admission: Admission; lookups: Loo
     const give = async (adm: any, given: boolean) => {
         const res: any = await hospitalApi.recordAdministration(adm.id, given);
         if (isOk(res)) void load();
-        else alert('Not saved', errorOf(res, 'Try again.'));
+        else alert(tx('Not saved'), errorOf(res, 'Try again.'));
     };
     return (
-        <Section title="Medication" action={{ label: 'Prescribe', icon: 'add', onPress: () => setPrescribing(true) }}>
+        <Section title={tx('Medication')} action={{ label: tx('Prescribe'), icon: 'add', onPress: () => setPrescribing(true) }}>
             {!items ? <Loading /> : null}
-            {items && !items.length ? <Empty icon="medkit-outline" title="No ward medication" text="Prescriptions for this admission show here with each dose to give." /> : null}
+            {items && !items.length ? <Empty icon="medkit-outline" title={tx('No ward medication')} text={tx('Prescriptions for this admission show here with each dose to give.')} /> : null}
             {items?.map((it) => {
                 const doses: any[] = Array.isArray(it.administrations) ? it.administrations : [];
                 const done = doses.filter((d) => String(d.is_administered) === 'true' || d.is_administered === true).length;
@@ -361,7 +361,7 @@ function Medication({ admission, lookups }: { admission: Admission; lookups: Loo
                         <View className="flex-row items-center" style={{ gap: 10 }}>
                             <Ionicons name="medkit-outline" size={18} color="#f97316" />
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{it.title || it.product_title}</Text>
-                            <Pill label={`${done}/${doses.length} given`} tone={doses.length && done === doses.length ? 'success' : 'warning'} />
+                            <Pill label={tx("{done}/{length} given", { done, length: doses.length })} tone={doses.length && done === doses.length ? 'success' : 'warning'} />
                         </View>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[it.dose, it.frequency_title, it.route_title, it.days ? `${it.days} days` : null].filter(Boolean).join(' · ')}</Text>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
@@ -369,8 +369,8 @@ function Medication({ admission, lookups }: { admission: Admission; lookups: Loo
                                 const given = String(d.is_administered) === 'true' || d.is_administered === true;
                                 return (
                                     <Pressable key={d.id ?? i} onPress={() => give(d, !given)} className="rounded-xl px-2.5 py-1.5" style={{ backgroundColor: given ? '#10b98118' : '#f59e0b14', minWidth: 70 }}>
-                                        <Text style={{ color: given ? '#10b981' : '#b45309', fontFamily: theme.font.bold, fontSize: 11 }}>{given ? '✓ Given' : 'Due'}</Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 10.5 }}>{d.scheduled_time ? dateTime(d.scheduled_time) : d.due_time ? dateTime(d.due_time) : `Dose ${i + 1}`}</Text>
+                                        <Text style={{ color: given ? '#10b981' : '#b45309', fontFamily: theme.font.bold, fontSize: 11 }}>{given ? tx('✓ Given') : tx('Due')}</Text>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 10.5 }}>{d.scheduled_time ? dateTime(d.scheduled_time) : d.due_time ? dateTime(d.due_time) : tx('Dose {value}', { value: i + 1 })}</Text>
                                     </Pressable>
                                 );
                             })}
@@ -406,22 +406,22 @@ function CarePlans({ admission }: { admission: Admission }) {
         void load();
     }, [load]);
     return (
-        <Section title="Nursing care plans" action={{ label: 'New plan', icon: 'add', onPress: () => setEditing('new') }}>
+        <Section title={tx('Nursing care plans')} action={{ label: tx('New plan'), icon: 'add', onPress: () => setEditing('new') }}>
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="heart-half-outline" title="No care plans yet" /> : null}
+            {list && !list.length ? <Empty icon="heart-half-outline" title={tx('No care plans yet')} /> : null}
             {list?.map((p) => (
                 <Card key={p.id} onPress={() => setEditing(p)}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{p.nursing_diagnosis}</Text>
-                    <KV label="Goal" value={p.goals_and_expected_outcome} />
-                    <KV label="Intervention" value={p.nursing_intervention} />
-                    <KV label="Evaluation" value={p.evaluation} />
+                    <KV label={tx('Goal')} value={p.goals_and_expected_outcome} />
+                    <KV label={tx('Intervention')} value={p.nursing_intervention} />
+                    <KV label={tx('Evaluation')} value={p.evaluation} />
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{dateTime(p.created)}</Text>
                 </Card>
             ))}
             <FormSheet
                 visible={!!editing}
                 onClose={() => setEditing(null)}
-                title={editing === 'new' ? 'New care plan' : 'Care plan'}
+                title={editing === 'new' ? tx('New care plan') : tx('Care plan')}
                 initial={editing === 'new' ? null : editing}
                 fields={CARE_FIELDS}
                 onSubmit={(v) =>
@@ -449,12 +449,12 @@ function RecordCard({ title, icon, record, fields, onOpen }: { title: string; ic
             <View className="flex-row items-center" style={{ gap: 10 }}>
                 <Ionicons name={icon} size={18} color={theme.primary} />
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{title}</Text>
-                <Pill label={record ? 'Recorded' : 'Not done'} tone={record ? 'success' : 'neutral'} />
+                <Pill label={record ? tx('Recorded') : tx('Not done')} tone={record ? 'success' : 'neutral'} />
             </View>
             {shown.map((f) => (
                 <KV key={f.key} label={f.label} value={String(record[f.key])} />
             ))}
-            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{record ? 'View / edit' : 'Fill in'}</Text>
+            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{record ? tx('View / edit') : tx('Fill in')}</Text>
         </Card>
     );
 }
@@ -549,17 +549,17 @@ function Assessments({ admission, onChanged }: { admission: Admission; onChanged
 
     return (
         <>
-            <RecordCard title="Admission nursing cardex" icon="reader-outline" record={cadex} fields={NURSING_CADEX_FIELDS} onOpen={() => setOpen('cadex')} />
-            <RecordCard title="First comprehensive examination" icon="body-outline" record={exam} fields={FIRST_EXAM_FIELDS} onOpen={() => setOpen('exam')} />
+            <RecordCard title={tx('Admission nursing cardex')} icon="reader-outline" record={cadex} fields={NURSING_CADEX_FIELDS} onOpen={() => setOpen('cadex')} />
+            <RecordCard title={tx('First comprehensive examination')} icon="body-outline" record={exam} fields={FIRST_EXAM_FIELDS} onOpen={() => setOpen('exam')} />
             {admission.admission_type === 'MATERNITY' ? (
                 <Card onPress={() => setOpen('maternity')}>
-                    <KV label="Maternity admission chart" value={maternityDone ? 'Recorded' : 'Fill in'} strong />
+                    <KV label={tx('Maternity admission chart')} value={maternityDone ? 'Recorded' : 'Fill in'} strong />
                 </Card>
             ) : null}
             <FormSheet
                 visible={open === 'cadex'}
                 onClose={() => setOpen(null)}
-                title="Admission nursing cardex"
+                title={tx('Admission nursing cardex')}
                 initial={cadex}
                 fields={NURSING_CADEX_FIELDS}
                 onSubmit={(v) =>
@@ -573,7 +573,7 @@ function Assessments({ admission, onChanged }: { admission: Admission; onChanged
             <FormSheet
                 visible={open === 'exam'}
                 onClose={() => setOpen(null)}
-                title="First comprehensive examination"
+                title={tx('First comprehensive examination')}
                 initial={exam}
                 fields={FIRST_EXAM_FIELDS}
                 onSubmit={(v) =>
@@ -587,7 +587,7 @@ function Assessments({ admission, onChanged }: { admission: Admission; onChanged
             <FormSheet
                 visible={open === 'maternity'}
                 onClose={() => setOpen(null)}
-                title="Maternity admission chart"
+                title={tx('Maternity admission chart')}
                 fields={MATERNITY_FIELDS}
                 onSubmit={(v) =>
                     submitWith(hospitalApi.ward('CreateMaternityAdmissionChart', { ...v, admission: admission.id }), 'Not saved.', () => {
@@ -623,27 +623,27 @@ function Theatre({ admission, onChanged }: { admission: Admission; onChanged: ()
     const today = new Date().toISOString().slice(0, 10);
     const now = new Date().toTimeString().slice(0, 5);
     return (
-        <Section title="Theatre" action={{ label: 'New operation', icon: 'add', onPress: () => setAdding(true) }}>
-            {!notes.length ? <Empty icon="cut-outline" title="No operations recorded" /> : null}
+        <Section title={tx('Theatre')} action={{ label: tx('New operation'), icon: 'add', onPress: () => setAdding(true) }}>
+            {!notes.length ? <Empty icon="cut-outline" title={tx('No operations recorded')} /> : null}
             {notes.map((n) => (
                 <Card key={n.id}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{n.procedure}</Text>
-                    <KV label="Surgeon" value={n.surgeon} />
-                    <KV label="Type" value={`${n.surgery_type ?? ''} · ${n.surgery_size ?? ''}`} />
-                    <KV label="Started" value={`${n.start_date ?? ''} ${n.start_time ?? ''}`} />
-                    <KV label="Ended" value={n.stop_date ? `${n.stop_date} ${n.stop_time ?? ''}` : 'In progress'} />
-                    {!n.stop_date ? <SheetButton label="Record end of operation" variant="secondary" onPress={() => setStopping(n)} /> : null}
+                    <KV label={tx('Surgeon')} value={n.surgeon} />
+                    <KV label={tx('Type')} value={`${n.surgery_type ?? ''} · ${n.surgery_size ?? ''}`} />
+                    <KV label={tx('Started')} value={`${n.start_date ?? ''} ${n.start_time ?? ''}`} />
+                    <KV label={tx('Ended')} value={n.stop_date ? `${n.stop_date} ${n.stop_time ?? ''}` : 'In progress'} />
+                    {!n.stop_date ? <SheetButton label={tx('Record end of operation')} variant="secondary" onPress={() => setStopping(n)} /> : null}
                 </Card>
             ))}
-            <FormSheet visible={adding} onClose={() => setAdding(false)} title="Operation notes" initial={{ start_date: today, start_time: now }} fields={THEATRE_FIELDS} onSubmit={(v) => submitWith(hospitalApi.ward('CreateTheatreOperationNotes', { ...v, admission: admission.id }), 'Not saved.', () => { setAdding(false); onChanged(); })} />
+            <FormSheet visible={adding} onClose={() => setAdding(false)} title={tx('Operation notes')} initial={{ start_date: today, start_time: now }} fields={THEATRE_FIELDS} onSubmit={(v) => submitWith(hospitalApi.ward('CreateTheatreOperationNotes', { ...v, admission: admission.id }), 'Not saved.', () => { setAdding(false); onChanged(); })} />
             <FormSheet
                 visible={!!stopping}
                 onClose={() => setStopping(null)}
-                title="End of operation"
+                title={tx('End of operation')}
                 initial={{ stop_date: today, stop_time: now }}
                 fields={[
-                    { key: 'stop_date', label: 'End date', type: 'date', required: true, half: true },
-                    { key: 'stop_time', label: 'End time', type: 'time', required: true, half: true },
+                    { key: 'stop_date', label: tx('End date'), type: 'date', required: true, half: true },
+                    { key: 'stop_time', label: tx('End time'), type: 'time', required: true, half: true },
                 ]}
                 onSubmit={(v) => submitWith(hospitalApi.ward('UpdateTheatreOperationNotes', { ...v, theatre_operation_notes: stopping?.id }), 'Not saved.', () => { setStopping(null); onChanged(); })}
             />
@@ -665,9 +665,9 @@ function AdmissionOrders({ admission, lookups }: { admission: Admission; lookups
         void load();
     }, [load]);
     return (
-        <Section title="Orders" action={{ label: 'New order', icon: 'add', onPress: () => setCreating(true) }}>
+        <Section title={tx('Orders')} action={{ label: tx('New order'), icon: 'add', onPress: () => setCreating(true) }}>
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="flask-outline" title="No orders for this admission" /> : null}
+            {list && !list.length ? <Empty icon="flask-outline" title={tx('No orders for this admission')} /> : null}
             {list?.length ? (
                 <Card padded={false}>
                     {list.map((o, i) => (
@@ -706,26 +706,26 @@ function Discharge({ admission, onChanged }: { admission: Admission; onChanged: 
         const now = new Date().toISOString();
         const res: any = await hospitalApi.updateAdmission(admission.id, { discharge_date: now, discharge_time: now });
         if (isOk(res)) {
-            alert('Discharged', `${admission.dependant_name} was discharged.`, undefined, 'success');
+            alert(tx('Discharged'), tx('{dependant_name} was discharged.', { dependant_name: admission.dependant_name }), undefined, 'success');
             onChanged();
-        } else alert('Not discharged', errorOf(res, 'Try again.'));
+        } else alert(tx('Not discharged'), errorOf(res, 'Try again.'));
     };
     return (
         <>
-            <RecordCard title="Discharge summary" icon="document-text-outline" record={summary} fields={DISCHARGE_FIELDS} onOpen={() => setOpen(true)} />
+            <RecordCard title={tx('Discharge summary')} icon="document-text-outline" record={summary} fields={DISCHARGE_FIELDS} onOpen={() => setOpen(true)} />
             {!admission.discharge_date ? (
                 summary ? (
-                    <SheetButton label="Discharge now" icon="exit-outline" onPress={discharge} />
+                    <SheetButton label={tx('Discharge now')} icon="exit-outline" onPress={discharge} />
                 ) : (
-                    <Banner text="Write the discharge summary first, then discharge." tone="info" />
+                    <Banner text={tx('Write the discharge summary first, then discharge.')} tone="info" />
                 )
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Discharged {dateTime(admission.discharge_time || admission.discharge_date)}.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Discharged {dateTime}.', { dateTime: dateTime(admission.discharge_time || admission.discharge_date) })}</Text>
             )}
             <FormSheet
                 visible={open}
                 onClose={() => setOpen(false)}
-                title="Discharge summary"
+                title={tx('Discharge summary')}
                 initial={summary ?? { admission_diagnosis: admission.diagnosis }}
                 fields={DISCHARGE_FIELDS}
                 onSubmit={(v) =>

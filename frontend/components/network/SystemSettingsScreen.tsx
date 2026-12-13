@@ -15,6 +15,7 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Banner, Body, Card, Muted, Page, Pill, Row } from './kit';
+import { t as tx } from '@/utils/i18n';
 
 const show = (s: { type: string }, v: any): string => {
     if (v === null || v === undefined) return '—';
@@ -43,7 +44,7 @@ export default function SystemSettingsScreen() {
                 setSettings(res.data.data.settings ?? []);
                 setHistory(res.data.data.history ?? []);
                 setError(null);
-            } else setError(errorOf(res, 'Could not load the settings.'));
+            } else setError(errorOf(res, tx("Could not load the settings.")));
         } finally {
             setLoading(false);
         }
@@ -59,16 +60,16 @@ export default function SystemSettingsScreen() {
 
     if (!isSuperUser(user)) {
         return (
-            <Page title="System settings">
-                <Banner tone="red">Only the system super admin can see or change system settings.</Banner>
+            <Page title={tx('System settings')}>
+                <Banner tone="red">{tx('Only the system super admin can see or change system settings.')}</Banner>
             </Page>
         );
     }
 
     return (
         <Page
-            title="System settings"
-            subtitle="Constants for agent earnings, payouts and stock takes. Each change needs a code we SMS to you, and is recorded."
+            title={tx('System settings')}
+            subtitle={tx('Constants for agent earnings, payouts and stock takes. Each change needs a code we SMS to you, and is recorded.')}
             loading={loading}
             onRefresh={load}
         >
@@ -80,12 +81,12 @@ export default function SystemSettingsScreen() {
                             key={s.key}
                             title={s.label}
                             sub={`${show(s, s.value)}${s.is_default ? ' · default' : ''} — ${s.help}`}
-                            right={<SheetButton variant="secondary" label="Change" onPress={() => setEditing(s)} />}
+                            right={<SheetButton variant="secondary" label={tx('Change')} onPress={() => setEditing(s)} />}
                         />
                     ))}
                 </Card>
             ))}
-            <Card title="History" icon="time-outline">
+            <Card title={tx('History')} icon="time-outline">
                 {history.length ? (
                     history.map((h, i) => (
                         <Row
@@ -95,7 +96,7 @@ export default function SystemSettingsScreen() {
                         />
                     ))
                 ) : (
-                    <Muted>No changes yet: everything is on its default.</Muted>
+                    <Muted>{tx('No changes yet: everything is on its default.')}</Muted>
                 )}
             </Card>
             {editing ? (
@@ -105,7 +106,7 @@ export default function SystemSettingsScreen() {
                     onClose={() => setEditing(null)}
                     onSaved={(msg) => {
                         setEditing(null);
-                        alert('Saved', msg, undefined, 'success');
+                        alert(tx('Saved'), msg, undefined, 'success');
                         void load();
                     }}
                 />
@@ -128,19 +129,19 @@ function EditSetting({ setting, onClose, onSaved, border }: { setting: SystemSet
         try {
             const res: any = await settingsApi.requestOtp();
             if (isOk(res)) setSent(true);
-            else setError(errorOf(res, 'Could not send the code.'));
+            else setError(errorOf(res, tx("Could not send the code.")));
         } finally {
             setBusy(null);
         }
     };
     const save = async (reset: boolean) => {
-        if (!otp.trim()) return setError('Enter the code we SMSed to you.');
+        if (!otp.trim()) return setError(tx('Enter the code we SMSed to you.'));
         setBusy(reset ? 'reset' : 'save');
         setError(null);
         try {
             const v = setting.type === 'tiers' || setting.type === 'bands' ? value : Number(value);
             const res: any = await settingsApi.change(setting.key, v, otp.trim(), reason.trim() || undefined, reset);
-            if (isOk(res)) onSaved(res.data.response_message || 'Setting saved');
+            if (isOk(res)) onSaved(res.data.response_message || tx("Setting saved"));
             else setError(errorOf(res, 'Not saved.'));
         } finally {
             setBusy(null);
@@ -156,34 +157,34 @@ function EditSetting({ setting, onClose, onSaved, border }: { setting: SystemSet
             icon="options-outline"
             footer={
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                    {!setting.is_default ? <SheetButton variant="ghost" label="Back to default" loading={busy === 'reset'} onPress={() => save(true)} /> : null}
-                    <SheetButton grow label="Save" icon="checkmark" loading={busy === 'save'} onPress={() => save(false)} />
+                    {!setting.is_default ? <SheetButton variant="ghost" label={tx('Back to default')} loading={busy === 'reset'} onPress={() => save(true)} /> : null}
+                    <SheetButton grow label={tx('Save')} icon="checkmark" loading={busy === 'save'} onPress={() => save(false)} />
                 </View>
             }
         >
             <View style={{ gap: 14 }}>
-                <Muted>Now: {show(setting, setting.value)} · Default: {show(setting, setting.default)}</Muted>
+                <Muted>{tx('Now: {show} · Default: {show2}', { show: show(setting, setting.value), show2: show(setting, setting.default) })}</Muted>
                 {setting.type === 'tiers' ? (
                     <TiersEditor value={value as Tier[]} onChange={setValue} border={border} />
                 ) : setting.type === 'bands' ? (
                     <BandsEditor value={value as Band[]} onChange={setValue} border={border} />
                 ) : (
                     <CustomTextField
-                        label={setting.type === 'money' ? 'Amount (KES)' : setting.type === 'pct' ? 'Percent' : 'Value'}
+                        label={setting.type === 'money' ? tx('Amount (KES)') : setting.type === 'pct' ? tx('Percent') : tx('Value')}
                         keyboardType="decimal-pad"
                         value={String(value ?? '')}
                         onChangeText={setValue}
-                        hint={setting.min !== null || setting.max !== null ? `Between ${setting.min ?? '…'} and ${setting.max ?? '…'}` : undefined}
+                        hint={setting.min !== null || setting.max !== null ? tx('Between {value} and {value2}', { value: setting.min ?? '…', value2: setting.max ?? '…' }) : undefined}
                     />
                 )}
-                <CustomTextField label="Why (kept in the history)" value={reason} onChangeText={setReason} />
+                <CustomTextField label={tx('Why (kept in the history)')} value={reason} onChangeText={setReason} />
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Code from SMS" keyboardType="number-pad" maxLength={6} value={otp} onChangeText={setOtp} />
+                        <CustomTextField label={tx('Code from SMS')} keyboardType="number-pad" maxLength={6} value={otp} onChangeText={setOtp} />
                     </View>
-                    <SheetButton variant="secondary" label={sent ? 'Send again' : 'Send code'} loading={busy === 'otp'} loadingLabel="Sending…" onPress={sendCode} />
+                    <SheetButton variant="secondary" label={sent ? tx('Send again') : tx('Send code')} loading={busy === 'otp'} loadingLabel={tx('Sending…')} onPress={sendCode} />
                 </View>
-                {sent ? <Pill status="ACTIVE" label="Code sent to your phone" /> : null}
+                {sent ? <Pill status="ACTIVE" label={tx('Code sent to your phone')} /> : null}
                 {error ? <Banner tone="red">{error}</Banner> : null}
             </View>
         </AdminSheet>
@@ -194,22 +195,22 @@ function TiersEditor({ value, onChange, border }: { value: Tier[]; onChange: (v:
     const set = (i: number, patch: Partial<Tier>) => onChange(value.map((t, j) => (j === i ? { ...t, ...patch } : t)));
     return (
         <View style={{ gap: 10 }}>
-            <Muted>Tiers go up by active businesses. Each adds its bonus percent to the agent's usage share.</Muted>
+            <Muted>{tx('Tiers go up by active businesses. Each adds its bonus percent to the agent\'s usage share.')}</Muted>
             {value.map((t, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: border, paddingBottom: 8 }}>
                     <View style={{ flex: 2 }}>
-                        <CustomTextField label="Name" value={t.name} onChangeText={(v) => set(i, { name: v })} />
+                        <CustomTextField label={tx('Name')} value={t.name} onChangeText={(v) => set(i, { name: v })} />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Active from" keyboardType="number-pad" value={String(t.min_active)} onChangeText={(v) => set(i, { min_active: Number(v) || 0 })} />
+                        <CustomTextField label={tx('Active from')} keyboardType="number-pad" value={String(t.min_active)} onChangeText={(v) => set(i, { min_active: Number(v) || 0 })} />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Bonus %" keyboardType="decimal-pad" value={String(t.bonus_pct)} onChangeText={(v) => set(i, { bonus_pct: Number(v) || 0 })} />
+                        <CustomTextField label={tx('Bonus %')} keyboardType="decimal-pad" value={String(t.bonus_pct)} onChangeText={(v) => set(i, { bonus_pct: Number(v) || 0 })} />
                     </View>
                     <SheetButton variant="ghost" icon="trash-outline" label="" onPress={() => onChange(value.filter((_, j) => j !== i))} />
                 </View>
             ))}
-            <SheetButton variant="secondary" icon="add" label="Add tier" onPress={() => onChange([...value, { name: '', min_active: (value.at(-1)?.min_active ?? 0) + 10, bonus_pct: 1 }])} />
+            <SheetButton variant="secondary" icon="add" label={tx('Add tier')} onPress={() => onChange([...value, { name: '', min_active: (value.at(-1)?.min_active ?? 0) + 10, bonus_pct: 1 }])} />
         </View>
     );
 }
@@ -218,25 +219,25 @@ function BandsEditor({ value, onChange, border }: { value: Band[]; onChange: (v:
     const set = (i: number, patch: Partial<Band>) => onChange(value.map((b, j) => (j === i ? { ...b, ...patch } : b)));
     return (
         <View style={{ gap: 10 }}>
-            <Muted>Stock-take price in tokens by the number of stock lines (SKUs). Leave the last band's maximum empty: it covers everything bigger.</Muted>
+            <Muted>{tx('Stock-take price in tokens by the number of stock lines (SKUs). Leave the last band\'s maximum empty: it covers everything bigger.')}</Muted>
             {value.map((b, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: border, paddingBottom: 8 }}>
                     <View style={{ flex: 1 }}>
                         <CustomTextField
-                            label="Up to (SKUs)"
+                            label={tx('Up to (SKUs)')}
                             keyboardType="number-pad"
-                            placeholder="no limit"
+                            placeholder={tx('no limit')}
                             value={b.max_skus === null ? '' : String(b.max_skus)}
                             onChangeText={(v) => set(i, { max_skus: v.trim() ? Number(v) || 0 : null })}
                         />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Tokens" keyboardType="number-pad" value={String(b.tokens)} onChangeText={(v) => set(i, { tokens: Number(v) || 0 })} />
+                        <CustomTextField label={tx('Tokens')} keyboardType="number-pad" value={String(b.tokens)} onChangeText={(v) => set(i, { tokens: Number(v) || 0 })} />
                     </View>
                     <SheetButton variant="ghost" icon="trash-outline" label="" onPress={() => onChange(value.filter((_, j) => j !== i))} />
                 </View>
             ))}
-            <SheetButton variant="secondary" icon="add" label="Add band" onPress={() => onChange([...value, { max_skus: null, tokens: 0 }])} />
+            <SheetButton variant="secondary" icon="add" label={tx('Add band')} onPress={() => onChange([...value, { max_skus: null, tokens: 0 }])} />
             <Body>{' '}</Body>
         </View>
     );

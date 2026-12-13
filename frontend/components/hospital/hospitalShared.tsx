@@ -18,6 +18,7 @@ import { Banner, Card, Loading, Pill, Row, Sheet } from '@/components/ui/mobileK
 import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export const KENYA_COUNTRY_ID = 'b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f';
 
@@ -86,7 +87,7 @@ export const patientName = (p?: Partial<Patient> | null) => (p ? [p.first_name, 
 
 export const genderTone = (g?: string | null) => (String(g).toUpperCase().startsWith('F') ? '#ec4899' : String(g).toUpperCase().startsWith('M') ? '#3b82f6' : '#64748b');
 
-export const ageText = (age?: number | string | null) => (age === null || age === undefined || age === '' ? '' : `${age} yrs`);
+export const ageText = (age?: number | string | null) => (age === null || age === undefined || age === '' ? '' : t("{age} yrs", { age }));
 
 export function GenderAge({ gender, age }: { gender?: string | null; age?: number | string | null }) {
     const g = String(gender || '').toUpperCase();
@@ -144,7 +145,7 @@ export function FormSheet({
 
     const submit = async () => {
         if (missing.length) {
-            setErr(`Fill in: ${missing.map((f: any) => f.label).join(', ')}`);
+            setErr(t('Fill in: {map}', { map: missing.map((f: any) => f.label).join(', ') }));
             return;
         }
         setBusy(true);
@@ -188,7 +189,7 @@ export function FormSheet({
     }
 
     return (
-        <Sheet visible={visible} onClose={onClose} title={title} subtitle={subtitle} footer={<SheetButton label={submitLabel} icon="save-outline" loading={busy} loadingLabel="Saving…" onPress={submit} />}>
+        <Sheet visible={visible} onClose={onClose} title={title} subtitle={subtitle} footer={<SheetButton label={submitLabel} icon="save-outline" loading={busy} loadingLabel={t('Saving…')} onPress={submit} />}>
             {blocks}
             {err ? <Banner text={err} tone="danger" /> : null}
         </Sheet>
@@ -203,7 +204,7 @@ function renderField(f: Exclude<Field, { section: string }>, values: Record<stri
         return f.options.length ? (
             <ChoiceChips<string> label={label} options={f.options.map((o) => ({ value: o.id, label: o.title }))} value={values[f.key] ?? ''} onChange={(v) => set(f.key, v)} />
         ) : (
-            <Banner text={f.empty ?? `No ${f.label.toLowerCase()} set up yet.`} tone="warning" />
+            <Banner text={f.empty ?? t('No {label} set up yet.', { label: f.label.toLowerCase() })} tone="warning" />
         );
     return (
         <CustomTextField
@@ -269,13 +270,13 @@ export function PatientSearch({ onPick, actionLabel = 'Open' }: { onPick: (p: Pa
         <View style={{ gap: 10 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchBar value={q} onChangeText={setQ} placeholder="Search patient: name, ID or phone" grow={false} />
+                    <SearchBar value={q} onChangeText={setQ} placeholder={t('Search patient: name, ID or phone')} grow={false} />
                 </View>
-                <SheetButton label="New" icon="person-add-outline" variant="secondary" onPress={() => setRegistering(true)} />
+                <SheetButton label={t('New')} icon="person-add-outline" variant="secondary" onPress={() => setRegistering(true)} />
             </View>
             {q.trim().length >= 3 && !list ? <Loading /> : null}
             {list && !list.length ? (
-                <Banner text="No patient found. Register them with New." tone="info" action={{ label: 'Register a patient', onPress: () => setRegistering(true) }} />
+                <Banner text={t('No patient found. Register them with New.')} tone="info" action={{ label: t('Register a patient'), onPress: () => setRegistering(true) }} />
             ) : null}
             {list && list.length ? (
                 <Card padded={false}>
@@ -335,15 +336,15 @@ function RegisterPatient({ visible, onClose, onCreated }: { visible: boolean; on
 
     if (!holder) {
         return (
-            <Sheet visible={visible} onClose={onClose} title="Register a patient" subtitle="Step 1: the WaziPOS account the patient belongs to (themselves, or a parent / guardian).">
-                <CustomTextField label="Account holder" value={holderQ} onChangeText={setHolderQ} placeholder="Phone, name or ID number" />
+            <Sheet visible={visible} onClose={onClose} title={t('Register a patient')} subtitle={t('Step 1: the WaziPOS account the patient belongs to (themselves, or a parent / guardian).')}>
+                <CustomTextField label={t('Account holder')} value={holderQ} onChangeText={setHolderQ} placeholder={t('Phone, name or ID number')} />
                 {holders.map((h) => (
                     <Pressable key={h.id} onPress={() => setHolder(h)} className="rounded-xl px-3 py-3" style={{ backgroundColor: `${theme.primary}0f` }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{h.name}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{h.phone}</Text>
                     </Pressable>
                 ))}
-                {holderQ.trim().length >= 3 && !holders.length ? <Banner text="No account found. The patient (or guardian) must sign up on WaziPOS first." tone="info" /> : null}
+                {holderQ.trim().length >= 3 && !holders.length ? <Banner text={t('No account found. The patient (or guardian) must sign up on WaziPOS first.')} tone="info" /> : null}
             </Sheet>
         );
     }
@@ -352,24 +353,24 @@ function RegisterPatient({ visible, onClose, onCreated }: { visible: boolean; on
         <FormSheet
             visible={visible}
             onClose={onClose}
-            title="Register a patient"
-            subtitle={`Step 2: patient details · account of ${holder.name}`}
-            submitLabel="Register patient"
+            title={t('Register a patient')}
+            subtitle={t('Step 2: patient details · account of {name}', { name: holder.name })}
+            submitLabel={t('Register patient')}
             fields={[
-                { key: 'first_name', label: 'First name', required: true, half: true },
-                { key: 'last_name', label: 'Last name', required: true, half: true },
-                { key: 'middle_name', label: 'Middle name' },
-                { key: 'gender', label: 'Gender', type: 'choice', required: true, options: [{ value: 'FEMALE', label: 'Female' }, { value: 'MALE', label: 'Male' }, { value: 'OTHER', label: 'Other' }] },
-                { key: 'date_of_birth', label: 'Date of birth', type: 'date', required: true },
-                { key: 'relationship', label: 'Relationship to account holder', type: 'choice', required: true, options: ['SELF', 'CHILD', 'SPOUSE', 'PARENT', 'SIBLING'].map((v) => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase() })) },
-                { key: 'marital_status', label: 'Marital status', type: 'choice', required: true, options: ['SINGLE', 'MARRIED', 'DIVORCED', 'UNDERAGE'].map((v) => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase() })) },
-                { key: 'county', label: 'County', type: 'pick', required: true, options: counties, empty: 'Counties are still loading.' },
-                { key: 'identifier_type', label: 'ID type', type: 'choice', options: [{ value: '', label: 'None' }, { value: 'NationalId', label: 'National ID' }, { value: 'Passport', label: 'Passport' }, { value: 'BirthCertificate', label: 'Birth certificate' }] },
-                { key: 'identifier_number', label: 'ID number' },
+                { key: 'first_name', label: t('First name'), required: true, half: true },
+                { key: 'last_name', label: t('Last name'), required: true, half: true },
+                { key: 'middle_name', label: t('Middle name') },
+                { key: 'gender', label: t('Gender'), type: 'choice', required: true, options: [{ value: 'FEMALE', label: t('Female') }, { value: 'MALE', label: t('Male') }, { value: 'OTHER', label: t('Other') }] },
+                { key: 'date_of_birth', label: t('Date of birth'), type: 'date', required: true },
+                { key: 'relationship', label: t('Relationship to account holder'), type: 'choice', required: true, options: ['SELF', 'CHILD', 'SPOUSE', 'PARENT', 'SIBLING'].map((v) => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase() })) },
+                { key: 'marital_status', label: t('Marital status'), type: 'choice', required: true, options: ['SINGLE', 'MARRIED', 'DIVORCED', 'UNDERAGE'].map((v) => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase() })) },
+                { key: 'county', label: t('County'), type: 'pick', required: true, options: counties, empty: t("Counties are still loading.") },
+                { key: 'identifier_type', label: t('ID type'), type: 'choice', options: [{ value: '', label: t('None') }, { value: 'NationalId', label: t('National ID') }, { value: 'Passport', label: t('Passport') }, { value: 'BirthCertificate', label: t('Birth certificate') }] },
+                { key: 'identifier_number', label: t('ID number') },
             ]}
             onSubmit={(v) =>
-                submitWith(hospitalApi.registerPatient({ ...v, user_id: holder.id }), 'The patient could not be registered.', (res) => {
-                    alert('Registered', `${v.first_name} ${v.last_name} is registered.`, undefined, 'success');
+                submitWith(hospitalApi.registerPatient({ ...v, user_id: holder.id }), t("The patient could not be registered."), (res) => {
+                    alert(t('Registered'), t('{first_name} {last_name} is registered.', { first_name: v.first_name, last_name: v.last_name }), undefined, 'success');
                     onCreated(res.data.dependant);
                 })
             }

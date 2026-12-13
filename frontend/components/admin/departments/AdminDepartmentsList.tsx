@@ -16,6 +16,7 @@ import AdminDepartmentsMobileView from './AdminDepartmentsMobileView';
 import AdminDepartmentsWebView from './AdminDepartmentsWebView';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -128,18 +129,18 @@ export default function AdminDepartmentsList() {
                 setIsFormModalOpen(false);
                 setEditingItem(null);
                 await forceDepartmentsRefresh();
-                alert('Success', `Department ${editingItem ? 'updated' : 'created'} successfully.`, undefined, 'success');
+                alert(t('Success'), t('Department {value} successfully.', { value: editingItem ? t('updated') : t('created') }), undefined, 'success');
             } else {
                 const backendErrors = response?.data?.errors || response?.data?.message || response?.data?.response_message;
-                let errorMsg = 'Could not save the department.';
+                let errorMsg = t("Could not save the department.");
                 if (typeof backendErrors === 'string') errorMsg = backendErrors;
                 else if (Array.isArray(backendErrors)) errorMsg = backendErrors.join('\n');
                 else if (backendErrors && typeof backendErrors === 'object') errorMsg = JSON.stringify(backendErrors);
 
-                alert('Failed', errorMsg, undefined, 'danger');
+                alert(t('Failed'), errorMsg, undefined, 'danger');
             }
         } catch (err: any) {
-            alert('Error', err?.message || 'Unexpected error.', undefined, 'danger');
+            alert(t('Error'), err?.message || t('Unexpected error.'), undefined, 'danger');
         }
     };
 
@@ -147,7 +148,7 @@ export default function AdminDepartmentsList() {
         query, setQuery,
         onRefresh: forceDepartmentsRefresh,
         refreshing: isDepartmentsSyncing || isDepartmentsRefreshing,
-        sourceLabel: sourceTone === 'server' ? 'Server' : 'Offline',
+        sourceLabel: sourceTone === 'server' ? t('Server') : t('Offline'),
         sourceTone,
         lastSyncedTime,
         items: paginated,
@@ -166,7 +167,7 @@ export default function AdminDepartmentsList() {
         <View className="flex-1" style={{ backgroundColor: theme.background }}>
             <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
             <DetailsDock
-                placeholder="Pick a department to see its details here."
+                placeholder={t('Pick a department to see its details here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={departmentsConfig}

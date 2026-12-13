@@ -12,6 +12,7 @@ import { Image, Text, useWindowDimensions, View } from 'react-native';
 import { useAuth } from '@/context/AuthContext';
 
 import { useConsoleCss } from './ConsoleShell';
+import { t as tx, tr } from '@/utils/i18n';
 
 const FEATURES = [
     { icon: ScanLine, text: 'Tap products or scan barcodes' },
@@ -53,8 +54,8 @@ export default function AuthFrame({ children }: { children: React.ReactNode }) {
                             <Image source={require('@/assets/images/wazipos_icon.png')} resizeMode="contain" style={{ width: 34, height: 34 }} />
                         </View>
                         <View>
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 24, color: '#fff', letterSpacing: -0.4 }}>wazipos</Text>
-                            <Text style={{ fontFamily: theme.font.medium, fontSize: 11, color: 'rgba(255,255,255,.6)', letterSpacing: 3 }}>CONSOLE</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 24, color: '#fff', letterSpacing: -0.4 }}>{tx('wazipos')}</Text>
+                            <Text style={{ fontFamily: theme.font.medium, fontSize: 11, color: 'rgba(255,255,255,.6)', letterSpacing: 3 }}>{tx('CONSOLE')}</Text>
                         </View>
                     </View>
 
@@ -73,7 +74,7 @@ export default function AuthFrame({ children }: { children: React.ReactNode }) {
                                 <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.1)', alignItems: 'center', justifyContent: 'center' }}>
                                     <f.icon size={22} color="#fff" />
                                 </View>
-                                <Text style={{ flex: 1, fontFamily: theme.font.medium, fontSize: 16, color: 'rgba(255,255,255,.88)' }}>{f.text}</Text>
+                                <Text style={{ flex: 1, fontFamily: theme.font.medium, fontSize: 16, color: 'rgba(255,255,255,.88)' }}>{tr(f.text)}</Text>
                             </View>
                         ))}
                     </View>

@@ -5,6 +5,7 @@ import type {
     ExpiryReceiptRow,
     ExpiryReportData,
 } from './ExpiryReport';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Excel
@@ -16,24 +17,24 @@ export function buildExpirySheets(
     const k = report.kpi;
 
     const summary: any[][] = [
-        ['Expiry report'],
+        [t("Expiry report")],
         ['Entity', report.entity.title],
         ['As of', report.period.as_of],
-        ['Window (days)', report.period.window_days],
+        [t("Window (days)"), report.period.window_days],
         [],
         ['KPI', 'Value'],
-        ['Batches at risk', k.total_batches],
-        ['Units at risk', k.total_units],
-        ['Cost value at risk', k.cost_value_at_risk],
-        ['Retail value at risk', k.retail_value_at_risk],
-        ['Expired batches', k.expired_batches],
-        ['Expired units', k.expired_units],
-        ['Expired cost value', k.expired_cost_value],
-        ['Expiring this week — batches', k.urgent_batches],
-        ['Expiring this week — units', k.urgent_units],
-        ['Expiring this week — cost value', k.urgent_cost_value],
+        [t("Batches at risk"), k.total_batches],
+        [t("Units at risk"), k.total_units],
+        [t("Cost value at risk"), k.cost_value_at_risk],
+        [t("Retail value at risk"), k.retail_value_at_risk],
+        [t("Expired batches"), k.expired_batches],
+        [t("Expired units"), k.expired_units],
+        [t("Expired cost value"), k.expired_cost_value],
+        [t("Expiring this week — batches"), k.urgent_batches],
+        [t("Expiring this week — units"), k.urgent_units],
+        [t("Expiring this week — cost value"), k.urgent_cost_value],
         [],
-        ['By bucket', ''],
+        [t("By bucket"), ''],
         ['Bucket', 'Batches', 'Units', 'Cost value', 'Retail value'],
         ...report.buckets.map((b) => [
             b.label,
@@ -43,7 +44,7 @@ export function buildExpirySheets(
             b.retail_value,
         ]),
         [],
-        ['By wholesaler', ''],
+        [t("By wholesaler"), ''],
         ['Wholesaler', 'Batches', 'Units', 'Cost value'],
         ...report.wholesaler_breakdown.map((w) => [
             w.wholesaler_title,
@@ -58,14 +59,14 @@ export function buildExpirySheets(
             'Product',
             'Batch',
             'Expiry date',
-            'Days until expiry',
+            t("Days until expiry"),
             'Bucket',
             'Quantity',
-            'Unit cost',
+            t("Unit cost"),
             'Cost value',
             'Retail value',
             'Wholesaler',
-            'Supplier invoice',
+            t("Supplier invoice"),
         ],
         ...report.receipts.map((r: ExpiryReceiptRow) => [
             r.product_title,

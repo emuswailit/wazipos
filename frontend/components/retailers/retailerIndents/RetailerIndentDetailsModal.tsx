@@ -33,6 +33,7 @@ import {
     toBool,
     type WholesalerGroup,
 } from './indentsConfig';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -89,8 +90,8 @@ export function RetailerIndentDetailsModal({ visible, indent, onClose, onOpenEdi
         if (waiting > 0) {
             setBanner({
                 kind: 'error',
-                title: `${waiting} item${waiting === 1 ? ' is' : 's are'} still uploading.`,
-                detail: 'Submit once everything has uploaded, so every item is included in the orders.',
+                title: tx('{waiting} item{value} still uploading.', { waiting, value: waiting === 1 ? tx(' is') : tx('s are') }),
+                detail: tx("Submit once everything has uploaded, so every item is included in the orders."),
             });
             return;
         }
@@ -99,15 +100,15 @@ export function RetailerIndentDetailsModal({ visible, indent, onClose, onOpenEdi
             const result = await closeIndent({ indentId: indent.remote_id });
             const errorsText = result.errors && result.errors.length > 0 ? result.errors.join('\n') : undefined;
             if (!result.ok) {
-                setBanner({ kind: 'error', title: result.message ?? 'Indent was not closed.', detail: errorsText });
+                setBanner({ kind: 'error', title: result.message ?? tx('Indent was not closed.'), detail: errorsText });
                 return;
             }
-            setBanner({ kind: 'success', title: result.message ?? 'Indent submitted as orders.', detail: errorsText });
+            setBanner({ kind: 'success', title: result.message ?? tx('Indent submitted as orders.'), detail: errorsText });
             setTimeout(onClose, SUCCESS_BANNER_MS);
         } catch (e: any) {
             setBanner({
                 kind: 'error',
-                title: e?.response?.data?.response_message ?? e?.response?.data?.message ?? e?.message ?? 'Could not submit the indent.',
+                title: e?.response?.data?.response_message ?? e?.response?.data?.message ?? e?.message ?? tx('Could not submit the indent.'),
                 detail: Array.isArray(e?.response?.data?.errors) ? e.response.data.errors.join('\n') : undefined,
             });
         } finally {
@@ -121,11 +122,11 @@ export function RetailerIndentDetailsModal({ visible, indent, onClose, onOpenEdi
             {isDraft ? (
                 <Notice
                     tone="warning"
-                    title="Draft: not on the server yet"
+                    title={tx('Draft: not on the server yet')}
                     detail={
                         pendingIndentOpCount > 0
-                            ? `${pendingIndentOpCount} change${pendingIndentOpCount === 1 ? '' : 's'} will upload when you submit. Editing is available once it's on the server.`
-                            : "Editing is available once it's on the server."
+                            ? tx('{pendingIndentOpCount} change{value} will upload when you submit. Editing is available once it\'s on the server.', { pendingIndentOpCount, value: pendingIndentOpCount === 1 ? '' : 's' })
+                            : tx('Editing is available once it\'s on the server.')
                     }
                 />
             ) : null}
@@ -144,26 +145,26 @@ export function RetailerIndentDetailsModal({ visible, indent, onClose, onOpenEdi
         <AdminDetailsSheet
             visible={visible}
             onClose={busy ? () => { } : onClose}
-            heading="Indent"
+            heading={tx('Indent')}
             icon="document-text-outline"
             title={indentTitle(indent)}
             subtitle={[textOr(indent.entity_title, ''), campaign].filter(Boolean).join(' · ') || null}
             avatar={{ icon: 'document-text-outline', color: isOpen ? '#10b981' : '#64748b' }}
             badges={indentBadges(indent)}
             stats={[
-                { label: 'Total cost', value: formatKES(indent.total_cost) },
-                { label: 'Profit', value: formatKES(indent.total_profit), color: Number(indent.total_profit) > 0 ? '#10b981' : undefined },
-                { label: 'Items', value: items.length.toLocaleString() },
+                { label: tx('Total cost'), value: formatKES(indent.total_cost) },
+                { label: tx('Profit'), value: formatKES(indent.total_profit), color: Number(indent.total_profit) > 0 ? '#10b981' : undefined },
+                { label: tx('Items'), value: items.length.toLocaleString() },
             ]}
             // What matters first: status, budget, then what will be ordered from
             // whom (each wholesaler group becomes one order). Settings last.
             sections={[
-                ...(banner || isDraft || confirmSubmit ? [{ title: 'Status', icon: 'information-circle-outline' as const, children: notices }] : []),
+                ...(banner || isDraft || confirmSubmit ? [{ title: tx('Status'), icon: 'information-circle-outline' as const, children: notices }] : []),
                 ...(hasBudgetSet(indent)
-                    ? [{ title: 'Budget', icon: 'wallet-outline' as const, children: <BudgetBlock indent={indent} pct={pct} /> }]
+                    ? [{ title: tx('Budget'), icon: 'wallet-outline' as const, children: <BudgetBlock indent={indent} pct={pct} /> }]
                     : []),
                 {
-                    title: `Items (${items.length}) · ${groups.length} wholesaler${groups.length === 1 ? '' : 's'}`,
+                    title: tx('Items ({count}) · {count2} wholesaler{value}', { count: items.length, count2: groups.length, value: groups.length === 1 ? '' : 's' }),
                     icon: 'cube-outline',
                     children: (
                         <GroupedItems
@@ -174,25 +175,25 @@ export function RetailerIndentDetailsModal({ visible, indent, onClose, onOpenEdi
                     ),
                 },
                 {
-                    title: 'Parameters',
+                    title: tx('Parameters'),
                     icon: 'options-outline',
                     fields: [
-                        { label: 'Lead time', value: `${indent.lead_time ?? 0} days` },
-                        { label: 'Order days', value: `${indent.order_days ?? 0} days` },
-                        { label: 'Average lead', value: `${indent.average_lead_time_days ?? '0'} days` },
-                        { label: 'Pricing', value: `${indent.pricing_percentage ?? '0'}%` },
-                        { label: 'Budget', value: hasBudgetSet(indent) ? formatKES(indent.budget_amount) : 'None' },
-                        { label: 'Created', value: formatDate(indent.created) },
-                        { label: 'Campaign', value: campaign },
+                        { label: tx('Lead time'), value: `${indent.lead_time ?? 0} days` },
+                        { label: tx('Order days'), value: `${indent.order_days ?? 0} days` },
+                        { label: tx('Average lead'), value: `${indent.average_lead_time_days ?? '0'} days` },
+                        { label: tx('Pricing'), value: `${indent.pricing_percentage ?? '0'}%` },
+                        { label: tx('Budget'), value: hasBudgetSet(indent) ? formatKES(indent.budget_amount) : 'None' },
+                        { label: tx('Created'), value: formatDate(indent.created) },
+                        { label: tx('Campaign'), value: campaign },
                     ],
                 },
             ]}
             onEdit={canEdit && onUpdateIndent ? onUpdateIndent : undefined}
-            editLabel="Edit indent"
+            editLabel={tx('Edit indent')}
             actions={
                 isOpen ? (
                     <SheetButton
-                        label="Submit orders"
+                        label={tx('Submit orders')}
                         icon="paper-plane-outline"
                         variant="danger"
                         onPress={() => {
@@ -200,7 +201,7 @@ export function RetailerIndentDetailsModal({ visible, indent, onClose, onOpenEdi
                             setConfirmSubmit(true);
                         }}
                         loading={closing}
-                        loadingLabel="Submitting…"
+                        loadingLabel={tx('Submitting…')}
                         disabled={busy || confirmSubmit || items.length === 0}
                         grow={!wide}
                     />
@@ -236,15 +237,15 @@ function ConfirmSubmit({ isDraft, itemCount, onCancel, onConfirm }: { isDraft: b
     const { theme } = useListTokens();
     return (
         <View style={{ borderRadius: 16, padding: 14, gap: 10, backgroundColor: 'rgba(244,63,94,0.08)', marginTop: 8 }}>
-            <Text style={{ color: '#be123c', fontFamily: theme.font.bold, fontSize: 14 }}>Submit {itemCount.toLocaleString()} item{itemCount === 1 ? '' : 's'} as orders?</Text>
+            <Text style={{ color: '#be123c', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Submit {itemCount} item{value} as orders?', { itemCount: itemCount.toLocaleString(), value: itemCount === 1 ? '' : 's' })}</Text>
             <Text style={{ color: '#be123c', fontFamily: theme.font.medium, fontSize: 12.5 }}>
                 {isDraft
-                    ? 'The indent will be created on the server, its items uploaded, and the indent closed. This can take a moment when you are offline.'
-                    : 'Each item becomes an order with its wholesaler and the indent closes. You cannot edit it afterwards.'}
+                    ? tx('The indent will be created on the server, its items uploaded, and the indent closed. This can take a moment when you are offline.')
+                    : tx('Each item becomes an order with its wholesaler and the indent closes. You cannot edit it afterwards.')}
             </Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-                <SheetButton label="Cancel" variant="secondary" onPress={onCancel} grow />
-                <SheetButton label="Yes, submit" variant="danger" icon="paper-plane-outline" onPress={onConfirm} grow />
+                <SheetButton label={tx('Cancel')} variant="secondary" onPress={onCancel} grow />
+                <SheetButton label={tx('Yes, submit')} variant="danger" icon="paper-plane-outline" onPress={onConfirm} grow />
             </View>
         </View>
     );
@@ -253,7 +254,7 @@ function ConfirmSubmit({ isDraft, itemCount, onCancel, onConfirm }: { isDraft: b
 function BudgetBlock({ indent, pct }: { indent: RetailerIndent; pct: number | null }) {
     const { theme, chipBg, divider } = useListTokens();
     if (!hasBudgetSet(indent)) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>No budget set for this indent.</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No budget set for this indent.')}</Text>;
     }
     const used = Math.min(100, Math.max(0, pct ?? 0));
     const over = (pct ?? 0) >= 100;
@@ -262,7 +263,7 @@ function BudgetBlock({ indent, pct }: { indent: RetailerIndent; pct: number | nu
         <View style={{ borderRadius: 16, padding: 14, gap: 8, backgroundColor: chipBg }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
-                    {formatKES(indent.total_cost)} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>of {formatKES(indent.budget_amount)}</Text>
+                    {formatKES(indent.total_cost)} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('of {budget_amount}', { budget_amount: formatKES(indent.budget_amount) })}</Text>
                 </Text>
                 <Text style={{ color: over ? '#f43f5e' : theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{(pct ?? 0).toFixed(0)}%</Text>
             </View>
@@ -270,7 +271,7 @@ function BudgetBlock({ indent, pct }: { indent: RetailerIndent; pct: number | nu
                 <View style={{ width: `${used}%`, height: '100%', borderRadius: 4, backgroundColor: over ? '#f43f5e' : theme.primary }} />
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                {enforced ? 'Enforced: items over budget are blocked.' : 'Not enforced: you are warned when over budget.'}
+                {enforced ? tx('Enforced: items over budget are blocked.') : tx('Not enforced: you are warned when over budget.')}
             </Text>
         </View>
     );
@@ -280,7 +281,7 @@ function BudgetBlock({ indent, pct }: { indent: RetailerIndent; pct: number | nu
 function GroupedItems({ groups, isOpen, onEdit }: { groups: WholesalerGroup[]; isOpen: boolean; onEdit?: (item: RetailerIndentItem) => void }) {
     const { theme, cardBorder, divider } = useListTokens();
     if (groups.length === 0) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>No items on this indent.</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>{tx('No items on this indent.')}</Text>;
     }
     return (
         <View style={{ gap: 12 }}>
@@ -292,8 +293,7 @@ function GroupedItems({ groups, isOpen, onEdit }: { groups: WholesalerGroup[]; i
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
                                 {g.title}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                {g.items.length} item{g.items.length === 1 ? '' : 's'}{isOpen ? ' · one order on submit' : ''}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('{count} item{value}', { count: g.items.length, value: g.items.length === 1 ? '' : 's' })}{isOpen ? tx(' · one order on submit') : ''}
                             </Text>
                         </View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(g.subtotal)}</Text>
@@ -315,7 +315,7 @@ function GroupedItems({ groups, isOpen, onEdit }: { groups: WholesalerGroup[]; i
 function ItemRow({ item, last, onEdit }: { item: RetailerIndentItem; last: boolean; onEdit?: () => void }) {
     const { theme, divider } = useListTokens();
     const it: any = item;
-    const title = item.wholesale_receipt_title || it.product_title || 'Untitled product';
+    const title = item.wholesale_receipt_title || it.product_title || tx('Untitled product');
     const thumb = resolveImageUrl(it.images?.[0]);
     const unit = itemUnitCost(item);
     const lineTotal = itemLineTotal(item);
@@ -335,7 +335,7 @@ function ItemRow({ item, last, onEdit }: { item: RetailerIndentItem; last: boole
                     {it.unit_of_receipt ? ` / ${it.unit_of_receipt}` : ''}
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
-                    {pending ? <AdminBadgePill badge={{ label: 'Pending upload', tone: 'warning' }} /> : null}
+                    {pending ? <AdminBadgePill badge={{ label: tx("Pending upload"), tone: 'warning' }} /> : null}
                     {bonus > 0 ? <AdminBadgePill badge={{ label: `+${bonus.toLocaleString()} free`, tone: 'success' }} /> : null}
                     {discount ? <AdminBadgePill badge={{ label: discount, tone: 'violet' }} /> : null}
                     {item.source_label ? <AdminBadgePill badge={{ label: textOr(item.source_label, ''), tone: 'neutral' }} /> : null}
@@ -358,7 +358,7 @@ function ItemRow({ item, last, onEdit }: { item: RetailerIndentItem; last: boole
     };
     if (!onEdit) return <View style={rowStyle}>{body}</View>;
     return (
-        <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel={`Edit ${title}`} style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.75 : 1, ...webPointer })}>
+        <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel={tx('Edit {title}', { title })} style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.75 : 1, ...webPointer })}>
             {body}
         </Pressable>
     );

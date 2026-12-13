@@ -17,6 +17,7 @@ import {
 import type { RequestDraftItem } from '@/databases/types';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type Urgency = 'low' | 'medium' | 'high';
 
@@ -48,7 +49,7 @@ function draftWholesalers(d: RequestDraftItem): string[] {
 
 const wholesalerLine = (d: RequestDraftItem) => {
     const names = draftWholesalers(d);
-    if (names.length === 0) return 'Any wholesaler';
+    if (names.length === 0) return t("Any wholesaler");
     return names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} +${names.length - 2}`;
 };
 
@@ -66,7 +67,7 @@ const draftsConfig: AdminListConfig<RequestDraftItem> = {
     avatarOf: (d) => ({ label: d.product_title, icon: 'cube-outline' }),
     badgesOf: (d) => {
         const u = urgencyTint(d.urgency);
-        return [{ label: `${u.label} urgency`, tone: URGENCY_TONE[u.value] }];
+        return [{ label: t("{label} urgency", { label: u.label }), tone: URGENCY_TONE[u.value] }];
     },
     metricOf: (d) => ({ value: Number(d.quantity ?? 0).toLocaleString(), label: 'requested' }),
     primaryColumn: { label: 'Product', flex: 2.8 },
@@ -104,14 +105,14 @@ function SubmitBar({ p, compact }: { p: RetailerRequestDraftsViewProps; compact:
     const empty = p.draftCount === 0;
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'flex-end' }}>
-            <SheetButton label="Clear all" variant="ghost" icon="trash-outline" onPress={p.onClearAll} disabled={empty || p.isSubmittingRequest} grow={compact} />
+            <SheetButton label={t('Clear all')} variant="ghost" icon="trash-outline" onPress={p.onClearAll} disabled={empty || p.isSubmittingRequest} grow={compact} />
             <SheetButton
-                label={empty ? 'Send request' : `Send request · ${plural(p.draftCount, ['product', 'products'])}`}
+                label={empty ? t('Send request') : t('Send request · {draftCount}', { draftCount: plural(p.draftCount, ['product', 'products']) })}
                 icon="paper-plane-outline"
                 onPress={p.onContinue}
                 disabled={empty}
                 loading={p.isSubmittingRequest}
-                loadingLabel="Sending…"
+                loadingLabel={t('Sending…')}
                 grow={compact}
             />
         </View>
@@ -139,10 +140,10 @@ export function useDraftsListProps(p: RetailerRequestDraftsViewProps, variant: '
         onOpenCreate: p.onAddNew,
         onPressItem: p.onEditItem,
         onEditItem: p.onEditItem,
-        rowActions: (d) => [{ icon: 'close-circle-outline', label: 'Remove from basket', tone: 'danger', onPress: () => p.onRemoveItem(d) }],
+        rowActions: (d) => [{ icon: 'close-circle-outline', label: t('Remove from basket'), tone: 'danger', onPress: () => p.onRemoveItem(d) }],
         stats: [
-            { label: 'Products', value: p.draftCount.toLocaleString() },
-            { label: 'Units', value: p.draftTotalQuantity.toLocaleString() },
+            { label: t('Products'), value: p.draftCount.toLocaleString() },
+            { label: t('Units'), value: p.draftTotalQuantity.toLocaleString() },
         ],
         footer: <SubmitBar p={p} compact={variant === 'mobile'} />,
         hidePagination: true,

@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Formik } from 'formik';
 import { useEffect, useMemo, useState } from 'react';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 export interface WaziposBankDetails {
     account_entity: string;
@@ -67,9 +68,9 @@ export default function WaziposBankAccountModal({
                 if (!alive) return;
                 const list = res?.data?.results ?? (Array.isArray(res?.data) ? res.data : null);
                 if (res?.ok && Array.isArray(list)) setBanks(list);
-                else setBanksError("Couldn't load banks.");
+                else setBanksError(t("Couldn't load banks."));
             })
-            .catch((e: any) => alive && setBanksError(`Couldn't load banks: ${e?.message || 'network error'}.`))
+            .catch((e: any) => alive && setBanksError(t("Couldn't load banks: {value}.", { value: e?.message || 'network error' })))
             .finally(() => alive && setBanksLoading(false));
         return () => {
             alive = false;
@@ -77,13 +78,13 @@ export default function WaziposBankAccountModal({
     }, [visible, banks.length]);
 
     const bankOptions = useMemo(
-        () => banks.map((b) => ({ id: String(b.id), title: `${b.title || 'Unnamed bank'}${b.bank_code ? ` (${b.bank_code})` : ''}` })),
+        () => banks.map((b) => ({ id: String(b.id), title: `${b.title || t("Unnamed bank")}${b.bank_code ? ` (${b.bank_code})` : ''}` })),
         [banks],
     );
     const branchOptionsOf = (bankId: string) =>
         (banks.find((b) => String(b.id) === bankId)?.branches ?? []).map((br) => ({
             id: String(br.id),
-            title: `${br.title || 'Unnamed branch'}${br.branch_code ? ` (${br.branch_code})` : ''}`,
+            title: `${br.title || t("Unnamed branch")}${br.branch_code ? ` (${br.branch_code})` : ''}`,
         }));
 
     return (
@@ -109,25 +110,25 @@ export default function WaziposBankAccountModal({
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={initialData ? 'Edit WaziPOS bank account' : 'New WaziPOS bank account'}
-                    subtitle="Where WaziPOS's money is settled"
+                    title={initialData ? t('Edit WaziPOS bank account') : t('New WaziPOS bank account')}
+                    subtitle={t('Where WaziPOS\'s money is settled')}
                     icon="business-outline"
-                    submitLabel={initialData ? 'Save changes' : 'Add bank account'}
+                    submitLabel={initialData ? t('Save changes') : t('Add bank account')}
                     submitting={f.isSubmitting || submitting}
                     error={error}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Bank" zIndex={30}>
+                    <FormSection title={t('Bank')} zIndex={30}>
                         <CustomAutocompletePicker
                             name="account_entity"
-                            label="Bank"
+                            label={t('Bank')}
                             options={bankOptions}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             loading={banksLoading && bankOptions.length === 0}
-                            placeholder="Search banks…"
-                            loadingPlaceholder="Loading banks…"
-                            emptyText={banksError ?? 'No banks yet. Add the bank as an entity of type Bank with its bank code.'}
+                            placeholder={t('Search banks…')}
+                            loadingPlaceholder={t('Loading banks…')}
+                            emptyText={banksError ?? t('No banks yet. Add the bank as an entity of type Bank with its bank code.')}
                             initialTitle={initialData?.account_entity_title ?? undefined}
                             onAfterSelect={(id) => {
                                 if (id !== f.values.account_entity) f.setFieldValue('bank_branch', '');
@@ -137,21 +138,21 @@ export default function WaziposBankAccountModal({
                             <CustomAutocompletePicker
                                 key={`branch-${f.values.account_entity}`}
                                 name="bank_branch"
-                                label="Branch (optional)"
+                                label={t('Branch (optional)')}
                                 options={branchOptionsOf(f.values.account_entity)}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
-                                placeholder="Search branches…"
-                                loadingPlaceholder="Loading branches…"
+                                placeholder={t('Search branches…')}
+                                loadingPlaceholder={t('Loading branches…')}
                                 initialTitle={
                                     f.values.account_entity === String(initialData?.account_entity ?? '') ? initialData?.bank_branch_title ?? undefined : undefined
                                 }
                             />
                         ) : null}
                     </FormSection>
-                    <FormSection title="Account" hint="Exactly as the bank has it.">
-                        <CustomTextField name="account_name" label="Account name" placeholder="e.g. WaziPOS Limited" />
-                        <CustomTextField name="account_number" label="Account number" placeholder="e.g. 0123456789" keyboardType="default" />
+                    <FormSection title={t('Account')} hint={t('Exactly as the bank has it.')}>
+                        <CustomTextField name="account_name" label={t('Account name')} placeholder={t('e.g. WaziPOS Limited')} />
+                        <CustomTextField name="account_number" label={t('Account number')} placeholder="e.g. 0123456789" keyboardType="default" />
                     </FormSection>
                 </AdminFormSheet>
             )}

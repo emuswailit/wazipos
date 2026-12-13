@@ -15,6 +15,7 @@ import { isVirtualPrinter, looksLikeReceiptPrinter, openCashDrawer, printReceipt
 import { useScan } from './scanner';
 import { updateConsoleSettings, useConsoleSettings, ZOOM_STEPS } from './settings';
 import { BigButton, Label, Segments, Sheet, Tap, Toggle } from './ui';
+import { t } from '@/utils/i18n';
 
 function Card({ icon: Icon, title, children }: { icon: any; title: string; children: React.ReactNode }) {
     const { theme } = useAuth();
@@ -93,7 +94,7 @@ export default function SettingsSheet({ visible, onClose }: { visible: boolean; 
         setBusy('print');
         const res = await printReceipt(testReceipt(user?.entity_title || 'WaziPOS', user?.name || 'Cashier'), true);
         setBusy(null);
-        if (res.ok && !res.skipped) toast.success('Sent to the printer', detected?.displayName);
+        if (res.ok && !res.skipped) toast.success(t("Sent to the printer"), detected?.displayName);
         else toast.error('Could not print', res.error);
     };
 
@@ -101,7 +102,7 @@ export default function SettingsSheet({ visible, onClose }: { visible: boolean; 
         setBusy('drawer');
         const res = await openCashDrawer(true);
         setBusy(null);
-        if (res.ok) toast.success('Drawer opened');
+        if (res.ok) toast.success(t("Drawer opened"));
         else toast.error('Drawer', res.error);
     };
 
@@ -111,30 +112,30 @@ export default function SettingsSheet({ visible, onClose }: { visible: boolean; 
     };
 
     return (
-        <Sheet visible={visible} onClose={onClose} title="Console settings" subtitle={`This till · WaziPOS desktop ${bridge?.version || ''}`} width={640} side>
-            <Card icon={Monitor} title="Display">
-                <Label>Display size</Label>
+        <Sheet visible={visible} onClose={onClose} title={t('Console settings')} subtitle={t('This till · WaziPOS desktop {value}', { value: bridge?.version || '' })} width={640} side>
+            <Card icon={Monitor} title={t('Display')}>
+                <Label>{t('Display size')}</Label>
                 <Segments options={ZOOM_STEPS} value={ZOOM_STEPS.some((z) => z.value === s.zoom) ? s.zoom : 1} onChange={(zoom) => updateConsoleSettings({ zoom })} />
-                <Toggle label="Full screen" hint="Fills the screen, no window frame (F11)." value={fullScreen} onChange={toggleFull} />
+                <Toggle label={t('Full screen')} hint={t('Fills the screen, no window frame (F11).')} value={fullScreen} onChange={toggleFull} />
                 <Tap onPress={toggleTheme} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
                     {isDarkMode ? <Sun size={20} color={theme.text} /> : <Moon size={20} color={theme.text} />}
-                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 15, color: theme.text }}>{isDarkMode ? 'Light theme' : 'Dark theme'}</Text>
+                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 15, color: theme.text }}>{isDarkMode ? t('Light theme') : t('Dark theme')}</Text>
                 </Tap>
             </Card>
 
-            <Card icon={Printer} title="Receipt printer">
+            <Card icon={Printer} title={t('Receipt printer')}>
                 <Text style={{ fontFamily: theme.font.regular, fontSize: 13, color: theme.textMuted }}>
-                    Optional. A USB thermal printer (XPrinter and other ESC/POS printers) works as soon as its Windows driver is installed and it is plugged in; without one, sales go on as usual.
+                    {t('Optional. A USB thermal printer (XPrinter and other ESC/POS printers) works as soon as its Windows driver is installed and it is plugged in; without one, sales go on as usual.')}
                 </Text>
                 <View style={{ gap: 8 }}>
                     {[
-                        { key: 'auto', title: 'Automatic', hint: detected ? `Using ${detected.displayName} (connected)` : 'No receipt printer connected now: sales go on without one, receipts print once one is plugged in.' },
-                        { key: 'none', title: "Don't print receipts", hint: 'Print receipt on a finished sale still opens the print dialog.' },
-                        { key: 'ask', title: 'Ask each time', hint: 'The print dialog after every sale.' },
+                        { key: 'auto', title: t('Automatic'), hint: detected ? t('Using {displayName} (connected)', { displayName: detected.displayName }) : t('No receipt printer connected now: sales go on without one, receipts print once one is plugged in.') },
+                        { key: 'none', title: t('Don\'t print receipts'), hint: t('Print receipt on a finished sale still opens the print dialog.') },
+                        { key: 'ask', title: t('Ask each time'), hint: t('The print dialog after every sale.') },
                     ].map((o) => (
                         <PrinterRow key={o.key} title={o.title} hint={o.hint} on={(s.printer || 'auto') === o.key} onPress={() => updateConsoleSettings({ printer: o.key })} />
                     ))}
-                    {printers.filter((p) => !isVirtualPrinter(p)).length ? <Label>Or this printer</Label> : null}
+                    {printers.filter((p) => !isVirtualPrinter(p)).length ? <Label>{t('Or this printer')}</Label> : null}
                     {printers
                         .filter((p) => !isVirtualPrinter(p))
                         .map((p) => (
@@ -149,43 +150,43 @@ export default function SettingsSheet({ visible, onClose }: { visible: boolean; 
                         ))}
                     <Tap onPress={loadPrinters} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 }}>
                         <RefreshCw size={16} color={theme.primary} />
-                        <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.primary }}>{loadingPrinters ? 'Looking for printers…' : 'Plugged one in? Look again'}</Text>
+                        <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.primary }}>{loadingPrinters ? t('Looking for printers…') : t('Plugged one in? Look again')}</Text>
                     </Tap>
                 </View>
-                <Label>Paper roll</Label>
-                <Segments options={[{ value: 80, label: '80 mm' }, { value: 58, label: '58 mm' }]} value={s.paperWidthMm} onChange={(paperWidthMm) => updateConsoleSettings({ paperWidthMm })} />
-                <Label>Copies</Label>
-                <Segments options={[{ value: 1, label: 'One' }, { value: 2, label: 'Two (shop copy)' }]} value={s.copies} onChange={(copies) => updateConsoleSettings({ copies })} />
-                <Toggle label="Print the receipt after each sale" value={s.autoPrint} onChange={(autoPrint) => updateConsoleSettings({ autoPrint })} />
+                <Label>{t('Paper roll')}</Label>
+                <Segments options={[{ value: 80, label: t('80 mm') }, { value: 58, label: t('58 mm') }]} value={s.paperWidthMm} onChange={(paperWidthMm) => updateConsoleSettings({ paperWidthMm })} />
+                <Label>{t('Copies')}</Label>
+                <Segments options={[{ value: 1, label: t('One') }, { value: 2, label: t('Two (shop copy)') }]} value={s.copies} onChange={(copies) => updateConsoleSettings({ copies })} />
+                <Toggle label={t('Print the receipt after each sale')} value={s.autoPrint} onChange={(autoPrint) => updateConsoleSettings({ autoPrint })} />
                 <Toggle
-                    label="Fit the page to the receipt"
-                    hint="Only if receipts come out on long blank pages: most drivers size the roll themselves."
+                    label={t('Fit the page to the receipt')}
+                    hint={t('Only if receipts come out on long blank pages: most drivers size the roll themselves.')}
                     value={s.fitPage}
                     onChange={(fitPage) => updateConsoleSettings({ fitPage })}
                 />
-                <Label>Receipt footer</Label>
+                <Label>{t('Receipt footer')}</Label>
                 <TextInput
                     value={s.footer}
                     onChangeText={(footer) => updateConsoleSettings({ footer })}
                     maxLength={80}
                     style={{ height: 52, borderRadius: 14, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, fontFamily: theme.font.medium, fontSize: 15, color: theme.text, backgroundColor: theme.background, outlineStyle: 'none' } as any}
                 />
-                <BigButton label="Test print" icon={Printer} tone="navy" onPress={testPrint} loading={busy === 'print'} height={56} />
+                <BigButton label={t('Test print')} icon={Printer} tone="navy" onPress={testPrint} loading={busy === 'print'} height={56} />
             </Card>
 
-            <Card icon={Wallet} title="Cash drawer">
+            <Card icon={Wallet} title={t('Cash drawer')}>
                 <Text style={{ fontFamily: theme.font.regular, fontSize: 13, color: theme.textMuted }}>
-                    A drawer plugged into the receipt printer (RJ11 "DK" port) opens on a signal from the printer.
+                    {t('A drawer plugged into the receipt printer (RJ11 "DK" port) opens on a signal from the printer.')}
                 </Text>
-                <Toggle label="Open the drawer after cash sales" hint="When the receipt printer it is plugged into is connected." value={s.openDrawerOnCash} onChange={(openDrawerOnCash) => updateConsoleSettings({ openDrawerOnCash })} />
-                <BigButton label="Open drawer now" icon={Wallet} tone="neutral" onPress={drawer} loading={busy === 'drawer'} height={56} />
+                <Toggle label={t('Open the drawer after cash sales')} hint={t('When the receipt printer it is plugged into is connected.')} value={s.openDrawerOnCash} onChange={(openDrawerOnCash) => updateConsoleSettings({ openDrawerOnCash })} />
+                <BigButton label={t('Open drawer now')} icon={Wallet} tone="neutral" onPress={drawer} loading={busy === 'drawer'} height={56} />
             </Card>
 
-            <Card icon={ScanLine} title="Barcode scanner">
-                <Toggle label="Use a barcode scanner when one is plugged in" hint="Optional, nothing to set up: USB and Bluetooth scanners work as soon as they are connected. Scans add the product on the till." value={s.scanner} onChange={(scanner) => updateConsoleSettings({ scanner })} />
-                <Toggle label="Beep on scan" value={s.scanBeep} onChange={(scanBeep) => updateConsoleSettings({ scanBeep })} />
+            <Card icon={ScanLine} title={t('Barcode scanner')}>
+                <Toggle label={t('Use a barcode scanner when one is plugged in')} hint={t('Optional, nothing to set up: USB and Bluetooth scanners work as soon as they are connected. Scans add the product on the till.')} value={s.scanner} onChange={(scanner) => updateConsoleSettings({ scanner })} />
+                <Toggle label={t('Beep on scan')} value={s.scanBeep} onChange={(scanBeep) => updateConsoleSettings({ scanBeep })} />
                 <View style={{ borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: lastScan ? theme.success : theme.border, padding: 18, alignItems: 'center', gap: 4 }}>
-                    <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted }}>{s.scanner ? 'Scan any barcode to test' : 'Turn the scanner on to test it'}</Text>
+                    <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted }}>{s.scanner ? t('Scan any barcode to test') : t('Turn the scanner on to test it')}</Text>
                     <Text style={{ fontFamily: theme.font.bold, fontSize: 22, color: lastScan ? theme.success : theme.textMuted, letterSpacing: 1 }}>{lastScan || '—'}</Text>
                 </View>
             </Card>

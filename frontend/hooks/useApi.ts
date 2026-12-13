@@ -1,5 +1,6 @@
 import { ApiResponse } from "apisauce";
 import { useCallback, useState } from "react";
+import { t } from '@/utils/i18n';
 
 /**
  * Custom Type-Safe API Request Hook.
@@ -40,14 +41,14 @@ export function useApi<T, U = any>(
           }
         } else {
           // If apisauce encounters an issue, catch the core problem string layout
-          setErrorMessage(response.problem || "An unexpected error occurred.");
+          setErrorMessage(response.problem || t('An unexpected error occurred.'));
         }
 
         return response;
       } catch (err: any) {
         setLoading(false);
         setError(true);
-        setErrorMessage(err?.message || "Network communication breakdown.");
+        setErrorMessage(err?.message || t('Network communication breakdown.'));
 
         // Re-synthesize a valid minimal error response package fallback
         return {

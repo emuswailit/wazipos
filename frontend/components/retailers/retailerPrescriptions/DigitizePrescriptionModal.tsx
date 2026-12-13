@@ -28,6 +28,7 @@ import { FulfilmentChoiceSheet, type FulfilmentChoice } from './FulfilmentChoice
 import { StockAdviceCard, useStockAdvice } from './StockAdvice';
 import type { PrescriptionNormalized } from './RetailerPrescriptionsList';
 import { errorText } from '@/utils/apiFeedback';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -45,7 +46,7 @@ function confirmAsync(title: string, message: string, confirmLabel: string): Pro
     if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
     return new Promise((resolve) => {
         Alert.alert(title, message, [
-            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+            { text: tx('Cancel'), style: 'cancel', onPress: () => resolve(false) },
             { text: confirmLabel, onPress: () => resolve(true) },
         ], { cancelable: true, onDismiss: () => resolve(false) });
     });
@@ -109,9 +110,9 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
         try {
             const res = await client.post({ action: 'GetRetailPrescriptionDetails', prescription_id: String(resolvedId) });
             if (res.ok && res.data?.response_code === 0 && res.data?.prescription) applyFresh(res.data.prescription);
-            else setError(errorText(res, "Couldn't refresh this prescription."));
+            else setError(errorText(res, tx("Couldn't refresh this prescription.")));
         } catch {
-            setError("Couldn't refresh. Check your connection.");
+            setError(tx('Couldn\'t refresh. Check your connection.'));
         } finally {
             setLoadingItems(false);
         }
@@ -131,9 +132,9 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
         try {
             const res = await client.post({ action: 'VerifyPrescriptionItem', prescription_item: String(med.id) });
             if (res.ok && res.data?.response_code === 0 && res.data?.prescription) applyFresh(res.data.prescription);
-            else setError(errorText(res, "Couldn't verify the medicine."));
+            else setError(errorText(res, tx("Couldn't verify the medicine.")));
         } catch {
-            setError('Network error while verifying.');
+            setError(tx('Network error while verifying.'));
         } finally {
             setVerifyingId(null);
         }
@@ -147,17 +148,17 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
             const res = await client.post({ action: 'ReadPrescriptionWithAI', prescription_id: String(resolvedId) });
             if (res.ok && res.data?.response_code === 0 && res.data?.prescription) {
                 applyFresh(res.data.prescription);
-                setNotice(res.data.response_message || 'The AI is reading it.');
-            } else setError(errorText(res, "Couldn't send it to the AI."));
+                setNotice(res.data.response_message || tx('The AI is reading it.'));
+            } else setError(errorText(res, tx("Couldn't send it to the AI.")));
         } catch {
-            setError('Network error.');
+            setError(tx('Network error.'));
         } finally {
             setRereading(false);
         }
     };
 
     const removeItem = async (med: any) => {
-        const ok = await confirmAsync('Remove medicine', `Remove ${itemTitle(med)} from the prescription?`, 'Remove');
+        const ok = await confirmAsync(tx("Remove medicine"), tx("Remove {value} from the prescription?", { value: itemTitle(med) }), 'Remove');
         if (!ok) return;
         setDeletingId(med.id);
         setError(null);
@@ -166,9 +167,9 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
             if (res.ok && res.data?.response_code === 0) {
                 setEditTarget((t: any) => (t?.id === med.id ? null : t));
                 await refresh();
-            } else setError(errorText(res, 'Failed to remove the medicine.'));
+            } else setError(errorText(res, tx("Failed to remove the medicine.")));
         } catch {
-            setError('Network error while removing the medicine.');
+            setError(tx('Network error while removing the medicine.'));
         } finally {
             setDeletingId(null);
         }
@@ -191,10 +192,10 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
             const res = await client.post({ action, prescription_id: String(resolvedId), ...extra });
             if (res.ok && res.data?.response_code === 0 && res.data?.prescription) {
                 applyFresh(res.data.prescription);
-                setNotice(res.data.response_message || 'Done.');
+                setNotice(res.data.response_message || tx('Done.'));
                 return true;
             }
-            const msg = errorText(res, 'That did not work.');
+            const msg = errorText(res, tx("That did not work."));
             // Errors show where the person is looking: the fulfilment sheet when it is open.
             if (confirm || !fulfilFor) setError(msg);
             else setFulfilError(msg);
@@ -233,14 +234,14 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
     // with it); admins have no quotation, so they just confirm.
     const markDone = async () => {
         if (unmatched.length) {
-            setError(`Choose the preparation or product for ${unmatched.map((m) => `“${m.ai_written || 'unnamed'}”`).join(', ')}: tap Edit on it (or remove it).`);
+            setError(tx('Choose the preparation or product for {map}: tap Edit on it (or remove it).', { map: unmatched.map((m) => `“${m.ai_written || 'unnamed'}”`).join(', ') }));
             return;
         }
         if (pendingVerify.length) {
             const ok = await confirmAsync(
-                'Approve the AI draft?',
-                `You confirm you have checked ${pendingVerify.length === 1 ? 'the AI-drafted medicine' : `all ${pendingVerify.length} AI-drafted medicines`} against the prescription photo: names, strengths, doses, frequencies, days and quantities.`,
-                'I have checked them'
+                tx("Approve the AI draft?"),
+                tx("You confirm you have checked {value} against the prescription photo: names, strengths, doses, frequencies, days and quantities.", { value: pendingVerify.length === 1 ? 'the AI-drafted medicine' : `all ${pendingVerify.length} AI-drafted medicines` }),
+                tx("I have checked them")
             );
             if (!ok) return;
             setApproveAll(true);
@@ -251,9 +252,9 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
             return;
         }
         void runAction('done', 'MarkPrescriptionDigitized', pendingVerify.length ? null : {
-            title: digitized ? 'Notify the customer again?' : 'Done digitizing?',
-            message: 'The customer is told their prescription is digitized. They can then send it to a pharmacy.',
-            label: 'Notify customer',
+            title: digitized ? tx('Notify the customer again?') : tx('Done digitizing?'),
+            message: tx('The customer is told their prescription is digitized. They can then send it to a pharmacy.'),
+            label: tx('Notify customer'),
         }, { approve_all: pendingVerify.length > 0 });
     };
 
@@ -268,30 +269,30 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
         <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 + (isLarge ? 0 : insets.bottom), borderTopWidth: 1, borderTopColor: divider, backgroundColor: theme.panel }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={2}>
                 {isAdmin
-                    ? `${items.length} medicine${items.length === 1 ? '' : 's'} · ${digitized ? 'digitized' : 'not marked digitized yet'}`
-                    : `${quotedCount} of ${items.length} quoted${quotedLines.length ? ` · ${kes(quotation?.order?.total)}` : ''}${quotation?.status === 'QUOTED' ? (quotation.pickup_required ? ' · must collect in person' : ' · patient chooses delivery or collection') : ''}${locked ? ' · customer is paying' : ''}`}
+                    ? tx('{count} medicine{value} · {value2}', { count: items.length, value: items.length === 1 ? '' : 's', value2: digitized ? tx('digitized') : tx('not marked digitized yet') })
+                    : tx('{quotedCount} of {count} quoted{value}{value2}{value3}', { quotedCount, count: items.length, value: quotedLines.length ? ` · ${kes(quotation?.order?.total)}` : '', value2: quotation?.status === 'QUOTED' ? (quotation.pickup_required ? tx(' · must collect in person') : tx(' · patient chooses delivery or collection')) : '', value3: locked ? tx(' · customer is paying') : '' })}
             </Text>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 {!digitized || isAdmin ? (
                     <SheetButton
-                        label={digitized ? 'Notify again' : pendingVerify.length ? 'Approve & done' : 'Done digitizing'}
+                        label={digitized ? tx('Notify again') : pendingVerify.length ? tx('Approve & done') : tx('Done digitizing')}
                         icon={digitized ? 'refresh' : 'checkmark-done'}
                         variant={digitized ? 'secondary' : 'primary'}
                         onPress={() => void markDone()}
                         disabled={!canApprove}
                         loading={busy === 'done'}
-                        loadingLabel="Saving…"
+                        loadingLabel={tx('Saving…')}
                         grow
                     />
                 ) : null}
                 {!isAdmin && digitized ? (
                     <SheetButton
-                        label={quotation?.status === 'QUOTED' ? 'Re-send quotation' : 'Send quotation'}
+                        label={quotation?.status === 'QUOTED' ? tx('Re-send quotation') : tx('Send quotation')}
                         icon="paper-plane-outline"
                         onPress={sendQuote}
                         disabled={!quotedLines.length || locked}
                         loading={busy === 'send'}
-                        loadingLabel="Sending…"
+                        loadingLabel={tx('Sending…')}
                         grow
                     />
                 ) : null}
@@ -304,39 +305,38 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 16 + (isLarge || bottomBar ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled">
                 {notice ? <Banner tone="success" text={notice} /> : null}
                 {error ? <Banner tone="danger" text={error} /> : null}
-                {locked ? <Banner tone="warning" text="The customer is paying for your quotation, so it can no longer be changed." /> : null}
+                {locked ? <Banner tone="warning" text={tx('The customer is paying for your quotation, so it can no longer be changed.')} /> : null}
                 {!canApprove && !digitized ? (
-                    <Banner tone="warning" text="Only a Pharmacist or Pharmaceutical Technologist can digitize or approve prescriptions. Ask your super admin to give you the Pharmacist or Pharmaceutical Technologist role." />
+                    <Banner tone="warning" text={tx('Only a Pharmacist or Pharmaceutical Technologist can digitize or approve prescriptions. Ask your super admin to give you the Pharmacist or Pharmaceutical Technologist role.')} />
                 ) : null}
-                {reading ? <Banner tone="info" text="The AI is reading the prescription. Its draft will appear here in a minute — you can also start typing the medicines in." /> : null}
+                {reading ? <Banner tone="info" text={tx('The AI is reading the prescription. Its draft will appear here in a minute — you can also start typing the medicines in.')} /> : null}
                 {transcribe ? (
                     <View style={{ gap: 8 }}>
                         <Banner
                             tone="danger"
-                            text={`The AI couldn't digitize this one${current.ai_extraction_error ? `: ${current.ai_extraction_error}` : ''}. Read the photo and add the medicines with the form.`}
+                            text={tx('The AI couldn\'t digitize this one{value}. Read the photo and add the medicines with the form.', { value: current.ai_extraction_error ? `: ${current.ai_extraction_error}` : '' })}
                         />
                         {canApprove && current.images?.length ? (
-                            <SheetButton label="Ask the AI to read it again" icon="sparkles" variant="secondary" onPress={() => void readAgain()} loading={rereading} loadingLabel="Sending…" />
+                            <SheetButton label={tx('Ask the AI to read it again')} icon="sparkles" variant="secondary" onPress={() => void readAgain()} loading={rereading} loadingLabel={tx('Sending…')} />
                         ) : null}
                     </View>
                 ) : null}
                 {!digitized && pendingVerify.length ? (
                     <Banner
                         tone="warning"
-                        text={`AI draft: check ${pendingVerify.length === 1 ? 'this medicine' : `these ${pendingVerify.length} medicines`} against the photo. Remove any that are wrong and add the right one; then verify each, or approve them all with “Approve & done”.`}
+                        text={tx("AI draft: check {value} against the photo. Remove any that are wrong and add the right one; then verify each, or approve them all with “Approve & done”.", { value: pendingVerify.length === 1 ? 'this medicine' : `these ${pendingVerify.length} medicines` })}
                     />
                 ) : null}
                 {current.ai_notes ? (
                     <View style={{ borderRadius: 14, padding: 12, gap: 4, backgroundColor: chipBg }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>The AI also read</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('The AI also read')}</Text>
                         <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{current.ai_notes}</Text>
                     </View>
                 ) : null}
                 {!isAdmin && stock.data && stock.data.count ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, padding: 12, backgroundColor: chipBg }}>
                         <Ionicons name="cube-outline" size={17} color={theme.primary} />
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
-                            {stock.data.in_stock} of {stock.data.count} in your stock · {kes(stock.data.total)} for what you have
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('{in_stock} of {count} in your stock · {total} for what you have', { in_stock: stock.data.in_stock, count: stock.data.count, total: kes(stock.data.total) })}
                         </Text>
                         {stock.loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                     </View>
@@ -346,7 +346,7 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                     onPress={() => heroThumb && setIsImageViewerVisible(true)}
                     disabled={!heroThumb}
                     accessibilityRole="imagebutton"
-                    accessibilityLabel="Open prescription image"
+                    accessibilityLabel={tx('Open prescription image')}
                     style={{ height: isLarge ? 300 : 230, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: chipBg, ...(heroThumb ? webPointer : {}) }}
                 >
                     {heroThumb ? (
@@ -354,20 +354,20 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                             <Image source={{ uri: heroThumb }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
                             <View style={{ position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(2,6,23,0.65)' }}>
                                 <Ionicons name="expand" size={12} color="#fff" />
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11.5 }}>Tap to zoom</Text>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Tap to zoom')}</Text>
                             </View>
                         </>
                     ) : (
                         <>
                             <Ionicons name="document-text-outline" size={36} color={theme.textDark} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 6 }}>No image attached</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 6 }}>{tx('No image attached')}</Text>
                         </>
                     )}
                 </Pressable>
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4 }}>
-                        Medicines ({items.length})
+                        {tx('Medicines ({count})', { count: items.length })}
                     </Text>
                     {loadingItems ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                 </View>
@@ -375,9 +375,9 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                 {items.length === 0 && !loadingItems ? (
                     <View style={{ alignItems: 'center', gap: 6, borderRadius: 18, paddingVertical: 28, paddingHorizontal: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: divider }}>
                         <Ionicons name="medkit-outline" size={26} color={theme.textDark} />
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>No medicines yet</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('No medicines yet')}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>
-                            {isLarge ? 'Add them with the form on the right.' : 'Switch to “Add item” to add medicines.'}
+                            {isLarge ? tx('Add them with the form on the right.') : tx('Switch to “Add item” to add medicines.')}
                         </Text>
                     </View>
                 ) : (
@@ -460,21 +460,21 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                     >
                         {/* Header */}
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: divider }}>
-                            <AdminAvatarTile avatar={{ icon: 'scan-outline', color: theme.primary }} title="Digitize" size={40} />
+                            <AdminAvatarTile avatar={{ icon: 'scan-outline', color: theme.primary }} title={tx('Digitize')} size={40} />
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={1}>
-                                    {isAdmin ? 'Digitize prescription' : digitized ? 'Quote prescription' : 'Digitize & quote'}
+                                    {isAdmin ? tx('Digitize prescription') : digitized ? tx('Quote prescription') : tx('Digitize & quote')}
                                 </Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 1 }} numberOfLines={1}>
-                                    {current.patient_name ? `Patient: ${current.patient_name}` : 'Unnamed patient'}
+                                    {current.patient_name ? tx('Patient: {patient_name}', { patient_name: current.patient_name }) : tx('Unnamed patient')}
                                 </Text>
                             </View>
-                            {digitized ? <AdminBadgePill badge={{ label: 'Digitized', tone: 'success', icon: 'checkmark-done' }} /> : null}
+                            {digitized ? <AdminBadgePill badge={{ label: tx('Digitized'), tone: 'success', icon: 'checkmark-done' }} /> : null}
                             <Pressable
                                 onPress={onClose}
                                 hitSlop={10}
                                 accessibilityRole="button"
-                                accessibilityLabel="Close"
+                                accessibilityLabel={tx('Close')}
                                 style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: chipBg, ...webPointer }}
                             >
                                 <Ionicons name="close" size={18} color={theme.textDark} />
@@ -492,8 +492,8 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                                     <SegmentedControl<Tab>
                                         variant="mobile"
                                         options={[
-                                            { key: 'items', label: `Image & medicines (${items.length})` },
-                                            { key: 'form', label: editTarget ? 'Edit item' : 'Add item' },
+                                            { key: 'items', label: tx('Image & medicines ({count})', { count: items.length }) },
+                                            { key: 'form', label: editTarget ? tx('Edit item') : tx('Add item') },
                                         ]}
                                         value={activeTab}
                                         onChange={setActiveTab}
@@ -512,7 +512,7 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                     <Pressable
                         onPress={() => setIsImageViewerVisible(false)}
                         accessibilityRole="button"
-                        accessibilityLabel="Close image"
+                        accessibilityLabel={tx('Close image')}
                         style={{ position: 'absolute', zIndex: 2, top: insets.top + 12, right: 16, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.15)', ...webPointer }}
                     >
                         <Ionicons name="close" size={24} color="#fff" />
@@ -536,8 +536,8 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
             {!isAdmin ? (
                 <FulfilmentChoiceSheet
                     visible={!!fulfilFor}
-                    title={fulfilFor === 'send' ? (quotation?.status === 'QUOTED' ? 'Re-send quotation' : 'Send quotation') : 'Done digitizing'}
-                    submitLabel={fulfilFor === 'send' ? 'Send quotation' : 'Notify customer'}
+                    title={fulfilFor === 'send' ? (quotation?.status === 'QUOTED' ? tx('Re-send quotation') : tx('Send quotation')) : tx('Done digitizing')}
+                    submitLabel={fulfilFor === 'send' ? tx('Send quotation') : tx('Notify customer')}
                     initialPickupRequired={quotation?.pickup_required}
                     initialReason={quotation?.pickup_reason}
                     canDeliver={canDeliver}
@@ -635,7 +635,7 @@ function MedicationRow({
                         onPress={onEdit}
                         hitSlop={8}
                         accessibilityRole="button"
-                        accessibilityLabel={`Edit ${name}`}
+                        accessibilityLabel={tx('Edit {name}', { name })}
                         style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: editing ? theme.primary : 'rgba(59,130,246,0.10)', ...webPointer }}
                     >
                         <Ionicons name="create-outline" size={16} color={editing ? '#ffffff' : theme.primary} />
@@ -646,7 +646,7 @@ function MedicationRow({
                     disabled={deleting}
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove ${name}`}
+                    accessibilityLabel={tx('Remove {name}', { name })}
                     style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(244,63,94,0.10)', ...webPointer }}
                 >
                     {deleting ? <ActivityIndicator size="small" color="#e11d48" /> : <Ionicons name="trash-outline" size={16} color="#e11d48" />}
@@ -656,9 +656,9 @@ function MedicationRow({
             {fromAI && (med.ai_written || med.ai_note) ? (
                 <View style={{ gap: 2, paddingLeft: 54 }}>
                     {med.ai_written ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>Written: “{med.ai_written}”</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Written: “{ai_written}”', { ai_written: med.ai_written })}</Text>
                     ) : null}
-                    {med.ai_note ? <Text style={{ color: '#b45309', fontFamily: theme.font.medium, fontSize: 11.5 }}>Check: {med.ai_note}</Text> : null}
+                    {med.ai_note ? <Text style={{ color: '#b45309', fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Check: {ai_note}', { ai_note: med.ai_note })}</Text> : null}
                 </View>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
@@ -672,33 +672,33 @@ function MedicationRow({
                     />
                 ) : null}
                 {verified ? (
-                    <AdminBadgePill badge={{ label: med.verified_by_name ? `Verified · ${med.verified_by_name}` : 'Verified', tone: 'success', icon: 'shield-checkmark' }} />
+                    <AdminBadgePill badge={{ label: med.verified_by_name ? tx('Verified · {verified_by_name}', { verified_by_name: med.verified_by_name }) : tx('Verified'), tone: 'success', icon: 'shield-checkmark' }} />
                 ) : !matched ? (
-                    <AdminBadgePill badge={{ label: 'Not in WaziPOS yet — Edit to choose a preparation or product', tone: 'warning', icon: 'alert-circle' }} />
+                    <AdminBadgePill badge={{ label: tx('Not in WaziPOS yet — Edit to choose a preparation or product'), tone: 'warning', icon: 'alert-circle' }} />
                 ) : (
-                    <AdminBadgePill badge={{ label: 'Not verified', tone: 'warning', icon: 'alert-circle' }} />
+                    <AdminBadgePill badge={{ label: tx('Not verified'), tone: 'warning', icon: 'alert-circle' }} />
                 )}
                 {unverified && matched && canVerify ? (
                     <Pressable onPress={onVerify} disabled={verifying} hitSlop={6} style={{ ...webPointer }}>
                         {verifying ? (
                             <ActivityIndicator size="small" color={theme.primary} />
                         ) : (
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>Verify</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Verify')}</Text>
                         )}
                     </Pressable>
                 ) : null}
-                <AdminBadgePill badge={allowsPartial(med) ? { label: 'Partial purchase OK', tone: 'info' } : { label: 'Full dose only', tone: 'neutral' }} />
-                {bought ? <AdminBadgePill badge={{ label: `${bought} bought`, tone: 'success', icon: 'checkmark' }} /> : null}
+                <AdminBadgePill badge={allowsPartial(med) ? { label: tx('Partial purchase OK'), tone: 'info' } : { label: tx('Full dose only'), tone: 'neutral' }} />
+                {bought ? <AdminBadgePill badge={{ label: tx("{bought} bought", { bought }), tone: 'success', icon: 'checkmark' }} /> : null}
                 {showQuote ? (
                     line ? (
-                        <AdminBadgePill badge={{ label: `Quoted ${line.quantity} × ${kes(line.unit_price)}`, tone: 'primary', icon: 'pricetag' }} />
+                        <AdminBadgePill badge={{ label: tx('Quoted {quantity} × {unit_price}', { quantity: line.quantity, unit_price: kes(line.unit_price) }), tone: 'primary', icon: 'pricetag' }} />
                     ) : (
-                        <AdminBadgePill badge={{ label: 'Not quoted', tone: 'neutral' }} />
+                        <AdminBadgePill badge={{ label: tx('Not quoted'), tone: 'neutral' }} />
                     )
                 ) : null}
                 {showQuote ? (
                     <Pressable onPress={onQuote} disabled={quoteDisabled || unverified} hitSlop={6} style={{ marginLeft: 'auto', opacity: quoteDisabled || unverified ? 0.4 : 1, ...webPointer }}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{line ? 'Edit quote' : 'Quote'}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{line ? tx('Edit quote') : tx('Quote')}</Text>
                     </Pressable>
                 ) : null}
             </View>

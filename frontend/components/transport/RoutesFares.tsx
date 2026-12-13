@@ -13,6 +13,7 @@ import { AdminFormSheet, EmptyState, FormRow, FormSection, SheetButton } from '@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Card, cleanTime, hhmm, IconButton, Muted, PickList, Row, Status, useFields, useLoad, useSubmit } from './ui';
+import { t as tx } from '@/utils/i18n';
 
 export default function RoutesFares() {
     const { data, error, loading, reload } = useLoad(async () => {
@@ -39,13 +40,13 @@ export default function RoutesFares() {
         <View style={{ gap: 12 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <Muted>Every route you run and what each stop costs. Peak fares apply during a route’s peak hours.</Muted>
+                    <Muted>{tx('Every route you run and what each stop costs. Peak fares apply during a route’s peak hours.')}</Muted>
                 </View>
-                <SheetButton label="New route" icon="add" onPress={() => setRoute('new')} />
+                <SheetButton label={tx('New route')} icon="add" onPress={() => setRoute('new')} />
             </View>
             <Status error={error} loading={loading && !data} />
             {data && !data.routes.length ? (
-                <EmptyState icon="git-branch-outline" title="No routes yet" message="Add a route (e.g. Nairobi – Western), then its fares from one town to another." actionLabel="New route" onAction={() => setRoute('new')} />
+                <EmptyState icon="git-branch-outline" title={tx('No routes yet')} message={tx('Add a route (e.g. Nairobi – Western), then its fares from one town to another.')} actionLabel={tx('New route')} onAction={() => setRoute('new')} />
             ) : null}
             {(data?.routes ?? []).map((r) => {
                 const fares = (data?.fares ?? []).filter((f) => f.route === r.id);
@@ -56,12 +57,12 @@ export default function RoutesFares() {
                         sub={[r.description, peak(r) ? `Peak: ${peak(r)}` : 'No peak hours', `${fares.length} fare${fares.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
                         right={
                             <View className="flex-row" style={{ gap: 14 }}>
-                                <IconButton icon="create-outline" label="Edit" onPress={() => setRoute(r)} />
-                                <IconButton icon="add" label="Fare" onPress={() => setFare({ fare: null, route: r.id })} />
+                                <IconButton icon="create-outline" label={tx('Edit')} onPress={() => setRoute(r)} />
+                                <IconButton icon="add" label={tx('Fare')} onPress={() => setFare({ fare: null, route: r.id })} />
                             </View>
                         }
                     >
-                        {fares.length ? <Row head cells={['From → To', 'Fare', 'Peak fare', 'Extra charges', '']} flex={[2, 1, 1, 2, 1]} /> : <Muted>No fares on this route yet.</Muted>}
+                        {fares.length ? <Row head cells={[tx("From → To"), 'Fare', tx("Peak fare"), tx("Extra charges"), '']} flex={[2, 1, 1, 2, 1]} /> : <Muted>{tx('No fares on this route yet.')}</Muted>}
                         {fares.map((f) => {
                             const extras = chargesOf(f);
                             return (
@@ -76,9 +77,9 @@ export default function RoutesFares() {
                                             {extras.map((c) => (
                                                 <IconButton key={c.id} icon="pricetag-outline" label={`${c.title} ${ksh(c.price)}`} onPress={() => setCharge({ fare: f, charge: c })} />
                                             ))}
-                                            <IconButton icon="add" label="Charge" onPress={() => setCharge({ fare: f, charge: null })} />
+                                            <IconButton icon="add" label={tx('Charge')} onPress={() => setCharge({ fare: f, charge: null })} />
                                         </View>,
-                                        <IconButton key="e" icon="create-outline" label="Edit" onPress={() => setFare({ fare: f })} />,
+                                        <IconButton key="e" icon="create-outline" label={tx('Edit')} onPress={() => setFare({ fare: f })} />,
                                     ]}
                                 />
                             );
@@ -104,29 +105,29 @@ function RouteSheet({ route, onClose, onSaved }: { route: Route | null; onClose:
     });
     const s = useSubmit();
     const save = () => {
-        if (!v.title.trim()) return s.setError('Give the route a name, e.g. Nairobi – Western.');
+        if (!v.title.trim()) return s.setError(tx("Give the route a name, e.g. Nairobi – Western."));
         const times: Record<string, string> = {};
         for (const k of ['morning_peak_start', 'morning_peak_end', 'evening_peak_start', 'evening_peak_end'] as const) {
             const t = cleanTime(v[k]);
-            if (t === null) return s.setError('Enter peak times as HH:MM, e.g. 06:30.');
+            if (t === null) return s.setError(tx("Enter peak times as HH:MM, e.g. 06:30."));
             times[k] = t;
         }
         void s.run(() => transportApi.saveRoute({ ...(route ? { route_id: route.id } : {}), title: v.title.trim(), description: v.description, ...times }), onSaved);
     };
     return (
-        <AdminFormSheet visible onClose={onClose} title={route ? 'Edit route' : 'New route'} icon="git-branch-outline" submitting={s.saving} onSubmit={save} error={s.error} width={560}>
-            <FormSection title="Route">
-                <CustomTextField label="Name" required placeholder="e.g. Nairobi – Western" {...bind('title')} />
-                <CustomTextField label="Description" {...bind('description')} />
+        <AdminFormSheet visible onClose={onClose} title={route ? tx('Edit route') : tx('New route')} icon="git-branch-outline" submitting={s.saving} onSubmit={save} error={s.error} width={560}>
+            <FormSection title={tx('Route')}>
+                <CustomTextField label={tx('Name')} required placeholder={tx('e.g. Nairobi – Western')} {...bind('title')} />
+                <CustomTextField label={tx('Description')} {...bind('description')} />
             </FormSection>
-            <FormSection title="Peak hours" hint="Peak fares apply between these times. Leave blank if the route has no peak.">
+            <FormSection title={tx('Peak hours')} hint={tx('Peak fares apply between these times. Leave blank if the route has no peak.')}>
                 <FormRow>
-                    <CustomTextField label="Morning from" placeholder="06:00" {...bind('morning_peak_start')} />
-                    <CustomTextField label="Morning to" placeholder="09:00" {...bind('morning_peak_end')} />
+                    <CustomTextField label={tx('Morning from')} placeholder="06:00" {...bind('morning_peak_start')} />
+                    <CustomTextField label={tx('Morning to')} placeholder="09:00" {...bind('morning_peak_end')} />
                 </FormRow>
                 <FormRow>
-                    <CustomTextField label="Evening from" placeholder="17:00" {...bind('evening_peak_start')} />
-                    <CustomTextField label="Evening to" placeholder="20:00" {...bind('evening_peak_end')} />
+                    <CustomTextField label={tx('Evening from')} placeholder="17:00" {...bind('evening_peak_start')} />
+                    <CustomTextField label={tx('Evening to')} placeholder="20:00" {...bind('evening_peak_end')} />
                 </FormRow>
             </FormSection>
         </AdminFormSheet>
@@ -145,11 +146,11 @@ function FareSheet({ fare, route, routes, onClose, onSaved }: { fare: Fare | nul
     const s = useSubmit();
     const options = useMemo(() => routes.map((r) => ({ id: r.id, title: r.title })), [routes]);
     const save = () => {
-        if (!v.route_id) return s.setError('Pick the route.');
-        if (!v.destination_from.trim() || !v.destination_to.trim()) return s.setError('Enter where the fare is from and to.');
-        if (!(Number(v.fare) > 0)) return s.setError('Enter the fare.');
+        if (!v.route_id) return s.setError(tx("Pick the route."));
+        if (!v.destination_from.trim() || !v.destination_to.trim()) return s.setError(tx("Enter where the fare is from and to."));
+        if (!(Number(v.fare) > 0)) return s.setError(tx("Enter the fare."));
         const peak = v.fare_peak.trim() ? Number(v.fare_peak) : Number(v.fare);
-        if (!(peak > 0)) return s.setError('Enter the peak fare, or leave it blank to use the normal fare.');
+        if (!(peak > 0)) return s.setError(tx("Enter the peak fare, or leave it blank to use the normal fare."));
         void s.run(
             () =>
                 transportApi.saveFare({
@@ -165,22 +166,22 @@ function FareSheet({ fare, route, routes, onClose, onSaved }: { fare: Fare | nul
         );
     };
     return (
-        <AdminFormSheet visible onClose={onClose} title={fare ? 'Edit fare' : 'New fare'} icon="cash-outline" submitting={s.saving} onSubmit={save} error={s.error} width={560}>
-            <FormSection title="Route">
-                <PickList label="Route" options={options} value={v.route_id} onChange={(x: string) => set('route_id', x)} empty="Add a route first." />
+        <AdminFormSheet visible onClose={onClose} title={fare ? tx('Edit fare') : tx('New fare')} icon="cash-outline" submitting={s.saving} onSubmit={save} error={s.error} width={560}>
+            <FormSection title={tx('Route')}>
+                <PickList label={tx('Route')} options={options} value={v.route_id} onChange={(x: string) => set('route_id', x)} empty={tx("Add a route first.")} />
             </FormSection>
-            <FormSection title="Trip">
+            <FormSection title={tx('Trip')}>
                 <FormRow>
-                    <CustomTextField label="From" required placeholder="e.g. Nairobi" {...bind('destination_from')} />
-                    <CustomTextField label="To" required placeholder="e.g. Kisumu" {...bind('destination_to')} />
+                    <CustomTextField label={tx('From')} required placeholder={tx('e.g. Nairobi')} {...bind('destination_from')} />
+                    <CustomTextField label={tx('To')} required placeholder={tx('e.g. Kisumu')} {...bind('destination_to')} />
                 </FormRow>
             </FormSection>
-            <FormSection title="Price" hint="Leave the peak fare blank to charge the same at peak hours.">
+            <FormSection title={tx('Price')} hint={tx('Leave the peak fare blank to charge the same at peak hours.')}>
                 <FormRow>
-                    <CustomTextField label="Fare (KSh)" required keyboardType="decimal-pad" {...bind('fare')} />
-                    <CustomTextField label="Peak fare (KSh)" keyboardType="decimal-pad" {...bind('fare_peak')} />
+                    <CustomTextField label={tx('Fare (KSh)')} required keyboardType="decimal-pad" {...bind('fare')} />
+                    <CustomTextField label={tx('Peak fare (KSh)')} keyboardType="decimal-pad" {...bind('fare_peak')} />
                 </FormRow>
-                <CustomTextField label="Note" maxLength={48} {...bind('description')} />
+                <CustomTextField label={tx('Note')} maxLength={48} {...bind('description')} />
             </FormSection>
         </AdminFormSheet>
     );
@@ -191,8 +192,8 @@ function ChargeSheet({ target, onClose, onSaved }: { target: { fare: Fare; charg
     const { v, bind } = useFields({ title: c?.title ?? '', price: c ? String(Number(c.price)) : '', description: c?.description ?? '' });
     const s = useSubmit();
     const save = () => {
-        if (!v.title.trim()) return s.setError('Name the charge, e.g. Luggage.');
-        if (!(Number(v.price) >= 0) || v.price.trim() === '') return s.setError('Enter the price.');
+        if (!v.title.trim()) return s.setError(tx("Name the charge, e.g. Luggage."));
+        if (!(Number(v.price) >= 0) || v.price.trim() === '') return s.setError(tx("Enter the price."));
         void s.run(
             () => transportApi.saveCharge({ ...(c ? { charge_id: c.id } : {}), destination_id: target.fare.id, title: v.title.trim(), price: Number(v.price), description: v.description }),
             onSaved,
@@ -202,7 +203,7 @@ function ChargeSheet({ target, onClose, onSaved }: { target: { fare: Fare; charg
         <AdminFormSheet
             visible
             onClose={onClose}
-            title={c ? 'Edit extra charge' : 'Extra charge'}
+            title={c ? tx('Edit extra charge') : tx('Extra charge')}
             subtitle={`${target.fare.destination_from} → ${target.fare.destination_to}`}
             icon="pricetag-outline"
             submitting={s.saving}
@@ -210,10 +211,10 @@ function ChargeSheet({ target, onClose, onSaved }: { target: { fare: Fare; charg
             error={s.error}
             width={480}
         >
-            <FormSection title="Charge" hint="Added on top of the fare when a passenger takes it, e.g. luggage or a parcel.">
-                <CustomTextField label="Name" required placeholder="e.g. Luggage" {...bind('title')} />
-                <CustomTextField label="Price (KSh)" required keyboardType="decimal-pad" {...bind('price')} />
-                <CustomTextField label="Note" maxLength={48} {...bind('description')} />
+            <FormSection title={tx('Charge')} hint={tx('Added on top of the fare when a passenger takes it, e.g. luggage or a parcel.')}>
+                <CustomTextField label={tx('Name')} required placeholder={tx('e.g. Luggage')} {...bind('title')} />
+                <CustomTextField label={tx('Price (KSh)')} required keyboardType="decimal-pad" {...bind('price')} />
+                <CustomTextField label={tx('Note')} maxLength={48} {...bind('description')} />
             </FormSection>
         </AdminFormSheet>
     );

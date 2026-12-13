@@ -19,6 +19,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { Notice } from './shared';
 import SlotPicker, { type SlotChoice } from './SlotPicker';
 import StaffBill from './StaffBill';
+import { t as tx } from '@/utils/i18n';
 
 type Scope = 'day' | 'upcoming' | 'done';
 
@@ -57,12 +58,12 @@ export default function SalonAppointments() {
             if (isOk(a)) {
                 setRows(a.data.appointments ?? []);
                 setError(null);
-            } else setError(errorText(a, 'Could not load the book.'));
+            } else setError(errorText(a, tx("Could not load the book.")));
             if (isOk(s)) setSummary(s.data.summary);
             if (p && isOk(p)) setPage(p.data.salon);
             if (isOk(pr)) setProducts(pr.data.products ?? []);
         } catch {
-            setError('Could not reach the server.');
+            setError(tx('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -83,17 +84,17 @@ export default function SalonAppointments() {
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 1000, width: '100%', alignSelf: 'center' }}>
                 <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Appointments</Text>
-                    <SheetButton label="Book a client" icon="add" onPress={() => setBooking(true)} />
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Appointments')}</Text>
+                    <SheetButton label={tx('Book a client')} icon="add" onPress={() => setBooking(true)} />
                 </View>
                 {summary ? (
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                        <StatChip label="Today" value={String(summary.appointments_today)} />
-                        <StatChip label="Waiting" value={String(summary.waiting)} />
+                        <StatChip label={tx('Today')} value={String(summary.appointments_today)} />
+                        <StatChip label={tx('Waiting')} value={String(summary.waiting)} />
                         <StatChip label={terms.inService} value={String(summary.in_service)} color={summary.in_service ? '#7c3aed' : undefined} />
-                        <StatChip label="To confirm" value={String(summary.to_confirm)} color={summary.to_confirm ? '#3b82f6' : undefined} />
-                        <StatChip label="Taken today" value={kes(summary.takings_today)} color="#10b981" />
-                        {summary.low_stock ? <StatChip label="Low stock" value={String(summary.low_stock)} color="#d97706" /> : null}
+                        <StatChip label={tx('To confirm')} value={String(summary.to_confirm)} color={summary.to_confirm ? '#3b82f6' : undefined} />
+                        <StatChip label={tx('Taken today')} value={kes(summary.takings_today)} color="#10b981" />
+                        {summary.low_stock ? <StatChip label={tx('Low stock')} value={String(summary.low_stock)} color="#d97706" /> : null}
                     </View>
                 ) : null}
                 <SegmentedControl<Scope>
@@ -101,9 +102,9 @@ export default function SalonAppointments() {
                     value={scope}
                     onChange={setScope}
                     options={[
-                        { key: 'day', label: 'Day' },
-                        { key: 'upcoming', label: 'Upcoming' },
-                        { key: 'done', label: 'Past' },
+                        { key: 'day', label: tx('Day') },
+                        { key: 'upcoming', label: tx('Upcoming') },
+                        { key: 'done', label: tx('Past') },
                     ]}
                 />
                 {scope === 'day' ? (
@@ -112,7 +113,7 @@ export default function SalonAppointments() {
                             <Ionicons name="chevron-back" size={20} color={theme.text} />
                         </Pressable>
                         <Pressable onPress={() => setDay(today)}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{day === today ? 'Today' : dayLabel(`${day}T12:00:00`)}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{day === today ? tx('Today') : dayLabel(`${day}T12:00:00`)}</Text>
                         </Pressable>
                         <Pressable onPress={() => setDay(shift(day, 1))} hitSlop={8}>
                             <Ionicons name="chevron-forward" size={20} color={theme.text} />
@@ -121,9 +122,9 @@ export default function SalonAppointments() {
                 ) : null}
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
-                {!loading && !rows.length && !error ? <Notice text={scope === 'day' ? 'Nothing booked this day.' : 'Nothing here.'} tone="info" /> : null}
-                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search client, phone, service, reference…" /> : null}
-                {q.trim() && !shown.length ? <Notice text={`No bookings match “${q.trim()}”.`} tone="info" /> : null}
+                {!loading && !rows.length && !error ? <Notice text={scope === 'day' ? tx('Nothing booked this day.') : tx('Nothing here.')} tone="info" /> : null}
+                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search client, phone, service, reference…')} /> : null}
+                {q.trim() && !shown.length ? <Notice text={tx('No bookings match “{q}”.', { q: q.trim() })} tone="info" /> : null}
                 {shown.map((a) => (
                     <Pressable key={a.id} onPress={() => setOpenId(a.id)} style={[{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, cardShadow]}>
                         <View style={{ width: 62, alignItems: 'center' }}>
@@ -142,7 +143,7 @@ export default function SalonAppointments() {
                             </Text>
                             {a.invoice && a.status !== 'CANCELLED' ? (
                                 <Text style={{ color: a.invoice.is_paid ? '#10b981' : '#d97706', fontFamily: theme.font.semibold, fontSize: 12 }}>
-                                    {a.invoice.is_paid ? `Paid ${kes(a.invoice.total)}` : `Due ${kes(a.invoice.amount_due)}`}
+                                    {a.invoice.is_paid ? tx('Paid {total}', { total: kes(a.invoice.total) }) : tx('Due {amount_due}', { amount_due: kes(a.invoice.amount_due) })}
                                 </Text>
                             ) : null}
                         </View>
@@ -183,28 +184,28 @@ function WalkInSheet({ page, onClose, onBooked }: { page: SalonPage; onClose: ()
         try {
             const res: any = await salonsApi.book({ services: choice.services, starts_at: choice.starts_at, stylist: choice.stylist, customer_name: name.trim(), customer_phone: phone.trim(), vehicle_reg: needsVehicle ? reg.trim() : undefined, vehicle_desc: needsVehicle ? vehicle.trim() || undefined : undefined, draft_id: draft });
             if (isOk(res)) onBooked(res.data.appointment);
-            else setError(errorText(res, 'Could not book.'));
+            else setError(errorText(res, tx("Could not book.")));
         } catch {
-            setError('Could not reach the server.');
+            setError(tx('Could not reach the server.'));
         } finally {
             setBusy(false);
         }
     };
     return (
-        <AdminSheet visible onClose={onClose} title="Book a client" subtitle="Walk-in or phone booking" icon="calendar-outline" width={600}>
+        <AdminSheet visible onClose={onClose} title={tx('Book a client')} subtitle={tx('Walk-in or phone booking')} icon="calendar-outline" width={600}>
             <View style={{ gap: 12 }}>
-                <CustomTextField label="Client's name" value={name} onChangeText={setName} placeholder="e.g. Brian" />
-                <CustomTextField label="Phone (optional)" value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
+                <CustomTextField label={tx('Client\'s name')} value={name} onChangeText={setName} placeholder={tx('e.g. Brian')} />
+                <CustomTextField label={tx('Phone (optional)')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
                 {needsVehicle ? (
                     <>
-                        <CustomTextField label="Vehicle registration" required value={reg} onChangeText={(t) => setReg(t.toUpperCase())} autoCapitalize="characters" placeholder="KDA 123A" />
-                        <CustomTextField label="Make & model (optional)" value={vehicle} onChangeText={setVehicle} placeholder="e.g. Toyota Axio, silver" />
+                        <CustomTextField label={tx('Vehicle registration')} required value={reg} onChangeText={(t) => setReg(t.toUpperCase())} autoCapitalize="characters" placeholder={tx('KDA 123A')} />
+                        <CustomTextField label={tx('Make & model (optional)')} value={vehicle} onChangeText={setVehicle} placeholder={tx('e.g. Toyota Axio, silver')} />
                     </>
                 ) : null}
                 <SlotPicker salon={page.salon.id} services={page.services} stylists={page.stylists} settings={page.settings} staff value={choice} onChange={setChoice} />
                 {error ? <Notice text={error} /> : null}
                 <SheetButton
-                    label={choice ? `Book ${timeLabel(choice.starts_at)} · ${kes(choice.price)}` : 'Pick services and a time'}
+                    label={choice ? tx('Book {timeLabel} · {price}', { timeLabel: timeLabel(choice.starts_at), price: kes(choice.price) }) : tx('Pick services and a time')}
                     icon="checkmark"
                     disabled={!choice || name.trim().length < 2 || (needsVehicle && reg.trim().length < 4)}
                     loading={busy}
@@ -230,9 +231,9 @@ function AppointmentSheet({ appointment: a, page, products, onClose, onChanged }
             if (isOk(res)) {
                 onChanged(res.data.appointment);
                 after?.();
-            } else setError(errorText(res, 'That did not work.'));
+            } else setError(errorText(res, tx("That did not work.")));
         } catch {
-            setError('Could not reach the server.');
+            setError(tx('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -249,14 +250,14 @@ function AppointmentSheet({ appointment: a, page, products, onClose, onChanged }
             <View style={{ gap: 14 }}>
                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                     <AdminBadgePill badge={{ label: APPOINTMENT_META[a.status]?.label ?? a.status, tone: APPOINTMENT_META[a.status]?.tone ?? 'neutral' }} />
-                    <AdminBadgePill badge={{ label: a.origin === 'STAFF' ? 'Booked at the shop' : 'Booked in the app', tone: 'neutral' }} />
+                    <AdminBadgePill badge={{ label: a.origin === 'STAFF' ? tx('Booked at the shop') : tx('Booked in the app'), tone: 'neutral' }} />
                     {a.stylist ? <AdminBadgePill badge={{ label: a.stylist.name, tone: 'neutral', icon: 'person-outline' }} /> : null}
                     {a.chair ? <AdminBadgePill badge={{ label: `${terms.seat} ${a.chair}`, tone: 'neutral', icon: 'easel-outline' }} /> : null}
                     {a.vehicle_reg ? <AdminBadgePill badge={{ label: [a.vehicle_reg, a.vehicle_desc].filter(Boolean).join(' · '), tone: 'info', icon: 'car-outline' }} /> : null}
-                    {a.reschedule_count ? <AdminBadgePill badge={{ label: `Moved ${a.reschedule_count}×`, tone: 'warning' }} /> : null}
+                    {a.reschedule_count ? <AdminBadgePill badge={{ label: tx('Moved {reschedule_count}×', { reschedule_count: a.reschedule_count }), tone: 'warning' }} /> : null}
                 </View>
-                {a.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Phone: {a.customer_phone}</Text> : null}
-                {a.notes ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>Notes: {a.notes}</Text> : null}
+                {a.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Phone: {customer_phone}', { customer_phone: a.customer_phone })}</Text> : null}
+                {a.notes ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Notes: {notes}', { notes: a.notes })}</Text> : null}
 
                 {a.invoice ? <StaffBill invoice={a.invoice} products={products} services={page.services} canAdd={live} onChanged={(inv) => onChanged({ ...a, invoice: inv })} /> : null}
 
@@ -275,13 +276,13 @@ function AppointmentSheet({ appointment: a, page, products, onClose, onChanged }
                             onChange={setChoice}
                         />
                         <SheetButton
-                            label={choice ? `Move to ${dayLabel(choice.starts_at)} ${timeLabel(choice.starts_at)}` : 'Pick a new time'}
+                            label={choice ? tx('Move to {dayLabel} {timeLabel}', { dayLabel: dayLabel(choice.starts_at), timeLabel: timeLabel(choice.starts_at) }) : tx('Pick a new time')}
                             icon="swap-horizontal"
                             disabled={!choice}
                             loading={busy === 'move'}
                             onPress={() => choice && void act('move', () => salonsApi.reschedule(a.id, choice.starts_at, choice.stylist), () => setMoving(false))}
                         />
-                        <SheetButton label="Keep the current time" variant="ghost" onPress={() => setMoving(false)} />
+                        <SheetButton label={tx('Keep the current time')} variant="ghost" onPress={() => setMoving(false)} />
                     </View>
                 ) : null}
 
@@ -290,12 +291,12 @@ function AppointmentSheet({ appointment: a, page, products, onClose, onChanged }
                 {!moving ? (
                     <View style={{ gap: 8 }}>
                         {a.status === 'BOOKED' ? move('CONFIRMED', 'Confirm', 'checkmark-done-outline') : null}
-                        {a.status === 'BOOKED' || a.status === 'CONFIRMED' ? move('IN_SERVICE', terms.vehicle ? `Vehicle is ${terms.inService.toLowerCase()}` : 'Client is in the chair', terms.vehicle ? 'car-outline' : 'cut-outline', a.status === 'BOOKED' ? 'secondary' : 'primary') : null}
-                        {a.status === 'IN_SERVICE' ? move('COMPLETED', due > 0 ? `Take ${kes(due)} to finish` : 'Finish visit', 'checkmark-circle-outline', 'primary', due > 0) : null}
-                        {a.status === 'BOOKED' || a.status === 'CONFIRMED' ? <SheetButton label="Move to another time" icon="calendar-outline" variant="secondary" onPress={() => setMoving(true)} /> : null}
+                        {a.status === 'BOOKED' || a.status === 'CONFIRMED' ? move('IN_SERVICE', terms.vehicle ? tx("Vehicle is {value}", { value: terms.inService.toLowerCase() }) : tx("Client is in the chair"), terms.vehicle ? 'car-outline' : 'cut-outline', a.status === 'BOOKED' ? 'secondary' : 'primary') : null}
+                        {a.status === 'IN_SERVICE' ? move('COMPLETED', due > 0 ? tx("Take {value} to finish", { value: kes(due) }) : tx("Finish visit"), 'checkmark-circle-outline', 'primary', due > 0) : null}
+                        {a.status === 'BOOKED' || a.status === 'CONFIRMED' ? <SheetButton label={tx('Move to another time')} icon="calendar-outline" variant="secondary" onPress={() => setMoving(true)} /> : null}
                         {a.status === 'BOOKED' || a.status === 'CONFIRMED' ? (
                             <View className="flex-row" style={{ gap: 8 }}>
-                                <View style={{ flex: 1 }}>{move('NO_SHOW', 'No show', 'eye-off-outline', 'secondary')}</View>
+                                <View style={{ flex: 1 }}>{move('NO_SHOW', tx("No show"), 'eye-off-outline', 'secondary')}</View>
                                 <View style={{ flex: 1 }}>{move('CANCELLED', 'Cancel', 'close-circle-outline', 'danger')}</View>
                             </View>
                         ) : null}

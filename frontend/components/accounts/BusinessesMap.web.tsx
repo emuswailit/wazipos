@@ -8,6 +8,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { KENYA, located, pinColor, type BusinessesMapProps } from './businessesMapShared';
 import { GOOGLE_MAPS_API_KEY } from '@/utils/mapsKeys';
+import { t } from '@/utils/i18n';
 
 const STATIC_MAP_LIBRARIES: any[] = [];
 
@@ -33,7 +34,7 @@ export default function BusinessesMap({ entities, selectedId, onSelect, height, 
     if (loadError) {
         return (
             <View style={{ height, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#eef3fd' }}>
-                <Text style={{ color: '#3c4a6b' }}>The map could not load. Check your connection.</Text>
+                <Text style={{ color: '#3c4a6b' }}>{t('The map could not load. Check your connection.')}</Text>
             </View>
         );
     }

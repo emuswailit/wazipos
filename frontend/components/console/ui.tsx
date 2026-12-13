@@ -8,6 +8,7 @@ import React from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
+import { t } from '@/utils/i18n';
 
 export const RADIUS = 18;
 
@@ -172,7 +173,7 @@ export function Keypad({ value, onChange, decimals = true, phone = false, maxLen
                 <Tap
                     key={k}
                     onPress={() => press(k)}
-                    accessibilityLabel={k === 'del' ? 'Delete' : k === 'clear' ? 'Clear' : k}
+                    accessibilityLabel={k === 'del' ? t('Delete') : k === 'clear' ? t('Clear') : k}
                     style={{
                         flexBasis: '30%', flexGrow: 1, height: 62, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
                         backgroundColor: k === 'del' || k === 'clear' ? theme.surfaceAlt : theme.panel, borderWidth: 1, borderColor: theme.border,
@@ -207,7 +208,7 @@ export function Sheet({
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
             <View style={{ flex: 1, flexDirection: 'row', justifyContent: side ? 'flex-end' : 'center', alignItems: side ? 'stretch' : 'center', padding: side ? 0 : 24 }}>
-                <Pressable onPress={onClose} accessibilityLabel="Close" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(11,23,51,0.55)' }} />
+                <Pressable onPress={onClose} accessibilityLabel={t('Close')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(11,23,51,0.55)' }} />
                 <View
                     style={{
                         width, maxWidth: '100%', maxHeight: side ? '100%' : '94%', backgroundColor: theme.background,
@@ -220,7 +221,7 @@ export function Sheet({
                             <Text style={{ fontFamily: theme.font.bold, fontSize: 21, color: theme.text, letterSpacing: -0.3 }}>{title}</Text>
                             {subtitle ? <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted, marginTop: 2 }}>{subtitle}</Text> : null}
                         </View>
-                        <Tap onPress={onClose} accessibilityLabel="Close" style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: theme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                        <Tap onPress={onClose} accessibilityLabel={t('Close')} style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: theme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
                             <X size={24} color={theme.text} />
                         </Tap>
                     </View>

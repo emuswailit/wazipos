@@ -5,6 +5,7 @@ import type {
     PlExpenseCategory,
     ProfitAndLossData,
 } from './ProfitAndLossReport';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Excel
@@ -18,7 +19,7 @@ export function buildProfitAndLossSheets(
     const o = report.operating_expenses;
 
     const statement: any[][] = [
-        ['Profit & loss statement'],
+        [t("Profit & loss statement")],
         ['Entity', report.entity.title],
         ['From', report.period.from],
         ['To', report.period.to],
@@ -26,55 +27,55 @@ export function buildProfitAndLossSheets(
         [],
         ['REVENUE', ''],
         ['Gross sales', r.gross_sales],
-        ['Less: discounts', `(${r.discounts})`],
-        ['Less: sales returns', `(${r.returns_value})`],
-        ['Less: tax collected', `(${r.tax_collected})`],
+        [t("Less: discounts"), `(${r.discounts})`],
+        [t("Less: sales returns"), `(${r.returns_value})`],
+        [t("Less: tax collected"), `(${r.tax_collected})`],
         ['Net revenue', r.net_revenue],
         [],
         ['COST OF SALES', ''],
         ['Cost of goods sold', c.sold_cost],
-        ['Less: returned cost', `(${c.returned_cost})`],
-        ['COGS expense categories', ''],
+        [t("Less: returned cost"), `(${c.returned_cost})`],
+        [t("COGS expense categories"), ''],
         ...c.expense_categories.map((cat) => [
             `  ${cat.category}`,
             cat.amount,
         ]),
-        ['Total cost of sales', c.total],
+        [t("Total cost of sales"), c.total],
         [],
         ['GROSS PROFIT', report.gross_profit],
-        ['Gross margin %', report.gross_margin_percent],
+        [t("Gross margin %"), report.gross_margin_percent],
         [],
         ['OPERATING EXPENSES', ''],
         ...o.categories.map((cat) => [cat.category, cat.amount]),
-        ['  Total categories', o.categories_total],
+        [t("  Total categories"), o.categories_total],
         ['Payment fees', o.payment_fees.fees],
         ['  Transactions', o.payment_fees.transactions],
         ...o.inventory_write_offs.breakdown.map((w) => [
-            `Write-off · ${w.reason}`,
+            t("Write-off · {reason}", { reason: w.reason }),
             w.cost,
         ]),
         ['Total operating expenses', o.total],
         [],
         ['NET PROFIT', report.net_profit],
-        ['Net margin %', report.net_margin_percent],
+        [t("Net margin %"), report.net_margin_percent],
         [],
-        ['STOCK POSITION (all-time)', ''],
-        ['Units on hand', report.stock_position.units],
+        [t("STOCK POSITION (all-time)"), ''],
+        [t("Units on hand"), report.stock_position.units],
         ['Cost value', report.stock_position.cost_value],
         ['Retail value', report.stock_position.retail_value],
     ];
 
     const expenses: any[][] = [
-        ['Category', 'Amount', 'Entry count'],
+        ['Category', 'Amount', t("Entry count")],
         ...o.categories.map((cat: PlExpenseCategory) => [
             cat.category,
             cat.amount,
             cat.count,
         ]),
         [],
-        ['Total operating categories', o.categories_total],
+        [t("Total operating categories"), o.categories_total],
         ['Payment fees', o.payment_fees.fees],
-        ['Inventory write-offs', o.inventory_write_offs.total_cost],
+        [t("Inventory write-offs"), o.inventory_write_offs.total_cost],
         [],
         ['Total operating expenses', o.total],
     ];
@@ -241,7 +242,7 @@ export function buildProfitAndLossHtml(
     <div class="headline">
         <div class="card"><div class="label">Net revenue</div><div class="value">${money(r.net_revenue)}</div></div>
         <div class="card"><div class="label">Gross profit</div><div class="value">${money(report.gross_profit)}</div><div class="sub">${report.gross_margin_percent}% margin</div></div>
-        <div class="card ${isProfit ? 'profit' : 'loss'}"><div class="label">${isProfit ? 'Net profit' : 'Net loss'}</div><div class="value">${money(report.net_profit)}</div><div class="sub">${report.net_margin_percent}% margin</div></div>
+        <div class="card ${isProfit ? 'profit' : 'loss'}"><div class="label">${isProfit ? 'Net profit' : t("Net loss")}</div><div class="value">${money(report.net_profit)}</div><div class="sub">${report.net_margin_percent}% margin</div></div>
         <div class="card"><div class="label">Orders</div><div class="value">${num(r.orders_count)}</div></div>
     </div>
 
@@ -271,7 +272,7 @@ export function buildProfitAndLossHtml(
     <h2>Net result</h2>
     <table>
         <tr class="total">
-            <td>${isProfit ? 'Net profit' : 'Net loss'}</td>
+            <td>${isProfit ? 'Net profit' : t("Net loss")}</td>
             <td class="num">${money(report.net_profit)}</td>
         </tr>
         <tr><td>Net margin</td><td class="num">${report.net_margin_percent}%</td></tr>

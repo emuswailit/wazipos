@@ -23,6 +23,7 @@ import { RestaurantMenuView } from './RestaurantMenuView';
 import { HotelStayView } from '@/components/hotels/HotelStayView';
 import { MyStays } from '@/components/hotels/MyStays';
 import { getLocationOrExplain } from '@/utils/deviceLocation';
+import { t as tx } from '@/utils/i18n';
 
 type View_ = 'DISCOVER' | 'ORDERS' | 'STAYS';
 export type DiningPlaceKind = 'restaurant' | 'hotel';
@@ -61,14 +62,14 @@ export default function RestaurantsHome({ kind = 'restaurant' }: { kind?: Dining
             <View className="px-4 pt-4" style={{ gap: 12, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
                 <View className="flex-row items-end justify-between" style={{ gap: 8 }}>
                     <View>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>{isHotelTab ? 'Hotels' : 'Restaurants'}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>{isHotelTab ? tx('Hotels') : tx('Restaurants')}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                            {isHotelTab ? 'Book a room — and order from the hotel kitchen' : 'Order in, pick up or book a table'}
+                            {isHotelTab ? tx('Book a room — and order from the hotel kitchen') : tx('Order in, pick up or book a table')}
                         </Text>
                     </View>
                     {runsThis ? (
                         <SheetButton
-                            label={isHotelTab ? 'Run my hotel' : 'Run my restaurant'}
+                            label={isHotelTab ? tx('Run my hotel') : tx('Run my restaurant')}
                             icon={isHotelTab ? 'bed-outline' : 'restaurant-outline'}
                             variant="secondary"
                             onPress={() => router.push((isHotelTab ? '/hotelBookings' : '/restaurantOrders') as any)}
@@ -81,13 +82,13 @@ export default function RestaurantsHome({ kind = 'restaurant' }: { kind?: Dining
                     options={
                         isHotelTab
                             ? [
-                                { key: 'DISCOVER', label: 'Discover' },
-                                { key: 'STAYS', label: 'My stays' },
-                                { key: 'ORDERS', label: 'My orders' },
+                                { key: 'DISCOVER', label: tx('Discover') },
+                                { key: 'STAYS', label: tx('My stays') },
+                                { key: 'ORDERS', label: tx('My orders') },
                             ]
                             : [
-                                { key: 'DISCOVER', label: 'Discover' },
-                                { key: 'ORDERS', label: 'My orders' },
+                                { key: 'DISCOVER', label: tx('Discover') },
+                                { key: 'ORDERS', label: tx('My orders') },
                             ]
                     }
                 />
@@ -119,9 +120,9 @@ function Discover({ kind, onOpen, placeId, placeTitle }: { kind: DiningPlaceKind
                 const rows: Restaurant[] = res.data.restaurants ?? [];
                 setList(rows.filter((r) => !!r.is_hotel === isHotelTab));
                 setError(null);
-            } else setError(errorText(res, isHotelTab ? 'Could not load hotels.' : 'Could not load restaurants.'));
+            } else setError(errorText(res, isHotelTab ? tx("Could not load hotels.") : tx("Could not load restaurants.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -145,7 +146,7 @@ function Discover({ kind, onOpen, placeId, placeTitle }: { kind: DiningPlaceKind
     const nearMe = async () => {
         setLocating(true);
         try {
-            const c = await getLocationOrExplain({ purpose: 'show restaurants near you', accuracy: 'balanced', maxAgeMs: 5 * 60 * 1000 }, 'Restaurants near you');
+            const c = await getLocationOrExplain({ purpose: 'show restaurants near you', accuracy: 'balanced', maxAgeMs: 5 * 60 * 1000 }, tx("Restaurants near you"));
             if (c) setHere({ latitude: c.latitude, longitude: c.longitude });
         } catch {
             /* keep the alphabetical list */
@@ -161,14 +162,14 @@ function Discover({ kind, onOpen, placeId, placeTitle }: { kind: DiningPlaceKind
         >
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={isHotelTab ? 'Search hotels…' : 'Search restaurants…'} />
+                    <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={isHotelTab ? tx('Search hotels…') : tx('Search restaurants…')} />
                 </View>
-                <SheetButton label={here ? 'Near me ✓' : 'Near me'} icon="navigate-outline" variant="secondary" loading={locating} loadingLabel="…" onPress={() => void nearMe()} />
+                <SheetButton label={here ? tx('Near me ✓') : tx('Near me')} icon="navigate-outline" variant="secondary" loading={locating} loadingLabel="…" onPress={() => void nearMe()} />
             </View>
             {list === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
             {list && list.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>{isHotelTab ? 'No hotels found yet.' : 'No restaurants found yet.'}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>{isHotelTab ? tx('No hotels found yet.') : tx('No restaurants found yet.')}</Text>
             ) : null}
             <View className="flex-row flex-wrap" style={{ gap: 12 }}>
                 {(list ?? []).map((r) => (
@@ -180,17 +181,17 @@ function Discover({ kind, onOpen, placeId, placeTitle }: { kind: DiningPlaceKind
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{r.title}</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                                    {[r.road, r.town].filter(Boolean).join(', ') || 'Location not set'}
+                                    {[r.road, r.town].filter(Boolean).join(', ') || tx('Location not set')}
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                         </View>
                         <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                            {r.distance_km != null ? <Tag icon="navigate-outline" text={`${r.distance_km.toFixed(1)} km`} /> : null}
-                            {r.is_hotel ? <Tag icon="bed-outline" text={r.rooms ? `Rooms from ${kes(r.rooms_from)}` : 'Hotel'} /> : null}
-                            <Tag icon="fast-food-outline" text={r.menu_items ? `${r.menu_items} dishes` : 'Menu coming soon'} />
-                            {r.delivers ? <Tag icon="bicycle-outline" text="Delivers" /> : null}
-                            <Tag icon="calendar-outline" text="Bookings" />
+                            {r.distance_km != null ? <Tag icon="navigate-outline" text={tx("{value} km", { value: r.distance_km.toFixed(1) })} /> : null}
+                            {r.is_hotel ? <Tag icon="bed-outline" text={r.rooms ? tx('Rooms from {rooms_from}', { rooms_from: kes(r.rooms_from) }) : tx('Hotel')} /> : null}
+                            <Tag icon="fast-food-outline" text={r.menu_items ? tx("{menu_items} dishes", { menu_items: r.menu_items }) : tx('Menu coming soon')} />
+                            {r.delivers ? <Tag icon="bicycle-outline" text={tx('Delivers')} /> : null}
+                            <Tag icon="calendar-outline" text={tx('Bookings')} />
                         </View>
                     </Pressable>
                 ))}
@@ -229,7 +230,7 @@ function MyOrders() {
                 setError(null);
             } else setError(errorText(res, 'Could not load your orders.'));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -251,7 +252,7 @@ function MyOrders() {
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
             <MyCustomRecipes version={tick} onOrdered={load} />
             {orders && orders.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>No food orders or bookings yet.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>{tx('No food orders or bookings yet.')}</Text>
             ) : null}
             {(orders ?? []).map((o) => {
                 const expanded = openId === o.id;
@@ -279,14 +280,14 @@ function MyOrders() {
                                         {i.quantity}× {i.title} — {kes(i.line_total)}
                                     </Text>
                                 ))}
-                                {o.table ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Table {o.table}</Text> : null}
+                                {o.table ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Table {table}', { table: o.table })}</Text> : null}
                                 {o.has_delivery ? (
                                     <ShipmentTracker link={{ food_order: o.id }} version={`${o.status}|${o.shipment_status ?? ''}`} viewer="retailer" paid={o.is_paid} onOrderChanged={load} />
                                 ) : null}
                                 {!o.is_paid && o.status !== 'CANCELLED' && Number(o.amount_due) > 0 ? <FoodPayment order={o} onPaid={replace} /> : null}
                                 {o.status === 'RECEIVED' && !o.is_paid ? (
                                     <SheetButton
-                                        label="Cancel order"
+                                        label={tx('Cancel order')}
                                         variant="ghost"
                                         onPress={async () => {
                                             const res: any = await diningApi.cancelMyOrder(o.id);

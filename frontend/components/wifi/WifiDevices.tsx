@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 type Seg = 'DEVICES' | 'SETUP' | 'PAYMENTS';
 
@@ -34,15 +35,15 @@ export default function WifiDevices() {
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View style={{ padding: 14, paddingBottom: 6, gap: 10, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Smart TVs & devices</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Smart TVs & devices')}</Text>
                 <SegmentedControl<Seg>
                     variant="mobile"
                     value={seg}
                     onChange={setSeg}
                     options={[
-                        { key: 'DEVICES', label: 'Devices' },
-                        { key: 'SETUP', label: 'Router setup' },
-                        { key: 'PAYMENTS', label: 'TV payments' },
+                        { key: 'DEVICES', label: tx('Devices') },
+                        { key: 'SETUP', label: tx('Router setup') },
+                        { key: 'PAYMENTS', label: tx('TV payments') },
                     ]}
                 />
             </View>
@@ -69,11 +70,11 @@ function DevicesTab() {
             if (ok(d)) {
                 setRows(d.data.devices ?? []);
                 setError(null);
-            } else setError(err(d, 'Could not load devices.'));
+            } else setError(err(d, tx("Could not load devices.")));
             setRouters(rowsOf(r));
             setTariffs(rowsOf(t).filter((x: WifiTariff) => x.is_active !== 'false'));
         } catch {
-            setError('Could not reach the server.');
+            setError(tx('Could not reach the server.'));
         }
     }, []);
     useFocusEffect(
@@ -95,19 +96,19 @@ function DevicesTab() {
         <>
             <ScrollView contentContainerStyle={{ padding: 14, paddingTop: 6, gap: 10, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
                 <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
-                    <StatChip label="Devices" value={String(rows?.length ?? 0)} />
-                    <StatChip label="Online now" value={String(online)} color={online ? '#10b981' : undefined} />
+                    <StatChip label={tx('Devices')} value={String(rows?.length ?? 0)} />
+                    <StatChip label={tx('Online now')} value={String(online)} color={online ? '#10b981' : undefined} />
                     <View style={{ flex: 1 }} />
-                    <SheetButton label="Add a TV / device" icon="add" onPress={() => setEdit('new')} />
+                    <SheetButton label={tx('Add a TV / device')} icon="add" onPress={() => setEdit('new')} />
                 </View>
-                <SearchField value={q} onChangeText={setQ} placeholder="Search name, MAC, customer…" variant="mobile" />
+                <SearchField value={q} onChangeText={setQ} placeholder={tx('Search name, MAC, customer…')} variant="mobile" />
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
                 {rows && !rows.length ? (
                     <View className="rounded-2xl p-4" style={{ gap: 6, borderWidth: 1, borderColor: border, borderStyle: 'dashed' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>No TVs yet</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('No TVs yet')}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                            Add a TV here, or guests add their own from the hotspot page on their phone ("Connect a Smart TV"). Set the router up first — see Router setup.
+                            {tx('Add a TV here, or guests add their own from the hotspot page on their phone ("Connect a Smart TV"). Set the router up first — see Router setup.')}
                         </Text>
                     </View>
                 ) : null}
@@ -125,9 +126,9 @@ function DevicesTab() {
                                 </Text>
                             </View>
                             {d.is_connected ? (
-                                <AdminBadgePill badge={{ label: `Online · until ${until(d.online_until)}`, tone: 'success' }} />
+                                <AdminBadgePill badge={{ label: tx('Online · until {until}', { until: until(d.online_until) }), tone: 'success' }} />
                             ) : (
-                                <AdminBadgePill badge={{ label: 'Offline', tone: 'neutral' }} />
+                                <AdminBadgePill badge={{ label: tx('Offline'), tone: 'neutral' }} />
                             )}
                         </Pressable>
                     );
@@ -171,44 +172,44 @@ function DeviceForm({ device, routers, onClose, onSaved }: { device: WifiDevice 
             if (ok(res)) onSaved(res.data.device);
             else setError(err(res, 'Not saved.'));
         } catch {
-            setError('Could not reach the server.');
+            setError(tx('Could not reach the server.'));
         } finally {
             setBusy(false);
         }
     };
     return (
-        <AdminSheet visible onClose={onClose} title={device ? 'Edit device' : 'Add a TV / device'} icon="tv-outline" width={540}>
+        <AdminSheet visible onClose={onClose} title={device ? tx('Edit device') : tx('Add a TV / device')} icon="tv-outline" width={540}>
             <View style={{ gap: 12 }}>
-                <CustomTextField label="Name" required value={v.label} onChangeText={(t) => set('label', t)} placeholder="e.g. Room 12 TV" />
-                <ChoiceChips<string> label="What is it?" options={DEVICE_KINDS.map((k) => ({ value: k.value, label: k.label }))} value={v.kind} onChange={(k) => set('kind', k)} />
+                <CustomTextField label={tx('Name')} required value={v.label} onChangeText={(t) => set('label', t)} placeholder={tx('e.g. Room 12 TV')} />
+                <ChoiceChips<string> label={tx('What is it?')} options={DEVICE_KINDS.map((k) => ({ value: k.value, label: k.label }))} value={v.kind} onChange={(k) => set('kind', k)} />
                 <CustomTextField
-                    label="WiFi MAC address"
+                    label={tx('WiFi MAC address')}
                     required
                     value={v.mac_address}
                     onChangeText={(t) => set('mac_address', t)}
                     placeholder="A4:5E:60:12:34:56"
                     autoCapitalize="characters"
-                    hint={mac ? `Saved as ${mac}` : 'On the TV: Settings → Network → About / Network status. Use the WiFi (wireless) MAC, not the cable one.'}
+                    hint={mac ? tx('Saved as {mac}', { mac }) : tx('On the TV: Settings → Network → About / Network status. Use the WiFi (wireless) MAC, not the cable one.')}
                 />
                 {mac && isPrivateMac(mac) ? (
                     <Text style={{ color: '#d97706', fontFamily: theme.font.semibold, fontSize: 12.5 }}>
-                        This looks like a private (random) address. Turn off "Private / random MAC" on the TV for this WiFi, then read it again.
+                        {tx('This looks like a private (random) address. Turn off "Private / random MAC" on the TV for this WiFi, then read it again.')}
                     </Text>
                 ) : null}
                 {routers.length > 1 ? (
-                    <ChoiceChips<string> label="Hotspot (router)" options={routers.map((r) => ({ value: r.id, label: r.title }))} value={v.router} onChange={(r) => set('router', r)} />
+                    <ChoiceChips<string> label={tx('Hotspot (router)')} options={routers.map((r) => ({ value: r.id, label: r.title }))} value={v.router} onChange={(r) => set('router', r)} />
                 ) : null}
                 <View className="flex-row" style={{ gap: 10 }}>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Customer (optional)" value={v.customer_name} onChangeText={(t) => set('customer_name', t)} />
+                        <CustomTextField label={tx('Customer (optional)')} value={v.customer_name} onChangeText={(t) => set('customer_name', t)} />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Their phone (optional)" value={v.customer_phone} onChangeText={(t) => set('customer_phone', t)} keyboardType="phone-pad" />
+                        <CustomTextField label={tx('Their phone (optional)')} value={v.customer_phone} onChangeText={(t) => set('customer_phone', t)} keyboardType="phone-pad" />
                     </View>
                 </View>
-                <CustomTextField label="Notes (optional)" value={v.notes} onChangeText={(t) => set('notes', t)} />
+                <CustomTextField label={tx('Notes (optional)')} value={v.notes} onChangeText={(t) => set('notes', t)} />
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
-                <SheetButton label="Save" icon="checkmark" loading={busy} disabled={!mac || v.label.trim().length < 2} onPress={() => void save()} />
+                <SheetButton label={tx('Save')} icon="checkmark" loading={busy} disabled={!mac || v.label.trim().length < 2} onPress={() => void save()} />
             </View>
         </AdminSheet>
     );
@@ -239,9 +240,9 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
                 setMsg({ text: good, good: true });
                 return res;
             }
-            setMsg({ text: err(res, 'That did not work.'), good: false });
+            setMsg({ text: err(res, tx("That did not work.")), good: false });
         } catch {
-            setMsg({ text: 'Could not reach the server.', good: false });
+            setMsg({ text: tx('Could not reach the server.'), good: false });
         } finally {
             setBusy(null);
         }
@@ -249,7 +250,7 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
     };
 
     const charge = async () => {
-        const res = await run('charge', () => wifiApi.chargeDevice(d.id, tariff, phone.trim()), 'Prompt sent. Waiting for the PIN…');
+        const res = await run('charge', () => wifiApi.chargeDevice(d.id, tariff, phone.trim()), tx("Prompt sent. Waiting for the PIN…"));
         if (!res) return;
         const ref = res.data.payment.reference;
         setWaiting(ref);
@@ -262,11 +263,11 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
                 if (timer.current) clearInterval(timer.current);
                 setWaiting(null);
                 if (p.device) onChanged(p.device);
-                setMsg(p.status === 'SUCCESS' ? { text: 'Paid — the TV can join the WiFi now.', good: true } : { text: 'The payment did not go through.', good: false });
+                setMsg(p.status === 'SUCCESS' ? { text: tx('Paid — the TV can join the WiFi now.'), good: true } : { text: tx('The payment did not go through.'), good: false });
             } else if (tries > 45) {
                 if (timer.current) clearInterval(timer.current);
                 setWaiting(null);
-                setMsg({ text: 'Still waiting. If they paid, the TV is let in automatically within a minute.', good: false });
+                setMsg({ text: tx('Still waiting. If they paid, the TV is let in automatically within a minute.'), good: false });
             }
         }, 4000);
     };
@@ -275,8 +276,8 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
         <AdminSheet visible onClose={onClose} title={d.label} subtitle={`${d.mac_address} · ${d.kind_label}`} icon="tv-outline" width={560}>
             <View style={{ gap: 14 }}>
                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                    {d.is_connected ? <AdminBadgePill badge={{ label: `Online until ${until(d.online_until)}`, tone: 'success' }} /> : <AdminBadgePill badge={{ label: 'Offline', tone: 'neutral' }} />}
-                    <AdminBadgePill badge={{ label: d.origin === 'SELF' ? 'Added by the guest' : 'Added in the app', tone: 'neutral' }} />
+                    {d.is_connected ? <AdminBadgePill badge={{ label: tx('Online until {until}', { until: until(d.online_until) }), tone: 'success' }} /> : <AdminBadgePill badge={{ label: tx('Offline'), tone: 'neutral' }} />}
+                    <AdminBadgePill badge={{ label: d.origin === 'SELF' ? tx('Added by the guest') : tx('Added in the app'), tone: 'neutral' }} />
                     {d.router_title ? <AdminBadgePill badge={{ label: d.router_title, tone: 'neutral', icon: 'wifi-outline' }} /> : null}
                 </View>
                 {d.customer_name || d.customer_phone ? (
@@ -284,7 +285,7 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
                 ) : null}
                 {d.last_payment ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        Last payment: {d.last_payment.tariff ?? 'package'} · {kes(d.last_payment.amount)} · {d.last_payment.status.toLowerCase()} · {until(d.last_payment.created)}
+                        {tx('Last payment:')} {d.last_payment.tariff ?? tx('package')} · {kes(d.last_payment.amount)} · {d.last_payment.status.toLowerCase()} · {until(d.last_payment.created)}
                     </Text>
                 ) : null}
                 {d.notes ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{d.notes}</Text> : null}
@@ -295,12 +296,12 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
                         value={mode}
                         onChange={setMode}
                         options={[
-                            { key: 'CHARGE', label: d.is_connected ? 'Add time · M-Pesa' : 'Sell a package' },
-                            { key: 'GRANT', label: 'Give free access' },
+                            { key: 'CHARGE', label: d.is_connected ? tx('Add time · M-Pesa') : tx('Sell a package') },
+                            { key: 'GRANT', label: tx('Give free access') },
                         ]}
                     />
                     <ChoiceChips<string>
-                        label="Package"
+                        label={tx('Package')}
                         options={(mode === 'CHARGE' ? paid : tariffs).map((t) => ({ value: t.id, label: `${t.title} · ${lengthLabel(t)}${Number(t.price) > 0 ? ` · ${kes(t.price)}` : ''}` }))}
                         value={tariff}
                         onChange={setTariff}
@@ -309,23 +310,23 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
                         waiting ? (
                             <View className="flex-row items-center" style={{ gap: 8 }}>
                                 <ActivityIndicator color={theme.primary} />
-                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>Waiting for the customer's PIN…</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Waiting for the customer\'s PIN…')}</Text>
                             </View>
                         ) : (
                             <>
-                                <CustomTextField label="Customer's M-Pesa / Airtel number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
-                                <SheetButton label="Send payment prompt" icon="phone-portrait-outline" disabled={!tariff || phone.replace(/\D/g, '').length < 9} loading={busy === 'charge'} onPress={() => void charge()} />
+                                <CustomTextField label={tx('Customer\'s M-Pesa / Airtel number')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
+                                <SheetButton label={tx('Send payment prompt')} icon="phone-portrait-outline" disabled={!tariff || phone.replace(/\D/g, '').length < 9} loading={busy === 'charge'} onPress={() => void charge()} />
                             </>
                         )
                     ) : (
                         <>
-                            <CustomTextField label="Why is it free?" value={reason} onChangeText={setReason} placeholder="e.g. Included in room rate / our own TV" />
+                            <CustomTextField label={tx('Why is it free?')} value={reason} onChangeText={setReason} placeholder={tx('e.g. Included in room rate / our own TV')} />
                             <SheetButton
-                                label={d.is_connected ? 'Add free time' : 'Give access'}
+                                label={d.is_connected ? tx('Add free time') : tx('Give access')}
                                 icon="gift-outline"
                                 disabled={!tariff || reason.trim().length < 3}
                                 loading={busy === 'grant'}
-                                onPress={() => void run('grant', () => wifiApi.grantDevice(d.id, reason.trim(), tariff), 'Done — the TV can join the WiFi now.')}
+                                onPress={() => void run('grant', () => wifiApi.grantDevice(d.id, reason.trim(), tariff), tx("Done — the TV can join the WiFi now."))}
                             />
                         </>
                     )}
@@ -335,10 +336,10 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
 
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     {d.is_connected ? (
-                        <SheetButton label="Disconnect" icon="power-outline" variant="danger" loading={busy === 'off'} onPress={() => void run('off', () => wifiApi.disconnectDevice(d.id), 'Disconnected. It drops off at the end of its current session (or remove it under Hotspot → Active on the router).')} />
+                        <SheetButton label={tx('Disconnect')} icon="power-outline" variant="danger" loading={busy === 'off'} onPress={() => void run('off', () => wifiApi.disconnectDevice(d.id), tx("Disconnected. It drops off at the end of its current session (or remove it under Hotspot → Active on the router)."))} />
                     ) : (
                         <SheetButton
-                            label="Remove device"
+                            label={tx('Remove device')}
                             icon="trash-outline"
                             variant="danger"
                             loading={busy === 'rm'}
@@ -350,7 +351,7 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
                             }
                         />
                     )}
-                    <SheetButton label="Edit" icon="create-outline" variant="secondary" onPress={onEdit} />
+                    <SheetButton label={tx('Edit')} icon="create-outline" variant="secondary" onPress={onEdit} />
                 </View>
             </View>
         </AdminSheet>
@@ -388,76 +389,71 @@ function RouterManual() {
     const { H, P, B, Li, Code, Tip } = useManual();
     return (
         <ScrollView contentContainerStyle={{ padding: 14, paddingTop: 6, gap: 10, maxWidth: 860, width: '100%', alignSelf: 'center' }}>
-            <H>How a TV gets online</H>
+            <H>{tx('How a TV gets online')}</H>
             <P>
-                A phone opens the hotspot page and logs in after paying. A Smart TV can't — it has no browser for the page. So the router logs the TV in by its <B>MAC address</B>{' '}
-                instead: when the TV joins the WiFi, the router asks the WaziPOS RADIUS server "may A4:5E:60:12:34:56 in?". The answer is yes once a package is paid for that MAC
-                (or you gave it free access), until the package ends.
+                {tx('A phone opens the hotspot page and logs in after paying. A Smart TV can\'t — it has no browser for the page. So the router logs the TV in by its')} <B>{tx('MAC address')}</B>{' '}{tx('instead: when the TV joins the WiFi, the router asks the WaziPOS RADIUS server "may A4:5E:60:12:34:56 in?". The answer is yes once a package is paid for that MAC (or you gave it free access), until the package ends.')}
             </P>
-            <Li n={1}>Guest pays for the TV (on their phone, or you send the prompt from this app).</Li>
-            <Li n={2}>WaziPOS adds the TV's MAC to RADIUS with the package's end time.</Li>
-            <Li n={3}>The TV joins the WiFi → the router tries MAC login → accepted → online, no page.</Li>
-            <Li n={4}>The package ends → the router ends the session → the TV is offline until the next package.</Li>
+            <Li n={1}>{tx('Guest pays for the TV (on their phone, or you send the prompt from this app).')}</Li>
+            <Li n={2}>{tx('WaziPOS adds the TV\'s MAC to RADIUS with the package\'s end time.')}</Li>
+            <Li n={3}>{tx('The TV joins the WiFi → the router tries MAC login → accepted → online, no page.')}</Li>
+            <Li n={4}>{tx('The package ends → the router ends the session → the TV is offline until the next package.')}</Li>
 
-            <H>Router: MikroTik (RouterOS 6.4x / 7)</H>
-            <P>Your hotspot already uses WaziPOS RADIUS for phones. One change makes TVs work: let the hotspot try MAC login before showing the login page.</P>
-            <Tip>Do this in Winbox → New Terminal (or SSH). Replace hsprof1 with your hotspot server profile (IP → Hotspot → Server Profiles).</Tip>
+            <H>{tx('Router: MikroTik (RouterOS 6.4x / 7)')}</H>
+            <P>{tx('Your hotspot already uses WaziPOS RADIUS for phones. One change makes TVs work: let the hotspot try MAC login before showing the login page.')}</P>
+            <Tip>{tx('Do this in Winbox → New Terminal (or SSH). Replace hsprof1 with your hotspot server profile (IP → Hotspot → Server Profiles).')}</Tip>
             <P>
-                <B>1. RADIUS</B> — already there if phones work. Check it:
+                <B>{tx('1. RADIUS')}</B> {tx('— already there if phones work. Check it:')}
             </P>
             <Code>{`/radius print
 # expected: service=hotspot  address=<WaziPOS RADIUS IP>  secret=<your secret>
 # missing? add it (IP and secret from WaziPOS support):
 /radius add service=hotspot address=<RADIUS_IP> secret=<SECRET> timeout=3s`}</Code>
             <P>
-                <B>2. Turn on MAC login</B> on the hotspot profile (keep the login page methods too):
+                <B>{tx('2. Turn on MAC login')}</B> {tx('on the hotspot profile (keep the login page methods too):')}
             </P>
             <Code>{`/ip hotspot profile set [find name=hsprof1] use-radius=yes \\
     login-by=mac,http-chap,http-pap,cookie \\
     mac-auth-mode=mac-as-username-and-password`}</Code>
             <P>
-                Now every new device is first checked by MAC. Paid TVs (and phones with time left) go straight online; everyone else gets the normal login page — nothing changes
-                for them.
+                {tx('Now every new device is first checked by MAC. Paid TVs (and phones with time left) go straight online; everyone else gets the normal login page — nothing changes for them.')}
             </P>
             <P>
-                <B>3. Walled garden</B> — guests' phones must reach the TV page (same server as the login page, so usually already allowed):
+                <B>{tx('3. Walled garden')}</B> {tx('— guests\' phones must reach the TV page (same server as the login page, so usually already allowed):')}
             </P>
             <Code>{`/ip hotspot walled-garden print
 # needed: dst-host=api.wazipos.co.ke  (add if missing)
 /ip hotspot walled-garden add dst-host=api.wazipos.co.ke comment="WaziPOS portal"`}</Code>
             <P>
-                <B>4. Test</B> — pay for or give free access to a TV, turn its WiFi off and on, then:
+                <B>{tx('4. Test')}</B> {tx('— pay for or give free access to a TV, turn its WiFi off and on, then:')}
             </P>
             <Code>{`/ip hotspot active print where login-by=mac
 /log print where topics~"hotspot|radius"
 /radius monitor 0`}</Code>
-            <Tip>The TV shows in Active with login-by "mac" and user = its MAC. "RADIUS server not responding" in the log → check the RADIUS address, secret and that UDP 1812/1813 can leave the router.</Tip>
+            <Tip>{tx('The TV shows in Active with login-by "mac" and user = its MAC. "RADIUS server not responding" in the log → check the RADIUS address, secret and that UDP 1812/1813 can leave the router.')}</Tip>
 
-            <H>Disconnecting a TV now</H>
+            <H>{tx('Disconnecting a TV now')}</H>
             <P>
-                "Disconnect" in this app stops the TV logging in again. Its current session runs until the package's time is up. To cut it off immediately, also remove it on
-                the router:
+                {tx('"Disconnect" in this app stops the TV logging in again. Its current session runs until the package\'s time is up. To cut it off immediately, also remove it on the router:')}
             </P>
             <Code>{`/ip hotspot active remove [find mac-address="A4:5E:60:12:34:56"]`}</Code>
 
-            <H>Your own TVs, without WaziPOS (last resort)</H>
-            <P>For a TV you never charge for and don't need to track (e.g. the reception TV), you can let it bypass the hotspot completely. WaziPOS won't see or time it:</P>
+            <H>{tx('Your own TVs, without WaziPOS (last resort)')}</H>
+            <P>{tx('For a TV you never charge for and don\'t need to track (e.g. the reception TV), you can let it bypass the hotspot completely. WaziPOS won\'t see or time it:')}</P>
             <Code>{`/ip hotspot ip-binding add mac-address=A4:5E:60:12:34:56 type=bypassed comment="Reception TV"`}</Code>
-            <Tip tone="warn">Prefer "Give free access" in this app: it's timed, recorded and can be switched off from your phone.</Tip>
+            <Tip tone="warn">{tx('Prefer "Give free access" in this app: it\'s timed, recorded and can be switched off from your phone.')}</Tip>
 
-            <H>Other routers</H>
+            <H>{tx('Other routers')}</H>
             <P>
-                It works on any hotspot controller that does <B>RADIUS MAC authentication</B> with the MAC as both username and password (format AA:BB:CC:DD:EE:FF or
-                aa:bb:cc:dd:ee:ff — WaziPOS registers both). Routers without it (most home routers) can't charge TVs; use a MikroTik for the hotspot.
+                {tx('It works on any hotspot controller that does')} <B>{tx('RADIUS MAC authentication')}</B> {tx('with the MAC as both username and password (format AA:BB:CC:DD:EE:FF or aa:bb:cc:dd:ee:ff — WaziPOS registers both). Routers without it (most home routers) can\'t charge TVs; use a MikroTik for the hotspot.')}
             </P>
 
-            <H>When a TV won't connect</H>
-            <Li>Wrong MAC: use the <B>WiFi / wireless</B> MAC, not the cable (Ethernet) one. Check it in the TV's network settings.</Li>
-            <Li>Private / random MAC: newer Android TVs change it. Turn off "Private MAC" for this WiFi, then fix the MAC here (Edit).</Li>
-            <Li>Router not set: login-by must include mac (step 2).</Li>
-            <Li>Package ended or not paid yet: the device shows "Offline" here.</Li>
-            <Li>The TV joined another WiFi network, or is on a band/SSID that isn't on the hotspot.</Li>
-            <Li>Still stuck: turn the TV's WiFi off and on (it retries the login), then check the router log (step 4).</Li>
+            <H>{tx('When a TV won\'t connect')}</H>
+            <Li>{tx('Wrong MAC: use the')} <B>{tx('WiFi / wireless')}</B> {tx('MAC, not the cable (Ethernet) one. Check it in the TV\'s network settings.')}</Li>
+            <Li>{tx('Private / random MAC: newer Android TVs change it. Turn off "Private MAC" for this WiFi, then fix the MAC here (Edit).')}</Li>
+            <Li>{tx('Router not set: login-by must include mac (step 2).')}</Li>
+            <Li>{tx('Package ended or not paid yet: the device shows "Offline" here.')}</Li>
+            <Li>{tx('The TV joined another WiFi network, or is on a band/SSID that isn\'t on the hotspot.')}</Li>
+            <Li>{tx('Still stuck: turn the TV\'s WiFi off and on (it retries the login), then check the router log (step 4).')}</Li>
         </ScrollView>
     );
 }
@@ -466,44 +462,42 @@ function PaymentsManual() {
     const { H, P, B, Li, Tip } = useManual();
     return (
         <ScrollView contentContainerStyle={{ padding: 14, paddingTop: 6, gap: 10, maxWidth: 860, width: '100%', alignSelf: 'center' }}>
-            <H>How TV payments work</H>
+            <H>{tx('How TV payments work')}</H>
             <P>
-                A TV buys the <B>same packages</B> as phones (Packages screen), at the same prices. One package = one device. The money moves exactly like a phone package.
+                {tx('A TV buys the')} <B>{tx('same packages')}</B> {tx('as phones (Packages screen), at the same prices. One package = one device. The money moves exactly like a phone package.')}
             </P>
 
-            <H>1. The guest pays on their phone</H>
-            <Li n={1}>On the hotspot login page they tap "Connect a Smart TV or other device".</Li>
-            <Li n={2}>They type the TV's MAC (TV Settings → Network → About), pick a package and enter their M-Pesa / Airtel number.</Li>
-            <Li n={3}>They get a PIN prompt. Once paid, the page says "your TV is allowed in" and they turn on the TV's WiFi.</Li>
-            <P>The TV appears in Devices as "Added by the guest".</P>
+            <H>{tx('1. The guest pays on their phone')}</H>
+            <Li n={1}>{tx('On the hotspot login page they tap "Connect a Smart TV or other device".')}</Li>
+            <Li n={2}>{tx('They type the TV\'s MAC (TV Settings → Network → About), pick a package and enter their M-Pesa / Airtel number.')}</Li>
+            <Li n={3}>{tx('They get a PIN prompt. Once paid, the page says "your TV is allowed in" and they turn on the TV\'s WiFi.')}</Li>
+            <P>{tx('The TV appears in Devices as "Added by the guest".')}</P>
 
-            <H>2. You charge them from this app</H>
-            <Li n={1}>Devices → the TV → Sell a package (or Add time · M-Pesa when it's online).</Li>
-            <Li n={2}>Pick the package, enter the customer's number, Send payment prompt.</Li>
-            <Li n={3}>They enter their PIN; the screen updates on its own and the TV can join.</Li>
-            <Tip>Good for hotel guests or regulars: they pay from their room or home without opening any page.</Tip>
+            <H>{tx('2. You charge them from this app')}</H>
+            <Li n={1}>{tx('Devices → the TV → Sell a package (or Add time · M-Pesa when it\'s online).')}</Li>
+            <Li n={2}>{tx('Pick the package, enter the customer\'s number, Send payment prompt.')}</Li>
+            <Li n={3}>{tx('They enter their PIN; the screen updates on its own and the TV can join.')}</Li>
+            <Tip>{tx('Good for hotel guests or regulars: they pay from their room or home without opening any page.')}</Tip>
 
-            <H>3. Free access</H>
+            <H>{tx('3. Free access')}</H>
             <P>
-                For your own TVs, TVs included in a hotel room rate, staff… choose <B>Give free access</B>, a package (for how long) and a reason. No money moves; it's recorded
-                in the device notes and the server log.
+                {tx('For your own TVs, TVs included in a hotel room rate, staff… choose')} <B>{tx('Give free access')}</B>{tx(', a package (for how long) and a reason. No money moves; it\'s recorded in the device notes and the server log.')}
             </P>
 
-            <H>Where the money goes</H>
-            <Li n={1}>The customer's M-Pesa / Airtel payment lands in the WaziPOS collection account.</Li>
-            <Li n={2}>WaziPOS confirms it (even if the customer closes the page) and lets the TV's MAC in.</Li>
-            <Li n={3}>The full package price is paid out to your hotspot's payout account — the same as phone packages. You see it under Payments.</Li>
+            <H>{tx('Where the money goes')}</H>
+            <Li n={1}>{tx('The customer\'s M-Pesa / Airtel payment lands in the WaziPOS collection account.')}</Li>
+            <Li n={2}>{tx('WaziPOS confirms it (even if the customer closes the page) and lets the TV\'s MAC in.')}</Li>
+            <Li n={3}>{tx('The full package price is paid out to your hotspot\'s payout account — the same as phone packages. You see it under Payments.')}</Li>
 
-            <H>Renewing</H>
+            <H>{tx('Renewing')}</H>
             <P>
-                When the package ends the TV drops off. The guest pays again the same way (their TV is remembered — just enter the same MAC), or you send a new prompt. Buying
-                while it's still online adds the new package from the time of payment.
+                {tx('When the package ends the TV drops off. The guest pays again the same way (their TV is remembered — just enter the same MAC), or you send a new prompt. Buying while it\'s still online adds the new package from the time of payment.')}
             </P>
 
-            <H>Problems</H>
-            <Li>Paid but the TV won't connect: almost always the MAC. Edit the device with the right WiFi MAC, then Give free access for the time they paid for.</Li>
-            <Li>Payment stuck on "waiting": WaziPOS keeps checking with the mobile money provider for a while; it connects the TV automatically when confirmed. Check Payments.</Li>
-            <Li>Wrong package / refund: refunds are handled by WaziPOS support from the payment reference.</Li>
+            <H>{tx('Problems')}</H>
+            <Li>{tx('Paid but the TV won\'t connect: almost always the MAC. Edit the device with the right WiFi MAC, then Give free access for the time they paid for.')}</Li>
+            <Li>{tx('Payment stuck on "waiting": WaziPOS keeps checking with the mobile money provider for a while; it connects the TV automatically when confirmed. Check Payments.')}</Li>
+            <Li>{tx('Wrong package / refund: refunds are handled by WaziPOS support from the payment reference.')}</Li>
         </ScrollView>
     );
 }

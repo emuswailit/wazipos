@@ -5,6 +5,7 @@
 import { AdminDetailsSheet, textOr } from '@/components/admin/kit';
 
 import type { DrugRouteItem } from './types';
+import { t } from '@/utils/i18n';
 
 interface Props {
     routeItem: DrugRouteItem | null;
@@ -20,19 +21,19 @@ export default function AdminRouteDetailsModal({ routeItem, onClose, formatDateH
         <AdminDetailsSheet
             visible={!!r}
             onClose={onClose}
-            heading="Route details"
+            heading={t('Route details')}
             icon="git-branch-outline"
-            title={textOr(r?.title, 'Untitled route')}
-            subtitle="Route of administration"
+            title={textOr(r?.title, t("Untitled route"))}
+            subtitle={t('Route of administration')}
             avatar={{ icon: 'git-branch-outline', label: r?.title }}
             sections={[
-                { title: 'Description', icon: 'document-text-outline', fields: [{ label: 'How it is given', value: textOr(r?.description, ''), full: true }] },
+                { title: t('Description'), icon: 'document-text-outline', fields: [{ label: t('How it is given'), value: textOr(r?.description, ''), full: true }] },
                 {
-                    title: 'Record',
+                    title: t('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Created', value: r ? formatDateHandler(r.created) : '' },
-                        { label: 'Last updated', value: r ? formatDateHandler(r.updated) : '' },
+                        { label: t('Created'), value: r ? formatDateHandler(r.created) : '' },
+                        { label: t('Last updated'), value: r ? formatDateHandler(r.updated) : '' },
                     ],
                 },
             ]}
@@ -44,7 +45,7 @@ export default function AdminRouteDetailsModal({ routeItem, onClose, formatDateH
                     }
                     : undefined
             }
-            editLabel="Edit route"
+            editLabel={t('Edit route')}
         />
     );
 }

@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSyncAuth } from '@/utils/syncPlan';
 import { SubscriptionNormalized } from "@/databases/types";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { t } from '@/utils/i18n';
 
 /** Totals across every active subscription of the entity (stacked renewals included). */
 interface SubscriptionSummary {
@@ -299,6 +300,6 @@ export function SubscriptionSyncProvider({ children }: { children: React.ReactNo
 
 export const useSubscriptionSync = () => {
     const context = useContext(SubscriptionSyncContext);
-    if (!context) throw new Error("useSubscriptionSync must be used within a SubscriptionSyncProvider");
+    if (!context) throw new Error(t('useSubscriptionSync must be used within a SubscriptionSyncProvider'));
     return context;
 };

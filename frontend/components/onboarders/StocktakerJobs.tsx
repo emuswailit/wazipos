@@ -14,6 +14,7 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { errorText } from '@/utils/apiFeedback';
+import { t as tx } from '@/utils/i18n';
 
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 
@@ -31,9 +32,9 @@ export default function StocktakerJobs() {
             if (ok(res)) {
                 setJobs(res.data.stock_takes ?? []);
                 setError(null);
-            } else setError(errorText(res, 'Could not load your stock takes.'));
+            } else setError(errorText(res, tx("Could not load your stock takes.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -49,19 +50,19 @@ export default function StocktakerJobs() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
         >
             <View style={{ gap: 2 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>Stock takes</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{tx('Stock takes')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    Count each item on the shelf. You'll be paid for the days you count.
+                    {tx('Count each item on the shelf. You\'ll be paid for the days you count.')}
                 </Text>
             </View>
             {jobs === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
             {jobs && jobs.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 20 }}>No stock takes booked for you yet.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 20 }}>{tx('No stock takes booked for you yet.')}</Text>
             ) : null}
             {(jobs ?? []).map((j) => {
                 const today = new Date().toISOString().slice(0, 10);
-                const state = j.access_open ? { t: 'Open today', c: '#10b981' } : j.status === 'SCHEDULED' && today < j.starts_on ? { t: `Opens ${formatDate(j.starts_on)}`, c: '#f59e0b' } : { t: STATUS_META[j.status].label, c: theme.textDark };
+                const state = j.access_open ? { t: 'Open today', c: '#10b981' } : j.status === 'SCHEDULED' && today < j.starts_on ? { t: tx("Opens {value}", { value: formatDate(j.starts_on) }), c: '#f59e0b' } : { t: STATUS_META[j.status].label, c: theme.textDark };
                 const me = j.stocktakers[0];
                 return (
                     <Pressable
@@ -75,12 +76,11 @@ export default function StocktakerJobs() {
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{j.entity_title}</Text>
                             <Text style={{ color: state.c, fontFamily: theme.font.bold, fontSize: 12 }}>{state.t}</Text>
                         </View>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {formatDate(j.starts_on)} – {formatDate(j.ends_on)} · agent {j.agent_name || '—'}
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{starts_on} – {ends_on} · agent {value}', { starts_on: formatDate(j.starts_on), ends_on: formatDate(j.ends_on), value: j.agent_name || '—' })}
                         </Text>
                         {me ? (
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                {me.days_worked ? `${me.days_worked} day(s) × KES ${Number(me.daily_rate).toLocaleString()} · ${me.payout_status === 'PAID' ? 'paid' : 'owed'}` : `KES ${Number(me.daily_rate).toLocaleString()} per day`}
+                                {me.days_worked ? tx('{days_worked} day(s) × KES {daily_rate} · {value}', { days_worked: me.days_worked, daily_rate: Number(me.daily_rate).toLocaleString(), value: me.payout_status === 'PAID' ? tx('paid') : tx('owed') }) : tx('KES {daily_rate} per day', { daily_rate: Number(me.daily_rate).toLocaleString() })}
                             </Text>
                         ) : null}
                     </Pressable>
@@ -105,7 +105,7 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
     const [foundCount, setFoundCount] = useState(0);
 
     const saveFound = async () => {
-        if (!found.title.trim() || !(Number(found.quantity) > 0)) return alert('Found item', 'Describe the item and how many you found.');
+        if (!found.title.trim() || !(Number(found.quantity) > 0)) return alert(tx('Found item'), tx('Describe the item and how many you found.'));
         setSaving(true);
         try {
             const res: any = await stocktakerApi.found(job.id, {
@@ -115,7 +115,7 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
             if (ok(res)) {
                 setFoundOpen(false);
                 setFoundCount((n) => n + 1);
-            } else alert('Not recorded', errorText(res, 'Could not record the item.'), undefined, 'danger');
+            } else alert(tx('Not recorded'), errorText(res, tx("Could not record the item.")), undefined, 'danger');
         } finally {
             setSaving(false);
         }
@@ -129,7 +129,7 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
         if (ok(res)) setItems(res.data.items ?? []);
         else {
             setItems([]);
-            alert('No access', errorText(res, 'Could not load the items.'), undefined, 'danger');
+            alert(tx('No access'), errorText(res, tx("Could not load the items.")), undefined, 'danger');
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [job.id, q]);
@@ -140,14 +140,14 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
 
     const save = async () => {
         if (!counting) return;
-        if (!(qty.trim() !== '' && Number(qty) >= 0)) return alert('Count', 'Enter the quantity you counted.');
+        if (!(qty.trim() !== '' && Number(qty) >= 0)) return alert(tx('Count'), tx('Enter the quantity you counted.'));
         setSaving(true);
         try {
             const res: any = await stocktakerApi.count(job.id, counting.kind, counting.item, qty.trim(), note.trim() || undefined);
             if (ok(res)) {
                 setItems((prev) => (prev ?? []).map((i) => (i.kind === counting.kind && i.item === counting.item ? { ...i, counted: true } : i)));
                 setCounting(null);
-            } else alert('Not recorded', errorText(res, 'Could not record the count.'), undefined, 'danger');
+            } else alert(tx('Not recorded'), errorText(res, tx("Could not record the count.")), undefined, 'danger');
         } finally {
             setSaving(false);
         }
@@ -159,22 +159,21 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
             <View style={{ padding: 16, gap: 10, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
                 <Pressable onPress={onBack} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Ionicons name="arrow-back" size={18} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>All stock takes</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>{tx('All stock takes')}</Text>
                 </Pressable>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{job.entity_title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    {done} of {items?.length ?? 0} counted · tap an item and enter what's on the shelf
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{done} of {value} counted · tap an item and enter what\'s on the shelf', { done, value: items?.length ?? 0 })}
                 </Text>
-                <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search items…" />
+                <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search items…')} />
                 <Pressable
                     onPress={() => { setFound({ title: '', quantity: '', barcode: '', batch_number: '', price_seen: '', where_found: '', note: '' }); setFoundOpen(true); }}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#f43f5e88' }}
                 >
                     <Ionicons name="alert-circle-outline" size={18} color="#f43f5e" />
                     <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
-                        Found something not on the list?{foundCount ? ` (${foundCount} recorded)` : ''}
+                        {tx('Found something not on the list?')}{foundCount ? tx(' ({foundCount} recorded)', { foundCount }) : ''}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>No shop label, unknown item, other batch</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('No shop label, unknown item, other batch')}</Text>
                 </Pressable>
             </View>
             <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 6, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
@@ -188,21 +187,21 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
                     >
                         <Ionicons name={i.counted ? 'checkmark-circle' : i.kind === 'DRINK' ? 'wine-outline' : 'cube-outline'} size={18} color={i.counted ? '#10b981' : theme.textDark} />
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{i.title}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{i.counted ? 'Counted' : i.unit}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{i.counted ? tx('Counted') : i.unit}</Text>
                     </Pressable>
                 ))}
             </ScrollView>
             <AdminSheet
                 visible={!!counting}
                 onClose={() => !saving && setCounting(null)}
-                title={counting?.title ?? 'Count'}
-                subtitle={`Count in ${counting?.unit ?? 'units'}`}
+                title={counting?.title ?? tx('Count')}
+                subtitle={tx('Count in {value}', { value: counting?.unit ?? tx('units') })}
                 icon="calculator-outline"
                 width={420}
                 footer={
                     <>
-                        <SheetButton label="Cancel" variant="ghost" onPress={() => setCounting(null)} />
-                        <SheetButton label="Save count" icon="checkmark" loading={saving} onPress={() => void save()} />
+                        <SheetButton label={tx('Cancel')} variant="ghost" onPress={() => setCounting(null)} />
+                        <SheetButton label={tx('Save count')} icon="checkmark" loading={saving} onPress={() => void save()} />
                     </>
                 }
             >
@@ -210,7 +209,7 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
                     <TextInput
                         value={qty}
                         onChangeText={(t) => setQty(t.replace(/[^0-9.]/g, ''))}
-                        placeholder="Quantity on the shelf"
+                        placeholder={tx('Quantity on the shelf')}
                         placeholderTextColor={theme.textDark}
                         keyboardType="decimal-pad"
                         autoFocus
@@ -219,24 +218,24 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
                     <TextInput
                         value={note}
                         onChangeText={setNote}
-                        placeholder="Note (optional) — e.g. 3 damaged"
+                        placeholder={tx('Note (optional) — e.g. 3 damaged')}
                         placeholderTextColor={theme.textDark}
                         style={{ height: 42, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium }}
                     />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>You can't change a count once saved; ask your agent if it needs redoing.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('You can\'t change a count once saved; ask your agent if it needs redoing.')}</Text>
                 </View>
             </AdminSheet>
             <AdminSheet
                 visible={foundOpen}
                 onClose={() => !saving && setFoundOpen(false)}
-                title="Not on the books"
-                subtitle="Goods here that the business doesn't list: they are reported to the owner, not added to stock"
+                title={tx('Not on the books')}
+                subtitle={tx('Goods here that the business doesn\'t list: they are reported to the owner, not added to stock')}
                 icon="alert-circle-outline"
                 width={460}
                 footer={
                     <>
-                        <SheetButton label="Cancel" variant="ghost" onPress={() => setFoundOpen(false)} />
-                        <SheetButton label="Record" icon="checkmark" loading={saving} onPress={() => void saveFound()} />
+                        <SheetButton label={tx('Cancel')} variant="ghost" onPress={() => setFoundOpen(false)} />
+                        <SheetButton label={tx('Record')} icon="checkmark" loading={saving} onPress={() => void saveFound()} />
                     </>
                 }
             >

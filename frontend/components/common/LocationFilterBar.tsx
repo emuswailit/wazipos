@@ -30,6 +30,7 @@ import {
     TextInput,
     View,
 } from "react-native";
+import { t } from '@/utils/i18n';
 
 const isWeb = Platform.OS === "web";
 const webPointer = isWeb ? ({ cursor: "pointer" } as any) : {};
@@ -302,7 +303,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                     <View
                         {...pressHandlers(handleClear, true)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Clear ${label}`}
+                        accessibilityLabel={t('Clear {label}', { label })}
                         style={{
                             width: 26,
                             height: 26,
@@ -375,7 +376,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                             <View
                                 {...pressHandlers(() => setOpen(false))}
                                 accessibilityRole="button"
-                                accessibilityLabel="Close"
+                                accessibilityLabel={t('Close')}
                                 style={{
                                     width: 26,
                                     height: 26,
@@ -429,7 +430,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                                 <View
                                     {...pressHandlers(() => setQuery(""))}
                                     accessibilityRole="button"
-                                    accessibilityLabel="Clear search"
+                                    accessibilityLabel={t('Clear search')}
                                     style={webPointer}
                                 >
                                     <X size={12} color={theme.textDark} />
@@ -465,7 +466,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                                         color: theme.textDark,
                                     }}
                                 >
-                                    No matches.
+                                    {t('No matches.')}
                                 </Text>
                             </View>
                         ) : (
@@ -628,7 +629,7 @@ export default function LocationFilterBar({
         >
             <LocationPicker
                 label={countyLabel}
-                placeholder="Type to filter counties…"
+                placeholder={t('Type to filter counties…')}
                 value={county}
                 options={counties}
                 loading={loadingCounties}
@@ -642,8 +643,8 @@ export default function LocationFilterBar({
                 label={subCountyLabel}
                 placeholder={
                     county
-                        ? "Type to filter sub-counties…"
-                        : "Pick a county first"
+                        ? t('Type to filter sub-counties…')
+                        : t('Pick a county first')
                 }
                 value={subCounty}
                 options={subCounties}

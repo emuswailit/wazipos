@@ -67,6 +67,7 @@ import {
     type WholesalerMarketplaceViewProps,
 } from './index';
 import QuantityInputModal from './QuantityInputModal';
+import { t } from '@/utils/i18n';
 
 /* ── Constants ──────────────────────────────────────────────── */
 
@@ -236,7 +237,7 @@ export default function WholesalerMarketplaceMobile({
                 const res = await removeFromIndent(item.remote_id ?? item.draft_id ?? "");
                 if (!res.ok) {
                     setCartError(
-                        res.message ?? 'Could not remove item.',
+                        res.message ?? t("Could not remove item."),
                     );
                 }
             } catch (e: any) {
@@ -371,7 +372,7 @@ export default function WholesalerMarketplaceMobile({
                         onPress={onClose}
                         activeOpacity={0.8}
                         accessibilityRole="button"
-                        accessibilityLabel="Back"
+                        accessibilityLabel={t('Back')}
                         style={{
                             width: 30,
                             height: 30,
@@ -402,7 +403,7 @@ export default function WholesalerMarketplaceMobile({
                                 flexShrink: 1,
                             }}
                         >
-                            {wholesalerTitle ?? 'Wholesaler'}
+                            {wholesalerTitle ?? t('Wholesaler')}
                         </Text>
                         <Text
                             numberOfLines={1}
@@ -422,7 +423,7 @@ export default function WholesalerMarketplaceMobile({
                         disabled={refreshing}
                         activeOpacity={0.8}
                         accessibilityRole="button"
-                        accessibilityLabel="Refresh inventory"
+                        accessibilityLabel={t('Refresh inventory')}
                         style={{
                             width: 30,
                             height: 30,
@@ -443,7 +444,7 @@ export default function WholesalerMarketplaceMobile({
                 <SearchBar
                     value={search}
                     onChangeText={setSearch}
-                    placeholder="Search products, SKU…"
+                    placeholder={t('Search products, SKU…')}
                     grow={false}
                     style={{ marginBottom: 8 }}
                 />
@@ -493,7 +494,7 @@ export default function WholesalerMarketplaceMobile({
                                 }
                                 activeOpacity={0.8}
                                 accessibilityRole="button"
-                                accessibilityLabel="More categories"
+                                accessibilityLabel={t('More categories')}
                                 style={{
                                     flexDirection: 'row',
                                     alignItems: 'center',
@@ -516,7 +517,7 @@ export default function WholesalerMarketplaceMobile({
                                         marginRight: 3,
                                     }}
                                 >
-                                    More
+                                    {t('More')}
                                 </Text>
                                 <ChevronDown
                                     size={12}
@@ -655,7 +656,7 @@ export default function WholesalerMarketplaceMobile({
                                     : theme.textDark,
                             }}
                         >
-                            In stock
+                            {t('In stock')}
                         </Text>
                     </TouchableOpacity>
                 </View>
@@ -682,7 +683,7 @@ export default function WholesalerMarketplaceMobile({
                             color: theme.textDark,
                         }}
                     >
-                        Loading inventory…
+                        {t('Loading inventory…')}
                     </Text>
                 </View>
             ) : error ? (
@@ -701,7 +702,7 @@ export default function WholesalerMarketplaceMobile({
                             color: theme.text,
                         }}
                     >
-                        Could not load inventory
+                        {t('Could not load inventory')}
                     </Text>
                     <Text
                         style={{
@@ -733,7 +734,7 @@ export default function WholesalerMarketplaceMobile({
                                 color: '#fff',
                             }}
                         >
-                            Retry
+                            {t('Retry')}
                         </Text>
                     </TouchableOpacity>
                 </View>
@@ -794,8 +795,8 @@ export default function WholesalerMarketplaceMobile({
                                 }}
                             >
                                 {products.length === 0 && !loading
-                                    ? `${wholesalerTitle ?? 'This wholesaler'} hasn't listed any products for sale yet, so there is nothing to order. Check back later or pick another wholesaler.`
-                                    : 'No products match your filters.'}
+                                    ? t('{value} hasn\'t listed any products for sale yet, so there is nothing to order. Check back later or pick another wholesaler.', { value: wholesalerTitle ?? t('This wholesaler') })
+                                    : t('No products match your filters.')}
                             </Text>
                         </View>
                     }
@@ -842,7 +843,7 @@ export default function WholesalerMarketplaceMobile({
                     onPress={() => setCartSheetOpen(true)}
                     activeOpacity={0.85}
                     accessibilityRole="button"
-                    accessibilityLabel={`Open cart, ${cartItemCount} items`}
+                    accessibilityLabel={t('Open cart, {cartItemCount} items', { cartItemCount })}
                     style={{
                         position: 'absolute',
                         right: H_PADDING + insets.right,
@@ -958,7 +959,7 @@ export default function WholesalerMarketplaceMobile({
                                     color: theme.text,
                                 }}
                             >
-                                Categories
+                                {t('Categories')}
                             </Text>
                             <TouchableOpacity
                                 onPress={() =>
@@ -966,7 +967,7 @@ export default function WholesalerMarketplaceMobile({
                                 }
                                 activeOpacity={0.8}
                                 accessibilityRole="button"
-                                accessibilityLabel="Close"
+                                accessibilityLabel={t('Close')}
                                 style={{
                                     width: 30,
                                     height: 30,

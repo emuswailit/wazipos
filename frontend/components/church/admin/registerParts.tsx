@@ -19,6 +19,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Chip, fmtDate, runWrite, todayIso, type ChurchAdminState } from '../churchShared';
+import { t as tx } from '@/utils/i18n';
 
 export const ROLE_OPTIONS: { value: FamilyRole; label: string }[] = [
     { value: 'HEAD', label: 'Household head' },
@@ -68,20 +69,20 @@ export function MemberFields({ value, onChange, errors, showRole = true }: { val
     return (
         <>
             <FormRow>
-                <CustomTextField label="First name" required value={value.first_name} onChangeText={(t) => set('first_name', t)} error={errors.first_name} />
-                <CustomTextField label="Last name" value={value.last_name} onChangeText={(t) => set('last_name', t)} />
+                <CustomTextField label={tx('First name')} required value={value.first_name} onChangeText={(t) => set('first_name', t)} error={errors.first_name} />
+                <CustomTextField label={tx('Last name')} value={value.last_name} onChangeText={(t) => set('last_name', t)} />
             </FormRow>
-            <ChoiceChips label="Gender" options={GENDER_OPTIONS} value={value.gender as any} onChange={(g) => set('gender', g)} />
-            {showRole ? <ChoiceChips label="Place in the family" options={ROLE_OPTIONS} value={value.role_in_family} onChange={(r) => set('role_in_family', r)} /> : null}
+            <ChoiceChips label={tx('Gender')} options={GENDER_OPTIONS} value={value.gender as any} onChange={(g) => set('gender', g)} />
+            {showRole ? <ChoiceChips label={tx('Place in the family')} options={ROLE_OPTIONS} value={value.role_in_family} onChange={(r) => set('role_in_family', r)} /> : null}
             <FormRow>
-                <DateField label="Date of birth" value={value.date_of_birth} onChangeText={(t) => set('date_of_birth', t)} error={errors.date_of_birth} />
-                <CustomTextField label="Phone" value={value.phone} onChangeText={(t) => set('phone', t)} keyboardType="phone-pad" placeholder="07XX XXX XXX" error={errors.phone} hint="Links them to their WaziPOS account and gets church SMS" />
+                <DateField label={tx('Date of birth')} value={value.date_of_birth} onChangeText={(t) => set('date_of_birth', t)} error={errors.date_of_birth} />
+                <CustomTextField label={tx('Phone')} value={value.phone} onChangeText={(t) => set('phone', t)} keyboardType="phone-pad" placeholder={tx('07XX XXX XXX')} error={errors.phone} hint={tx('Links them to their WaziPOS account and gets church SMS')} />
             </FormRow>
             <FormRow>
-                <CustomTextField label="ID number (adults)" value={value.id_number} onChangeText={(t) => set('id_number', t)} />
-                <DateField label="Baptised on" value={value.baptised_on} onChangeText={(t) => set('baptised_on', t)} />
+                <CustomTextField label={tx('ID number (adults)')} value={value.id_number} onChangeText={(t) => set('id_number', t)} />
+                <DateField label={tx('Baptised on')} value={value.baptised_on} onChangeText={(t) => set('baptised_on', t)} />
             </FormRow>
-            <DateField label="Confirmed on" value={value.confirmed_on} onChangeText={(t) => set('confirmed_on', t)} />
+            <DateField label={tx('Confirmed on')} value={value.confirmed_on} onChangeText={(t) => set('confirmed_on', t)} />
         </>
     );
 }
@@ -89,8 +90,8 @@ export function MemberFields({ value, onChange, errors, showRole = true }: { val
 export function validateMember(v: MemberInput): Record<string, string> {
     const e: Record<string, string> = {};
     if (!v.first_name.trim()) e.first_name = 'Required';
-    if (v.date_of_birth && v.date_of_birth > todayIso()) e.date_of_birth = "Can't be in the future";
-    if (v.phone && v.phone.replace(/\D/g, '').length < 9) e.phone = 'Enter a full phone number';
+    if (v.date_of_birth && v.date_of_birth > todayIso()) e.date_of_birth = tx("Can't be in the future");
+    if (v.phone && v.phone.replace(/\D/g, '').length < 9) e.phone = tx("Enter a full phone number");
     return e;
 }
 
@@ -110,21 +111,21 @@ export function MemberForm({ state, visible, familyId, member, onClose, onSaved 
     const save = async () => {
         const e = validateMember(f);
         setErrs(e);
-        if (Object.keys(e).length) return setError('Fix the highlighted fields.');
+        if (Object.keys(e).length) return setError(tx('Fix the highlighted fields.'));
         setBusy(true);
-        const { data, error: err } = await runWrite<MemberFull>(state.api('SaveMember', { ...f, family_id: f.family_id || familyId }), 'member', member ? 'Member updated' : 'Member added');
+        const { data, error: err } = await runWrite<MemberFull>(state.api('SaveMember', { ...f, family_id: f.family_id || familyId }), 'member', member ? tx("Member updated") : 'Member added');
         setBusy(false);
         if (data) onSaved(data);
         else setError(err);
     };
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title={member ? 'Edit member' : 'Add to family'} subtitle={member ? member.name : 'A child, spouse or dependant'} icon="person-add-outline" submitLabel={member ? 'Save' : 'Add member'} submitting={busy} onSubmit={() => void save()} error={error} width={680}>
-            <FormSection title="Person">
+        <AdminFormSheet visible={visible} onClose={onClose} title={member ? tx('Edit member') : tx('Add to family')} subtitle={member ? member.name : tx('A child, spouse or dependant')} icon="person-add-outline" submitLabel={member ? tx('Save') : tx('Add member')} submitting={busy} onSubmit={() => void save()} error={error} width={680}>
+            <FormSection title={tx('Person')}>
                 <MemberFields value={f} onChange={setF} errors={errs} />
             </FormSection>
-            <FormSection title="Notes">
-                <CustomTextField value={f.notes} onChangeText={(t) => setF({ ...f, notes: t })} multiline placeholder="Anything the church office should know" />
+            <FormSection title={tx('Notes')}>
+                <CustomTextField value={f.notes} onChangeText={(t) => setF({ ...f, notes: t })} multiline placeholder={tx('Anything the church office should know')} />
             </FormSection>
         </AdminFormSheet>
     );
@@ -142,7 +143,7 @@ export function MemberSheet({ state, memberId, onClose, onChanged, canEdit }: { 
         setError(null);
         const res: any = await state.api('Member', { member_id: id }).catch(() => null);
         if (isServerOk(res)) setM(res.data.member);
-        else setError('Could not load this member.');
+        else setError(tx('Could not load this member.'));
     };
 
     useEffect(() => {
@@ -159,13 +160,13 @@ export function MemberSheet({ state, memberId, onClose, onChanged, canEdit }: { 
     };
 
     const remove = () =>
-        alert('Remove this member?', 'Only for someone entered by mistake: it deletes them and their history. For a death or a move, change their status instead.', [
-            { text: 'Cancel', style: 'cancel' },
+        alert(tx('Remove this member?'), tx('Only for someone entered by mistake: it deletes them and their history. For a death or a move, change their status instead.'), [
+            { text: tx('Cancel'), style: 'cancel' },
             {
-                text: 'Remove',
+                text: tx('Remove'),
                 style: 'destructive',
                 onPress: async () => {
-                    const { data, error: err } = await runWrite(state.api('RemoveMember', { member_id: memberId }), 'result', 'Member removed');
+                    const { data, error: err } = await runWrite(state.api('RemoveMember', { member_id: memberId }), 'result', tx("Member removed"));
                     if (data) {
                         onChanged();
                         onClose();
@@ -179,17 +180,17 @@ export function MemberSheet({ state, memberId, onClose, onChanged, canEdit }: { 
             <AdminSheet
                 visible={!!memberId && !form}
                 onClose={onClose}
-                title={m?.name ?? 'Member'}
+                title={m?.name ?? tx('Member')}
                 subtitle={m ? `${m.family_number} ${m.family_name} · ${m.role_label}` : null}
                 icon="person-outline"
                 width={640}
                 footer={
                     canEdit && m ? (
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end', flex: 1 }}>
-                            <SheetButton label="Remove" variant="ghost" onPress={remove} />
-                            <SheetButton label="Status" variant="secondary" icon="pulse-outline" onPress={() => setForm('status')} />
-                            {m.role_in_family === 'CHILD' || m.role_in_family === 'DEPENDANT' ? <SheetButton label="Married: new family" variant="secondary" icon="heart-outline" onPress={() => setForm('promote')} /> : null}
-                            <SheetButton label="Edit" icon="create-outline" onPress={() => setForm('edit')} />
+                            <SheetButton label={tx('Remove')} variant="ghost" onPress={remove} />
+                            <SheetButton label={tx('Status')} variant="secondary" icon="pulse-outline" onPress={() => setForm('status')} />
+                            {m.role_in_family === 'CHILD' || m.role_in_family === 'DEPENDANT' ? <SheetButton label={tx('Married: new family')} variant="secondary" icon="heart-outline" onPress={() => setForm('promote')} /> : null}
+                            <SheetButton label={tx('Edit')} icon="create-outline" onPress={() => setForm('edit')} />
                         </View>
                     ) : undefined
                 }
@@ -200,24 +201,24 @@ export function MemberSheet({ state, memberId, onClose, onChanged, canEdit }: { 
                     <View style={{ gap: 12 }}>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                             <Chip label={m.status_label} color={m.status === 'ACTIVE' ? theme.success : m.status === 'DECEASED' ? theme.textMuted : theme.warning} />
-                            {m.has_account ? <Chip label="On WaziPOS" color={theme.primary} /> : null}
+                            {m.has_account ? <Chip label={tx('On WaziPOS')} color={theme.primary} /> : null}
                             {m.groups.map((g) => (
                                 <Chip key={g.id} label={g.name} color={theme.primary} />
                             ))}
                         </View>
-                        <Detail label="Gender" value={m.gender} />
-                        <Detail label="Born" value={m.date_of_birth ? `${fmtDate(m.date_of_birth)}${m.age != null ? ` (${m.age} yrs)` : ''}` : ''} />
-                        <Detail label="Phone" value={m.phone} />
-                        <Detail label="ID number" value={m.id_number} />
-                        <Detail label="Baptised" value={fmtDate(m.baptised_on)} />
-                        <Detail label="Confirmed" value={fmtDate(m.confirmed_on)} />
-                        <Detail label="Married" value={fmtDate(m.married_on)} />
-                        <Detail label="Died" value={fmtDate(m.died_on)} />
-                        <Detail label="Grew up in" value={m.origin_family ? `${m.origin_family.number} ${m.origin_family.name}` : ''} />
-                        <Detail label="Notes" value={m.notes} />
+                        <Detail label={tx('Gender')} value={m.gender} />
+                        <Detail label={tx('Born')} value={m.date_of_birth ? `${fmtDate(m.date_of_birth)}${m.age != null ? tx(" ({age} yrs)", { age: m.age }) : ''}` : ''} />
+                        <Detail label={tx('Phone')} value={m.phone} />
+                        <Detail label={tx('ID number')} value={m.id_number} />
+                        <Detail label={tx('Baptised')} value={fmtDate(m.baptised_on)} />
+                        <Detail label={tx('Confirmed')} value={fmtDate(m.confirmed_on)} />
+                        <Detail label={tx('Married')} value={fmtDate(m.married_on)} />
+                        <Detail label={tx('Died')} value={fmtDate(m.died_on)} />
+                        <Detail label={tx('Grew up in')} value={m.origin_family ? `${m.origin_family.number} ${m.origin_family.name}` : ''} />
+                        <Detail label={tx('Notes')} value={m.notes} />
                         {m.events?.length ? (
                             <View style={{ gap: 6, marginTop: 4 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>History</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{tx('History')}</Text>
                                 {m.events.map((e) => (
                                     <Text key={e.id} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                                         {fmtDate(e.date) || '—'} · {e.kind_label}
@@ -262,7 +263,7 @@ export function PromoteForm({ state, visible, member, onClose, onDone }: { state
         if (!visible || !member) return;
         setMode('NEW_FAMILY');
         setMarriedOn('');
-        setFamilyName(`${member.last_name || member.first_name} family`);
+        setFamilyName(tx("{value} family", { value: member.last_name || member.first_name }));
         setFamilyId('');
         setSpouse(blankMember('SPOUSE'));
         setAddSpouse(true);
@@ -278,44 +279,44 @@ export function PromoteForm({ state, visible, member, onClose, onDone }: { state
     }, [visible, mode]);
 
     const save = async () => {
-        if (mode === 'JOIN_FAMILY' && !familyId) return setError("Pick the spouse's family.");
-        if (mode === 'NEW_FAMILY' && addSpouse && spouse.first_name.trim() === '') return setError("Enter the spouse's first name, or untick adding them.");
+        if (mode === 'JOIN_FAMILY' && !familyId) return setError(tx('Pick the spouse\'s family.'));
+        if (mode === 'NEW_FAMILY' && addSpouse && spouse.first_name.trim() === '') return setError(tx('Enter the spouse\'s first name, or untick adding them.'));
         setBusy(true);
         const body: any = { member_id: member?.id, mode, married_on: marriedOn || undefined };
         if (mode === 'NEW_FAMILY') {
             body.family_name = familyName;
             if (addSpouse) body.spouse = spouse;
         } else body.family_id = familyId;
-        const { data, error: err } = await runWrite(state.api('PromoteMember', body), 'family', mode === 'NEW_FAMILY' ? 'New family started' : "Moved to the spouse's family");
+        const { data, error: err } = await runWrite(state.api('PromoteMember', body), 'family', mode === 'NEW_FAMILY' ? tx("New family started") : tx("Moved to the spouse's family"));
         setBusy(false);
         if (data) onDone();
         else setError(err);
     };
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title="Married: move to a family" subtitle={member ? `${member.name} leaves ${member.family_name}` : null} icon="heart-outline" submitLabel="Save" submitting={busy} onSubmit={() => void save()} error={error} width={680}>
-            <FormSection title="Where they go" hint="The family they grew up in stays on record.">
+        <AdminFormSheet visible={visible} onClose={onClose} title={tx('Married: move to a family')} subtitle={member ? tx("{name} leaves {family_name}", { name: member.name, family_name: member.family_name }) : null} icon="heart-outline" submitLabel={tx('Save')} submitting={busy} onSubmit={() => void save()} error={error} width={680}>
+            <FormSection title={tx('Where they go')} hint={tx('The family they grew up in stays on record.')}>
                 <ChoiceChips
                     options={[
-                        { value: 'NEW_FAMILY', label: 'Start a new family' },
-                        { value: 'JOIN_FAMILY', label: "Join spouse's family" },
+                        { value: 'NEW_FAMILY', label: tx('Start a new family') },
+                        { value: 'JOIN_FAMILY', label: tx('Join spouse\'s family') },
                     ]}
                     value={mode}
                     onChange={setMode}
                 />
-                <DateField label="Wedding date" value={marriedOn} onChangeText={setMarriedOn} />
+                <DateField label={tx('Wedding date')} value={marriedOn} onChangeText={setMarriedOn} />
                 {mode === 'NEW_FAMILY' ? (
-                    <CustomTextField label="New family name" value={familyName} onChangeText={setFamilyName} />
+                    <CustomTextField label={tx('New family name')} value={familyName} onChangeText={setFamilyName} />
                 ) : (
-                    <SelectDropdown label="Spouse's family" options={families} value={familyId} onChange={setFamilyId} placeholder="Pick a family" />
+                    <SelectDropdown label={tx('Spouse\'s family')} options={families} value={familyId} onChange={setFamilyId} placeholder={tx('Pick a family')} />
                 )}
             </FormSection>
             {mode === 'NEW_FAMILY' ? (
-                <FormSection title="Spouse" hint="Add the husband or wife to the new family now (you can also add them later).">
+                <FormSection title={tx('Spouse')} hint={tx('Add the husband or wife to the new family now (you can also add them later).')}>
                     <ChoiceChips
                         options={[
-                            { value: 'yes', label: 'Add spouse now' },
-                            { value: 'no', label: 'Later' },
+                            { value: 'yes', label: tx('Add spouse now') },
+                            { value: 'no', label: tx('Later') },
                         ]}
                         value={addSpouse ? 'yes' : 'no'}
                         onChange={(v) => setAddSpouse(v === 'yes')}
@@ -344,17 +345,17 @@ export function StatusForm({ state, visible, member, onClose, onDone }: { state:
 
     const save = async () => {
         setBusy(true);
-        const { data, error: err } = await runWrite<MemberFull>(state.api('SetMemberStatus', { member_id: member?.id, status, date: on, note }), 'member', 'Member updated');
+        const { data, error: err } = await runWrite<MemberFull>(state.api('SetMemberStatus', { member_id: member?.id, status, date: on, note }), 'member', tx("Member updated"));
         setBusy(false);
         if (data) onDone(data);
         else setError(err);
     };
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title="Change status" subtitle={member?.name} icon="pulse-outline" submitLabel="Save" submitting={busy} onSubmit={() => void save()} error={error}>
-            <ChoiceChips label="Status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
-            <DateField label={status === 'DECEASED' ? 'Date of death' : 'Date'} value={on} onChangeText={setOn} />
-            <CustomTextField label="Note" value={note} onChangeText={setNote} placeholder={status === 'TRANSFERRED' ? 'e.g. Moved to PCEA Nakuru' : 'Optional'} />
+        <AdminFormSheet visible={visible} onClose={onClose} title={tx('Change status')} subtitle={member?.name} icon="pulse-outline" submitLabel={tx('Save')} submitting={busy} onSubmit={() => void save()} error={error}>
+            <ChoiceChips label={tx('Status')} options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+            <DateField label={status === 'DECEASED' ? tx('Date of death') : tx('Date')} value={on} onChangeText={setOn} />
+            <CustomTextField label={tx('Note')} value={note} onChangeText={setNote} placeholder={status === 'TRANSFERRED' ? tx('e.g. Moved to PCEA Nakuru') : tx('Optional')} />
         </AdminFormSheet>
     );
 }

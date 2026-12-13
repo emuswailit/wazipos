@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { FontAwesome } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type Provider = 'google' | 'facebook';
 
@@ -21,16 +22,16 @@ export default function SocialPlaceholderButton({ provider, onPress }: { provide
     const m = META[provider];
     return (
         <Pressable
-            onPress={() => onPress?.(`${m.label.replace('Continue with ', '')} sign-in is coming soon. Use your email for now.`)}
+            onPress={() => onPress?.(t("{value} sign-in is coming soon. Use your email for now.", { value: m.label.replace('Continue with ', '') }))}
             accessibilityRole="button"
-            accessibilityLabel={`${m.label} (coming soon)`}
+            accessibilityLabel={t('{label} (coming soon)', { label: m.label })}
             className="flex-row items-center justify-center rounded-xl h-12 px-4"
             style={{ borderWidth: 1, borderColor: theme.border, backgroundColor: 'transparent', gap: 10, opacity: 0.75 }}
         >
             <FontAwesome name={m.icon} size={18} color={m.color} />
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{m.label}</Text>
             <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: `${theme.primary}14` }}>
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 10 }}>SOON</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 10 }}>{t('SOON')}</Text>
             </View>
         </Pressable>
     );

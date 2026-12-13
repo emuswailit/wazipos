@@ -2,6 +2,7 @@ import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { GOOGLE_MAPS_API_KEY } from '@/utils/mapsKeys';
+import { t } from '@/utils/i18n';
 
 interface CustomMapViewProps {
     userLocation: { latitude: number; longitude: number };
@@ -52,14 +53,14 @@ export const CustomMapView = forwardRef<any, CustomMapViewProps>((props, ref) =>
                     textAlign: 'center',
                     marginBottom: 4
                 }}>
-                    Map loading failed.
+                    {t('Map loading failed.')}
                 </Text>
                 <Text style={{
                     fontSize: 14,
                     color: isCurrentlyDarkMode ? '#94a3b8' : '#64748b',
                     textAlign: 'center'
                 }}>
-                    Please use a mobile phone for a better experience.
+                    {t('Please use a mobile phone for a better experience.')}
                 </Text>
             </View>
         );

@@ -38,6 +38,7 @@ import {
 
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 function formatHumanDate(dateString: string): string {
     if (!dateString) return "—";
     try {
@@ -206,7 +207,7 @@ export default function AdminProductsList() {
         if (ok) {
             alert(
                 opts.successTitle,
-                env.response_message ?? "Operation completed.",
+                env.response_message ?? t('Operation completed.'),
                 undefined,
                 "success"
             );
@@ -223,7 +224,7 @@ export default function AdminProductsList() {
 
     const routeException = (err: any) => {
         setErrorMessage(
-            err?.message ?? "Unexpected error. Check the console."
+            err?.message ?? t('Unexpected error. Check the console.')
         );
         setErrorFields(
             Array.isArray(err?.fieldErrors) ? err.fieldErrors : []
@@ -289,12 +290,12 @@ export default function AdminProductsList() {
 
             const ok = routeResponse(response, {
                 title: editingItem
-                    ? "Could not update product"
-                    : "Could not create product",
+                    ? t('Could not update product')
+                    : t('Could not create product'),
                 subtitle: editingItem?.id,
                 successTitle: editingItem
-                    ? "Product updated"
-                    : "Product created",
+                    ? t('Product updated')
+                    : t('Product created'),
                 onRetry: () =>
                     handleFormSubmit(values, { resetForm }),
             });
@@ -351,7 +352,7 @@ export default function AdminProductsList() {
                         marginTop: 12,
                     }}
                 >
-                    Loading products catalog...
+                    {t('Loading products catalog...')}
                 </Text>
             </View>
         );
@@ -361,8 +362,8 @@ export default function AdminProductsList() {
         products.length > 0 ? "server" : "none";
     const sourceLabel =
         sourceTone === "server"
-            ? "Server"
-            : "No data";
+            ? t('Server')
+            : t('No data');
 
     const sharedProps: AdminProductsSharedProps = {
         query,
@@ -404,7 +405,7 @@ export default function AdminProductsList() {
             <Stack.Screen options={{ headerShown: false }} />
 
             <DetailsDock
-                placeholder="Pick a product to see its details here."
+                placeholder={t('Pick a product to see its details here.')}
                 pane={
                     selectedItem ? (
                         <AdminProductDetailsModal
@@ -446,7 +447,7 @@ export default function AdminProductsList() {
             <ApiResponseModal
                 isOpen={responseModalOpen}
                 variant="error"
-                title={responseTitle ?? "Request failed"}
+                title={responseTitle ?? t('Request failed')}
                 subtitle={responseSubtitle}
                 envelope={responseEnvelope}
                 fallbackMessage={null}
@@ -455,8 +456,8 @@ export default function AdminProductsList() {
                     setResponseRetry(undefined);
                 }}
                 onRetry={responseRetry}
-                retryLabel="Try again"
-                closeLabel="Close"
+                retryLabel={t('Try again')}
+                closeLabel={t('Close')}
             />
 
             <ApiErrorModal

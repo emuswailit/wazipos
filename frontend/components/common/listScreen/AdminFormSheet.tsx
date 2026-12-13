@@ -13,6 +13,7 @@
 //     )}
 //   </Formik>
 
+import { t, tr } from '@/utils/i18n';
 import { useListTokens, webPointer } from '@/components/common/listScreen/tokens';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
@@ -92,8 +93,8 @@ export function FormSection({ title, hint, children, zIndex }: { title: string; 
     return (
         <View style={{ gap: 10, zIndex }}>
             <View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{title}</Text>
-                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2, lineHeight: 16 }}>{hint}</Text> : null}
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tr(title)}</Text>
+                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2, lineHeight: 16 }}>{tr(hint)}</Text> : null}
             </View>
             <View style={{ gap: 12 }}>{children}</View>
         </View>
@@ -120,7 +121,7 @@ export function FormErrorBanner({ message }: { message: string }) {
     return (
         <View accessibilityRole="alert" className="flex-row items-start gap-2 rounded-2xl px-3.5 py-3" style={{ backgroundColor: 'rgba(244,63,94,0.10)' }}>
             <Ionicons name="alert-circle" size={16} color="#f43f5e" style={{ marginTop: 1 }} />
-            <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{message}</Text>
+            <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{tr(message)}</Text>
         </View>
     );
 }
@@ -158,7 +159,7 @@ export function ChoiceChips<V extends string>({
         <View style={{ gap: 6 }}>
             {label ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: 2 }}>
-                    {label}
+                    {tr(label)}
                     {required ? <Text style={{ color: '#ef4444' }}> *</Text> : null}
                 </Text>
             ) : null}
@@ -188,15 +189,15 @@ export function ChoiceChips<V extends string>({
                             })}
                         >
                             {o.icon ? <Ionicons name={o.icon} size={14} color={active ? color : theme.textDark} /> : null}
-                            <Text style={{ color: active ? color : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{o.label}</Text>
+                            <Text style={{ color: active ? color : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tr(o.label)}</Text>
                         </Pressable>
                     );
                 })}
             </View>
             {error ? (
-                <Text style={{ color: '#ef4444', fontFamily: theme.font.medium, fontSize: 11.5 }}>{error}</Text>
+                <Text style={{ color: '#ef4444', fontFamily: theme.font.medium, fontSize: 11.5 }}>{tr(error)}</Text>
             ) : hint ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{hint}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tr(hint)}</Text>
             ) : null}
         </View>
     );

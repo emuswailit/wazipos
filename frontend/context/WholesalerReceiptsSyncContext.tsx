@@ -26,6 +26,7 @@ import React, {
     useState,
 } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -689,7 +690,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
     const [isManualRefreshing, setIsManualRefreshing] =
         useState(false);
     const [isLiveConnected, setIsLiveConnected] = useState(false);
-    const stockLoad = useSyncLoad('Wholesale stock');
+    const stockLoad = useSyncLoad(t("Wholesale stock"));
     const [isPushSyncing, setIsPushSyncing] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const [lastSyncError, setLastSyncError] = useState<string | null>(null);
@@ -1074,7 +1075,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                         data: {
                             message:
                                 e?.message ||
-                                'Request threw',
+                                t("Request threw"),
                         },
                     };
                 }
@@ -1159,7 +1160,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                         result?.data?.response_message ||
                         result?.data?.message ||
                         result?.problem ||
-                        `Server rejected (response_code=${result?.data?.response_code})`;
+                        t("Server rejected (response_code={response_code})", { response_code: result?.data?.response_code });
 
                     if (!firstFailure) {
                         firstFailure = {
@@ -1203,7 +1204,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
             if (failed > 0) {
                 setLastSyncError(
                     firstFailure?.response_message ||
-                    `${failed} receipt${failed === 1 ? '' : 's'} couldn't be saved to the server${succeeded ? ` (${succeeded} saved)` : ''}.`
+                    t("{failed} receipt{value} couldn't be saved to the server{value2}.", { failed, value: failed === 1 ? '' : 's', value2: succeeded ? ` (${succeeded} saved)` : '' })
                 );
             } else if (succeeded > 0) {
                 setLastSyncError(null);
@@ -1211,7 +1212,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
             }
         } catch (err: any) {
             warn('pushPending outer error:', err);
-            setLastSyncError(err?.message || 'Unexpected error during sync.');
+            setLastSyncError(err?.message || t("Unexpected error during sync."));
         } finally {
             pushGuardRef.current = false;
             setIsPushSyncing(false);
@@ -1279,7 +1280,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                     setIsLiveConnected(true);
                     setSyncStatus('live');
                     reconnectAttemptRef.current = 0;
-                    log('WebSocket — connected');
+                    log(t("WebSocket — connected"));
 
                     try {
                         ws.send(
@@ -1288,7 +1289,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                             })
                         );
                         log(
-                            'WebSocket — sent snapshot request',
+                            t("WebSocket — sent snapshot request"),
                             { action: WS_SNAPSHOT_ACTION }
                         );
                     } catch (err) {
@@ -1407,7 +1408,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
 
                         setLastSyncedTime(formatSyncTime());
 
-                        log('WebSocket — merged frame', {
+                        log(t("WebSocket — merged frame"), {
                             incoming: incoming.length,
                             total: updated.length,
                         });
@@ -1600,7 +1601,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
 
         const tick = async () => {
             if (!isOnlineRef.current) {
-                log('Poll tick — offline, skipping');
+                log(t("Poll tick — offline, skipping"));
                 return;
             }
 
@@ -1610,12 +1611,12 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
                 );
 
             if (pending.length === 0) {
-                log('Poll tick — nothing pending');
+                log(t("Poll tick — nothing pending"));
                 return;
             }
 
             log(
-                `Poll tick — pushing ${pending.length} pending row(s)`
+                t("Poll tick — pushing {length} pending row(s)", { length: pending.length })
             );
 
             try {
@@ -1626,8 +1627,7 @@ export const WholesalerReceiptsSyncProvider: React.FC<{
         };
 
         log(
-            `Arming pending-push poll every ${PENDING_PUSH_INTERVAL_MS / 1000
-            }s`
+            t("Arming pending-push poll every {value}s", { value: PENDING_PUSH_INTERVAL_MS / 1000 })
         );
         pushIntervalRef.current = setInterval(
             tick,
@@ -1797,7 +1797,7 @@ export const useWholesalerReceiptsSync = () => {
     );
     if (!context) {
         throw new Error(
-            'useWholesalerReceiptsSync missing Provider'
+            t('useWholesalerReceiptsSync missing Provider')
         );
     }
     return context;

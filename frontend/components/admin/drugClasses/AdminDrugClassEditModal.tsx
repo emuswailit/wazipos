@@ -9,6 +9,7 @@ import { CustomTextField } from '@/components/common/CustomTextField';
 import { useAuth } from '@/context/AuthContext';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -50,29 +51,29 @@ export default function AdminDrugClassEditModal({ visible, onClose, isSubmitting
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit class' : 'New class'}
-                    subtitle={isEdit ? initialData?.title : 'Drug class'}
+                    title={isEdit ? t('Edit class') : t('New class')}
+                    subtitle={isEdit ? initialData?.title : t('Drug class')}
                     icon="layers-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create class'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create class')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Class" zIndex={20}>
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Beta blockers" />
+                    <FormSection title={t('Class')} zIndex={20}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. Beta blockers')} />
                         <CustomAutocompletePicker
                             name="category"
-                            label="Category"
+                            label={t('Category')}
                             options={categories.options}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             initialTitle={initialData?.category_title}
                             loading={categories.loading}
-                            placeholder="Search categories…"
-                            loadingPlaceholder="Loading categories…"
+                            placeholder={t('Search categories…')}
+                            loadingPlaceholder={t('Loading categories…')}
                         />
                     </FormSection>
-                    <FormSection title="Description" hint="Optional — what drugs in this class do.">
-                        <CustomTextField name="description" label="Description" placeholder="Mechanism, typical uses…" multiline numberOfLines={4} />
+                    <FormSection title={t('Description')} hint={t('Optional — what drugs in this class do.')}>
+                        <CustomTextField name="description" label={t('Description')} placeholder={t('Mechanism, typical uses…')} multiline numberOfLines={4} />
                     </FormSection>
                 </AdminFormSheet>
             )}

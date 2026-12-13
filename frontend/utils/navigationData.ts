@@ -1,6 +1,7 @@
 // utils/navigationData.ts
 
 import { TAXES_ACTIVE } from '@/utils/taxes';
+import { t as tx } from '@/utils/i18n';
 
 interface SidebarRoute {
     id: number;
@@ -1832,7 +1833,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         id: 14,
         title: 'Retailer Reports',
         entityTypes: RETAIL_SHOPS,
-        titleFor: Object.fromEntries(RETAIL_SHOPS.map((t) => [t, `${SHOP_NAMES[t]} Reports`])),
+        titleFor: Object.fromEntries(RETAIL_SHOPS.map((t) => [t, tx("{value} Reports", { value: SHOP_NAMES[t] })])),
         route: '/retailerReports?tab=retailerReports',
         allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
         showInSidebar: true,

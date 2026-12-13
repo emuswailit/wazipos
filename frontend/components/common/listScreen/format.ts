@@ -1,6 +1,7 @@
 // components/admin/kit/format.ts
 //
 // Formatting helpers shared by the admin list, details and form screens.
+import { t } from '@/utils/i18n';
 
 /** "12 Mar 2026"; "—" for empty, the raw string when it isn't a date. */
 export function formatDate(raw?: string | null): string {
@@ -38,7 +39,7 @@ export function textOr(value: unknown, fallback = '—'): string {
 
 /** "1 route" / "3 routes". */
 export function plural(n: number, noun: [string, string]): string {
-    return `${n.toLocaleString()} ${n === 1 ? noun[0] : noun[1]}`;
+    return `${n.toLocaleString()} ${t(n === 1 ? noun[0] : noun[1])}`;
 }
 
 /** Stable accent colour per string, for avatars without an image. */

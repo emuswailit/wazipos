@@ -6,6 +6,7 @@ import { AdminDetailsSheet, ChipList, textOr } from '@/components/admin/kit';
 
 import { splitTitles } from './genericsConfig';
 import type { GenericItem } from './types';
+import { t } from '@/utils/i18n';
 
 interface Props {
     routeItem: GenericItem | null;
@@ -22,36 +23,36 @@ export default function AdminGenericDetailsModal({ routeItem: g, onClose, format
         <AdminDetailsSheet
             visible={!!g}
             onClose={onClose}
-            heading="Generic details"
+            heading={t('Generic details')}
             icon="beaker-outline"
-            title={textOr(g?.title, 'Untitled generic')}
-            subtitle={g?.synonym ? `Also known as ${g.synonym}` : 'Active ingredient'}
+            title={textOr(g?.title, t("Untitled generic"))}
+            subtitle={g?.synonym ? t('Also known as {synonym}', { synonym: g.synonym }) : t('Active ingredient')}
             avatar={{ label: g?.title }}
             stats={[
-                { label: 'Drug classes', value: String(classes.length) },
+                { label: t('Drug classes'), value: String(classes.length) },
                 { label: 'Sub-classes', value: String(subclasses.length) },
             ]}
             sections={[
-                { title: 'Description', icon: 'document-text-outline', fields: [{ label: 'About this generic', value: textOr(g?.description, ''), full: true }] },
+                { title: t('Description'), icon: 'document-text-outline', fields: [{ label: t('About this generic'), value: textOr(g?.description, ''), full: true }] },
                 {
-                    title: 'Classification',
+                    title: t('Classification'),
                     icon: 'layers-outline',
                     fields: [
-                        { label: 'Drug classes', value: <ChipList items={classes} empty="Not classified" />, full: true },
+                        { label: t('Drug classes'), value: <ChipList items={classes} empty={t("Not classified")} />, full: true },
                         { label: 'Sub-classes', value: <ChipList items={subclasses} empty="None" />, full: true },
                     ],
                 },
                 {
-                    title: 'Record',
+                    title: t('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Created', value: g ? formatDateHandler(g.created) : '' },
-                        { label: 'Last updated', value: g ? formatDateHandler(g.updated) : '' },
+                        { label: t('Created'), value: g ? formatDateHandler(g.created) : '' },
+                        { label: t('Last updated'), value: g ? formatDateHandler(g.updated) : '' },
                     ],
                 },
             ]}
             onEdit={g ? () => (onClose(), onOpenEditTrigger(g)) : undefined}
-            editLabel="Edit generic"
+            editLabel={t('Edit generic')}
         />
     );
 }

@@ -6,6 +6,7 @@ import { formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/com
 import { resolveImageUrl } from '@/lib/images';
 
 import type { Campaign } from './types';
+import { t } from '@/utils/i18n';
 
 function campaignImage(c: Campaign | null | undefined): string | null {
     const first: any = c?.campaign_banners?.[0];
@@ -28,7 +29,7 @@ export function daysLeft(c: Campaign): number | null {
 function campaignBadges(c: Campaign): AdminBadge[] {
     const badges: AdminBadge[] = [];
     const d = daysLeft(c);
-    if (d !== null && d >= 0 && d <= 3) badges.push({ label: d === 0 ? 'Ends today' : `${d} day${d === 1 ? '' : 's'} left`, tone: 'warning', icon: 'hourglass-outline' });
+    if (d !== null && d >= 0 && d <= 3) badges.push({ label: d === 0 ? 'Ends today' : t("{d} day{value} left", { d, value: d === 1 ? '' : 's' }), tone: 'warning', icon: 'hourglass-outline' });
     else badges.push({ label: 'Live', tone: 'success' });
     if (c.discount_summary) badges.push({ label: c.discount_summary, tone: 'violet', icon: 'pricetags-outline' });
     return badges;
@@ -42,7 +43,7 @@ export const campaignsConfig: AdminListConfig<Campaign> = {
     emptyTitle: 'No live campaigns',
     emptyMessage: 'Offers from your wholesalers show up here while they run.',
     keyOf: (c, i) => `${c.id || 'campaign'}-${i}`,
-    titleOf: (c) => textOr(c.title, 'Untitled campaign'),
+    titleOf: (c) => textOr(c.title, t("Untitled campaign")),
     subtitleOf: (c) => [textOr(c.entity_title, ''), textOr(c.description, '')].filter(Boolean).join(' · ') || null,
     avatarOf: (c) => ({ uri: campaignImage(c), icon: 'megaphone-outline', label: c.title }),
     badgesOf: campaignBadges,

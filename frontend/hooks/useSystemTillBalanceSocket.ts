@@ -10,6 +10,7 @@
 import { useAuth } from '@/context/AuthContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const WS_URL = 'wss://api.wazipos.co.ke/ws/payments/system-till-balance/';
 const STOP_CODES = new Set([4001, 4002, 4003, 4403]);
@@ -90,7 +91,7 @@ export function useSystemTillBalanceSocket(enabled = true) {
                     setNotice(null);
                 } else if (data?.event === 'till.throttled') {
                     setChecking(false);
-                    setNotice(`Checked moments ago — again in ${data.retry_in ?? 30} s.`);
+                    setNotice(t('Checked moments ago — again in {value} s.', { value: data.retry_in ?? 30 }));
                 }
             };
             ws.onclose = (e) => {

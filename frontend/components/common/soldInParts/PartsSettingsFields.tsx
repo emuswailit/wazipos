@@ -11,6 +11,7 @@ import { MEASURE_OPTIONS, Measure, UNITS, plural } from '@/utils/parts';
 import { useFormikContext } from 'formik';
 import { Text } from 'react-native';
 import { useListTokens } from '@/components/common/listScreen';
+import { t as tx } from '@/utils/i18n';
 
 const decimal = (t: string) => t.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
 
@@ -38,34 +39,34 @@ export default function PartsSettingsFields({ unitWord = 'unit', hint }: { unitW
     return (
         <FormPanel tint={on ? '#0ea5e9' : undefined}>
             <SwitchField
-                label="Also sold in parts"
-                hint={hint ?? 'e.g. whisky by the tot, rice by the kg, eggs by the piece — whole units still sell as usual.'}
+                label={tx('Also sold in parts')}
+                hint={hint ?? tx('e.g. whisky by the tot, rice by the kg, eggs by the piece — whole units still sell as usual.')}
                 row
                 value={on}
                 onChange={(v) => f.setFieldValue('sold_in_parts', v ? 'true' : 'false')}
             />
             {on ? (
                 <>
-                    <ChoiceChips label="Measured by" options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
+                    <ChoiceChips label={tx('Measured by')} options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
                     <FormRow>
-                        <CustomTextField name="content_per_unit" label={`One whole ${unitWord} holds`} required placeholder={measure === 'VOLUME' ? '750' : measure === 'MASS' ? '50' : '30'} keyboardType="decimal-pad" transform={decimal} />
-                        <ChoiceChips label="Unit" options={units} value={f.values.content_unit} onChange={(v) => f.setFieldValue('content_unit', v)} />
+                        <CustomTextField name="content_per_unit" label={tx('One whole {unitWord} holds', { unitWord })} required placeholder={measure === 'VOLUME' ? '750' : measure === 'MASS' ? '50' : '30'} keyboardType="decimal-pad" transform={decimal} />
+                        <ChoiceChips label={tx('Unit')} options={units} value={f.values.content_unit} onChange={(v) => f.setFieldValue('content_unit', v)} />
                     </FormRow>
                     <FormRow>
                         <CustomTextField
                             name="parts_in_unit"
-                            label={measure === 'VOLUME' ? 'Tots (parts) per bottle' : `Parts per ${unitWord}`}
+                            label={measure === 'VOLUME' ? tx('Tots (parts) per bottle') : tx('Parts per {unitWord}', { unitWord })}
                             placeholder={measure === 'VOLUME' ? '30' : measure === 'MASS' ? '50' : '30'}
                             keyboardType="number-pad"
-                            hint="Set here once for every shop, bar and hotel; the part size follows"
+                            hint={tx('Set here once for every shop, bar and hotel; the part size follows')}
                         />
-                        <CustomTextField name="part_size" label="…or one part is" required={!String(f.values.parts_in_unit || '').trim()} placeholder={measure === 'VOLUME' ? '25' : '1'} keyboardType="decimal-pad" transform={decimal} />
-                        <ChoiceChips label="Unit" options={units} value={f.values.part_unit} onChange={(v) => f.setFieldValue('part_unit', v)} />
+                        <CustomTextField name="part_size" label={tx('…or one part is')} required={!String(f.values.parts_in_unit || '').trim()} placeholder={measure === 'VOLUME' ? '25' : '1'} keyboardType="decimal-pad" transform={decimal} />
+                        <ChoiceChips label={tx('Unit')} options={units} value={f.values.part_unit} onChange={(v) => f.setFieldValue('part_unit', v)} />
                     </FormRow>
-                    <CustomTextField name="part_label" label="Call a part" placeholder={measure === 'VOLUME' ? 'tot' : measure === 'MASS' ? 'kg' : 'piece'} />
+                    <CustomTextField name="part_label" label={tx('Call a part')} placeholder={measure === 'VOLUME' ? 'tot' : measure === 'MASS' ? 'kg' : 'piece'} />
                     {per > 0 ? (
                         <Text style={{ color: per >= 1 ? theme.textMuted : '#ef4444', fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {per >= 1 ? `1 ${unitWord} = ${per} ${plural(label, per)}` : "A part can't be bigger than the whole unit"}
+                            {per >= 1 ? `1 ${unitWord} = ${per} ${plural(label, per)}` : tx('A part can\'t be bigger than the whole unit')}
                         </Text>
                     ) : null}
                 </>

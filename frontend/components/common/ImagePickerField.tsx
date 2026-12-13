@@ -23,6 +23,7 @@ import {
     previewUri,
     releasePreview,
 } from "./imagePicker";
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Shared button atom
@@ -100,7 +101,7 @@ export function ImagePickerField({
     aspect = [16, 9],
     quality = 0.85,
     disabled,
-    addLabel = "Add image",
+    addLabel = t("Add image"),
     removeLabel = "Remove",
     replaceLabel = "Replace",
     accessibilityLabel,
@@ -130,7 +131,7 @@ export function ImagePickerField({
             if (!picked) return;
             onChange(picked);
         } catch (e: any) {
-            onError?.(e?.message ?? "Couldn't pick image");
+            onError?.(e?.message ?? t("Couldn't pick image"));
         } finally {
             setPicking(false);
         }
@@ -257,10 +258,9 @@ export function ImagePickerField({
                             fontWeight: "600",
                         }}
                     >
-                        {picking ? "Opening picker…" : addLabel}
+                        {picking ? t('Opening picker…') : addLabel}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontSize: 11 }}>
-                        {aspect[0]}:{aspect[1]} recommended · JPG or PNG
+                    <Text style={{ color: theme.textDark, fontSize: 11 }}>{t('{value}:{value2} recommended · JPG or PNG', { value: aspect[0], value2: aspect[1] })}
                     </Text>
                 </Pressable>
             )}

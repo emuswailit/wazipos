@@ -14,21 +14,22 @@ import type {
 } from '@/databases/types';
 import { useCallback } from 'react';
 import { Alert, Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /**
  * Ask before closing the open indent: closing submits it to the wholesalers
  * as orders and can't be undone. Cross-platform (Alert has no web version).
  */
 export function confirmCloseIndent(itemCount: number, subtotal?: string): Promise<boolean> {
-    const title = 'Close indent and place orders?';
+    const title = t('Close indent and place orders?');
     const message =
-        `${itemCount} item${itemCount === 1 ? '' : 's'}${subtotal ? ` · ${subtotal}` : ''} will be sent to the wholesaler${itemCount === 1 ? '' : 's'} as orders. ` +
-        "You can't add to this indent afterwards.";
+        t("{itemCount} item{value}{value2} will be sent to the wholesaler{value} as orders. ", { itemCount, value: itemCount === 1 ? '' : 's', value2: subtotal ? ` · ${subtotal}` : '' }) +
+        t("You can't add to this indent afterwards.");
     if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
     return new Promise((resolve) => {
         Alert.alert(title, message, [
-            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-            { text: 'Close indent', onPress: () => resolve(true) },
+            { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
+            { text: t('Close indent'), onPress: () => resolve(true) },
         ], { cancelable: true, onDismiss: () => resolve(false) });
     });
 }
@@ -192,7 +193,7 @@ export function useIndentBridge() {
                 return {
                     ok: false,
                     mode: 'failed',
-                    message: 'Quantity must be positive.',
+                    message: t('Quantity must be positive.'),
                 };
             }
 
@@ -236,7 +237,7 @@ export function useIndentBridge() {
                     ok: false,
                     mode: 'failed',
                     message:
-                        'Could not save the item locally.',
+                        t('Could not save the item locally.'),
                 };
             }
 
@@ -264,7 +265,7 @@ export function useIndentBridge() {
                     indentId: local.indentRemoteId,
                     message:
                         e?.message ??
-                        'Saved locally — will sync when online.',
+                        t('Saved locally — will sync when online.'),
                 };
             }
         },
@@ -284,7 +285,7 @@ export function useIndentBridge() {
                 return {
                     ok: false,
                     mode: 'failed',
-                    message: 'Missing item id.',
+                    message: t('Missing item id.'),
                 };
             }
 
@@ -292,7 +293,7 @@ export function useIndentBridge() {
                 return {
                     ok: false,
                     mode: 'failed',
-                    message: 'No open indent.',
+                    message: t('No open indent.'),
                 };
             }
 
@@ -314,7 +315,7 @@ export function useIndentBridge() {
                 mode: isDraftIndent ? 'draft' : 'failed',
                 message:
                     res.message ??
-                    'Could not remove the item.',
+                    t('Could not remove the item.'),
             };
         },
         [currentOpenIndent, removeOfferFromIndent],
@@ -329,10 +330,10 @@ export function useIndentBridge() {
      * Callers confirm with the user first (confirmCloseIndent).
      */
     const closeOpenIndent = useCallback(async (): Promise<CloseOpenIndentResult> => {
-        if (!currentOpenIndent) return { ok: false, message: 'There is no open indent to close.' };
+        if (!currentOpenIndent) return { ok: false, message: t('There is no open indent to close.') };
         const items = currentOpenIndent.retailer_indent_items ?? [];
         if (!items.length) {
-            return { ok: false, message: 'Add at least one product before closing the indent.' };
+            return { ok: false, message: t('Add at least one product before closing the indent.') };
         }
         const waiting = items.filter((it) => !it.remote_id).length;
         if (isDraftId(currentOpenIndent.remote_id) || waiting > 0 || pendingIndentOpCount > 0) {
@@ -340,12 +341,12 @@ export function useIndentBridge() {
             const n = waiting || pendingIndentOpCount;
             return {
                 ok: false,
-                message: `${n || 'Some'} change${n === 1 ? ' is' : 's are'} still uploading. Close the indent once everything shows as uploaded.`,
+                message: t('{value} change{value2} still uploading. Close the indent once everything shows as uploaded.', { value: n || t('Some'), value2: n === 1 ? t(' is') : t('s are') }),
             };
         }
         const res = await closeIndent({ indentId: currentOpenIndent.remote_id });
         if (res.ok) {
-            return { ok: true, message: res.message || 'Indent closed. Your orders were sent to the wholesalers.' };
+            return { ok: true, message: res.message || t('Indent closed. Your orders were sent to the wholesalers.') };
         }
         const headline = res.message || 'Indent was not closed.';
         // Add the server's field errors unless the headline already is one of them.

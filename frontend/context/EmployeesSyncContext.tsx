@@ -7,6 +7,7 @@ import employeesService from '@/api/employeesApi';
 import { EmployeeItem } from '@/databases/types';
 import { useAuthedList } from '@/hooks/useAuthedList';
 import React, { createContext, useContext, useMemo } from 'react';
+import { t } from '@/utils/i18n';
 
 interface EmployeesSyncContextValue {
     employeesList: EmployeeItem[];
@@ -39,6 +40,6 @@ export function EmployeesSyncProvider({ children }: { children: React.ReactNode 
 
 export function useEmployeesSync() {
     const ctx = useContext(EmployeesSyncContext);
-    if (!ctx) throw new Error('useEmployeesSync must be used within EmployeesSyncProvider');
+    if (!ctx) throw new Error(t('useEmployeesSync must be used within EmployeesSyncProvider'));
     return ctx;
 }

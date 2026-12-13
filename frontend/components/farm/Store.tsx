@@ -13,6 +13,7 @@ import { Card, IconButton, Muted, PickList, Pill, Row, Status, useFields, useLoa
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type View_ = 'INPUTS' | 'AGROVETS' | 'EQUIPMENT';
 const INPUT_CATS = [
@@ -35,9 +36,9 @@ export default function Store() {
                 value={view}
                 onChange={setView}
                 options={[
-                    { key: 'INPUTS', label: 'Inputs' },
-                    { key: 'AGROVETS', label: 'Agrovets' },
-                    { key: 'EQUIPMENT', label: 'Equipment' },
+                    { key: 'INPUTS', label: t('Inputs') },
+                    { key: 'AGROVETS', label: t('Agrovets') },
+                    { key: 'EQUIPMENT', label: t('Equipment') },
                 ]}
             />
             {view === 'INPUTS' ? <Inputs onBuy={() => setView('AGROVETS')} /> : null}
@@ -56,17 +57,17 @@ function Inputs({ onBuy }: { onBuy: () => void }) {
     return (
         <View style={{ gap: 12 }}>
             <Card
-                title="Inputs in the store"
-                sub={`Worth ${ksh(value)} at cost`}
+                title={t('Inputs in the store')}
+                sub={t('Worth {ksh} at cost', { ksh: ksh(value) })}
                 right={
                     <View className="flex-row" style={{ gap: 6 }}>
-                        <SheetButton label="Buy from agrovets" variant="secondary" onPress={onBuy} />
-                        <SheetButton label="Add input" icon="add" onPress={() => setSheet({ kind: 'new' })} />
+                        <SheetButton label={t('Buy from agrovets')} variant="secondary" onPress={onBuy} />
+                        <SheetButton label={t('Add input')} icon="add" onPress={() => setSheet({ kind: 'new' })} />
                     </View>
                 }
             >
                 <Status error={list.error} loading={list.loading && !list.data} />
-                <Row head cells={['Input', 'In store', 'Cost', '']} flex={[1.8, 1, 0.9, 2.2]} />
+                <Row head cells={['Input', t("In store"), 'Cost', '']} flex={[1.8, 1, 0.9, 2.2]} />
                 {(list.data ?? []).map((i) => (
                     <Row
                         key={i.id}
@@ -74,20 +75,20 @@ function Inputs({ onBuy }: { onBuy: () => void }) {
                         cells={[
                             <View key="t" style={{ gap: 2 }}>
                                 <Text numberOfLines={1} style={{ fontWeight: '700' }}>{i.title}</Text>
-                                {i.low ? <Pill label="Low" color="#f59e0b" /> : null}
+                                {i.low ? <Pill label={t('Low')} color="#f59e0b" /> : null}
                             </View>,
                             `${Number(i.quantity).toLocaleString()} ${i.unit}`,
                             ksh(i.unit_cost),
                             <View key="a" className="flex-row flex-wrap" style={{ gap: 10 }}>
-                                <IconButton icon="add-circle-outline" label="Receive" onPress={() => setSheet({ kind: 'receive', item: i })} />
-                                <IconButton icon="arrow-forward-circle-outline" label="Issue" onPress={() => setSheet({ kind: 'issue', item: i })} />
-                                <IconButton icon="calculator-outline" label="Count" onPress={() => setSheet({ kind: 'count', item: i })} />
-                                <IconButton icon="storefront-outline" label="Where to buy" onPress={() => setSheet({ kind: 'where', item: i })} />
+                                <IconButton icon="add-circle-outline" label={t('Receive')} onPress={() => setSheet({ kind: 'receive', item: i })} />
+                                <IconButton icon="arrow-forward-circle-outline" label={t('Issue')} onPress={() => setSheet({ kind: 'issue', item: i })} />
+                                <IconButton icon="calculator-outline" label={t('Count')} onPress={() => setSheet({ kind: 'count', item: i })} />
+                                <IconButton icon="storefront-outline" label={t('Where to buy')} onPress={() => setSheet({ kind: 'where', item: i })} />
                             </View>,
                         ]}
                     />
                 ))}
-                {list.data && !list.data.length ? <Muted>Add the feed, fertiliser, seed, chemicals and drugs you keep.</Muted> : null}
+                {list.data && !list.data.length ? <Muted>{t('Add the feed, fertiliser, seed, chemicals and drugs you keep.')}</Muted> : null}
             </Card>
             {sheet?.kind === 'new' ? <InputSheet onClose={() => setSheet(null)} onSaved={() => { setSheet(null); void list.reload(); }} /> : null}
             {sheet?.kind === 'receive' && sheet.item ? <MoveSheet item={sheet.item} kind="receive" onClose={() => setSheet(null)} onSaved={() => { setSheet(null); void list.reload(); }} /> : null}
@@ -115,11 +116,11 @@ function InputSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
             return i;
         }, onSaved);
     return (
-        <AdminFormSheet visible onClose={onClose} title="Add input" icon="cube-outline" submitting={s.saving} error={s.error} onSubmit={save}>
-            <FormSection title="From the catalogue" hint="Pick the product so its drug withdrawal days and agrovet prices follow.">
-                <SearchField value={q} onChangeText={setQ} placeholder="Search: DAP, dairy meal, Newcastle vaccine…" variant="mobile" />
+        <AdminFormSheet visible onClose={onClose} title={t('Add input')} icon="cube-outline" submitting={s.saving} error={s.error} onSubmit={save}>
+            <FormSection title={t('From the catalogue')} hint={t('Pick the product so its drug withdrawal days and agrovet prices follow.')}>
+                <SearchField value={q} onChangeText={setQ} placeholder={t('Search: DAP, dairy meal, Newcastle vaccine…')} variant="mobile" />
                 <PickList
-                    label="Products"
+                    label={t('Products')}
                     options={found.map((p) => ({ id: p.id, title: p.title, sub: p.category ?? undefined }))}
                     value={v.product}
                     onChange={(id: string) => {
@@ -131,16 +132,16 @@ function InputSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
                         }
                     }}
                     allowNone
-                    empty="Type to search the catalogue (optional)."
+                    empty={t("Type to search the catalogue (optional).")}
                 />
             </FormSection>
-            <FormSection title="Input">
-                <CustomTextField label="Name" required placeholder="Dairy meal 70kg" {...bind('title')} />
-                <ChoiceChips label="Kind" options={INPUT_CATS} value={v.category} onChange={(x) => set('category', x)} />
+            <FormSection title={t('Input')}>
+                <CustomTextField label={t('Name')} required placeholder={t('Dairy meal 70kg')} {...bind('title')} />
+                <ChoiceChips label={t('Kind')} options={INPUT_CATS} value={v.category} onChange={(x) => set('category', x)} />
                 <FormRow>
-                    <CustomTextField label="Counted in" placeholder="kg, bag, litre, dose" {...bind('unit')} />
-                    <CustomTextField label="Reorder at" keyboardType="decimal-pad" {...bind('reorder_level')} />
-                    <CustomTextField label="Cost per unit (KES)" keyboardType="decimal-pad" {...bind('unit_cost')} />
+                    <CustomTextField label={t('Counted in')} placeholder={t('kg, bag, litre, dose')} {...bind('unit')} />
+                    <CustomTextField label={t('Reorder at')} keyboardType="decimal-pad" {...bind('reorder_level')} />
+                    <CustomTextField label={t('Cost per unit (KES)')} keyboardType="decimal-pad" {...bind('unit_cost')} />
                 </FormRow>
             </FormSection>
         </AdminFormSheet>
@@ -162,27 +163,27 @@ function MoveSheet({ item, kind, onClose, onSaved }: { item: Input; kind: 'recei
                       : farmsApi.countInput(item.id, v.quantity, v.note),
             onSaved,
         );
-    const title = kind === 'receive' ? `Receive ${item.title}` : kind === 'issue' ? `Issue ${item.title}` : `Count ${item.title}`;
+    const title = kind === 'receive' ? t('Receive {title}', { title: item.title }) : kind === 'issue' ? t('Issue {title}', { title: item.title }) : t('Count {title}', { title: item.title });
     return (
-        <AdminFormSheet visible onClose={onClose} title={title} subtitle={`${item.quantity} ${item.unit} in store`} icon="cube-outline" submitting={s.saving} error={s.error} onSubmit={save}>
-            <CustomTextField label={kind === 'count' ? `Counted (${item.unit})` : `Quantity (${item.unit})`} required keyboardType="decimal-pad" {...bind('quantity')} />
+        <AdminFormSheet visible onClose={onClose} title={title} subtitle={t('{quantity} {unit} in store', { quantity: item.quantity, unit: item.unit })} icon="cube-outline" submitting={s.saving} error={s.error} onSubmit={save}>
+            <CustomTextField label={kind === 'count' ? t('Counted ({unit})', { unit: item.unit }) : t('Quantity ({unit})', { unit: item.unit })} required keyboardType="decimal-pad" {...bind('quantity')} />
             {kind === 'receive' ? (
                 <>
                     <FormRow>
-                        <CustomTextField label="Cost per unit (KES)" keyboardType="decimal-pad" {...bind('unit_cost')} />
-                        <CustomTextField label="Supplier" {...bind('supplier')} />
-                        <CustomTextField label="Receipt no." {...bind('receipt_number')} />
+                        <CustomTextField label={t('Cost per unit (KES)')} keyboardType="decimal-pad" {...bind('unit_cost')} />
+                        <CustomTextField label={t('Supplier')} {...bind('supplier')} />
+                        <CustomTextField label={t('Receipt no.')} {...bind('receipt_number')} />
                     </FormRow>
-                    <Muted>The purchase is recorded as an expense automatically.</Muted>
+                    <Muted>{t('The purchase is recorded as an expense automatically.')}</Muted>
                 </>
             ) : null}
             {kind === 'issue' ? (
                 <>
-                    <PickList label="To" options={(team.data ?? []).map((p) => ({ id: p.id, title: p.name }))} value={v.employee} onChange={(x: string) => set('employee', x)} allowNone />
-                    <PickList label="For" options={(plots.data ?? []).map((p) => ({ id: p.id, title: p.title }))} value={v.plot} onChange={(x: string) => set('plot', x)} allowNone />
+                    <PickList label={t('To')} options={(team.data ?? []).map((p) => ({ id: p.id, title: p.name }))} value={v.employee} onChange={(x: string) => set('employee', x)} allowNone />
+                    <PickList label={t('For')} options={(plots.data ?? []).map((p) => ({ id: p.id, title: p.title }))} value={v.plot} onChange={(x: string) => set('plot', x)} allowNone />
                 </>
             ) : null}
-            <CustomTextField label="Note" {...bind('note')} />
+            <CustomTextField label={t('Note')} {...bind('note')} />
         </AdminFormSheet>
     );
 }
@@ -205,7 +206,7 @@ function AgrovetCard({ a }: { a: Agrovet }) {
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{a.title}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[a.distance_km != null ? `${a.distance_km} km` : null, a.town].filter(Boolean).join(' · ')}</Text>
                 </View>
-                <SheetButton label="Shop here" icon="cart-outline" onPress={() => open(a)} />
+                <SheetButton label={t('Shop here')} icon="cart-outline" onPress={() => open(a)} />
             </View>
             {a.matches.items.map((m) => (
                 <View key={m.id} className="flex-row" style={{ gap: 8 }}>
@@ -220,13 +221,13 @@ function AgrovetCard({ a }: { a: Agrovet }) {
 function WhereSheet({ item, onClose }: { item: Input; onClose: () => void }) {
     const { data, error, loading } = useLoad(() => farmsApi.whereToBuy(item.id), [item.id]);
     return (
-        <AdminFormSheet visible onClose={onClose} title={`Where to buy ${item.title}`} icon="storefront-outline" submitLabel="Done" onSubmit={onClose}>
+        <AdminFormSheet visible onClose={onClose} title={t('Where to buy {title}', { title: item.title })} icon="storefront-outline" submitLabel={t('Done')} onSubmit={onClose}>
             <Status error={error} loading={loading} />
-            {data && !data.located ? <Muted>Set the farm’s location (My businesses) to see the nearest agrovets first.</Muted> : null}
+            {data && !data.located ? <Muted>{t('Set the farm’s location (My businesses) to see the nearest agrovets first.')}</Muted> : null}
             {(data?.agrovets ?? []).map((a) => (
                 <AgrovetCard key={a.id} a={a} />
             ))}
-            {data && !data.agrovets.length ? <Muted>No agrovet near you lists it yet.</Muted> : null}
+            {data && !data.agrovets.length ? <Muted>{t('No agrovet near you lists it yet.')}</Muted> : null}
         </AdminFormSheet>
     );
 }
@@ -247,40 +248,39 @@ function Agrovets() {
         setBooking(id);
         try {
             const r: any = await farmsApi.receiveAgrovetOrder(id);
-            alert('In the store', `${r.booked.length} item(s) from ${r.order} added; the purchase is in expenses.`, undefined, 'success');
+            alert(t('In the store'), t("{length} item(s) from {order} added; the purchase is in expenses.", { length: r.booked.length, order: r.order }), undefined, 'success');
             void orders.reload();
         } catch (e: any) {
-            alert('Not booked', e?.message, undefined, 'danger');
+            alert(t('Not booked'), e?.message, undefined, 'danger');
         }
         setBooking(null);
     };
     return (
         <View style={{ gap: 12 }}>
             {restock.data?.items.length ? (
-                <Card title="Restock" sub="Inputs at or below their reorder level, with the agrovets that have them." tint="#f59e0b">
+                <Card title={t('Restock')} sub={t('Inputs at or below their reorder level, with the agrovets that have them.')} tint="#f59e0b">
                     {restock.data.items.map((r) => (
                         <View key={r.input.id} style={{ gap: 6 }}>
-                            <Text style={{ fontWeight: '700' }}>
-                                {r.input.title}: {r.input.quantity} {r.input.unit} left
+                            <Text style={{ fontWeight: '700' }}>{t('{title}: {quantity} {unit} left', { title: r.input.title, quantity: r.input.quantity, unit: r.input.unit })}
                             </Text>
                             {r.offers.map((a) => (
                                 <AgrovetCard key={a.id} a={a} />
                             ))}
-                            {!r.offers.length ? <Muted>No agrovet near you lists it yet.</Muted> : null}
+                            {!r.offers.length ? <Muted>{t('No agrovet near you lists it yet.')}</Muted> : null}
                         </View>
                     ))}
                 </Card>
             ) : null}
-            <Card title="Agrovets near the farm" sub="Search a product to see who stocks it and the price.">
-                <SearchField value={q} onChangeText={setQ} placeholder="DAP, dairy meal, Gumboro vaccine, knapsack…" variant="mobile" />
+            <Card title={t('Agrovets near the farm')} sub={t('Search a product to see who stocks it and the price.')}>
+                <SearchField value={q} onChangeText={setQ} placeholder={t('DAP, dairy meal, Gumboro vaccine, knapsack…')} variant="mobile" />
                 <Status error={near.error} loading={near.loading} />
                 {near.data?.note ? <Muted>{near.data.note}</Muted> : null}
                 {(near.data?.agrovets ?? []).map((a) => (
                     <AgrovetCard key={a.id} a={a} />
                 ))}
-                {near.data && !near.data.agrovets.length ? <Muted>No agrovets found{term ? ` with “${term}”` : ''} yet.</Muted> : null}
+                {near.data && !near.data.agrovets.length ? <Muted>{t('No agrovets found')}{term ? t(' with “{term}”', { term }) : ''} {t('yet.')}</Muted> : null}
             </Card>
-            <Card title="My agrovet orders" sub="When an order arrives, book it into the store: quantities, cost paid and the expense in one tap.">
+            <Card title={t('My agrovet orders')} sub={t('When an order arrives, book it into the store: quantities, cost paid and the expense in one tap.')}>
                 {(orders.data ?? []).map((o) => (
                     <View key={o.id} className="flex-row items-center" style={{ gap: 8, paddingVertical: 6 }}>
                         <View style={{ flex: 1 }}>
@@ -291,11 +291,11 @@ function Agrovets() {
                                 {ksh(o.total)} · {o.status.toLowerCase()} · {o.items.map((i: any) => `${i.quantity} × ${i.title}`).join(', ')}
                             </Muted>
                         </View>
-                        {o.booked_into_store ? <Pill label="In the store" color="#10b981" /> : null}
-                        {o.can_book ? <SheetButton label="Book into store" loading={booking === o.id} loadingLabel="Booking…" onPress={() => void book(o.id)} /> : null}
+                        {o.booked_into_store ? <Pill label={t('In the store')} color="#10b981" /> : null}
+                        {o.can_book ? <SheetButton label={t('Book into store')} loading={booking === o.id} loadingLabel={t('Booking…')} onPress={() => void book(o.id)} /> : null}
                     </View>
                 ))}
-                {orders.data && !orders.data.length ? <Muted>No agrovet orders yet: tap Shop here on an agrovet.</Muted> : null}
+                {orders.data && !orders.data.length ? <Muted>{t('No agrovet orders yet: tap Shop here on an agrovet.')}</Muted> : null}
             </Card>
         </View>
     );
@@ -313,12 +313,12 @@ function EquipmentList() {
             await fn();
             void list.reload();
         } catch (e: any) {
-            alert('Not done', e?.message, undefined, 'danger');
+            alert(t('Not done'), e?.message, undefined, 'danger');
         }
     };
     return (
         <View style={{ gap: 12 }}>
-            <Card title="Equipment" sub="Who has what, its condition, and repairs." right={<SheetButton label="Add" icon="add" onPress={() => setSheet({ kind: 'new' })} />}>
+            <Card title={t('Equipment')} sub={t('Who has what, its condition, and repairs.')} right={<SheetButton label={t('Add')} icon="add" onPress={() => setSheet({ kind: 'new' })} />}>
                 <Row head cells={['Item', 'Status', 'With', '']} flex={[1.6, 1, 1.2, 1.8]} />
                 {(list.data ?? []).map((x) => (
                     <Row
@@ -329,18 +329,18 @@ function EquipmentList() {
                             <Pill key="s" label={x.status_label} color={x.status === 'AVAILABLE' ? '#10b981' : x.status === 'ISSUED' ? '#0ea5e9' : x.status === 'REPAIR' ? '#f59e0b' : '#64748b'} />,
                             x.holder?.name ?? '—',
                             <View key="a" className="flex-row flex-wrap" style={{ gap: 10 }}>
-                                {x.status === 'AVAILABLE' ? <IconButton icon="person-add-outline" label="Issue" onPress={() => setSheet({ kind: 'issue', x })} /> : null}
-                                {x.status === 'ISSUED' ? <IconButton icon="return-down-back-outline" label="Return" onPress={() => void act(() => farmsApi.returnEquipment(x.id))} /> : null}
+                                {x.status === 'AVAILABLE' ? <IconButton icon="person-add-outline" label={t('Issue')} onPress={() => setSheet({ kind: 'issue', x })} /> : null}
+                                {x.status === 'ISSUED' ? <IconButton icon="return-down-back-outline" label={t('Return')} onPress={() => void act(() => farmsApi.returnEquipment(x.id))} /> : null}
                                 {x.status === 'REPAIR' ? (
-                                    <IconButton icon="checkmark-done-outline" label="Back" onPress={() => void act(() => farmsApi.repairEquipment({ equipment: x.id, back: true }))} />
+                                    <IconButton icon="checkmark-done-outline" label={t('Back')} onPress={() => void act(() => farmsApi.repairEquipment({ equipment: x.id, back: true }))} />
                                 ) : x.status !== 'RETIRED' ? (
-                                    <IconButton icon="construct-outline" label="Repair" onPress={() => setSheet({ kind: 'repair', x })} />
+                                    <IconButton icon="construct-outline" label={t('Repair')} onPress={() => setSheet({ kind: 'repair', x })} />
                                 ) : null}
                             </View>,
                         ]}
                     />
                 ))}
-                {list.data && !list.data.length ? <Muted>Add tractors, sprayers, pumps, milking machines and tools.</Muted> : null}
+                {list.data && !list.data.length ? <Muted>{t('Add tractors, sprayers, pumps, milking machines and tools.')}</Muted> : null}
             </Card>
             {sheet?.kind === 'new' ? <EquipmentSheet onClose={() => setSheet(null)} onSaved={() => { setSheet(null); void list.reload(); }} /> : null}
             {sheet?.kind === 'issue' && sheet.x ? (
@@ -355,15 +355,15 @@ function EquipmentSheet({ onClose, onSaved }: { onClose: () => void; onSaved: ()
     const { v, set, bind } = useFields({ title: '', category: 'TOOL', serial_number: '', purchase_cost: '', purchase_date: '', supplier: '', record_expense: true });
     const s = useSubmit();
     return (
-        <AdminFormSheet visible onClose={onClose} title="Add equipment" icon="construct-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.saveEquipment(v), onSaved)}>
-            <CustomTextField label="Name" required placeholder="Knapsack sprayer 16L" {...bind('title')} />
-            <ChoiceChips label="Kind" options={EQUIP_CATS} value={v.category} onChange={(x) => set('category', x)} />
+        <AdminFormSheet visible onClose={onClose} title={t('Add equipment')} icon="construct-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.saveEquipment(v), onSaved)}>
+            <CustomTextField label={t('Name')} required placeholder={t('Knapsack sprayer 16L')} {...bind('title')} />
+            <ChoiceChips label={t('Kind')} options={EQUIP_CATS} value={v.category} onChange={(x) => set('category', x)} />
             <FormRow>
-                <CustomTextField label="Serial no." {...bind('serial_number')} />
-                <CustomTextField label="Cost (KES)" keyboardType="decimal-pad" {...bind('purchase_cost')} />
-                <CustomTextField label="Bought on" placeholder="YYYY-MM-DD" {...bind('purchase_date')} />
+                <CustomTextField label={t('Serial no.')} {...bind('serial_number')} />
+                <CustomTextField label={t('Cost (KES)')} keyboardType="decimal-pad" {...bind('purchase_cost')} />
+                <CustomTextField label={t('Bought on')} placeholder="YYYY-MM-DD" {...bind('purchase_date')} />
             </FormRow>
-            <ChoiceChips label="Record the purchase as an expense" options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No (bought before)' }]} value={v.record_expense ? 'yes' : 'no'} onChange={(x) => set('record_expense', x === 'yes')} />
+            <ChoiceChips label={t('Record the purchase as an expense')} options={[{ value: 'yes', label: t('Yes') }, { value: 'no', label: t('No (bought before)') }]} value={v.record_expense ? 'yes' : 'no'} onChange={(x) => set('record_expense', x === 'yes')} />
         </AdminFormSheet>
     );
 }
@@ -372,8 +372,8 @@ function IssueSheet({ x, team, onClose, onSaved }: { x: Equipment; team: { id: s
     const [emp, setEmp] = useState('');
     const s = useSubmit();
     return (
-        <AdminFormSheet visible onClose={onClose} title={`Issue ${x.title}`} icon="person-add-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.issueEquipment(x.id, emp), onSaved)}>
-            <PickList label="To" options={team.map((p) => ({ id: p.id, title: p.name }))} value={emp} onChange={setEmp} empty="Add staff under Team → Add a person." />
+        <AdminFormSheet visible onClose={onClose} title={t('Issue {title}', { title: x.title })} icon="person-add-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.issueEquipment(x.id, emp), onSaved)}>
+            <PickList label={t('To')} options={team.map((p) => ({ id: p.id, title: p.name }))} value={emp} onChange={setEmp} empty={t("Add staff under Team → Add a person.")} />
         </AdminFormSheet>
     );
 }
@@ -382,12 +382,12 @@ function RepairSheet({ x, onClose, onSaved }: { x: Equipment; onClose: () => voi
     const { v, bind } = useFields({ cost: '', payee: '', note: '' });
     const s = useSubmit();
     return (
-        <AdminFormSheet visible onClose={onClose} title={`Repair ${x.title}`} icon="construct-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.repairEquipment({ equipment: x.id, ...v }), onSaved)}>
+        <AdminFormSheet visible onClose={onClose} title={t('Repair {title}', { title: x.title })} icon="construct-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.repairEquipment({ equipment: x.id, ...v }), onSaved)}>
             <FormRow>
-                <CustomTextField label="Repair cost (KES)" keyboardType="decimal-pad" {...bind('cost')} />
-                <CustomTextField label="Mechanic / fundi" {...bind('payee')} />
+                <CustomTextField label={t('Repair cost (KES)')} keyboardType="decimal-pad" {...bind('cost')} />
+                <CustomTextField label={t('Mechanic / fundi')} {...bind('payee')} />
             </FormRow>
-            <CustomTextField label="What’s wrong" {...bind('note')} />
+            <CustomTextField label={t('What’s wrong')} {...bind('note')} />
         </AdminFormSheet>
     );
 }

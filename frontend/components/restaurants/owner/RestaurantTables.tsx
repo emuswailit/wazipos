@@ -16,6 +16,7 @@ import * as Yup from 'yup';
 import MenuQrSheet from '../walkin/MenuQrSheet';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 const config: AdminListConfig<RestaurantTable> = {
     title: 'Tables',
     noun: ['table', 'tables'],
@@ -27,7 +28,7 @@ const config: AdminListConfig<RestaurantTable> = {
     titleOf: (t) => t.title,
     subtitleOf: (t) => t.description,
     avatarOf: (t) => ({ label: t.title }),
-    badgesOf: (t) => [t.is_available ? { label: 'In use', tone: 'success' } : { label: 'Out of use', tone: 'neutral' }],
+    badgesOf: (t) => [t.is_available ? { label: tx('In use'), tone: 'success' } : { label: tx('Out of use'), tone: 'neutral' }],
     metricOf: (t) => ({ value: String(t.seats), label: 'seats' }),
     primaryColumn: { label: 'Table', flex: 2 },
     columns: [
@@ -64,9 +65,9 @@ export default function RestaurantTables() {
             if (isOk(res)) {
                 setTables(res.data.menu.tables ?? []);
                 setError(null);
-            } else setError(errorText(res, 'Could not load tables.'));
+            } else setError(errorText(res, tx("Could not load tables.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -103,14 +104,14 @@ export default function RestaurantTables() {
                 onOpenCreate={() => open(null)}
                 onPressItem={open}
                 rowActions={(t) => [
-                    { icon: 'qr-code-outline', label: 'Menu QR code', onPress: () => setQrFor(t), tone: 'primary' },
-                    { icon: 'create-outline', label: 'Edit table', onPress: () => open(t) },
+                    { icon: 'qr-code-outline', label: tx('Menu QR code'), onPress: () => setQrFor(t), tone: 'primary' },
+                    { icon: 'create-outline', label: tx('Edit table'), onPress: () => open(t) },
                 ]}
-                toolbar={<SheetButton label="Menu QR code" icon="qr-code-outline" variant="secondary" onPress={() => setQrFor(null)} />}
-                toolbarLabel="QR menu"
+                toolbar={<SheetButton label={tx('Menu QR code')} icon="qr-code-outline" variant="secondary" onPress={() => setQrFor(null)} />}
+                toolbarLabel={tx('QR menu')}
                 stats={[
-                    { label: 'Tables', value: String(tables.length) },
-                    { label: 'Seats', value: String(tables.filter((t) => t.is_available).reduce((s, t) => s + t.seats, 0)) },
+                    { label: tx('Tables'), value: String(tables.length) },
+                    { label: tx('Seats'), value: String(tables.filter((t) => t.is_available).reduce((s, t) => s + t.seats, 0)) },
                 ]}
                 page={page}
                 pageSize={pageSize}
@@ -136,31 +137,31 @@ export default function RestaurantTables() {
                         const t: RestaurantTable = res.data.table;
                         setTables((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [...prev, t]));
                         setFormOpen(false);
-                    } else setFormError(errorText(res, 'The table could not be saved.'));
+                    } else setFormError(errorText(res, tx("The table could not be saved.")));
                 }}
             >
                 {(f) => (
                     <AdminFormSheet
                         visible={formOpen}
                         onClose={() => setFormOpen(false)}
-                        title={editing ? 'Edit table' : 'New table'}
+                        title={editing ? tx('Edit table') : tx('New table')}
                         icon="grid-outline"
-                        submitLabel={editing ? 'Save table' : 'Add table'}
+                        submitLabel={editing ? tx('Save table') : tx('Add table')}
                         submitting={f.isSubmitting}
                         error={formError}
                         onSubmit={() => f.handleSubmit()}
                     >
-                        <FormSection title="Table">
+                        <FormSection title={tx('Table')}>
                             <FormRow>
-                                <CustomTextField name="title" label="Name" required placeholder="e.g. T1, Terrace 2" autoCapitalize="characters" />
-                                <CustomTextField name="seats" label="Seats" required keyboardType="number-pad" />
+                                <CustomTextField name="title" label={tx('Name')} required placeholder={tx('e.g. T1, Terrace 2')} autoCapitalize="characters" />
+                                <CustomTextField name="seats" label={tx('Seats')} required keyboardType="number-pad" />
                             </FormRow>
-                            <CustomTextField name="description" label="Notes" placeholder="e.g. By the window" />
-                            <SwitchField name="is_available" label="In use" />
+                            <CustomTextField name="description" label={tx('Notes')} placeholder={tx('e.g. By the window')} />
+                            <SwitchField name="is_available" label={tx('In use')} />
                         </FormSection>
                         {editing ? (
-                            <FormSection title="QR menu" hint="Guests scan it at the table to see the menu and order — no app needed.">
-                                <SheetButton label="Show this table’s QR code" icon="qr-code-outline" variant="secondary" onPress={() => { setFormOpen(false); setQrFor(editing); }} />
+                            <FormSection title={tx('QR menu')} hint={tx('Guests scan it at the table to see the menu and order — no app needed.')}>
+                                <SheetButton label={tx('Show this table’s QR code')} icon="qr-code-outline" variant="secondary" onPress={() => { setFormOpen(false); setQrFor(editing); }} />
                             </FormSection>
                         ) : null}
                     </AdminFormSheet>

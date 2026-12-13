@@ -31,6 +31,7 @@ import type {
     ProductRequestSummary,
     ProductRequestSummaryLineItem,
 } from '@/databases/types';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -239,7 +240,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                     }}
                                     numberOfLines={1}
                                 >
-                                    Request Details
+                                    {t('Request Details')}
                                 </Text>
                                 <Text
                                     className="mt-0.5"
@@ -252,7 +253,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                     numberOfLines={1}
                                 >
                                     {request.entity_title ||
-                                        'Unknown retailer'}
+                                        t('Unknown retailer')}
                                 </Text>
                             </View>
                             <Pressable
@@ -339,8 +340,8 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                 >
                                     {items.length}{' '}
                                     {items.length === 1
-                                        ? 'line'
-                                        : 'lines'}
+                                        ? t('line')
+                                        : t('lines')}
                                 </Text>
                             </View>
 
@@ -363,8 +364,8 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                     >
                                         {offerCount}{' '}
                                         {offerCount === 1
-                                            ? 'offer'
-                                            : 'offers'}
+                                            ? t('offer')
+                                            : t('offers')}
                                     </Text>
                                 </View>
                             ) : null}
@@ -385,7 +386,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                         fontSize: 9,
                                     }}
                                 >
-                                    Retailer note
+                                    {t('Retailer note')}
                                 </Text>
                                 <Text
                                     className="mt-0.5"
@@ -417,7 +418,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                         fontSize: theme.fontSize.sm,
                                     }}
                                 >
-                                    No line items on this request.
+                                    {t('No line items on this request.')}
                                 </Text>
                             </View>
                         ) : (
@@ -448,7 +449,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                         letterSpacing: 0.5,
                                     }}
                                 >
-                                    REQUESTED · OFFERED
+                                    {t('REQUESTED · OFFERED')}
                                 </Text>
                                 <Text
                                     style={{
@@ -457,9 +458,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                             theme.font.semibold,
                                         fontSize: theme.fontSize.sm,
                                     }}
-                                >
-                                    {totalRequested} · {totalOffered}{' '}
-                                    units
+                                >{t('{totalRequested} · {totalOffered} units', { totalRequested, totalOffered })}
                                 </Text>
                             </View>
 
@@ -477,7 +476,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                         fontSize: theme.fontSize.sm,
                                     }}
                                 >
-                                    Close
+                                    {t('Close')}
                                 </Text>
                             </Pressable>
                         </View>
@@ -534,7 +533,7 @@ const LineCard: React.FC<{
                         }}
                         numberOfLines={2}
                     >
-                        {item.product_title || 'Untitled product'}
+                        {item.product_title || t('Untitled product')}
                     </Text>
                 </View>
 
@@ -594,8 +593,7 @@ const LineCard: React.FC<{
                                 fontFamily: theme.font.bold,
                                 fontSize: 9,
                             }}
-                        >
-                            {item.requested_quantity ?? 0} requested
+                        >{t('{value} requested', { value: item.requested_quantity ?? 0 })}
                         </Text>
                     </View>
                 </View>
@@ -638,9 +636,8 @@ const LineCard: React.FC<{
                     }}
                 >
                     {offers.length === 0
-                        ? 'No offers yet'
-                        : `${offers.length} offer${offers.length === 1 ? '' : 's'
-                        }`}
+                        ? t('No offers yet')
+                        : t('{count} offer{value}', { count: offers.length, value: offers.length === 1 ? '' : 's' })}
                 </Text>
 
                 {offers.length === 0 ? (
@@ -652,7 +649,7 @@ const LineCard: React.FC<{
                             opacity: 0.7,
                         }}
                     >
-                        No offers have been made on this line.
+                        {t('No offers have been made on this line.')}
                     </Text>
                 ) : (
                     offers.map((o) => (
@@ -703,7 +700,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                     }}
                     numberOfLines={1}
                 >
-                    {offer.wholesaler_title || 'Wholesaler'}
+                    {offer.wholesaler_title || t('Wholesaler')}
                 </Text>
                 <View
                     className="px-2 py-0.5 rounded-md ml-2"
@@ -729,9 +726,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                         fontFamily: theme.font.medium,
                         fontSize: 12,
                     }}
-                >
-                    {offer.offered_quantity} unit
-                    {offer.offered_quantity === 1 ? '' : 's'}
+                >{t('{offered_quantity} unit{value}', { offered_quantity: offer.offered_quantity, value: offer.offered_quantity === 1 ? '' : 's' })}
                 </Text>
 
                 {offer.offered_unit_price ? (
@@ -741,8 +736,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                             fontFamily: theme.font.bold,
                             fontSize: 12,
                         }}
-                    >
-                        {formatMoney(unitPrice)} / unit
+                    >{t('{unitPrice} / unit', { unitPrice: formatMoney(unitPrice) })}
                     </Text>
                 ) : null}
 
@@ -754,7 +748,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                             fontSize: 11,
                         }}
                     >
-                        Total {formatMoney(total)}
+                        {t('Total {total}', { total: formatMoney(total) })}
                     </Text>
                 ) : null}
 
@@ -766,7 +760,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                             fontSize: 11,
                         }}
                     >
-                        Batch {offer.batch}
+                        {t('Batch {batch}', { batch: offer.batch })}
                     </Text>
                 ) : null}
 
@@ -778,7 +772,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                             fontSize: 11,
                         }}
                     >
-                        Exp {formatDate(offer.expiry_date)}
+                        {t('Exp {expiry_date}', { expiry_date: formatDate(offer.expiry_date) })}
                     </Text>
                 ) : null}
             </View>
@@ -805,7 +799,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                         fontSize: 11,
                     }}
                 >
-                    Retailer: {offer.retailer_response_note}
+                    {t('Retailer: {retailer_response_note}', { retailer_response_note: offer.retailer_response_note })}
                 </Text>
             ) : null}
 
@@ -818,11 +812,11 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                     opacity: 0.7,
                 }}
             >
-                Offered {formatDate(offer.created)}
+                {t('Offered {created}', { created: formatDate(offer.created) })}
                 {offer.responded_at
-                    ? ` · Responded ${formatDate(
+                    ? t(' · Responded {responded_at}', { responded_at: formatDate(
                         offer.responded_at,
-                    )}`
+                    ) })
                     : ''}
             </Text>
         </View>

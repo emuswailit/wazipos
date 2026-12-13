@@ -11,6 +11,7 @@ import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Switch, Text, TextInput, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type ShopStatus = { open_today: boolean; delivery_enabled: boolean; takes_delivery: boolean; closed_note: string };
 
@@ -45,7 +46,7 @@ export default function ShopStatusCard({ style }: { style?: object }) {
         const res: any = await verifyApi.setShopStatus(data).catch(() => null);
         setBusy(null);
         if (ok(res)) setS(res.data.shop);
-        else setError(errorOf(res, 'Not changed. Try again.'));
+        else setError(errorOf(res, t("Not changed. Try again.")));
     };
 
     if (!s) return null; // not in a business
@@ -69,7 +70,7 @@ export default function ShopStatusCard({ style }: { style?: object }) {
                 'open',
                 s.open_today ? 'storefront-outline' : 'moon-outline',
                 s.open_today ? 'Open today' : 'Closed today',
-                s.open_today ? 'Buyers can order from you. Switch off to close for the rest of today.' : 'Buyers can’t order until tomorrow, when you open again by yourself. Your staff can still sell.',
+                s.open_today ? t("Buyers can order from you. Switch off to close for the rest of today.") : t("Buyers can’t order until tomorrow, when you open again by yourself. Your staff can still sell."),
                 s.open_today,
                 (v) => void save('open', { open_today: v, ...(v ? {} : { closed_note: note }) }),
                 s.open_today ? '#10b981' : '#f59e0b',
@@ -79,7 +80,7 @@ export default function ShopStatusCard({ style }: { style?: object }) {
                     value={note}
                     onChangeText={setNote}
                     onEndEditing={() => void save('note', { closed_note: note })}
-                    placeholder="Why, for buyers (optional) — e.g. stock taking"
+                    placeholder={t('Why, for buyers (optional) — e.g. stock taking')}
                     placeholderTextColor={theme.textDark}
                     maxLength={200}
                     style={{ borderWidth: 1, borderColor: cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 0, height: 42, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}
@@ -88,10 +89,10 @@ export default function ShopStatusCard({ style }: { style?: object }) {
             {row(
                 'delivery',
                 'bicycle-outline',
-                s.delivery_enabled ? 'Deliveries on' : 'Deliveries off',
+                s.delivery_enabled ? t("Deliveries on") : t("Deliveries off"),
                 s.delivery_enabled
-                    ? 'Buyers can choose delivery when a delivery person is available. Switch off for pickup only.'
-                    : 'Buyers can only collect. Deliveries already paid for still go out.',
+                    ? t("Buyers can choose delivery when a delivery person is available. Switch off for pickup only.")
+                    : t("Buyers can only collect. Deliveries already paid for still go out."),
                 s.delivery_enabled,
                 (v) => void save('delivery', { delivery_enabled: v }),
                 s.delivery_enabled ? '#2563eb' : '#94a3b8',

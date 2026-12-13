@@ -12,6 +12,7 @@ import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 export const TONES = {
     green: '#10b981',
@@ -208,13 +209,13 @@ export function OptionPicker({ label, options, value, onChange, required, placeh
                 style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, paddingHorizontal: 14, borderRadius: 12, backgroundColor: t.inputBg }}
             >
                 <Text style={{ flex: 1, color: chosen ? t.theme.text : t.theme.textMuted, fontFamily: t.theme.font.regular, fontSize: 14 }}>
-                    {chosen?.label ?? placeholder ?? 'Choose'}
+                    {chosen?.label ?? placeholder ?? tx('Choose')}
                 </Text>
                 <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={t.theme.textMuted} />
             </Pressable>
             {open ? (
                 <View style={{ borderRadius: 12, borderWidth: 1, borderColor: t.border, padding: 8, gap: 6 }}>
-                    <CustomTextField placeholder="Search" value={q} onChangeText={setQ} />
+                    <CustomTextField placeholder={tx('Search')} value={q} onChangeText={setQ} />
                     <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
                         {shown.map((o) => (
                             <Pressable
@@ -229,7 +230,7 @@ export function OptionPicker({ label, options, value, onChange, required, placeh
                                 <Text style={{ color: o.value === value ? t.theme.primary : t.theme.text, fontFamily: t.theme.font.regular, fontSize: 13.5 }}>{o.label}</Text>
                             </Pressable>
                         ))}
-                        {!shown.length ? <Muted>Nothing matches.</Muted> : null}
+                        {!shown.length ? <Muted>{tx('Nothing matches.')}</Muted> : null}
                     </ScrollView>
                 </View>
             ) : null}
@@ -257,17 +258,17 @@ export function EarningsCard({ earnings, payTo }: { earnings: EarningsSummary | 
     const { totals, next_payout, by_kind, recent, payouts } = earnings;
     const lines = all ? recent : recent.slice(0, 8);
     return (
-        <Card title="Earnings" icon="cash-outline" tint={TONES.green}>
+        <Card title={tx('Earnings')} icon="cash-outline" tint={TONES.green}>
             <Stats
                 items={[
-                    { label: 'Due next payout', value: ksh(totals.PENDING), color: TONES.green },
-                    { label: 'On hold', value: ksh(totals.HELD), color: Number(totals.HELD) ? TONES.amber : undefined },
-                    { label: 'Being paid', value: ksh(totals.PAYING) },
-                    { label: 'Paid', value: ksh(totals.PAID) },
+                    { label: tx('Due next payout'), value: ksh(totals.PENDING), color: TONES.green },
+                    { label: tx('On hold'), value: ksh(totals.HELD), color: Number(totals.HELD) ? TONES.amber : undefined },
+                    { label: tx('Being paid'), value: ksh(totals.PAYING) },
+                    { label: tx('Paid'), value: ksh(totals.PAID) },
                 ]}
             />
             <Muted>
-                Paid every {next_payout.cycle_days} days into {payTo}. Next payout: {day(next_payout.date)} (if at least {ksh(next_payout.min_payout)}; smaller amounts roll over).
+                {tx('Paid every {cycle_days} days into {payTo}. Next payout: {day} (if at least {min_payout}; smaller amounts roll over).', { cycle_days: next_payout.cycle_days, payTo, day: day(next_payout.date), min_payout: ksh(next_payout.min_payout) })}
             </Muted>
             {Object.keys(by_kind).length ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -286,14 +287,14 @@ export function EarningsCard({ earnings, payTo }: { earnings: EarningsSummary | 
                             right={<Pill status={e.status} label={e.status_label} />}
                         />
                     ))}
-                    {recent.length > 8 ? <SheetButton variant="ghost" label={all ? 'Show fewer' : `Show all ${recent.length}`} onPress={() => setAll((a) => !a)} /> : null}
+                    {recent.length > 8 ? <SheetButton variant="ghost" label={all ? tx('Show fewer') : tx('Show all {count}', { count: recent.length })} onPress={() => setAll((a) => !a)} /> : null}
                 </View>
             ) : (
-                <Muted>No earnings yet.</Muted>
+                <Muted>{tx('No earnings yet.')}</Muted>
             )}
             {payouts.length ? (
                 <View>
-                    <Body bold>Payouts</Body>
+                    <Body bold>{tx('Payouts')}</Body>
                     {payouts.map((p) => (
                         <Row
                             key={p.id}
@@ -334,7 +335,7 @@ export function FindPerson({ find, actionLabel, onPick }: {
             const isId = /^\d{6,10}$/.test(s) && !/^0[17]/.test(s);
             const res: any = await find(isId ? { id_number: s } : { phone: s });
             if (isOk(res)) setFound(res.data.data);
-            else setError(errorOf(res, 'Could not search.'));
+            else setError(errorOf(res, tx("Could not search.")));
         } finally {
             setBusy(false);
         }
@@ -343,13 +344,13 @@ export function FindPerson({ find, actionLabel, onPick }: {
         <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField label="Phone or national ID number" placeholder="0712345678 or 12345678" value={q} onChangeText={setQ} onSubmitEditing={search} />
+                    <CustomTextField label={tx('Phone or national ID number')} placeholder={tx('0712345678 or 12345678')} value={q} onChangeText={setQ} onSubmitEditing={search} />
                 </View>
-                <SheetButton label="Find" icon="search" onPress={search} loading={busy} loadingLabel="Finding…" />
+                <SheetButton label={tx('Find')} icon="search" onPress={search} loading={busy} loadingLabel={tx('Finding…')} />
             </View>
             {error ? <Banner tone="red">{error}</Banner> : null}
             {found && !found.found ? (
-                <Banner>No WaziPOS account has this phone or ID. Use “Register new” to sign them up with their ID photos.</Banner>
+                <Banner>{tx('No WaziPOS account has this phone or ID. Use “Register new” to sign them up with their ID photos.')}</Banner>
             ) : null}
             {found?.found && found.user ? (
                 <View style={{ gap: 8 }}>
@@ -369,7 +370,7 @@ export function FindPerson({ find, actionLabel, onPick }: {
                                     setFound(null);
                                     setQ('');
                                 } catch (e: any) {
-                                    setError(e?.message || 'Not saved.');
+                                    setError(e?.message || tx('Not saved.'));
                                 } finally {
                                     setBusy(false);
                                 }
@@ -405,19 +406,19 @@ export function StatementCard({ who }: { who: 'me' | 'super_agent' }) {
         }
     };
     const view = async () => {
-        if (!valid) return setError('Dates as YYYY-MM-DD');
+        if (!valid) return setError(tx('Dates as YYYY-MM-DD'));
         setBusy('view');
         setError(null);
         try {
             const res: any = who === 'me' ? await networkApi.myStatement(from, to) : await networkApi.superAgentStatement(from, to);
             if (isOk(res)) setSt(res.data.data);
-            else setError(errorOf(res, 'Could not load the statement.'));
+            else setError(errorOf(res, tx("Could not load the statement.")));
         } finally {
             setBusy(null);
         }
     };
     const csv = async () => {
-        if (!valid) return setError('Dates as YYYY-MM-DD');
+        if (!valid) return setError(tx('Dates as YYYY-MM-DD'));
         setBusy('csv');
         setError(null);
         try {
@@ -428,45 +429,45 @@ export function StatementCard({ who }: { who: 'me' | 'super_agent' }) {
         }
     };
     return (
-        <Card title="Statement" icon="document-text-outline">
-            <Muted>Every earning and payout in a period, with withholding tax. Download it for your records and tax filing.</Muted>
+        <Card title={tx('Statement')} icon="document-text-outline">
+            <Muted>{tx('Every earning and payout in a period, with withholding tax. Download it for your records and tax filing.')}</Muted>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <View style={{ flex: 1, minWidth: 140 }}>
-                    <CustomTextField label="From" placeholder="YYYY-MM-DD" value={from} onChangeText={setFrom} />
+                    <CustomTextField label={tx('From')} placeholder="YYYY-MM-DD" value={from} onChangeText={setFrom} />
                 </View>
                 <View style={{ flex: 1, minWidth: 140 }}>
-                    <CustomTextField label="To" placeholder="YYYY-MM-DD" value={to} onChangeText={setTo} />
+                    <CustomTextField label={tx('To')} placeholder="YYYY-MM-DD" value={to} onChangeText={setTo} />
                 </View>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <SheetButton label="View" icon="eye-outline" onPress={view} loading={busy === 'view'} />
-                <SheetButton variant="secondary" label="Download CSV" icon="download-outline" onPress={csv} loading={busy === 'csv'} />
-                {TAXES_ACTIVE ? <SheetButton variant="ghost" label={`Tax statement ${year}`} icon="receipt-outline" onPress={tax} loading={busy === 'tax'} /> : null}
+                <SheetButton label={tx('View')} icon="eye-outline" onPress={view} loading={busy === 'view'} />
+                <SheetButton variant="secondary" label={tx('Download CSV')} icon="download-outline" onPress={csv} loading={busy === 'csv'} />
+                {TAXES_ACTIVE ? <SheetButton variant="ghost" label={tx('Tax statement {year}', { year })} icon="receipt-outline" onPress={tax} loading={busy === 'tax'} /> : null}
             </View>
             {error ? <Banner tone="red">{error}</Banner> : null}
             {st ? (
                 <View style={{ gap: 10 }}>
                     <Muted>
-                        {st.payee.name} · {st.payee.kind}{TAXES_ACTIVE ? ` · KRA PIN ${st.payee.kra_pin || 'not given'}` : ''} · {day(st.period.from)} to {day(st.period.to)}
+                        {st.payee.name} · {st.payee.kind}{TAXES_ACTIVE ? tx(' · KRA PIN {value}', { value: st.payee.kra_pin || tx('not given') }) : ''} {tx('· {day} to {day2}', { day: day(st.period.from), day2: day(st.period.to) })}
                     </Muted>
                     <Stats
                         items={[
-                            { label: 'Earned', value: ksh(st.totals.earned), color: TONES.green },
-                            { label: 'Clawed back', value: ksh(st.totals.clawed_back), color: Number(st.totals.clawed_back) ? TONES.red : undefined },
+                            { label: tx('Earned'), value: ksh(st.totals.earned), color: TONES.green },
+                            { label: tx('Clawed back'), value: ksh(st.totals.clawed_back), color: Number(st.totals.clawed_back) ? TONES.red : undefined },
                             ...(TAXES_ACTIVE
                                 ? [
-                                      { label: 'Paid (gross)', value: ksh(st.totals.paid_gross) },
-                                      { label: 'Tax withheld', value: ksh(st.totals.tax_withheld) },
-                                      { label: 'Paid (net)', value: ksh(st.totals.paid_net) },
+                                      { label: tx('Paid (gross)'), value: ksh(st.totals.paid_gross) },
+                                      { label: tx('Tax withheld'), value: ksh(st.totals.tax_withheld) },
+                                      { label: tx('Paid (net)'), value: ksh(st.totals.paid_net) },
                                   ]
-                                : [{ label: 'Paid', value: ksh(st.totals.paid_net) }]),
+                                : [{ label: tx('Paid'), value: ksh(st.totals.paid_net) }]),
                         ]}
                     />
                     {st.lines.slice(0, 50).map((l, i) => (
                         <Row key={`${l.date}-${i}`} title={`${l.kind} · ${ksh(l.amount)}`} sub={[l.date, l.business, l.note].filter(Boolean).join(' · ')} right={<Pill status="DUE" label={l.status} />} />
                     ))}
-                    {st.lines.length > 50 ? <Muted>{st.lines.length - 50} more lines in the CSV.</Muted> : null}
-                    {!st.lines.length ? <Muted>No earnings in this period.</Muted> : null}
+                    {st.lines.length > 50 ? <Muted>{tx('{value} more lines in the CSV.', { value: st.lines.length - 50 })}</Muted> : null}
+                    {!st.lines.length ? <Muted>{tx('No earnings in this period.')}</Muted> : null}
                 </View>
             ) : null}
         </Card>
@@ -474,7 +475,7 @@ export function StatementCard({ who }: { who: 'me' | 'super_agent' }) {
 }
 
 /** The network terms for a role, with an accept button (omit onAccept to only read them). */
-export function TermsView({ role, onAccept, acceptLabel = 'I accept these terms' }: { role: NetworkRole; onAccept?: (version: string) => Promise<void>; acceptLabel?: string }) {
+export function TermsView({ role, onAccept, acceptLabel = tx("I accept these terms") }: { role: NetworkRole; onAccept?: (version: string) => Promise<void>; acceptLabel?: string }) {
     const [terms, setTerms] = useState<NetworkTerms | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -483,18 +484,18 @@ export function TermsView({ role, onAccept, acceptLabel = 'I accept these terms'
         networkApi.terms(role).then((res: any) => {
             if (!live) return;
             if (isOk(res)) setTerms(res.data.terms);
-            else setError(errorOf(res, 'Could not load the terms.'));
+            else setError(errorOf(res, tx("Could not load the terms.")));
         });
         return () => {
             live = false;
         };
     }, [role]);
     if (error) return <Banner tone="red">{error}</Banner>;
-    if (!terms) return <Muted>Loading the terms…</Muted>;
+    if (!terms) return <Muted>{tx('Loading the terms…')}</Muted>;
     return (
         <View style={{ gap: 10 }}>
             <Body bold>{terms.title}</Body>
-            <Muted>Version {terms.version}</Muted>
+            <Muted>{tx('Version {version}', { version: terms.version })}</Muted>
             {terms.sections.map((sct) => (
                 <View key={sct.heading} style={{ gap: 2 }}>
                     <Body bold>{sct.heading}</Body>
@@ -512,7 +513,7 @@ export function TermsView({ role, onAccept, acceptLabel = 'I accept these terms'
                         try {
                             await onAccept(terms.version);
                         } catch (e: any) {
-                            setError(e?.message || 'Not saved.');
+                            setError(e?.message || tx('Not saved.'));
                         } finally {
                             setBusy(false);
                         }

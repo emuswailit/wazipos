@@ -14,6 +14,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import CourierOfficePicker from './CourierOfficePicker';
 import { priceBasis } from './DeliveryOptionList';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const kes = (v: unknown) => `KES ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
@@ -64,11 +65,11 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
                     onSelect(still ? still.key : null, still ? Number(still.total) : null);
                 } else {
                     setOptions([]);
-                    setError(apiError(res, 'Could not load delivery options.'));
+                    setError(apiError(res, t("Could not load delivery options.")));
                     onSelect(null, null);
                 }
             } catch (e: any) {
-                if (alive) setError(e?.message || 'Could not reach the server.');
+                if (alive) setError(e?.message || t('Could not reach the server.'));
             } finally {
                 if (alive) setLoading(false);
             }
@@ -83,7 +84,7 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
     if (!hasPin) {
         return (
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                Share your location to see delivery options and prices.
+                {t('Share your location to see delivery options and prices.')}
             </Text>
         );
     }
@@ -91,7 +92,7 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
         return (
             <View className="flex-row items-center gap-2 py-2">
                 <ActivityIndicator size="small" color={theme.primary} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Finding delivery options…</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Finding delivery options…')}</Text>
             </View>
         );
     }
@@ -106,7 +107,7 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
         return (
             <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg }}>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    This shop can't deliver to your location yet. Choose pickup instead.
+                    {t('This shop can\'t deliver to your location yet. Choose pickup instead.')}
                 </Text>
             </View>
         );
@@ -117,10 +118,10 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
     const tier = !Number.isFinite(km)
         ? null
         : km < 5
-            ? 'Walking delivery or a rider'
+            ? t("Walking delivery or a rider")
             : km <= 20
-                ? 'A rider'
-                : 'A rider or a long-haul courier';
+                ? t("A rider")
+                : t("A rider or a long-haul courier");
 
     return (
         <View style={{ gap: 8 }}>
@@ -128,7 +129,7 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
                 <View className="flex-row items-center gap-1.5">
                     <Ionicons name="navigate-outline" size={14} color={theme.textDark} />
                     <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        You're {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`} away: {tier.toLowerCase()} can bring it.
+                        {t('You\'re')} {km < 1 ? `${Math.round(km * 1000)} m` : t('{km} km', { km: km.toFixed(1) })} {t('away: {tier} can bring it.', { tier: tier.toLowerCase() })}
                     </Text>
                 </View>
             ) : null}
@@ -151,10 +152,10 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
                             <Ionicons name={icon as any} size={18} color={active ? theme.primary : theme.textDark} />
                             <View className="flex-1 min-w-0">
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
-                                    {opt.group_label ?? (courier ? 'Courier' : 'Delivered to you')} · {via || (courier ? 'courier' : 'delivery')}
+                                    {opt.group_label ?? (courier ? t('Courier') : t('Delivered to you'))} · {via || (courier ? t('courier') : t('delivery'))}
                                 </Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                    {courier ? `Collect at ${opt.legs[opt.legs.length - 1]?.to_title ?? 'the office nearest you'}` : 'Straight to your location'}
+                                    {courier ? t('Collect at {value}', { value: opt.legs[opt.legs.length - 1]?.to_title ?? t('the office nearest you') }) : t('Straight to your location')}
                                     {priceBasis(opt) ? ` · ${priceBasis(opt)}` : ''}
                                 </Text>
                             </View>
@@ -165,12 +166,12 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
                                 <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={2}>
                                     {/* Long haul: the buyer picks only where to collect; the seller decides how it reaches the courier. */}
                                     {leg.kind === 'LOCAL'
-                                        ? `The seller arranges it (walking, rider or vehicle) · ${Number(leg.distance_km).toLocaleString()} km`
+                                        ? t('The seller arranges it (walking, rider or vehicle) · {distance_km} km', { distance_km: Number(leg.distance_km).toLocaleString() })
                                         : leg.kind === 'HANDOVER'
-                                        ? "The seller gets it to the courier's dispatch office"
+                                        ? t('The seller gets it to the courier\'s dispatch office')
                                         : leg.kind === 'TRANSIT'
-                                            ? `${leg.provider_title ?? 'Courier'} to ${leg.to_title ?? 'your office'} · ${Number(leg.distance_km).toLocaleString()} km`
-                                            : `${leg.label} · ${leg.provider_title} · ${leg.mode_label.toLowerCase()} · ${Number(leg.distance_km).toLocaleString()} km`}
+                                            ? t('{value} to {value2} · {distance_km} km', { value: leg.provider_title ?? t('Courier'), value2: leg.to_title ?? t('your office'), distance_km: Number(leg.distance_km).toLocaleString() })
+                                            : t('{label} · {provider_title} · {mode_label} · {distance_km} km', { label: leg.label, provider_title: leg.provider_title, mode_label: leg.mode_label.toLowerCase(), distance_km: Number(leg.distance_km).toLocaleString() })}
                                 </Text>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>{kes(leg.cost)}</Text>
                             </View>

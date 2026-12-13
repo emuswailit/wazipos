@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t, tr } from '@/utils/i18n';
 // 1. TYPINGS & INTERFACES
 interface OrderItem {
     id: string;
@@ -42,10 +43,10 @@ export default function ClientOrdersScreen() {
 
             {/* HEADER SECTION */}
             <View className="flex-row justify-between items-center mb-5 flex-wrap gap-2">
-                <Text className="text-2xl font-extrabold text-white tracking-wide">Client Orders Ledger</Text>
+                <Text className="text-2xl font-extrabold text-white tracking-wide">{t('Client Orders Ledger')}</Text>
                 {tab && (
                     <View className="bg-white/10 py-1 px-2 rounded-md">
-                        <Text className="text-slate-400 text-xs font-bold">Active Tab: {tab.toUpperCase()}</Text>
+                        <Text className="text-slate-400 text-xs font-bold">{t('Active Tab: {tab}', { tab: tab.toUpperCase() })}</Text>
                     </View>
                 )}
             </View>
@@ -58,12 +59,12 @@ export default function ClientOrdersScreen() {
 
                         {/* TABLE HEADER */}
                         <View className="flex-row items-center px-4 py-3.5 bg-slate-950 border-b-2 border-slate-600">
-                            <Text className="w-[100px] text-slate-400 font-bold text-xs uppercase tracking-wider">Order ID</Text>
-                            <Text className="w-[220px] text-slate-400 font-bold text-xs uppercase tracking-wider">Client Name</Text>
-                            <Text className="w-[90px] text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Items</Text>
-                            <Text className="w-[120px] text-slate-400 font-bold text-xs uppercase tracking-wider text-right">Total Value</Text>
-                            <Text className="w-[130px] text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Status</Text>
-                            <Text className="w-[120px] text-slate-400 font-bold text-xs uppercase tracking-wider text-right">Date</Text>
+                            <Text className="w-[100px] text-slate-400 font-bold text-xs uppercase tracking-wider">{t('Order ID')}</Text>
+                            <Text className="w-[220px] text-slate-400 font-bold text-xs uppercase tracking-wider">{t('Client Name')}</Text>
+                            <Text className="w-[90px] text-slate-400 font-bold text-xs uppercase tracking-wider text-center">{t('Items')}</Text>
+                            <Text className="w-[120px] text-slate-400 font-bold text-xs uppercase tracking-wider text-right">{t('Total Value')}</Text>
+                            <Text className="w-[130px] text-slate-400 font-bold text-xs uppercase tracking-wider text-center">{t('Status')}</Text>
+                            <Text className="w-[120px] text-slate-400 font-bold text-xs uppercase tracking-wider text-right">{t('Date')}</Text>
                         </View>
 
                         {/* TABLE BODY */}
@@ -73,15 +74,15 @@ export default function ClientOrdersScreen() {
                                 return (
                                     <View key={order.id} className="flex-row items-center px-4 py-3.5 border-b border-slate-700 hover:bg-slate-700/50">
                                         <Text className="w-[100px] text-white font-bold text-sm">{order.id}</Text>
-                                        <Text className="w-[220px] text-slate-200 text-sm" numberOfLines={1}>{order.client}</Text>
-                                        <Text className="w-[90px] text-slate-200 text-sm text-center">{order.itemsCount}</Text>
+                                        <Text className="w-[220px] text-slate-200 text-sm" numberOfLines={1}>{tr(order.client)}</Text>
+                                        <Text className="w-[90px] text-slate-200 text-sm text-center">{tr(order.itemsCount)}</Text>
                                         <Text className="w-[120px] text-slate-200 text-sm text-right">${order.total.toFixed(2)}</Text>
                                         <View className="w-[130px] items-center justify-center">
                                             <View className={`py-1 px-3 rounded-full ${badge.bg}`}>
-                                                <Text className={`text-xs font-bold ${badge.text}`}>{order.status}</Text>
+                                                <Text className={`text-xs font-bold ${badge.text}`}>{tr(order.status)}</Text>
                                             </View>
                                         </View>
-                                        <Text className="w-[120px] text-slate-400 text-sm text-right">{order.date}</Text>
+                                        <Text className="w-[120px] text-slate-400 text-sm text-right">{tr(order.date)}</Text>
                                     </View>
                                 );
                             })}
@@ -100,26 +101,26 @@ export default function ClientOrdersScreen() {
                                 <View className="flex-row justify-between items-center mb-2.5">
                                     <Text className="text-white font-black text-base">{order.id}</Text>
                                     <View className={`py-1 px-2.5 rounded-full ${badge.bg}`}>
-                                        <Text className={`text-xs font-bold ${badge.text}`}>{order.status}</Text>
+                                        <Text className={`text-xs font-bold ${badge.text}`}>{tr(order.status)}</Text>
                                     </View>
                                 </View>
 
                                 {/* CARD BODY CONTENT */}
-                                <Text className="text-slate-200 text-base font-semibold mb-3.5" numberOfLines={1}>{order.client}</Text>
+                                <Text className="text-slate-200 text-base font-semibold mb-3.5" numberOfLines={1}>{tr(order.client)}</Text>
 
                                 {/* CARD ACCOUNTING BREAKDOWN FOOTER */}
                                 <View className="flex-row justify-between items-center border-t border-white/5 pt-2.5">
                                     <View>
-                                        <Text className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">Qty</Text>
-                                        <Text className="text-white text-sm font-medium">{order.itemsCount} items</Text>
+                                        <Text className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">{t('Qty')}</Text>
+                                        <Text className="text-white text-sm font-medium">{t('{itemsCount} items', { itemsCount: order.itemsCount })}</Text>
                                     </View>
                                     <View className="items-end">
-                                        <Text className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">Total Amount</Text>
+                                        <Text className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">{t('Total Amount')}</Text>
                                         <Text className="text-blue-500 text-sm font-bold">${order.total.toFixed(2)}</Text>
                                     </View>
                                 </View>
 
-                                <Text className="text-slate-600 text-[10px] mt-2 text-right font-medium">{order.date}</Text>
+                                <Text className="text-slate-600 text-[10px] mt-2 text-right font-medium">{tr(order.date)}</Text>
                             </TouchableOpacity>
                         );
                     })}

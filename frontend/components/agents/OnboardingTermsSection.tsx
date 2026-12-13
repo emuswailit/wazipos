@@ -23,6 +23,7 @@ import type { FormikProps } from 'formik';
 import React from 'react';
 import { Text, View } from 'react-native';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 const num = (v: unknown) => {
     const n = Number(v);
@@ -58,11 +59,11 @@ const whenHelping = (s: Yup.AnySchema) =>
 
 export function termsSchema(creating: boolean): Record<string, Yup.AnySchema> {
     return {
-        ob_monthly_subscription: Yup.number().typeError('Enter an amount').min(1, 'At least KES 1').required('Enter the monthly subscription'),
-        ...(creating ? { ob_subscription_start: Yup.string().oneOf(['TRIAL', 'PAY_NOW'], 'Choose trial or pay now').required('Choose trial or pay now') } : {}),
-        ob_stock_take_persons: whenHelping(Yup.number().typeError('Enter a number').integer('Whole people').min(1, 'At least 1').max(100).required('How many people?')),
-        ob_stock_take_daily_rate: whenHelping(Yup.number().typeError('Enter an amount').min(1, 'At least KES 1').required('Pay per person per day')),
-        ob_stock_take_days: whenHelping(Yup.number().typeError('Enter a number').integer('Whole days').min(1, 'At least 1').max(60).required('How many days?')),
+        ob_monthly_subscription: Yup.number().typeError(t("Enter an amount")).min(1, t("At least KES 1")).required(t("Enter the monthly subscription")),
+        ...(creating ? { ob_subscription_start: Yup.string().oneOf(['TRIAL', 'PAY_NOW'], t("Choose trial or pay now")).required(t("Choose trial or pay now")) } : {}),
+        ob_stock_take_persons: whenHelping(Yup.number().typeError('Enter a number').integer(t("Whole people")).min(1, t("At least 1")).max(100).required(t("How many people?"))),
+        ob_stock_take_daily_rate: whenHelping(Yup.number().typeError(t("Enter an amount")).min(1, t("At least KES 1")).required('Pay per person per day')),
+        ob_stock_take_days: whenHelping(Yup.number().typeError('Enter a number').integer(t("Whole days")).min(1, t("At least 1")).max(60).required(t("How many days?"))),
         // Dates only when onboarders are attached (onboarders are optional: staff can do it too).
         ob_access_from: whenHelping(
             Yup.string().test('needed', 'First day field assistants may work', function (v) {
@@ -128,35 +129,35 @@ export default function OnboardingTermsSection({ f, creating, commissionPercenta
     return (
         <>
             <FormSection
-                title="Subscription"
-                hint={feeLocked ? 'Fixed: this business has already paid at this price.' : 'The monthly fee you agreed with the business.'}
+                title={t('Subscription')}
+                hint={feeLocked ? t('Fixed: this business has already paid at this price.') : t('The monthly fee you agreed with the business.')}
                 zIndex={58}
             >
                 <CustomTextField
                     name="ob_monthly_subscription"
-                    label="Monthly subscription (KES)"
+                    label={t('Monthly subscription (KES)')}
                     required
                     placeholder="e.g. 1500"
                     keyboardType="decimal-pad"
                     editable={!feeLocked}
                 />
-                {fee > 0 ? note(`Your commission: ${rate}% = ${formatKES(share)} of every month paid. WaziPOS keeps ${formatKES(fee - share)}.`) : null}
+                {fee > 0 ? note(t("Your commission: {rate}% = {value} of every month paid. WaziPOS keeps {value2}.", { rate, value: formatKES(share), value2: formatKES(fee - share) })) : null}
                 {creating ? (
                     <ChoiceChips<SubscriptionStart>
-                        label="Start"
+                        label={t('Start')}
                         required
                         options={[
-                            { value: 'TRIAL', label: 'One month free trial', icon: 'gift-outline' },
-                            { value: 'PAY_NOW', label: 'Pay right away', icon: 'phone-portrait-outline' },
+                            { value: 'TRIAL', label: t('One month free trial'), icon: 'gift-outline' },
+                            { value: 'PAY_NOW', label: t('Pay right away'), icon: 'phone-portrait-outline' },
                         ]}
                         value={(v.ob_subscription_start || null) as SubscriptionStart | null}
                         onChange={(x) => f.setFieldValue('ob_subscription_start', x)}
                         error={err('ob_subscription_start')}
                         hint={
                             v.ob_subscription_start === 'PAY_NOW'
-                                ? "A mobile money prompt for the first month goes to the owner's phone when you save."
+                                ? t('A mobile money prompt for the first month goes to the owner\'s phone when you save.')
                                 : v.ob_subscription_start === 'TRIAL'
-                                    ? 'The business uses WaziPOS free for 30 days, then pays the monthly fee.'
+                                    ? t('The business uses WaziPOS free for 30 days, then pays the monthly fee.')
                                     : undefined
                         }
                     />
@@ -164,51 +165,51 @@ export default function OnboardingTermsSection({ f, creating, commissionPercenta
             </FormSection>
 
             <FormSection
-                title="Stock-take help"
+                title={t('Stock-take help')}
                 hint={
                     stockable
-                        ? "Optional. The business's own staff can enter its first stock themselves. Or offer people to count it — shop stock, or a restaurant's food, cleaning, utilities, packaging and bar drinks — at a daily rate you agree with the business. Your field assistants can only add stock, only on the dates you set."
-                        : 'Pick the business type first.'
+                        ? t('Optional. The business\'s own staff can enter its first stock themselves. Or offer people to count it — shop stock, or a restaurant\'s food, cleaning, utilities, packaging and bar drinks — at a daily rate you agree with the business. Your field assistants can only add stock, only on the dates you set.')
+                        : t('Pick the business type first.')
                 }
                 zIndex={56}
             >
-                {stockable ? <SwitchField name="ob_stock_take_help" label="Help with the stock take" /> : null}
+                {stockable ? <SwitchField name="ob_stock_take_help" label={t('Help with the stock take')} /> : null}
                 {help ? (
                     <View style={{ gap: 12, paddingTop: 4, borderTopWidth: 1, borderTopColor: border }}>
                         <FormRow>
-                            <CustomTextField name="ob_stock_take_persons" label="People" required placeholder="e.g. 3" keyboardType="number-pad" />
-                            <CustomTextField name="ob_stock_take_daily_rate" label="Pay per person per day (KES)" required placeholder="e.g. 800" keyboardType="decimal-pad" />
-                            <CustomTextField name="ob_stock_take_days" label="Days" required placeholder="e.g. 2" keyboardType="number-pad" />
+                            <CustomTextField name="ob_stock_take_persons" label={t('People')} required placeholder="e.g. 3" keyboardType="number-pad" />
+                            <CustomTextField name="ob_stock_take_daily_rate" label={t('Pay per person per day (KES)')} required placeholder="e.g. 800" keyboardType="decimal-pad" />
+                            <CustomTextField name="ob_stock_take_days" label={t('Days')} required placeholder="e.g. 2" keyboardType="number-pad" />
                         </FormRow>
                         {Array.isArray(v.ob_onboarders) && v.ob_onboarders.length ? (
                             <>
                                 <FormRow>
-                                    <DateField name="ob_access_from" label="Field assistants from" required />
-                                    <DateField name="ob_access_to" label="Field assistants until" required />
+                                    <DateField name="ob_access_from" label={t('Field assistants from')} required />
+                                    <DateField name="ob_access_to" label={t('Field assistants until')} required />
                                 </FormRow>
-                                {note('On these days your field assistants can add stock to this business — nothing else, and no edits. After the last day their access ends unless you change the dates here.')}
+                                {note(t("On these days your field assistants can add stock to this business — nothing else, and no edits. After the last day their access ends unless you change the dates here."))}
                             </>
                         ) : (
-                            note("No field assistants picked: the business's own staff will do the stock take. Pick field assistants to send your people.")
+                            note(t("No field assistants picked: the business's own staff will do the stock take. Pick field assistants to send your people."))
                         )}
-                        {total > 0 ? note(`Agreed cost: ${num(v.ob_stock_take_persons)} × ${formatKES(v.ob_stock_take_daily_rate)} × ${num(v.ob_stock_take_days)} days = ${formatKES(total)}`) : null}
+                        {total > 0 ? note(t("Agreed cost: {value} × {value2} × {value3} days = {value4}", { value: num(v.ob_stock_take_persons), value2: formatKES(v.ob_stock_take_daily_rate), value3: num(v.ob_stock_take_days), value4: formatKES(total) })) : null}
                         <CustomMultiselectAutocompletePicker
                             name="ob_onboarders"
-                            label="Field assistants going"
+                            label={t('Field assistants going')}
                             options={onboarderOptions}
                             theme={theme}
                             isDarkMode={isDarkMode}
-                            placeholder={onboarderOptions.length ? 'Pick field assistants…' : 'Hire field assistants on the Agent desk first'}
-                            emptyText="No active onboarders. Add them under My onboarders."
-                            allPickedText="All your field assistants are picked."
+                            placeholder={onboarderOptions.length ? t('Pick field assistants…') : t('Hire field assistants on the Agent desk first')}
+                            emptyText={t('No active onboarders. Add them under My onboarders.')}
+                            allPickedText={t('All your field assistants are picked.')}
                         />
                         {!creating ? (
                             <ChoiceChips<StockTakeStatus>
-                                label="Progress"
+                                label={t('Progress')}
                                 options={[
-                                    { value: 'PLANNED', label: 'Planned', icon: 'calendar-outline' },
-                                    { value: 'IN_PROGRESS', label: 'In progress', icon: 'hourglass-outline' },
-                                    { value: 'DONE', label: 'Done', icon: 'checkmark-done' },
+                                    { value: 'PLANNED', label: t('Planned'), icon: 'calendar-outline' },
+                                    { value: 'IN_PROGRESS', label: t('In progress'), icon: 'hourglass-outline' },
+                                    { value: 'DONE', label: t('Done'), icon: 'checkmark-done' },
                                 ]}
                                 value={v.ob_stock_take_status as StockTakeStatus}
                                 onChange={(x) => f.setFieldValue('ob_stock_take_status', x)}
@@ -216,7 +217,7 @@ export default function OnboardingTermsSection({ f, creating, commissionPercenta
                         ) : null}
                     </View>
                 ) : null}
-                <CustomTextField name="ob_notes" label="Notes" placeholder="Anything else you agreed" multiline />
+                <CustomTextField name="ob_notes" label={t('Notes')} placeholder={t('Anything else you agreed')} multiline />
             </FormSection>
         </>
     );

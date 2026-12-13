@@ -1,5 +1,6 @@
 // utils/WebTopNavbar.tsx
 
+import { t } from '@/utils/i18n';
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "expo-router";
 import { Platform, Text, TouchableOpacity, View } from "react-native";
@@ -59,7 +60,7 @@ export default function WebTopNavbar({
                         }}
                         className="tracking-tight px-1"
                     >
-                        {sidebarOpen ? "✕ Close" : "☰ Menu"}
+                        {sidebarOpen ? t('✕ Close') : t('☰ Menu')}
                     </Text>
                 </TouchableOpacity>
                 <View className="flex-row items-center gap-x-2 hidden sm:flex">
@@ -70,7 +71,7 @@ export default function WebTopNavbar({
                         }}
                         className="text-slate-400 uppercase tracking-wider"
                     >
-                        Workspace:
+                        {t("Workspace:")}
                     </Text>
                     <Text
                         style={{
@@ -163,7 +164,7 @@ export default function WebTopNavbar({
                                 }}
                                 className="text-slate-400 uppercase tracking-wider"
                             >
-                                Session Profile
+                                {t("Session Profile")}
                             </Text>
                             <Text
                                 style={{
@@ -200,7 +201,7 @@ export default function WebTopNavbar({
                                         fontSize: theme.fontSize.xs,
                                     }}
                                 >
-                                    View Full Profile
+                                    {t("View Full Profile")}
                                 </Text>
                             </TouchableOpacity>
                             <TouchableOpacity
@@ -217,7 +218,7 @@ export default function WebTopNavbar({
                                     }}
                                     className="text-red-500"
                                 >
-                                    Sign Out of wazipos
+                                    {t("Sign Out of wazipos")}
                                 </Text>
                             </TouchableOpacity>
                         </View>

@@ -9,6 +9,7 @@ import { usePaged } from '@/hooks/useCachedList';
 import React, { useMemo, useState } from 'react';
 
 import { BreakdownCard, DaysChips, matches, money, num, ReportHeader, shareRows, useReport, useVariant } from '../ReportKit';
+import { t } from '@/utils/i18n';
 
 /* ------------------------------------------------------------- types */
 
@@ -173,17 +174,17 @@ const config: AdminListConfig<LowStockProductRow> = {
     emptyMessage: 'Nothing needs reordering. Nice.',
     keyOf: (p) => p.product_id,
     titleOf: (p) => p.product_title,
-    subtitleOf: (p) => offerText(p) ?? (p.last_wholesaler_title ? `Last from ${p.last_wholesaler_title}` : p.category || null),
+    subtitleOf: (p) => offerText(p) ?? (p.last_wholesaler_title ? t("Last from {last_wholesaler_title}", { last_wholesaler_title: p.last_wholesaler_title }) : p.category || null),
     avatarOf: () => ({ icon: 'cube-outline' }),
     badgesOf: (p) => {
         const u = URGENCY[p.urgency];
         const out: AdminBadge[] = [{ label: u.label, tone: u.tone, icon: p.urgency === 'OUT' ? 'alert-circle' : undefined }];
-        if (p.best_offer?.has_discount) out.push({ label: 'Deal available', tone: 'success', icon: 'pricetag' });
+        if (p.best_offer?.has_discount) out.push({ label: t("Deal available"), tone: 'success', icon: 'pricetag' });
         return out;
     },
-    metaOf: (p) => `In stock ${num(p.current_stock)} · ${p.days_of_cover != null ? `${num(p.days_of_cover)} days cover` : 'no recent sales'}${p.last_sale ? ` · last sold ${formatDate(p.last_sale)}` : ''}`,
+    metaOf: (p) => t("In stock {value} · {value2}{value3}", { value: num(p.current_stock), value2: p.days_of_cover != null ? `${num(p.days_of_cover)} days cover` : 'no recent sales', value3: p.last_sale ? ` · last sold ${formatDate(p.last_sale)}` : '' }),
     metaIcon: 'layers-outline',
-    metricOf: (p) => ({ value: num(p.suggested_quantity), label: 'to order', color: URGENCY[p.urgency].color }),
+    metricOf: (p) => ({ value: num(p.suggested_quantity), label: t('to order'), color: URGENCY[p.urgency].color }),
     primaryColumn: { label: 'Product', flex: 2 },
     columns: [
         { key: 'stock', label: 'In stock', flex: 0.7, align: 'right', render: (p) => num(p.current_stock) },
@@ -220,7 +221,7 @@ export default function LowStockReport() {
     const countOf = (u: LowStockUrgency) => all.filter((p) => p.urgency === u).length;
 
     return (
-        <DetailsDock placeholder="Pick a product to see reorder details." pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
+        <DetailsDock placeholder={t('Pick a product to see reorder details.')} pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
             <AdminListView<LowStockProductRow, Filter>
                 variant={variant}
                 config={config}
@@ -235,14 +236,14 @@ export default function LowStockReport() {
                 {...paged}
                 onPressItem={setViewing}
                 stats={[
-                    { label: 'To reorder', value: num(k?.reorder_count) },
-                    { label: 'Out of stock', value: num(k?.out_of_stock_count), color: '#dc2626' },
-                    { label: 'Est. cost', value: money(k?.estimated_total_cost) },
-                    { label: 'Savings on deals', value: money(k?.estimated_savings_on_orders), color: '#10b981' },
+                    { label: t('To reorder'), value: num(k?.reorder_count) },
+                    { label: t('Out of stock'), value: num(k?.out_of_stock_count), color: '#dc2626' },
+                    { label: t('Est. cost'), value: money(k?.estimated_total_cost) },
+                    { label: t('Savings on deals'), value: money(k?.estimated_savings_on_orders), color: '#10b981' },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All', icon: 'apps-outline', count: all.length },
+                        { key: 'ALL', label: t('All'), icon: 'apps-outline', count: all.length },
                         ...(['OUT', 'CRITICAL', 'WARNING', 'SOON'] as LowStockUrgency[]).map((u) => ({ key: u as Filter, label: URGENCY[u].label, count: countOf(u) })),
                     ],
                     value: urgency,
@@ -250,23 +251,23 @@ export default function LowStockReport() {
                     allKey: 'ALL',
                 }}
                 header={
-                    <ReportHeader controls={<DaysChips label="Order enough for" value={coverDays} onChange={setCoverDays} options={[7, 14, 30, 60]} />}>
+                    <ReportHeader controls={<DaysChips label={t('Order enough for')} value={coverDays} onChange={setCoverDays} options={[7, 14, 30, 60]} />}>
                         {rep ? (
                             <>
                                 <BreakdownCard
-                                    title="Order by supplier"
+                                    title={t('Order by supplier')}
                                     icon="business-outline"
                                     rows={shareRows(rep.wholesaler_groups, (g) => Number(g.total_cost), (g) => ({
-                                        label: g.wholesaler_title || 'No supplier yet',
+                                        label: g.wholesaler_title || t('No supplier yet'),
                                         value: money(g.total_cost),
-                                        sub: `${g.line_count} products · ${num(g.total_units)} units${Number(g.total_savings) > 0 ? ` · save ${money(g.total_savings)}` : ''}`,
+                                        sub: t('{line_count} products · {total_units} units{value}', { line_count: g.line_count, total_units: num(g.total_units), value: Number(g.total_savings) > 0 ? ` · save ${money(g.total_savings)}` : '' }),
                                     }))}
                                 />
                                 <BreakdownCard
-                                    title="By category"
+                                    title={t('By category')}
                                     icon="grid-outline"
                                     accent="#8b5cf6"
-                                    rows={shareRows(rep.category_rollup, (c) => Number(c.total_cost), (c) => ({ label: c.category || 'Uncategorised', value: money(c.total_cost), sub: `${c.count} products · ${num(c.total_units)} units` }))}
+                                    rows={shareRows(rep.category_rollup, (c) => Number(c.total_cost), (c) => ({ label: c.category || t('Uncategorised'), value: money(c.total_cost), sub: t('{count} products · {total_units} units', { count: c.count, total_units: num(c.total_units) }) }))}
                                 />
                             </>
                         ) : null}

@@ -16,6 +16,7 @@ import {
     Text,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Constants
@@ -82,8 +83,8 @@ export function PaginationBar({
                     }}
                 >
                     {totalItems === 0
-                        ? 'No items'
-                        : `Showing ${pageStart + 1}–${pageEnd} of ${totalItems}`}
+                        ? t('No items')
+                        : t('Showing {value}–{pageEnd} of {totalItems}', { value: pageStart + 1, pageEnd, totalItems })}
                 </Text>
 
                 <PageSizeSelect
@@ -101,7 +102,7 @@ export function PaginationBar({
                     onPress={onPrev}
                     disabled={onFirst}
                     accessibilityRole="button"
-                    accessibilityLabel="Previous page"
+                    accessibilityLabel={t('Previous page')}
                     accessibilityState={{ disabled: onFirst }}
                     className="px-3 py-1.5 rounded-lg border"
                     style={{
@@ -119,7 +120,7 @@ export function PaginationBar({
                             fontFamily: theme.font.bold,
                         }}
                     >
-                        ◀ Prev
+                        {t('◀ Prev')}
                     </Text>
                 </Pressable>
 
@@ -131,7 +132,7 @@ export function PaginationBar({
                             fontFamily: theme.font.bold,
                         }}
                     >
-                        Page {page} of {totalPages}
+                        {t('Page {page} of {totalPages}', { page, totalPages })}
                     </Text>
                 </View>
 
@@ -139,7 +140,7 @@ export function PaginationBar({
                     onPress={onNext}
                     disabled={onLast}
                     accessibilityRole="button"
-                    accessibilityLabel="Next page"
+                    accessibilityLabel={t('Next page')}
                     accessibilityState={{ disabled: onLast }}
                     className="px-3 py-1.5 rounded-lg border"
                     style={{
@@ -157,7 +158,7 @@ export function PaginationBar({
                             fontFamily: theme.font.bold,
                         }}
                     >
-                        Next ▶
+                        {t('Next ▶')}
                     </Text>
                 </Pressable>
             </View>
@@ -204,7 +205,7 @@ function PageSizeSelect({
                         fontFamily: theme.font.bold,
                     }}
                 >
-                    Rows
+                    {t('Rows')}
                 </Text>
                 <select
                     value={value}
@@ -248,7 +249,7 @@ function PageSizeSelect({
                     fontFamily: theme.font.bold,
                 }}
             >
-                Rows
+                {t('Rows')}
             </Text>
 
             <View style={{ position: 'relative' }}>

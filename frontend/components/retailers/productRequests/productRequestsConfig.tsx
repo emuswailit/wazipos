@@ -8,6 +8,7 @@ import type { ProductRequestSummary } from '@/databases/types';
 import React from 'react';
 
 import { STATUS_OPTIONS } from './statusPrimitives';
+import { t } from '@/utils/i18n';
 
 const STATUS_TONE: Record<string, BadgeTone> = {
     DRAFT: 'neutral',
@@ -32,7 +33,7 @@ export function requestStatusBadge(r: { status?: string | null; status_display?:
 export function urgencyBadge(urgency?: string | null): AdminBadge | null {
     const key = String(urgency ?? '').trim().toLowerCase();
     if (!key) return null;
-    return { label: `${key.charAt(0).toUpperCase()}${key.slice(1)} urgency`, tone: URGENCY_TONE[key] ?? 'neutral', icon: key === 'high' || key === 'critical' ? 'flame-outline' : undefined };
+    return { label: t("{value}{value2} urgency", { value: key.charAt(0).toUpperCase(), value2: key.slice(1) }), tone: URGENCY_TONE[key] ?? 'neutral', icon: key === 'high' || key === 'critical' ? 'flame-outline' : undefined };
 }
 
 /** Requests that need the retailer's attention (review offers / publish draft). */
@@ -43,7 +44,7 @@ function requestTitle(r: ProductRequestSummary): string {
     const first = lines[0]?.product_title;
     if (!first) return textOr(r.request_number, 'Product request');
     const extra = Math.max(lines.length, r.total_line_count ?? 0) - 1;
-    return extra > 0 ? `${first} +${extra} more` : first;
+    return extra > 0 ? t('{first} +{extra} more', { first, extra }) : first;
 }
 
 export function offerCount(r: ProductRequestSummary): number {
@@ -57,7 +58,7 @@ function wholesalerNames(r: ProductRequestSummary): string {
         for (const w of line.wholesalers ?? []) if (w?.title) names.add(w.title);
     }
     const list = [...names];
-    if (list.length === 0) return 'All wholesalers';
+    if (list.length === 0) return t('All wholesalers');
     return list.length > 2 ? `${list.slice(0, 2).join(', ')} +${list.length - 2}` : list.join(', ');
 }
 
@@ -78,12 +79,12 @@ export const productRequestsConfig: AdminListConfig<ProductRequestSummary> = {
         const urg = urgencyBadge(r.urgency);
         if (urg && urg.tone !== 'neutral') out.push(urg);
         const offers = offerCount(r);
-        if (offers > 0 && needsAction(r)) out.push({ label: `${offers} offer${offers === 1 ? '' : 's'} to review`, tone: 'primary', icon: 'pricetags-outline' });
+        if (offers > 0 && needsAction(r)) out.push({ label: t("{offers} offer{value} to review", { offers, value: offers === 1 ? '' : 's' }), tone: 'primary', icon: 'pricetags-outline' });
         if (r.is_pending) out.push({ label: 'Waiting to upload', tone: 'warning', icon: 'cloud-upload-outline' });
         return out;
     },
     metricOf: (r) => ({ value: `${r.fulfilled_line_count ?? 0}/${r.total_line_count ?? 0}`, label: 'fulfilled' }),
-    metaOf: (r) => (r.expires_at ? `Expires ${formatDate(r.expires_at)}` : formatDate(r.created)),
+    metaOf: (r) => (r.expires_at ? t("Expires {value}", { value: formatDate(r.expires_at) }) : formatDate(r.created)),
     metaIcon: 'time-outline',
     primaryColumn: { label: 'Request', flex: 2.6 },
     columns: [

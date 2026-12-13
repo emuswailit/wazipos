@@ -21,6 +21,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 
 import { APP_STATUS_META, Badge, closesLabel, EntityAvatar, fmtDate, fmtDateTime, pointer, shareJob, toneColor, TYPE_META } from './jobsShared';
+import { t } from '@/utils/i18n';
 
 const detailKey = (id: string) => `wazipos_job_detail_v1:${id}`;
 
@@ -69,7 +70,7 @@ export default function JobDetailsSheet({ visible, advertId, code, initial, onCl
                 setJob(d);
                 AsyncStorage.setItem(detailKey(d.id), JSON.stringify(d)).catch(() => undefined);
             } else {
-                setError(describeResponse(res, 'Could not open this job.').message);
+                setError(describeResponse(res, t("Could not open this job.")).message);
             }
         } finally {
             setLoading(false);
@@ -92,14 +93,14 @@ export default function JobDetailsSheet({ visible, advertId, code, initial, onCl
     const footer =
         step === 'apply' || !card ? undefined : (
             <View style={{ flexDirection: 'row', gap: 8, flex: 1 }}>
-                <SheetButton label="Share" icon="share-social-outline" variant="ghost" onPress={() => void shareJob(card)} />
-                {onToggleSave ? <SheetButton label={saved ? 'Saved' : 'Save'} icon={saved ? 'bookmark' : 'bookmark-outline'} variant="secondary" onPress={() => onToggleSave(card)} /> : null}
+                <SheetButton label={t('Share')} icon="share-social-outline" variant="ghost" onPress={() => void shareJob(card)} />
+                {onToggleSave ? <SheetButton label={saved ? t('Saved') : t('Save')} icon={saved ? 'bookmark' : 'bookmark-outline'} variant="secondary" onPress={() => onToggleSave(card)} /> : null}
                 <View style={{ flex: 1 }}>
                     {mine ? (
-                        <SheetButton label={`Applied · ${APP_STATUS_META[mine.status].label}`} icon="checkmark-circle" variant="secondary" onPress={onClose} grow />
+                        <SheetButton label={t('Applied · {label}', { label: APP_STATUS_META[mine.status].label })} icon="checkmark-circle" variant="secondary" onPress={onClose} grow />
                     ) : (
                         <SheetButton
-                            label={job?.is_employer ? 'Your business’s advert' : !job ? (isOnline ? 'Loading…' : 'Connect to apply') : job.is_open ? 'Apply now' : 'Closed'}
+                            label={job?.is_employer ? t('Your business’s advert') : !job ? (isOnline ? t('Loading…') : t('Connect to apply')) : job.is_open ? t('Apply now') : t('Closed')}
                             icon="send"
                             disabled={!canApply}
                             onPress={() => setStep('apply')}
@@ -114,7 +115,7 @@ export default function JobDetailsSheet({ visible, advertId, code, initial, onCl
         <AdminSheet
             visible={visible}
             onClose={onClose}
-            title={step === 'apply' ? 'Apply' : card?.title ?? 'Job'}
+            title={step === 'apply' ? t('Apply') : card?.title ?? t('Job')}
             subtitle={card?.entity.title}
             icon="briefcase-outline"
             width={680}
@@ -122,7 +123,7 @@ export default function JobDetailsSheet({ visible, advertId, code, initial, onCl
         >
             {!card ? (
                 <View style={{ paddingVertical: 40, alignItems: 'center', gap: 12 }}>
-                    {error ? <InlineNotice tone="danger" message={error} /> : !isOnline ? <OfflineNotice title="You're offline" message="Connect to open this job — it will be saved on this device for next time." /> : <ActivityIndicator color={theme.primary} />}
+                    {error ? <InlineNotice tone="danger" message={error} /> : !isOnline ? <OfflineNotice title={t('You\'re offline')} message={t('Connect to open this job — it will be saved on this device for next time.')} /> : <ActivityIndicator color={theme.primary} />}
                 </View>
             ) : step === 'apply' && job ? (
                 <ApplyForm job={job} user={user} onBack={() => setStep('view')} onDone={() => { onApplied?.(job.id); void load(); }} />
@@ -141,19 +142,19 @@ export default function JobDetailsSheet({ visible, advertId, code, initial, onCl
                         </View>
                     </View>
 
-                    {!isOnline && !job ? <OfflineNotice title="Saved details only" message="You're offline — this is what was saved on this device. Connect to see everything and apply." /> : null}
+                    {!isOnline && !job ? <OfflineNotice title={t('Saved details only')} message={t('You\'re offline — this is what was saved on this device. Connect to see everything and apply.')} /> : null}
                     {error ? <InlineNotice tone="danger" message={error} /> : null}
                     {job?.closed_notice ? <InlineNotice tone="warning" message={job.closed_notice} /> : null}
 
                     {mine ? (
                         <View style={{ padding: 14, borderRadius: 16, backgroundColor: `${toneColor(theme, APP_STATUS_META[mine.status].tone)}14`, gap: 4 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Your application · {APP_STATUS_META[mine.status].label}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Your application · {label}', { label: APP_STATUS_META[mine.status].label })}</Text>
                             {mine.status === 'INTERVIEW' && mine.interview_at ? (
                                 <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
-                                    Interview {fmtDateTime(mine.interview_at)}{mine.interview_location ? ` · ${mine.interview_location}` : ''}
+                                    {t('Interview {dateTime}{value}', { dateTime: fmtDateTime(mine.interview_at), value: mine.interview_location ? ` · ${mine.interview_location}` : '' })}
                                 </Text>
                             ) : (
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>Sent {fmtDate(mine.created, true)} · we'll tell you by email and notification when it moves.</Text>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{t('Sent {created} · we\'ll tell you by email and notification when it moves.', { created: fmtDate(mine.created, true) })}</Text>
                             )}
                             {mine.message ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13, marginTop: 4 }}>“{mine.message}”</Text> : null}
                         </View>
@@ -161,26 +162,26 @@ export default function JobDetailsSheet({ visible, advertId, code, initial, onCl
 
                     {/* Facts grid */}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                        <Fact icon={MapPin} label="Location" value={card.location || '—'} />
-                        <Fact icon={Wallet} label="Pay" value={card.pay || 'Not disclosed'} />
-                        <Fact icon={Users} label="Positions" value={String(card.vacancies)} />
-                        <Fact icon={GraduationCap} label="Experience" value={card.min_experience_years ? `${card.min_experience_years}+ years` : 'Any'} />
+                        <Fact icon={MapPin} label={t('Location')} value={card.location || '—'} />
+                        <Fact icon={Wallet} label={t('Pay')} value={card.pay || t("Not disclosed")} />
+                        <Fact icon={Users} label={t('Positions')} value={String(card.vacancies)} />
+                        <Fact icon={GraduationCap} label={t('Experience')} value={card.min_experience_years ? t("{min_experience_years}+ years", { min_experience_years: card.min_experience_years }) : 'Any'} />
                         {card.employment_type === 'LOCUM' || card.starts_on ? (
-                            <Fact icon={CalendarClock} label="Dates" value={card.starts_on ? `${fmtDate(card.starts_on)}${card.ends_on ? ` – ${fmtDate(card.ends_on)}` : ''}` : '—'} />
+                            <Fact icon={CalendarClock} label={t('Dates')} value={card.starts_on ? `${fmtDate(card.starts_on)}${card.ends_on ? ` – ${fmtDate(card.ends_on)}` : ''}` : '—'} />
                         ) : null}
-                        {card.shift_hours ? <Fact icon={Clock} label="Hours" value={card.shift_hours} /> : null}
-                        {card.requires_license ? <Fact icon={ShieldCheck} label="Licence" value={card.license_body ? `${card.license_body} practising licence` : 'Practising licence'} /> : null}
+                        {card.shift_hours ? <Fact icon={Clock} label={t('Hours')} value={card.shift_hours} /> : null}
+                        {card.requires_license ? <Fact icon={ShieldCheck} label={t('Licence')} value={card.license_body ? t("{license_body} practising licence", { license_body: card.license_body }) : 'Practising licence'} /> : null}
                     </View>
 
                     {loading && !job ? <ActivityIndicator color={theme.primary} /> : null}
-                    <Section title="About the role" body={job?.description ?? card.excerpt} />
-                    <Section title="What you'll do" body={job?.responsibilities} />
-                    <Section title="What we're looking for" body={job?.requirements} />
-                    <Section title="Benefits" body={job?.benefits} />
+                    <Section title={t('About the role')} body={job?.description ?? card.excerpt} />
+                    <Section title={t('What you\'ll do')} body={job?.responsibilities} />
+                    <Section title={t('What we\'re looking for')} body={job?.requirements} />
+                    <Section title={t('Benefits')} body={job?.benefits} />
                     {job && job.is_open && !job.is_employer ? (
                         <Pressable onPress={() => { onClose(); router.push(`/myCv?advert=${job.id}&title=${encodeURIComponent(job.title)}` as any); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: '#8b5cf614', ...pointer }}>
                             <Sparkles size={18} color="#8b5cf6" />
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Tailor my CV to this job with the AI assistant</Text>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Tailor my CV to this job with the AI assistant')}</Text>
                         </Pressable>
                     ) : null}
                 </View>
@@ -251,7 +252,7 @@ function ApplyForm({ job, user, onBack, onDone }: { job: JobDetails; user: any; 
             input.onchange = () => {
                 const f = input.files?.[0];
                 if (!f) return;
-                if (f.size > 5 * 1024 * 1024) return toast.warning('CV too large', 'Choose a file of 5 MB or less.');
+                if (f.size > 5 * 1024 * 1024) return toast.warning(t("CV too large"), t("Choose a file of 5 MB or less."));
                 setCv({ file: f, name: f.name });
             };
             input.click();
@@ -264,14 +265,14 @@ function ApplyForm({ job, user, onBack, onDone }: { job: JobDetails; user: any; 
     const submit = async () => {
         const errs: Record<string, string> = {};
         const digits = phone.replace(/\D/g, '');
-        if (digits.length < 9) errs.phone = 'Enter a phone number employers can call';
-        if (job.requires_license && !license.trim()) errs.license = `Enter your ${job.license_body ? `${job.license_body} ` : ''}licence number`;
-        if (years && !/^\d{1,2}$/.test(years.trim())) errs.years = 'Whole years, e.g. 3';
+        if (digits.length < 9) errs.phone = t("Enter a phone number employers can call");
+        if (job.requires_license && !license.trim()) errs.license = t("Enter your {value}licence number", { value: job.license_body ? `${job.license_body} ` : '' });
+        if (years && !/^\d{1,2}$/.test(years.trim())) errs.years = t("Whole years, e.g. 3");
         if (available && !/^\d{4}-\d{2}-\d{2}$/.test(available.trim())) errs.available = 'Use YYYY-MM-DD';
         setFieldErr(errs);
         if (Object.keys(errs).length) return;
         if (!isOnline) {
-            setError("You're offline. Your answers stay here — send when you're back online.");
+            setError(t('You\'re offline. Your answers stay here — send when you\'re back online.'));
             return;
         }
         setBusy(true);
@@ -290,12 +291,12 @@ function ApplyForm({ job, user, onBack, onDone }: { job: JobDetails; user: any; 
                 cv_id: waziCv ?? undefined,
             });
             if (isServerOk(res)) {
-                toast.success('Application sent', `${job.entity.title} will be in touch. Follow it under My applications.`);
+                toast.success(t("Application sent"), t("{title} will be in touch. Follow it under My applications.", { title: job.entity.title }));
                 onDone();
             } else {
-                const d = describeResponse(res, 'Your application was not sent.');
+                const d = describeResponse(res, t("Your application was not sent."));
                 setError(d.message);
-                if (d.tone !== 'offline') toast.fromResponse(res, 'Your application was not sent.');
+                if (d.tone !== 'offline') toast.fromResponse(res, t("Your application was not sent."));
             }
         } finally {
             setBusy(false);
@@ -309,34 +310,34 @@ function ApplyForm({ job, user, onBack, onDone }: { job: JobDetails; user: any; 
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={2}>
                     {job.title} · {job.entity.title}
                 </Text>
-                <Pressable onPress={onBack} hitSlop={8} accessibilityLabel="Back to the job" style={pointer}>
+                <Pressable onPress={onBack} hitSlop={8} accessibilityLabel={t('Back to the job')} style={pointer}>
                     <X size={18} color={theme.textMuted} />
                 </Pressable>
             </View>
 
-            <CustomTextField label="Phone" required value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" error={fieldErr.phone} />
-            <CustomTextField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="you@example.com" />
+            <CustomTextField label={t('Phone')} required value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" error={fieldErr.phone} />
+            <CustomTextField label={t('Email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="you@example.com" />
             {job.requires_license ? (
-                <CustomTextField label={`${job.license_body ? `${job.license_body} ` : ''}licence number`} required value={license} onChangeText={setLicense} autoCapitalize="characters" error={fieldErr.license} />
+                <CustomTextField label={t('{value}licence number', { value: job.license_body ? `${job.license_body} ` : '' })} required value={license} onChangeText={setLicense} autoCapitalize="characters" error={fieldErr.license} />
             ) : (
-                <CustomTextField label="Professional registration (optional)" value={license} onChangeText={setLicense} autoCapitalize="characters" />
+                <CustomTextField label={t('Professional registration (optional)')} value={license} onChangeText={setLicense} autoCapitalize="characters" />
             )}
             <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField label="Years of experience" value={years} onChangeText={setYears} keyboardType="number-pad" placeholder="e.g. 3" error={fieldErr.years} hint={job.min_experience_years ? `Asks for ${job.min_experience_years}+` : undefined} />
+                    <CustomTextField label={t('Years of experience')} value={years} onChangeText={setYears} keyboardType="number-pad" placeholder="e.g. 3" error={fieldErr.years} hint={job.min_experience_years ? t('Asks for {min_experience_years}+', { min_experience_years: job.min_experience_years }) : undefined} />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <CustomTextField label="Available from" value={available} onChangeText={setAvailable} placeholder="YYYY-MM-DD" error={fieldErr.available} />
+                    <CustomTextField label={t('Available from')} value={available} onChangeText={setAvailable} placeholder="YYYY-MM-DD" error={fieldErr.available} />
                 </View>
             </View>
-            <CustomTextField label={`Expected pay (KES${job.pay_period ? ` per ${job.pay_period.toLowerCase()}` : ''})`} value={pay} onChangeText={setPay} keyboardType="numeric" placeholder="Optional" />
-            <CustomTextField label="Why you're a great fit" value={cover} onChangeText={setCover} multiline numberOfLines={5} maxLength={3000} placeholder="A few lines about your experience and why this role." />
+            <CustomTextField label={t('Expected pay (KES{value})', { value: job.pay_period ? ` per ${job.pay_period.toLowerCase()}` : '' })} value={pay} onChangeText={setPay} keyboardType="numeric" placeholder={t('Optional')} />
+            <CustomTextField label={t('Why you\'re a great fit')} value={cover} onChangeText={setCover} multiline numberOfLines={5} maxLength={3000} placeholder={t('A few lines about your experience and why this role.')} />
 
             {myCvs.length ? (
                 <View style={{ gap: 8 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>ATTACH YOUR WAZIPOS CV</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('ATTACH YOUR WAZIPOS CV')}</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                        {[...myCvs.map((c) => ({ id: c.id as string | null, label: c.title })), { id: null, label: 'None' }].map((o) => {
+                        {[...myCvs.map((c) => ({ id: c.id as string | null, label: c.title })), { id: null, label: t('None') }].map((o) => {
                             const on = waziCv === o.id;
                             return (
                                 <Pressable key={o.id ?? 'none'} onPress={() => setWaziCv(o.id)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, justifyContent: 'center', ...pointer }}>
@@ -345,31 +346,30 @@ function ApplyForm({ job, user, onBack, onDone }: { job: JobDetails; user: any; 
                             );
                         })}
                     </View>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5 }}>The employer gets a link to view and print it.</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5 }}>{t('The employer gets a link to view and print it.')}</Text>
                 </View>
             ) : (
                 <Pressable onPress={() => router.push('/myCv' as any)} style={{ ...pointer }}>
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>No CV yet? Build one with the AI assistant →</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('No CV yet? Build one with the AI assistant →')}</Text>
                 </Pressable>
             )}
 
             <Pressable onPress={() => void pickCv()} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: cv ? theme.success : theme.border, backgroundColor: cv ? `${theme.success}10` : 'transparent', ...pointer }}>
                 {cv ? <FileText size={20} color={theme.success} /> : <Paperclip size={20} color={theme.textMuted} />}
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{cv ? cv.name : 'Attach your CV (optional)'}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>{Platform.OS === 'web' ? 'PDF, Word or a photo · up to 5 MB' : 'A clear photo of your CV · up to 5 MB'}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{cv ? cv.name : t('Attach your CV (optional)')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>{Platform.OS === 'web' ? t('PDF, Word or a photo · up to 5 MB') : t('A clear photo of your CV · up to 5 MB')}</Text>
                 </View>
                 {cv ? (
-                    <Pressable onPress={() => setCv(null)} hitSlop={8} accessibilityLabel="Remove CV" style={pointer}>
+                    <Pressable onPress={() => setCv(null)} hitSlop={8} accessibilityLabel={t('Remove CV')} style={pointer}>
                         <X size={16} color={theme.textMuted} />
                     </Pressable>
                 ) : null}
             </Pressable>
 
             {error ? <InlineNotice tone="danger" message={error} /> : null}
-            <PrimaryCTA label={isOnline ? 'Send application' : 'Offline — connect to send'} icon={Send} onPress={() => void submit()} loading={busy} disabled={!isOnline} />
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5, textAlign: 'center' }}>
-                {job.entity.title} sees your name, contacts and what you enter here.
+            <PrimaryCTA label={isOnline ? t('Send application') : t('Offline — connect to send')} icon={Send} onPress={() => void submit()} loading={busy} disabled={!isOnline} />
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5, textAlign: 'center' }}>{t('{title} sees your name, contacts and what you enter here.', { title: job.entity.title })}
             </Text>
         </View>
     );

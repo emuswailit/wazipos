@@ -25,6 +25,7 @@ import React, {
     useState,
 } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface CustomerOrdersSyncContextType {
     isSyncing: boolean;
@@ -178,11 +179,11 @@ export const CustomerOrdersSyncProvider: React.FC<{
 
     useEffect(() => {
         if (pendingOrders.length === 0) {
-            log('Outbound queue: empty (all local orders synced)');
+            log(t("Outbound queue: empty (all local orders synced)"));
             return;
         }
         log(
-            `Outbound queue: ${pendingOrders.length} order(s) pending remote sync`
+            t("Outbound queue: {length} order(s) pending remote sync", { length: pendingOrders.length })
         );
         log(`  → ${describePending(pendingOrders)}`);
     }, [pendingOrders]);
@@ -420,7 +421,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
 
             if (Array.isArray(cached) && cached.length > 0) {
                 setCustomerOrders(cached);
-                log(`Hydrated ${cached.length} cached orders`);
+                log(t("Hydrated {length} cached orders", { length: cached.length }));
             }
 
             const syncedAt =
@@ -606,7 +607,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
             if (changed) {
                 await saveLocalCustomerOrders(next);
                 log(
-                    `Reconciled local queue (${next.length} rows)`
+                    t("Reconciled local queue ({length} rows)", { length: next.length })
                 );
             }
 
@@ -628,7 +629,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
     const runRemoteOrdersSynchronizer = async () => {
         if (!token) return;
         const startedAt = Date.now();
-        log('Inbound HTTP fetch starting…');
+        log(t("Inbound HTTP fetch starting…"));
         try {
             const res = await getOrdersApi
                 .request({ action: 'RetrieveOwnOrders' })
@@ -669,8 +670,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
             await reconcileLocalCustomerOrders(normalized);
 
             log(
-                `Inbound HTTP done — ${normalized.length} server orders in ${Date.now() - startedAt
-                }ms`
+                t("Inbound HTTP done — {length} server orders in {value}ms", { length: normalized.length, value: Date.now() - startedAt })
             );
         } catch (e) {
             warn('runRemoteOrdersSynchronizer', e);
@@ -683,7 +683,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
     const fetchEntityOrders = async () => {
         if (!token) return;
         const startedAt = Date.now();
-        log('Inbound HTTP (entity orders) starting…');
+        log(t("Inbound HTTP (entity orders) starting…"));
         try {
             const res = await getEntityOrdersApi
                 .request({
@@ -725,8 +725,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
             await reconcileLocalCustomerOrders(normalized);
 
             log(
-                `Entity orders done — ${normalized.length} rows in ${Date.now() - startedAt
-                }ms`
+                t("Entity orders done — {length} rows in {value}ms", { length: normalized.length, value: Date.now() - startedAt })
             );
         } catch (e) {
             warn('fetchEntityOrders', e);
@@ -748,7 +747,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
             const summary = await uploadPendingCustomerOrders();
             if (summary.uploaded || summary.failed) {
                 log(
-                    `Outbound upload — ${summary.uploaded} uploaded, ${summary.failed} failed, ${summary.remaining} pending`
+                    t("Outbound upload — {uploaded} uploaded, {failed} failed, {remaining} pending", { uploaded: summary.uploaded, failed: summary.failed, remaining: summary.remaining })
                 );
             }
             setLocalCustomerOrders(await loadLocalCustomerOrders());
@@ -794,7 +793,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
             ws.onopen = () => {
                 if (generation !== wsGenerationRef.current) return;
                 setIsLiveConnected(true);
-                log('WS connected');
+                log(t("WS connected"));
             };
 
             ws.onmessage = async (event) => {
@@ -804,7 +803,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
                     const incoming = extractOrdersArray(parsed);
                     if (!Array.isArray(incoming)) return;
 
-                    log(`WS push — ${incoming.length} orders`);
+                    log(t("WS push — {length} orders", { length: incoming.length }));
 
                     const nowStr = new Date().toISOString();
 
@@ -881,7 +880,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
                     return;
                 }
 
-                log(`WS closed — reconnecting in 7s`);
+                log(t("WS closed — reconnecting in 7s"));
                 if (currentToken) {
                     reconnectTimeoutRef.current = setTimeout(
                         () =>
@@ -906,14 +905,14 @@ export const CustomerOrdersSyncProvider: React.FC<{
     // -----------------------------------------------------------------------
     const forceManualRefresh = async () => {
         setIsManualRefreshing(true);
-        log('Manual refresh starting…');
+        log(t("Manual refresh starting…"));
         try {
             await drainOutboundQueue();
             await trackSync('Customer orders', runRemoteOrdersSynchronizer, !!token && isOnline);
 
             if (token) establishLiveWebSocketSync(token);
 
-            log('Manual refresh complete');
+            log(t("Manual refresh complete"));
         } catch (e) {
             warn('forceManualRefresh', e);
         } finally {
@@ -934,7 +933,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
         let cancelled = false;
 
         const init = async () => {
-            log('Bootstrap starting…');
+            log(t("Bootstrap starting…"));
             await ensureCacheSchema();
             await hydrateFromLocalDB();
             await hydrateLocalCustomerOrders();
@@ -957,12 +956,12 @@ export const CustomerOrdersSyncProvider: React.FC<{
                 if (pollIntervalRef.current)
                     clearInterval(pollIntervalRef.current);
                 pollIntervalRef.current = setInterval(() => {
-                    log('Outbound poll tick — 2 min elapsed');
+                    log(t("Outbound poll tick — 2 min elapsed"));
                     drainOutboundQueue();
                 }, OUTBOUND_SYNC_POLL_INTERVAL_MS);
 
                 log(
-                    'Bootstrap complete — inbound via WS, outbound every 2 min'
+                    t("Bootstrap complete — inbound via WS, outbound every 2 min")
                 );
             } else {
                 setCustomerOrders([]);
@@ -1011,7 +1010,7 @@ export const CustomerOrdersSyncProvider: React.FC<{
         const ws = wsRef.current;
         const live = ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING);
         if (!live) {
-            log('Back online — reconnecting');
+            log(t("Back online — reconnecting"));
             establishLiveWebSocketSync(token);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1051,7 +1050,7 @@ export const useCustomerOrdersSync = () => {
     const context = useContext(CustomerOrdersSyncContext);
     if (!context) {
         throw new Error(
-            'useCustomerOrdersSync must be used within a CustomerOrdersSyncProvider'
+            t('useCustomerOrdersSync must be used within a CustomerOrdersSyncProvider')
         );
     }
     return context;

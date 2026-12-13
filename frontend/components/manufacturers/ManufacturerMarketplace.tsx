@@ -18,6 +18,7 @@ import type { DeliveryOption } from '@/api/deliveriesApi';
 import DeliveryOptionList from '@/components/deliveries/DeliveryOptionList';
 
 import OrderDetailsSheet, { errorText, ok } from './OrderDetailsSheet';
+import { t as tx } from '@/utils/i18n';
 
 type Mode = 'ADJACENT' | 'ALL';
 
@@ -39,9 +40,9 @@ export default function ManufacturerMarketplace() {
             if (ok(res)) {
                 setRows(res.data.manufacturers ?? []);
                 setError(null);
-            } else setError(errorText(res, 'Could not load manufacturers.'));
+            } else setError(errorText(res, tx("Could not load manufacturers.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -60,15 +61,15 @@ export default function ManufacturerMarketplace() {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
             >
                 <View style={{ gap: 2 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>Buy from manufacturers</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Order stock remotely, pay by mobile money, collect with your pickup code.</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{tx('Buy from manufacturers')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Order stock remotely, pay by mobile money, collect with your pickup code.')}</Text>
                 </View>
-                <SegmentedControl<Mode> value={mode} onChange={setMode} options={[{ key: 'ALL', label: 'All manufacturers' }, { key: 'ADJACENT', label: 'Near me (50 km)' }]} />
-                <SearchField variant="mobile" value={search} onChangeText={setSearch} placeholder="Manufacturer name or town…" />
-                <SearchField variant="mobile" value={product} onChangeText={setProduct} placeholder="Who stocks… (product or barcode)" />
+                <SegmentedControl<Mode> value={mode} onChange={setMode} options={[{ key: 'ALL', label: tx('All manufacturers') }, { key: 'ADJACENT', label: tx('Near me (50 km)') }]} />
+                <SearchField variant="mobile" value={search} onChangeText={setSearch} placeholder={tx('Manufacturer name or town…')} />
+                <SearchField variant="mobile" value={product} onChangeText={setProduct} placeholder={tx('Who stocks… (product or barcode)')} />
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <InlineNotice tone="danger" message={error} /> : null}
-                {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 20 }}>No manufacturers found.</Text> : null}
+                {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 20 }}>{tx('No manufacturers found.')}</Text> : null}
                 <View className="flex-row flex-wrap" style={{ gap: 12 }}>
                     {(rows ?? []).map((d) => (
                         <Pressable key={d.id} onPress={() => setOpen(d)} style={{ flexGrow: 1, flexBasis: 280, padding: 14, gap: 6, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, ...cardShadow }}>
@@ -79,13 +80,12 @@ export default function ManufacturerMarketplace() {
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{d.title}</Text>
                                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                                        {[d.road, d.town].filter(Boolean).join(', ') || 'Location not set'}{d.distance_km != null ? ` · ${d.distance_km.toFixed(1)} km` : ''}
+                                        {[d.road, d.town].filter(Boolean).join(', ') || tx('Location not set')}{d.distance_km != null ? tx(' · {distance_km} km', { distance_km: d.distance_km.toFixed(1) }) : ''}
                                     </Text>
                                 </View>
                                 <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                {d.products_in_stock} product(s) in stock{d.matches.length ? ` · has ${d.matches.slice(0, 3).join(', ')}` : ''}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{products_in_stock} product(s) in stock', { products_in_stock: d.products_in_stock })}{d.matches.length ? tx(' · has {matches}', { matches: d.matches.slice(0, 3).join(', ') }) : ''}
                             </Text>
                         </Pressable>
                     ))}
@@ -143,7 +143,7 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
             if (!ok(res)) {
                 setOptions([]);
                 setOption(null);
-                return setError(errorText(res, 'No delivery options.'));
+                return setError(errorText(res, tx("No delivery options.")));
             }
             const next: DeliveryOption[] = res.data.data.options ?? [];
             setOptions(next);
@@ -159,7 +159,7 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
     }, [checkout, method]);
 
     const place = async () => {
-        if (method === 'COURIER' && !option) return setError('Choose how it should be delivered');
+        if (method === 'COURIER' && !option) return setError(tx('Choose how it should be delivered'));
         setPlacing(true);
         setError(null);
         try {
@@ -175,7 +175,7 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
                 draft.current = `wo-${Date.now()}`;
                 setCheckout(false);
                 onPlaced(res.data.order);
-            } else setError(errorText(res, 'Could not place the order.'));
+            } else setError(errorText(res, tx("Could not place the order.")));
         } finally {
             setPlacing(false);
         }
@@ -186,16 +186,16 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
             <View style={{ padding: 16, gap: 10, maxWidth: 960, width: '100%', alignSelf: 'center' }}>
                 <Pressable onPress={onBack} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Ionicons name="arrow-back" size={18} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>All manufacturers</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>{tx('All manufacturers')}</Text>
                 </Pressable>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{manufacturer.title}</Text>
-                <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search products…" />
+                <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search products…')} />
             </View>
             <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120, gap: 10, maxWidth: 960, width: '100%', alignSelf: 'center' }}>
                 {lots === null ? <ActivityIndicator color={theme.primary} /> : null}
                 {lots && lots.length === 0 ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
-                        {q.trim() ? 'Nothing in stock matches.' : `${manufacturer.title} has nothing in stock to sell right now, so there is nothing to order. Check back later or pick another manufacturer.`}
+                        {q.trim() ? tx('Nothing in stock matches.') : tx('{title} has nothing in stock to sell right now, so there is nothing to order. Check back later or pick another manufacturer.', { title: manufacturer.title })}
                     </Text>
                 ) : null}
                 {(lots ?? []).map((l) => {
@@ -209,15 +209,14 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
                             <View style={{ flex: 1, gap: 2 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{l.title}</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
-                                    {formatKES(l.final_unit_price)} / {l.unit_of_issue.toLowerCase()}{offer ? ` (was ${formatKES(l.unit_price)})` : ''}
-                                    {' · '}{l.current_quantity} left{l.expiry_date ? ` · exp ${formatDate(l.expiry_date)}` : ''}
+                                    {formatKES(l.final_unit_price)} / {l.unit_of_issue.toLowerCase()}{offer ? tx(' (was {unit_price})', { unit_price: formatKES(l.unit_price) }) : ''}{tx('· {current_quantity} left', { current_quantity: l.current_quantity })}{l.expiry_date ? tx(' · exp {expiry_date}', { expiry_date: formatDate(l.expiry_date) }) : ''}
                                 </Text>
-                                {l.quantity_discount ? <Text style={{ color: '#8b5cf6', fontFamily: theme.font.bold, fontSize: 11.5 }}>Buy {l.quantity_discount.limit_quantity}, get {l.quantity_discount.awarded_quantity} free</Text> : null}
+                                {l.quantity_discount ? <Text style={{ color: '#8b5cf6', fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Buy {limit_quantity}, get {awarded_quantity} free', { limit_quantity: l.quantity_discount.limit_quantity, awarded_quantity: l.quantity_discount.awarded_quantity })}</Text> : null}
                             </View>
                             {qty ? (
                                 <QtyStepper value={String(qty)} onChangeText={(t) => setQty(l, Number(t.replace(/[^0-9]/g, '') || 0))} onStep={(d) => setQty(l, qty + d)} />
                             ) : (
-                                <SheetButton label="Add" icon="add" variant="secondary" onPress={() => setQty(l, 1)} />
+                                <SheetButton label={tx('Add')} icon="add" variant="secondary" onPress={() => setQty(l, 1)} />
                             )}
                         </View>
                     );
@@ -225,23 +224,23 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
             </ScrollView>
             {lines.length ? (
                 <CheckoutBar
-                    caption={`${lines.length} ${lines.length === 1 ? 'product' : 'products'} · Total`}
+                    caption={tx('{count} {value} · Total', { count: lines.length, value: lines.length === 1 ? tx('product') : tx('products') })}
                     total={total}
-                    actionLabel="Review order"
+                    actionLabel={tx('Review order')}
                     onPress={() => setCheckout(true)}
                 />
             ) : null}
             <AdminSheet
                 visible={checkout}
                 onClose={() => !placing && setCheckout(false)}
-                title={`Order from ${manufacturer.title}`}
+                title={tx('Order from {title}', { title: manufacturer.title })}
                 subtitle={`${formatKES(total)}${option ? ` + ${formatKES(option.total)} delivery` : ''}`}
                 icon="cart-outline"
                 width={560}
                 footer={
                     <>
-                        <SheetButton label="Back" variant="ghost" onPress={() => setCheckout(false)} />
-                        <SheetButton label="Place order" icon="checkmark" loading={placing} onPress={() => void place()} />
+                        <SheetButton label={tx('Back')} variant="ghost" onPress={() => setCheckout(false)} />
+                        <SheetButton label={tx('Place order')} icon="checkmark" loading={placing} onPress={() => void place()} />
                     </>
                 }
             >
@@ -254,15 +253,15 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
                                 </View>
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{l.lot.title}</Text>
-                                    {free(l) ? <Text style={{ color: '#8b5cf6', fontFamily: theme.font.bold, fontSize: 11.5 }}>+{free(l)} free</Text> : null}
+                                    {free(l) ? <Text style={{ color: '#8b5cf6', fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('+{free} free', { free: free(l) })}</Text> : null}
                                 </View>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{formatKES(Number(l.lot.final_unit_price) * l.quantity)}</Text>
                             </View>
                         ))}
                     </View>
                     <ChoiceChips<'SELF' | 'COURIER'>
-                        label="How you'll get it"
-                        options={[{ value: 'SELF', label: 'Collect (pickup)', icon: 'walk-outline' }, { value: 'COURIER', label: 'Deliver to me', icon: 'bicycle-outline' }]}
+                        label={tx('How you\'ll get it')}
+                        options={[{ value: 'SELF', label: tx('Collect (pickup)'), icon: 'walk-outline' }, { value: 'COURIER', label: tx('Deliver to me'), icon: 'bicycle-outline' }]}
                         value={method}
                         onChange={setMethod}
                     />
@@ -278,16 +277,16 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
                                 onPickOffice={(o, office) => void loadOptions(office, o.courier)}
                             />
                         ) : (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>This manufacturer has no delivery for your location; choose pickup.</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('This manufacturer has no delivery for your location; choose pickup.')}</Text>
                         )
                     ) : null}
-                    <TextInput value={notes} onChangeText={setNotes} placeholder="Note to the manufacturer (optional)" placeholderTextColor={theme.textDark}
+                    <TextInput value={notes} onChangeText={setNotes} placeholder={tx('Note to the manufacturer (optional)')} placeholderTextColor={theme.textDark}
                         style={{ height: 46, paddingHorizontal: 14, borderRadius: 12, backgroundColor: theme.surfaceAlt, color: theme.text, fontFamily: theme.font.medium, fontSize: 15, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }} />
                     <View style={{ padding: 12, borderRadius: 14, backgroundColor: theme.primarySoft }}>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
                             {method === 'COURIER'
-                                ? "Prices and delivery are confirmed by the system when you place the order. You pay both by mobile money; once ready, the manufacturer sends it with one of their delivery persons or a rider (or to the courier office), and you give your delivery code on arrival."
-                                : "Prices are confirmed by the manufacturer's system when you place the order. Next you pay by mobile money; once paid they prepare it and you collect with your pickup code."}
+                                ? tx('Prices and delivery are confirmed by the system when you place the order. You pay both by mobile money; once ready, the manufacturer sends it with one of their delivery persons or a rider (or to the courier office), and you give your delivery code on arrival.')
+                                : tx('Prices are confirmed by the manufacturer\'s system when you place the order. Next you pay by mobile money; once paid they prepare it and you collect with your pickup code.')}
                         </Text>
                     </View>
                     {error ? <InlineNotice tone="danger" message={error} /> : null}

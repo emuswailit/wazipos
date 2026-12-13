@@ -30,6 +30,7 @@ import {
     View,
 } from "react-native";
 import * as Yup from "yup";
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Public types
@@ -91,7 +92,7 @@ function quantityDiscountLabel(
 ): string {
     const t = (d.title ?? "").trim();
     if (t) return t;
-    return `Buy ${d.limit_quantity} get ${d.awarded_quantity}`;
+    return tx('Buy {limit_quantity} get {awarded_quantity}', { limit_quantity: d.limit_quantity, awarded_quantity: d.awarded_quantity });
 }
 
 function quantityBonusPercent(
@@ -135,7 +136,7 @@ function receiptStubFromExisting(
         title:
             existing.wholesaler_receipt_title ??
             existing.product_title ??
-            "Receipt",
+            tx('Receipt'),
         product_title: existing.product_title,
         thumbnail_url:
             anyExisting.thumbnail_url ??
@@ -361,7 +362,7 @@ function Toggle({
                                     fontWeight: "600",
                                 }}
                             >
-                                {opt === "true" ? "Active" : "Inactive"}
+                                {opt === "true" ? tx('Active') : tx('Inactive')}
                             </Text>
                         </Pressable>
                     );
@@ -559,12 +560,11 @@ export function WholesalerQuantityDiscountFormModal({
                             }}
                         >
                             {editing
-                                ? "Edit quantity discount"
-                                : "New quantity discount"}
+                                ? tx('Edit quantity discount')
+                                : tx('New quantity discount')}
                         </Text>
                         <Text style={{ color: theme.textDark, fontSize: 12 }}>
-                            Pick a receipt, set the buy/free quantities,
-                            then choose a window.
+                            {tx('Pick a receipt, set the buy/free quantities, then choose a window.')}
                         </Text>
                     </View>
 
@@ -604,16 +604,16 @@ export function WholesalerQuantityDiscountFormModal({
                                 value={displayReceipt}
                                 onSelect={handleSelectReceipt}
                                 onClear={handleClearReceipt}
-                                label="Receipt"
-                                placeholder="Search by product, barcode, batch…"
+                                label={tx('Receipt')}
+                                placeholder={tx('Search by product, barcode, batch…')}
                                 required
                                 error={receiptError}
                             />
 
                             {/* ---- Banner ---- */}
                             <ImagePickerField
-                                label="Banner"
-                                helpText="Optional. Shown on the discount card in retailer views."
+                                label={tx('Banner')}
+                                helpText={tx('Optional. Shown on the discount card in retailer views.')}
                                 aspect={[16, 9]}
                                 value={formik.values.banner}
                                 onChange={(next) => {
@@ -633,7 +633,7 @@ export function WholesalerQuantityDiscountFormModal({
 
                             {/* ---- Title ---- */}
                             <Field
-                                label="Title"
+                                label={tx('Title')}
                                 value={formik.values.title}
                                 onChangeText={(t) =>
                                     formik.setFieldValue("title", t)
@@ -646,14 +646,14 @@ export function WholesalerQuantityDiscountFormModal({
                                     formik.touched.title ||
                                     formik.submitCount > 0
                                 }
-                                placeholder="e.g. Buy 5 get 1 free"
+                                placeholder={tx('e.g. Buy 5 get 1 free')}
                             />
 
                             {/* ---- Quantities ---- */}
                             <View style={{ flexDirection: "row", gap: 10 }}>
                                 <View style={{ flex: 1 }}>
                                     <Field
-                                        label="Buy quantity"
+                                        label={tx('Buy quantity')}
                                         value={String(
                                             formik.values.limit_quantity ?? ""
                                         )}
@@ -679,12 +679,12 @@ export function WholesalerQuantityDiscountFormModal({
                                             formik.submitCount > 0
                                         }
                                         keyboardType="number-pad"
-                                        hint="Units per block."
+                                        hint={tx('Units per block.')}
                                     />
                                 </View>
                                 <View style={{ flex: 1 }}>
                                     <Field
-                                        label="Free quantity"
+                                        label={tx('Free quantity')}
                                         value={String(
                                             formik.values.awarded_quantity ??
                                             ""
@@ -713,7 +713,7 @@ export function WholesalerQuantityDiscountFormModal({
                                             formik.submitCount > 0
                                         }
                                         keyboardType="number-pad"
-                                        hint="Must be < buy qty."
+                                        hint={tx('Must be < buy qty.')}
                                     />
                                 </View>
                             </View>
@@ -728,7 +728,7 @@ export function WholesalerQuantityDiscountFormModal({
                                         letterSpacing: 0.4,
                                     }}
                                 >
-                                    PREVIEW
+                                    {tx('PREVIEW')}
                                 </Text>
                                 <Text
                                     style={{
@@ -740,11 +740,10 @@ export function WholesalerQuantityDiscountFormModal({
                                         Number.isFinite(awarded) &&
                                         limit > 0 &&
                                         awarded > 0
-                                        ? `For every ${limit} paid, retailer receives ${limit + awarded
-                                        } units — worth ${bonusPct.toFixed(
+                                        ? tx('For every {limit} paid, retailer receives {value} units — worth {bonusPct}% bonus stock.', { limit, value: limit + awarded, bonusPct: bonusPct.toFixed(
                                             2
-                                        )}% bonus stock.`
-                                        : "Enter buy and free quantities to preview."}
+                                        ) })
+                                        : tx('Enter buy and free quantities to preview.')}
                                 </Text>
                             </PreviewCard>
 
@@ -799,7 +798,7 @@ export function WholesalerQuantityDiscountFormModal({
 
                             {/* ---- Status ---- */}
                             <Toggle
-                                label="Status"
+                                label={tx('Status')}
                                 value={formik.values.is_active}
                                 onChange={(v) =>
                                     formik.setFieldValue("is_active", v)
@@ -822,14 +821,14 @@ export function WholesalerQuantityDiscountFormModal({
                             onPress={onClose}
                             disabled={formik.isSubmitting}
                         >
-                            Cancel
+                            {tx('Cancel')}
                         </Button>
                         <Button
                             onPress={() => formik.handleSubmit()}
                             loading={formik.isSubmitting}
                             disabled={formik.isSubmitting}
                         >
-                            {editing ? "Save changes" : "Create discount"}
+                            {editing ? tx('Save changes') : tx('Create discount')}
                         </Button>
                     </View>
                 </View>

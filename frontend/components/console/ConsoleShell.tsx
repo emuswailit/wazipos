@@ -28,6 +28,7 @@ import { startScannerListener, useScannerSeen } from './scanner';
 import { applyZoom, getConsoleSettings, useConsoleSettings } from './settings';
 import SettingsSheet from './SettingsSheet';
 import { Tap } from './ui';
+import { t as tx } from '@/utils/i18n';
 
 export const RAIL_WIDTH = 112;
 
@@ -189,9 +190,9 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
 
     const title = showLauncher
         ? launcher.focus
-            ? sections.find((s) => s.key === launcher.focus)?.title || 'Menu'
-            : 'Home'
-        : here?.title || (path === '/' ? 'Shopping' : path.split('/').filter(Boolean)[0]?.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()) || 'WaziPOS');
+            ? sections.find((s) => s.key === launcher.focus)?.title || tx('Menu')
+            : tx('Home')
+        : here?.title || (path === '/' ? tx('Shopping') : path.split('/').filter(Boolean)[0]?.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()) || 'WaziPOS');
 
     return (
         <View style={{ flex: 1, flexDirection: 'row', backgroundColor: theme.background }}>
@@ -201,7 +202,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                     <Image source={require('@/assets/images/wazipos_icon.png')} resizeMode="contain" style={{ width: 34, height: 34 }} />
                 </View>
                 <ScrollView style={{ flex: 1, width: '100%' }} contentContainerStyle={{ alignItems: 'center', gap: 6, paddingBottom: 10 }} showsVerticalScrollIndicator={false}>
-                    <RailButton icon={LayoutGrid} label="Home" active={showLauncher && !launcher.focus} onPress={() => setLauncher({ open: true, focus: null })} />
+                    <RailButton icon={LayoutGrid} label={tx('Home')} active={showLauncher && !launcher.focus} onPress={() => setLauncher({ open: true, focus: null })} />
                     {sell ? (
                         <Tap
                             onPress={() => router.push(sell.route as any)}
@@ -213,7 +214,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                             }}
                         >
                             <sell.icon size={30} color={sellActive ? theme.primary : '#fff'} strokeWidth={2.2} />
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: sellActive ? theme.primary : '#fff' }}>Sell</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: sellActive ? theme.primary : '#fff' }}>{tx('Sell')}</Text>
                         </Tap>
                     ) : null}
                     {own.slice(0, 7).map((s) => (
@@ -228,8 +229,8 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                     ))}
                 </ScrollView>
                 <View style={{ width: RAIL_WIDTH - 32, height: 1, backgroundColor: 'rgba(255,255,255,0.1)', marginVertical: 8 }} />
-                <RailButton icon={Settings} label="Settings" onPress={() => setSettingsOpen(true)} />
-                <RailButton icon={LogOut} label="Sign out" danger onPress={() => void logout()} />
+                <RailButton icon={Settings} label={tx('Settings')} onPress={() => setSettingsOpen(true)} />
+                <RailButton icon={LogOut} label={tx('Sign out')} danger onPress={() => void logout()} />
             </View>
 
             {/* Main */}
@@ -242,7 +243,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                 >
                     <Tap
                         onPress={goBack}
-                        accessibilityLabel="Back"
+                        accessibilityLabel={tx('Back')}
                         disabled={showLauncher && !launcher.open}
                         style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: theme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
                     >
@@ -262,13 +263,13 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                         }}
                     >
                         {isOnline ? <Wifi size={17} color={theme.success} /> : <WifiOff size={17} color={theme.warningDark} />}
-                        <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: isOnline ? theme.successDark : theme.warningDark }}>{isOnline ? 'Online' : 'Offline · cash only'}</Text>
+                        <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: isOnline ? theme.successDark : theme.warningDark }}>{isOnline ? tx('Online') : tx('Offline · cash only')}</Text>
                     </View>
 
                     {settings.scanner && scannerSeen ? (
                         <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.primarySoft }}>
                             <ScanLine size={17} color={theme.primary} />
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.primary }}>Scanner</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.primary }}>{tx('Scanner')}</Text>
                         </View>
                     ) : null}
 
@@ -278,7 +279,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                     </View>
 
                     {bridge?.setFullScreen ? (
-                        <Tap onPress={toggleFull} accessibilityLabel={fullScreen ? 'Leave full screen' : 'Full screen'} style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: theme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                        <Tap onPress={toggleFull} accessibilityLabel={fullScreen ? tx('Leave full screen') : tx('Full screen')} style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: theme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
                             {fullScreen ? <Minimize2 size={22} color={theme.text} /> : <Maximize2 size={22} color={theme.text} />}
                         </Tap>
                     ) : null}
@@ -288,8 +289,8 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                             <Text style={{ fontFamily: theme.font.bold, fontSize: 16, color: '#fff' }}>{initials}</Text>
                         </View>
                         <View style={{ flexShrink: 1 }}>
-                            <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.text }}>{user?.name || 'Signed in'}</Text>
-                            <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.textMuted }}>{user?.entity_title || 'WaziPOS'}</Text>
+                            <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.text }}>{user?.name || tx('Signed in')}</Text>
+                            <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.textMuted }}>{user?.entity_title || tx('WaziPOS')}</Text>
                         </View>
                     </View>
                 </View>

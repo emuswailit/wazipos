@@ -37,6 +37,7 @@ import { SalesReturnsMobileView } from './SalesReturnsMobileView';
 import { SalesReturnsWebView } from './SalesReturnsWebView';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const FETCH_PAGE_SIZE = 500;
 
 /* =========================================================
@@ -104,7 +105,7 @@ const SalesReturnsList: React.FC = () => {
             setReturns(body?.results ?? []);
             setError(null);
         } catch (e: any) {
-            setError(e?.message ?? 'Failed to load sales returns');
+            setError(e?.message ?? t('Failed to load sales returns'));
         }
     }, []);
 
@@ -297,7 +298,7 @@ const SalesReturnsList: React.FC = () => {
 
                     setResponseKind('success');
                     setResponseTitle(
-                        isEdit ? 'Sales return updated' : 'Sales return created',
+                        isEdit ? t("Sales return updated") : t("Sales return created"),
                     );
                     setResponseEnvelope(env);
                     setResponseFallback(null);
@@ -308,8 +309,8 @@ const SalesReturnsList: React.FC = () => {
                 setResponseKind('error');
                 setResponseTitle(
                     isEdit
-                        ? 'Could not update sales return'
-                        : 'Could not create sales return',
+                        ? t("Could not update sales return")
+                        : t("Could not create sales return"),
                 );
                 setResponseEnvelope(env);
                 setResponseFallback(null);
@@ -322,8 +323,8 @@ const SalesReturnsList: React.FC = () => {
                 setResponseKind('error');
                 setResponseTitle(
                     isEdit
-                        ? 'Could not update sales return'
-                        : 'Could not create sales return',
+                        ? t("Could not update sales return")
+                        : t("Could not create sales return"),
                 );
                 setResponseEnvelope(hasEnvelope ? env : null);
                 setResponseFallback(
@@ -365,7 +366,7 @@ const SalesReturnsList: React.FC = () => {
                     }
 
                     setResponseKind('success');
-                    setResponseTitle('Sales return deleted');
+                    setResponseTitle(t("Sales return deleted"));
                     setResponseEnvelope(env);
                     setResponseFallback(null);
                     setResponseOpen(true);
@@ -373,7 +374,7 @@ const SalesReturnsList: React.FC = () => {
                 }
 
                 setResponseKind('error');
-                setResponseTitle('Could not delete sales return');
+                setResponseTitle(t("Could not delete sales return"));
                 setResponseEnvelope(env);
                 setResponseFallback(null);
                 setResponseOpen(true);
@@ -382,7 +383,7 @@ const SalesReturnsList: React.FC = () => {
                 const hasEnvelope = !!(env?.response_message || env?.errors);
 
                 setResponseKind('error');
-                setResponseTitle('Could not delete sales return');
+                setResponseTitle(t("Could not delete sales return"));
                 setResponseEnvelope(hasEnvelope ? env : null);
                 setResponseFallback(
                     hasEnvelope ? null : e?.message ?? 'Network error.',
@@ -396,12 +397,12 @@ const SalesReturnsList: React.FC = () => {
     const onDeleteReturn = useCallback(
         (r: SalesReturn) => {
             alert(
-                'Delete sales return',
-                `Delete this sales return of ${r.quantity ?? 0} unit(s)? This cannot be undone.`,
+                t('Delete sales return'),
+                t('Delete this sales return of {value} unit(s)? This cannot be undone.', { value: r.quantity ?? 0 }),
                 [
-                    { text: 'Cancel', style: 'cancel' },
+                    { text: t('Cancel'), style: 'cancel' },
                     {
-                        text: 'Delete',
+                        text: t('Delete'),
                         style: 'destructive',
                         onPress: () => {
                             void performDeleteReturn(r);
@@ -448,7 +449,7 @@ const SalesReturnsList: React.FC = () => {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a return to see its details here."
+                placeholder={t('Pick a return to see its details here.')}
                 pane={
                     <SalesReturnDetailsSheet
                         item={detailsTarget}
@@ -467,13 +468,13 @@ const SalesReturnsList: React.FC = () => {
 
             <SalesReturnFormModal
                 visible={formOpen}
-                title={editingReturn ? 'Edit sales return' : 'New sales return'}
+                title={editingReturn ? t('Edit sales return') : t('New sales return')}
                 subtitle={
                     editingReturn
-                        ? 'Update the details of this sales return.'
-                        : 'Record a new sales return.'
+                        ? t('Update the details of this sales return.')
+                        : t('Record a new sales return.')
                 }
-                submitLabel={editingReturn ? 'Save' : 'Create'}
+                submitLabel={editingReturn ? t('Save') : t('Create')}
                 submitting={formSubmitting}
                 initial={editingReturn}
                 onClose={onCloseForm}

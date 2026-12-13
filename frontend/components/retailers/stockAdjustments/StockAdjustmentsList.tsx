@@ -37,6 +37,7 @@ import { StockAdjustmentsMobileView } from './StockAdjustmentsMobileView';
 import { StockAdjustmentsWebView } from './StockAdjustmentsWebView';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const FETCH_PAGE_SIZE = 500;
 
 /* =========================================================
@@ -115,7 +116,7 @@ const StockAdjustmentsList: React.FC = () => {
             setAdjustments(body?.results ?? []);
             setError(null);
         } catch (e: any) {
-            setError(e?.message ?? 'Failed to load stock adjustments');
+            setError(e?.message ?? t('Failed to load stock adjustments'));
         }
     }, []);
 
@@ -323,8 +324,8 @@ const StockAdjustmentsList: React.FC = () => {
                     setResponseKind('success');
                     setResponseTitle(
                         isEdit
-                            ? 'Stock adjustment updated'
-                            : 'Stock adjustment created',
+                            ? t("Stock adjustment updated")
+                            : t("Stock adjustment created"),
                     );
                     setResponseEnvelope(env);
                     setResponseFallback(null);
@@ -335,8 +336,8 @@ const StockAdjustmentsList: React.FC = () => {
                 setResponseKind('error');
                 setResponseTitle(
                     isEdit
-                        ? 'Could not update stock adjustment'
-                        : 'Could not create stock adjustment',
+                        ? t("Could not update stock adjustment")
+                        : t("Could not create stock adjustment"),
                 );
                 setResponseEnvelope(env);
                 setResponseFallback(null);
@@ -349,8 +350,8 @@ const StockAdjustmentsList: React.FC = () => {
                 setResponseKind('error');
                 setResponseTitle(
                     isEdit
-                        ? 'Could not update stock adjustment'
-                        : 'Could not create stock adjustment',
+                        ? t("Could not update stock adjustment")
+                        : t("Could not create stock adjustment"),
                 );
                 setResponseEnvelope(hasEnvelope ? env : null);
                 setResponseFallback(
@@ -389,7 +390,7 @@ const StockAdjustmentsList: React.FC = () => {
                     }
 
                     setResponseKind('success');
-                    setResponseTitle('Stock adjustment deleted');
+                    setResponseTitle(t("Stock adjustment deleted"));
                     setResponseEnvelope(env);
                     setResponseFallback(null);
                     setResponseOpen(true);
@@ -397,7 +398,7 @@ const StockAdjustmentsList: React.FC = () => {
                 }
 
                 setResponseKind('error');
-                setResponseTitle('Could not delete stock adjustment');
+                setResponseTitle(t("Could not delete stock adjustment"));
                 setResponseEnvelope(env);
                 setResponseFallback(null);
                 setResponseOpen(true);
@@ -406,7 +407,7 @@ const StockAdjustmentsList: React.FC = () => {
                 const hasEnvelope = !!(env?.response_message || env?.errors);
 
                 setResponseKind('error');
-                setResponseTitle('Could not delete stock adjustment');
+                setResponseTitle(t("Could not delete stock adjustment"));
                 setResponseEnvelope(hasEnvelope ? env : null);
                 setResponseFallback(
                     hasEnvelope ? null : e?.message ?? 'Network error.',
@@ -420,13 +421,12 @@ const StockAdjustmentsList: React.FC = () => {
     const onDeleteAdjustment = useCallback(
         (a: StockAdjustment) => {
             alert(
-                'Delete stock adjustment',
-                `Delete this ${a.direction.toLowerCase()} of ${a.quantity
-                } unit(s)? The receipt quantity will be adjusted back.`,
+                t('Delete stock adjustment'),
+                t('Delete this {direction} of {quantity} unit(s)? The receipt quantity will be adjusted back.', { direction: a.direction.toLowerCase(), quantity: a.quantity }),
                 [
-                    { text: 'Cancel', style: 'cancel' },
+                    { text: t('Cancel'), style: 'cancel' },
                     {
-                        text: 'Delete',
+                        text: t('Delete'),
                         style: 'destructive',
                         onPress: () => {
                             void performDeleteAdjustment(a);
@@ -475,7 +475,7 @@ const StockAdjustmentsList: React.FC = () => {
     return (
         <>
             <DetailsDock
-                placeholder="Pick an adjustment to see its details here."
+                placeholder={t('Pick an adjustment to see its details here.')}
                 pane={
                     <StockAdjustmentDetailsSheet
                         item={detailsTarget}
@@ -496,15 +496,15 @@ const StockAdjustmentsList: React.FC = () => {
                 visible={formOpen}
                 title={
                     editingAdjustment
-                        ? 'Edit stock adjustment'
-                        : 'New stock adjustment'
+                        ? t('Edit stock adjustment')
+                        : t('New stock adjustment')
                 }
                 subtitle={
                     editingAdjustment
-                        ? 'Update the details of this adjustment.'
-                        : 'Record a manual stock adjustment.'
+                        ? t('Update the details of this adjustment.')
+                        : t('Record a manual stock adjustment.')
                 }
-                submitLabel={editingAdjustment ? 'Save' : 'Create'}
+                submitLabel={editingAdjustment ? t('Save') : t('Create')}
                 submitting={formSubmitting}
                 initial={editingAdjustment}
                 onClose={onCloseForm}

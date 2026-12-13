@@ -21,6 +21,7 @@ import { errorText } from '@/utils/apiFeedback';
 
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 
 const config = {
@@ -62,7 +63,7 @@ export default function VendorStockTakes() {
 
     return (
         <DetailsDock
-            placeholder="Pick a stock take to see its report."
+            placeholder={tx('Pick a stock take to see its report.')}
             pane={viewing ? <VendorStockTakeDetails stockTake={viewing} onClose={() => setViewing(null)} onChanged={() => void load()} /> : null}
         >
             <AdminListView<StockTake, string>
@@ -72,7 +73,7 @@ export default function VendorStockTakes() {
                 setQuery={setQuery}
                 onRefresh={load}
                 refreshing={refreshing}
-                sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                sourceLabel={loadError ? tx('Not loaded') : tx('Server')}
                 sourceTone={loadError ? 'none' : 'server'}
                 error={loadError}
                 items={items}
@@ -80,9 +81,9 @@ export default function VendorStockTakes() {
                 onOpenCreate={() => setRequesting(true)}
                 onPressItem={setViewing}
                 stats={[
-                    { label: 'Stock takes', value: rows.length.toLocaleString() },
-                    { label: 'To review', value: rows.filter((r) => r.status === 'SUBMITTED').length.toLocaleString(), color: '#8b5cf6' },
-                    { label: 'Unpaid', value: rows.filter((r) => !r.is_paid).length.toLocaleString(), color: '#f59e0b' },
+                    { label: tx('Stock takes'), value: rows.length.toLocaleString() },
+                    { label: tx('To review'), value: rows.filter((r) => r.status === 'SUBMITTED').length.toLocaleString(), color: '#8b5cf6' },
+                    { label: tx('Unpaid'), value: rows.filter((r) => !r.is_paid).length.toLocaleString(), color: '#f59e0b' },
                 ]}
                 page={1}
                 pageSize={100 as any}
@@ -111,11 +112,11 @@ function RequestSheet({ visible, onClose }: { visible: boolean; onClose: () => v
         try {
             const res: any = await vendorStockTakesApi.request(note.trim() || undefined, /^\d{4}-\d{2}-\d{2}$/.test(date.trim()) ? date.trim() : undefined);
             if (ok(res)) {
-                alert('Request sent', `We told ${res.data.data?.sent_to ?? 'your agent'}. They will book the days, the fee and the stocktakers with you.`, undefined, 'success');
+                alert(tx('Request sent'), tx('We told {value}. They will book the days, the fee and the stocktakers with you.', { value: res.data.data?.sent_to ?? tx('your agent') }), undefined, 'success');
                 setNote('');
                 setDate('');
                 onClose();
-            } else alert('Not sent', errorText(res, 'Could not send the request.'), undefined, 'danger');
+            } else alert(tx('Not sent'), errorText(res, tx("Could not send the request.")), undefined, 'danger');
         } finally {
             setBusy(false);
         }
@@ -134,23 +135,23 @@ function RequestSheet({ visible, onClose }: { visible: boolean; onClose: () => v
         <AdminSheet
             visible={visible}
             onClose={() => !busy && onClose()}
-            title="Request a stock take"
-            subtitle="Your WaziPOS agent books it and sends independent stocktakers"
+            title={tx('Request a stock take')}
+            subtitle={tx('Your WaziPOS agent books it and sends independent stocktakers')}
             icon="clipboard-outline"
             width={480}
             footer={
                 <>
-                    <SheetButton label="Cancel" variant="ghost" onPress={onClose} />
-                    <SheetButton label="Send request" icon="paper-plane-outline" loading={busy} onPress={() => void send()} />
+                    <SheetButton label={tx('Cancel')} variant="ghost" onPress={onClose} />
+                    <SheetButton label={tx('Send request')} icon="paper-plane-outline" loading={busy} onPress={() => void send()} />
                 </>
             }
         >
             <View style={{ gap: 10 }}>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                    Stocktakers count every item on your premises blind, against your system stock. You get a report of what's short, over or not on your books, pay the agreed fee by mobile money, and decide what updates your stock.
+                    {tx('Stocktakers count every item on your premises blind, against your system stock. You get a report of what\'s short, over or not on your books, pay the agreed fee by mobile money, and decide what updates your stock.')}
                 </Text>
-                {field(date, setDate, 'Preferred start date (YYYY-MM-DD, optional)')}
-                {field(note, setNote, 'Anything the agent should know (optional)', true)}
+                {field(date, setDate, tx("Preferred start date (YYYY-MM-DD, optional)"))}
+                {field(note, setNote, tx("Anything the agent should know (optional)"), true)}
             </View>
         </AdminSheet>
     );
@@ -179,21 +180,21 @@ function VendorStockTakeDetails({ stockTake, onClose, onChanged }: { stockTake: 
             if (ok(res)) {
                 setSt(res.data.stock_take);
                 const errs: string[] = res.data.stock_take?.errors ?? [];
-                if (errs.length) alert('Some lines not applied', errs.join('\n'), undefined, 'danger');
+                if (errs.length) alert(tx('Some lines not applied'), errs.join('\n'), undefined, 'danger');
                 onChanged();
-            } else alert('Not applied', errorText(res, 'Could not apply.'), undefined, 'danger');
+            } else alert(tx('Not applied'), errorText(res, tx("Could not apply.")), undefined, 'danger');
         } finally {
             setBusy(null);
         }
     };
 
     const pay = async () => {
-        if (!phone.trim()) return alert('Mobile money', 'Enter the number to pay from.');
+        if (!phone.trim()) return alert(tx('Mobile money'), tx('Enter the number to pay from.'));
         setBusy('pay');
         try {
             const res: any = await vendorStockTakesApi.pay(st.id, phone.trim());
-            if (ok(res)) alert('Check your phone', `Enter your PIN to pay ${formatKES(st.fee)}. Refresh after paying.`, undefined, 'success');
-            else alert('Payment not started', errorText(res, 'Could not start the payment.'), undefined, 'danger');
+            if (ok(res)) alert(tx('Check your phone'), tx('Enter your PIN to pay {fee}. Refresh after paying.', { fee: formatKES(st.fee) }), undefined, 'success');
+            else alert(tx('Payment not started'), errorText(res, tx("Could not start the payment.")), undefined, 'danger');
         } finally {
             setBusy(null);
         }
@@ -204,10 +205,10 @@ function VendorStockTakeDetails({ stockTake, onClose, onChanged }: { stockTake: 
         try {
             const res: any = await vendorStockTakesApi.payWithTokens(st.id);
             if (ok(res)) {
-                alert('Paid', `${formatKES(st.fee)} paid from your WaziPOS tokens.`, undefined, 'success');
+                alert(tx('Paid'), tx('{fee} paid from your WaziPOS tokens.', { fee: formatKES(st.fee) }), undefined, 'success');
                 onChanged();
                 onClose();
-            } else alert('Not paid', errorText(res, 'Could not pay with tokens.'), undefined, 'danger');
+            } else alert(tx('Not paid'), errorText(res, tx("Could not pay with tokens.")), undefined, 'danger');
         } finally {
             setBusy(null);
         }
@@ -220,43 +221,43 @@ function VendorStockTakeDetails({ stockTake, onClose, onChanged }: { stockTake: 
         <AdminSheet
             visible
             onClose={onClose}
-            title={`Stock take · ${formatDate(st.starts_on)}`}
-            subtitle={`${STATUS_META[st.status].label} · fee ${formatKES(st.fee)} · ${st.is_paid ? 'paid' : 'not paid'}`}
+            title={tx('Stock take · {starts_on}', { starts_on: formatDate(st.starts_on) })}
+            subtitle={tx('{label} · fee {fee} · {value}', { label: STATUS_META[st.status].label, fee: formatKES(st.fee), value: st.is_paid ? tx('paid') : tx('not paid') })}
             icon="clipboard-outline"
             width={720}
             footer={
                 reviewable && pending ? (
                     <>
-                        <SheetButton label="Keep book stock for all" variant="ghost" loading={busy === 'keep'} onPress={() => void decide('keep', () => vendorStockTakesApi.decideAll(st.id, 'KEEP'))} />
-                        <SheetButton label="Apply all counts" icon="checkmark-done" loading={busy === 'apply'} onPress={() => void decide('apply', () => vendorStockTakesApi.decideAll(st.id, 'APPLY'))} />
+                        <SheetButton label={tx('Keep book stock for all')} variant="ghost" loading={busy === 'keep'} onPress={() => void decide('keep', () => vendorStockTakesApi.decideAll(st.id, 'KEEP'))} />
+                        <SheetButton label={tx('Apply all counts')} icon="checkmark-done" loading={busy === 'apply'} onPress={() => void decide('apply', () => vendorStockTakesApi.decideAll(st.id, 'APPLY'))} />
                     </>
                 ) : (
-                    <SheetButton label="Close" variant="ghost" onPress={onClose} />
+                    <SheetButton label={tx('Close')} variant="ghost" onPress={onClose} />
                 )
             }
         >
             <View style={{ gap: 14 }}>
                 {!st.is_paid ? (
                     <View style={{ gap: 6 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Pay for this stock take</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Pay for this stock take')}</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <TextInput
                                 value={phone}
                                 onChangeText={setPhone}
-                                placeholder="Mobile money number"
+                                placeholder={tx('Mobile money number')}
                                 placeholderTextColor={theme.textDark}
                                 keyboardType="phone-pad"
                                 style={{ flex: 1, height: 38, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium }}
                             />
-                            <SheetButton label={`Pay ${formatKES(st.fee)}`} icon="phone-portrait-outline" loading={busy === 'pay'} onPress={() => void pay()} />
+                            <SheetButton label={tx('Pay {fee}', { fee: formatKES(st.fee) })} icon="phone-portrait-outline" loading={busy === 'pay'} onPress={() => void pay()} />
                         </View>
-                        <SheetButton label={`Pay ${Number(st.fee || 0).toLocaleString('en-KE')} tokens instead`} variant="secondary" icon="wallet-outline" loading={busy === 'tokens'} onPress={() => void payTokens()} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>The count results can be applied to your stock once paid.</Text>
+                        <SheetButton label={tx('Pay {number} tokens instead', { number: Number(st.fee || 0).toLocaleString('en-KE') })} variant="secondary" icon="wallet-outline" loading={busy === 'tokens'} onPress={() => void payTokens()} />
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('The count results can be applied to your stock once paid.')}</Text>
                     </View>
                 ) : null}
                 {st.status === 'SCHEDULED' || st.status === 'COUNTING' ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                        Counting runs {formatDate(st.starts_on)} – {formatDate(st.ends_on)}. The full report is ready once the agent submits the count.
+                        {tx('Counting runs {starts_on} – {ends_on}. The full report is ready once the agent submits the count.', { starts_on: formatDate(st.starts_on), ends_on: formatDate(st.ends_on) })}
                     </Text>
                 ) : null}
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}

@@ -5,6 +5,7 @@
 import { formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import type { EntityItem } from '@/databases/types';
 import { resolveImageUrl } from '@/lib/images';
+import { t as tx } from '@/utils/i18n';
 
 const yes = (v: unknown) => v === true || String(v ?? '').toLowerCase() === 'true';
 
@@ -36,7 +37,7 @@ export const entitiesConfig: AdminListConfig<EntityItem> = {
     addLabel: 'Add entity',
     emptyMessage: 'Register shops, facilities and partners on the platform.',
     keyOf: (e, i) => `${e.remote_id || e.id || 'entity'}-${i}`,
-    titleOf: (e) => textOr(e.title, 'Untitled entity'),
+    titleOf: (e) => textOr(e.title, tx("Untitled entity")),
     subtitleOf: (e) => [entityTypeLabel(e.entity_type), entityPlace(e)].filter(Boolean).join(' · ') || null,
     avatarOf: (e) => ({ uri: entityImage(e), label: e.title }),
     badgesOf: entityBadges,

@@ -14,6 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const ok = (res: any) => res?.ok && res.data?.response_code === 0;
 const errorsOf = (res: any, fallback: string): string[] => {
@@ -44,7 +45,7 @@ export default function DeleteAccountCard() {
         const res: any = await verifyApi.deleteStatus().catch(() => null);
         setLoading(false);
         if (ok(res)) setBlockers(res.data.deletion?.blockers ?? []);
-        else setErrors(errorsOf(res, 'Could not check your account. Try again.'));
+        else setErrors(errorsOf(res, t("Could not check your account. Try again.")));
     };
 
     const sendCode = async () => {
@@ -53,7 +54,7 @@ export default function DeleteAccountCard() {
         const res: any = await verifyApi.sendDeleteCode().catch(() => null);
         setBusy(null);
         if (ok(res)) setSentTo(res.data.code?.sent_to ?? 'your phone');
-        else setErrors(errorsOf(res, 'The code was not sent. Try again.'));
+        else setErrors(errorsOf(res, t("The code was not sent. Try again.")));
     };
 
     const remove = async () => {
@@ -62,14 +63,14 @@ export default function DeleteAccountCard() {
         const { unsyncedSummary, describeUnsynced } = require('@/utils/offlineGuard');
         const pending = await unsyncedSummary();
         if (pending.total > 0) {
-            setErrors([`This device has ${describeUnsynced(pending.items)} that haven't reached the server. Connect and let them sync before deleting your account.`]);
+            setErrors([t("This device has {value} that haven't reached the server. Connect and let them sync before deleting your account.", { value: describeUnsynced(pending.items) })]);
             return;
         }
         setBusy('delete');
         const res: any = await verifyApi.deleteMyAccount(code.trim(), confirm.trim()).catch(() => null);
         setBusy(null);
         if (!ok(res)) {
-            setErrors(errorsOf(res, 'Your account was not deleted. Try again.'));
+            setErrors(errorsOf(res, t("Your account was not deleted. Try again.")));
             return;
         }
         setOpen(false);
@@ -82,45 +83,45 @@ export default function DeleteAccountCard() {
     return (
         <>
             <Pressable onPress={() => void start()} accessibilityRole="button" style={{ alignSelf: 'center', marginTop: 18, paddingVertical: 8, paddingHorizontal: 12, ...webPointer }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13, textDecorationLine: 'underline' }}>Delete my account</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13, textDecorationLine: 'underline' }}>{t('Delete my account')}</Text>
             </Pressable>
 
             {open ? (
                 <AdminSheet
                     visible
                     onClose={() => setOpen(false)}
-                    title="Delete my account"
-                    subtitle="This can't be undone"
+                    title={t('Delete my account')}
+                    subtitle={t('This can\'t be undone')}
                     icon="trash-outline"
                     accent="#ef4444"
                     width={520}
                     footer={
                         <View className="flex-row flex-wrap" style={{ gap: 10 }}>
-                            <SheetButton label="Keep my account" variant="secondary" grow onPress={() => setOpen(false)} />
+                            <SheetButton label={t('Keep my account')} variant="secondary" grow onPress={() => setOpen(false)} />
                             {sentTo ? (
-                                <SheetButton label="Delete my account" icon="trash-outline" variant="danger" grow loading={busy === 'delete'} loadingLabel="Deleting…" disabled={!canDelete} onPress={() => void remove()} />
+                                <SheetButton label={t('Delete my account')} icon="trash-outline" variant="danger" grow loading={busy === 'delete'} loadingLabel={t('Deleting…')} disabled={!canDelete} onPress={() => void remove()} />
                             ) : (
-                                <SheetButton label="Send me a code" icon="chatbubble-ellipses-outline" variant="danger" grow loading={busy === 'send'} loadingLabel="Sending…" disabled={loading || blockers.length > 0} onPress={() => void sendCode()} />
+                                <SheetButton label={t('Send me a code')} icon="chatbubble-ellipses-outline" variant="danger" grow loading={busy === 'send'} loadingLabel={t('Sending…')} disabled={loading || blockers.length > 0} onPress={() => void sendCode()} />
                             )}
                         </View>
                     }
                 >
                     <View style={{ gap: 12 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 21 }}>
-                            Your name, phone, email, ID details and photos are wiped, Google or Facebook sign-in is unlinked, and you are signed out on every device.
+                            {t('Your name, phone, email, ID details and photos are wiped, Google or Facebook sign-in is unlinked, and you are signed out on every device.')}
                         </Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 20 }}>
-                            Kenyan law requires us to keep payment, payout, tax and pharmacy dispensing records for a set period. They stay, without your details, then are deleted.
+                            {t('Kenyan law requires us to keep payment, payout, tax and pharmacy dispensing records for a set period. They stay, without your details, then are deleted.')}
                         </Text>
                         <Pressable onPress={() => router.push('/data-deletion' as any)} accessibilityRole="link" style={webPointer}>
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Read more about deletion</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Read more about deletion')}</Text>
                         </Pressable>
 
                         {loading ? <ActivityIndicator color={theme.primary} /> : null}
 
                         {blockers.length ? (
                             <View style={{ gap: 8 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Before you can delete it</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Before you can delete it')}</Text>
                                 {blockers.map((b) => (
                                     <Notice key={b} tone="info" text={b} />
                                 ))}
@@ -129,11 +130,11 @@ export default function DeleteAccountCard() {
 
                         {sentTo ? (
                             <View style={{ gap: 10 }}>
-                                <Notice tone="info" text={`We sent a 6-digit code to ${sentTo}. It expires in 10 minutes.`} />
-                                <CustomTextField label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="123456" />
-                                <CustomTextField label='Type DELETE to confirm' value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} placeholder="DELETE" />
+                                <Notice tone="info" text={t('We sent a 6-digit code to {sentTo}. It expires in 10 minutes.', { sentTo })} />
+                                <CustomTextField label={t('Code')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="123456" />
+                                <CustomTextField label={t('Type DELETE to confirm')} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} placeholder="DELETE" />
                                 <Pressable onPress={() => void sendCode()} disabled={busy === 'send'} style={webPointer}>
-                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Send a new code</Text>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Send a new code')}</Text>
                                 </Pressable>
                             </View>
                         ) : null}

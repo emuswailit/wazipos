@@ -17,6 +17,7 @@ import { useEmployeesSync } from '@/context/EmployeesSyncContext';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { t, tr } from '@/utils/i18n';
 
 type Props = {
     link: OrderLink;
@@ -57,7 +58,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
                 setF(res.data?.fulfilment ?? null);
                 setLoadError(null);
             } else {
-                setLoadError(apiError(res, 'Could not load preparation status.'));
+                setLoadError(apiError(res, t("Could not load preparation status.")));
             }
         } catch (e: any) {
             setLoadError(e?.message || 'Could not reach the server.');
@@ -84,7 +85,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
             onChanged?.();
             return true;
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
             return false;
         } finally {
             setBusy(false);
@@ -100,12 +101,12 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
         try {
             const res: any = await fulfilmentApi.resendPickupCode(link);
             if (!isOk(res)) {
-                setError(apiError(res, 'Could not send the pickup code.'));
+                setError(apiError(res, t("Could not send the pickup code.")));
                 return;
             }
-            setNotice(String(res.data?.response_message || 'Pickup code sent.'));
+            setNotice(String(res.data?.response_message || t("Pickup code sent.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setResending(false);
         }
@@ -117,7 +118,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
         return (
             <View className="flex-row items-center gap-2 py-2">
                 <ActivityIndicator size="small" color={theme.primary} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Loading preparation…</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Loading preparation…')}</Text>
             </View>
         );
     }
@@ -128,7 +129,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
             <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: border, gap: 10 }}>
                 <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{loadError}</Text>
                 <SheetButton
-                    label="Try again"
+                    label={t('Try again')}
                     icon="refresh"
                     onPress={() => {
                         setLoading(true);
@@ -157,7 +158,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
                                 >
                                     <Ionicons name={s.icon} size={15} color={done ? '#fff' : theme.textDark} />
                                 </View>
-                                <Text style={{ color: done ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{STAGE_LABELS[s.stage]}</Text>
+                                <Text style={{ color: done ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{tr(STAGE_LABELS[s.stage])}</Text>
                             </View>
                             <View style={{ height: 2, flex: 0.5, backgroundColor: reached(stage, STEPS[i + 1]?.stage ?? 'COLLECTED') ? theme.primary : border }} />
                         </React.Fragment>
@@ -177,22 +178,21 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
             {/* Who did what */}
             {f ? (
                 <View style={{ gap: 2 }}>
-                    {f.prepared_by_name ? <Text style={muted}>Prepared by {f.prepared_by_name}{f.preparing_at ? ` · ${formatDateTime(f.preparing_at)}` : ''}</Text> : null}
+                    {f.prepared_by_name ? <Text style={muted}>{t('Prepared by {prepared_by_name}{value}', { prepared_by_name: f.prepared_by_name, value: f.preparing_at ? ` · ${formatDateTime(f.preparing_at)}` : '' })}</Text> : null}
                     {f.packed_by_name ? (
                         <Text style={muted}>
-                            Packed by {f.packed_by_name} · {f.package_count} package{f.package_count === 1 ? '' : 's'}
-                            {f.package_weight_kg ? ` · ${Number(f.package_weight_kg)} kg` : ''}
+                            {t('Packed by {packed_by_name} · {package_count} package{value}', { packed_by_name: f.packed_by_name, package_count: f.package_count, value: f.package_count === 1 ? '' : 's' })}
+                            {f.package_weight_kg ? t(' · {package_weight_kg} kg', { package_weight_kg: Number(f.package_weight_kg) }) : ''}
                             {f.packed_at ? ` · ${formatDateTime(f.packed_at)}` : ''}
                         </Text>
                     ) : null}
-                    {f.ready_at ? <Text style={muted}>Ready · {formatDateTime(f.ready_at)}</Text> : null}
+                    {f.ready_at ? <Text style={muted}>{t('Ready · {ready_at}', { ready_at: formatDateTime(f.ready_at) })}</Text> : null}
                     {f.collected_at ? (
                         <Text style={{ ...muted, color: '#10b981', fontFamily: theme.font.bold }}>
-                            Collected by {f.collector_name}
-                            {f.collector_phone ? ` (${f.collector_phone})` : ''}
-                            {f.collector_id_number ? ` · ID ${f.collector_id_number}` : ''} · {formatDateTime(f.collected_at)}
-                            {f.handed_over_by_name ? ` · handed over by ${f.handed_over_by_name}` : ''}
-                            {f.code_verified ? ' · code verified' : ''}
+                            {t('Collected by {collector_name}{value}', { collector_name: f.collector_name, value: f.collector_phone ? ` (${f.collector_phone})` : '' })}
+                            {f.collector_id_number ? t(' · ID {collector_id_number}', { collector_id_number: f.collector_id_number }) : ''} · {formatDateTime(f.collected_at)}
+                            {f.handed_over_by_name ? t(' · handed over by {handed_over_by_name}', { handed_over_by_name: f.handed_over_by_name }) : ''}
+                            {f.code_verified ? t(' · code verified') : ''}
                         </Text>
                     ) : null}
                 </View>
@@ -202,43 +202,43 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
             {!isSeller ? (
                 stage === 'READY' && pickup && f?.pickup_code ? (
                     <View className="rounded-xl px-3 py-2.5 items-center" style={{ backgroundColor: `${theme.primary}10` }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.6 }}>READY FOR COLLECTION · PICKUP CODE</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.6 }}>{t('READY FOR COLLECTION · PICKUP CODE')}</Text>
                         <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 26, letterSpacing: 6 }}>{f.pickup_code}</Text>
                         <Text className="text-center" style={muted}>
-                            Give it (or send it with whoever collects) only when the goods are handed over.
+                            {t('Give it (or send it with whoever collects) only when the goods are handed over.')}
                         </Text>
                     </View>
                 ) : stage === 'PENDING' ? (
-                    <Text style={muted}>{paid ? 'Waiting to be prepared.' : 'Preparation starts once the order is paid.'}</Text>
+                    <Text style={muted}>{paid ? t('Waiting to be prepared.') : t('Preparation starts once the order is paid.')}</Text>
                 ) : null
             ) : null}
 
             {/* Seller actions */}
             {isSeller ? (
                 !paid ? (
-                    <Text style={muted}>Prepare the order once it is paid.</Text>
+                    <Text style={muted}>{t('Prepare the order once it is paid.')}</Text>
                 ) : stage === 'PENDING' ? (
                     <StaffStep
-                        label="Start preparing"
+                        label={t('Start preparing')}
                         icon="construct-outline"
-                        who="Who is preparing it?"
+                        who={t("Who is preparing it?")}
                         busy={busy}
-                        onSubmit={(userId) => run(() => fulfilmentApi.startPreparing(link, userId), 'Could not start preparing.')}
+                        onSubmit={(userId) => run(() => fulfilmentApi.startPreparing(link, userId), t("Could not start preparing."))}
                     />
                 ) : stage === 'PREPARING' ? (
-                    <PackStep busy={busy} onSubmit={(data) => run(() => fulfilmentApi.markPacked(link, data), 'Could not mark it packed.')} />
+                    <PackStep busy={busy} onSubmit={(data) => run(() => fulfilmentApi.markPacked(link, data), t("Could not mark it packed."))} />
                 ) : stage === 'PACKED' ? (
                     <View style={{ gap: 6 }}>
                         <Text style={muted}>
                             {pickup
-                                ? 'Put it at the counter, then mark it ready — the buyer gets their pickup code.'
-                                : 'Move it to dispatch, then mark it ready — you can then assign a delivery person.'}
+                                ? t('Put it at the counter, then mark it ready — the buyer gets their pickup code.')
+                                : t('Move it to dispatch, then mark it ready — you can then assign a delivery person.')}
                         </Text>
                         <SheetButton
-                            label={pickup ? 'Ready for collection' : 'Ready for dispatch'}
+                            label={pickup ? t('Ready for collection') : t('Ready for dispatch')}
                             icon="checkmark-done-outline"
                             loading={busy}
-                            onPress={() => void run(() => fulfilmentApi.markReady(link), 'Could not mark it ready.')}
+                            onPress={() => void run(() => fulfilmentApi.markReady(link), t("Could not mark it ready."))}
                         />
                     </View>
                 ) : stage === 'READY' && pickup ? (
@@ -246,22 +246,22 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
                         <CollectStep
                             codeRequired={isCustomer}
                             busy={busy}
-                            onSubmit={(data) => run(() => fulfilmentApi.confirmCollection(link, data), 'Could not record the collection.')}
+                            onSubmit={(data) => run(() => fulfilmentApi.confirmCollection(link, data), t("Could not record the collection."))}
                         />
                         {/* The customer lost or never got the SMS: send the same code again. */}
                         <SheetButton
-                            label="Resend pickup code"
+                            label={t('Resend pickup code')}
                             icon="chatbubble-ellipses-outline"
                             variant="secondary"
                             loading={resending}
-                            loadingLabel="Sending…"
+                            loadingLabel={t('Sending…')}
                             disabled={busy}
                             onPress={() => void resendCode()}
                         />
                         {notice ? <Text style={{ color: '#10b981', fontFamily: theme.font.medium, fontSize: 12 }}>{notice}</Text> : null}
                     </View>
                 ) : stage === 'READY' ? (
-                    <Text style={muted}>Ready — assign a delivery person in the Delivery section to dispatch it.</Text>
+                    <Text style={muted}>{t('Ready — assign a delivery person in the Delivery section to dispatch it.')}</Text>
                 ) : null
             ) : null}
 
@@ -375,14 +375,14 @@ function PackStep({
     const [weight, setWeight] = useState('');
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>WHO PACKED IT?</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t('WHO PACKED IT?')}</Text>
             <StaffChips value={packer} onChange={setPacker} />
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                <Field label="Packages" value={count} onChangeText={(v) => setCount(v.replace(/[^0-9]/g, ''))} keyboardType="numeric" />
-                <Field label="Weight (kg, optional)" value={weight} onChangeText={(v) => setWeight(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" />
+                <Field label={t('Packages')} value={count} onChangeText={(v) => setCount(v.replace(/[^0-9]/g, ''))} keyboardType="numeric" />
+                <Field label={t('Weight (kg, optional)')} value={weight} onChangeText={(v) => setWeight(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" />
             </View>
             <SheetButton
-                label="Mark packed"
+                label={t('Mark packed')}
                 icon="cube-outline"
                 loading={busy}
                 onPress={() => void onSubmit({ packer, package_count: Number(count) || 1, package_weight_kg: weight || undefined })}
@@ -409,18 +409,18 @@ function CollectStep({
     return (
         <View style={{ gap: 8 }}>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                Hand it over: record who collected it{codeRequired ? ' and the pickup code the customer received' : ' (the pickup code is optional)'}.
+                {t('Hand it over: record who collected it')}{codeRequired ? t(' and the pickup code the customer received') : t(' (the pickup code is optional)')}.
             </Text>
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                <Field label="Collected by" value={name} onChangeText={setName} placeholder="Full name" />
-                <Field label="Phone" value={phone} onChangeText={setPhone} placeholder="07…" keyboardType="phone-pad" />
+                <Field label={t('Collected by')} value={name} onChangeText={setName} placeholder={t('Full name')} />
+                <Field label={t('Phone')} value={phone} onChangeText={setPhone} placeholder="07…" keyboardType="phone-pad" />
             </View>
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                <Field label="ID number (optional)" value={idNo} onChangeText={setIdNo} />
-                <Field label={codeRequired ? 'Pickup code' : 'Pickup code (optional)'} value={code} onChangeText={(v) => setCode(v.replace(/[^0-9]/g, ''))} keyboardType="numeric" />
+                <Field label={t('ID number (optional)')} value={idNo} onChangeText={setIdNo} />
+                <Field label={codeRequired ? t('Pickup code') : t('Pickup code (optional)')} value={code} onChangeText={(v) => setCode(v.replace(/[^0-9]/g, ''))} keyboardType="numeric" />
             </View>
             <SheetButton
-                label="Confirm collection"
+                label={t('Confirm collection')}
                 icon="hand-left-outline"
                 loading={busy}
                 disabled={!canSubmit}

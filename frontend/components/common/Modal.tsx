@@ -12,6 +12,7 @@ import {
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -176,7 +177,7 @@ function NativeSheet({
             >
                 <Pressable
                     onPress={onClose}
-                    accessibilityLabel="Close"
+                    accessibilityLabel={t('Close')}
                     style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.6)" }}
                 />
                 <View

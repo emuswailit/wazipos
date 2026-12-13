@@ -15,6 +15,7 @@ import useApi from '@/hooks/useApi';
 import { Formik } from 'formik';
 import React, { useCallback, useMemo } from 'react';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 export interface AgentFormValues {
     user: string;
@@ -44,7 +45,7 @@ export default function AgentFormSheet({ visible, onClose, agent, submitting, er
     const searchUsersApi = useApi(usersApi.searchUsers);
 
     const schema = useMemo(
-        () => Yup.object({ user: isEdit ? Yup.string() : Yup.string().required('Pick the user'), commission_percentage: rate }),
+        () => Yup.object({ user: isEdit ? Yup.string() : Yup.string().required(t("Pick the user")), commission_percentage: rate }),
         [isEdit],
     );
 
@@ -59,7 +60,7 @@ export default function AgentFormSheet({ visible, onClose, agent, submitting, er
         if (!Array.isArray(searchUsersApi.data)) return [];
         return (searchUsersApi.data as SearchUserResult[]).map((u) => {
             const f: any = u.fields ?? u;
-            const name = f.title || [f.first_name, f.last_name].filter(Boolean).join(' ') || 'Unknown user';
+            const name = f.title || [f.first_name, f.last_name].filter(Boolean).join(' ') || t("Unknown user");
             return { id: String(u.pk || u.id), title: `${name} · ${f.phone || f.email || 'no phone'}` };
         });
     }, [searchUsersApi.data]);
@@ -80,40 +81,40 @@ export default function AgentFormSheet({ visible, onClose, agent, submitting, er
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit agent' : 'New agent'}
-                    subtitle={isEdit ? agent?.name || agent?.email : 'They will see the Agent panel the next time they sign in'}
+                    title={isEdit ? t('Edit agent') : t('New agent')}
+                    subtitle={isEdit ? agent?.name || agent?.email : t('They will see the Agent panel the next time they sign in')}
                     icon="people-circle-outline"
-                    submitLabel={isEdit ? 'Save' : 'Make agent'}
+                    submitLabel={isEdit ? t('Save') : t('Make agent')}
                     submitting={submitting}
                     onSubmit={() => f.handleSubmit()}
                     error={error}
                     width={560}
                 >
                     {!isEdit ? (
-                        <FormSection title="User" hint="An existing user. Register them under Users first if they are new." zIndex={20}>
+                        <FormSection title={t('User')} hint={t('An existing user. Register them under Users first if they are new.')} zIndex={20}>
                             <LiveSearchAutocompletePicker
                                 name="user"
-                                label="User"
+                                label={t('User')}
                                 options={userOptions}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                                 loading={searchUsersApi.loading}
-                                placeholder="Type phone, ID or name…"
-                                loadingPlaceholder="Searching users…"
-                                noMatchText="No users found."
-                                emptyText="Start typing to search users."
+                                placeholder={t('Type phone, ID or name…')}
+                                loadingPlaceholder={t('Searching users…')}
+                                noMatchText={t('No users found.')}
+                                emptyText={t('Start typing to search users.')}
                                 onSearch={onSearch}
                             />
                         </FormSection>
                     ) : null}
 
                     <FormSection
-                        title="Commission"
-                        hint="The agent's share of every subscription fee paid by a business they registered. The rest goes to WaziPOS. A new rate applies to future payments only."
+                        title={t('Commission')}
+                        hint={t('The agent\'s share of every subscription fee paid by a business they registered. The rest goes to WaziPOS. A new rate applies to future payments only.')}
                     >
                         <CustomTextField
                             name="commission_percentage"
-                            label="Commission (%)"
+                            label={t('Commission (%)')}
                             required
                             placeholder="e.g. 10"
                             keyboardType="decimal-pad"
@@ -121,11 +122,11 @@ export default function AgentFormSheet({ visible, onClose, agent, submitting, er
                     </FormSection>
 
                     {isEdit ? (
-                        <FormSection title="Status">
+                        <FormSection title={t('Status')}>
                             <SwitchField
                                 name="is_active"
-                                label="Active agent"
-                                hint="Inactive agents lose the Agent panel at their next sign-in and earn no new commission."
+                                label={t('Active agent')}
+                                hint={t('Inactive agents lose the Agent panel at their next sign-in and earn no new commission.')}
                             />
                         </FormSection>
                     ) : null}

@@ -10,6 +10,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { BarcodeScanner } from './scanner/BarcodeScanner';
+import { t } from '@/utils/i18n';
 
 interface BarcodeScannerInputProps {
     name: string;
@@ -19,7 +20,7 @@ interface BarcodeScannerInputProps {
     required?: boolean;
 }
 
-export function BarcodeScannerInput({ name, label, placeholder = 'Scan or type the barcode', hint, required }: BarcodeScannerInputProps) {
+export function BarcodeScannerInput({ name, label, placeholder = t("Scan or type the barcode"), hint, required }: BarcodeScannerInputProps) {
     const { theme, isDarkMode } = useAuth();
     const { width } = useWindowDimensions();
     const formik = useFormikContext<any>();
@@ -63,7 +64,7 @@ export function BarcodeScannerInput({ name, label, placeholder = 'Scan or type t
                 <Pressable
                     onPress={() => setOpen(true)}
                     accessibilityRole="button"
-                    accessibilityLabel="Scan with camera"
+                    accessibilityLabel={t('Scan with camera')}
                     style={{ width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft, ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                 >
                     <ScanLine size={18} color={theme.primary} strokeWidth={2.3} />
@@ -79,7 +80,7 @@ export function BarcodeScannerInput({ name, label, placeholder = 'Scan or type t
                 visible={open}
                 onClose={() => setOpen(false)}
                 mode="single"
-                title={label ? `Scan ${label.toLowerCase()}` : 'Scan a barcode'}
+                title={label ? t('Scan {label}', { label: label.toLowerCase() }) : t('Scan a barcode')}
                 onScan={(code) => {
                     formik.setFieldValue(name, code);
                     formik.setFieldTouched(name, true, false);

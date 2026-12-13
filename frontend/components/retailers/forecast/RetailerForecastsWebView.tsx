@@ -9,6 +9,7 @@ import type { RetailerForecastNormalized } from '@/databases/types';
 import React, { useMemo } from 'react';
 
 import { MinDailyFilter, makeForecastsConfig, type ForecastFilter } from './forecastsConfig';
+import { t } from '@/utils/i18n';
 
 export type ForecastsCounts = { total: number; withOffers: number; noOffers: number; inBasket: number };
 
@@ -58,7 +59,7 @@ export function useForecastsListProps(p: RetailerForecastsViewProps, variant: 'm
         setQuery: p.setQuery,
         onRefresh: p.onRefresh,
         refreshing: p.refreshing,
-        sourceLabel: p.isStale ? `${p.sourceLabel} · out of date` : p.sourceLabel,
+        sourceLabel: p.isStale ? t('{sourceLabel} · out of date', { sourceLabel: p.sourceLabel }) : p.sourceLabel,
         sourceTone: p.sourceTone,
         lastSyncedTime: p.lastSyncedTime,
         items: p.items,
@@ -67,28 +68,28 @@ export function useForecastsListProps(p: RetailerForecastsViewProps, variant: 'm
         onPressItem: p.onViewDetails,
         rowActions: (f) => [
             f.has_offers || f.has_campaigns
-                ? { icon: 'pricetags-outline', label: 'View offers', onPress: () => p.onViewOffers(f), tone: 'primary' }
-                : { icon: 'paper-plane-outline', label: hasDraftItem(f) ? 'Edit supply request' : 'Request supply', onPress: () => p.onRequestSupply(f), tone: 'primary' },
-            { icon: 'stats-chart-outline', label: 'Forecast details', onPress: () => p.onViewDetails(f) },
+                ? { icon: 'pricetags-outline', label: t('View offers'), onPress: () => p.onViewOffers(f), tone: 'primary' }
+                : { icon: 'paper-plane-outline', label: hasDraftItem(f) ? t('Edit supply request') : t('Request supply'), onPress: () => p.onRequestSupply(f), tone: 'primary' },
+            { icon: 'stats-chart-outline', label: t('Forecast details'), onPress: () => p.onViewDetails(f) },
         ],
         filters: {
             options: [
-                { key: 'ALL', label: 'All', icon: 'apps-outline', count: c.total },
-                { key: 'OFFERS', label: 'With offers', icon: 'pricetags-outline', count: c.withOffers },
-                { key: 'NO_OFFERS', label: 'No offers', icon: 'help-circle-outline', count: c.noOffers },
-                { key: 'IN_BASKET', label: 'In basket', icon: 'basket-outline', count: c.inBasket },
+                { key: 'ALL', label: t('All'), icon: 'apps-outline', count: c.total },
+                { key: 'OFFERS', label: t('With offers'), icon: 'pricetags-outline', count: c.withOffers },
+                { key: 'NO_OFFERS', label: t('No offers'), icon: 'help-circle-outline', count: c.noOffers },
+                { key: 'IN_BASKET', label: t('In basket'), icon: 'basket-outline', count: c.inBasket },
             ],
             value: p.filter,
             onChange: p.onFilterChange,
             allKey: 'ALL',
         },
         stats: [
-            { label: 'Products', value: c.total.toLocaleString() },
-            { label: 'With offers', value: c.withOffers.toLocaleString(), color: c.withOffers ? '#10b981' : undefined },
-            { label: 'In basket', value: p.draftCount.toLocaleString(), color: p.draftCount ? '#f59e0b' : undefined },
+            { label: t('Products'), value: c.total.toLocaleString() },
+            { label: t('With offers'), value: c.withOffers.toLocaleString(), color: c.withOffers ? '#10b981' : undefined },
+            { label: t('In basket'), value: p.draftCount.toLocaleString(), color: p.draftCount ? '#f59e0b' : undefined },
         ],
         toolbar: <MinDailyFilter value={p.minAvgDaily} onChange={p.setMinAvgDaily} variant={variant} />,
-        toolbarLabel: 'Demand',
+        toolbarLabel: t('Demand'),
         toolbarActive: p.minAvgDaily > 0,
         onClearToolbar: () => p.setMinAvgDaily(0),
         page: p.page,

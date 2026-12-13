@@ -14,6 +14,7 @@ import { useFormikContext } from 'formik';
 import React from 'react';
 import { Text, View } from 'react-native';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 export const LEGAL_FORMS: { value: LegalForm; label: string; individual: boolean; registration: string }[] = [
     { value: 'INFORMAL', label: 'Informal (not registered)', individual: true, registration: '' },
@@ -56,7 +57,7 @@ export function toTaxDetails(v: { legal_form?: string; registration_number?: str
 
 export function taxSummary(v: { legal_form?: string; kra_pin?: string }) {
     const form = LEGAL_FORMS.find((f) => f.value === v.legal_form)?.label;
-    if (!TAXES_ACTIVE) return form ?? 'Kind not given';
+    if (!TAXES_ACTIVE) return form ?? t('Kind not given');
     return [form ?? 'Kind not given', v.kra_pin ? `PIN ${v.kra_pin.toUpperCase()}` : 'no KRA PIN yet'].join(' · ');
 }
 
@@ -67,30 +68,30 @@ export default function TaxIdentityFields() {
     return (
         <View style={{ gap: 10 }}>
             <ChoiceChips<string>
-                label="Registered as (optional)"
+                label={t('Registered as (optional)')}
                 options={LEGAL_FORMS.map((x) => ({ value: x.value, label: x.label }))}
                 value={f.values.legal_form}
                 onChange={(v) => f.setFieldValue('legal_form', v === f.values.legal_form ? '' : v)}
             />
             {form && form.value !== 'INFORMAL' ? (
-                <CustomTextField name="registration_number" label="Registration number (optional)" placeholder={form.registration} autoCapitalize="characters" />
+                <CustomTextField name="registration_number" label={t('Registration number (optional)')} placeholder={form.registration} autoCapitalize="characters" />
             ) : null}
             {/* KRA PIN and VAT: not asked while WaziPOS is silent on taxes (utils/taxes.ts). */}
             {TAXES_ACTIVE ? (
                 <>
                     <CustomTextField
                         name="kra_pin"
-                        label="KRA PIN (optional)"
-                        placeholder={form?.individual ? "The owner's PIN, e.g. A012345678Z" : 'e.g. P051234567X'}
+                        label={t('KRA PIN (optional)')}
+                        placeholder={form?.individual ? t('The owner\'s PIN, e.g. A012345678Z') : 'e.g. P051234567X'}
                         autoCapitalize="characters"
                         maxLength={11}
                     />
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>
-                        Not registered? Pick "Informal" or leave it. No VAT is charged until you declare VAT registration and WaziPOS checks it (Tax screen, with your KRA PIN certificate).
+                        {t('Not registered? Pick "Informal" or leave it. No VAT is charged until you declare VAT registration and WaziPOS checks it (Tax screen, with your KRA PIN certificate).')}
                     </Text>
                 </>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>Not registered? Pick "Informal" or leave it.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>{t('Not registered? Pick "Informal" or leave it.')}</Text>
             )}
         </View>
     );

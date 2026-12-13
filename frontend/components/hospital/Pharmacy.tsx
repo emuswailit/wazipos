@@ -23,6 +23,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 
 import { GenderAge, useLookups, type Lookups } from './hospitalShared';
+import { t as tx } from '@/utils/i18n';
 
 /* ------------------------------------------------------------------ writing a prescription */
 
@@ -82,7 +83,7 @@ export function PrescriptionSheet({
             if (isOk(res)) {
                 setRx(res.data.hospital_prescription);
                 onChanged(res.data.hospital_prescription);
-            } else setErr(errorOf(res, 'The prescription could not be started.'));
+            } else setErr(errorOf(res, tx("The prescription could not be started.")));
         } finally {
             setBusy(false);
         }
@@ -101,7 +102,7 @@ export function PrescriptionSheet({
                 setPrepQ('');
                 setDose('');
                 setDays('');
-            } else setErr(errorOf(res, 'The drug could not be added.'));
+            } else setErr(errorOf(res, tx("The drug could not be added.")));
         } finally {
             setBusy(false);
         }
@@ -133,9 +134,9 @@ export function PrescriptionSheet({
         try {
             const res: any = await hospitalApi.scanPrescription(rx.id, pages);
             if (isOk(res)) apply(res.data.hospital_prescription);
-            else setErr(errorOf(res, 'The prescription could not be scanned.'));
+            else setErr(errorOf(res, tx("The prescription could not be scanned.")));
         } catch {
-            setErr('Network error while uploading the photos.');
+            setErr(tx('Network error while uploading the photos.'));
         } finally {
             setScanning(false);
         }
@@ -148,7 +149,7 @@ export function PrescriptionSheet({
         try {
             const res: any = item ? await hospitalApi.verifyPrescriptionItem(item.id) : await hospitalApi.verifyPrescription(rx.id);
             if (isOk(res)) apply(res.data.hospital_prescription);
-            else setErr(errorOf(res, 'Not verified.'));
+            else setErr(errorOf(res, tx("Not verified.")));
         } finally {
             setVerifying(null);
         }
@@ -194,7 +195,7 @@ export function PrescriptionSheet({
             setRx(res.data.hospital_prescription);
             onChanged(res.data.hospital_prescription);
             if (editing?.id === item) cancelEdit();
-        } else alert('Not removed', errorOf(res, 'Try again.'));
+        } else alert(tx('Not removed'), errorOf(res, 'Try again.'));
     };
 
     const pendingCount = rx?.unverified_count ?? rx?.items.filter((i) => i.is_verified === false).length ?? 0;
@@ -207,44 +208,44 @@ export function PrescriptionSheet({
         <Sheet
             visible={visible}
             onClose={onClose}
-            title={rx ? 'Prescription' : 'New prescription'}
-            subtitle={`For ${patientName}${rx?.entity_sub_store_name ? ` · filled at ${rx.entity_sub_store_name}` : ''}`}
+            title={rx ? tx('Prescription') : tx('New prescription')}
+            subtitle={tx('For {patientName}{value}', { patientName, value: rx?.entity_sub_store_name ? ` · filled at ${rx.entity_sub_store_name}` : '' })}
             footer={
                 rx && editing ? (
                     <View className="flex-row" style={{ gap: 8 }}>
                         <View style={{ flex: 1 }}>
-                            <SheetButton label="Cancel" icon="close-outline" variant="secondary" onPress={cancelEdit} />
+                            <SheetButton label={tx('Cancel')} icon="close-outline" variant="secondary" onPress={cancelEdit} />
                         </View>
                         <View style={{ flex: 2 }}>
-                            <SheetButton label="Save & verify" icon="shield-checkmark-outline" loading={busy} disabled={!prep || !route || !freq || !dose || !days} onPress={saveEdit} />
+                            <SheetButton label={tx('Save & verify')} icon="shield-checkmark-outline" loading={busy} disabled={!prep || !route || !freq || !dose || !days} onPress={saveEdit} />
                         </View>
                     </View>
                 ) : rx ? (
-                    <SheetButton label="Add drug" icon="add-circle-outline" loading={busy} disabled={!prep || !route || !freq || !dose || !days} onPress={addItem} />
+                    <SheetButton label={tx('Add drug')} icon="add-circle-outline" loading={busy} disabled={!prep || !route || !freq || !dose || !days} onPress={addItem} />
                 ) : (
-                    <SheetButton label="Start prescription" icon="arrow-forward" loading={busy} disabled={!store || !origin} onPress={start} />
+                    <SheetButton label={tx('Start prescription')} icon="arrow-forward" loading={busy} disabled={!store || !origin} onPress={start} />
                 )
             }
         >
             {!rx ? (
                 <>
                     {lookups.subStores.length ? (
-                        <ChoiceChips<string> label="Filled at (pharmacy store)" options={lookups.subStores.map((s) => ({ value: s.id, label: s.title }))} value={store} onChange={setStore} />
+                        <ChoiceChips<string> label={tx('Filled at (pharmacy store)')} options={lookups.subStores.map((s) => ({ value: s.id, label: s.title }))} value={store} onChange={setStore} />
                     ) : (
-                        <Banner text="No pharmacy store (sub-store) set up yet. Add one under Inventory first." tone="warning" />
+                        <Banner text={tx('No pharmacy store (sub-store) set up yet. Add one under Inventory first.')} tone="warning" />
                     )}
-                    <ChoiceChips<string> label="Prescribed from" options={clinics.map((d) => ({ value: d.id, label: d.title }))} value={origin} onChange={setOrigin} />
+                    <ChoiceChips<string> label={tx('Prescribed from')} options={clinics.map((d) => ({ value: d.id, label: d.title }))} value={origin} onChange={setOrigin} />
                 </>
             ) : (
                 <>
                     {/* Scanned paper prescription */}
-                    {scanning ? <Banner text="Uploading the photos…" tone="info" icon="cloud-upload-outline" /> : null}
-                    {reading ? <Banner text="The AI is reading the scanned prescription. Its drugs appear here in a moment, for a Pharmacist or Pharmaceutical Technologist to check." tone="info" icon="sparkles" /> : null}
+                    {scanning ? <Banner text={tx('Uploading the photos…')} tone="info" icon="cloud-upload-outline" /> : null}
+                    {reading ? <Banner text={tx('The AI is reading the scanned prescription. Its drugs appear here in a moment, for a Pharmacist or Pharmaceutical Technologist to check.')} tone="info" icon="sparkles" /> : null}
                     {!reading && (rx.ai_status === 'NEEDS_HUMAN' || rx.ai_status === 'FAILED') ? (
                         <Banner
-                            text={`${rx.ai_error || 'The AI could not read the photo'}. Read the photo and add the drugs by hand.`}
+                            text={tx("{value}. Read the photo and add the drugs by hand.", { value: rx.ai_error || 'The AI could not read the photo' })}
                             tone="danger"
-                            action={{ label: 'Scan again', onPress: () => setCamera(true) }}
+                            action={{ label: tx('Scan again'), onPress: () => setCamera(true) }}
                         />
                     ) : null}
                     {!reading && rx.ai_notes ? <Banner text={rx.ai_notes} tone="info" icon="document-text-outline" /> : null}
@@ -252,11 +253,11 @@ export function PrescriptionSheet({
                         <Banner
                             text={
                                 canVerify
-                                    ? `${pendingCount} scanned drug${pendingCount === 1 ? '' : 's'} to check against the photo. Edit any that are wrong, then verify. Nothing is dispensed or put on the ward round until then.`
-                                    : `${pendingCount} scanned drug${pendingCount === 1 ? '' : 's'} waiting for a Pharmacist or Pharmaceutical Technologist to verify.`
+                                    ? tx('{pendingCount} scanned drug{value} to check against the photo. Edit any that are wrong, then verify. Nothing is dispensed or put on the ward round until then.', { pendingCount, value: pendingCount === 1 ? '' : 's' })
+                                    : tx('{pendingCount} scanned drug{value} waiting for a Pharmacist or Pharmaceutical Technologist to verify.', { pendingCount, value: pendingCount === 1 ? '' : 's' })
                             }
                             tone="warning"
-                            action={canVerify ? { label: verifying === 'all' ? 'Verifying…' : 'Verify all', onPress: () => void verify() } : undefined}
+                            action={canVerify ? { label: verifying === 'all' ? tx('Verifying…') : tx('Verify all'), onPress: () => void verify() } : undefined}
                         />
                     ) : null}
                     {rx.images?.length ? (
@@ -264,7 +265,7 @@ export function PrescriptionSheet({
                             {rx.images.map((url, i) => (
                                 <Pressable key={url} onPress={() => void Linking.openURL(url)} className="flex-row items-center rounded-full px-3 py-1.5" style={{ backgroundColor: `${theme.primary}12`, gap: 5 }}>
                                     <Ionicons name="image-outline" size={13} color={theme.primary} />
-                                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>Photo {i + 1}</Text>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Photo {value}', { value: i + 1 })}</Text>
                                 </Pressable>
                             ))}
                         </View>
@@ -292,21 +293,21 @@ export function PrescriptionSheet({
                                         first={i === 0}
                                         icon={fromAI ? 'sparkles' : 'medkit-outline'}
                                         color={pending ? '#f59e0b' : '#f97316'}
-                                        title={it.title || it.product_title || 'Drug'}
+                                        title={it.title || it.product_title || tx('Drug')}
                                         subtitle={sub}
                                         right={
                                             <View className="flex-row items-center" style={{ gap: 12 }}>
                                                 {pending && canVerify ? (
                                                     <>
-                                                        <Pressable onPress={() => startEdit(it)} hitSlop={8} accessibilityLabel={`Edit ${it.title}`}>
+                                                        <Pressable onPress={() => startEdit(it)} hitSlop={8} accessibilityLabel={tx('Edit {title}', { title: it.title })}>
                                                             <Ionicons name="create-outline" size={18} color={editing?.id === it.id ? '#f59e0b' : theme.primary} />
                                                         </Pressable>
-                                                        <Pressable onPress={() => void verify(it)} hitSlop={8} disabled={verifying === it.id} accessibilityLabel={`Verify ${it.title}`}>
+                                                        <Pressable onPress={() => void verify(it)} hitSlop={8} disabled={verifying === it.id} accessibilityLabel={tx('Verify {title}', { title: it.title })}>
                                                             <Ionicons name="shield-checkmark-outline" size={18} color="#10b981" />
                                                         </Pressable>
                                                     </>
                                                 ) : null}
-                                                <Pressable onPress={() => remove(it.id)} hitSlop={8} accessibilityLabel={`Remove ${it.title}`}>
+                                                <Pressable onPress={() => remove(it.id)} hitSlop={8} accessibilityLabel={tx('Remove {title}', { title: it.title })}>
                                                     <Ionicons name="close-circle" size={18} color="#f43f5e" />
                                                 </Pressable>
                                             </View>
@@ -316,15 +317,15 @@ export function PrescriptionSheet({
                             })}
                         </Card>
                     ) : !reading ? (
-                        <Banner text="Add the drugs below, or scan a paper prescription." tone="info" />
+                        <Banner text={tx('Add the drugs below, or scan a paper prescription.')} tone="info" />
                     ) : null}
                     {!reading && !scanning ? (
-                        <SheetButton label={rx.images?.length ? 'Scan the paper prescription again' : 'Scan a paper prescription'} icon="scan-outline" variant="secondary" onPress={() => setCamera(true)} />
+                        <SheetButton label={rx.images?.length ? tx('Scan the paper prescription again') : tx('Scan a paper prescription')} icon="scan-outline" variant="secondary" onPress={() => setCamera(true)} />
                     ) : null}
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, marginTop: 4 }}>
-                        {editing ? `Editing: ${editing.ai_written || editing.title}` : 'Add a drug'}
+                        {editing ? tx('Editing: {value}', { value: editing.ai_written || editing.title }) : tx('Add a drug')}
                     </Text>
-                    <CustomTextField label="Drug (preparation)" value={prepQ} onChangeText={(v) => { setPrepQ(v); setPrep(''); }} placeholder="Search, e.g. Amoxicillin 500mg" />
+                    <CustomTextField label={tx('Drug (preparation)')} value={prepQ} onChangeText={(v) => { setPrepQ(v); setPrep(''); }} placeholder={tx('Search, e.g. Amoxicillin 500mg')} />
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {preps.map((p) => (
                             <Pressable key={p.id} onPress={() => { setPrep(p.id); setPrepQ(p.title); }} className="rounded-full px-3 py-1.5" style={{ backgroundColor: prep === p.id ? theme.primary : `${theme.primary}12` }}>
@@ -332,16 +333,16 @@ export function PrescriptionSheet({
                             </Pressable>
                         ))}
                     </View>
-                    <ChoiceChips<string> label="Route" options={lookups.routes.map((r) => ({ value: r.id, label: r.title }))} value={route} onChange={setRoute} />
-                    <ChoiceChips<string> label="Frequency" options={lookups.frequencies.map((r) => ({ value: r.id, label: r.title }))} value={freq} onChange={setFreq} />
+                    <ChoiceChips<string> label={tx('Route')} options={lookups.routes.map((r) => ({ value: r.id, label: r.title }))} value={route} onChange={setRoute} />
+                    <ChoiceChips<string> label={tx('Frequency')} options={lookups.frequencies.map((r) => ({ value: r.id, label: r.title }))} value={freq} onChange={setFreq} />
                     <FormRow>
-                        <CustomTextField label="Dose" value={dose} onChangeText={(v) => setDose(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" placeholder="e.g. 1" />
-                        <CustomTextField label="Days" value={days} onChangeText={(v) => setDays(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" placeholder="e.g. 5" />
+                        <CustomTextField label={tx('Dose')} value={dose} onChangeText={(v) => setDose(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" placeholder="e.g. 1" />
+                        <CustomTextField label={tx('Days')} value={days} onChangeText={(v) => setDays(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" placeholder="e.g. 5" />
                     </FormRow>
                 </>
             )}
             {err ? <Banner text={err} tone="danger" /> : null}
-            <PrescriptionCamera visible={camera} title="Scan paper prescription" onDone={(pages) => void scan(pages)} onClose={() => setCamera(false)} />
+            <PrescriptionCamera visible={camera} title={tx('Scan paper prescription')} onDone={(pages) => void scan(pages)} onClose={() => setCamera(false)} />
         </Sheet>
     );
 }
@@ -355,15 +356,14 @@ export function PrescriptionCard({ rx, onPress }: { rx: Prescription; onPress?: 
                     <Ionicons name="medkit-outline" size={19} color="#f97316" />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
-                        {rx.items.length} drug{rx.items.length === 1 ? '' : 's'} · {rx.prescriber_name ?? 'Prescriber'}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('{count} drug{value} ·', { count: rx.items.length, value: rx.items.length === 1 ? '' : 's' })} {rx.prescriber_name ?? tx('Prescriber')}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                         {dateTime(rx.created)}
                         {rx.entity_sub_store_name ? ` · ${rx.entity_sub_store_name}` : ''}
                     </Text>
                 </View>
-                <Pill label={rx.is_closed ? 'Closed' : rx.status || 'Open'} tone={rx.is_closed ? 'success' : 'warning'} />
+                <Pill label={rx.is_closed ? tx('Closed') : rx.status || tx('Open')} tone={rx.is_closed ? 'success' : 'warning'} />
             </View>
             <ScanPills rx={rx} />
             {rx.items.slice(0, 4).map((it) => (
@@ -400,12 +400,12 @@ export function PharmacyDesk() {
                 value={view}
                 onChange={setView}
                 options={[
-                    { value: 'QUEUE', label: 'Waiting', icon: 'time-outline', badge: view === 'QUEUE' ? list?.length || undefined : undefined },
-                    { value: 'ALL', label: 'All prescriptions', icon: 'documents-outline' },
+                    { value: 'QUEUE', label: tx('Waiting'), icon: 'time-outline', badge: view === 'QUEUE' ? list?.length || undefined : undefined },
+                    { value: 'ALL', label: tx('All prescriptions'), icon: 'documents-outline' },
                 ]}
             />
             {!list ? <Loading /> : null}
-            {list && !list.length ? <Empty icon="medkit-outline" title="Nothing waiting" text="Prescriptions written in consultations and wards appear here." /> : null}
+            {list && !list.length ? <Empty icon="medkit-outline" title={tx('Nothing waiting')} text={tx('Prescriptions written in consultations and wards appear here.')} /> : null}
             {list?.map((rx) => (
                 <Card key={rx.id} onPress={() => setOpen(rx)}>
                     <View className="flex-row items-center" style={{ gap: 10 }}>
@@ -429,9 +429,9 @@ function ScanPills({ rx }: { rx: Prescription }) {
     if (!rx.ai_reading && !pending && rx.ai_status !== 'NEEDS_HUMAN' && rx.ai_status !== 'FAILED') return null;
     return (
         <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-            {rx.ai_reading ? <Pill label="AI reading scan" tone="info" icon="sparkles" /> : null}
-            {pending ? <Pill label={`${pending} to verify`} tone="warning" icon="shield-outline" /> : null}
-            {!rx.ai_reading && (rx.ai_status === 'NEEDS_HUMAN' || rx.ai_status === 'FAILED') ? <Pill label="Enter scan by hand" tone="danger" icon="create-outline" /> : null}
+            {rx.ai_reading ? <Pill label={tx('AI reading scan')} tone="info" icon="sparkles" /> : null}
+            {pending ? <Pill label={tx('{pending} to verify', { pending })} tone="warning" icon="shield-outline" /> : null}
+            {!rx.ai_reading && (rx.ai_status === 'NEEDS_HUMAN' || rx.ai_status === 'FAILED') ? <Pill label={tx('Enter scan by hand')} tone="danger" icon="create-outline" /> : null}
         </View>
     );
 }
@@ -443,7 +443,7 @@ function PrescriptionLines({ rx }: { rx: Prescription }) {
             {rx.items.map((it) => (
                 <Text key={it.id} style={{ color: it.is_verified === false ? '#b45309' : theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                     • {it.title || it.product_title} — {[it.dose, it.frequency_title, it.route_title, it.days ? `${it.days} days` : null].filter(Boolean).join(' · ')}
-                    {it.is_verified === false ? ' (scanned, not verified)' : ''}
+                    {it.is_verified === false ? tx(' (scanned, not verified)') : ''}
                 </Text>
             ))}
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
@@ -487,7 +487,7 @@ function DispenseSheet({ rx: given, lookups, onClose, onDone }: { rx: Prescripti
         try {
             const res: any = await hospitalApi.openPharmacyOrder(rx.id, store);
             if (isOk(res)) setOrder(res.data.prescription_order);
-            else setErr(errorOf(res, 'The pharmacy order could not be opened.'));
+            else setErr(errorOf(res, tx("The pharmacy order could not be opened.")));
         } finally {
             setBusy(null);
         }
@@ -500,16 +500,16 @@ function DispenseSheet({ rx: given, lookups, onClose, onDone }: { rx: Prescripti
             const res: any = await hospitalApi.closePharmacyOrder(order.id, method, needsPhone ? phone.replace(/\s+/g, '') : undefined);
             if (isOk(res)) {
                 await hospitalApi.closePrescription(rx.id, user?.id).catch(() => null);
-                alert('Dispensed', needsPhone ? 'Payment request sent to the phone.' : 'Order closed.', undefined, 'success');
+                alert(tx('Dispensed'), needsPhone ? tx('Payment request sent to the phone.') : tx('Order closed.'), undefined, 'success');
                 onDone();
-            } else setErr(errorOf(res, 'The order could not be closed.'));
+            } else setErr(errorOf(res, tx("The order could not be closed.")));
         } finally {
             setBusy(null);
         }
     };
 
     return (
-        <Sheet visible={!!rx} onClose={onClose} title={rx.dependant_name} subtitle={`Prescription · ${rx.entity_sub_store_name ?? 'pharmacy'}`}>
+        <Sheet visible={!!rx} onClose={onClose} title={rx.dependant_name} subtitle={tx('Prescription · {value}', { value: rx.entity_sub_store_name ?? tx('pharmacy') })}>
             <PrescriptionLines rx={rx} />
             {blocked ? (
                 <Banner
@@ -517,10 +517,10 @@ function DispenseSheet({ rx: given, lookups, onClose, onDone }: { rx: Prescripti
                     icon="shield-outline"
                     text={
                         rx.ai_reading
-                            ? 'The AI is still reading the scanned prescription.'
-                            : `${rx.unverified_count} scanned drug${rx.unverified_count === 1 ? '' : 's'} must be verified by a Pharmacist or Pharmaceutical Technologist before dispensing.`
+                            ? tx('The AI is still reading the scanned prescription.')
+                            : tx('{unverified_count} scanned drug{value} must be verified by a Pharmacist or Pharmaceutical Technologist before dispensing.', { unverified_count: rx.unverified_count, value: rx.unverified_count === 1 ? '' : 's' })
                     }
-                    action={rx.dependant ? { label: rx.can_verify ? 'Check & verify' : 'Open prescription', onPress: () => setReviewing(true) } : undefined}
+                    action={rx.dependant ? { label: rx.can_verify ? tx('Check & verify') : tx('Open prescription'), onPress: () => setReviewing(true) } : undefined}
                 />
             ) : null}
             {rx.dependant ? (
@@ -536,17 +536,17 @@ function DispenseSheet({ rx: given, lookups, onClose, onDone }: { rx: Prescripti
                 />
             ) : null}
             {!order ? (
-                <SheetButton label="Open pharmacy order" icon="cart-outline" loading={busy === 'open'} disabled={!store || blocked} onPress={openOrder} />
+                <SheetButton label={tx('Open pharmacy order')} icon="cart-outline" loading={busy === 'open'} disabled={!store || blocked} onPress={openOrder} />
             ) : (
                 <>
                     <Card>
-                        <KV label="Order" value={order.reference_number ?? order.id.slice(0, 8)} />
-                        <KV label="Total" value={money(order.order_total_price)} strong />
-                        <KV label="Status" value={order.is_paid ? 'Paid' : order.status} />
+                        <KV label={tx('Order')} value={order.reference_number ?? order.id.slice(0, 8)} />
+                        <KV label={tx('Total')} value={money(order.order_total_price)} strong />
+                        <KV label={tx('Status')} value={order.is_paid ? 'Paid' : order.status} />
                     </Card>
-                    <ChoiceChips<string> label="Payment" options={lookups.paymentMethods.map((m) => ({ value: m.id, label: m.title }))} value={method} onChange={setMethod} />
-                    {needsPhone ? <CustomTextField label="Mobile money number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" /> : null}
-                    <SheetButton label="Close and take payment" icon="checkmark-done-outline" loading={busy === 'close'} disabled={!method || (needsPhone && !phone.trim())} onPress={close} />
+                    <ChoiceChips<string> label={tx('Payment')} options={lookups.paymentMethods.map((m) => ({ value: m.id, label: m.title }))} value={method} onChange={setMethod} />
+                    {needsPhone ? <CustomTextField label={tx('Mobile money number')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" /> : null}
+                    <SheetButton label={tx('Close and take payment')} icon="checkmark-done-outline" loading={busy === 'close'} disabled={!method || (needsPhone && !phone.trim())} onPress={close} />
                 </>
             )}
             {err ? <Banner text={err} tone="danger" /> : null}

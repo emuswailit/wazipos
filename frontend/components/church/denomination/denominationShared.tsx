@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Loading, pointer } from '../churchShared';
+import { t } from '@/utils/i18n';
 
 const PICK_KEY = 'wazipos_denomination_pick';
 let picked: string | null = null;
@@ -50,7 +51,7 @@ export function useDenomination(): DenominationState {
                 setOrg(h.organization.id);
                 picked = h.organization.id;
                 AsyncStorage.setItem(`${PICK_KEY}:${scope}`, h.organization.id).catch(() => undefined);
-            } else setError(res ? describeResponse(res, 'Could not open the denomination.').message : "You're offline. Connect to manage the denomination.");
+            } else setError(res ? describeResponse(res, t("Could not open the denomination.")).message : t('You\'re offline. Connect to manage the denomination.'));
             setLoading(false);
         },
         [scope],
@@ -86,7 +87,7 @@ export function DenominationGate({ state, children }: { state: DenominationState
         if (state.loading) return <Loading />;
         return (
             <View style={{ padding: 24 }}>
-                <InlineNotice tone="warning" message={state.error || "You don't run any denomination on WaziPOS."} />
+                <InlineNotice tone="warning" message={state.error || t('You don\'t run any denomination on WaziPOS.')} />
             </View>
         );
     }

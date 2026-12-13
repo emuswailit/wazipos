@@ -27,6 +27,7 @@ import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text
 
 import { JobConversation } from './JobConversation';
 import { APP_STATUS_META, Badge, closesLabel, fmtDate, fmtDateTime, PIPELINE, pointer, shareJob, toneColor, TYPE_META } from './jobsShared';
+import { t, tr } from '@/utils/i18n';
 
 /** The server refused because the business has too few WaziPOS tokens (billing service_problem). */
 const shortOfTokens = (res: any) => String(res?.data?.response_message ?? res?.response_message ?? '') === 'Not enough tokens';
@@ -37,7 +38,7 @@ function BuyTokensNotice({ message }: { message: string }) {
     return (
         <View style={{ gap: 8 }}>
             <InlineNotice tone="warning" message={message} />
-            <SoftButton label="Buy tokens" tone="primary" onPress={goBuyTokens} />
+            <SoftButton label={t('Buy tokens')} tone="primary" onPress={goBuyTokens} />
         </View>
     );
 }
@@ -92,32 +93,32 @@ export default function EmployerJobs() {
     const upsert = (a: EmployerAdvert) => adverts.patch((rows) => (rows.some((r) => r.id === a.id) ? rows.map((r) => (r.id === a.id ? { ...r, ...a } : r)) : [a, ...rows]));
 
     const setStatus = async (a: EmployerAdvert, status: AdvertStatus) => {
-        if (!isOnline) return toast.show({ tone: 'offline', title: "You're offline", message: 'Connect to change the advert.' });
+        if (!isOnline) return toast.show({ tone: 'offline', title: t('You\'re offline'), message: t('Connect to change the advert.') });
         const res: any = await jobsApi.setStatus(a.id, status);
         if (isServerOk(res)) {
             upsert(res.data.advert);
-            toast.success(status === 'OPEN' ? 'Advert is live' : `Advert ${STATUS_META[status].label.toLowerCase()}`);
+            toast.success(status === 'OPEN' ? t("Advert is live") : t("Advert {value}", { value: STATUS_META[status].label.toLowerCase() }));
         } else if (shortOfTokens(res)) {
-            appAlert('Not enough tokens', describeResponse(res, 'Top up from Billing.').message, [
-                { text: 'Not now', style: 'cancel' },
-                { text: 'Buy tokens', onPress: goBuyTokens },
+            appAlert(t("Not enough tokens"), describeResponse(res, t("Top up from Billing.")).message, [
+                { text: t('Not now'), style: 'cancel' },
+                { text: t('Buy tokens'), onPress: goBuyTokens },
             ]);
-        } else toast.fromResponse(res, 'Could not update the advert.');
+        } else toast.fromResponse(res, t("Could not update the advert."));
     };
 
     /** Publishing for the first time takes tokens: say so before doing it. Re-opening is free. */
     const openAdvert = (a: EmployerAdvert) => {
         if (a.posted || !Number(a.post_cost || 0)) return void setStatus(a, 'OPEN');
-        appAlert('Publish this advert?', `Publishing takes ${tokens(a.post_cost)} WaziPOS tokens, once. Every WaziPOS user can then see and share it; re-opening it later is free.`, [
-            { text: 'Cancel', style: 'cancel' },
-            { text: `Publish · ${tokens(a.post_cost)} tokens`, onPress: () => void setStatus(a, 'OPEN') },
+        appAlert(t("Publish this advert?"), t("Publishing takes {value} WaziPOS tokens, once. Every WaziPOS user can then see and share it; re-opening it later is free.", { value: tokens(a.post_cost) }), [
+            { text: t('Cancel'), style: 'cancel' },
+            { text: t('Publish · {tokens} tokens', { tokens: tokens(a.post_cost) }), onPress: () => void setStatus(a, 'OPEN') },
         ]);
     };
 
     const confirmClose = (a: EmployerAdvert) =>
-        appAlert('Close this advert?', 'It stops taking applications. You can re-open it later.', [
-            { text: 'Keep open', style: 'cancel' },
-            { text: 'Close advert', style: 'destructive', onPress: () => void setStatus(a, 'CLOSED') },
+        appAlert(t("Close this advert?"), t("It stops taking applications. You can re-open it later."), [
+            { text: t('Keep open'), style: 'cancel' },
+            { text: t('Close advert'), style: 'destructive', onPress: () => void setStatus(a, 'CLOSED') },
         ]);
 
     const totals = useMemo(() => {
@@ -129,7 +130,7 @@ export default function EmployerJobs() {
     if (lookups && !lookups.can_post) {
         return (
             <View style={{ flex: 1, padding: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background }}>
-                <InlineNotice tone="warning" message="Only your business's admins can post and manage its job adverts. Sign in to the business you run to hire for it." />
+                <InlineNotice tone="warning" message={t('Only your business\'s admins can post and manage its job adverts. Sign in to the business you run to hire for it.')} />
             </View>
         );
     }
@@ -142,11 +143,11 @@ export default function EmployerJobs() {
             >
                 <PosHeader
                     icon={Megaphone}
-                    title="Hiring"
-                    subtitle={`${totals.open} open ${totals.open === 1 ? 'advert' : 'adverts'} · ${totals.apps} applications`}
-                    right={<SoftButton label={width >= 520 ? 'New advert' : 'New'} icon={Plus} tone="navy" onPress={() => setEditing('new')} />}
+                    title={t('Hiring')}
+                    subtitle={t('{open} open {value} · {apps} applications', { open: totals.open, value: totals.open === 1 ? t('advert') : t('adverts'), apps: totals.apps })}
+                    right={<SoftButton label={width >= 520 ? t('New advert') : t('New')} icon={Plus} tone="navy" onPress={() => setEditing('new')} />}
                 />
-                {!isOnline ? <OfflineNotice title="Offline" message="Showing adverts saved on this device. Posting and reviewing applicants needs a connection." /> : null}
+                {!isOnline ? <OfflineNotice title={t('Offline')} message={t('Showing adverts saved on this device. Posting and reviewing applicants needs a connection.')} /> : null}
                 {adverts.error ? <View style={{ marginBottom: 12 }}><InlineNotice tone="danger" message={adverts.error} /></View> : null}
                 {adverts.loading && !adverts.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}
 
@@ -155,17 +156,17 @@ export default function EmployerJobs() {
                         <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                             <Megaphone size={26} color={theme.primary} />
                         </View>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>Post your first job</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{t('Post your first job')}</Text>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, textAlign: 'center', maxWidth: 360 }}>
-                            Permanent staff or locum cover — every WaziPOS user can see it, and you can share the link anywhere.
+                            {t('Permanent staff or locum cover — every WaziPOS user can see it, and you can share the link anywhere.')}
                         </Text>
-                        <SoftButton label="New advert" icon={Plus} onPress={() => setEditing('new')} />
+                        <SoftButton label={t('New advert')} icon={Plus} onPress={() => setEditing('new')} />
                     </View>
                 ) : null}
 
-                {adverts.items.length ? <View style={{ marginBottom: 10 }}><SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search adverts by title, role, place…" /></View> : null}
+                {adverts.items.length ? <View style={{ marginBottom: 10 }}><SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search adverts by title, role, place…')} /></View> : null}
                 {adverts.items.length && q.trim() && !shownAdverts.length ? (
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', marginVertical: 16 }}>{`No adverts match “${q.trim()}”.`}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', marginVertical: 16 }}>{t('No adverts match “{q}”.', { q: q.trim() })}</Text>
                 ) : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
                     {shownAdverts.map((a) => (
@@ -213,7 +214,7 @@ function AdvertCard({ advert: a, onApplicants, onEdit, onShare, onPause, onOpen,
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={2}>{a.title}</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                         <Badge label={type.label} color={type.color} />
-                        <Badge label={`${a.filled}/${a.vacancies} filled`} color={theme.textMuted} />
+                        <Badge label={t("{filled}/{vacancies} filled", { filled: a.filled, vacancies: a.vacancies })} color={theme.textMuted} />
                         {a.status === 'OPEN' ? <Badge label={closesLabel(a.closes)} color={theme.warning} /> : null}
                     </View>
                 </View>
@@ -225,7 +226,7 @@ function AdvertCard({ advert: a, onApplicants, onEdit, onShare, onPause, onOpen,
                 {PIPELINE.map((s) => (
                     <View key={s} style={{ flex: 1, padding: 8, borderRadius: 12, backgroundColor: theme.surfaceAlt, alignItems: 'center' }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{a.pipeline?.[s] ?? 0}</Text>
-                        <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 10.5 }}>{APP_STATUS_META[s].label}</Text>
+                        <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 10.5 }}>{tr(APP_STATUS_META[s].label)}</Text>
                     </View>
                 ))}
             </View>
@@ -233,21 +234,21 @@ function AdvertCard({ advert: a, onApplicants, onEdit, onShare, onPause, onOpen,
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <Eye size={14} color={theme.textMuted} />
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{a.views} views</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{views} views', { views: a.views })}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <Users size={14} color={theme.textMuted} />
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{a.applications} applied</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{applications} applied', { applications: a.applications })}</Text>
                 </View>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, marginLeft: 'auto' }}>{a.posted === false ? 'Draft since' : 'Posted'} {fmtDate(a.created)}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, marginLeft: 'auto' }}>{a.posted === false ? t('Draft since') : t('Posted')} {fmtDate(a.created)}</Text>
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <SoftButton label={newOnes ? `Applicants · ${newOnes} new` : 'Applicants'} icon={Inbox} onPress={onApplicants} style={{ flexGrow: 1 }} />
-                <IconBtn icon={Pencil} label="Edit" onPress={onEdit} />
-                <IconBtn icon={Share2} label="Share" onPress={onShare} />
-                {a.status === 'OPEN' ? <IconBtn icon={Pause} label="Pause" onPress={onPause} /> : a.status !== 'FILLED' ? <IconBtn icon={Play} label="Open" onPress={onOpen} /> : null}
-                {a.status === 'OPEN' || a.status === 'PAUSED' ? <IconBtn icon={XCircle} label="Close" onPress={onClose} danger /> : null}
+                <SoftButton label={newOnes ? t('Applicants · {newOnes} new', { newOnes }) : t('Applicants')} icon={Inbox} onPress={onApplicants} style={{ flexGrow: 1 }} />
+                <IconBtn icon={Pencil} label={t('Edit')} onPress={onEdit} />
+                <IconBtn icon={Share2} label={t('Share')} onPress={onShare} />
+                {a.status === 'OPEN' ? <IconBtn icon={Pause} label={t('Pause')} onPress={onPause} /> : a.status !== 'FILLED' ? <IconBtn icon={Play} label={t('Open')} onPress={onOpen} /> : null}
+                {a.status === 'OPEN' || a.status === 'PAUSED' ? <IconBtn icon={XCircle} label={t('Close')} onPress={onClose} danger /> : null}
             </View>
         </View>
     );
@@ -322,20 +323,20 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
 
     const save = async (status?: AdvertStatus) => {
         const e: Record<string, string> = {};
-        if (!f.title.trim()) e.title = 'Give the job a title';
-        if (!(Number(f.vacancies) >= 1)) e.vacancies = 'At least 1';
-        if (!f.closes) e.closes = 'Pick a closing date';
-        if (newRole ? !f.designation_title?.trim() : !f.designation_id) e.designation = newRole ? 'Name the role' : 'Pick a role';
-        if (locum && !f.starts_on) e.starts_on = 'Locum cover needs a start date';
-        if (f.pay_min && f.pay_max && Number(f.pay_min) > Number(f.pay_max)) e.pay_max = 'Must be at least the minimum';
+        if (!f.title.trim()) e.title = t("Give the job a title");
+        if (!(Number(f.vacancies) >= 1)) e.vacancies = t("At least 1");
+        if (!f.closes) e.closes = t("Pick a closing date");
+        if (newRole ? !f.designation_title?.trim() : !f.designation_id) e.designation = newRole ? t("Name the role") : t("Pick a role");
+        if (locum && !f.starts_on) e.starts_on = t("Locum cover needs a start date");
+        if (f.pay_min && f.pay_max && Number(f.pay_min) > Number(f.pay_max)) e.pay_max = t("Must be at least the minimum");
         if (f.requires_license && !f.license_body?.trim()) e.license_body = 'e.g. PPB, KMPDC, NCK';
         setErrs(e);
         if (Object.keys(e).length) {
-            setError('Fix the highlighted fields.');
+            setError(t('Fix the highlighted fields.'));
             return;
         }
         if (!isOnline) {
-            setError("You're offline. Your draft stays here — save when you're back online.");
+            setError(t('You\'re offline. Your draft stays here — save when you\'re back online.'));
             return;
         }
         setBusy(true);
@@ -346,11 +347,11 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
             else delete body.designation_title;
             const res: any = await jobsApi.saveAdvert(body);
             if (isServerOk(res)) {
-                toast.success(advert ? 'Advert updated' : body.status === 'DRAFT' ? 'Draft saved' : 'Advert is live', body.status === 'OPEN' ? 'Every WaziPOS user can see and share it now.' : undefined);
+                toast.success(advert ? t("Advert updated") : body.status === 'DRAFT' ? t("Draft saved") : t("Advert is live"), body.status === 'OPEN' ? t("Every WaziPOS user can see and share it now.") : undefined);
                 onSaved(res.data.advert);
             } else {
                 setShort(shortOfTokens(res));
-                setError(describeResponse(res, 'The advert was not saved.').message);
+                setError(describeResponse(res, t("The advert was not saved.")).message);
             }
         } finally {
             setBusy(false);
@@ -358,39 +359,39 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
     };
 
     const roleOptions = (lookups?.designations ?? []).map((d) => ({ value: d.id, label: d.title, description: d.tenure }));
-    const cadreOptions = [{ value: '', label: 'Any cadre' }, ...(lookups?.cadres ?? []).map((c) => ({ value: c.id, label: c.title }))];
+    const cadreOptions = [{ value: '', label: t('Any cadre') }, ...(lookups?.cadres ?? []).map((c) => ({ value: c.id, label: c.title }))];
 
     return (
         <AdminFormSheet
             visible={visible}
             onClose={onClose}
-            title={advert ? 'Edit advert' : 'New job advert'}
-            subtitle={advert ? advert.title : 'Permanent posts or locum cover'}
+            title={advert ? t('Edit advert') : t('New job advert')}
+            subtitle={advert ? advert.title : t('Permanent posts or locum cover')}
             icon="megaphone-outline"
             submitLabel={
                 f.status === 'DRAFT'
-                    ? advert ? 'Save changes' : 'Save draft'
+                    ? advert ? t('Save changes') : t('Save draft')
                     : f.status === 'OPEN' && !advert?.posted && Number(lookups?.post_cost || 0) > 0
-                      ? `Publish · ${tokens(lookups?.post_cost)} tokens`
-                      : advert ? 'Save changes' : 'Publish'
+                      ? t('Publish · {tokens} tokens', { tokens: tokens(lookups?.post_cost) })
+                      : advert ? t('Save changes') : t('Publish')
             }
             submitting={busy}
             onSubmit={() => void save()}
             error={error}
             width={720}
         >
-            {short ? <BuyTokensNotice message="Buy WaziPOS tokens, then publish. Your advert is still here; or save it as a draft for now." /> : null}
+            {short ? <BuyTokensNotice message={t('Buy WaziPOS tokens, then publish. Your advert is still here; or save it as a draft for now.')} /> : null}
             {advert?.contacts_hidden_from_seekers ? (
-                <InlineNotice tone="warning" message="Job seekers don't see the phone numbers, emails or links in this advert. Applicants apply and talk to you on WaziPOS." />
+                <InlineNotice tone="warning" message={t('Job seekers don\'t see the phone numbers, emails or links in this advert. Applicants apply and talk to you on WaziPOS.')} />
             ) : null}
             {!advert?.posted && Number(lookups?.post_cost || 0) > 0 ? (
                 <InlineNotice
                     tone="info"
-                    message={`Publishing this advert takes ${Number(lookups?.post_cost).toLocaleString('en-KE')} WaziPOS tokens, once. Drafts are free, and so is re-opening it later. Opening a shortlisted applicant's CV costs ${Number(lookups?.cv_cost || 0).toLocaleString('en-KE')} tokens.`}
+                    message={t('Publishing this advert takes {post_cost} WaziPOS tokens, once. Drafts are free, and so is re-opening it later. Opening a shortlisted applicant\'s CV costs {number} tokens.', { post_cost: Number(lookups?.post_cost).toLocaleString('en-KE'), number: Number(lookups?.cv_cost || 0).toLocaleString('en-KE') })}
                 />
             ) : null}
-            <FormSection title="The role">
-                <CustomTextField label="Job title" required value={f.title} onChangeText={(v) => set('title', v)} placeholder="e.g. Pharmaceutical Technologist" error={errs.title} />
+            <FormSection title={t('The role')}>
+                <CustomTextField label={t('Job title')} required value={f.title} onChangeText={(v) => set('title', v)} placeholder={t('e.g. Pharmaceutical Technologist')} error={errs.title} />
                 {!advert && lookups?.suggested_roles?.length ? (
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                         {lookups.suggested_roles.map((r) => (
@@ -414,62 +415,62 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
                         ))}
                     </View>
                 ) : null}
-                <ChoiceChips<EmploymentType> label="Type" required options={TYPE_OPTIONS} value={f.employment_type} onChange={(v) => { set('employment_type', v); set('pay_period', v === 'LOCUM' ? 'DAY' : 'MONTH'); }} />
+                <ChoiceChips<EmploymentType> label={t('Type')} required options={TYPE_OPTIONS} value={f.employment_type} onChange={(v) => { set('employment_type', v); set('pay_period', v === 'LOCUM' ? 'DAY' : 'MONTH'); }} />
                 {newRole ? (
-                    <CustomTextField label="Role / designation" required value={f.designation_title ?? ''} onChangeText={(v) => set('designation_title', v)} placeholder="e.g. Pharmacist" error={errs.designation} hint={roleOptions.length ? undefined : 'Added to your designations'} />
+                    <CustomTextField label={t('Role / designation')} required value={f.designation_title ?? ''} onChangeText={(v) => set('designation_title', v)} placeholder={t('e.g. Pharmacist')} error={errs.designation} hint={roleOptions.length ? undefined : t('Added to your designations')} />
                 ) : (
-                    <SelectDropdown label="Role / designation" required options={roleOptions} value={f.designation_id ?? ''} onChange={(v) => set('designation_id', v)} error={errs.designation} placeholder="Pick one of your designations" />
+                    <SelectDropdown label={t('Role / designation')} required options={roleOptions} value={f.designation_id ?? ''} onChange={(v) => set('designation_id', v)} error={errs.designation} placeholder={t('Pick one of your designations')} />
                 )}
                 {roleOptions.length ? (
                     <Pressable onPress={() => setNewRole((n) => !n)} style={pointer}>
-                        <Text style={{ color: '#2a6ff3', fontWeight: '700', fontSize: 12.5 }}>{newRole ? 'Pick an existing designation instead' : '+ A new role not in the list'}</Text>
+                        <Text style={{ color: '#2a6ff3', fontWeight: '700', fontSize: 12.5 }}>{newRole ? t('Pick an existing designation instead') : t('+ A new role not in the list')}</Text>
                     </Pressable>
                 ) : null}
                 <FormRow>
-                    <SelectDropdown label="Cadre" options={cadreOptions} value={f.cadre_id ?? ''} onChange={(v) => set('cadre_id', v || undefined)} placeholder="Any cadre" />
-                    <CustomTextField label="Positions" required value={String(f.vacancies)} onChangeText={(v) => set('vacancies', v.replace(/\D/g, ''))} keyboardType="number-pad" error={errs.vacancies} />
+                    <SelectDropdown label={t('Cadre')} options={cadreOptions} value={f.cadre_id ?? ''} onChange={(v) => set('cadre_id', v || undefined)} placeholder={t('Any cadre')} />
+                    <CustomTextField label={t('Positions')} required value={String(f.vacancies)} onChangeText={(v) => set('vacancies', v.replace(/\D/g, ''))} keyboardType="number-pad" error={errs.vacancies} />
                 </FormRow>
                 <FormRow>
-                    <DateField label="Applications close" required value={f.closes} onChangeText={(v) => set('closes', v)} error={errs.closes} />
-                    <CustomTextField label="Work location" value={f.work_location ?? ''} onChangeText={(v) => set('work_location', v)} placeholder="Defaults to your shop's town" />
+                    <DateField label={t('Applications close')} required value={f.closes} onChangeText={(v) => set('closes', v)} error={errs.closes} />
+                    <CustomTextField label={t('Work location')} value={f.work_location ?? ''} onChangeText={(v) => set('work_location', v)} placeholder={t('Defaults to your shop\'s town')} />
                 </FormRow>
             </FormSection>
 
             {locum ? (
-                <FormSection title="Locum cover" hint="When you need someone, and the hours.">
+                <FormSection title={t('Locum cover')} hint={t('When you need someone, and the hours.')}>
                     <FormRow>
-                        <DateField label="Starts" required value={f.starts_on ?? ''} onChangeText={(v) => set('starts_on', v)} error={errs.starts_on} />
-                        <DateField label="Ends" value={f.ends_on ?? ''} onChangeText={(v) => set('ends_on', v)} />
+                        <DateField label={t('Starts')} required value={f.starts_on ?? ''} onChangeText={(v) => set('starts_on', v)} error={errs.starts_on} />
+                        <DateField label={t('Ends')} value={f.ends_on ?? ''} onChangeText={(v) => set('ends_on', v)} />
                     </FormRow>
-                    <CustomTextField label="Hours / shifts" value={f.shift_hours ?? ''} onChangeText={(v) => set('shift_hours', v)} placeholder="e.g. Weekends 8am – 6pm" />
+                    <CustomTextField label={t('Hours / shifts')} value={f.shift_hours ?? ''} onChangeText={(v) => set('shift_hours', v)} placeholder={t('e.g. Weekends 8am – 6pm')} />
                 </FormSection>
             ) : null}
 
-            <FormSection title="Pay">
+            <FormSection title={t('Pay')}>
                 <FormRow>
-                    <CustomTextField label="From (KES)" value={f.pay_min ?? ''} onChangeText={(v) => set('pay_min', v.replace(/[^\d.]/g, ''))} keyboardType="numeric" placeholder="Optional" />
-                    <CustomTextField label="To (KES)" value={f.pay_max ?? ''} onChangeText={(v) => set('pay_max', v.replace(/[^\d.]/g, ''))} keyboardType="numeric" placeholder="Optional" error={errs.pay_max} />
+                    <CustomTextField label={t('From (KES)')} value={f.pay_min ?? ''} onChangeText={(v) => set('pay_min', v.replace(/[^\d.]/g, ''))} keyboardType="numeric" placeholder={t('Optional')} />
+                    <CustomTextField label={t('To (KES)')} value={f.pay_max ?? ''} onChangeText={(v) => set('pay_max', v.replace(/[^\d.]/g, ''))} keyboardType="numeric" placeholder={t('Optional')} error={errs.pay_max} />
                 </FormRow>
-                <ChoiceChips<PayPeriod> label="Per" options={PERIOD_OPTIONS} value={f.pay_period} onChange={(v) => set('pay_period', v)} />
-                <SwitchField label="Show pay on the board" value={!!f.show_pay} onChange={(v) => set('show_pay', v)} hint="Adverts with pay get more applicants." />
+                <ChoiceChips<PayPeriod> label={t('Per')} options={PERIOD_OPTIONS} value={f.pay_period} onChange={(v) => set('pay_period', v)} />
+                <SwitchField label={t('Show pay on the board')} value={!!f.show_pay} onChange={(v) => set('show_pay', v)} hint={t('Adverts with pay get more applicants.')} />
             </FormSection>
 
-            <FormSection title="Who you're looking for">
+            <FormSection title={t('Who you\'re looking for')}>
                 <FormRow>
-                    <CustomTextField label="Minimum experience (years)" value={String(f.min_experience_years ?? '0')} onChangeText={(v) => set('min_experience_years', v.replace(/\D/g, ''))} keyboardType="number-pad" />
-                    <CustomTextField label="Contact email (optional)" value={f.contact_email ?? ''} onChangeText={(v) => set('contact_email', v)} keyboardType="email-address" autoCapitalize="none" />
+                    <CustomTextField label={t('Minimum experience (years)')} value={String(f.min_experience_years ?? '0')} onChangeText={(v) => set('min_experience_years', v.replace(/\D/g, ''))} keyboardType="number-pad" />
+                    <CustomTextField label={t('Contact email (optional)')} value={f.contact_email ?? ''} onChangeText={(v) => set('contact_email', v)} keyboardType="email-address" autoCapitalize="none" />
                 </FormRow>
-                <SwitchField label="Needs a practising licence" value={!!f.requires_license} onChange={(v) => set('requires_license', v)} hint="Applicants must give their licence number." />
-                {f.requires_license ? <CustomTextField label="Licensing body" required value={f.license_body ?? ''} onChangeText={(v) => set('license_body', v)} placeholder="e.g. PPB, KMPDC, NCK" error={errs.license_body} /> : null}
-                <CustomTextField label="About the role" value={f.description ?? ''} onChangeText={(v) => set('description', v)} multiline numberOfLines={4} maxLength={8000} placeholder="What the business does and what this person will be part of." />
-                <CustomTextField label="Responsibilities" value={f.responsibilities ?? ''} onChangeText={(v) => set('responsibilities', v)} multiline numberOfLines={4} maxLength={6000} placeholder="One per line" />
-                <CustomTextField label="Requirements" value={f.requirements ?? ''} onChangeText={(v) => set('requirements', v)} multiline numberOfLines={4} maxLength={6000} placeholder="Qualifications, skills, registration" />
-                <CustomTextField label="Benefits" value={f.benefits ?? ''} onChangeText={(v) => set('benefits', v)} multiline numberOfLines={3} maxLength={4000} placeholder="Optional" />
+                <SwitchField label={t('Needs a practising licence')} value={!!f.requires_license} onChange={(v) => set('requires_license', v)} hint={t('Applicants must give their licence number.')} />
+                {f.requires_license ? <CustomTextField label={t('Licensing body')} required value={f.license_body ?? ''} onChangeText={(v) => set('license_body', v)} placeholder={t('e.g. PPB, KMPDC, NCK')} error={errs.license_body} /> : null}
+                <CustomTextField label={t('About the role')} value={f.description ?? ''} onChangeText={(v) => set('description', v)} multiline numberOfLines={4} maxLength={8000} placeholder={t('What the business does and what this person will be part of.')} />
+                <CustomTextField label={t('Responsibilities')} value={f.responsibilities ?? ''} onChangeText={(v) => set('responsibilities', v)} multiline numberOfLines={4} maxLength={6000} placeholder={t('One per line')} />
+                <CustomTextField label={t('Requirements')} value={f.requirements ?? ''} onChangeText={(v) => set('requirements', v)} multiline numberOfLines={4} maxLength={6000} placeholder={t('Qualifications, skills, registration')} />
+                <CustomTextField label={t('Benefits')} value={f.benefits ?? ''} onChangeText={(v) => set('benefits', v)} multiline numberOfLines={3} maxLength={4000} placeholder={t('Optional')} />
             </FormSection>
 
-            <FormSection title="Publishing">
+            <FormSection title={t('Publishing')}>
                 <ChoiceChips<AdvertStatus>
-                    options={[{ value: 'OPEN', label: 'Publish now' }, { value: 'DRAFT', label: 'Save as draft' }, ...(advert && advert.status !== 'OPEN' && advert.status !== 'DRAFT' ? [{ value: advert.status, label: STATUS_META[advert.status].label }] : [])]}
+                    options={[{ value: 'OPEN', label: t('Publish now') }, { value: 'DRAFT', label: t('Save as draft') }, ...(advert && advert.status !== 'OPEN' && advert.status !== 'DRAFT' ? [{ value: advert.status, label: STATUS_META[advert.status].label }] : [])]}
                     value={f.status}
                     onChange={(v) => set('status', v)}
                 />
@@ -495,7 +496,7 @@ function ApplicantsSheet({ advert, onClose, onChanged }: { advert: EmployerAdver
         if (isServerOk(res)) setRows(res.data.pipeline.applications);
         else {
             setRows((r) => r ?? []);
-            setError(describeResponse(res, 'Could not load applicants.').message);
+            setError(describeResponse(res, t("Could not load applicants.")).message);
         }
     };
 
@@ -515,16 +516,16 @@ function ApplicantsSheet({ advert, onClose, onChanged }: { advert: EmployerAdver
     const shown = (rows ?? []).filter((r) => filter === 'ALL' || r.status === filter);
 
     return (
-        <AdminSheet visible={!!advert} onClose={onClose} title="Applicants" subtitle={advert?.title} icon="people-outline" width={760}>
+        <AdminSheet visible={!!advert} onClose={onClose} title={t('Applicants')} subtitle={advert?.title} icon="people-outline" width={760}>
             <View style={{ gap: 12 }}>
-                {!isOnline ? <OfflineNotice title="Offline" message="Reviewing applicants needs a connection." /> : null}
+                {!isOnline ? <OfflineNotice title={t('Offline')} message={t('Reviewing applicants needs a connection.')} /> : null}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                     {(['ALL', ...PIPELINE, 'REJECTED'] as ('ALL' | ApplicationStatus)[]).map((s) => {
                         const on = filter === s;
                         const n = s === 'ALL' ? rows?.length ?? 0 : counts[s] ?? 0;
                         return (
                             <Pressable key={s} onPress={() => setFilter(s)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, justifyContent: 'center', ...pointer }}>
-                                <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s === 'ALL' ? 'All' : APP_STATUS_META[s].label} · {n}</Text>
+                                <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s === 'ALL' ? t('All') : APP_STATUS_META[s].label} · {n}</Text>
                             </Pressable>
                         );
                     })}
@@ -533,7 +534,7 @@ function ApplicantsSheet({ advert, onClose, onChanged }: { advert: EmployerAdver
                 {rows === null ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 30 }} /> : null}
                 {rows && !shown.length ? (
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', paddingVertical: 30 }}>
-                        {rows.length ? 'Nobody at this stage.' : 'No applications yet — share the advert to reach more people.'}
+                        {rows.length ? t('Nobody at this stage.') : t('No applications yet — share the advert to reach more people.')}
                     </Text>
                 ) : null}
                 {shown.map((app) => (
@@ -567,9 +568,9 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
     const locked = app.cv_unlocked === false;
 
     const move = async (status?: ApplicationStatus) => {
-        if (!isOnline) return setError("You're offline — connect to update this applicant.");
-        if (status && locked && CONTACT_STAGES.includes(status)) return setError(`Open ${name}'s CV first.`);
-        if (status === 'INTERVIEW' && !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(when.trim())) return setError('Set the interview date and time as YYYY-MM-DD HH:MM.');
+        if (!isOnline) return setError(t('You\'re offline — connect to update this applicant.'));
+        if (status && locked && CONTACT_STAGES.includes(status)) return setError(t('Open {name}\'s CV first.', { name }));
+        if (status === 'INTERVIEW' && !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(when.trim())) return setError(t('Set the interview date and time as YYYY-MM-DD HH:MM.'));
         setBusy(status ?? 'save');
         setError(null);
         try {
@@ -581,25 +582,25 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
             });
             if (isServerOk(res)) {
                 onUpdated(res.data.application);
-                toast.success(status ? `${name}: ${APP_STATUS_META[status].label}` : 'Saved', status && status !== 'REJECTED' ? `${name} was notified.` : undefined);
-            } else setError(describeResponse(res, 'Not updated.').message);
+                toast.success(status ? `${name}: ${APP_STATUS_META[status].label}` : 'Saved', status && status !== 'REJECTED' ? t("{name} was notified.", { name }) : undefined);
+            } else setError(describeResponse(res, t("Not updated.")).message);
         } finally {
             setBusy(null);
         }
     };
 
     const unlock = async () => {
-        if (!isOnline) return setError("You're offline — connect to open this CV.");
+        if (!isOnline) return setError(t('You\'re offline — connect to open this CV.'));
         setBusy('unlock');
         setError(null);
         try {
             const res: any = await jobsApi.unlockCv(app.id);
             if (isServerOk(res)) {
                 onUpdated(res.data.application);
-                toast.success(`${name}'s CV is open`);
+                toast.success(t("{name}'s CV is open", { name }));
             } else {
                 setShort(shortOfTokens(res));
-                setError(describeResponse(res, 'The CV was not opened.').message);
+                setError(describeResponse(res, t("The CV was not opened.")).message);
             }
         } finally {
             setBusy(null);
@@ -614,11 +615,10 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{name}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {app.years_experience} yrs{app.license_number ? ` · Lic ${app.license_number}` : ''} · {fmtDate(app.created)}
+                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{years_experience} yrs', { years_experience: app.years_experience })}{app.license_number ? t(' · Lic {license_number}', { license_number: app.license_number }) : ''} · {fmtDate(app.created)}
                     </Text>
                 </View>
-                {app.unread ? <Badge label={`${app.unread} new`} color={theme.primary} /> : null}
+                {app.unread ? <Badge label={t("{unread} new", { unread: app.unread })} color={theme.primary} /> : null}
                 <StatusPill tone={meta.tone === 'muted' ? 'info' : meta.tone} label={meta.label} />
             </Pressable>
 
@@ -629,32 +629,32 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Lock size={15} color={theme.textMuted} strokeWidth={2.3} />
                                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
-                                    {app.has_cv ? 'CV and contacts are locked' : 'Contacts are locked'}
+                                    {app.has_cv ? t('CV and contacts are locked') : t('Contacts are locked')}
                                 </Text>
                             </View>
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                                 {app.can_unlock
-                                    ? `Open ${name}'s ${app.has_cv ? 'CV, phone and email' : 'phone and email'} for ${Number(app.unlock_cost || 0).toLocaleString('en-KE')} WaziPOS tokens. You pay once for this applicant.`
-                                    : `Shortlist ${name} first. Opening a shortlisted applicant's CV and contacts costs ${Number(app.unlock_cost || 0).toLocaleString('en-KE')} WaziPOS tokens.`}
+                                    ? t('Open {name}\'s {value} for {number} WaziPOS tokens. You pay once for this applicant.', { name, value: app.has_cv ? t('CV, phone and email') : t('phone and email'), number: Number(app.unlock_cost || 0).toLocaleString('en-KE') })
+                                    : t('Shortlist {name} first. Opening a shortlisted applicant\'s CV and contacts costs {number} WaziPOS tokens.', { name, number: Number(app.unlock_cost || 0).toLocaleString('en-KE') })}
                             </Text>
-                            {short ? <SoftButton label="Buy tokens" tone="neutral" onPress={goBuyTokens} /> : null}
+                            {short ? <SoftButton label={t('Buy tokens')} tone="neutral" onPress={goBuyTokens} /> : null}
                             {app.can_unlock ? (
-                                <SoftButton label={busy === 'unlock' ? 'Opening…' : `Open CV · ${Number(app.unlock_cost || 0).toLocaleString('en-KE')} tokens`} tone="primary" onPress={() => void unlock()} disabled={!!busy} />
+                                <SoftButton label={busy === 'unlock' ? t('Opening…') : t('Open CV · {number} tokens', { number: Number(app.unlock_cost || 0).toLocaleString('en-KE') })} tone="primary" onPress={() => void unlock()} disabled={!!busy} />
                             ) : null}
                         </View>
                     ) : (
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                             {app.phone ? <Contact icon={Phone} label={app.phone} onPress={() => Linking.openURL(`tel:${app.phone}`)} /> : null}
                             {app.email ? <Contact icon={Mail} label={app.email} onPress={() => Linking.openURL(`mailto:${app.email}`)} /> : null}
-                            {app.cv ? <Contact icon={FileText} label="Open CV" onPress={() => Linking.openURL(app.cv!)} /> : null}
-                            {app.wazi_cv ? <Contact icon={FileText} label="WaziPOS CV" onPress={() => Linking.openURL(app.wazi_cv!)} /> : null}
+                            {app.cv ? <Contact icon={FileText} label={t('Open CV')} onPress={() => Linking.openURL(app.cv!)} /> : null}
+                            {app.wazi_cv ? <Contact icon={FileText} label={t('WaziPOS CV')} onPress={() => Linking.openURL(app.wazi_cv!)} /> : null}
                         </View>
                     )}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-                        {app.available_from ? <Detail label="Available" value={fmtDate(app.available_from, true)} /> : null}
-                        {app.expected_pay ? <Detail label="Expects" value={`KES ${Number(app.expected_pay).toLocaleString('en-KE')}`} /> : null}
-                        {app.applicant?.education_level && app.applicant.education_level !== 'Not-Specified' ? <Detail label="Education" value={app.applicant.education_level} /> : null}
-                        {app.interview_at ? <Detail label="Interview" value={`${fmtDateTime(app.interview_at)}${app.interview_location ? ` · ${app.interview_location}` : ''}`} /> : null}
+                        {app.available_from ? <Detail label={t('Available')} value={fmtDate(app.available_from, true)} /> : null}
+                        {app.expected_pay ? <Detail label={t('Expects')} value={`KES ${Number(app.expected_pay).toLocaleString('en-KE')}`} /> : null}
+                        {app.applicant?.education_level && app.applicant.education_level !== 'Not-Specified' ? <Detail label={t('Education')} value={app.applicant.education_level} /> : null}
+                        {app.interview_at ? <Detail label={t('Interview')} value={`${fmtDateTime(app.interview_at)}${app.interview_location ? ` · ${app.interview_location}` : ''}`} /> : null}
                     </View>
                     {app.cover_note ? (
                         <View style={{ padding: 12, borderRadius: 14, backgroundColor: theme.surfaceAlt }}>
@@ -664,31 +664,31 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
 
                     {NEXT[app.status].includes('INTERVIEW') || app.status === 'INTERVIEW' ? (
                         <FormRow>
-                            <CustomTextField label="Interview (YYYY-MM-DD HH:MM)" value={when} onChangeText={setWhen} placeholder="2026-12-01 10:00" />
-                            <CustomTextField label="Where" value={where} onChangeText={setWhere} placeholder="e.g. Main branch, or a Google Meet link" />
+                            <CustomTextField label={t('Interview (YYYY-MM-DD HH:MM)')} value={when} onChangeText={setWhen} placeholder="2026-12-01 10:00" />
+                            <CustomTextField label={t('Where')} value={where} onChangeText={setWhere} placeholder={t('e.g. Main branch, or a Google Meet link')} />
                         </FormRow>
                     ) : null}
-                    <CustomTextField label="Private notes" value={notes} onChangeText={setNotes} multiline numberOfLines={2} placeholder="Only your team sees these" />
+                    <CustomTextField label={t('Private notes')} value={notes} onChangeText={setNotes} multiline numberOfLines={2} placeholder={t('Only your team sees these')} />
                     {error ? <InlineNotice tone="danger" message={error} /> : null}
                     {locked && NEXT[app.status].some((s) => CONTACT_STAGES.includes(s)) ? (
-                        <InlineNotice tone="info" message={`Open ${name}'s CV before inviting them to an interview, offering the job or hiring.`} />
+                        <InlineNotice tone="info" message={t('Open {name}\'s CV before inviting them to an interview, offering the job or hiring.', { name })} />
                     ) : null}
 
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                         {NEXT[app.status].map((s) => (
                             <SoftButton
                                 key={s}
-                                label={busy === s ? 'Saving…' : ACTION_LABEL[s] ?? s}
+                                label={busy === s ? t('Saving…') : ACTION_LABEL[s] ?? s}
                                 tone={s === 'REJECTED' ? 'danger' : s === 'HIRED' || s === 'OFFERED' ? 'navy' : 'primary'}
                                 onPress={() => void move(s)}
                                 disabled={!!busy || (locked && CONTACT_STAGES.includes(s))}
                                 style={{ flexGrow: 1 }}
                             />
                         ))}
-                        <SoftButton label={busy === 'save' ? 'Saving…' : 'Save notes'} tone="neutral" onPress={() => void move()} disabled={!!busy} />
+                        <SoftButton label={busy === 'save' ? t('Saving…') : t('Save notes')} tone="neutral" onPress={() => void move()} disabled={!!busy} />
                     </View>
                     {app.status === 'HIRED' ? (
-                        <InlineNotice tone="success" message={`Hired. Add ${name} as an employee under Administration → Employees to give them a login role at your shop.`} />
+                        <InlineNotice tone="success" message={t('Hired. Add {name} as an employee under Administration → Employees to give them a login role at your shop.', { name })} />
                     ) : null}
                     <JobConversation applicationId={app.id} refreshKey={app.status} onRead={() => app.unread && onUpdated({ ...app, unread: 0 })} />
                 </View>

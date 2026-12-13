@@ -10,6 +10,7 @@ import { Text, View } from 'react-native';
 
 import { AdminAvatarTile, AdminBadgePill, type AdminAvatar, type AdminBadge, type AdminStat, type IconName } from './AdminListView';
 import { AdminSheet, SheetButton, useSheetIsWide } from './AdminSheet';
+import { t as tx } from '@/utils/i18n';
 
 interface DetailField {
     label: string;
@@ -74,7 +75,7 @@ export function AdminDetailsSheet({
             dockable
             footer={
                 <>
-                    <SheetButton label="Close" variant="ghost" onPress={onClose} grow={!wide} />
+                    <SheetButton label={tx('Close')} variant="ghost" onPress={onClose} grow={!wide} />
                     {actions}
                     {onEdit ? <SheetButton label={editLabel} icon="create-outline" onPress={onEdit} grow={!wide} /> : null}
                 </>

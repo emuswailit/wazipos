@@ -9,6 +9,7 @@ import type {
     UUID,
 } from "@/campaigns/types";
 import { useCallback, useEffect, useState } from "react";
+import { t } from '@/utils/i18n';
 
 /* =========================================================================
  * Debug logging — remove once the campaign flow is stable.
@@ -64,7 +65,7 @@ function extractError(res: any): string | null {
     const env = res?.data;
     if (!env) return null;
     if (env.response_code != null && env.response_code !== 0) {
-        return env.response_message ?? "Request failed";
+        return env.response_message ?? t('Request failed');
     }
     return null;
 }
@@ -123,7 +124,7 @@ export function useCampaignList(
             setData(rows);
         } catch (e: any) {
             LOG("useCampaignList threw", e);
-            setError(e?.message ?? "Failed to load campaigns");
+            setError(e?.message ?? t('Failed to load campaigns'));
             setData([]);
         } finally {
             setIsLoading(false);
@@ -213,7 +214,7 @@ export function useCampaignDetails(
             setAudience(audienceParsed);
         } catch (e: any) {
             LOG("useCampaignDetails threw", e);
-            setError(e?.message ?? "Failed to load campaign");
+            setError(e?.message ?? t('Failed to load campaign'));
             setCampaign(null);
             setItems([]);
             setAudience([]);

@@ -16,6 +16,7 @@ import { LegActions } from './LegActions';
 import DutyToggle from './DutyToggle';
 import DeliveryOffers from './DeliveryOffers';
 import InsuranceOffer from '@/components/insurance/InsuranceOffer';
+import { t } from '@/utils/i18n';
 
 const KIND_TITLES: Record<string, string> = {
     LOCAL: 'Deliver to the shop',
@@ -36,9 +37,9 @@ export default function MyDeliveries() {
         try {
             const res: any = await deliveriesApi.getMyDeliveries();
             if (isOk(res)) setLegs(res.data?.legs ?? []);
-            else setError(apiError(res, 'Could not load your deliveries.'));
+            else setError(apiError(res, t("Could not load your deliveries.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -59,9 +60,9 @@ export default function MyDeliveries() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
         >
             <View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>My deliveries</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('My deliveries')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    {legs ? `${legs.length} open · KES ${formatKES(owed)} when done` : 'Loading…'}
+                    {legs ? t('{count} open · KES {owed} when done', { count: legs.length, owed: formatKES(owed) }) : t('Loading…')}
                 </Text>
             </View>
 
@@ -76,9 +77,9 @@ export default function MyDeliveries() {
             {legs && legs.length === 0 && !error ? (
                 <View className="items-center rounded-2xl p-8" style={{ borderWidth: 1, borderColor: cardBorder, gap: 8 }}>
                     <Ionicons name="bicycle-outline" size={28} color={theme.primary} />
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Nothing to deliver</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Nothing to deliver')}</Text>
                     <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        Stay on duty: delivery jobs near you show up above, and the ones you accept show up here.
+                        {t('Stay on duty: delivery jobs near you show up above, and the ones you accept show up here.')}
                     </Text>
                 </View>
             ) : null}
@@ -93,12 +94,12 @@ export default function MyDeliveries() {
                                 {[leg.provider_title, MODE_LABELS[leg.mode], `${Number(leg.distance_km).toLocaleString()} km`].filter(Boolean).join(' · ')}
                             </Text>
                             {leg.destination_collection_point_title ? (
-                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>To {leg.destination_collection_point_title}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{t('To {destination_collection_point_title}', { destination_collection_point_title: leg.destination_collection_point_title })}</Text>
                             ) : null}
                         </View>
                         <View className="items-end">
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>KES {formatKES(leg.cost)}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{leg.status === 'PICKED_UP' ? 'Picked up' : 'Assigned'}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('KES {cost}', { cost: formatKES(leg.cost) })}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{leg.status === 'PICKED_UP' ? t('Picked up') : t('Assigned')}</Text>
                         </View>
                     </View>
                     <View className="rounded-xl p-2.5" style={{ backgroundColor: chipBg }}>

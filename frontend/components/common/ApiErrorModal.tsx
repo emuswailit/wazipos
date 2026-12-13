@@ -13,6 +13,7 @@ import { describeResponse, prettyField, type FeedbackTone } from '@/utils/apiFee
 import { AlertTriangle, RefreshCw, WifiOff, XCircle } from 'lucide-react-native';
 import React from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export interface FlatFieldError {
     field: string;
@@ -47,7 +48,7 @@ export default function ApiErrorModal({ visible, message, errors = [], origin, o
 
     const d = response ? describeResponse(response, message ?? undefined) : null;
     const tone: FeedbackTone = d?.tone ?? 'danger';
-    const headline = title ?? d?.title ?? 'Something went wrong';
+    const headline = title ?? d?.title ?? t("Something went wrong");
     const body = message ?? d?.message ?? null;
     const fieldList = errors.length ? errors : (d?.fields ?? []);
     // When the body already lists the field reasons (describeResponse joins them), don't repeat.
@@ -98,19 +99,19 @@ export default function ApiErrorModal({ visible, message, errors = [], origin, o
                         ) : null}
 
                         {d?.status ? (
-                            <Text style={{ color: theme.textMuted, fontFamily: font.medium, fontSize: 11, textAlign: 'center', marginTop: 12 }}>Code {d.status}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: font.medium, fontSize: 11, textAlign: 'center', marginTop: 12 }}>{t('Code {status}', { status: d.status })}</Text>
                         ) : null}
 
                         {hasOrigin ? (
                             <View style={{ marginTop: 16, borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surfaceAlt, padding: 12 }}>
-                                <Text style={{ color: theme.warning, fontFamily: font.bold, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>ORIGIN · DEV ONLY</Text>
+                                <Text style={{ color: theme.warning, fontFamily: font.bold, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>{t('ORIGIN · DEV ONLY')}</Text>
                                 {origin!.map((frame, i) => (
                                     <View key={`${frame.file}-${frame.line}-${i}`} style={{ marginTop: i === 0 ? 0 : 8 }}>
                                         <Text style={{ color: theme.text, fontFamily: font.mono ?? font.medium, fontSize: 11 }} numberOfLines={1}>
                                             {frame.file}:{frame.line}
                                         </Text>
                                         <Text style={{ color: theme.textMuted, fontFamily: font.medium, fontSize: 10, marginTop: 1 }} numberOfLines={1}>
-                                            in {frame.component}
+                                            {t('in')} {frame.component}
                                         </Text>
                                     </View>
                                 ))}
@@ -129,7 +130,7 @@ export default function ApiErrorModal({ visible, message, errors = [], origin, o
                                 style={{ flex: 1, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: theme.surfaceAlt, ...pointer }}
                             >
                                 <RefreshCw size={15} color={theme.text} strokeWidth={2.3} />
-                                <Text style={{ color: theme.text, fontFamily: font.bold, fontSize: 14.5 }}>Try again</Text>
+                                <Text style={{ color: theme.text, fontFamily: font.bold, fontSize: 14.5 }}>{t('Try again')}</Text>
                             </Pressable>
                         ) : null}
                         <Pressable
@@ -137,7 +138,7 @@ export default function ApiErrorModal({ visible, message, errors = [], origin, o
                             accessibilityRole="button"
                             style={{ flex: 1, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary, ...pointer }}
                         >
-                            <Text style={{ color: '#fff', fontFamily: font.bold, fontSize: 14.5 }}>OK</Text>
+                            <Text style={{ color: '#fff', fontFamily: font.bold, fontSize: 14.5 }}>{t('OK')}</Text>
                         </Pressable>
                     </View>
                 </View>

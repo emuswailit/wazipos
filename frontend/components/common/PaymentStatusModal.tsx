@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { CheckCircle2, XCircle } from 'lucide-react-native';
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, Modal, Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -58,11 +59,11 @@ export default function PaymentStatusModal({ visible, status, description, onClo
                     </Animated.View>
 
                     <Text style={{ fontFamily: theme.font.bold, color: theme.text }} className="text-xl text-center mb-2">
-                        {isPending ? 'Processing Payment' : isSuccess ? 'Payment Successful' : 'Payment Failed'}
+                        {isPending ? t('Processing Payment') : isSuccess ? t('Payment Successful') : t('Payment Failed')}
                     </Text>
 
                     <Text style={{ fontFamily: theme.font.medium, color: theme.textDark }} className="text-sm text-center mb-6 px-2">
-                        {description || (isPending ? 'Waiting for confirmation...' : 'No description provided.')}
+                        {description || (isPending ? t('Waiting for confirmation...') : t('No description provided.'))}
                     </Text>
 
                     <View className="flex-row gap-3 w-full">
@@ -73,7 +74,7 @@ export default function PaymentStatusModal({ visible, status, description, onClo
                                     className="flex-1 py-3 rounded-xl border items-center justify-center"
                                     style={{ borderColor: isDarkMode ? '#334155' : '#e2e8f0' }}
                                 >
-                                    <Text style={{ fontFamily: theme.font.bold, color: theme.textDark }}>Close</Text>
+                                    <Text style={{ fontFamily: theme.font.bold, color: theme.textDark }}>{t('Close')}</Text>
                                 </Pressable>
                                 {onRetry && (
                                     <Pressable
@@ -81,7 +82,7 @@ export default function PaymentStatusModal({ visible, status, description, onClo
                                         className="flex-1 py-3 rounded-xl items-center justify-center"
                                         style={{ backgroundColor: theme.primary }}
                                     >
-                                        <Text style={{ fontFamily: theme.font.bold, color: '#fff' }}>Try Again</Text>
+                                        <Text style={{ fontFamily: theme.font.bold, color: '#fff' }}>{t('Try Again')}</Text>
                                     </Pressable>
                                 )}
                             </>
@@ -92,7 +93,7 @@ export default function PaymentStatusModal({ visible, status, description, onClo
                                 className="flex-1 py-3 rounded-xl items-center justify-center"
                                 style={{ backgroundColor: theme.primary }}
                             >
-                                <Text style={{ fontFamily: theme.font.bold, color: '#fff' }}>Done</Text>
+                                <Text style={{ fontFamily: theme.font.bold, color: '#fff' }}>{t('Done')}</Text>
                             </Pressable>
                         ) : (
                             <Pressable
@@ -100,7 +101,7 @@ export default function PaymentStatusModal({ visible, status, description, onClo
                                 className="flex-1 py-3 rounded-xl border items-center justify-center"
                                 style={{ borderColor: isDarkMode ? '#334155' : '#e2e8f0' }}
                             >
-                                <Text style={{ fontFamily: theme.font.bold, color: theme.textDark }}>Cancel</Text>
+                                <Text style={{ fontFamily: theme.font.bold, color: theme.textDark }}>{t('Cancel')}</Text>
                             </Pressable>
                         )}
                     </View>

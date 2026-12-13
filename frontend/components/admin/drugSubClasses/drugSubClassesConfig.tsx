@@ -5,6 +5,7 @@
 import { formatDate, textOr, type AdminListConfig } from '@/components/admin/kit';
 
 import type { DrugSubClassItem } from './types';
+import { t } from '@/utils/i18n';
 
 export const drugSubClassesConfig: AdminListConfig<DrugSubClassItem> = {
     title: 'Drug sub-classes',
@@ -14,10 +15,10 @@ export const drugSubClassesConfig: AdminListConfig<DrugSubClassItem> = {
     addLabel: 'Add sub-class',
     emptyMessage: 'Split drug classes further, e.g. Cardioselective beta blockers.',
     keyOf: (c, i) => `${c.id || 'subclass'}-${i}`,
-    titleOf: (c) => textOr(c.title, 'Untitled sub-class'),
-    subtitleOf: (c) => textOr(c.description, 'No description'),
+    titleOf: (c) => textOr(c.title, t("Untitled sub-class")),
+    subtitleOf: (c) => textOr(c.description, t("No description")),
     avatarOf: (c) => ({ label: c.title }),
-    badgesOf: (c) => (c.drug_class_title ? [{ label: c.drug_class_title, tone: 'info', icon: 'layers-outline' }] : [{ label: 'No class', tone: 'warning' }]),
+    badgesOf: (c) => (c.drug_class_title ? [{ label: c.drug_class_title, tone: 'info', icon: 'layers-outline' }] : [{ label: t('No class'), tone: 'warning' }]),
     metaOf: (c) => (c.created ? formatDate(c.created) : null),
     primaryColumn: { label: 'Sub-class', flex: 3 },
     columns: [

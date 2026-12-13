@@ -19,6 +19,7 @@ import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 export const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 export { errorText } from '@/utils/apiFeedback';
@@ -63,7 +64,7 @@ export default function OrderDetailsSheet({
         setBusy(key);
         try {
             const res: any = await fn();
-            if (!ok(res)) return alert('Not done', errorText(res, 'Something went wrong.'), undefined, 'danger');
+            if (!ok(res)) return alert(tx('Not done'), errorText(res, 'Something went wrong.'), undefined, 'danger');
             if (res.data.order) {
                 setOrder(res.data.order);
                 onChanged(res.data.order);
@@ -72,7 +73,7 @@ export default function OrderDetailsSheet({
                 if (res.data.payment.status === 'PENDING') setPending(res.data.payment);
                 await reload();
             }
-            if (done) alert('Done', done, undefined, 'success');
+            if (done) alert(tx('Done'), done, undefined, 'success');
         } finally {
             setBusy(null);
         }
@@ -86,7 +87,7 @@ export default function OrderDetailsSheet({
                 const p: OrderPayment = res.data.payment;
                 if (p.status !== 'PENDING') {
                     setPending(null);
-                    alert(p.status === 'SUCCESS' ? 'Paid' : 'Not paid', p.description || p.status, undefined, p.status === 'SUCCESS' ? 'success' : 'danger');
+                    alert(p.status === 'SUCCESS' ? tx('Paid') : tx('Not paid'), p.description || p.status, undefined, p.status === 'SUCCESS' ? 'success' : 'danger');
                 } else setPending(p);
                 await reload();
             }
@@ -123,7 +124,7 @@ export default function OrderDetailsSheet({
             subtitle={`${ORDER_STATUS_META[s].label} · ${formatKES(order.final_price_total)} · ${order.delivery_method === 'SELF' ? 'pickup' : 'delivery'} · ${formatDate(order.created)}`}
             icon="cube-outline"
             width={720}
-            footer={<SheetButton label="Close" variant="ghost" onPress={onClose} grow={!isLarge} />}
+            footer={<SheetButton label={tx('Close')} variant="ghost" onPress={onClose} grow={!isLarge} />}
         >
             <View style={{ gap: 16 }}>
                 {/* ---- lines */}
@@ -135,16 +136,16 @@ export default function OrderDetailsSheet({
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>{i.title}</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                                     {i.purchased_quantity} {i.unit_of_issue} × {formatKES(i.item_final_price)}
-                                    {i.free_quantity ? ` · +${i.free_quantity} free` : ''}
-                                    {i.batch ? ` · batch ${i.batch}` : ''}
-                                    {i.expiry_date ? ` · exp ${formatDate(i.expiry_date)}` : ''}
+                                    {i.free_quantity ? tx(' · +{free_quantity} free', { free_quantity: i.free_quantity }) : ''}
+                                    {i.batch ? tx(' · batch {batch}', { batch: i.batch }) : ''}
+                                    {i.expiry_date ? tx(' · exp {expiry_date}', { expiry_date: formatDate(i.expiry_date) }) : ''}
                                 </Text>
                             </View>
                             {role === 'buyer' && arrived ? (
                                 <TextInput
                                     value={prices[i.id] ?? ''}
                                     onChangeText={(t) => setPrices((p) => ({ ...p, [i.id]: t.replace(/[^0-9.]/g, '') }))}
-                                    placeholder="Your price"
+                                    placeholder={tx('Your price')}
                                     placeholderTextColor={theme.textDark}
                                     keyboardType="decimal-pad"
                                     style={{ width: 96, height: 34, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium, textAlign: 'right' }}
@@ -157,7 +158,7 @@ export default function OrderDetailsSheet({
                     <View style={{ gap: 2, paddingTop: 6, borderTopWidth: 1, borderTopColor: border }}>
                         {Number(order.discount_total) ? note(`List ${formatKES(order.gross_price_total)} · discounts −${formatKES(order.discount_total)}`) : null}
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
-                            Total {formatKES(order.final_price_total)}{Number(order.amount_due) > 0 && !unpaid ? '' : ''}{unpaid ? ` · due ${formatKES(order.amount_due)}` : ' · paid'}
+                            {tx('Total {final_price_total}{value}', { final_price_total: formatKES(order.final_price_total), value: Number(order.amount_due) > 0 && !unpaid ? '' : '' })}{unpaid ? tx(' · due {amount_due}', { amount_due: formatKES(order.amount_due) }) : tx(' · paid')}
                         </Text>
                     </View>
                 </View>
@@ -189,14 +190,14 @@ export default function OrderDetailsSheet({
                         {pending ? (
                             <View style={{ gap: 6, padding: 10, borderRadius: 12, backgroundColor: chipBg }}>
                                 {note(`Mobile money prompt sent for ${formatKES(pending.amount)}. ${role === 'buyer' ? 'Enter your PIN, then check.' : 'Ask the buyer to enter their PIN, then check.'}`)}
-                                <SheetButton label="Check payment" icon="refresh" variant="secondary" loading={busy === 'refresh'} onPress={() => void refreshPending()} />
+                                <SheetButton label={tx('Check payment')} icon="refresh" variant="secondary" loading={busy === 'refresh'} onPress={() => void refreshPending()} />
                             </View>
                         ) : (
                             row(
                                 <>
                                     {input(phone, setPhone, role === 'buyer' ? 'Your mobile money number' : "Buyer's mobile money number", 'phone-pad')}
                                     <SheetButton
-                                        label={role === 'buyer' ? `Pay ${formatKES(order.amount_due)}` : 'Send payment prompt'}
+                                        label={role === 'buyer' ? tx('Pay {amount_due}', { amount_due: formatKES(order.amount_due) }) : tx('Send payment prompt')}
                                         icon="phone-portrait-outline"
                                         loading={busy === 'mm'}
                                         onPress={() => void run('mm', () => (role === 'buyer' ? wholesalerBuyApi.pay(order.id, phone.trim()) : distributorStaffApi.requestPayment(order.id, phone.trim())))}
@@ -208,7 +209,7 @@ export default function OrderDetailsSheet({
                             <View style={{ gap: 6 }}>
                                 {note('Or record a payment taken another way (the buyer pays you directly):')}
                                 <ChoiceChips<string> options={offline.map((m: any) => ({ value: String(m.id), label: String(m.title) }))} value={method} onChange={setMethod} />
-                                {method ? <SheetButton label={`Record ${formatKES(order.amount_due)} paid`} icon="checkmark" variant="secondary" loading={busy === 'rec'} onPress={() => void run('rec', () => distributorStaffApi.recordPayment(order.id, method), 'Payment recorded.')} /> : null}
+                                {method ? <SheetButton label={tx('Record {amount_due} paid', { amount_due: formatKES(order.amount_due) })} icon="checkmark" variant="secondary" loading={busy === 'rec'} onPress={() => void run('rec', () => distributorStaffApi.recordPayment(order.id, method), 'Payment recorded.')} /> : null}
                             </View>
                         ) : null}
                     </View>
@@ -226,9 +227,9 @@ export default function OrderDetailsSheet({
                         {heading(`Fulfilment · ${stage.toLowerCase()}`)}
                         {row(
                             <>
-                                {stage === 'PENDING' ? <SheetButton label="Start preparing" icon="construct-outline" variant="secondary" loading={busy === 'prep'} onPress={() => void run('prep', () => distributorStaffApi.fulfil(order.id, 'PREPARING'))} /> : null}
-                                {stage === 'PENDING' || stage === 'PREPARING' ? <SheetButton label="Packed" icon="cube-outline" variant="secondary" loading={busy === 'pack'} onPress={() => void run('pack', () => distributorStaffApi.fulfil(order.id, 'PACKED'))} /> : null}
-                                {stage === 'PREPARING' || stage === 'PACKED' ? <SheetButton label="Ready" icon="checkmark-done" loading={busy === 'ready'} onPress={() => void run('ready', () => distributorStaffApi.fulfil(order.id, 'READY'), order.delivery_method === 'SELF' ? 'Ready. The buyer can now collect with their pickup code.' : 'Ready to dispatch.')} /> : null}
+                                {stage === 'PENDING' ? <SheetButton label={tx('Start preparing')} icon="construct-outline" variant="secondary" loading={busy === 'prep'} onPress={() => void run('prep', () => distributorStaffApi.fulfil(order.id, 'PREPARING'))} /> : null}
+                                {stage === 'PENDING' || stage === 'PREPARING' ? <SheetButton label={tx('Packed')} icon="cube-outline" variant="secondary" loading={busy === 'pack'} onPress={() => void run('pack', () => distributorStaffApi.fulfil(order.id, 'PACKED'))} /> : null}
+                                {stage === 'PREPARING' || stage === 'PACKED' ? <SheetButton label={tx('Ready')} icon="checkmark-done" loading={busy === 'ready'} onPress={() => void run('ready', () => distributorStaffApi.fulfil(order.id, 'READY'), order.delivery_method === 'SELF' ? 'Ready. The buyer can now collect with their pickup code.' : 'Ready to dispatch.')} /> : null}
                             </>,
                         )}
                         {stage === 'READY' && order.delivery_method === 'SELF' ? (
@@ -238,7 +239,7 @@ export default function OrderDetailsSheet({
                                     <>
                                         {input(code, (t) => setCode(t.replace(/[^0-9]/g, '')), 'Pickup code', 'number-pad')}
                                         {input(collector, setCollector, 'Collector name (optional)')}
-                                        <SheetButton label="Hand over" icon="hand-left-outline" loading={busy === 'collect'} onPress={() => void run('collect', () => distributorStaffApi.confirmCollection(order.id, code, collector.trim() || undefined), 'Collected.')} />
+                                        <SheetButton label={tx('Hand over')} icon="hand-left-outline" loading={busy === 'collect'} onPress={() => void run('collect', () => distributorStaffApi.confirmCollection(order.id, code, collector.trim() || undefined), 'Collected.')} />
                                     </>,
                                 )}
                             </View>
@@ -251,7 +252,7 @@ export default function OrderDetailsSheet({
                         {row(
                             <>
                                 {input(reason, setReason, 'Why (e.g. out of stock)')}
-                                <SheetButton label="Reject order" icon="close-circle-outline" variant="ghost" loading={busy === 'reject'} onPress={() => void run('reject', () => distributorStaffApi.reject(order.id, reason.trim()), 'Order rejected.')} />
+                                <SheetButton label={tx('Reject order')} icon="close-circle-outline" variant="ghost" loading={busy === 'reject'} onPress={() => void run('reject', () => distributorStaffApi.reject(order.id, reason.trim()), 'Order rejected.')} />
                             </>,
                         )}
                     </View>
@@ -282,7 +283,7 @@ export default function OrderDetailsSheet({
                         {heading('Receive into your stock')}
                         {note('Enter your selling price per unit for each product (you can change it later), then receive. Free units lower your cost per unit.')}
                         <SheetButton
-                            label="Receive into stock"
+                            label={tx('Receive into stock')}
                             icon="archive-outline"
                             loading={busy === 'receive'}
                             onPress={() => void run('receive', () => wholesalerBuyApi.receive(order.id, Object.entries(prices).filter(([, v]) => v).map(([item, v]) => ({ item, unit_selling_price: v }))), 'Received into your stock.')}
@@ -290,7 +291,7 @@ export default function OrderDetailsSheet({
                     </View>
                 ) : null}
                 {role === 'buyer' && unpaid && !pending ? (
-                    <SheetButton label="Cancel order" icon="close-circle-outline" variant="ghost" loading={busy === 'cancel'} onPress={() => void run('cancel', () => wholesalerBuyApi.cancel(order.id), 'Order cancelled.')} />
+                    <SheetButton label={tx('Cancel order')} icon="close-circle-outline" variant="ghost" loading={busy === 'cancel'} onPress={() => void run('cancel', () => wholesalerBuyApi.cancel(order.id), 'Order cancelled.')} />
                 ) : null}
             </View>
         </AdminSheet>

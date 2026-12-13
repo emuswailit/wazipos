@@ -15,13 +15,14 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 type Tab = 'TAKES' | 'DUES';
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 
 const takesConfig: AdminListConfig<StockTake> = {
     ...stockTakesConfig,
     addLabel: undefined,
-    subtitleOf: (st) => `${formatDate(st.starts_on)} – ${formatDate(st.ends_on)} · agent ${st.agent_name || '—'}`,
+    subtitleOf: (st) => tx("{value} – {value2} · agent {value3}", { value: formatDate(st.starts_on), value2: formatDate(st.ends_on), value3: st.agent_name || '—' }),
     columns: [{ key: 'agent', label: 'Agent', flex: 1.3, render: (st) => textOr(st.agent_name) }, ...stockTakesConfig.columns],
 };
 
@@ -45,7 +46,7 @@ export default function AdminStockTakes() {
             const [a, b]: any[] = await Promise.all([adminStockTakesApi.list(), adminStockTakesApi.dues()]);
             if (ok(a)) setTakes(a.data.stock_takes ?? []);
             if (ok(b)) setDues(b.data.dues ?? []);
-            setError(ok(a) && ok(b) ? null : 'Could not load stock takes.');
+            setError(ok(a) && ok(b) ? null : tx('Could not load stock takes.'));
         } finally {
             setRefreshing(false);
         }
@@ -66,43 +67,43 @@ export default function AdminStockTakes() {
     });
 
     const duesConfig: AdminListConfig<StocktakerDue> = {
-        title: 'Stocktaker dues',
+        title: tx('Stocktaker dues'),
         noun: ['due', 'dues'],
         icon: 'wallet-outline',
-        searchPlaceholder: 'Search stocktaker or business…',
-        emptyMessage: 'Dues appear when a stock take is submitted: days worked × the daily rate.',
+        searchPlaceholder: tx('Search stocktaker or business…'),
+        emptyMessage: tx('Dues appear when a stock take is submitted: days worked × the daily rate.'),
         keyOf: (d) => d.id,
         titleOf: (d) => d.name,
-        subtitleOf: (d) => `${d.entity_title} · ${formatDate(d.starts_on)} · ${d.days_worked} day(s) × ${formatKES(d.daily_rate)}`,
+        subtitleOf: (d) => tx('{entity_title} · {starts_on} · {days_worked} day(s) × {daily_rate}', { entity_title: d.entity_title, starts_on: formatDate(d.starts_on), days_worked: d.days_worked, daily_rate: formatKES(d.daily_rate) }),
         avatarOf: (d) => ({ label: d.name }),
         badgesOf: (d) => [
-            d.payout_status === 'PAID' ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Owed', tone: 'warning' },
-            ...(d.payout_account ? [] : [{ label: 'No payout account', tone: 'danger' as const, icon: 'alert-circle' as const }]),
+            d.payout_status === 'PAID' ? { label: tx('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: tx('Owed'), tone: 'warning' },
+            ...(d.payout_account ? [] : [{ label: tx('No payout account'), tone: 'danger' as const, icon: 'alert-circle' as const }]),
         ],
         metricOf: (d) => ({ value: formatKES(d.amount_due), label: 'due' }),
-        primaryColumn: { label: 'Stocktaker', flex: 1.6 },
+        primaryColumn: { label: tx('Stocktaker'), flex: 1.6 },
         columns: [
             { key: 'pick', label: '', flex: 0.4, render: (d) => (d.payout_status === 'PENDING' ? <Check on={picked.has(d.id)} onPress={() => toggle(d.id)} /> : null) },
-            { key: 'biz', label: 'Business', flex: 1.5, render: (d) => d.entity_title },
-            { key: 'days', label: 'Days', flex: 0.6, align: 'right', render: (d) => String(d.days_worked) },
-            { key: 'due', label: 'Due', flex: 1, align: 'right', render: (d) => formatKES(d.amount_due) },
-            { key: 'acct', label: 'Pay to', flex: 1.8, render: (d) => (d.payout_account ? `${d.payout_account.type} ${d.payout_account.number}${d.payout_account.verified ? '' : ' (unverified)'}` : '—') },
-            { key: 'status', label: 'Status', flex: 0.9, render: (d) => (d.payout_status === 'PAID' ? `Paid ${d.payout_reference || ''}` : 'Owed') },
+            { key: 'biz', label: tx('Business'), flex: 1.5, render: (d) => d.entity_title },
+            { key: 'days', label: tx('Days'), flex: 0.6, align: 'right', render: (d) => String(d.days_worked) },
+            { key: 'due', label: tx('Due'), flex: 1, align: 'right', render: (d) => formatKES(d.amount_due) },
+            { key: 'acct', label: tx('Pay to'), flex: 1.8, render: (d) => (d.payout_account ? `${d.payout_account.type} ${d.payout_account.number}${d.payout_account.verified ? '' : ' (unverified)'}` : '—') },
+            { key: 'status', label: tx('Status'), flex: 0.9, render: (d) => (d.payout_status === 'PAID' ? tx("Paid {value}", { value: d.payout_reference || '' }) : 'Owed') },
         ],
     };
 
     const markPaid = async () => {
         const ids = owed.filter((d) => picked.has(d.id)).map((d) => d.id);
-        if (!ids.length) return alert('Pick dues', 'Tick the dues you have paid.');
+        if (!ids.length) return alert(tx('Pick dues'), tx('Tick the dues you have paid.'));
         setPaying(true);
         try {
             const res: any = await adminStockTakesApi.markPaid(ids, reference.trim() || undefined);
             if (ok(res)) {
                 setPicked(new Set());
                 setReference('');
-                alert('Marked paid', `${ids.length} due(s), ${formatKES(pickedTotal)}.`, undefined, 'success');
+                alert(tx('Marked paid'), tx('{count} due(s), {pickedTotal}.', { count: ids.length, pickedTotal: formatKES(pickedTotal) }), undefined, 'success');
                 void load();
-            } else alert('Not marked paid', res?.data?.errors?.join?.(' ') || 'Try again.', undefined, 'danger');
+            } else alert(tx('Not marked paid'), res?.data?.errors?.join?.(' ') || tx('Try again.'), undefined, 'danger');
         } finally {
             setPaying(false);
         }
@@ -114,21 +115,21 @@ export default function AdminStockTakes() {
                 value={tab}
                 onChange={setTab}
                 options={[
-                    { key: 'DUES', label: `Stocktaker dues${owed.length ? ` (${owed.length})` : ''}` },
-                    { key: 'TAKES', label: 'Stock takes' },
+                    { key: 'DUES', label: tx('Stocktaker dues{value}', { value: owed.length ? ` (${owed.length})` : '' }) },
+                    { key: 'TAKES', label: tx('Stock takes') },
                 ]}
             />
             {tab === 'DUES' && picked.size ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: chipBg, flexWrap: 'wrap' }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{picked.size} picked · {formatKES(pickedTotal)}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{tx('{size} picked · {pickedTotal}', { size: picked.size, pickedTotal: formatKES(pickedTotal) })}</Text>
                     <TextInput
                         value={reference}
                         onChangeText={setReference}
-                        placeholder="Payment reference (optional)"
+                        placeholder={tx('Payment reference (optional)')}
                         placeholderTextColor={theme.textDark}
                         style={{ flex: 1, minWidth: 160, height: 36, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium }}
                     />
-                    <SheetButton label="Mark paid" icon="checkmark-done" loading={paying} onPress={() => void markPaid()} />
+                    <SheetButton label={tx('Mark paid')} icon="checkmark-done" loading={paying} onPress={() => void markPaid()} />
                 </View>
             ) : null}
         </View>
@@ -140,7 +141,7 @@ export default function AdminStockTakes() {
         setQuery,
         onRefresh: load,
         refreshing,
-        sourceLabel: error ? 'Not loaded' : 'Server',
+        sourceLabel: error ? tx('Not loaded') : tx('Server'),
         sourceTone: (error ? 'none' : 'server') as 'none' | 'server',
         error,
         header,
@@ -163,9 +164,9 @@ export default function AdminStockTakes() {
             pageEnd={dueRows.length}
             onPressItem={(d) => d.payout_status === 'PENDING' && toggle(d.id)}
             stats={[
-                { label: 'Owed', value: formatKES(owed.reduce((s, d) => s + Number(d.amount_due), 0)), color: '#f59e0b' },
-                { label: 'Stocktakers owed', value: new Set(owed.map((d) => d.onboarder)).size.toLocaleString() },
-                { label: 'Paid out', value: formatKES(dues.filter((d) => d.payout_status === 'PAID').reduce((s, d) => s + Number(d.amount_due), 0)), color: '#10b981' },
+                { label: tx('Owed'), value: formatKES(owed.reduce((s, d) => s + Number(d.amount_due), 0)), color: '#f59e0b' },
+                { label: tx('Stocktakers owed'), value: new Set(owed.map((d) => d.onboarder)).size.toLocaleString() },
+                { label: tx('Paid out'), value: formatKES(dues.filter((d) => d.payout_status === 'PAID').reduce((s, d) => s + Number(d.amount_due), 0)), color: '#10b981' },
             ]}
         />
     ) : (
@@ -178,9 +179,9 @@ export default function AdminStockTakes() {
             pageEnd={takeRows.length}
             onPressItem={() => {}}
             stats={[
-                { label: 'Stock takes', value: takes.length.toLocaleString() },
-                { label: 'Fees paid', value: formatKES(takes.filter((t) => t.is_paid).reduce((s, t) => s + Number(t.fee || 0), 0)), color: '#10b981' },
-                { label: 'Unpaid', value: takes.filter((t) => !t.is_paid && t.status !== 'CANCELLED').length.toLocaleString(), color: '#f59e0b' },
+                { label: tx('Stock takes'), value: takes.length.toLocaleString() },
+                { label: tx('Fees paid'), value: formatKES(takes.filter((t) => t.is_paid).reduce((s, t) => s + Number(t.fee || 0), 0)), color: '#10b981' },
+                { label: tx('Unpaid'), value: takes.filter((t) => !t.is_paid && t.status !== 'CANCELLED').length.toLocaleString(), color: '#f59e0b' },
             ]}
         />
     );

@@ -1,5 +1,6 @@
 // Mirrors the `quantity_discounts[]` array on WholesalerReceipts.
 
+import { t } from '@/utils/i18n';
 export interface QuantityDiscountBanner {
     id: string;
     quantity_discount_banner: string;
@@ -87,7 +88,7 @@ export function bonusPercent(limit: number, awarded: number): number {
 export function bonusLabel(d: QuantityDiscount): string {
     return (
         d.bonus_ratio?.display ??
-        `Buy ${d.limit_quantity} get ${d.awarded_quantity}`
+        t('Buy {limit_quantity} get {awarded_quantity}', { limit_quantity: d.limit_quantity, awarded_quantity: d.awarded_quantity })
     );
 }
 

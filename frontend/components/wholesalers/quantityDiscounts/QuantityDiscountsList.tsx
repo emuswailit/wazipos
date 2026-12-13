@@ -17,12 +17,13 @@ import QuantityDiscountEditModal from './QuantityDiscountEditModal';
 import { bonusLabel, bonusPercent, discountStatus, fmtDate, type QuantityDiscount } from './types';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'ACTIVE' | 'SCHEDULED' | 'EXPIRED' | 'INACTIVE';
 
 const TONE = { ACTIVE: 'success', SCHEDULED: 'info', EXPIRED: 'warning', INACTIVE: 'neutral' } as const;
 const LABEL = { ACTIVE: 'Running', SCHEDULED: 'Scheduled', EXPIRED: 'Ended', INACTIVE: 'Off' } as const;
 const productOf = (d: QuantityDiscount) => d.product_title || d.wholesaler_receipt_title || 'Stock item';
-const pct = (d: QuantityDiscount) => `${Math.round(bonusPercent(Number(d.limit_quantity) || 0, Number(d.awarded_quantity) || 0))}% free`;
+const pct = (d: QuantityDiscount) => t("{value}% free", { value: Math.round(bonusPercent(Number(d.limit_quantity) || 0, Number(d.awarded_quantity) || 0)) });
 
 const config: AdminListConfig<QuantityDiscount> = {
     title: 'Quantity discounts',
@@ -82,14 +83,14 @@ export default function QuantityDiscountsList() {
 
     const needOnline = (what: string) => {
         if (list.isOnline) return true;
-        alert('You’re offline', `${what} needs an internet connection. Your offers are still shown from this device.`);
+        alert(t('You’re offline'), t('{what} needs an internet connection. Your offers are still shown from this device.', { what }));
         return false;
     };
 
     return (
         <>
             <DetailsDock
-                placeholder="Pick an offer to see its terms and dates here."
+                placeholder={t('Pick an offer to see its terms and dates here.')}
                 pane={
                     <QuantityDiscountDetailsModal
                         visible={detailsId !== null}
@@ -97,7 +98,7 @@ export default function QuantityDiscountsList() {
                         onClose={() => setDetailsId(null)}
                         onEdit={(d) => {
                             setDetailsId(null);
-                            if (needOnline('Editing an offer')) setEditTarget(d);
+                            if (needOnline(t("Editing an offer"))) setEditTarget(d);
                         }}
                     />
                 }
@@ -114,24 +115,24 @@ export default function QuantityDiscountsList() {
                     lastSyncedTime={list.lastSynced}
                     error={list.error}
                     {...paged}
-                    onOpenCreate={() => needOnline('Creating an offer') && setCreateOpen(true)}
+                    onOpenCreate={() => needOnline(t("Creating an offer")) && setCreateOpen(true)}
                     onPressItem={(d) => setDetailsId(d.id)}
                     rowActions={(d) => [
-                        { icon: 'eye-outline', label: 'View', onPress: () => setDetailsId(d.id), tone: 'primary' },
-                        { icon: 'create-outline', label: 'Edit', onPress: () => needOnline('Editing an offer') && setEditTarget(d) },
+                        { icon: 'eye-outline', label: t('View'), onPress: () => setDetailsId(d.id), tone: 'primary' },
+                        { icon: 'create-outline', label: t('Edit'), onPress: () => needOnline(t("Editing an offer")) && setEditTarget(d) },
                     ]}
                     stats={[
-                        { label: 'Running', value: String(counts.ACTIVE ?? 0), color: counts.ACTIVE ? '#10b981' : undefined },
-                        { label: 'Scheduled', value: String(counts.SCHEDULED ?? 0) },
-                        { label: 'Ended', value: String(counts.EXPIRED ?? 0) },
+                        { label: t('Running'), value: String(counts.ACTIVE ?? 0), color: counts.ACTIVE ? '#10b981' : undefined },
+                        { label: t('Scheduled'), value: String(counts.SCHEDULED ?? 0) },
+                        { label: t('Ended'), value: String(counts.EXPIRED ?? 0) },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: counts.ALL },
-                            { key: 'ACTIVE', label: 'Running', icon: 'flash-outline', count: counts.ACTIVE ?? 0 },
-                            { key: 'SCHEDULED', label: 'Scheduled', icon: 'calendar-outline', count: counts.SCHEDULED ?? 0 },
-                            { key: 'EXPIRED', label: 'Ended', icon: 'time-outline', count: counts.EXPIRED ?? 0 },
-                            { key: 'INACTIVE', label: 'Off', icon: 'pause-circle-outline', count: counts.INACTIVE ?? 0 },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: counts.ALL },
+                            { key: 'ACTIVE', label: t('Running'), icon: 'flash-outline', count: counts.ACTIVE ?? 0 },
+                            { key: 'SCHEDULED', label: t('Scheduled'), icon: 'calendar-outline', count: counts.SCHEDULED ?? 0 },
+                            { key: 'EXPIRED', label: t('Ended'), icon: 'time-outline', count: counts.EXPIRED ?? 0 },
+                            { key: 'INACTIVE', label: t('Off'), icon: 'pause-circle-outline', count: counts.INACTIVE ?? 0 },
                         ],
                         value: filter,
                         onChange: setFilter,
@@ -150,7 +151,7 @@ export default function QuantityDiscountsList() {
                 onSaved={async () => {
                     setCreateOpen(false);
                     setEditTarget(null);
-                    alert('Saved', 'Quantity offer saved.', undefined, 'success');
+                    alert(t('Saved'), t('Quantity offer saved.'), undefined, 'success');
                     await list.refresh();
                 }}
             />

@@ -16,6 +16,7 @@ import { ActivityIndicator, NativeModules, Platform, Text, TouchableOpacity } fr
 
 import { FACEBOOK_APP_ID, FACEBOOK_CLIENT_TOKEN, FACEBOOK_PERMISSIONS, type FacebookSignInButtonProps } from './facebookSignInTypes';
 import SocialPlaceholderButton from './SocialPlaceholderButton';
+import { t } from '@/utils/i18n';
 
 export { FACEBOOK_APP_ID } from './facebookSignInTypes';
 export const FACEBOOK_SIGN_IN_CONFIGURED = FACEBOOK_APP_ID.length > 0 && FACEBOOK_CLIENT_TOKEN.length > 0;
@@ -69,14 +70,14 @@ export default function FacebookSignInButton({ onToken, onError, loading, disabl
             }
             LoginManager.logOut();
             if (!token) {
-                onError('Facebook did not return a sign-in token. Please try again.');
+                onError(t("Facebook did not return a sign-in token. Please try again."));
                 return;
             }
             setOpen(false);
             await onToken(token);
         } catch (error) {
             console.error('Facebook sign-in failed:', error);
-            onError('Facebook sign-in failed. Please try again.');
+            onError(t("Facebook sign-in failed. Please try again."));
         } finally {
             setOpen(false);
         }
@@ -87,7 +88,7 @@ export default function FacebookSignInButton({ onToken, onError, loading, disabl
             onPress={handlePress}
             disabled={busy || disabled}
             accessibilityRole="button"
-            accessibilityLabel="Continue with Facebook"
+            accessibilityLabel={t('Continue with Facebook')}
             style={{ backgroundColor: theme.surface, borderColor: theme.border }}
             className="w-full flex-row items-center justify-center gap-x-3 rounded-xl h-[52px] md:h-[44px] border active:opacity-90"
         >
@@ -97,7 +98,7 @@ export default function FacebookSignInButton({ onToken, onError, loading, disabl
                 <>
                     <FontAwesome name="facebook" size={18} color="#1877f2" />
                     <Text style={{ color: theme.text }} className="font-semibold text-base md:text-sm">
-                        Continue with Facebook
+                        {t('Continue with Facebook')}
                     </Text>
                 </>
             )}

@@ -24,6 +24,7 @@ import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from "r
 import RetailerCampaignItemEditModal from "./RetailerCampaignItemEditModal";
 import type { RetailerCampaignItem } from "./types";
 import { useRetailerCampaignDetail } from "./useRetailerCampaigns";
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -166,7 +167,7 @@ export default function RetailerCampaignDetailsModal({
             .filter((l) => l.quantity > 0);
 
         if (!lines.length) {
-            alert("Nothing selected", "Set a quantity on at least one item.");
+            alert(t('Nothing selected'), t('Set a quantity on at least one item.'));
             return;
         }
 
@@ -180,15 +181,15 @@ export default function RetailerCampaignDetailsModal({
 
             if (env.response_code !== 0) {
                 alert(
-                    env.response_message ?? "Opt-in failed",
+                    env.response_message ?? t('Opt-in failed'),
                     flattenErrors(env.errors ?? {}) || undefined
                 );
                 return;
             }
 
             alert(
-                "Success",
-                env.response_message ?? "Your indent has been created.",
+                t('Success'),
+                env.response_message ?? t('Your indent has been created.'),
                 [
                     {
                         text: "OK",
@@ -201,7 +202,7 @@ export default function RetailerCampaignDetailsModal({
                 ]
             );
         } catch (e: any) {
-            alert("Could not opt in", e?.message ?? "Unknown error");
+            alert(t('Could not opt in'), e?.message ?? t('Unknown error'));
         } finally {
             setSubmitting(false);
         }
@@ -216,7 +217,7 @@ export default function RetailerCampaignDetailsModal({
                 visible={visible && editingItem === null}
                 onClose={submitting ? () => { } : onClose}
                 dismissible={!submitting}
-                title={campaign?.title ?? "Offer"}
+                title={campaign?.title ?? t('Offer')}
                 subtitle={campaign ? `${formatDate(campaign.start)} → ${formatDate(campaign.end)}` : null}
                 icon="megaphone-outline"
                 width={720}
@@ -227,22 +228,22 @@ export default function RetailerCampaignDetailsModal({
                             <View style={{ gap: 4 }}>
                                 {invoice.savings > 0 ? (
                                     <>
-                                        <TotalRow label={`Subtotal (${invoice.units} units)`} value={currency(invoice.subtotal)} muted />
-                                        <TotalRow label="Campaign savings" value={`− ${currency(invoice.savings)}`} accent="#059669" />
+                                        <TotalRow label={t('Subtotal ({units} units)', { units: invoice.units })} value={currency(invoice.subtotal)} muted />
+                                        <TotalRow label={t('Campaign savings')} value={`− ${currency(invoice.savings)}`} accent="#059669" />
                                     </>
                                 ) : null}
-                                <TotalRow label={`Total (${invoice.units} units)`} value={currency(invoice.total)} emphasised />
+                                <TotalRow label={t('Total ({units} units)', { units: invoice.units })} value={currency(invoice.total)} emphasised />
                             </View>
                             <View style={{ flexDirection: "row", gap: 8 }}>
-                                <SheetButton label={alreadyOptedIn ? "Close" : "Cancel"} variant={alreadyOptedIn ? "primary" : "secondary"} onPress={onClose} disabled={submitting} grow={!sheetWide || alreadyOptedIn} />
+                                <SheetButton label={alreadyOptedIn ? t('Close') : t('Cancel')} variant={alreadyOptedIn ? "primary" : "secondary"} onPress={onClose} disabled={submitting} grow={!sheetWide || alreadyOptedIn} />
                                 {alreadyOptedIn ? null : (
                                     <SheetButton
-                                        label={!isPublished ? "Offer not open" : invoice.units === 0 ? "Select quantities" : `Opt in · ${currency(invoice.total)}`}
+                                        label={!isPublished ? t('Offer not open') : invoice.units === 0 ? t('Select quantities') : t('Opt in · {total}', { total: currency(invoice.total) })}
                                         icon="checkmark-circle-outline"
                                         onPress={handleOptIn}
                                         disabled={!canOptIn}
                                         loading={submitting}
-                                        loadingLabel="Opting in…"
+                                        loadingLabel={t('Opting in…')}
                                         grow
                                     />
                                 )}
@@ -263,7 +264,7 @@ export default function RetailerCampaignDetailsModal({
                     <>
                         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                             <AdminBadgePill
-                                badge={alreadyOptedIn ? { label: "Opted in", tone: "success", icon: "checkmark-circle" } : { label: titleCase(campaign.status), tone: isPublished ? "info" : "neutral" }}
+                                badge={alreadyOptedIn ? { label: t('Opted in'), tone: "success", icon: "checkmark-circle" } : { label: titleCase(campaign.status), tone: isPublished ? "info" : "neutral" }}
                                 size="md"
                             />
                             {campaign.entity_title ? <AdminBadgePill badge={{ label: campaign.entity_title, tone: "neutral", icon: "storefront-outline" }} size="md" /> : null}
@@ -278,24 +279,24 @@ export default function RetailerCampaignDetailsModal({
                                 <Ionicons name="checkmark-circle" size={18} color="#059669" style={{ marginTop: 1 }} />
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: "#059669", fontFamily: theme.font.bold, fontSize: 13.5 }}>
-                                        You've opted in{myAudience?.retailer_indent_number ? `: indent ${myAudience.retailer_indent_number}` : ""}
+                                        {t('You\'ve opted in')}{myAudience?.retailer_indent_number ? t(': indent {retailer_indent_number}', { retailer_indent_number: myAudience.retailer_indent_number }) : ""}
                                     </Text>
-                                    <Text style={{ color: "#059669", fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>Your wholesaler will confirm the indent shortly.</Text>
+                                    <Text style={{ color: "#059669", fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{t('Your wholesaler will confirm the indent shortly.')}</Text>
                                 </View>
                             </View>
                         ) : !isPublished ? (
                             <View style={{ borderRadius: 16, padding: 12, backgroundColor: chipBg }}>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>This offer isn't open for opt-in right now.</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('This offer isn\'t open for opt-in right now.')}</Text>
                             </View>
                         ) : null}
 
                         <View style={{ gap: 8 }}>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: "uppercase", marginLeft: 4 }}>
-                                Products ({items.length})
+                                {t('Products ({count})', { count: items.length })}
                             </Text>
                             {items.length === 0 ? (
                                 <View style={{ borderRadius: 16, padding: 16, alignItems: "center", backgroundColor: chipBg }}>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>No items on this offer.</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('No items on this offer.')}</Text>
                                 </View>
                             ) : (
                                 <View style={{ borderRadius: 18, paddingHorizontal: 14, backgroundColor: chipBg }}>
@@ -498,7 +499,7 @@ function InvoiceLine({
                                 marginTop: 2,
                             }}
                         >
-                            Batch {item.batch}
+                            {t('Batch {batch}', { batch: item.batch })}
                         </Text>
                     ) : null}
                 </Pressable>
@@ -557,7 +558,7 @@ function InvoiceLine({
                                     letterSpacing: 0.3,
                                 }}
                             >
-                                −{savingsPct.toFixed(0)}% OFF
+                                {t('−{savingsPct}% OFF', { savingsPct: savingsPct.toFixed(0) })}
                             </Text>
                         </View>
                     ) : null}
@@ -578,8 +579,7 @@ function InvoiceLine({
                                     letterSpacing: 0.3,
                                 }}
                             >
-                                BUY {qd.buy_quantity} GET {qd.free_quantity}{" "}
-                                FREE
+                                {t('BUY {buy_quantity} GET {free_quantity} FREE', { buy_quantity: qd.buy_quantity, free_quantity: qd.free_quantity })}
                             </Text>
                         </View>
                     ) : null}
@@ -684,7 +684,7 @@ function InvoiceLine({
                             fontSize: 11,
                         }}
                     >
-                        limit {max}/retailer
+                        {t('limit {max}/retailer', { max })}
                     </Text>
                 ) : null}
 
@@ -701,7 +701,7 @@ function InvoiceLine({
                                 fontWeight: "600",
                             }}
                         >
-                            Why this number?
+                            {t('Why this number?')}
                         </Text>
                     </Pressable>
                 ) : null}

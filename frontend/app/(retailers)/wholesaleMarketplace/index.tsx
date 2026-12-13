@@ -40,6 +40,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import WholesalerDiscoveryScreen from '@/components/retailers/wholesaleDiscovery/WholesalerDiscoveryScreen';
+import { t } from '@/utils/i18n';
 
 /* ════════════════════════════════════════════════════════════
  *  Universal helpers
@@ -204,7 +205,7 @@ function normalizeReceipt(raw: any): MarketplaceProduct | null {
             : null,
         quantity_discount: activeQd
             ? {
-                title: String(activeQd.title ?? 'Quantity offer'),
+                title: String(activeQd.title ?? t("Quantity offer")),
                 display: String(
                     activeQd?.bonus_ratio?.display ??
                     activeQd.title ??
@@ -287,7 +288,7 @@ export function useWholesalerProducts(
                     e,
                 );
                 setError(
-                    e?.message ?? 'Failed to load inventory',
+                    e?.message ?? t('Failed to load inventory'),
                 );
                 setProducts([]);
             } finally {
@@ -393,8 +394,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             accessibilityRole="button"
             accessibilityLabel={
                 onIndent
-                    ? `Edit ${product.name} on indent, ${indentQuantity} units`
-                    : `Add ${product.name} to indent`
+                    ? t('Edit {name} on indent, {indentQuantity} units', { name: product.name, indentQuantity })
+                    : t('Add {name} to indent', { name: product.name })
             }
             style={{
                 ...(isRow
@@ -521,7 +522,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         color: hasDiscount ? '#dc2626' : theme.primary,
                     }}
                 >
-                    KES {product.price.toFixed(2)}
+                    {t('KES {price}', { price: product.price.toFixed(2) })}
                 </Text>
                 <Text style={{ fontFamily: theme.font.regular, fontSize: 11, color: theme.textDark, marginLeft: 3 }}>
                     /{product.unit}
@@ -536,7 +537,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                             textDecorationLine: 'line-through',
                         }}
                     >
-                        KES {product.original_price.toFixed(2)}
+                        {t('KES {original_price}', { original_price: product.original_price.toFixed(2) })}
                     </Text>
                 )}
             </View>
@@ -587,7 +588,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         marginTop: 2,
                     }}
                 >
-                    {outOfStock ? 'Out of stock' : `${product.stock.toLocaleString()} in stock`}
+                    {outOfStock ? t('Out of stock') : t('{stock} in stock', { stock: product.stock.toLocaleString() })}
                 </Text>
             </View>
         </View>

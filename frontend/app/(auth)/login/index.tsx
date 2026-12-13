@@ -1,3 +1,4 @@
+import LocalePickers from "@/components/common/LocalePicker";
 import { useAuth } from "@/context/AuthContext";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 
@@ -21,6 +22,8 @@ export default function LoginScreen() {
                     style={{ backgroundColor: theme.background }}
                     className="w-full md:w-1/2 max-w-md p-6 md:p-10 rounded-2xl web:shadow-xl web:border web:border-slate-100"
                 >
+                    {/* Language and country (utils/i18n): the device's choice, applied at once. */}
+                    <LocalePickers compact style={{ justifyContent: "flex-end", marginBottom: 12 }} />
                     <WaziposHeader />
                     <LoginForm />
                 </View>

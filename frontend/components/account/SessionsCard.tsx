@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const ok = (res: any) => res?.ok && res.data?.response_code === 0;
 const errorOf = (res: any, fallback: string) => {
@@ -54,7 +55,7 @@ export default function SessionsCard({ style }: { style?: object }) {
         setError(null);
         const res: any = await sessionsApi.signOutSession(s.id).catch(() => null);
         setBusy(null);
-        if (!ok(res)) return setError(errorOf(res, 'Not signed out. Try again.'));
+        if (!ok(res)) return setError(errorOf(res, t("Not signed out. Try again.")));
         if (res.data.data?.signed_out_this_device) return void logoutLocal();
         if (res.data.data?.sessions) setData(res.data.data.sessions);
     };
@@ -65,7 +66,7 @@ export default function SessionsCard({ style }: { style?: object }) {
         const res: any = await sessionsApi.signOutOtherDevices().catch(() => null);
         setBusy(null);
         if (ok(res)) setData(res.data.data.sessions);
-        else setError(errorOf(res, 'Not signed out. Try again.'));
+        else setError(errorOf(res, t("Not signed out. Try again.")));
     };
 
     if (!data) return null;
@@ -86,16 +87,16 @@ export default function SessionsCard({ style }: { style?: object }) {
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                     {s.device}
-                    {s.is_current ? <Text style={{ color: '#10b981' }}>  · This device</Text> : null}
+                    {s.is_current ? <Text style={{ color: '#10b981' }}>  {t('· This device')}</Text> : null}
                 </Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 2 }}>
                     {[s.source_label, s.ip ? `IP ${s.ip}` : null].filter(Boolean).join(' · ')}
                 </Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }}>
-                    Signed in {when(s.signed_in_at)}
+                    {t('Signed in {when}', { when: when(s.signed_in_at) })}
                     {s.is_active
-                        ? s.last_seen_at ? ` · active ${when(s.last_seen_at)}` : ''
-                        : ` · signed out ${when(s.signed_out_at)}${s.end_reason_label ? ` (${s.end_reason_label.toLowerCase()})` : ''}`}
+                        ? s.last_seen_at ? t(' · active {when}', { when: when(s.last_seen_at) }) : ''
+                        : t(' · signed out {when}{value}', { when: when(s.signed_out_at), value: s.end_reason_label ? ` (${s.end_reason_label.toLowerCase()})` : '' })}
                 </Text>
             </View>
             {action}
@@ -107,9 +108,8 @@ export default function SessionsCard({ style }: { style?: object }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Ionicons name="shield-checkmark-outline" size={20} color={theme.primary} />
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>Devices & sign-ins</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>
-                        {data.one_device_rule} We email you whenever that happens.
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{t('Devices & sign-ins')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{t('{one_device_rule} We email you whenever that happens.', { one_device_rule: data.one_device_rule })}
                     </Text>
                 </View>
             </View>
@@ -118,7 +118,7 @@ export default function SessionsCard({ style }: { style?: object }) {
                 line(
                     s,
                     <Button variant={s.is_current ? 'outline' : 'danger'} size="sm" loading={busy === s.id} onPress={() => void signOut(s)}>
-                        Sign out
+                        {t('Sign out')}
                     </Button>
                 )
             )}
@@ -126,10 +126,10 @@ export default function SessionsCard({ style }: { style?: object }) {
             {others.length ? (
                 <View style={{ gap: 8 }}>
                     <Text style={{ color: '#ef4444', fontFamily: theme.font.semibold, fontSize: 12.5 }}>
-                        Don’t recognise a device? Sign it out, then change your password.
+                        {t('Don’t recognise a device? Sign it out, then change your password.')}
                     </Text>
                     <Button variant="danger" icon="log-out-outline" loading={busy === 'others'} onPress={() => void signOutOthers()} fullWidth>
-                        Sign out other devices
+                        {t('Sign out other devices')}
                     </Button>
                 </View>
             ) : null}
@@ -137,7 +137,7 @@ export default function SessionsCard({ style }: { style?: object }) {
             {past.length ? (
                 <View style={{ gap: 12 }}>
                     <Button variant="ghost" size="sm" icon={showHistory ? 'chevron-up' : 'chevron-down'} onPress={() => setShowHistory((v) => !v)}>
-                        {showHistory ? 'Hide sign-in history' : `Sign-in history (${past.length})`}
+                        {showHistory ? t('Hide sign-in history') : t('Sign-in history ({count})', { count: past.length })}
                     </Button>
                     {showHistory ? past.map((s) => line(s)) : null}
                 </View>

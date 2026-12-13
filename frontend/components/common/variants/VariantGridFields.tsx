@@ -10,6 +10,7 @@ import { Pressable } from '@/components/common/StablePressable';
 import { useFormikContext } from 'formik';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export const SIZE_SCALE_SIZES: Record<string, string[]> = {
     CLOTHING: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'],
@@ -46,21 +47,21 @@ export default function VariantGridFields() {
     const combos = Math.max(1, sizes.length) * Math.max(1, colors.length);
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>Sizes</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{t('Sizes')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {allSizes.map((s) => <Pill key={s} label={s} active={sizes.includes(s)} onPress={() => toggleSize(s)} />)}
             </View>
             <CustomTextField
                 value={customSize}
                 onChangeText={setCustomSize}
-                placeholder="Another size, then Enter (e.g. 44 or 32x34)"
+                placeholder={t('Another size, then Enter (e.g. 44 or 32x34)')}
                 onSubmitEditing={() => {
                     const s = customSize.trim().toUpperCase();
                     if (s && !sizes.includes(s)) f.setFieldValue('sizes', [...sizes, s]);
                     setCustomSize('');
                 }}
             />
-            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>Colours</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{t('Colours')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {[...COLOR_SWATCHES, ...colors.filter((c) => !COLOR_SWATCHES.some((s) => s.name === c.name))].map((c) => (
                     <Pill key={c.name} label={c.name} hex={c.hex} active={colors.some((x) => x.name === c.name)} onPress={() => toggleColor(c)} />
@@ -69,7 +70,7 @@ export default function VariantGridFields() {
             <CustomTextField
                 value={customColor}
                 onChangeText={setCustomColor}
-                placeholder="Another colour, then Enter (e.g. Mustard)"
+                placeholder={t('Another colour, then Enter (e.g. Mustard)')}
                 onSubmitEditing={() => {
                     const c = customColor.trim();
                     if (c && !colors.some((x) => x.name.toLowerCase() === c.toLowerCase())) f.setFieldValue('colors', [...colors, { name: c, hex: '' }]);
@@ -77,7 +78,7 @@ export default function VariantGridFields() {
                 }}
             />
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                {sizes.length || colors.length ? `${combos} size / colour combination${combos === 1 ? '' : 's'} will be added (existing ones are kept).` : 'Pick sizes and / or colours — or add them later under Sizes & colours.'}
+                {sizes.length || colors.length ? t('{combos} size / colour combination{value} will be added (existing ones are kept).', { combos, value: combos === 1 ? '' : 's' }) : t('Pick sizes and / or colours — or add them later under Sizes & colours.')}
             </Text>
         </View>
     );

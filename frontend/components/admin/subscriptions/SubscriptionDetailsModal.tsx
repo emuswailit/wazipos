@@ -6,6 +6,7 @@ import { AdminDetailsSheet, formatDate, textOr } from '@/components/admin/kit';
 import type { SubscriptionNormalized } from '@/databases/types';
 
 import { daysLeft, subscriptionBadges } from './subscriptionsConfig';
+import { t } from '@/utils/i18n';
 
 interface Props {
     item: SubscriptionNormalized | null;
@@ -18,24 +19,24 @@ export function SubscriptionDetailsModal({ item: s, onClose }: Props) {
         <AdminDetailsSheet
             visible={!!s}
             onClose={onClose}
-            heading="Subscription details"
+            heading={t('Subscription details')}
             icon="card-outline"
             title={textOr(s?.entity_title, 'Subscription')}
             subtitle={textOr(s?.type, 'Plan')}
             avatar={{ icon: 'card-outline', color: s?.isActive ? '#10b981' : '#64748b' }}
             badges={s ? subscriptionBadges(s) : []}
             stats={[
-                { label: 'Duration', value: `${s?.months ?? 0} ${s?.months === 1 ? 'month' : 'months'}` },
-                { label: s?.isActive ? 'Days left' : 'Status', value: s?.isActive ? String(Math.max(0, left ?? 0)) : 'Expired', color: s?.isActive && left !== null && left <= 7 ? '#f59e0b' : undefined },
+                { label: t('Duration'), value: `${s?.months ?? 0} ${s?.months === 1 ? 'month' : 'months'}` },
+                { label: s?.isActive ? t('Days left') : t('Status'), value: s?.isActive ? String(Math.max(0, left ?? 0)) : 'Expired', color: s?.isActive && left !== null && left <= 7 ? '#f59e0b' : undefined },
             ]}
             sections={[
                 {
-                    title: 'Period',
+                    title: t('Period'),
                     icon: 'calendar-outline',
                     fields: [
-                        { label: 'Starts', value: formatDate(s?.startDate) },
-                        { label: 'Ends', value: formatDate(s?.endDate) },
-                        { label: 'Created', value: formatDate(s?.created) },
+                        { label: t('Starts'), value: formatDate(s?.startDate) },
+                        { label: t('Ends'), value: formatDate(s?.endDate) },
+                        { label: t('Created'), value: formatDate(s?.created) },
                     ],
                 },
             ]}

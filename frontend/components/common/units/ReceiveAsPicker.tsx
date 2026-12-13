@@ -7,6 +7,7 @@ import { Pressable } from '@/components/common/StablePressable';
 import { rungsOf, stockRung, type Rung } from '@/utils/units';
 import React from 'react';
 import { Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /** Units stock can arrive in: buyable, the stock unit or bigger (stock arrives sealed). */
 export function buyRungs(product: any): Rung[] {
@@ -37,7 +38,7 @@ export default function ReceiveAsPicker({ product, value, onChange, quantity }: 
     const q = Number(quantity || 0);
     return (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Received as</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{t('Received as')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {rungs.map((r) => {
                     const on = current?.code === r.code;
@@ -50,7 +51,7 @@ export default function ReceiveAsPicker({ product, value, onChange, quantity }: 
             </View>
             {ratio > 1 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    Quantity and prices per {current?.name}. {q > 0 ? `${q} ${current?.name}${q === 1 ? '' : 's'} = ${q * ratio} ${s?.plural || `${s?.name}s`} in stock.` : `1 ${current?.name} = ${ratio} ${s?.plural || `${s?.name}s`}.`}
+                    {t('Quantity and prices per {name}.', { name: current?.name })} {q > 0 ? t('{q} {name}{value} = {value2} {value3} in stock.', { q, name: current?.name, value: q === 1 ? '' : 's', value2: q * ratio, value3: s?.plural || `${s?.name}s` }) : `1 ${current?.name} = ${ratio} ${s?.plural || `${s?.name}s`}.`}
                 </Text>
             ) : null}
         </View>

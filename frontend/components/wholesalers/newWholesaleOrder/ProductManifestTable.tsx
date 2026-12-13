@@ -4,6 +4,7 @@ import { SectionTitle } from '@/components/ui/pos';
 import { View } from 'react-native';
 import WholesaleItemRowItem from './WholesaleItemRowItem';
 import type { WholesaleItemRow } from './useWholesaleOrderForm';
+import { t } from '@/utils/i18n';
 
 interface ProductManifestTableProps {
     theme: any;
@@ -17,7 +18,7 @@ export default function ProductManifestTable({ formRows, onUpdateRow, onRemoveRo
     const picked = formRows.filter((r) => !!r.selectedReceipt).length;
     return (
         <View style={{ marginTop: 18 }}>
-            <SectionTitle step={2} title="Items" hint={picked ? `${picked} ${picked === 1 ? 'product' : 'products'} on this order` : 'Pick from your stock or scan barcodes'} />
+            <SectionTitle step={2} title={t('Items')} hint={picked ? t('{picked} {value} on this order', { picked, value: picked === 1 ? t('product') : t('products') }) : t('Pick from your stock or scan barcodes')} />
             <View style={{ gap: 10 }}>
                 {formRows.map((row, index) => (
                     <WholesaleItemRowItem key={row.id} row={row} index={index} onUpdateRow={onUpdateRow} onRemoveRow={onRemoveRow} onScanTrigger={onTriggerScanner} />

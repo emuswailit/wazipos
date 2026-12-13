@@ -20,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 const GREEN = '#10b981';
 const AMBER = '#f59e0b';
@@ -64,7 +65,7 @@ export default function ProfileBusinessWalletCard({ theme, render }: { theme: an
                 if (ok) alert(ok[0], ok[1], undefined, 'success');
                 return true;
             }
-            alert('Not done', errorOf(res, 'Please try again.'));
+            alert(tx('Not done'), errorOf(res, 'Please try again.'));
             return false;
         } finally {
             setBusy(null);
@@ -161,32 +162,32 @@ function Setup({ data, theme: t, run, label, small, input, button }: Helpers) {
     return (
         <>
             {small(
-                'Optional: open the business\'s own collection wallet so customer payments land straight in it. Without it, WaziPOS collects them and pays your payout account.',
+                tx("Optional: open the business's own collection wallet so customer payments land straight in it. Without it, WaziPOS collects them and pays your payout account."),
             )}
             {setup?.note ? small(setup.note, setup.status === 'FAILED' || disconnected ? RED : AMBER) : null}
-            {!canStart ? small(`Only the business owner${data.owner?.name ? ` (${data.owner.name})` : ''} can open its collection account.`) : null}
+            {!canStart ? small(tx("Only the business owner{value} can open its collection account.", { value: data.owner?.name ? ` (${data.owner.name})` : '' })) : null}
 
             {awaitingCode && (isAdmin || isOwner) ? (
                 <View style={{ gap: 8 }}>
-                    {label(`Code sent to ${setup?.phone || 'your number'}`)}
+                    {label(tx("Code sent to {value}", { value: setup?.phone || 'your number' }))}
                     {input(code, setCode, '6-digit code', 'number-pad')}
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                        {button('code', 'Confirm and open wallet', () =>
-                            void run('code', () => walletApi.openBusinessWallet({ code: code.trim() }), ['Wallet open', 'Customer payments now land in your business wallet.']).then((ok) => ok && setCode('')),
+                        {button('code', tx("Confirm and open wallet"), () =>
+                            void run('code', () => walletApi.openBusinessWallet({ code: code.trim() }), ['Wallet open', tx("Customer payments now land in your business wallet.")]).then((ok) => ok && setCode('')),
                         )}
-                        {button('resend', 'Send a new code', () => void run('resend', () => walletApi.openBusinessWallet({ resend: true }), ['Code sent', 'Check your phone for the new code.']), t.textDark, 'refresh-outline')}
+                        {button('resend', 'Send a new code', () => void run('resend', () => walletApi.openBusinessWallet({ resend: true }), [tx("Code sent"), tx("Check your phone for the new code.")]), t.textDark, 'refresh-outline')}
                     </View>
                 </View>
             ) : null}
 
             {canStart ? (
                 <View style={{ gap: 8 }}>
-                    {label(awaitingCode ? 'Or start again' : disconnected ? 'Open a new collection account in your name' : "The owner's national ID and mobile-money number")}
-                    {small('The collection account is held by the business owner: their own national ID and mobile-money number. Payout OTPs go to that number.')}
-                    {input(idNumber, setIdNumber, 'National ID number (checked with IPRS)', 'number-pad')}
-                    {input(phone, setPhone, 'Safaricom or Airtel number, e.g. 0712345678', 'phone-pad')}
+                    {label(awaitingCode ? tx("Or start again") : disconnected ? tx("Open a new collection account in your name") : tx("The owner's national ID and mobile-money number"))}
+                    {small(tx("The collection account is held by the business owner: their own national ID and mobile-money number. Payout OTPs go to that number."))}
+                    {input(idNumber, setIdNumber, tx("National ID number (checked with IPRS)"), 'number-pad')}
+                    {input(phone, setPhone, tx("Safaricom or Airtel number, e.g. 0712345678"), 'phone-pad')}
                     {button('start', 'Verify ID and send code', () =>
-                        void run('start', () => walletApi.openBusinessWallet({ id_number: idNumber.trim(), phone: phone.trim() }), ['ID verified', 'We sent a code to the number: enter it to open the wallet.']),
+                        void run('start', () => walletApi.openBusinessWallet({ id_number: idNumber.trim(), phone: phone.trim() }), [tx("ID verified"), tx("We sent a code to the number: enter it to open the wallet.")]),
                     )}
                 </View>
             ) : null}
@@ -214,7 +215,7 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
     const request = () => {
         const value = Number(amount);
         const dest = account === 'MOBILE' ? { account_type: 'MOBILE' as const, account_number: mobile.trim() } : { payout_account: account };
-        void run('request', () => walletApi.requestBusinessPayout(value, dest), ['Payout requested', 'Everyone who must agree has been told. The owner releases it once they have.']).then((ok) => ok && setAmount(''));
+        void run('request', () => walletApi.requestBusinessPayout(value, dest), [tx("Payout requested"), tx("Everyone who must agree has been told. The owner releases it once they have.")]).then((ok) => ok && setAmount(''));
     };
 
     const actions = (p: BusinessPayout) => {
@@ -223,14 +224,14 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
             ['PENDING_MAKER', 'PENDING_CHECKER', 'PENDING_BIZ_ADMIN'].includes(p.status) && !!data.me && (p.waiting_for ?? []).some((x) => x.id === data.me);
         if (consent) out.push(button(`ok-${p.id}`, 'Consent', () => void run(`ok-${p.id}`, () => walletApi.approveBusinessPayout(p.id))));
         if (p.status === 'PENDING_ADMIN' && isAdmin)
-            out.push(button(`otp-${p.id}`, 'Generate OTP', () => void run(`otp-${p.id}`, () => walletApi.sendBusinessPayoutOtp(p.id), ['OTP sent', `Check ${w.phone || 'the wallet phone'} for the OTP.`]), t.primary, 'key-outline'));
+            out.push(button(`otp-${p.id}`, tx("Generate OTP"), () => void run(`otp-${p.id}`, () => walletApi.sendBusinessPayoutOtp(p.id), ['OTP sent', tx("Check {value} for the OTP.", { value: w.phone || 'the wallet phone' })]), t.primary, 'key-outline'));
         if (p.status === 'OTP_SENT' && isAdmin) {
             out.push(
                 <View key={`in-${p.id}`} style={{ minWidth: 130, flex: 1 }}>
                     {input(otp[p.id] || '', (v) => setOtp((o) => ({ ...o, [p.id]: v })), 'OTP', 'number-pad')}
                 </View>,
             );
-            out.push(button(`auth-${p.id}`, 'Authorise', () => void run(`auth-${p.id}`, () => walletApi.authorizeBusinessPayout(p.id, (otp[p.id] || '').trim()), ['Payout sent', 'Waiting for JamboPay to confirm it.'])));
+            out.push(button(`auth-${p.id}`, 'Authorise', () => void run(`auth-${p.id}`, () => walletApi.authorizeBusinessPayout(p.id, (otp[p.id] || '').trim()), [tx("Payout sent"), tx("Waiting for JamboPay to confirm it.")])));
             out.push(button(`otp-${p.id}`, 'New OTP', () => void run(`otp-${p.id}`, () => walletApi.sendBusinessPayoutOtp(p.id)), t.textDark, 'refresh-outline'));
         }
         if ((p.status === 'PENDING_ADMIN' || p.status === 'OTP_SENT') && isAdmin && data.pin_option) {
@@ -241,15 +242,15 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                     </View>,
                 );
                 out.push(
-                    button(`pinok-${p.id}`, 'Release with PIN', () => {
+                    button(`pinok-${p.id}`, tx("Release with PIN"), () => {
                         const typed = pin.trim();
                         setPin(''); // never kept once sent
-                        void run(`pinok-${p.id}`, () => walletApi.releaseBusinessPayoutWithPin(p.id, typed), ['Payout sent', 'Released with your wallet PIN. Waiting for JamboPay to confirm it.']).then((ok) => ok && setPinFor(null));
+                        void run(`pinok-${p.id}`, () => walletApi.releaseBusinessPayoutWithPin(p.id, typed), [tx("Payout sent"), tx("Released with your wallet PIN. Waiting for JamboPay to confirm it.")]).then((ok) => ok && setPinFor(null));
                     }, t.primary, 'lock-closed-outline'),
                 );
-                out.push(button(`pinx-${p.id}`, 'Use OTP', () => { setPinFor(null); setPin(''); }, t.textDark, 'key-outline'));
+                out.push(button(`pinx-${p.id}`, tx("Use OTP"), () => { setPinFor(null); setPin(''); }, t.textDark, 'key-outline'));
             } else {
-                out.push(button(`pin-${p.id}`, 'Use wallet PIN instead', () => { setPinFor(p.id); setPin(''); }, t.textDark, 'lock-closed-outline'));
+                out.push(button(`pin-${p.id}`, tx("Use wallet PIN instead"), () => { setPinFor(p.id); setPin(''); }, t.textDark, 'lock-closed-outline'));
             }
         }
         const open = ['PENDING_MAKER', 'PENDING_CHECKER', 'PENDING_BIZ_ADMIN', 'PENDING_ADMIN', 'OTP_SENT'].includes(p.status);
@@ -266,18 +267,18 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                 </View>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: t.text, fontFamily: t.font.bold, fontSize: 14 }}>{w.account_name}</Text>
-                    {small(`Wallet ${w.account_number} · customer payments land here`)}
+                    {small(tx("Wallet {account_number} · customer payments land here", { account_number: w.account_number }))}
                 </View>
-                {data.balance != null ? <Text style={{ color: t.text, fontFamily: t.font.bold, fontSize: 15 }}>KES {Number(data.balance).toLocaleString()}</Text> : null}
+                {data.balance != null ? <Text style={{ color: t.text, fontFamily: t.font.bold, fontSize: 15 }}>{tx('KES {balance}', { balance: Number(data.balance).toLocaleString() })}</Text> : null}
             </View>
 
             <View style={{ gap: 6 }}>
                 {label('Roles')}
-                {small(`Owner (releases payouts): ${data.roles.administrator?.name || '-'}${w.phone ? ` · OTPs to ${w.phone}` : ''}`)}
-                {small(`Business administrator: ${data.roles.business_administrator?.name || 'the owner'}`)}
-                {small(`Makers: ${makers.map((x) => x.name).join(', ') || 'none'} · Checkers: ${checkers.map((x) => x.name).join(', ') || 'none'}`)}
+                {small(tx("Owner (releases payouts): {value}{value2}", { value: data.roles.administrator?.name || '-', value2: w.phone ? ` · OTPs to ${w.phone}` : '' }))}
+                {small(tx("Business administrator: {value}", { value: data.roles.business_administrator?.name || 'the owner' }))}
+                {small(tx("Makers: {value} · Checkers: {value2}", { value: makers.map((x) => x.name).join(', ') || 'none', value2: checkers.map((x) => x.name).join(', ') || 'none' }))}
                 {/* The owner's to set, with the business: Profile → Current business → Payout approvals. */}
-                {small(data.can_set_gates ? 'Change them under Current business → Payout approvals.' : 'Only the business owner can change them.')}
+                {small(data.can_set_gates ? tx("Change them under Current business → Payout approvals.") : tx("Only the business owner can change them."))}
             </View>
 
             {canRequest ? (
@@ -288,10 +289,10 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                         {data.payout_accounts.map((a) => (
                             <Chip key={a.id} theme={t} active={account === a.id} text={`${a.account_type} · ${a.account_name || a.account_number}`} onPress={() => setAccount(a.id)} />
                         ))}
-                        <Chip theme={t} active={account === 'MOBILE'} text="Mobile number" onPress={() => setAccount('MOBILE')} />
+                        <Chip theme={t} active={account === 'MOBILE'} text={tx('Mobile number')} onPress={() => setAccount('MOBILE')} />
                     </View>
-                    {account === 'MOBILE' ? input(mobile, setMobile, 'Safaricom or Airtel number', 'phone-pad') : null}
-                    {button('request', 'Request payout', request, t.primary, 'arrow-up-circle-outline')}
+                    {account === 'MOBILE' ? input(mobile, setMobile, tx("Safaricom or Airtel number"), 'phone-pad') : null}
+                    {button('request', tx("Request payout"), request, t.primary, 'arrow-up-circle-outline')}
                 </View>
             ) : null}
 
@@ -302,7 +303,7 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                         <View key={p.id} className="rounded-xl p-3" style={{ gap: 6, backgroundColor: `${t.primary}08` }}>
                             <View className="flex-row items-center" style={{ gap: 8 }}>
                                 <Text style={{ flex: 1, color: t.text, fontFamily: t.font.bold, fontSize: 13.5 }}>
-                                    KES {Number(p.amount).toLocaleString()} → {p.destination_name || p.destination_number}
+                                    {tx('KES {amount} → {value}', { amount: Number(p.amount).toLocaleString(), value: p.destination_name || p.destination_number })}
                                 </Text>
                                 <Text style={{ color: STATUS_COLOR[p.status] || t.textDark, fontFamily: t.font.semibold, fontSize: 12 }}>{p.status_label}</Text>
                             </View>

@@ -27,6 +27,7 @@ import type { ForecastFilter } from './forecastsConfig';
 import type { PageSize } from '@/components/common/PaginationBar';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 /* =========================================================
  * Props
  * ======================================================= */
@@ -48,7 +49,7 @@ function ViewSwitch({ value, onChange }: { value: 'list' | 'insights'; onChange:
                 variant="mobile"
                 value={value}
                 onChange={onChange}
-                options={[{ key: 'list', label: 'Restock list' }, { key: 'insights', label: '✨ Profit & AI analyst' }]}
+                options={[{ key: 'list', label: tx('Restock list') }, { key: 'insights', label: tx('✨ Profit & AI analyst') }]}
             />
             <View style={{ height: 1, backgroundColor: theme.border, marginTop: 12 }} />
         </View>
@@ -401,10 +402,10 @@ export default function RetailerForecastsList({
         refreshing,
         sourceLabel:
             sourceTone === 'server'
-                ? 'Server · live'
+                ? tx('Server · live')
                 : sourceTone === 'cache'
-                    ? 'Local cache'
-                    : 'No data',
+                    ? tx('Local cache')
+                    : tx('No data'),
         sourceTone,
         isStale,
         isOnline,
@@ -446,7 +447,7 @@ export default function RetailerForecastsList({
         <>
             <ViewSwitch value={view} onChange={setView} />
             <DetailsDock
-                placeholder="Pick a forecast to see its details here."
+                placeholder={tx('Pick a forecast to see its details here.')}
                 pane={
                     <ForecastDetailsModal
                         forecast={detailsTarget}

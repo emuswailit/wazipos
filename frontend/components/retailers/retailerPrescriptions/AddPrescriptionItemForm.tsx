@@ -29,6 +29,7 @@ import * as Yup from 'yup';
 
 import type { PrescriptionNormalized } from './RetailerPrescriptionsList';
 import { StockBatchSelect, type StockBatch } from './StockBatchSelect';
+import { t } from '@/utils/i18n';
 
 const UNIT_OF_ISSUE_OPTIONS = ['Piece', 'Pack', 'Box', 'Carton', 'Bottle', 'Tube', 'Sachet', 'Ampoule', 'Vial', 'Roll', 'Dozen', 'Gram', 'Kilogram', 'Litre', 'Millilitre'].map(
     (v) => ({ value: v, label: v })
@@ -114,7 +115,7 @@ function confirmAsync(title: string, message: string, confirmLabel: string): Pro
     if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
     return new Promise((resolve) => {
         Alert.alert(title, message, [
-            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+            { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
             { text: confirmLabel, onPress: () => resolve(true) },
         ], { cancelable: true, onDismiss: () => resolve(false) });
     });
@@ -132,7 +133,7 @@ function valuesFromItem(item: any, productsList: any[]): FormValues {
         ? productsList.find((p: any) => String(p.remote_id ?? p.id) === productId) ?? {
               id: productId,
               remote_id: productId,
-              title: item.product_title || 'Product',
+              title: item.product_title || t('Product'),
               preparation: idOf(item.preparation) || null,
           }
         : null;
@@ -212,7 +213,7 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
 
     const handleSubmit = async (values: FormValues, { setSubmitting, resetForm }: FormikHelpers<FormValues>) => {
         if (!prescriptionId) {
-            showError('Prescription ID is missing from the selected prescription.');
+            showError(t('Prescription ID is missing from the selected prescription.'));
             setSubmitting(false);
             return;
         }
@@ -226,7 +227,7 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
         if (fields.retailer_receipt) {
             const batch = batches.find((b) => b.id === fields.retailer_receipt);
             if (batch && fields.quote_quantity && fields.quote_quantity > batch.current_unit_quantity) {
-                showError(`Only ${batch.current_unit_quantity} in stock for this batch.`);
+                showError(t('Only {current_unit_quantity} in stock for this batch.', { current_unit_quantity: batch.current_unit_quantity }));
                 setSubmitting(false);
                 return;
             }
@@ -243,37 +244,37 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                     ...(hadProduct && !productId ? { clear_product: 'true' } : {}),
                     ...(hadPreparation && !values.preparation && productId ? { clear_preparation: 'true' } : {}),
                 });
-                if (!res.ok) throw new Error('Network request failed');
+                if (!res.ok) throw new Error(t('Network request failed'));
                 if (res.data?.response_code === 0) {
-                    notify('Saved', fields.retailer_receipt ? 'Saved, verified and added to your quotation.' : 'Saved and verified.');
+                    notify(t('Saved'), fields.retailer_receipt ? t('Saved, verified and added to your quotation.') : t('Saved and verified.'));
                     resetForm();
                     onSuccess();
                 } else {
-                    showError(res.data?.response_message || 'Failed to save the item.', Array.isArray(res.data?.errors) ? res.data.errors : []);
+                    showError(res.data?.response_message || t('Failed to save the item.'), Array.isArray(res.data?.errors) ? res.data.errors : []);
                 }
                 return;
             }
             const existing = findExistingItem(existingItems, productId, values.preparation || undefined);
             let res;
             if (existing) {
-                const name = existing.product_title || existing.preparation_title || 'This medicine';
-                const ok = await confirmAsync('Already on this prescription', `${name} is already added. Update it with the new details?`, 'Update');
+                const name = existing.product_title || existing.preparation_title || t("This medicine");
+                const ok = await confirmAsync(t("Already on this prescription"), t("{name} is already added. Update it with the new details?", { name }), 'Update');
                 if (!ok) return;
                 res = await client.post({ action: 'UpdateRetailPrescriptionItem', prescription_item_id: String(existing.id), ...fields });
             } else {
                 res = await client.post({ action: 'CreateRetailPrescriptionItem', prescription_id: prescriptionId, ...fields });
             }
-            if (!res.ok) throw new Error('Network request failed');
+            if (!res.ok) throw new Error(t('Network request failed'));
             if (res.data?.response_code === 0) {
                 const verb = existing ? 'Updated' : 'Added';
-                notify(verb, fields.retailer_receipt ? `${verb} and added to your quotation.` : res.data?.response_message || `${verb}.`);
+                notify(verb, fields.retailer_receipt ? t('{verb} and added to your quotation.', { verb }) : res.data?.response_message || `${verb}.`);
                 resetForm();
                 onSuccess();
             } else {
-                showError(res.data?.response_message || 'Failed to save the item.', Array.isArray(res.data?.errors) ? res.data.errors : []);
+                showError(res.data?.response_message || t('Failed to save the item.'), Array.isArray(res.data?.errors) ? res.data.errors : []);
             }
         } catch (e: any) {
-            showError(e?.message || 'An unexpected error occurred.');
+            showError(e?.message || t('An unexpected error occurred.'));
         } finally {
             setSubmitting(false);
         }
@@ -301,37 +302,35 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                 {/* Patient */}
                                 <View className="p-3 rounded-xl border mb-4" style={{ backgroundColor: theme.surfaceAlt, borderColor: theme.border }}>
                                     <Text className="uppercase tracking-widest font-bold text-[11px] mb-1" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>
-                                        Patient
+                                        {t('Patient')}
                                     </Text>
                                     <Text className="font-bold text-[15px]" style={{ color: theme.text, fontFamily: theme.font.bold }}>
-                                        {prescription.patient_name || 'Unknown patient'}
+                                        {prescription.patient_name || t('Unknown patient')}
                                     </Text>
-                                    <Text className="text-[11px] mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
-                                        {prescription.patient_gender || 'N/A'} · DOB: {prescription.patient_date_of_birth || 'N/A'}
-                                        {prescription.nature ? ` · ${prescription.nature}` : ''}
+                                    <Text className="text-[11px] mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{t('{value} · DOB: {value2}{value3}', { value: prescription.patient_gender || 'N/A', value2: prescription.patient_date_of_birth || 'N/A', value3: prescription.nature ? ` · ${prescription.nature}` : '' })}
                                     </Text>
                                 </View>
 
                                 {editItem ? (
                                     <View className="p-3 rounded-xl border mb-3" style={{ borderColor: theme.primary, backgroundColor: theme.surfaceAlt }}>
                                         <Text className="uppercase tracking-widest font-bold text-[11px]" style={{ color: theme.primary, fontFamily: theme.font.bold }}>
-                                            Editing {editItem.source === 'AI' ? 'AI draft' : 'medicine'}
+                                            {t('Editing')} {editItem.source === 'AI' ? t('AI draft') : t('medicine')}
                                         </Text>
                                         <Text className="font-bold text-[14px] mt-0.5" style={{ color: theme.text, fontFamily: theme.font.bold }}>
-                                            {editItem.product_title || editItem.preparation_title || 'Not matched yet'}
+                                            {editItem.product_title || editItem.preparation_title || t('Not matched yet')}
                                         </Text>
                                         {editItem.ai_written ? (
                                             <Text className="text-[12px] mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
-                                                Written on the prescription: “{editItem.ai_written}”
+                                                {t('Written on the prescription: “{ai_written}”', { ai_written: editItem.ai_written })}
                                             </Text>
                                         ) : null}
                                         {editItem.ai_note ? (
                                             <Text className="text-[11.5px] mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
-                                                AI: {editItem.ai_note}
+                                                {t('AI: {ai_note}', { ai_note: editItem.ai_note })}
                                             </Text>
                                         ) : null}
                                         <Text className="text-[11px] mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
-                                            Choose a preparation, a product, or both. Saving verifies it under your name.
+                                            {t('Choose a preparation, a product, or both. Saving verifies it under your name.')}
                                         </Text>
                                     </View>
                                 ) : null}
@@ -339,9 +338,9 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                 <View className="mb-3" style={{ zIndex: 40 }}>
                                     <SelectDropdown
                                         name="preparation"
-                                        label="Preparation form"
+                                        label={t('Preparation form')}
                                         options={preparationOptions}
-                                        placeholder={isPreparationsSyncing ? 'Loading preparations…' : 'Filter by preparation…'}
+                                        placeholder={isPreparationsSyncing ? t('Loading preparations…') : t('Filter by preparation…')}
                                         disabled={formik.isSubmitting || isPreparationsSyncing}
                                     />
                                     {formik.values.preparation ? (
@@ -350,10 +349,10 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                             disabled={formik.isSubmitting}
                                             hitSlop={8}
                                             className="self-end mt-1"
-                                            accessibilityLabel="Clear preparation"
+                                            accessibilityLabel={t('Clear preparation')}
                                         >
                                             <Text className="text-[11px] font-bold" style={{ color: theme.primary, fontFamily: theme.font.bold }}>
-                                                Clear preparation
+                                                {t('Clear preparation')}
                                             </Text>
                                         </Pressable>
                                     ) : null}
@@ -361,8 +360,8 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
 
                                 <Text className="text-[11px] mb-3 -mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
                                     {isAdmin
-                                        ? 'Pick a preparation, a product, or both. The pharmacy quotes it from its own stock.'
-                                        : 'Pick a preparation, a product, or both. With a product you can quote it from one of your stock batches.'}
+                                        ? t('Pick a preparation, a product, or both. The pharmacy quotes it from its own stock.')
+                                        : t('Pick a preparation, a product, or both. With a product you can quote it from one of your stock batches.')}
                                 </Text>
 
                                 <View className="mb-3" style={{ zIndex: 30 }}>
@@ -381,9 +380,9 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                             formik.setFieldValue('retailer_receipt', '');
                                             formik.setFieldValue('quote_quantity', '');
                                         }}
-                                        label="Product / medication"
+                                        label={t('Product / medication')}
                                         error={formik.submitCount > 0 || formik.touched.product ? (formik.errors.product as string | undefined) : undefined}
-                                        placeholder={isProductsSyncing ? 'Loading catalog…' : 'Search products…'}
+                                        placeholder={isProductsSyncing ? t('Loading catalog…') : t('Search products…')}
                                         disabled={formik.isSubmitting || isProductsSyncing}
                                     />
                                 </View>
@@ -410,25 +409,25 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                     <View className="flex-1">
                                         <CustomTextField
                                             name="required_unit_quantity"
-                                            label={hasProduct ? 'Prescribed quantity' : 'Quantity (needs a product)'}
-                                            placeholder={hasProduct ? 'e.g. 14' : 'Select product first'}
+                                            label={hasProduct ? t('Prescribed quantity') : t('Quantity (needs a product)')}
+                                            placeholder={hasProduct ? 'e.g. 14' : t('Select product first')}
                                             keyboardType="number-pad"
                                             editable={!formik.isSubmitting && hasProduct}
                                             style={{ minHeight: 40, paddingVertical: 10, opacity: hasProduct ? 1 : 0.5 }}
                                         />
                                     </View>
                                     <View className="flex-1">
-                                        <SelectDropdown name="unit_of_issue" label="Unit" options={UNIT_OF_ISSUE_OPTIONS} disabled={formik.isSubmitting || !hasProduct} />
+                                        <SelectDropdown name="unit_of_issue" label={t('Unit')} options={UNIT_OF_ISSUE_OPTIONS} disabled={formik.isSubmitting || !hasProduct} />
                                     </View>
                                 </View>
 
                                 <View className="flex-row items-center rounded-xl border px-3 py-2.5 mb-3" style={{ borderColor: theme.border, backgroundColor: theme.surfaceAlt }}>
                                     <View className="flex-1 pr-3">
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Allow partial purchase</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Allow partial purchase')}</Text>
                                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }}>
                                             {partial
-                                                ? 'The customer may buy part now and the rest later.'
-                                                : 'The full prescribed quantity must be bought at once.'}
+                                                ? t('The customer may buy part now and the rest later.')
+                                                : t('The full prescribed quantity must be bought at once.')}
                                         </Text>
                                     </View>
                                     <Switch
@@ -438,7 +437,7 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                             if (!v) formik.setFieldValue('quote_quantity', '');
                                         }}
                                         disabled={formik.isSubmitting}
-                                        accessibilityLabel="Allow partial purchase"
+                                        accessibilityLabel={t('Allow partial purchase')}
                                     />
                                 </View>
 
@@ -456,11 +455,11 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                     <View className="mb-3">
                                         <CustomTextField
                                             name="quote_quantity"
-                                            label="Quantity you can supply"
+                                            label={t('Quantity you can supply')}
                                             placeholder={formik.values.required_unit_quantity || '1'}
                                             keyboardType="number-pad"
                                             editable={!formik.isSubmitting}
-                                            hint="Leave empty to quote the full prescribed quantity."
+                                            hint={t('Leave empty to quote the full prescribed quantity.')}
                                             style={{ minHeight: 40, paddingVertical: 10 }}
                                         />
                                     </View>
@@ -469,34 +468,34 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                 {/* Dosing (optional) */}
                                 <View className="flex-row gap-3 mb-3">
                                     <View className="flex-1">
-                                        <CustomTextField name="dose" label="Dose" placeholder="500mg" editable={!formik.isSubmitting} style={{ minHeight: 40, paddingVertical: 10 }} />
+                                        <CustomTextField name="dose" label={t('Dose')} placeholder="500mg" editable={!formik.isSubmitting} style={{ minHeight: 40, paddingVertical: 10 }} />
                                     </View>
                                     <View className="flex-1">
-                                        <CustomTextField name="days" label="Duration (days)" placeholder="7" keyboardType="number-pad" editable={!formik.isSubmitting} style={{ minHeight: 40, paddingVertical: 10 }} />
+                                        <CustomTextField name="days" label={t('Duration (days)')} placeholder="7" keyboardType="number-pad" editable={!formik.isSubmitting} style={{ minHeight: 40, paddingVertical: 10 }} />
                                     </View>
                                 </View>
                                 <View className="flex-row gap-3 mb-3">
                                     <View className="flex-1" style={{ zIndex: 10 }}>
                                         <SelectDropdown
                                             name="frequency"
-                                            label="Frequency"
+                                            label={t('Frequency')}
                                             options={frequencyOptions}
-                                            placeholder={isFrequenciesSyncing ? 'Loading…' : 'Select…'}
+                                            placeholder={isFrequenciesSyncing ? t('Loading…') : t('Select…')}
                                             disabled={formik.isSubmitting || isFrequenciesSyncing}
                                         />
                                     </View>
                                     <View className="flex-1" style={{ zIndex: 5 }}>
                                         <SelectDropdown
                                             name="route"
-                                            label="Route"
+                                            label={t('Route')}
                                             options={routeOptions}
-                                            placeholder={isRoutesSyncing ? 'Loading…' : 'Select…'}
+                                            placeholder={isRoutesSyncing ? t('Loading…') : t('Select…')}
                                             disabled={formik.isSubmitting || isRoutesSyncing}
                                         />
                                     </View>
                                 </View>
                                 <View className="mb-2">
-                                    <CustomTextField name="instruction" label="Instructions (optional)" placeholder="Take after meals" editable={!formik.isSubmitting} style={{ minHeight: 50, paddingVertical: 10 }} />
+                                    <CustomTextField name="instruction" label={t('Instructions (optional)')} placeholder={t('Take after meals')} editable={!formik.isSubmitting} style={{ minHeight: 50, paddingVertical: 10 }} />
                                 </View>
                             </ScrollView>
 
@@ -505,7 +504,7 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                 {onCancel ? (
                                     <Pressable onPress={onCancel} disabled={formik.isSubmitting} className="px-4 py-2 rounded-xl border" style={{ borderColor: theme.border }}>
                                         <Text className="uppercase tracking-wide font-bold text-[11px]" style={{ color: theme.textDark, fontFamily: theme.font.bold }}>
-                                            Cancel
+                                            {t('Cancel')}
                                         </Text>
                                     </Pressable>
                                 ) : null}
@@ -517,7 +516,7 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
                                 >
                                     {formik.isSubmitting ? <ActivityIndicator size="small" color="#ffffff" /> : null}
                                     <Text className="uppercase tracking-wide font-bold text-[11px]" style={{ color: '#ffffff', fontFamily: theme.font.bold }}>
-                                        {formik.isSubmitting ? 'Saving…' : editItem ? 'Save & verify' : 'Add item'}
+                                        {formik.isSubmitting ? t('Saving…') : editItem ? t('Save & verify') : t('Add item')}
                                     </Text>
                                 </Pressable>
                             </View>

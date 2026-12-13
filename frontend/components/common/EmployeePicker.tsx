@@ -13,6 +13,7 @@ import {
     View,
 } from "react-native";
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     employees: EmployeeNormalized[];
@@ -99,7 +100,7 @@ export function EmployeePicker({
                     }}
                     onFocus={() => setIsOpen(true)}
                     editable={!disabled}
-                    placeholder="Search store staff by name…"
+                    placeholder={tx('Search store staff by name…')}
                     placeholderTextColor="#94a3b8"
                     className="flex-1 h-full ml-2 outline-none"
                     style={{
@@ -124,7 +125,7 @@ export function EmployeePicker({
                         <View className="p-4 items-center">
                             <ActivityIndicator size="small" color={theme.primary} />
                             <Text style={{ marginTop: 8, color: theme.textDark, fontSize: 12 }}>
-                                Loading staff…
+                                {tx('Loading staff…')}
                             </Text>
                         </View>
                     ) : filteredEmployees.length > 0 ? (
@@ -158,7 +159,7 @@ export function EmployeePicker({
                     ) : (
                         <View className="p-4 items-center">
                             <Text style={{ color: theme.textDark, fontSize: 12 }}>
-                                {search ? `No staff found matching "${search}"` : "No active delivery staff found."}
+                                {search ? tx('No staff found matching "{search}"', { search }) : tx('No active delivery staff found.')}
                             </Text>
                         </View>
                     )}

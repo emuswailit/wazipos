@@ -12,6 +12,7 @@ import AsyncStorage from '@/utils/scopedAsyncStorage';
 import type { Participant } from '@/api/eventsApi';
 import ciontek, { type SlipItem } from '@/modules/ciontek-pos';
 import { escapeHtml, printHtmlDocument } from '@/services/printHtml';
+import { t } from '@/utils/i18n';
 
 const AUTO_KEY = 'events.desk.autoPrint';
 
@@ -24,7 +25,7 @@ export function couponHtml(p: Participant, organiser?: string | null): string {
     const when = p.checked_in_at
         ? new Date(p.checked_in_at).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
         : '';
-    const id = p.id_number ? `${p.id_type === 'Passport' ? 'Passport' : 'ID'}: ${p.id_number}` : p.phone_masked ? `Phone: ${p.phone_masked}` : '';
+    const id = p.id_number ? `${p.id_type === 'Passport' ? 'Passport' : 'ID'}: ${p.id_number}` : p.phone_masked ? t("Phone: {phone_masked}", { phone_masked: p.phone_masked }) : '';
     return `<!DOCTYPE html>
 <html><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -62,14 +63,14 @@ export function couponSlip(p: Participant, organiser?: string | null): SlipItem[
     const when = p.checked_in_at
         ? new Date(p.checked_in_at).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
         : '';
-    const id = p.id_number ? `${p.id_type === 'Passport' ? 'Passport' : 'ID'}: ${p.id_number}` : p.phone_masked ? `Phone: ${p.phone_masked}` : '';
+    const id = p.id_number ? `${p.id_type === 'Passport' ? 'Passport' : 'ID'}: ${p.id_number}` : p.phone_masked ? t("Phone: {phone_masked}", { phone_masked: p.phone_masked }) : '';
     const items: SlipItem[] = [];
     if (organiser) items.push({ kind: 'text', text: organiser.toUpperCase(), size: 'small' });
     items.push({ kind: 'text', text: p.event_title, size: 'large' }, { kind: 'line' }, { kind: 'text', text: p.name, size: 'large' });
     if (id) items.push({ kind: 'text', text: id, size: 'small' });
-    if (when) items.push({ kind: 'text', text: `Checked in: ${when}`, size: 'small' });
+    if (when) items.push({ kind: 'text', text: t("Checked in: {when}", { when }), size: 'small' });
     if (p.coupon_code) items.push({ kind: 'qr', value: p.coupon_qr || p.coupon_code, size: 300 }, { kind: 'text', text: p.coupon_code, size: 'large' });
-    items.push({ kind: 'line' }, { kind: 'text', text: 'Keep this coupon. Show it at the exit: the QR is scanned to check you out.', size: 'small' }, { kind: 'feed', lines: 4 });
+    items.push({ kind: 'line' }, { kind: 'text', text: t("Keep this coupon. Show it at the exit: the QR is scanned to check you out."), size: 'small' }, { kind: 'feed', lines: 4 });
     return items;
 }
 
@@ -79,5 +80,5 @@ export const directPrinter = () => ciontek.available();
 /** Print the coupon slip (rejects with a readable error if printing failed). */
 export function printCoupon(p: Participant, organiser?: string | null) {
     if (ciontek.available()) return ciontek.printSlip(couponSlip(p, organiser));
-    return printHtmlDocument(couponHtml(p, organiser), { title: p.coupon_code || 'Event coupon' });
+    return printHtmlDocument(couponHtml(p, organiser), { title: p.coupon_code || t('Event coupon') });
 }

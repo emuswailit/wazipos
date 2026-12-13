@@ -1,0 +1,38 @@
+// utils/i18n/sw/accounts.ts — Swahili for the accounts screens. English -> Kiswahili; keep {placeholders}.
+
+const SW: Record<string, string> = {
+    "The map could not load. Check your connection.": "Ramani haikuweza kupakiwa. Angalia muunganisho wako.",
+    "Working in": "Unafanya kazi katika",
+    "Needs setup": "Inahitaji kuwekwa",
+    "Finish setup": "Maliza kuweka",
+    "Only the businesses you own. Switch to work in another one — you'll sign in again to confirm.": "Biashara unazomiliki tu. Hamia nyingine ili kufanya kazi humo — utaingia tena kuthibitisha.",
+    "Add business": "Ongeza biashara",
+    "Showing your saved list. Switching needs a connection.": "Inaonyesha orodha yako iliyohifadhiwa. Kuhamia kunahitaji mtandao.",
+    "WORKING IN": "UNAFANYA KAZI KATIKA",
+    "You're not working in any of your businesses right now. Pick one below.": "Hufanyi kazi katika biashara yako yoyote sasa hivi. Chagua moja hapa chini.",
+    "Search your businesses": "Tafuta biashara zako",
+    "You don't own a business yet": "Bado humiliki biashara",
+    "Open one in a few steps — your first month is free.": "Fungua moja kwa hatua chache — mwezi wako wa kwanza ni bure.",
+    "{count} of {count2} on the map": "{count} kati ya {count2} kwenye ramani",
+    "Tap a pin to see that business and switch to it.": "Gusa alama uone biashara hiyo na kuhamia kwake.",
+    "Not on the map yet": "Bado haziko kwenye ramani",
+    "These have no location. Switch to one and set its location in the business settings.": "Hizi hazina mahali. Hamia moja na uweke mahali pake katika mipangilio ya biashara.",
+    "Deactivated by WaziPOS. Contact support to reactivate it.": "Imezimwa na WaziPOS. Wasiliana na huduma kwa wateja ili kuiwasha tena.",
+    "You're working in this business.": "Unafanya kazi katika biashara hii.",
+    "Switch to this business": "Hamia biashara hii",
+    "The server did not return a new session. Please sign in again.": "Seva haikurudisha kipindi kipya. Tafadhali ingia tena.",
+    "Could not start the new session.": "Kipindi kipya hakikuweza kuanzishwa.",
+    "Confirm it's you": "Thibitisha kuwa ni wewe",
+    "Switch to {title}": "Hamia {title}",
+    "yourself": "wewe mwenyewe",
+    "Sign in again as {value} to switch. You'll get {value2}'s menus and settings.": "Ingia tena kama {value} ili kuhamia. Utapata menyu na mipangilio ya {value2}.",
+    "Your account signs in with Google / Facebook, so we'll text a code to {value} instead.": "Akaunti yako inaingia kwa Google / Facebook, kwa hiyo tutatuma msimbo kwa {value} badala yake.",
+    "Your password": "Nenosiri lako",
+    "Hide password": "Ficha nenosiri",
+    "Show password": "Onyesha nenosiri",
+    "Text me a code": "Nitumie msimbo kwa SMS",
+    "Switching…": "Inahamia…",
+    "Sign in & switch": "Ingia na uhamie",
+};
+
+export default SW;

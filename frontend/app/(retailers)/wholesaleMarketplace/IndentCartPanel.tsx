@@ -39,6 +39,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 const webPointer = isWeb ? ({ cursor: 'pointer' } as any) : {};
@@ -68,7 +69,7 @@ const formatSyncTime = (ts: number): string => {
 };
 
 const failureTitle = (f: SyncFailure): string =>
-    f.responseMessage || f.message || 'Server rejected the item.';
+    f.responseMessage || f.message || t("Server rejected the item.");
 
 const failureBullets = (f: SyncFailure): string[] => {
     if (f.errors.length > 0) return f.errors;
@@ -120,7 +121,7 @@ const itemKey = (
 
 const itemTitle = (it: RetailerIndentItem): string =>
     it.wholesale_receipt_title ||
-    'Untitled item';
+    t("Untitled item");
 
 /* ── Image fallback ─────────────────────────────────────────── */
 
@@ -178,7 +179,7 @@ const SyncBadge: React.FC<{
                         color: '#16a34a',
                     }}
                 >
-                    Synced
+                    {t('Synced')}
                 </Text>
             </View>
         );
@@ -196,7 +197,7 @@ const SyncBadge: React.FC<{
                         color: '#f59e0b',
                     }}
                 >
-                    Pending
+                    {t('Pending')}
                 </Text>
             </View>
         );
@@ -214,7 +215,7 @@ const SyncBadge: React.FC<{
                         color: '#dc2626',
                     }}
                 >
-                    Retry
+                    {t('Retry')}
                 </Text>
             </View>
         );
@@ -290,14 +291,13 @@ export default function IndentCartPanel({
 
     const headerTitle = indent
         ? indent.indent_number ||
-        (isDraftIndent ? 'New draft indent' : 'Open indent')
-        : 'No open indent';
+        (isDraftIndent ? t('New draft indent') : t('Open indent'))
+        : t('No open indent');
 
     const headerSubtitle = (() => {
-        if (!indent) return 'Add products to start an indent.';
+        if (!indent) return t("Add products to start an indent.");
         if (items.length === 0) return 'No items yet.';
-        return `${items.length} item${items.length === 1 ? '' : 's'
-            } · ${totalUnits} unit${totalUnits === 1 ? '' : 's'}`;
+        return t("{length} item{value} · {totalUnits} unit{value2}", { length: items.length, value: items.length === 1 ? '' : 's', totalUnits, value2: totalUnits === 1 ? '' : 's' });
     })();
 
     const showSyncBanner = pendingOpCount > 0 || syncing;
@@ -409,7 +409,7 @@ export default function IndentCartPanel({
                                         textTransform: 'uppercase',
                                     }}
                                 >
-                                    Draft
+                                    {t('Draft')}
                                 </Text>
                             </View>
                         )}
@@ -433,7 +433,7 @@ export default function IndentCartPanel({
                                         textTransform: 'uppercase',
                                     }}
                                 >
-                                    Syncing
+                                    {t('Syncing')}
                                 </Text>
                             </View>
                         )}
@@ -456,7 +456,7 @@ export default function IndentCartPanel({
                         onPress={onDismiss}
                         activeOpacity={0.8}
                         accessibilityRole="button"
-                        accessibilityLabel="Close cart"
+                        accessibilityLabel={t('Close cart')}
                         style={{
                             width: 28,
                             height: 28,
@@ -514,12 +514,11 @@ export default function IndentCartPanel({
                         >
                             {syncing
                                 ? syncTotal > 0
-                                    ? `Syncing ${syncDone} of ${syncTotal}…`
-                                    : 'Syncing…'
-                                : `${pendingOpCount} pending change${pendingOpCount === 1
+                                    ? t('Syncing {syncDone} of {syncTotal}…', { syncDone, syncTotal })
+                                    : t('Syncing…')
+                                : t('{pendingOpCount} pending change{value} — tap to sync now', { pendingOpCount, value: pendingOpCount === 1
                                     ? ''
-                                    : 's'
-                                } — tap to sync now`}
+                                    : 's' })}
                         </Text>
                         {!syncing && (
                             <Text
@@ -529,7 +528,7 @@ export default function IndentCartPanel({
                                     color: '#f59e0b',
                                 }}
                             >
-                                Sync →
+                                {t('Sync →')}
                             </Text>
                         )}
                     </TouchableOpacity>
@@ -585,14 +584,10 @@ export default function IndentCartPanel({
                                 fontSize: 11,
                                 color: '#b91c1c',
                             }}
-                        >
-                            {lastSyncResult!.failures.length}{' '}
-                            change
-                            {lastSyncResult!.failures.length ===
+                        >{t('{count} change{value} could not be synced', { count: lastSyncResult!.failures.length, value: lastSyncResult!.failures.length ===
                                 1
                                 ? ''
-                                : 's'}{' '}
-                            could not be synced
+                                : 's' })}
                         </Text>
                         {onDismissSyncResult && (
                             <TouchableOpacity
@@ -652,8 +647,7 @@ export default function IndentCartPanel({
                                 color: 'rgba(185,28,28,0.75)',
                             }}
                         >
-                            +{lastSyncResult!.failures.length - 3}{' '}
-                            more…
+                            {t('+{value} more…', { value: lastSyncResult!.failures.length - 3 })}
                         </Text>
                     )}
 
@@ -665,10 +659,9 @@ export default function IndentCartPanel({
                             color: 'rgba(185,28,28,0.7)',
                         }}
                     >
-                        Last attempt at{' '}
-                        {formatSyncTime(
+                        {t('Last attempt at {finishedAt}', { finishedAt: formatSyncTime(
                             lastSyncResult!.finishedAt,
-                        )}
+                        ) })}
                     </Text>
                 </View>
             )}
@@ -693,8 +686,7 @@ export default function IndentCartPanel({
                             textAlign: 'center',
                         }}
                     >
-                        Tap the cart on a product to start
-                        building your indent.
+                        {t('Tap the cart on a product to start building your indent.')}
                     </Text>
                 </View>
             ) : (
@@ -779,10 +771,7 @@ export default function IndentCartPanel({
                                                 fontSize: 11,
                                                 color: theme.textDark,
                                             }}
-                                        >
-                                            {it.required_quantity} ×
-                                            KES{' '}
-                                            {formatMoney(unitPrice)}
+                                        >{t('{required_quantity} × KES {unitPrice}', { required_quantity: it.required_quantity, unitPrice: formatMoney(unitPrice) })}
                                         </Text>
                                         <View style={{ marginLeft: 8 }}>
                                             <SyncBadge
@@ -807,7 +796,7 @@ export default function IndentCartPanel({
                                             color: theme.text,
                                         }}
                                     >
-                                        KES {formatMoney(lineTotal)}
+                                        {t('KES {lineTotal}', { lineTotal: formatMoney(lineTotal) })}
                                     </Text>
                                 </View>
 
@@ -816,7 +805,7 @@ export default function IndentCartPanel({
                                     disabled={busy || syncing}
                                     activeOpacity={0.7}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`Remove ${itemTitle(it)}`}
+                                    accessibilityLabel={t('Remove {itemTitle}', { itemTitle: itemTitle(it) })}
                                     style={{
                                         width: 28,
                                         height: 28,
@@ -906,7 +895,7 @@ export default function IndentCartPanel({
                             color: theme.textDark,
                         }}
                     >
-                        Subtotal
+                        {t('Subtotal')}
                     </Text>
                     <Text
                         style={{
@@ -915,7 +904,7 @@ export default function IndentCartPanel({
                             color: theme.text,
                         }}
                     >
-                        KES {formatMoney(subtotal)}
+                        {t('KES {subtotal}', { subtotal: formatMoney(subtotal) })}
                     </Text>
                 </View>
 
@@ -955,8 +944,8 @@ export default function IndentCartPanel({
                                     }}
                                 >
                                     {syncing
-                                        ? 'Syncing…'
-                                        : 'Working…'}
+                                        ? t('Syncing…')
+                                        : t('Working…')}
                                 </Text>
                             </>
                         ) : (
@@ -967,7 +956,7 @@ export default function IndentCartPanel({
                                     color: '#fff',
                                 }}
                             >
-                                Close indent
+                                {t('Close indent')}
                             </Text>
                         )}
                     </TouchableOpacity>

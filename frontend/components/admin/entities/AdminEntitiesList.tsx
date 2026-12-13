@@ -18,6 +18,7 @@ import { isPlatformAdmin, isSuperUser } from '@/utils/platformAdmin';
 
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -133,14 +134,14 @@ export default function AdminEntitiesList() {
                 forceEntitiesRefresh();
 
                 alert(
-                    "Success",
-                    `Entity ${editingItem ? "updated" : "created"} successfully.`,
+                    t('Success'),
+                    t('Entity {value} successfully.', { value: editingItem ? t('updated') : t('created') }),
                     undefined,
                     "success"
                 );
             } else {
                 const backendErrors = response?.data?.errors;
-                let errorMsg = response?.data?.response_message || "Could not save the entity.";
+                let errorMsg = response?.data?.response_message || t("Could not save the entity.");
 
                 if (Array.isArray(backendErrors) && backendErrors.length > 0) {
                     errorMsg += "\n\n" + backendErrors.join("\n");
@@ -150,10 +151,10 @@ export default function AdminEntitiesList() {
                     errorMsg += "\n\n" + JSON.stringify(backendErrors);
                 }
 
-                alert("Failed", errorMsg, undefined, "danger");
+                alert(t('Failed'), errorMsg, undefined, "danger");
             }
         } catch (err: any) {
-            alert("Error", err?.message || "An unexpected error occurred.", undefined, "danger");
+            alert(t('Error'), err?.message || t('An unexpected error occurred.'), undefined, "danger");
         }
     };
 
@@ -161,7 +162,7 @@ export default function AdminEntitiesList() {
         return (
             <View style={{ backgroundColor: theme.background }} className="flex-1 items-center justify-center">
                 <ActivityIndicator size="large" color={theme.primary} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: theme.fontSize.xs, marginTop: 12 }}>Loading entities ledger...</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: theme.fontSize.xs, marginTop: 12 }}>{t('Loading entities ledger...')}</Text>
             </View>
         );
     }
@@ -175,26 +176,26 @@ export default function AdminEntitiesList() {
                 const res: any = await entitiesApi.setEntityActive(id, activate);
                 if (res?.ok && String(res.data?.response_code) === '0') {
                     setViewingItem({ ...item, is_active: activate });
-                    alert(activate ? 'Activated' : 'Deactivated', res.data?.response_message || '', undefined, activate ? 'success' : 'warning');
+                    alert(activate ? t('Activated') : t('Deactivated'), res.data?.response_message || '', undefined, activate ? 'success' : 'warning');
                     forceEntitiesRefresh();
                 } else {
                     const errs = res?.data?.errors;
-                    alert('Not changed', (Array.isArray(errs) && errs.join(' ')) || res?.data?.response_message || 'Please try again.', undefined, 'danger');
+                    alert(t('Not changed'), (Array.isArray(errs) && errs.join(' ')) || res?.data?.response_message || t('Please try again.'), undefined, 'danger');
                 }
             } catch (e: any) {
-                alert('Error', e?.message || 'Please try again.', undefined, 'danger');
+                alert(t('Error'), e?.message || t('Please try again.'), undefined, 'danger');
             } finally {
                 setTogglingActive(false);
             }
         };
         alert(
-            activate ? `Activate ${item.title}?` : `Deactivate ${item.title}?`,
+            activate ? t('Activate {title}?', { title: item.title }) : t('Deactivate {title}?', { title: item.title }),
             activate
-                ? 'Its owner and staff can work in it again, and its admins are emailed.'
-                : 'Nobody can work in it (sales, stock, staff screens close) until you activate it again. Its admins get an email and SMS.',
+                ? t('Its owner and staff can work in it again, and its admins are emailed.')
+                : t('Nobody can work in it (sales, stock, staff screens close) until you activate it again. Its admins get an email and SMS.'),
             [
-                { text: 'Cancel', style: 'cancel' },
-                { text: activate ? 'Activate' : 'Deactivate', style: activate ? 'default' : 'destructive', onPress: () => void go() },
+                { text: t('Cancel'), style: 'cancel' },
+                { text: activate ? t('Activate') : t('Deactivate'), style: activate ? 'default' : 'destructive', onPress: () => void go() },
             ],
             activate ? 'default' : 'danger',
         );
@@ -211,26 +212,26 @@ export default function AdminEntitiesList() {
                 const res: any = await entitiesApi.setEntityDemo(id, makeDemo);
                 if (res?.ok && String(res.data?.response_code) === '0') {
                     setViewingItem({ ...item, is_demo: makeDemo } as any);
-                    alert(makeDemo ? 'Marked as demo' : 'Real business', res.data?.response_message || '', undefined, 'success');
+                    alert(makeDemo ? t('Marked as demo') : t('Real business'), res.data?.response_message || '', undefined, 'success');
                     forceEntitiesRefresh();
                 } else {
                     const errs = res?.data?.errors;
-                    alert('Not changed', (Array.isArray(errs) && errs.join(' ')) || res?.data?.response_message || 'Please try again.', undefined, 'danger');
+                    alert(t('Not changed'), (Array.isArray(errs) && errs.join(' ')) || res?.data?.response_message || t('Please try again.'), undefined, 'danger');
                 }
             } catch (e: any) {
-                alert('Error', e?.message || 'Please try again.', undefined, 'danger');
+                alert(t('Error'), e?.message || t('Please try again.'), undefined, 'danger');
             } finally {
                 setTogglingDemo(false);
             }
         };
         alert(
-            makeDemo ? `Make ${item.title} a demo business?` : `Make ${item.title} a real business?`,
+            makeDemo ? t('Make {title} a demo business?', { title: item.title }) : t('Make {title} a real business?', { title: item.title }),
             makeDemo
-                ? 'Only people in Demo mode will see it. It can trade only with demo businesses and can never take real money.'
-                : 'Everyone will see it again and it can take real money. Remove any demo data from it first.',
+                ? t('Only people in Demo mode will see it. It can trade only with demo businesses and can never take real money.')
+                : t('Everyone will see it again and it can take real money. Remove any demo data from it first.'),
             [
-                { text: 'Cancel', style: 'cancel' },
-                { text: makeDemo ? 'Make demo' : 'Make real', style: makeDemo ? 'default' : 'destructive', onPress: () => void go() },
+                { text: t('Cancel'), style: 'cancel' },
+                { text: makeDemo ? t('Make demo') : t('Make real'), style: makeDemo ? 'default' : 'destructive', onPress: () => void go() },
             ],
             makeDemo ? 'default' : 'danger',
         );
@@ -242,7 +243,7 @@ export default function AdminEntitiesList() {
         query, setQuery,
         onRefresh: forceEntitiesRefresh,
         refreshing: isRefreshing,
-        sourceLabel: "Server", sourceTone: "server", lastSyncedTime: "",
+        sourceLabel: t('Server'), sourceTone: "server", lastSyncedTime: "",
         items: paginated,
         allItems: filteredEntities,
 
@@ -262,7 +263,7 @@ export default function AdminEntitiesList() {
         <View className="flex-1" style={{ backgroundColor: theme.background }}>
             <StatusBar barStyle={isDarkMode ? "light-content" : "dark-content"} backgroundColor={theme.background} />
             <DetailsDock
-                placeholder="Pick a business to see its details here."
+                placeholder={t('Pick a business to see its details here.')}
                 pane={
                 <AdminEntityDetailsModal
                     visible={isDetailsModalOpen}
@@ -278,7 +279,7 @@ export default function AdminEntitiesList() {
                         <>
                         {canSendTrialTokens ? (
                             <SheetButton
-                                label="Send trial tokens"
+                                label={t('Send trial tokens')}
                                 icon="gift-outline"
                                 variant="secondary"
                                 onPress={() => setTrialFor({ id: String((viewingItem as any).remote_id || viewingItem.id), title: viewingItem.title || 'this business' })}
@@ -286,20 +287,20 @@ export default function AdminEntitiesList() {
                         ) : null}
                         {isPlatformAdmin(user) ? (
                             <SheetButton
-                                label={(viewingItem as any).is_demo === true ? 'Demo · make real' : 'Mark as demo'}
+                                label={(viewingItem as any).is_demo === true ? t('Demo · make real') : t('Mark as demo')}
                                 icon="flask-outline"
                                 variant="secondary"
                                 loading={togglingDemo}
-                                loadingLabel="Saving…"
+                                loadingLabel={t('Saving…')}
                                 onPress={() => toggleDemo(viewingItem)}
                             />
                         ) : null}
                         <SheetButton
-                            label={viewingItem.is_active === false ? 'Activate' : 'Deactivate'}
+                            label={viewingItem.is_active === false ? t('Activate') : t('Deactivate')}
                             icon={viewingItem.is_active === false ? 'checkmark-circle-outline' : 'ban-outline'}
                             variant={viewingItem.is_active === false ? 'primary' : 'danger'}
                             loading={togglingActive}
-                            loadingLabel={viewingItem.is_active === false ? 'Activating…' : 'Deactivating…'}
+                            loadingLabel={viewingItem.is_active === false ? t('Activating…') : t('Deactivating…')}
                             onPress={() => toggleActive(viewingItem)}
                         />
                         </>

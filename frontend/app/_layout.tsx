@@ -47,6 +47,7 @@ import WebTopNavbar from '@/utils/WebTopNavbar';
 import { useFonts } from 'expo-font';
 import { Stack, useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
 import { canOpen } from '@/utils/routeAccess';
+import { loadLocale, t } from '@/utils/i18n';
 import * as SplashScreen from 'expo-splash-screen';
 import { BedDouble, ShoppingBag, Store, User, UtensilsCrossed } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -208,7 +209,7 @@ function GlobalAppShellLayout() {
   const routeBlocked = !!user && !canOpen(pathname, user, Array.isArray(tabParam) ? tabParam[0] : tabParam);
   useEffect(() => {
     if (!routeBlocked) return;
-    toast.warning('Not available', `That screen isn't part of your role in ${(user as any)?.entity_title || 'this business'}.`);
+    toast.warning(t('Not available'), t("That screen isn't part of your role in {business}.", { business: (user as any)?.entity_title || t('this business') }));
     router.replace('/(tabs)' as any);
   }, [routeBlocked, pathname, tabParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -266,7 +267,7 @@ function GlobalAppShellLayout() {
     );
   }
 
-  const userFullName = user?.name || 'Anonymous User';
+  const userFullName = user?.name || t("Anonymous User");
   const userUsername = user?.email
     ? user.email.split('@')[0]
     : 'guest_user';
@@ -337,7 +338,7 @@ function GlobalAppShellLayout() {
                         }}
                         className="text-base tracking-tight leading-none"
                       >
-                        wazipos
+                        {t('wazipos')}
                       </Text>
                       <Text
                         style={{
@@ -348,7 +349,7 @@ function GlobalAppShellLayout() {
                         }}
                         className="text-[9px] tracking-widest uppercase mt-1"
                       >
-                        Unified System
+                        {t('Unified System')}
                       </Text>
                     </View>
                   </View>
@@ -383,7 +384,7 @@ function GlobalAppShellLayout() {
                     }}
                     className="text-xs text-center"
                   >
-                    {isDarkMode ? '☀️ Light Mode' : '🌙 Dark Mode'}
+                    {isDarkMode ? `☀️ ${t('Light Mode')}` : `🌙 ${t('Dark Mode')}`}
                   </Text>
                 </TouchableOpacity>
 
@@ -407,7 +408,7 @@ function GlobalAppShellLayout() {
                     }}
                     className="text-xs text-center uppercase tracking-widest"
                   >
-                    Sign Out
+                    {t('Sign Out')}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -474,7 +475,7 @@ function GlobalAppShellLayout() {
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close menu"
+              accessibilityLabel={t('Close menu')}
               onPress={() => setSidebarOpen(false)}
               style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' }}
             />
@@ -498,7 +499,7 @@ function GlobalAppShellLayout() {
 
         {profileDropdownOpen && (
           <Pressable
-            accessibilityLabel="Close menu"
+            accessibilityLabel={t('Close menu')}
             onPress={() => setProfileDropdownOpen(false)}
             style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 40 }}
           />
@@ -514,7 +515,7 @@ function GlobalAppShellLayout() {
               userFullName={userFullName}
               userUsername={userUsername}
               userEmail={userEmail}
-              userCompany="Independent Workspace"
+              userCompany={t("Independent Workspace")}
               themePrimaryColor={theme.primary}
               onLogoutTrigger={logout}
             />
@@ -530,7 +531,7 @@ function GlobalAppShellLayout() {
                 onPress={() => setSidebarOpen((open) => !open)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 accessibilityRole="button"
-                accessibilityLabel="Toggle menu"
+                accessibilityLabel={t('Toggle menu')}
                 style={{ backgroundColor: theme.background }}
                 className="p-2 rounded-xl"
               >
@@ -538,14 +539,14 @@ function GlobalAppShellLayout() {
                   style={{ color: customTextColor }}
                   className="font-extrabold text-xs"
                 >
-                  ☰ Menu
+                  ☰ {t('Menu')}
                 </Text>
               </TouchableOpacity>
               <Text
                 style={{ color: theme.primary }}
                 className="font-black text-lg tracking-tight"
               >
-                wazipos hub
+                {t('wazipos hub')}
               </Text>
               <View
                 style={{ backgroundColor: theme.background }}
@@ -636,7 +637,7 @@ function GlobalAppShellLayout() {
                       letterSpacing: 0.3,
                     }}
                   >
-                    {tab.title}
+                    {t(tab.title)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -682,6 +683,11 @@ export default function RootLayout() {
     'JetBrainsMono': require('@/assets/fonts/JetBrainsMono-Regular.ttf'),
     'SpaceMono': require('@/assets/fonts/SpaceMono-Regular.ttf'),
   });
+
+  // The saved language and country (phones; the web reads them before the first paint).
+  useEffect(() => {
+    void loadLocale();
+  }, []);
 
   useEffect(() => {
     if (fontsLoaded || fontError) {

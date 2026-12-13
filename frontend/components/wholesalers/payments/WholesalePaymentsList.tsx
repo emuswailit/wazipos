@@ -15,6 +15,7 @@ import React, { useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 export interface WholesalePayment {
     id: string;
     retailer_order: string;
@@ -73,7 +74,7 @@ const config: AdminListConfig<WholesalePayment> = {
     badgesOf: (p) => [STATUS[statusOf(p)] ?? { label: p.status, tone: 'neutral' }],
     metaOf: (p) => (p.created ? formatDateTime(p.created) : null),
     metaIcon: 'time-outline',
-    metricOf: (p) => ({ value: kes(p.amount), label: Number(p.payout_amount) > 0 ? `${kes(p.payout_amount)} to you` : methodOf(p), color: statusOf(p) === 'SUCCESS' ? '#10b981' : undefined }),
+    metricOf: (p) => ({ value: kes(p.amount), label: Number(p.payout_amount) > 0 ? tx('{payout_amount} to you', { payout_amount: kes(p.payout_amount) }) : methodOf(p), color: statusOf(p) === 'SUCCESS' ? '#10b981' : undefined }),
     primaryColumn: { label: 'Retailer', flex: 1.7 },
     columns: [
         { key: 'order', label: 'Order', flex: 1.1, render: (p) => p.retailer_order_reference || '—' },
@@ -131,7 +132,7 @@ export default function WholesalePaymentsList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a payment to see its references and payout."
+                placeholder={tx('Pick a payment to see its references and payout.')}
                 pane={
                     <PaymentSheet payment={open} onClose={() => setOpen(null)} />
                 }
@@ -149,18 +150,18 @@ export default function WholesalePaymentsList() {
                     error={list.error}
                     {...paged}
                     onPressItem={setOpen}
-                    rowActions={(p) => [{ icon: 'eye-outline', label: 'View', onPress: () => setOpen(p), tone: 'primary' }]}
+                    rowActions={(p) => [{ icon: 'eye-outline', label: tx('View'), onPress: () => setOpen(p), tone: 'primary' }]}
                     stats={[
-                        { label: 'Today', value: kes(sums.today), color: sums.today ? '#10b981' : undefined },
-                        { label: 'This month', value: kes(sums.month) },
-                        { label: 'Pending', value: kes(sums.pending), color: sums.pending ? '#f59e0b' : undefined },
+                        { label: tx('Today'), value: kes(sums.today), color: sums.today ? '#10b981' : undefined },
+                        { label: tx('This month'), value: kes(sums.month) },
+                        { label: tx('Pending'), value: kes(sums.pending), color: sums.pending ? '#f59e0b' : undefined },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: sums.c.ALL },
-                            { key: 'SUCCESS', label: 'Received', icon: 'checkmark-circle-outline', count: sums.c.SUCCESS ?? 0 },
-                            { key: 'PENDING', label: 'Pending', icon: 'hourglass-outline', count: sums.c.PENDING ?? 0 },
-                            { key: 'FAILED', label: 'Failed', icon: 'close-circle-outline', count: sums.c.FAILED ?? 0 },
+                            { key: 'ALL', label: tx('All'), icon: 'apps-outline', count: sums.c.ALL },
+                            { key: 'SUCCESS', label: tx('Received'), icon: 'checkmark-circle-outline', count: sums.c.SUCCESS ?? 0 },
+                            { key: 'PENDING', label: tx('Pending'), icon: 'hourglass-outline', count: sums.c.PENDING ?? 0 },
+                            { key: 'FAILED', label: tx('Failed'), icon: 'close-circle-outline', count: sums.c.FAILED ?? 0 },
                         ],
                         value: filter,
                         onChange: setFilter,
@@ -191,8 +192,8 @@ function PaymentSheet({ payment, onClose }: { payment: WholesalePayment | null; 
                 {row('Network', payment.telco)}
                 {row('Reference', refOf(payment))}
                 {row('Commission', Number(payment.commission_amount) > 0 ? kes(payment.commission_amount) : null)}
-                {row('Paid out to you', Number(payment.payout_amount) > 0 ? kes(payment.payout_amount) : null)}
-                {row('Payout reference', payment.pay_out_reference_number)}
+                {row(tx("Paid out to you"), Number(payment.payout_amount) > 0 ? kes(payment.payout_amount) : null)}
+                {row(tx("Payout reference"), payment.pay_out_reference_number)}
                 {row('Settled', payment.is_settled ? (String(payment.is_settled) === 'true' ? 'Yes' : 'Not yet') : null)}
                 {row('Note', payment.description || payment.narrative)}
                 {row('Received', payment.created ? formatDateTime(payment.created) : null)}

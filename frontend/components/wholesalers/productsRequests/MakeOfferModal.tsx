@@ -72,6 +72,7 @@ import type {
     ProductRequestSummary,
     WholesalerReceipt,
 } from '@/databases/types';
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -200,7 +201,7 @@ function notify(title: string, message: string) {
  *   { response_message: "..." }
  */
 function extractErrorMessage(err: any): string {
-    if (!err) return 'Unexpected error. Please try again.';
+    if (!err) return tx('Unexpected error. Please try again.');
 
     const body = err?.response?.data ?? err?.data ?? null;
 
@@ -231,7 +232,7 @@ function extractErrorMessage(err: any): string {
     if (typeof err === 'string') return err;
     if (err?.message) return String(err.message);
 
-    return 'Unexpected error. Please try again.';
+    return tx('Unexpected error. Please try again.');
 }
 
 /* =========================================================
@@ -276,7 +277,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                     const title =
                         it.product_title ??
                         existing?.product_title ??
-                        'Untitled product';
+                        tx('Untitled product');
 
                     if (existing) {
                         const productChanged =
@@ -464,12 +465,10 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
             return 'No line items to respond to.';
         }
         if (undecidedCount > 0) {
-            return `${undecidedCount} line${undecidedCount === 1 ? '' : 's'
-                } still need a decision.`;
+            return tx("{undecidedCount} line{value} still need a decision.", { undecidedCount, value: undecidedCount === 1 ? '' : 's' });
         }
         if (incompleteAcceptedCount > 0) {
-            return `${incompleteAcceptedCount} accepted line${incompleteAcceptedCount === 1 ? '' : 's'
-                } need a receipt and a quantity above zero.`;
+            return tx("{incompleteAcceptedCount} accepted line{value} need a receipt and a quantity above zero.", { incompleteAcceptedCount, value: incompleteAcceptedCount === 1 ? '' : 's' });
         }
         return null;
     }, [
@@ -524,9 +523,9 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                 }
             );
             notify(
-                'Cannot submit',
-                'This request is missing a server identifier. ' +
-                'Please pull to refresh and try again.'
+                tx('Cannot submit'),
+                tx("This request is missing a server identifier. ") +
+                tx("Please pull to refresh and try again.")
             );
             return;
         }
@@ -595,7 +594,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                 }
             );
 
-            notify('Could not submit response', msg);
+            notify(tx('Could not submit response'), msg);
         }
     };
 
@@ -648,7 +647,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                         }}
                                         numberOfLines={1}
                                     >
-                                        Make an Offer
+                                        {tx('Make an Offer')}
                                     </Text>
                                     <Text
                                         className="mt-0.5"
@@ -662,7 +661,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                         numberOfLines={1}
                                     >
                                         {request.entity_title ||
-                                            'Unknown retailer'}
+                                            tx('Unknown retailer')}
                                     </Text>
                                 </View>
                                 <Pressable
@@ -706,7 +705,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                                 theme.fontSize.sm,
                                         }}
                                     >
-                                        No line items to respond to.
+                                        {tx('No line items to respond to.')}
                                     </Text>
                                 </View>
                             ) : (
@@ -739,12 +738,12 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                         letterSpacing: 0.5,
                                     }}
                                 >
-                                    NOTE (OPTIONAL)
+                                    {tx('NOTE (OPTIONAL)')}
                                 </Text>
                                 <TextInput
                                     value={note}
                                     onChangeText={setNote}
-                                    placeholder="Anything the retailer should know…"
+                                    placeholder={tx('Anything the retailer should know…')}
                                     placeholderTextColor={
                                         theme.textDark
                                     }
@@ -784,7 +783,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                             letterSpacing: 0.5,
                                         }}
                                     >
-                                        OFFERED
+                                        {tx('OFFERED')}
                                     </Text>
                                     <Text
                                         style={{
@@ -794,11 +793,9 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                             fontSize:
                                                 theme.fontSize.sm,
                                         }}
-                                    >
-                                        {totalOfferedQty} unit
-                                        {totalOfferedQty === 1
+                                    >{tx('{totalOfferedQty} unit{value}', { totalOfferedQty, value: totalOfferedQty === 1
                                             ? ''
-                                            : 's'}
+                                            : 's' })}
                                     </Text>
                                 </View>
 
@@ -816,7 +813,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                             letterSpacing: 0.5,
                                         }}
                                     >
-                                        TOTAL VALUE
+                                        {tx('TOTAL VALUE')}
                                     </Text>
                                     <Text
                                         style={{
@@ -827,7 +824,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                                 theme.fontSize.lg,
                                         }}
                                     >
-                                        KES {formatMoney(grandTotal)}
+                                        {tx('KES {grandTotal}', { grandTotal: formatMoney(grandTotal) })}
                                     </Text>
                                 </View>
                             </View>
@@ -843,13 +840,10 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                         fontSize:
                                             theme.fontSize.xs,
                                     }}
-                                >
-                                    {acceptedCount} accepted ·{' '}
-                                    {rejectedCount} rejected
+                                >{tx('{acceptedCount} accepted · {rejectedCount} rejected', { acceptedCount, rejectedCount })}
                                     {undecidedCount > 0
-                                        ? ` · ${undecidedCount} undecided`
-                                        : ''}{' '}
-                                    · {drafts.length} total
+                                        ? tx(' · {undecidedCount} undecided', { undecidedCount })
+                                        : ''}{' '}{tx('· {count} total', { count: drafts.length })}
                                 </Text>
                             </View>
 
@@ -897,7 +891,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                                 theme.fontSize.sm,
                                         }}
                                     >
-                                        Cancel
+                                        {tx('Cancel')}
                                     </Text>
                                 </Pressable>
 
@@ -933,7 +927,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                                         .sm,
                                             }}
                                         >
-                                            Submit Response
+                                            {tx('Submit Response')}
                                         </Text>
                                     )}
                                 </Pressable>
@@ -1050,8 +1044,8 @@ const LineEditor: React.FC<{
             : shortfall;
 
         const shortfallMessage = hasNoMatching
-            ? `No inventory found for "${draft.product_title}".`
-            : `Only ${selectedAvailable} of ${draft.requested_quantity} requested units in stock — short by ${shortfall}.`;
+            ? tx('No inventory found for "{product_title}".', { product_title: draft.product_title })
+            : tx('Only {selectedAvailable} of {requested_quantity} requested units in stock — short by {shortfall}.', { selectedAvailable, requested_quantity: draft.requested_quantity, shortfall });
 
         const stepQty = (delta: number) => {
             const next = Math.max(0, qty + delta);
@@ -1114,7 +1108,7 @@ const LineEditor: React.FC<{
                                         letterSpacing: 0.5,
                                     }}
                                 >
-                                    UNDECIDED
+                                    {tx('UNDECIDED')}
                                 </Text>
                             </View>
                         ) : null}
@@ -1126,8 +1120,7 @@ const LineEditor: React.FC<{
                                     theme.font.regular,
                                 fontSize: theme.fontSize.xs,
                             }}
-                        >
-                            {draft.requested_quantity} requested
+                        >{tx('{requested_quantity} requested', { requested_quantity: draft.requested_quantity })}
                         </Text>
                     </View>
 
@@ -1159,7 +1152,7 @@ const LineEditor: React.FC<{
                                     fontSize: theme.fontSize.sm,
                                 }}
                             >
-                                Accept
+                                {tx('Accept')}
                             </Text>
                         </Pressable>
 
@@ -1190,7 +1183,7 @@ const LineEditor: React.FC<{
                                     fontSize: theme.fontSize.sm,
                                 }}
                             >
-                                Reject
+                                {tx('Reject')}
                             </Text>
                         </Pressable>
                     </View>
@@ -1218,7 +1211,7 @@ const LineEditor: React.FC<{
                                     letterSpacing: 0.5,
                                 }}
                             >
-                                OFFERED QUANTITY
+                                {tx('OFFERED QUANTITY')}
                             </Text>
 
                             <View className="flex-row items-center">
@@ -1319,8 +1312,7 @@ const LineEditor: React.FC<{
                                             theme.fontSize.xs,
                                     }}
                                 >
-                                    of {draft.requested_quantity}{' '}
-                                    requested
+                                    {tx('of {requested_quantity} requested', { requested_quantity: draft.requested_quantity })}
                                 </Text>
                             </View>
 
@@ -1335,7 +1327,7 @@ const LineEditor: React.FC<{
                                             theme.fontSize.xs,
                                     }}
                                 >
-                                    Above the requested quantity.
+                                    {tx('Above the requested quantity.')}
                                 </Text>
                             )}
                         </View>
@@ -1353,8 +1345,8 @@ const LineEditor: React.FC<{
                                 )
                             }
                             productId={draft.product_id}
-                            placeholder="Search matching inventory…"
-                            label="Wholesaler receipt"
+                            placeholder={tx('Search matching inventory…')}
+                            label={tx('Wholesaler receipt')}
                             required
                             inStockOnly
                         />
@@ -1411,7 +1403,7 @@ const LineEditor: React.FC<{
                                             fontSize: 10,
                                         }}
                                     >
-                                        + Add Inventory
+                                        {tx('+ Add Inventory')}
                                     </Text>
                                 </Pressable>
                             </View>
@@ -1441,7 +1433,7 @@ const LineEditor: React.FC<{
                                                 letterSpacing: 0.5,
                                             }}
                                         >
-                                            UNIT PRICE
+                                            {tx('UNIT PRICE')}
                                         </Text>
                                         <Text
                                             style={{
@@ -1455,10 +1447,9 @@ const LineEditor: React.FC<{
                                                 marginTop: 2,
                                             }}
                                         >
-                                            KES{' '}
-                                            {formatMoney(
+                                            {tx('KES {unitPrice}', { unitPrice: formatMoney(
                                                 unitPrice
-                                            )}
+                                            ) })}
                                         </Text>
                                     </View>
 
@@ -1477,7 +1468,7 @@ const LineEditor: React.FC<{
                                                 letterSpacing: 0.5,
                                             }}
                                         >
-                                            LINE TOTAL
+                                            {tx('LINE TOTAL')}
                                         </Text>
                                         <Text
                                             style={{
@@ -1491,8 +1482,7 @@ const LineEditor: React.FC<{
                                                 marginTop: 2,
                                             }}
                                         >
-                                            KES{' '}
-                                            {formatMoney(total)}
+                                            {tx('KES {total}', { total: formatMoney(total) })}
                                         </Text>
                                     </View>
                                 </View>
@@ -1505,9 +1495,7 @@ const LineEditor: React.FC<{
                                             theme.font.regular,
                                         fontSize: 10,
                                     }}
-                                >
-                                    {qty} × KES{' '}
-                                    {formatMoney(unitPrice)}
+                                >{tx('{qty} × KES {unitPrice}', { qty, unitPrice: formatMoney(unitPrice) })}
                                 </Text>
                             </View>
                         )}

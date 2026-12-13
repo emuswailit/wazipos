@@ -55,6 +55,7 @@ import {
     type WholesalerMarketplaceViewProps,
 } from './index';
 import QuantityInputModal from './QuantityInputModal';
+import { t, tr } from '@/utils/i18n';
 
 /* ── Constants ──────────────────────────────────────────────── */
 
@@ -224,7 +225,7 @@ export default function WholesalerMarketplaceWeb({
                 const res = await removeFromIndent(item.remote_id ?? item.draft_id ?? "");
                 if (!res.ok) {
                     setCartError(
-                        res.message ?? 'Could not remove item.',
+                        res.message ?? t("Could not remove item."),
                     );
                 }
             } catch (e: any) {
@@ -302,7 +303,7 @@ export default function WholesalerMarketplaceWeb({
                             color: theme.text,
                         }}
                     >
-                        {wholesalerTitle ?? 'Wholesaler'}
+                        {wholesalerTitle ?? t('Wholesaler')}
                     </Text>
                     <Text
                         style={{
@@ -311,8 +312,7 @@ export default function WholesalerMarketplaceWeb({
                             color: theme.textDark,
                             marginTop: 2,
                         }}
-                    >
-                        {products.length} items in inventory
+                    >{t('{count} items in inventory', { count: products.length })}
                     </Text>
                 </View>
 
@@ -320,7 +320,7 @@ export default function WholesalerMarketplaceWeb({
                     onPress={onClose}
                     activeOpacity={0.8}
                     accessibilityRole="button"
-                    accessibilityLabel="Back to marketplace"
+                    accessibilityLabel={t('Back to marketplace')}
                     style={{
                         flexDirection: 'row',
                         alignItems: 'center',
@@ -339,7 +339,7 @@ export default function WholesalerMarketplaceWeb({
                             color: theme.primary,
                         }}
                     >
-                        Back to marketplace
+                        {t('Back to marketplace')}
                     </Text>
                 </TouchableOpacity>
 
@@ -362,7 +362,7 @@ export default function WholesalerMarketplaceWeb({
                             marginBottom: 8,
                         }}
                     >
-                        Categories
+                        {t('Categories')}
                     </Text>
 
                     {categories.map((c) => {
@@ -439,7 +439,7 @@ export default function WholesalerMarketplaceWeb({
                     <SearchBar
                         value={search}
                         onChangeText={setSearch}
-                        placeholder="Search products, SKU, category…"
+                        placeholder={t('Search products, SKU, category…')}
                         size="sm"
                         style={{ minWidth: 200, marginRight: 10, marginBottom: 6 }}
                     />
@@ -491,7 +491,7 @@ export default function WholesalerMarketplaceWeb({
                                                 : theme.textDark,
                                         }}
                                     >
-                                        {s.label}
+                                        {tr(s.label)}
                                     </Text>
                                 </TouchableOpacity>
                             );
@@ -561,7 +561,7 @@ export default function WholesalerMarketplaceWeb({
                                     : theme.textDark,
                             }}
                         >
-                            In stock
+                            {t('In stock')}
                         </Text>
                     </TouchableOpacity>
 
@@ -571,7 +571,7 @@ export default function WholesalerMarketplaceWeb({
                         disabled={refreshing}
                         activeOpacity={0.8}
                         accessibilityRole="button"
-                        accessibilityLabel="Refresh inventory"
+                        accessibilityLabel={t('Refresh inventory')}
                         style={{
                             width: 34,
                             height: 34,
@@ -597,7 +597,7 @@ export default function WholesalerMarketplaceWeb({
                             onPress={() => setCartOpen(true)}
                             activeOpacity={0.8}
                             accessibilityRole="button"
-                            accessibilityLabel="Show cart"
+                            accessibilityLabel={t('Show cart')}
                             style={{
                                 flexDirection: 'row',
                                 alignItems: 'center',
@@ -631,7 +631,7 @@ export default function WholesalerMarketplaceWeb({
                                             : theme.textDark,
                                 }}
                             >
-                                Cart
+                                {t('Cart')}
                             </Text>
                             {cartItemCount > 0 && (
                                 <View
@@ -682,9 +682,9 @@ export default function WholesalerMarketplaceWeb({
                             color: theme.textDark,
                         }}
                     >
-                        Showing {filtered.length} of {products.length}
+                        {t('Showing {count} of {count2}', { count: filtered.length, count2: products.length })}
                         {category !== 'All' ? ` · ${category}` : ''}
-                        {inStockOnly ? ' · in stock' : ''}
+                        {inStockOnly ? t(' · in stock') : ''}
                     </Text>
 
                     {activeFilterCount > 0 && (
@@ -707,8 +707,7 @@ export default function WholesalerMarketplaceWeb({
                                     color: theme.primary,
                                 }}
                             >
-                                Clear {activeFilterCount} filter
-                                {activeFilterCount > 1 ? 's' : ''}
+                                {t('Clear {activeFilterCount} filter{value}', { activeFilterCount, value: activeFilterCount > 1 ? 's' : '' })}
                             </Text>
                         </TouchableOpacity>
                     )}
@@ -735,7 +734,7 @@ export default function WholesalerMarketplaceWeb({
                                 color: theme.textDark,
                             }}
                         >
-                            Loading inventory…
+                            {t('Loading inventory…')}
                         </Text>
                     </View>
                 ) : error ? (
@@ -754,7 +753,7 @@ export default function WholesalerMarketplaceWeb({
                                 color: theme.text,
                             }}
                         >
-                            Could not load inventory
+                            {t('Could not load inventory')}
                         </Text>
                         <Text
                             style={{
@@ -791,7 +790,7 @@ export default function WholesalerMarketplaceWeb({
                                     color: '#fff',
                                 }}
                             >
-                                Retry
+                                {t('Retry')}
                             </Text>
                         </TouchableOpacity>
                     </View>
@@ -837,8 +836,8 @@ export default function WholesalerMarketplaceWeb({
                                     }}
                                 >
                                     {products.length === 0 && !loading
-                                        ? `${wholesalerTitle ?? 'This wholesaler'} hasn't listed any products for sale yet, so there is nothing to order. Check back later or pick another wholesaler.`
-                                        : 'No products match your filters.'}
+                                        ? t('{value} hasn\'t listed any products for sale yet, so there is nothing to order. Check back later or pick another wholesaler.', { value: wholesalerTitle ?? t('This wholesaler') })
+                                        : t('No products match your filters.')}
                                 </Text>
                             </View>
                         ) : (

@@ -1,6 +1,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { useState } from "react";
 import { ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { t } from '@/utils/i18n';
 
 interface OrderItem {
     id: string;
@@ -48,10 +49,10 @@ export default function OrdersDashboardScreen() {
         <View className="flex-1 p-6">
             <View className="mb-6 items-start">
                 <Text style={{ color: isCurrentlyDarkMode ? "#ffffff" : theme.primary }} className="text-2xl font-black tracking-tight">
-                    Client Orders Ledger
+                    {t('Client Orders Ledger')}
                 </Text>
                 <Text className="text-slate-400 text-xs mt-1 font-medium">
-                    Monitor real-time mobile money settlements and commercial shipments.
+                    {t('Monitor real-time mobile money settlements and commercial shipments.')}
                 </Text>
             </View>
 
@@ -59,7 +60,7 @@ export default function OrdersDashboardScreen() {
                 <TextInput
                     style={{ backgroundColor: isCurrentlyDarkMode ? "#1e293b" : theme.surface, borderColor: subtleBorderColor, color: masterTextColor }}
                     className="w-full rounded-xl px-4 h-[42px] border outline-none text-sm"
-                    placeholder="🔍 Filter by Order ID, client name, or enterprise..." placeholderTextColor="#64748b"
+                    placeholder={t('🔍 Filter by Order ID, client name, or enterprise...')} placeholderTextColor="#64748b"
                     value={searchQuery} onChangeText={setSearchQuery} autoCapitalize="none"
                 />
             </View>
@@ -67,12 +68,12 @@ export default function OrdersDashboardScreen() {
             {/* WEB DESKTOP SHEET VIEW */}
             <View className="hidden md:flex flex-1 rounded-2xl overflow-hidden border" style={{ borderColor: subtleBorderColor }}>
                 <View className="flex-row py-3 px-4 border-b" style={{ backgroundColor: tableHeaderBg, borderBottomColor: subtleBorderColor }}>
-                    <Text className="flex-[1.5] text-slate-400 font-bold text-xs uppercase tracking-wider">Order ID</Text>
-                    <Text className="flex-2 text-slate-400 font-bold text-xs uppercase tracking-wider">Client & Firm</Text>
-                    <Text className="flex-1 text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Items</Text>
-                    <Text className="flex-[1.5] text-slate-400 font-bold text-xs uppercase tracking-wider">Date</Text>
-                    <Text className="flex-[1.5] text-slate-400 font-bold text-xs uppercase tracking-wider text-right">Total Value</Text>
-                    <Text className="flex-[1.5] text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Status</Text>
+                    <Text className="flex-[1.5] text-slate-400 font-bold text-xs uppercase tracking-wider">{t('Order ID')}</Text>
+                    <Text className="flex-2 text-slate-400 font-bold text-xs uppercase tracking-wider">{t('Client & Firm')}</Text>
+                    <Text className="flex-1 text-slate-400 font-bold text-xs uppercase tracking-wider text-center">{t('Items')}</Text>
+                    <Text className="flex-[1.5] text-slate-400 font-bold text-xs uppercase tracking-wider">{t('Date')}</Text>
+                    <Text className="flex-[1.5] text-slate-400 font-bold text-xs uppercase tracking-wider text-right">{t('Total Value')}</Text>
+                    <Text className="flex-[1.5] text-slate-400 font-bold text-xs uppercase tracking-wider text-center">{t('Status')}</Text>
                 </View>
 
                 <ScrollView showsVerticalScrollIndicator={false}>
@@ -117,7 +118,7 @@ export default function OrdersDashboardScreen() {
                                 <Text style={{ color: masterTextColor }} className="font-bold text-base tracking-tight">{order.clientName}</Text>
                                 <Text className="text-slate-400 text-xs font-medium mt-0.5">{order.company}</Text>
                                 <View className="flex-row justify-between items-center w-full mt-4 pt-3 border-t border-slate-100/10">
-                                    <Text className="text-slate-400 text-xs font-medium">Volume: <Text style={{ color: masterTextColor }} className="font-bold">{order.itemsCount} items</Text></Text>
+                                    <Text className="text-slate-400 text-xs font-medium">{t('Volume:')} <Text style={{ color: masterTextColor }} className="font-bold">{t('{itemsCount} items', { itemsCount: order.itemsCount })}</Text></Text>
                                     <Text style={{ color: masterTextColor }} className="font-black text-base">{order.totalAmount}</Text>
                                 </View>
                             </TouchableOpacity>

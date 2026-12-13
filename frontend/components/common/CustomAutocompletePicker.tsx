@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { Pressable } from '@/components/common/StablePressable';
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -66,8 +67,8 @@ export default function CustomAutocompletePicker({
     initialTitle,
     loading = false,
     placeholder = "Type to filter and select...",
-    loadingPlaceholder = "Loading options...",
-    emptyText = "No options available.",
+    loadingPlaceholder = t("Loading options..."),
+    emptyText = t("No options available."),
     noMatchText = "No matches.",
     dropdownMaxHeight = 200,
     onAfterSelect,

@@ -17,6 +17,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import type { StockAdjustment, StockAdjustmentDirection, StockAdjustmentReturnIntent } from './StockAdjustmentsList';
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Options
@@ -128,7 +129,7 @@ export function StockAdjustmentFormModal({
         if (!raw || maxDecrementable == null) return null;
         const n = Number(raw);
         if (!Number.isFinite(n) || n <= 0) return null;
-        return n > maxDecrementable ? `Only ${maxDecrementable} unit(s) available to decrease` : null;
+        return n > maxDecrementable ? tx("Only {maxDecrementable} unit(s) available to decrease", { maxDecrementable }) : null;
     }, [values.quantity, maxDecrementable]);
 
     const quantityError = errors.quantity ?? liveQuantityError ?? undefined;
@@ -136,16 +137,16 @@ export function StockAdjustmentFormModal({
     /* -------- Validation -------- */
     const validate = useCallback((): boolean => {
         const next: Record<string, string> = {};
-        if (!values.retailer_receipt?.trim()) next.retailer_receipt = 'Pick the stock item to adjust';
-        if (!values.direction?.trim()) next.direction = 'Choose increase or decrease';
+        if (!values.retailer_receipt?.trim()) next.retailer_receipt = tx("Pick the stock item to adjust");
+        if (!values.direction?.trim()) next.direction = tx("Choose increase or decrease");
         if (!values.quantity?.trim()) {
-            next.quantity = 'Enter the quantity';
+            next.quantity = tx("Enter the quantity");
         } else {
             const n = Number(values.quantity);
-            if (!Number.isFinite(n) || n <= 0) next.quantity = 'Enter a quantity above 0';
-            else if (maxDecrementable != null && n > maxDecrementable) next.quantity = `Only ${maxDecrementable} unit(s) available to decrease`;
+            if (!Number.isFinite(n) || n <= 0) next.quantity = tx("Enter a quantity above 0");
+            else if (maxDecrementable != null && n > maxDecrementable) next.quantity = tx("Only {maxDecrementable} unit(s) available to decrease", { maxDecrementable });
         }
-        if (!values.justification?.trim()) next.justification = 'Explain why stock is being adjusted';
+        if (!values.justification?.trim()) next.justification = tx("Explain why stock is being adjusted");
         setErrors(next);
         return Object.keys(next).length === 0;
     }, [values, maxDecrementable]);
@@ -155,7 +156,7 @@ export function StockAdjustmentFormModal({
         await onSubmit(values);
     }, [liveQuantityError, validate, onSubmit, values]);
 
-    const quantityHint = maxDecrementable != null ? `Up to ${maxDecrementable} unit(s) can be removed from this item.` : undefined;
+    const quantityHint = maxDecrementable != null ? tx('Up to {maxDecrementable} unit(s) can be removed from this item.', { maxDecrementable }) : undefined;
 
     return (
         <AdminFormSheet
@@ -168,23 +169,23 @@ export function StockAdjustmentFormModal({
             submitting={submitting}
             onSubmit={handleSubmit}
         >
-            <FormSection title="Stock item" zIndex={50}>
+            <FormSection title={tx('Stock item')} zIndex={50}>
                 <View style={{ zIndex: 200 }}>
                     <RetailerInventoryPicker
-                        label="Item"
+                        label={tx('Item')}
                         required
                         value={selectedReceipt}
                         onSelect={handleReceiptSelect}
                         onClear={handleReceiptClear}
                         error={errors.retailer_receipt}
-                        placeholder="Search your inventory…"
+                        placeholder={tx('Search your inventory…')}
                     />
                 </View>
             </FormSection>
 
-            <FormSection title="Adjustment">
+            <FormSection title={tx('Adjustment')}>
                 <ChoiceChips
-                    label="Direction"
+                    label={tx('Direction')}
                     required
                     options={DIRECTION_OPTIONS}
                     value={values.direction as StockAdjustmentDirection}
@@ -193,7 +194,7 @@ export function StockAdjustmentFormModal({
                     disabled={submitting}
                 />
                 <CustomTextField
-                    label="Quantity"
+                    label={tx('Quantity')}
                     required
                     value={values.quantity}
                     onChangeText={(t) => setField('quantity', t.replace(/[^0-9]/g, ''))}
@@ -205,9 +206,9 @@ export function StockAdjustmentFormModal({
                 />
             </FormSection>
 
-            <FormSection title="Reason">
+            <FormSection title={tx('Reason')}>
                 <ChoiceChips
-                    label="Return intent"
+                    label={tx('Return intent')}
                     options={RETURN_INTENT_OPTIONS}
                     value={values.return_intent as StockAdjustmentReturnIntent}
                     onChange={(v) => setField('return_intent', v)}
@@ -215,17 +216,17 @@ export function StockAdjustmentFormModal({
                     hint={
                         values.return_intent === 'WHOLESALER_RETURN'
                             ? values.direction === 'DECREMENT'
-                                ? 'This sends the stock back to the wholesaler — track it under Purchases returns.'
-                                : 'Wholesaler returns take stock out: choose “Decrease stock” above.'
+                                ? tx('This sends the stock back to the wholesaler — track it under Purchases returns.')
+                                : tx('Wholesaler returns take stock out: choose “Decrease stock” above.')
                             : undefined
                     }
                 />
                 <CustomTextField
-                    label="Justification"
+                    label={tx('Justification')}
                     required
                     value={values.justification}
                     onChangeText={(t) => setField('justification', t)}
-                    placeholder="e.g. Counted 3 extra packs during stock take"
+                    placeholder={tx('e.g. Counted 3 extra packs during stock take')}
                     multiline
                     numberOfLines={3}
                     error={errors.justification}

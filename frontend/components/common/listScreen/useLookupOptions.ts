@@ -5,6 +5,7 @@
 
 import useApi from '@/hooks/useApi';
 import { useEffect, useMemo } from 'react';
+import { t } from '@/utils/i18n';
 
 interface LookupOption {
     id: string;
@@ -32,7 +33,7 @@ export function useLookupOptions(
                 const f = item?.fields ?? item;
                 return {
                     id: String(item?.pk ?? item?.id ?? f?.id ?? ''),
-                    title: opts.titleOf ? opts.titleOf(f) : f?.title || 'Untitled',
+                    title: opts.titleOf ? opts.titleOf(f) : f?.title || t('Untitled'),
                     ...(opts.metaOf ? { meta: opts.metaOf(f) } : {}),
                 };
             })

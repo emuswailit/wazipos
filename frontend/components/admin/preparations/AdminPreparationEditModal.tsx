@@ -10,6 +10,7 @@ import { CustomTextField } from '@/components/common/CustomTextField';
 import { useAuth } from '@/context/AuthContext';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -59,41 +60,41 @@ export default function AdminPreparationEditModal({ visible, onClose, isSubmitti
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit preparation' : 'New preparation'}
-                    subtitle={isEdit ? initialData?.long_title || initialData?.title : 'Formulation + generics'}
+                    title={isEdit ? t('Edit preparation') : t('New preparation')}
+                    subtitle={isEdit ? initialData?.long_title || initialData?.title : t('Formulation + generics')}
                     icon="eyedrop-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create preparation'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create preparation')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Preparation" zIndex={30}>
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. 500MG" />
+                    <FormSection title={t('Preparation')} zIndex={30}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. 500MG')} />
                         <CustomAutocompletePicker
                             name="formulation_id"
-                            label="Formulation"
+                            label={t('Formulation')}
                             options={formulations.options}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             initialTitle={initialData?.formulation_title}
                             loading={formulations.loading}
-                            placeholder="Search formulations…"
-                            loadingPlaceholder="Loading formulations…"
+                            placeholder={t('Search formulations…')}
+                            loadingPlaceholder={t('Loading formulations…')}
                         />
                     </FormSection>
-                    <FormSection title="Generics" hint="The active ingredients in this preparation." zIndex={20}>
+                    <FormSection title={t('Generics')} hint={t('The active ingredients in this preparation.')} zIndex={20}>
                         <CustomMultiselectAutocompletePicker
                             name="generics"
-                            label="Generics"
+                            label={t('Generics')}
                             options={generics.options}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             loading={generics.loading}
-                            placeholder="Search to add generics…"
-                            loadingPlaceholder="Loading generics…"
+                            placeholder={t('Search to add generics…')}
+                            loadingPlaceholder={t('Loading generics…')}
                         />
                     </FormSection>
-                    <FormSection title="Description" hint="Optional.">
-                        <CustomTextField name="description" label="Description" placeholder="Strength, notes…" multiline numberOfLines={3} />
+                    <FormSection title={t('Description')} hint={t('Optional.')}>
+                        <CustomTextField name="description" label={t('Description')} placeholder={t('Strength, notes…')} multiline numberOfLines={3} />
                     </FormSection>
                 </AdminFormSheet>
             )}

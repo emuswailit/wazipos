@@ -26,6 +26,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Building2, Check, ChevronDown, ChevronRight, Clock, IdCard, Landmark, Mail, Package, PartyPopper, Phone, Send } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 const CACHE = 'wazipos_onboarding_v1';
 const ICONS: Record<string, any> = { email: Mail, phone: Phone, identity: IdCard, business: Building2, payout: Landmark, stock: Package };
@@ -56,7 +57,7 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
             setError(null);
             AsyncStorage.setItem(CACHE, JSON.stringify(s)).catch(() => undefined);
             setOpen((o) => o ?? s.steps.find((x) => !x.done)?.key ?? null);
-        } else if (res) setError(describeResponse(res, 'Your setup could not be loaded.').message);
+        } else if (res) setError(describeResponse(res, tx("Your setup could not be loaded.")).message);
         if (isServerOk(r)) setReadiness(r.data.readiness);
     }, []);
 
@@ -82,15 +83,15 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
         setSubmitting(false);
         if (isServerOk(res)) {
             setState(res.data.onboarding);
-            toast.success('Submitted', 'WaziPOS is reviewing your business. We will email you.');
-        } else toast.fromResponse(res, 'Could not submit.');
+            toast.success('Submitted', tx("WaziPOS is reviewing your business. We will email you."));
+        } else toast.fromResponse(res, tx("Could not submit."));
     };
 
     if (!state) {
         return (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: theme.background }}>
                 {error ? <InlineNotice message={error} /> : <ActivityIndicator color={theme.primary} />}
-                {error ? <SoftButton label="Try again" onPress={() => void load()} /> : null}
+                {error ? <SoftButton label={tx('Try again')} onPress={() => void load()} /> : null}
             </View>
         );
     }
@@ -103,15 +104,15 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
             <View style={{ width: '100%', maxWidth: 660, gap: 14 }}>
                 {onBack ? (
                     <Pressable onPress={onBack} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>‹ Your businesses</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('‹ Your businesses')}</Text>
                     </Pressable>
                 ) : null}
                 <View style={{ gap: 6 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>
-                        {state.business ? `Set up ${state.business.title}` : 'Start selling on WaziPOS'}
+                        {state.business ? tx('Set up {title}', { title: state.business.title }) : tx('Start selling on WaziPOS')}
                     </Text>
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
-                        A few steps and WaziPOS approves you. Your first month is free; after that you pay only for the orders you process.
+                        {tx('A few steps and WaziPOS approves you. Your first month is free; after that you pay only for the orders you process.')}
                     </Text>
                 </View>
 
@@ -121,28 +122,28 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                 {/* Progress */}
                 <PosCard style={{ gap: 8 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{doneCount} of {state.steps.length} done</Text>
-                        {status === 'PENDING' ? <StatusPill tone="info" label="Awaiting approval" /> : status === 'REJECTED' ? <StatusPill tone="danger" label="Changes needed" /> : status === 'APPROVED' ? <StatusPill tone="success" label="Approved" /> : <StatusPill tone="warning" label="Setting up" />}
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('{doneCount} of {count} done', { doneCount, count: state.steps.length })}</Text>
+                        {status === 'PENDING' ? <StatusPill tone="info" label={tx('Awaiting approval')} /> : status === 'REJECTED' ? <StatusPill tone="danger" label={tx('Changes needed')} /> : status === 'APPROVED' ? <StatusPill tone="success" label={tx('Approved')} /> : <StatusPill tone="warning" label={tx('Setting up')} />}
                     </View>
                     <View style={{ height: 8, borderRadius: 8, backgroundColor: theme.surfaceAlt, overflow: 'hidden' }}>
                         <View style={{ width: `${state.progress}%`, height: 8, borderRadius: 8, backgroundColor: theme.success }} />
                     </View>
                 </PosCard>
 
-                {status === 'REJECTED' && state.approval?.reason ? <InlineNotice tone="danger" message={`WaziPOS asked for changes: ${state.approval.reason}`} /> : null}
+                {status === 'REJECTED' && state.approval?.reason ? <InlineNotice tone="danger" message={tx('WaziPOS asked for changes: {reason}', { reason: state.approval.reason })} /> : null}
                 {status === 'PENDING' ? (
                     <PosCard style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                         <Clock size={26} color={theme.primary} />
                         <View style={{ flex: 1, gap: 2 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>We're reviewing your business</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('We\'re reviewing your business')}</Text>
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                                Most businesses are approved within one working day. You can keep adding stock meanwhile.
+                                {tx('Most businesses are approved within one working day. You can keep adding stock meanwhile.')}
                             </Text>
                         </View>
                     </PosCard>
                 ) : null}
                 {state.business && !state.is_current ? (
-                    <InlineNotice tone="warning" message={`You're working in another business. Switch to ${state.business.title} (profile menu) to set up its payout account and stock.`} />
+                    <InlineNotice tone="warning" message={tx('You\'re working in another business. Switch to {title} (profile menu) to set up its payout account and stock.', { title: state.business.title })} />
                 ) : null}
 
                 {state.steps.map((step, i) => (
@@ -154,7 +155,7 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                         ) : step.key === 'business' ? (
                             state.business ? (
                                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                                    {step.done ? `${state.business.title} is set up with its location.` : 'Set the business location from your businesses list (Business tab).'}
+                                    {step.done ? tx('{title} is set up with its location.', { title: state.business.title }) : tx('Set the business location from your businesses list (Business tab).')}
                                 </Text>
                             ) : readiness?.ready ? (
                                 <BusinessStep
@@ -162,21 +163,21 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                                     onEditProfile={() => setOpen('identity')}
                                     onCreated={async (token) => {
                                         await login(token);
-                                        toast.success('Business created', 'Next: tell us where to pay you.');
+                                        toast.success(tx("Business created"), tx("Next: tell us where to pay you."));
                                         await advance();
                                     }}
                                 />
                             ) : (
-                                <InlineNotice tone="info" message="Finish your ID / passport step first." />
+                                <InlineNotice tone="info" message={tx('Finish your ID / passport step first.')} />
                             )
                         ) : step.key === 'payout' ? (
-                            state.business && state.is_current ? <PayoutBlock title={state.business.title} entityId={state.business.id} onSaved={advance} /> : <InlineNotice tone="info" message="Create your business first." />
+                            state.business && state.is_current ? <PayoutBlock title={state.business.title} entityId={state.business.id} onSaved={advance} /> : <InlineNotice tone="info" message={tx('Create your business first.')} />
                         ) : step.key === 'stock' ? (
                             <View style={{ gap: 10 }}>
                                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                                    {step.done ? `You have ${step.detail}. Add more any time.` : `Add what you sell so you can make your first sale on day one${step.required ? ' — at least one item is needed for approval' : ''}. Scan barcodes or pick from the WaziPOS catalogue.`}
+                                    {step.done ? tx('You have {detail}. Add more any time.', { detail: step.detail }) : tx('Add what you sell so you can make your first sale on day one{value}. Scan barcodes or pick from the WaziPOS catalogue.', { value: step.required ? tx(' — at least one item is needed for approval') : '' })}
                                 </Text>
-                                {step.route ? <SoftButton label={step.done ? 'Open inventory' : 'Add stock now'} icon={Package} onPress={() => router.push(step.route as any)} disabled={!state.is_current} /> : null}
+                                {step.route ? <SoftButton label={step.done ? tx('Open inventory') : tx('Add stock now')} icon={Package} onPress={() => router.push(step.route as any)} disabled={!state.is_current} /> : null}
                             </View>
                         ) : null}
                     </StepCard>
@@ -185,13 +186,13 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                 {status === 'APPROVED' ? (
                     <PosCard style={{ alignItems: 'center', gap: 8, paddingVertical: 22 }}>
                         <PartyPopper size={30} color={theme.success} />
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>You're live!</Text>
-                        <SoftButton label="See billing & free month" onPress={() => router.push('/billing' as any)} />
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{tx('You\'re live!')}</Text>
+                        <SoftButton label={tx('See billing & free month')} onPress={() => router.push('/billing' as any)} />
                     </PosCard>
                 ) : status !== 'PENDING' ? (
                     <View style={{ gap: 8 }}>
-                        {state.missing.length && state.business ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>Still to do: {state.missing.join(', ')}</Text> : null}
-                        <PrimaryCTA label={status === 'REJECTED' ? 'Submit again for approval' : 'Submit for approval'} icon={Send} disabled={!state.can_submit || !isOnline} loading={submitting} onPress={() => void submit()} />
+                        {state.missing.length && state.business ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>{tx('Still to do: {missing}', { missing: state.missing.join(', ') })}</Text> : null}
+                        <PrimaryCTA label={status === 'REJECTED' ? tx('Submit again for approval') : tx('Submit for approval')} icon={Send} disabled={!state.can_submit || !isOnline} loading={submitting} onPress={() => void submit()} />
                     </View>
                 ) : null}
             </View>
@@ -211,7 +212,7 @@ function StepCard({ step, index, open, onToggle, children }: { step: OnboardingS
                 <View style={{ flex: 1, gap: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                         {index}. {step.label}
-                        {!step.required ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>  · optional</Text> : null}
+                        {!step.required ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>  {tx('· optional')}</Text> : null}
                     </Text>
                     {step.detail ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>{step.detail}</Text> : null}
                 </View>
@@ -259,20 +260,20 @@ function VerifyBlock({ kind, onDone }: { kind: 'email' | 'phone'; onDone: () => 
         if (!v.email) {
             return (
                 <View style={{ gap: 10 }}>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>Add an email address to your profile — we send receipts, payouts and approval news there.</Text>
-                    <SoftButton label="Open my profile" onPress={() => router.push('/(tabs)/profile' as any)} />
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Add an email address to your profile — we send receipts, payouts and approval news there.')}</Text>
+                    <SoftButton label={tx('Open my profile')} onPress={() => router.push('/(tabs)/profile' as any)} />
                 </View>
             );
         }
         return (
             <View style={{ gap: 10 }}>
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                    {v.email_verified ? `${v.email} is confirmed.` : `Open the link we emailed to ${v.email}, then tap "I've opened it".`}
+                    {v.email_verified ? tx('{email} is confirmed.', { email: v.email }) : tx('Open the link we emailed to {email}, then tap "I\'ve opened it".', { email: v.email })}
                 </Text>
                 {!v.email_verified ? (
                     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                        <SoftButton label={busy === 'send' ? 'Sending…' : v.email_link_sent_at ? 'Send a new link' : 'Send the link'} icon={Mail} disabled={!!busy} onPress={() => void run('send', () => verifyApi.sendEmailLink(), 'Link sent — check your inbox (and spam).')} />
-                        <SoftButton label={busy === 'check' ? 'Checking…' : "I've opened it"} tone="neutral" disabled={!!busy} onPress={() => void run('check', () => verifyApi.status(), 'Not confirmed yet — open the link in the email first.')} />
+                        <SoftButton label={busy === 'send' ? tx('Sending…') : v.email_link_sent_at ? tx('Send a new link') : tx('Send the link')} icon={Mail} disabled={!!busy} onPress={() => void run('send', () => verifyApi.sendEmailLink(), tx("Link sent — check your inbox (and spam)."))} />
+                        <SoftButton label={busy === 'check' ? tx('Checking…') : tx('I\'ve opened it')} tone="neutral" disabled={!!busy} onPress={() => void run('check', () => verifyApi.status(), tx("Not confirmed yet — open the link in the email first."))} />
                     </View>
                 ) : null}
                 {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
@@ -283,30 +284,30 @@ function VerifyBlock({ kind, onDone }: { kind: 'email' | 'phone'; onDone: () => 
     return (
         <View style={{ gap: 10 }}>
             {!v.phone ? (
-                <InlineNotice tone="info" message="Add your phone in the ID / passport step first — we text the code to it." />
+                <InlineNotice tone="info" message={tx('Add your phone in the ID / passport step first — we text the code to it.')} />
             ) : v.phone_verified ? (
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{v.phone} is confirmed.</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{phone} is confirmed.', { phone: v.phone })}</Text>
             ) : (
                 <>
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                        {v.phone_code_pending ? `Enter the code we texted to ${v.phone}.` : `We'll text a code to ${v.phone}.`}
+                        {v.phone_code_pending ? tx('Enter the code we texted to {phone}.', { phone: v.phone }) : tx('We\'ll text a code to {phone}.', { phone: v.phone })}
                     </Text>
                     {v.phone_code_pending ? (
                         <View style={{ flexDirection: 'row', gap: 8 }}>
                             <TextInput
                                 value={code}
                                 onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
-                                placeholder="Code"
+                                placeholder={tx('Code')}
                                 placeholderTextColor={theme.textMuted}
                                 keyboardType="number-pad"
                                 textContentType="oneTimeCode"
                                 autoComplete="sms-otp"
                                 style={{ flex: 1, height: 46, borderRadius: 12, paddingHorizontal: 14, backgroundColor: theme.surfaceAlt, color: theme.text, fontFamily: theme.font.bold, fontSize: 18, letterSpacing: 4 }}
                             />
-                            <SoftButton label={busy === 'confirm' ? 'Checking…' : 'Confirm'} disabled={code.length < 4 || !!busy} onPress={() => void run('confirm', () => verifyApi.confirmPhone(code), 'Phone confirmed.')} />
+                            <SoftButton label={busy === 'confirm' ? tx('Checking…') : tx('Confirm')} disabled={code.length < 4 || !!busy} onPress={() => void run('confirm', () => verifyApi.confirmPhone(code), tx("Phone confirmed."))} />
                         </View>
                     ) : null}
-                    <SoftButton label={busy === 'send' ? 'Sending…' : v.phone_code_pending ? 'Text me a new code' : 'Text me the code'} icon={Phone} tone={v.phone_code_pending ? 'neutral' : 'primary'} disabled={!!busy} onPress={() => void run('send', () => verifyApi.sendPhoneCode(), 'Code sent.')} />
+                    <SoftButton label={busy === 'send' ? tx('Sending…') : v.phone_code_pending ? tx('Text me a new code') : tx('Text me the code')} icon={Phone} tone={v.phone_code_pending ? 'neutral' : 'primary'} disabled={!!busy} onPress={() => void run('send', () => verifyApi.sendPhoneCode(), tx("Code sent."))} />
                     {v.phone_sms_error ? <InlineNotice tone="warning" message={v.phone_sms_error} /> : null}
                 </>
             )}
@@ -340,16 +341,16 @@ function PayoutBlock({ title, entityId, onSaved }: { title: string; entityId: st
         setSaving(false);
         if (isServerOk(res)) {
             setEditing(null);
-            toast.success('Payout account saved', 'WaziPOS confirms it when approving your business.');
+            toast.success(tx("Payout account saved"), tx("WaziPOS confirms it when approving your business."));
             await load();
             onSaved();
-        } else setFormError(describeResponse(res, 'The payout account could not be saved.').message);
+        } else setFormError(describeResponse(res, tx("The payout account could not be saved.")).message);
     };
 
     return (
         <View style={{ gap: 10 }}>
             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                Where your sales money is sent: M-Pesa number, till, paybill, bank or SACCO account. Buyers pay WaziPOS and we pay you out here.
+                {tx('Where your sales money is sent: M-Pesa number, till, paybill, bank or SACCO account. Buyers pay WaziPOS and we pay you out here.')}
             </Text>
             {accounts === null ? <ActivityIndicator color={theme.primary} /> : null}
             {accounts?.map((a: any) => (
@@ -359,10 +360,10 @@ function PayoutBlock({ title, entityId, onSaved }: { title: string; entityId: st
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{a.account_name}</Text>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{a.account_type} · {a.account_number}{a.business_number ? ` · ${a.business_number}` : ''}</Text>
                     </View>
-                    {String(a.is_active) === 'true' ? <StatusPill tone="success" label={a.is_verified ? 'Verified' : 'Active'} /> : null}
+                    {String(a.is_active) === 'true' ? <StatusPill tone="success" label={a.is_verified ? tx('Verified') : tx('Active')} /> : null}
                 </Pressable>
             ))}
-            <SoftButton label={accounts?.length ? 'Add another account' : 'Add payout account'} icon={Landmark} onPress={() => setEditing('new')} />
+            <SoftButton label={accounts?.length ? tx('Add another account') : tx('Add payout account')} icon={Landmark} onPress={() => setEditing('new')} />
             <AdminPayoutAccountEditModal
                 visible={!!editing}
                 onClose={() => setEditing(null)}

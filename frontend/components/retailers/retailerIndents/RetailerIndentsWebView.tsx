@@ -10,6 +10,7 @@ import React from 'react';
 
 import { formatKES, indentsConfig, type IndentFilter } from './indentsConfig';
 import { OpenIndentCard } from './OpenIndentCard';
+import { t } from '@/utils/i18n';
 
 export type IndentsCounts = {
     total: number;
@@ -57,11 +58,11 @@ export function indentsListProps(p: RetailerIndentsViewProps, variant: 'mobile' 
     const c = p.counts;
     const sourceLabel = p.isLiveConnected
         ? p.pendingIndentOpCount > 0
-            ? `Live · ${p.pendingIndentOpCount} change${p.pendingIndentOpCount === 1 ? '' : 's'} waiting to upload`
-            : 'Live sync'
+            ? t('Live · {pendingIndentOpCount} change{value} waiting to upload', { pendingIndentOpCount: p.pendingIndentOpCount, value: p.pendingIndentOpCount === 1 ? '' : 's' })
+            : t('Live sync')
         : p.pendingIndentOpCount > 0
-            ? `Offline · ${p.pendingIndentOpCount} waiting to upload`
-            : 'Local cache';
+            ? t('Offline · {pendingIndentOpCount} waiting to upload', { pendingIndentOpCount: p.pendingIndentOpCount })
+            : t('Local cache');
     return {
         variant,
         config: indentsConfig,
@@ -80,24 +81,24 @@ export function indentsListProps(p: RetailerIndentsViewProps, variant: 'mobile' 
                 <OpenIndentCard indent={p.openIndent} pendingOpCount={p.pendingIndentOpCount} onAddProducts={p.onAddProducts} onReview={p.onView} />
             ),
         rowActions: (i) => [
-            { icon: 'eye-outline', label: 'View indent', onPress: () => p.onView(i) },
-            { icon: 'create-outline', label: 'Edit indent', onPress: () => p.onEdit(i), tone: 'primary' },
+            { icon: 'eye-outline', label: t('View indent'), onPress: () => p.onView(i) },
+            { icon: 'create-outline', label: t('Edit indent'), onPress: () => p.onEdit(i), tone: 'primary' },
         ],
         filters: {
             options: [
-                { key: 'ALL', label: 'All', icon: 'apps-outline', count: c.total },
-                { key: 'OPEN', label: 'Open', icon: 'folder-open-outline', count: c.open },
-                { key: 'OVER_BUDGET', label: 'Over budget', icon: 'alert-circle-outline', count: c.overBudget },
-                { key: 'DRAFTS', label: 'Drafts', icon: 'cloud-upload-outline', count: c.drafts },
+                { key: 'ALL', label: t('All'), icon: 'apps-outline', count: c.total },
+                { key: 'OPEN', label: t('Open'), icon: 'folder-open-outline', count: c.open },
+                { key: 'OVER_BUDGET', label: t('Over budget'), icon: 'alert-circle-outline', count: c.overBudget },
+                { key: 'DRAFTS', label: t('Drafts'), icon: 'cloud-upload-outline', count: c.drafts },
             ],
             value: p.filter,
             onChange: p.onFilterChange,
             allKey: 'ALL',
         },
         stats: [
-            { label: 'Open', value: c.open.toLocaleString() },
-            { label: 'Open value', value: formatKES(c.openValue) },
-            { label: 'Over budget', value: c.overBudget.toLocaleString(), color: c.overBudget ? '#f43f5e' : undefined },
+            { label: t('Open'), value: c.open.toLocaleString() },
+            { label: t('Open value'), value: formatKES(c.openValue) },
+            { label: t('Over budget'), value: c.overBudget.toLocaleString(), color: c.overBudget ? '#f43f5e' : undefined },
         ],
         page: p.page,
         pageSize: p.pageSize,

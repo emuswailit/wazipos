@@ -17,6 +17,7 @@ import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import React, { useMemo, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Banner, Body, Muted, OptionPicker, Pill } from './kit';
+import { t } from '@/utils/i18n';
 
 const KENYA = 'b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f';
 const KRA_PIN = /^[AP]\d{9}[A-Z]$/;
@@ -59,18 +60,18 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
     const save = async () => {
         const errs: string[] = [];
         if (showLocation) {
-            if (!county || !subCounty || !town.trim() || !road.trim()) errs.push('Enter the county, sub-county, town and road');
-            if (!point) errs.push('Pick the location on the map, at the premises');
+            if (!county || !subCounty || !town.trim() || !road.trim()) errs.push(t("Enter the county, sub-county, town and road"));
+            if (!point) errs.push(t("Pick the location on the map, at the premises"));
         }
         if (!existing) {
-            if (!title.trim()) errs.push('Enter the business name');
-            if (!cert) errs.push('Attach the certificate');
-            if (kind === 'COMPANY' && !cr12) errs.push('Attach the CR12');
+            if (!title.trim()) errs.push(t("Enter the business name"));
+            if (!cert) errs.push(t("Attach the certificate"));
+            if (kind === 'COMPANY' && !cr12) errs.push(t("Attach the CR12"));
         }
-        if (!registered.trim()) errs.push('Enter the name exactly as on the certificate');
-        if (!regNo.trim()) errs.push('Enter the registration number');
+        if (!registered.trim()) errs.push(t("Enter the name exactly as on the certificate"));
+        if (!regNo.trim()) errs.push(t("Enter the registration number"));
         // KRA PIN: optional while WaziPOS is silent on taxes (utils/taxes.ts); checked when given.
-        if ((TAXES_ACTIVE || pin.trim()) && !KRA_PIN.test(pin.trim().toUpperCase())) errs.push('Enter the KRA PIN, e.g. P051234567X');
+        if ((TAXES_ACTIVE || pin.trim()) && !KRA_PIN.test(pin.trim().toUpperCase())) errs.push(t("Enter the KRA PIN, e.g. P051234567X"));
         setErrors(errs);
         if (errs.length) return;
         setBusy(true);
@@ -123,79 +124,79 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
         <AdminSheet
             visible
             onClose={onClose}
-            title={existing ? 'Fix the super agent' : 'Register a super agent'}
-            subtitle="WaziPOS checks every document before approving it."
+            title={existing ? t('Fix the super agent') : t('Register a super agent')}
+            subtitle={t('WaziPOS checks every document before approving it.')}
             icon="business-outline"
             width={760}
-            footer={<SheetButton grow label={existing ? 'Save' : 'Register'} icon="checkmark" loading={busy} onPress={save} />}
+            footer={<SheetButton grow label={existing ? t('Save') : t('Register')} icon="checkmark" loading={busy} onPress={save} />}
         >
             <View style={{ gap: 14 }}>
                 <ChoiceChips
-                    label="Registered as"
+                    label={t('Registered as')}
                     required
                     value={kind}
                     onChange={setKind}
                     options={[
-                        { value: 'COMPANY', label: 'Limited company' },
-                        { value: 'BUSINESS_NAME', label: 'Business name' },
+                        { value: 'COMPANY', label: t('Limited company') },
+                        { value: 'BUSINESS_NAME', label: t('Business name') },
                     ]}
                 />
                 {!existing ? (
-                    <CustomTextField label="Business name" required value={title} onChangeText={setTitle} hint="Exactly as on the certificate" />
+                    <CustomTextField label={t('Business name')} required value={title} onChangeText={setTitle} hint={t('Exactly as on the certificate')} />
                 ) : (
-                    <Muted>Business: {existing.title}</Muted>
+                    <Muted>{t('Business: {title}', { title: existing.title })}</Muted>
                 )}
-                <CustomTextField label="Name on the certificate" required value={registered} onChangeText={setRegistered} />
+                <CustomTextField label={t('Name on the certificate')} required value={registered} onChangeText={setRegistered} />
                 <FormRow>
-                    <CustomTextField label={kind === 'COMPANY' ? 'Company number' : 'Registration number'} required autoCapitalize="characters" value={regNo} onChangeText={setRegNo} />
-                    <CustomTextField label={TAXES_ACTIVE ? 'KRA PIN' : 'KRA PIN (optional)'} required={TAXES_ACTIVE} autoCapitalize="characters" maxLength={11} value={pin} onChangeText={setPin} />
+                    <CustomTextField label={kind === 'COMPANY' ? t('Company number') : t('Registration number')} required autoCapitalize="characters" value={regNo} onChangeText={setRegNo} />
+                    <CustomTextField label={TAXES_ACTIVE ? 'KRA PIN' : t('KRA PIN (optional)')} required={TAXES_ACTIVE} autoCapitalize="characters" maxLength={11} value={pin} onChangeText={setPin} />
                 </FormRow>
                 {TAXES_ACTIVE ? (
                     <ChoiceChips
-                        label="Registered for VAT?"
+                        label={t('Registered for VAT?')}
                         value={vat}
                         onChange={setVat}
                         options={[
-                            { value: 'no', label: 'No' },
-                            { value: 'yes', label: 'Yes: add VAT to our payouts' },
+                            { value: 'no', label: t('No') },
+                            { value: 'yes', label: t('Yes: add VAT to our payouts') },
                         ]}
                     />
                 ) : null}
-                <Body bold>Documents</Body>
-                <Muted>A PDF, or a clear photo or scan (JPG or PNG), 10 MB at most. They are kept private: only WaziPOS admins and your super agent's admins can open them.</Muted>
+                <Body bold>{t('Documents')}</Body>
+                <Muted>{t('A PDF, or a clear photo or scan (JPG or PNG), 10 MB at most. They are kept private: only WaziPOS admins and your super agent\'s admins can open them.')}</Muted>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                     <SheetButton
                         variant="secondary"
                         icon="document-attach-outline"
-                        label={kind === 'COMPANY' ? 'Certificate of incorporation (PDF)' : 'Business name certificate (PDF)'}
+                        label={kind === 'COMPANY' ? t('Certificate of incorporation (PDF)') : t('Business name certificate (PDF)')}
                         onPress={() => pick(setCert, 'files')}
                     />
-                    <SheetButton variant="ghost" icon="camera-outline" label="Photo" onPress={() => pick(setCert, 'photos')} />
-                    {cert ? <Pill status="ACTIVE" label={`Attached: ${cert.name}`} /> : existing?.has_certificate ? <Pill status="ACTIVE" label="On file" /> : null}
+                    <SheetButton variant="ghost" icon="camera-outline" label={t('Photo')} onPress={() => pick(setCert, 'photos')} />
+                    {cert ? <Pill status="ACTIVE" label={t('Attached: {name}', { name: cert.name })} /> : existing?.has_certificate ? <Pill status="ACTIVE" label={t('On file')} /> : null}
                 </View>
                 {kind === 'COMPANY' ? (
                     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <SheetButton variant="secondary" icon="document-attach-outline" label="CR12 (PDF)" onPress={() => pick(setCr12, 'files')} />
-                        <SheetButton variant="ghost" icon="camera-outline" label="Photo" onPress={() => pick(setCr12, 'photos')} />
-                        {cr12 ? <Pill status="ACTIVE" label={`Attached: ${cr12.name}`} /> : existing?.has_cr12 ? <Pill status="ACTIVE" label="On file" /> : null}
+                        <SheetButton variant="secondary" icon="document-attach-outline" label={t('CR12 (PDF)')} onPress={() => pick(setCr12, 'files')} />
+                        <SheetButton variant="ghost" icon="camera-outline" label={t('Photo')} onPress={() => pick(setCr12, 'photos')} />
+                        {cr12 ? <Pill status="ACTIVE" label={t('Attached: {name}', { name: cr12.name })} /> : existing?.has_cr12 ? <Pill status="ACTIVE" label={t('On file')} /> : null}
                     </View>
                 ) : null}
                 {existing && !moveLocation ? (
                     <View style={{ gap: 6 }}>
-                        <Body bold>Location</Body>
+                        <Body bold>{t('Location')}</Body>
                         <Muted>
-                            {[existing.road, existing.town, existing.sub_county, existing.county].filter(Boolean).join(', ') || 'No address'}
-                            {existing.location ? ' · pinned on the map' : ' · no map pin'}
+                            {[existing.road, existing.town, existing.sub_county, existing.county].filter(Boolean).join(', ') || t('No address')}
+                            {existing.location ? t(' · pinned on the map') : t(' · no map pin')}
                         </Muted>
-                        <SheetButton variant="ghost" icon="location-outline" label="Change the location" onPress={() => setMoveLocation(true)} />
+                        <SheetButton variant="ghost" icon="location-outline" label={t('Change the location')} onPress={() => setMoveLocation(true)} />
                     </View>
                 ) : null}
                 {showLocation ? (
                     <>
-                        <Body bold>{existing ? 'New location' : 'Location'}</Body>
+                        <Body bold>{existing ? t('New location') : t('Location')}</Body>
                         <FormRow>
                             <OptionPicker
-                                label="County"
+                                label={t('County')}
                                 required
                                 options={counties}
                                 value={county}
@@ -204,14 +205,14 @@ export default function SuperAgentForm({ existing, onClose, onSaved }: { existin
                                     setSubCounty('');
                                 }}
                             />
-                            <OptionPicker label="Sub-county" required options={subCounties} value={subCounty} onChange={setSubCounty} placeholder={county ? 'Choose' : 'Choose the county first'} />
+                            <OptionPicker label="Sub-county" required options={subCounties} value={subCounty} onChange={setSubCounty} placeholder={county ? t('Choose') : t('Choose the county first')} />
                         </FormRow>
                         <FormRow>
-                            <CustomTextField label="Town" required value={town} onChangeText={setTown} />
-                            <CustomTextField label="Road / street" required value={road} onChangeText={setRoad} />
+                            <CustomTextField label={t('Town')} required value={town} onChangeText={setTown} />
+                            <CustomTextField label={t('Road / street')} required value={road} onChangeText={setRoad} />
                         </FormRow>
-                        <CustomTextField label="Building (optional)" value={building} onChangeText={setBuilding} />
-                        <Muted>Drop the pin on your office. Agents' check-ins and support visits are measured from businesses' own pins.</Muted>
+                        <CustomTextField label={t('Building (optional)')} value={building} onChangeText={setBuilding} />
+                        <Muted>{t('Drop the pin on your office. Agents\' check-ins and support visits are measured from businesses\' own pins.')}</Muted>
                         <LocationPinPicker value={point} onChange={setPoint} />
                     </>
                 ) : null}

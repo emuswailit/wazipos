@@ -9,6 +9,7 @@ import { Pressable } from '@/components/common/StablePressable';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export function Chip({ label, active, onPress, icon }: { label: string; active?: boolean; onPress: () => void; icon?: keyof typeof Ionicons.glyphMap }) {
     const { theme, border } = useListTokens();
@@ -51,12 +52,12 @@ export function InvoiceView({ invoice, onVoid, busyLine }: { invoice: SalonInvoi
     return (
         <View className="rounded-2xl p-3" style={{ gap: 8, borderWidth: 1, borderColor: border }}>
             <View className="flex-row items-center justify-between">
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Bill {invoice.reference}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Bill {reference}', { reference: invoice.reference })}</Text>
                 <Text style={{ color: invoice.is_paid ? '#10b981' : '#d97706', fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                    {invoice.status === 'CANCELLED' ? 'Cancelled' : invoice.is_paid ? 'Paid' : `Due ${kes(invoice.amount_due)}`}
+                    {invoice.status === 'CANCELLED' ? t('Cancelled') : invoice.is_paid ? t('Paid') : t('Due {amount_due}', { amount_due: kes(invoice.amount_due) })}
                 </Text>
             </View>
-            {live.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Nothing on the bill yet.</Text> : null}
+            {live.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Nothing on the bill yet.')}</Text> : null}
             {live.map((l) => (
                 <View key={l.id} className="flex-row items-center" style={{ gap: 8 }}>
                     <Ionicons name={l.kind === 'SERVICE' ? 'cut-outline' : 'cube-outline'} size={15} color={theme.textDark} />
@@ -69,7 +70,7 @@ export function InvoiceView({ invoice, onVoid, busyLine }: { invoice: SalonInvoi
                         busyLine === l.id ? (
                             <ActivityIndicator size="small" color={theme.textDark} />
                         ) : (
-                            <Pressable onPress={() => onVoid(l.id)} hitSlop={8} accessibilityLabel={`Remove ${l.title}`}>
+                            <Pressable onPress={() => onVoid(l.id)} hitSlop={8} accessibilityLabel={t('Remove {title}', { title: l.title })}>
                                 <Ionicons name="close-circle-outline" size={18} color="#f43f5e" />
                             </Pressable>
                         )
@@ -79,13 +80,13 @@ export function InvoiceView({ invoice, onVoid, busyLine }: { invoice: SalonInvoi
             <View style={{ height: 1, backgroundColor: border, marginVertical: 2 }} />
             {Number(invoice.services_total) > 0 && Number(invoice.products_total) > 0 ? (
                 <>
-                    <Row label="Services" value={kes(invoice.services_total)} />
-                    <Row label="Products" value={kes(invoice.products_total)} />
+                    <Row label={t('Services')} value={kes(invoice.services_total)} />
+                    <Row label={t('Products')} value={kes(invoice.products_total)} />
                 </>
             ) : null}
-            <Row label="Total" value={kes(invoice.total)} bold />
+            <Row label={t('Total')} value={kes(invoice.total)} bold />
             <BillTaxNote tax={(invoice as any).tax} />
-            {Number(invoice.paid) > 0 ? <Row label="Paid" value={kes(invoice.paid)} /> : null}
+            {Number(invoice.paid) > 0 ? <Row label={t('Paid')} value={kes(invoice.paid)} /> : null}
         </View>
     );
 }
@@ -119,13 +120,13 @@ export function InvoicePayment({ invoice, defaultPhone, onPaid, label }: { invoi
                 } else if (p.status === 'FAILED') {
                     stop();
                     setWaiting(false);
-                    setError(p.description || 'The payment did not go through.');
+                    setError(p.description || t('The payment did not go through.'));
                 }
             }
             if (tries > 45) {
                 stop();
                 setWaiting(false);
-                setError('Still waiting for the payment. Check the mobile money messages, then refresh.');
+                setError(t('Still waiting for the payment. Check the mobile money messages, then refresh.'));
             }
         }, 4000);
     };
@@ -138,9 +139,9 @@ export function InvoicePayment({ invoice, defaultPhone, onPaid, label }: { invoi
             if (isOk(res)) {
                 setWaiting(true);
                 poll(res.data.payment.reference);
-            } else setError(errorText(res, 'Could not start the payment.'));
+            } else setError(errorText(res, t("Could not start the payment.")));
         } catch {
-            setError('Could not reach the server.');
+            setError(t('Could not reach the server.'));
         } finally {
             setBusy(false);
         }
@@ -150,22 +151,22 @@ export function InvoicePayment({ invoice, defaultPhone, onPaid, label }: { invoi
         return (
             <View className="items-center rounded-2xl p-4" style={{ gap: 8, backgroundColor: `${theme.primary}0d` }}>
                 <ActivityIndicator color={theme.primary} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Check the phone</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Check the phone')}</Text>
                 <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    Enter the mobile money PIN to pay {kes(invoice.amount_due)}. This updates by itself.
+                    {t('Enter the mobile money PIN to pay {amount_due}. This updates by itself.', { amount_due: kes(invoice.amount_due) })}
                 </Text>
             </View>
         );
     }
     return (
         <View style={{ gap: 10 }}>
-            <CustomTextField label="Mobile money number" value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
+            <CustomTextField label={t('Mobile money number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
             {error ? <Notice text={error} /> : null}
             <SheetButton
-                label={label ?? `Pay ${kes(invoice.amount_due)} with mobile money`}
+                label={label ?? t('Pay {amount_due} with mobile money', { amount_due: kes(invoice.amount_due) })}
                 icon="phone-portrait-outline"
                 loading={busy}
-                loadingLabel="Sending prompt…"
+                loadingLabel={t('Sending prompt…')}
                 disabled={phone.replace(/\D/g, '').length < 9}
                 onPress={() => void pay()}
             />

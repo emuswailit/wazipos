@@ -7,6 +7,7 @@ import type {
     LowStockReportData,
     LowStockWholesalerGroup,
 } from './LowStockReport';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Shared formatters
@@ -34,7 +35,7 @@ function daysCover(v: number | null | undefined): string {
 
 function expiryLabel(days: number | null | undefined): string {
     if (days === null || days === undefined) return '—';
-    if (days < 0) return `${Math.abs(days)}d overdue`;
+    if (days < 0) return t('{days}d overdue', { days: Math.abs(days) });
     return `${days}d`;
 }
 
@@ -66,33 +67,33 @@ function buildSummarySheet(report: LowStockReportData): SheetSpec {
     const k = report.kpi;
 
     const rows: any[][] = [
-        ['Low stock & reorder report'],
+        [t("Low stock & reorder report")],
         ['Entity', report.entity.title],
         ['As of', report.period.as_of],
-        ['Velocity lookback (days)', report.period.lookback_days],
-        ['Cover target (days)', report.period.cover_days],
+        [t("Velocity lookback (days)"), report.period.lookback_days],
+        [t("Cover target (days)"), report.period.cover_days],
         [],
         ['KPI', 'Value'],
-        ['Products to reorder', k.reorder_count],
+        [t("Products to reorder"), k.reorder_count],
         ['Out of stock', k.out_of_stock_count],
         ['Critical', k.critical_count],
         ['Warning', k.warning_count],
         ['Running low', k.soon_count],
-        ['Estimated units', k.estimated_total_units],
-        ['Estimated cost', k.estimated_total_cost],
-        ['Zero-velocity products', k.zero_velocity_count],
+        [t("Estimated units"), k.estimated_total_units],
+        [t("Estimated cost"), k.estimated_total_cost],
+        [t("Zero-velocity products"), k.zero_velocity_count],
         [],
-        ['Offer coverage', ''],
-        ['Products with offers', k.products_with_offers],
+        [t("Offer coverage"), ''],
+        [t("Products with offers"), k.products_with_offers],
         [
-            'Products with active discounts',
+            t("Products with active discounts"),
             k.products_with_discounted_offers,
         ],
-        ['Products cheaper elsewhere', k.products_with_cheaper_offer],
-        ['Estimated savings available', k.estimated_savings_on_orders],
+        [t("Products cheaper elsewhere"), k.products_with_cheaper_offer],
+        [t("Estimated savings available"), k.estimated_savings_on_orders],
         [],
-        ['By urgency', ''],
-        ['Urgency', 'Count', 'Estimated cost'],
+        [t("By urgency"), ''],
+        ['Urgency', 'Count', t("Estimated cost")],
         ...report.urgency_rollup.map((u) => [
             u.label,
             u.count,
@@ -120,21 +121,21 @@ function buildProductsSheet(report: LowStockReportData): SheetSpec {
             'Product',
             'Category',
             'Urgency',
-            'Current stock',
-            'Target stock',
-            'Suggested order',
+            t("Current stock"),
+            t("Target stock"),
+            t("Suggested order"),
             'Pack',
             'Daily sales',
-            'Days of cover',
-            'Unit cost',
-            'Line cost',
-            'Best wholesaler',
-            'Best unit price',
-            'Has discount',
-            'Covers order',
-            'Savings on line',
-            'Offer count',
-            'Last sale',
+            t("Days of cover"),
+            t("Unit cost"),
+            t("Line cost"),
+            t("Best wholesaler"),
+            t("Best unit price"),
+            t("Has discount"),
+            t("Covers order"),
+            t("Savings on line"),
+            t("Offer count"),
+            t("Last sale"),
         ],
         ...report.products.map((p: LowStockProductRow) => {
             const b = p.best_offer;
@@ -172,18 +173,18 @@ function buildOffersSheet(report: LowStockReportData): SheetSpec {
             'Product',
             'Wholesaler',
             'Unit price',
-            'Effective price',
-            'Has discount',
-            'Price discount %',
-            'Bonus buy',
-            'Bonus free',
-            'Available units',
+            t("Effective price"),
+            t("Has discount"),
+            t("Price discount %"),
+            t("Bonus buy"),
+            t("Bonus free"),
+            t("Available units"),
             'Pack',
             'Batch',
             'Expiry',
-            'Days to expiry',
-            'Covers order',
-            'Savings on suggested',
+            t("Days to expiry"),
+            t("Covers order"),
+            t("Savings on suggested"),
             'Rank',
         ],
     ];
@@ -223,24 +224,24 @@ function buildWholesalerSheets(
 
     for (const g of report.wholesaler_groups) {
         const rows: any[][] = [
-            ['Suggested purchase order'],
+            [t("Suggested purchase order")],
             ['Wholesaler', g.wholesaler_title],
             ['As of', report.period.as_of],
             ['Lines', g.line_count],
-            ['Total units', g.total_units],
+            [t("Total units"), g.total_units],
             ['Total cost', g.total_cost],
-            ['Total savings', g.total_savings],
+            [t("Total savings"), g.total_savings],
             [],
             [
                 'Product',
-                'Current stock',
-                'Suggested qty',
-                'Unit cost',
-                'Line cost',
+                t("Current stock"),
+                t("Suggested qty"),
+                t("Unit cost"),
+                t("Line cost"),
                 'Savings',
                 'Urgency',
                 'Offer price',
-                'Has discount',
+                t("Has discount"),
             ],
             ...g.products.map((p) => [
                 p.product_title,

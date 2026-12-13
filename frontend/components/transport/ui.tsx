@@ -10,6 +10,7 @@ import { Pressable } from '@/components/common/StablePressable';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 export const today = () => new Date().toISOString().slice(0, 10);
 export const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -39,7 +40,7 @@ export function useLoad<T>(fetch: () => Promise<T>, deps: any[] = []) {
             setData(await fetch());
             setError(null);
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -129,10 +130,10 @@ export function DateRange({ from, to, onChange }: { from: string; to: string; on
     return (
         <View className="flex-row flex-wrap items-end" style={{ gap: 8 }}>
             <View style={{ width: 150 }}>
-                <DateField label="From" value={from} onChangeText={(v: string) => v && onChange(v.slice(0, 10), to)} size="sm" />
+                <DateField label={tx('From')} value={from} onChangeText={(v: string) => v && onChange(v.slice(0, 10), to)} size="sm" />
             </View>
             <View style={{ width: 150 }}>
-                <DateField label="To" value={to} onChangeText={(v: string) => v && onChange(from, v.slice(0, 10))} size="sm" />
+                <DateField label={tx('To')} value={to} onChangeText={(v: string) => v && onChange(from, v.slice(0, 10))} size="sm" />
             </View>
             {quick.map(([label, go]) => (
                 <Pressable key={label} onPress={go} className="rounded-full px-3 py-1.5" style={{ borderWidth: 1, borderColor: '#cbd5e1' }}>
@@ -156,7 +157,7 @@ export function PickList({
     value,
     onChange,
     multi,
-    empty = 'Nothing to pick yet.',
+    empty = tx("Nothing to pick yet."),
     allowNone,
 }: {
     label: string;
@@ -184,7 +185,7 @@ export function PickList({
     return (
         <View style={{ gap: 6 }}>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: 2 }}>{label}</Text>
-            {options.length > 8 ? <SearchField value={q} onChangeText={setQ} placeholder={`Search ${label.toLowerCase()}`} variant="mobile" /> : null}
+            {options.length > 8 ? <SearchField value={q} onChangeText={setQ} placeholder={tx('Search {label}', { label: label.toLowerCase() })} variant="mobile" /> : null}
             {!options.length ? <Muted>{empty}</Muted> : null}
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                 {shown.map((o) => {
@@ -202,7 +203,7 @@ export function PickList({
                     );
                 })}
             </View>
-            {matches.length > shown.length ? <Muted>{matches.length - shown.length} more: search to narrow.</Muted> : null}
+            {matches.length > shown.length ? <Muted>{tx('{value} more: search to narrow.', { value: matches.length - shown.length })}</Muted> : null}
         </View>
     );
 }
@@ -226,7 +227,7 @@ export function useSubmit() {
             const out = await fn();
             onDone?.(out);
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setSaving(false);
         }
@@ -255,7 +256,7 @@ export function TownPicker({ label, value, title, onChange, search }: { label: s
                 {label}
                 {value ? `: ${title ?? found.find((f) => f.id === value)?.title ?? 'picked'}` : ''}
             </Text>
-            <SearchField value={q} onChangeText={setQ} placeholder="Search towns" variant="mobile" />
+            <SearchField value={q} onChangeText={setQ} placeholder={tx('Search towns')} variant="mobile" />
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                 {found.slice(0, 12).map((o) => {
                     const on = o.id === value;

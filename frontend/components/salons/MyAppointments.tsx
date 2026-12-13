@@ -14,6 +14,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { InvoicePayment, InvoiceView, Notice } from './shared';
 import SlotPicker, { type SlotChoice } from './SlotPicker';
+import { t } from '@/utils/i18n';
 
 const LIVE = ['BOOKED', 'CONFIRMED', 'IN_SERVICE'];
 
@@ -32,9 +33,9 @@ export default function MyAppointments() {
             if (isOk(res)) {
                 setRows(res.data.appointments ?? []);
                 setError(null);
-            } else setError(errorText(res, 'Could not load your visits.'));
+            } else setError(errorText(res, t("Could not load your visits.")));
         } catch {
-            setError('Could not reach the server.');
+            setError(t('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -67,7 +68,7 @@ export default function MyAppointments() {
             </Text>
             {a.invoice && a.status !== 'CANCELLED' ? (
                 <Text style={{ color: a.invoice.is_paid ? '#10b981' : '#d97706', fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                    {a.invoice.is_paid ? `Paid ${kes(a.invoice.total)}` : `${kes(a.invoice.amount_due)} to pay`}
+                    {a.invoice.is_paid ? t('Paid {total}', { total: kes(a.invoice.total) }) : t('{amount_due} to pay', { amount_due: kes(a.invoice.amount_due) })}
                 </Text>
             ) : null}
         </Pressable>
@@ -77,20 +78,20 @@ export default function MyAppointments() {
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
                 <View className="flex-row items-center justify-between">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>My appointments</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{t('My appointments')}</Text>
                     <Pressable onPress={() => router.push('/salons' as any)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         <Ionicons name="add-circle-outline" size={18} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14 }}>Book</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14 }}>{t('Book')}</Text>
                     </Pressable>
                 </View>
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
-                {!loading && !rows.length && !error ? <Notice text="No bookings yet. Book a barber, salon, garage or car wash near you." tone="info" /> : null}
-                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search by place, service, day…" /> : null}
-                {rows.length && q.trim() && !matching.length ? <Notice text={`No bookings match “${q.trim()}”.`} tone="info" /> : null}
-                {upcoming.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6 }}>COMING UP</Text> : null}
+                {!loading && !rows.length && !error ? <Notice text={t('No bookings yet. Book a barber, salon, garage or car wash near you.')} tone="info" /> : null}
+                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search by place, service, day…')} /> : null}
+                {rows.length && q.trim() && !matching.length ? <Notice text={t('No bookings match “{q}”.', { q: q.trim() })} tone="info" /> : null}
+                {upcoming.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6 }}>{t('COMING UP')}</Text> : null}
                 {upcoming.map(card)}
-                {past.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6, marginTop: 6 }}>PAST</Text> : null}
+                {past.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6, marginTop: 6 }}>{t('PAST')}</Text> : null}
                 {past.map(card)}
             </ScrollView>
             {open ? <VisitSheet appointment={open} onClose={() => setOpenId(null)} onChanged={replace} /> : null}
@@ -109,7 +110,7 @@ function VisitSheet({ appointment: a, onClose, onChanged }: { appointment: Appoi
 
     useEffect(() => {
         if (moving && !page) {
-            salonsApi.page(a.salon).then((res: any) => (isOk(res) ? setPage(res.data.salon) : setError(errorText(res, 'Could not load free times.'))));
+            salonsApi.page(a.salon).then((res: any) => (isOk(res) ? setPage(res.data.salon) : setError(errorText(res, t("Could not load free times.")))));
         }
     }, [moving, page, a.salon]);
 
@@ -121,9 +122,9 @@ function VisitSheet({ appointment: a, onClose, onChanged }: { appointment: Appoi
             if (isOk(res)) {
                 onChanged(res.data.appointment);
                 after?.();
-            } else setError(errorText(res, 'That did not work.'));
+            } else setError(errorText(res, t("That did not work.")));
         } catch {
-            setError('Could not reach the server.');
+            setError(t('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -131,7 +132,7 @@ function VisitSheet({ appointment: a, onClose, onChanged }: { appointment: Appoi
     const unpaid = !!a.invoice && Number(a.invoice.paid) <= 0;
 
     return (
-        <AdminSheet visible onClose={onClose} title={a.salon_title || 'Visit'} subtitle={`${dayLabel(a.starts_at)} · ${timeLabel(a.starts_at)} · ${a.reference}`} icon="cut-outline" width={560}>
+        <AdminSheet visible onClose={onClose} title={a.salon_title || t('Visit')} subtitle={`${dayLabel(a.starts_at)} · ${timeLabel(a.starts_at)} · ${a.reference}`} icon="cut-outline" width={560}>
             <View style={{ gap: 14 }}>
                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                     <AdminBadgePill badge={{ label: APPOINTMENT_META[a.status]?.label ?? a.status_label, tone: APPOINTMENT_META[a.status]?.tone ?? 'neutral' }} />
@@ -139,7 +140,7 @@ function VisitSheet({ appointment: a, onClose, onChanged }: { appointment: Appoi
                     <AdminBadgePill badge={{ label: minutesLabel(a.duration_minutes), tone: 'neutral', icon: 'time-outline' }} />
                 </View>
                 {a.invoice ? <InvoiceView invoice={a.invoice} /> : null}
-                {a.salon_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Questions? Call {a.salon_phone}</Text> : null}
+                {a.salon_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Questions? Call {salon_phone}', { salon_phone: a.salon_phone })}</Text> : null}
 
                 {moving ? (
                     page ? (
@@ -156,13 +157,13 @@ function VisitSheet({ appointment: a, onClose, onChanged }: { appointment: Appoi
                                 onChange={setChoice}
                             />
                             <SheetButton
-                                label={choice ? `Move to ${dayLabel(choice.starts_at)} ${timeLabel(choice.starts_at)}` : 'Pick a new time'}
+                                label={choice ? t('Move to {dayLabel} {timeLabel}', { dayLabel: dayLabel(choice.starts_at), timeLabel: timeLabel(choice.starts_at) }) : t('Pick a new time')}
                                 icon="swap-horizontal"
                                 disabled={!choice}
                                 loading={busy === 'move'}
                                 onPress={() => choice && void act('move', () => salonsApi.reschedule(a.id, choice.starts_at, choice.stylist), () => setMoving(false))}
                             />
-                            <SheetButton label="Keep the current time" variant="ghost" onPress={() => setMoving(false)} />
+                            <SheetButton label={t('Keep the current time')} variant="ghost" onPress={() => setMoving(false)} />
                         </View>
                     ) : (
                         <ActivityIndicator color={theme.primary} />
@@ -175,9 +176,9 @@ function VisitSheet({ appointment: a, onClose, onChanged }: { appointment: Appoi
                     <InvoicePayment invoice={a.invoice} defaultPhone={a.customer_phone || user?.phone} onPaid={(inv) => onChanged({ ...a, invoice: inv })} />
                 ) : null}
 
-                {!moving && a.can_reschedule ? <SheetButton label="Move to another time" icon="calendar-outline" variant="secondary" onPress={() => setMoving(true)} /> : null}
+                {!moving && a.can_reschedule ? <SheetButton label={t('Move to another time')} icon="calendar-outline" variant="secondary" onPress={() => setMoving(true)} /> : null}
                 {!moving && ['BOOKED', 'CONFIRMED'].includes(a.status) && unpaid ? (
-                    <SheetButton label="Cancel visit" icon="close-circle-outline" variant="danger" loading={busy === 'cancel'} onPress={() => void act('cancel', () => salonsApi.cancel(a.id))} />
+                    <SheetButton label={t('Cancel visit')} icon="close-circle-outline" variant="danger" loading={busy === 'cancel'} onPress={() => void act('cancel', () => salonsApi.cancel(a.id))} />
                 ) : null}
             </View>
         </AdminSheet>

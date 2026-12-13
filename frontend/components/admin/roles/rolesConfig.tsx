@@ -4,6 +4,7 @@
 
 import { CellText, textOr, type AdminListConfig } from '@/components/admin/kit';
 import type { RoleItem } from '@/databases/types';
+import { t } from '@/utils/i18n';
 
 export const rolesConfig: AdminListConfig<RoleItem> = {
     title: 'Roles',
@@ -13,7 +14,7 @@ export const rolesConfig: AdminListConfig<RoleItem> = {
     addLabel: 'Add role',
     emptyMessage: 'Add roles that decide what staff can see and do.',
     keyOf: (r, i) => `${r.id || 'role'}-${i}`,
-    titleOf: (r) => textOr(r.title, 'Untitled role'),
+    titleOf: (r) => textOr(r.title, t("Untitled role")),
     subtitleOf: (r) => textOr(r.description, '') || null,
     avatarOf: (r) => ({ icon: 'shield-checkmark-outline', label: r.title }),
     badgesOf: (r) => [

@@ -9,6 +9,7 @@ import api from "@/api/wholesalersApi";
 import type { PriceDiscount } from "@/components/wholesalers/priceDiscounts/types";
 import type { QuantityDiscount } from "@/components/wholesalers/quantityDiscounts/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Envelope helper
@@ -78,12 +79,12 @@ export function usePriceDiscountList(filters?: DiscountListFilters) {
                 throw new Error(
                     env.response_message ??
                     (res.data as any)?.message ??
-                    "Could not load price discounts."
+                    t('Could not load price discounts.')
                 );
             }
             if (mounted.current) setData(env.payload ?? []);
         } catch (e: any) {
-            if (mounted.current) setError(e?.message ?? "Unknown error");
+            if (mounted.current) setError(e?.message ?? t('Unknown error'));
         } finally {
             if (mounted.current) setIsLoading(false);
         }
@@ -128,7 +129,7 @@ export function usePriceDiscountDetails(id?: string) {
             );
             if (!res.ok || env.response_code !== 0) {
                 throw new Error(
-                    env.response_message ?? "Could not load discount."
+                    env.response_message ?? t('Could not load discount.')
                 );
             }
             const payload = env.payload;
@@ -137,7 +138,7 @@ export function usePriceDiscountDetails(id?: string) {
                 : payload;
             if (mounted.current) setData(record);
         } catch (e: any) {
-            if (mounted.current) setError(e?.message ?? "Unknown error");
+            if (mounted.current) setError(e?.message ?? t('Unknown error'));
         } finally {
             if (mounted.current) setIsLoading(false);
         }
@@ -186,12 +187,12 @@ export function useQuantityDiscountList(filters?: DiscountListFilters) {
                 throw new Error(
                     env.response_message ??
                     (res.data as any)?.message ??
-                    "Could not load quantity discounts."
+                    t('Could not load quantity discounts.')
                 );
             }
             if (mounted.current) setData(env.payload ?? []);
         } catch (e: any) {
-            if (mounted.current) setError(e?.message ?? "Unknown error");
+            if (mounted.current) setError(e?.message ?? t('Unknown error'));
         } finally {
             if (mounted.current) setIsLoading(false);
         }
@@ -236,7 +237,7 @@ export function useQuantityDiscountDetails(id?: string) {
             );
             if (!res.ok || env.response_code !== 0) {
                 throw new Error(
-                    env.response_message ?? "Could not load discount."
+                    env.response_message ?? t('Could not load discount.')
                 );
             }
             const payload = env.payload;
@@ -245,7 +246,7 @@ export function useQuantityDiscountDetails(id?: string) {
                 : payload;
             if (mounted.current) setData(record);
         } catch (e: any) {
-            if (mounted.current) setError(e?.message ?? "Unknown error");
+            if (mounted.current) setError(e?.message ?? t('Unknown error'));
         } finally {
             if (mounted.current) setIsLoading(false);
         }

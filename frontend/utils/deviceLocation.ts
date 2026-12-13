@@ -14,6 +14,7 @@
 //
 // Screens show failures with <LocationNotice> (components/common/LocationNotice.tsx).
 
+import { t } from '@/utils/i18n';
 import { Alert, Linking, Platform } from 'react-native';
 
 // expo-location stays out of the web bundle (the browser's geolocation is used there).
@@ -50,17 +51,19 @@ export interface LocationOptions {
 
 export const isWebPlatform = Platform.OS === 'web';
 
-const PHONE_HINT = 'For this, open WaziPOS on a phone with location turned on.';
+const PHONE_HINT_EN = 'For this, open WaziPOS on a phone with location turned on.';
+/** Messages are built in the app's language (utils/i18n). */
+const phoneHint = () => t(PHONE_HINT_EN);
 
 function fail(problem: LocationProblem, message: string, extra: Partial<{ canOpenSettings: boolean; usePhone: boolean }> = {}): LocationResult {
     return { ok: false, problem, message, canOpenSettings: !!extra.canOpenSettings, usePhone: !!extra.usePhone };
 }
 
-const why = (o: LocationOptions) => (o.purpose ? ` so we can ${o.purpose}` : '');
+const why = (o: LocationOptions) => (o.purpose ? t(' so we can {purpose}', { purpose: t(o.purpose) }) : '');
 
 async function webLocation(o: LocationOptions): Promise<LocationResult> {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-        return fail('unsupported', `This browser can't share its location. ${PHONE_HINT}`, { usePhone: true });
+        return fail('unsupported', t("This browser can't share its location. {hint}", { hint: phoneHint() }), { usePhone: true });
     }
     const opts: PositionOptions = { enableHighAccuracy: o.accuracy === 'high', timeout: 15000, maximumAge: o.maxAgeMs ?? 60000 };
     try {
@@ -68,14 +71,14 @@ async function webLocation(o: LocationOptions): Promise<LocationResult> {
         return { ok: true, coords: { latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy: Number.isFinite(p.coords.accuracy) ? Math.round(p.coords.accuracy) : null } };
     } catch (e: any) {
         if (e?.code === 1) {
-            return fail('denied', `Location is blocked for this site. Allow it in your browser's site settings (the icon left of the address), then try again — or open WaziPOS on a phone with location turned on.`, { usePhone: true });
+            return fail('denied', t("Location is blocked for this site. Allow it in your browser's site settings (the icon left of the address), then try again — or open WaziPOS on a phone with location turned on."), { usePhone: true });
         }
-        return fail('unavailable', `We couldn't find this computer's location. ${PHONE_HINT}`, { usePhone: true });
+        return fail('unavailable', t("We couldn't find this computer's location. {hint}", { hint: phoneHint() }), { usePhone: true });
     }
 }
 
 async function nativeLocation(o: LocationOptions): Promise<LocationResult> {
-    if (!Location) return fail('unsupported', `Location isn't available on this device. ${PHONE_HINT}`, { usePhone: true });
+    if (!Location) return fail('unsupported', t("Location isn't available on this device. {hint}", { hint: phoneHint() }), { usePhone: true });
     try {
         // 1. Location services (GPS / network) switched on?
         let on = await Location.hasServicesEnabledAsync().catch(() => true);
@@ -84,7 +87,7 @@ async function nativeLocation(o: LocationOptions): Promise<LocationResult> {
             on = await Location.hasServicesEnabledAsync().catch(() => false);
         }
         if (!on) {
-            return fail('off', `Location is turned off on this device. Turn it on${why(o)}.`, { canOpenSettings: true });
+            return fail('off', t('Location is turned off on this device. Turn it on{why}.', { why: why(o) }), { canOpenSettings: true });
         }
 
         // 2. Permission: ask while the system lets us; otherwise send them to settings.
@@ -92,8 +95,8 @@ async function nativeLocation(o: LocationOptions): Promise<LocationResult> {
         if (perm.status !== 'granted' && perm.canAskAgain) perm = await Location.requestForegroundPermissionsAsync();
         if (perm.status !== 'granted') {
             return perm.canAskAgain
-                ? fail('denied', `Allow WaziPOS to use your location${why(o)}.`)
-                : fail('blocked', `Location access is off for WaziPOS. Open Settings → Permissions → Location and choose "Allow while using the app"${why(o) ? `,${why(o)}` : ''}.`, { canOpenSettings: true });
+                ? fail('denied', t('Allow WaziPOS to use your location{why}.', { why: why(o) }))
+                : fail('blocked', t('Location access is off for WaziPOS. Open Settings → Permissions → Location and choose "Allow while using the app"{why}.', { why: why(o) ? `,${why(o)}` : '' }), { canOpenSettings: true });
         }
 
         // 3. A fix: a recent cached one when allowed, else a fresh one.
@@ -101,7 +104,7 @@ async function nativeLocation(o: LocationOptions): Promise<LocationResult> {
         const p = last ?? (await Location.getCurrentPositionAsync({ accuracy: o.accuracy === 'high' ? Location.Accuracy.High : Location.Accuracy.Balanced }));
         return { ok: true, coords: { latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy: p.coords.accuracy != null ? Math.round(p.coords.accuracy) : null } };
     } catch (e: any) {
-        return fail('unavailable', `We couldn't get your location. Move somewhere with a clearer sky or signal and try again.`);
+        return fail('unavailable', t("We couldn't get your location. Move somewhere with a clearer sky or signal and try again."));
     }
 }
 
@@ -125,7 +128,7 @@ export function explainLocationProblem(r: Extract<LocationResult, { ok: false }>
     Alert.alert(
         title,
         r.message,
-        r.canOpenSettings ? [{ text: 'Not now', style: 'cancel' }, { text: 'Open settings', onPress: openLocationSettings }] : [{ text: 'OK' }],
+        r.canOpenSettings ? [{ text: t('Not now'), style: 'cancel' }, { text: t('Open settings'), onPress: openLocationSettings }] : [{ text: 'OK' }],
     );
 }
 

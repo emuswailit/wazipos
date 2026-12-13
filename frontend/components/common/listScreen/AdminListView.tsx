@@ -12,6 +12,7 @@
 // Each admin module passes its shell's shared props plus a small `config` describing
 // how to show one record (title, subtitle, avatar, badges, columns).
 
+import { t, tr } from '@/utils/i18n';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
 import { PaginationBar, type PageSize } from '@/components/common/PaginationBar';
 import {
@@ -211,7 +212,7 @@ export function AdminBadgePill({ badge, size = 'sm' }: { badge: AdminBadge; size
         >
             {badge.icon ? <Ionicons name={badge.icon} size={size === 'sm' ? 10 : 12} color={color} /> : null}
             <Text className="uppercase tracking-wide" style={{ color, fontFamily: theme.font.bold, fontSize: size === 'sm' ? 9.5 : 10.5 }} numberOfLines={1}>
-                {badge.label}
+                {tr(badge.label)}
             </Text>
         </View>
     );
@@ -335,7 +336,7 @@ function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => vo
             <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{message}</Text>
             {onRetry ? (
                 <Pressable onPress={onRetry} hitSlop={8} style={webPointer}>
-                    <Text style={{ color: '#f43f5e', fontFamily: theme.font.bold, fontSize: 12.5 }}>Retry</Text>
+                    <Text style={{ color: '#f43f5e', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Retry')}</Text>
                 </Pressable>
             ) : null}
         </View>
@@ -377,12 +378,12 @@ function MobileList<T, K extends string>(props: AdminListViewProps<T, K>) {
             {/* Search · filters · add */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchField variant="mobile" value={query} onChangeText={setQuery} placeholder={config.searchPlaceholder ?? `Search ${config.noun[1]}…`} />
+                    <SearchField variant="mobile" value={query} onChangeText={setQuery} placeholder={config.searchPlaceholder ?? t('Search {things}…', { things: t(config.noun[1]) })} />
                 </View>
                 <Pressable
                     onPress={() => setSheetOpen(true)}
                     accessibilityRole="button"
-                    accessibilityLabel={sheetActive ? 'Filters and sync, filters applied' : 'Filters and sync'}
+                    accessibilityLabel={sheetActive ? t('Filters and sync, filters applied') : t('Filters and sync')}
                     style={({ pressed }) => ({
                         width: 44,
                         height: 44,
@@ -415,7 +416,7 @@ function MobileList<T, K extends string>(props: AdminListViewProps<T, K>) {
                     <Pressable
                         onPress={onOpenCreate}
                         accessibilityRole="button"
-                        accessibilityLabel={config.addLabel ?? `Add ${config.noun[0]}`}
+                        accessibilityLabel={t(config.addLabel ?? t('Add {thing}', { thing: t(config.noun[0]) }))}
                         style={({ pressed }) => ({
                             width: 44,
                             height: 44,
@@ -440,7 +441,7 @@ function MobileList<T, K extends string>(props: AdminListViewProps<T, K>) {
                 </Text>
                 <View style={{ flex: 1 }} />
                 {activeOption ? <ActiveFilterPill label={activeOption.label} onClear={() => filters!.onChange(filters!.allKey)} /> : null}
-                {props.toolbarActive ? <ActiveFilterPill label={props.toolbarLabel ?? 'Date'} onClear={() => props.onClearToolbar?.()} /> : null}
+                {props.toolbarActive ? <ActiveFilterPill label={props.toolbarLabel ?? t('Date')} onClear={() => props.onClearToolbar?.()} /> : null}
             </View>
 
             {props.error ? (
@@ -508,13 +509,13 @@ function MobileFiltersSheet<T, K extends string>(
         <AdminSheet
             visible={visible}
             onClose={onClose}
-            title={`Filter ${config.noun[1]}`}
+            title={t('Filter {things}', { things: t(config.noun[1]) })}
             subtitle={config.title}
             icon="options-outline"
             footer={
                 <>
-                    <SheetButton label="Reset" variant="ghost" onPress={onReset} disabled={!anyActive} grow={!wide} />
-                    <SheetButton label={`Show ${plural(resultCount, config.noun)}`} onPress={onClose} grow={!wide} />
+                    <SheetButton label={t('Reset')} variant="ghost" onPress={onReset} disabled={!anyActive} grow={!wide} />
+                    <SheetButton label={t('Show {list}', { list: plural(resultCount, config.noun) })} onPress={onClose} grow={!wide} />
                 </>
             }
         >
@@ -523,7 +524,7 @@ function MobileFiltersSheet<T, K extends string>(
                     {stats.map((s) => (
                         <View key={s.label} style={{ flexGrow: 1, flexBasis: 96, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: chipBg }}>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
-                                {s.label}
+                                {tr(s.label)}
                             </Text>
                             <Text style={{ color: s.color ?? theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 2 }} numberOfLines={1}>
                                 {s.value}
@@ -535,7 +536,7 @@ function MobileFiltersSheet<T, K extends string>(
 
             {filters ? (
                 <View style={{ gap: 4 }}>
-                    <SheetLabel>Show</SheetLabel>
+                    <SheetLabel>{t('Show')}</SheetLabel>
                     {filters.options.map((o) => {
                         const active = o.key === filters.value;
                         return (
@@ -557,7 +558,7 @@ function MobileFiltersSheet<T, K extends string>(
                                 <View style={{ width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginRight: 12, backgroundColor: `${theme.primary}14` }}>
                                     <Ionicons name={o.icon ?? 'ellipse-outline'} size={17} color={theme.primary} />
                                 </View>
-                                <Text style={{ flex: 1, color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{o.label}</Text>
+                                <Text style={{ flex: 1, color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tr(o.label)}</Text>
                                 {o.count !== undefined ? (
                                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginRight: 10 }}>{o.count.toLocaleString()}</Text>
                                 ) : null}
@@ -570,7 +571,7 @@ function MobileFiltersSheet<T, K extends string>(
 
             {toolbar ? (
                 <View style={{ gap: 8 }}>
-                    <SheetLabel>{toolbarLabel ?? 'Date'}</SheetLabel>
+                    <SheetLabel>{toolbarLabel ?? t('Date')}</SheetLabel>
                     {toolbar}
                 </View>
             ) : null}
@@ -579,18 +580,18 @@ function MobileFiltersSheet<T, K extends string>(
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 14, borderTopWidth: 1, borderTopColor: divider }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, marginRight: 8, backgroundColor: sourceDotColor(sourceTone) }} />
                 <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
-                    {sourceLabel || 'Up to date'}
-                    {lastSyncedTime ? ` · synced ${lastSyncedTime}` : ''}
+                    {sourceLabel || t('Up to date')}
+                    {lastSyncedTime ? t(' · synced {lastSyncedTime}', { lastSyncedTime }) : ''}
                 </Text>
                 <Pressable
                     onPress={onRefresh}
                     disabled={refreshing}
                     accessibilityRole="button"
-                    accessibilityLabel={`Refresh ${config.noun[1]}`}
+                    accessibilityLabel={t('Refresh {things}', { things: t(config.noun[1]) })}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 18, backgroundColor: `${theme.primary}14`, opacity: refreshing ? 0.5 : 1, ...webPointer }}
                 >
                     <Ionicons name="refresh" size={15} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{refreshing ? 'Refreshing…' : 'Refresh'}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{refreshing ? t('Refreshing…') : t('Refresh')}</Text>
                 </Pressable>
             </View>
         </AdminSheet>
@@ -611,11 +612,11 @@ function MobilePager({ page, totalPages, onPrev, onNext, disabled }: { page: num
     const { theme } = useListTokens();
     return (
         <View className="flex-row items-center justify-between mt-4">
-            <IconButton icon="chevron-back" label="Previous page" onPress={onPrev} disabled={disabled || page <= 1} size={40} tone="primary" />
+            <IconButton icon="chevron-back" label={t('Previous page')} onPress={onPrev} disabled={disabled || page <= 1} size={40} tone="primary" />
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                Page {page} of {totalPages}
+                {t('Page {page} of {totalPages}', { page, totalPages })}
             </Text>
-            <IconButton icon="chevron-forward" label="Next page" onPress={onNext} disabled={disabled || page >= totalPages} size={40} tone="primary" />
+            <IconButton icon="chevron-forward" label={t('Next page')} onPress={onNext} disabled={disabled || page >= totalPages} size={40} tone="primary" />
         </View>
     );
 }
@@ -671,7 +672,7 @@ const Card = memo(function Card<T>({
             onPress={() => onPress(item)}
             // Cards hold action buttons; on web a button role here would nest <button>s.
             accessibilityRole={isWeb ? undefined : 'button'}
-            accessibilityLabel={`Open ${title}`}
+            accessibilityLabel={t('Open {title}', { title })}
             style={({ pressed }) => ({
                 backgroundColor: theme.panel,
                 borderRadius: 20,
@@ -698,7 +699,7 @@ const Card = memo(function Card<T>({
                             <Text style={{ color: metric.color ?? theme.text, fontFamily: theme.font.bold, fontSize: 17 }} numberOfLines={1}>
                                 {metric.value}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{metric.label}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tr(metric.label)}</Text>
                         </View>
                     ) : !hasMetaRow ? (
                         <Ionicons name="chevron-forward" size={16} color={theme.textDark} style={{ marginTop: 14 }} />
@@ -720,7 +721,7 @@ const Card = memo(function Card<T>({
                             </View>
                         ) : null}
                         <RowActions actions={actions} size={28} />
-                        {onEdit ? <IconButton icon="create-outline" label={`Edit ${title}`} onPress={() => onEdit(item)} size={28} /> : null}
+                        {onEdit ? <IconButton icon="create-outline" label={t('Edit {title}', { title })} onPress={() => onEdit(item)} size={28} /> : null}
                         <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                     </View>
                 ) : null}
@@ -748,13 +749,13 @@ function LoadingRows() {
 
 function ListEmpty<T>({ config, hasActiveFilter, onClear, onAdd }: { config: AdminListConfig<T>; hasActiveFilter: boolean; onClear: () => void; onAdd?: () => void }) {
     return hasActiveFilter ? (
-        <EmptyState icon="search" title={`No matching ${config.noun[1]}`} message="Try a different search or filter." actionLabel="Clear filters" onAction={onClear} />
+        <EmptyState icon="search" title={t('No matching {things}', { things: t(config.noun[1]) })} message={t('Try a different search or filter.')} actionLabel={t('Clear filters')} onAction={onClear} />
     ) : (
         <EmptyState
             icon={config.icon}
-            title={config.emptyTitle ?? `No ${config.noun[1]} yet`}
+            title={config.emptyTitle ?? t('No {things} yet', { things: t(config.noun[1]) })}
             message={config.emptyMessage}
-            actionLabel={onAdd ? (config.addLabel ?? `Add ${config.noun[0]}`) : undefined}
+            actionLabel={onAdd ? (config.addLabel ?? t('Add {thing}', { thing: t(config.noun[0]) })) : undefined}
             onAction={onAdd}
         />
     );
@@ -794,7 +795,7 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
     const { theme, border, headerBg, tableShadow } = useListTokens();
     const { hasActiveFilter, clearFilters } = useFilterState(props);
     const primary = config.primaryColumn ?? { label: config.noun[0], flex: 3 };
-    const headerStats = stats ?? [{ label: 'Total', value: totalItems.toLocaleString() }];
+    const headerStats = stats ?? [{ label: t('Total'), value: totalItems.toLocaleString() }];
     // Room for the edit button and any per-row actions (computed from the first row).
     const extraActions = items.length > 0 && props.rowActions ? props.rowActions(items[0]).length : 0;
     const actionsFlex = 0.4 + (onEditItem ? 0.4 : 0) + extraActions * 0.4;
@@ -805,7 +806,7 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
                 {/* ============ Compact header ============ */}
                 <View className="flex-row items-center mb-3 gap-3 flex-wrap">
                     <Text className="tracking-tight" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>
-                        {config.title}
+                        {tr(config.title)}
                     </Text>
                     {sourceLabel ? (
                         <View className="flex-row items-center gap-1.5">
@@ -827,25 +828,25 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
                         <Pressable
                             onPress={onOpenCreate}
                             accessibilityRole="button"
-                            accessibilityLabel={config.addLabel ?? `Add ${config.noun[0]}`}
+                            accessibilityLabel={t(config.addLabel ?? t('Add {thing}', { thing: t(config.noun[0]) }))}
                             className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg border"
                             style={{ borderColor: theme.primary, backgroundColor: `${theme.primary}12`, ...webPointer }}
                         >
                             <Ionicons name="add" size={15} color={theme.primary} />
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{config.addLabel ?? 'Add'}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t(config.addLabel ?? 'Add')}</Text>
                         </Pressable>
                     ) : null}
                     <Pressable
                         onPress={onRefresh}
                         disabled={refreshing}
                         accessibilityRole="button"
-                        accessibilityLabel={`Refresh ${config.noun[1]}`}
+                        accessibilityLabel={t('Refresh {things}', { things: t(config.noun[1]) })}
                         className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg"
                         style={{ backgroundColor: theme.primary, opacity: refreshing ? 0.6 : 1, ...webPointer }}
                     >
                         <Ionicons name="refresh" size={14} color="#fff" />
                         <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12 }}>
-                            {refreshing ? 'Refreshing…' : 'Refresh'}
+                            {refreshing ? t('Refreshing…') : t('Refresh')}
                         </Text>
                     </Pressable>
                 </View>
@@ -856,12 +857,12 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
                 <View className="flex-1 rounded-2xl border overflow-hidden" style={{ backgroundColor: theme.panel, borderColor: border, ...tableShadow }}>
                     {/* Toolbar */}
                     <View className="flex-row flex-wrap items-center gap-3 px-4 py-3 border-b" style={{ borderBottomColor: border }}>
-                        <SearchField value={query} onChangeText={setQuery} placeholder={config.searchPlaceholder ?? `Search ${config.noun[1]}…`} maxWidth={360} />
+                        <SearchField value={query} onChangeText={setQuery} placeholder={config.searchPlaceholder ?? t('Search {things}…', { things: t(config.noun[1]) })} maxWidth={360} />
                         {filters ? <FilterChips options={filters.options} value={filters.value} onChange={filters.onChange} /> : null}
                         {props.toolbar}
                         {hasActiveFilter ? (
                             <Pressable onPress={clearFilters} hitSlop={6} style={webPointer}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Clear</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Clear')}</Text>
                             </Pressable>
                         ) : null}
                         <View className="flex-1" />
@@ -876,10 +877,10 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
 
                     {/* Column header */}
                     <View className="flex-row items-center px-5 py-2.5" style={{ backgroundColor: headerBg }}>
-                        <HeaderCell flex={primary.flex}>{primary.label}</HeaderCell>
+                        <HeaderCell flex={primary.flex}>{tr(primary.label)}</HeaderCell>
                         {config.columns.map((c) => (
                             <HeaderCell key={c.key} flex={c.flex} align={c.align}>
-                                {c.label}
+                                {tr(c.label)}
                             </HeaderCell>
                         ))}
                         <View style={{ flex: actionsFlex }} />
@@ -893,7 +894,7 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
                         ListEmptyComponent={
                             refreshing && items.length === 0 ? (
                                 <View className="py-16 items-center">
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Loading {config.noun[1]}…</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Loading {things}…', { things: t(config.noun[1]) })}</Text>
                                 </View>
                             ) : !hasActiveFilter && emptyComponent ? (
                                 emptyComponent
@@ -973,7 +974,7 @@ function Row<T>({
             onHoverOut={() => setHovered(false)}
             // Rows hold action buttons; on web a button role here would nest <button>s.
             accessibilityRole={isWeb ? undefined : 'button'}
-            accessibilityLabel={`Open ${title}`}
+            accessibilityLabel={t('Open {title}', { title })}
             className="flex-row items-center px-5 py-3"
             style={{ backgroundColor: hovered ? hoverBg : 'transparent', borderTopWidth: isFirst ? 0 : 1, borderTopColor: rowBorder, ...webPointer }}
         >
@@ -1008,7 +1009,7 @@ function Row<T>({
                 ) : null}
                 {onEdit ? (
                     <View style={{ opacity: hovered ? 1 : 0.55 }}>
-                        <IconButton icon="create-outline" label={`Edit ${title}`} onPress={() => onEdit(item)} size={28} tone={hovered ? 'primary' : 'muted'} />
+                        <IconButton icon="create-outline" label={t('Edit {title}', { title })} onPress={() => onEdit(item)} size={28} tone={hovered ? 'primary' : 'muted'} />
                     </View>
                 ) : null}
                 <Ionicons name="chevron-forward" size={16} color={hovered ? theme.primary : theme.textDark} />

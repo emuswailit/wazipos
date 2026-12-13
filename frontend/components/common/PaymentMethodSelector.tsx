@@ -21,6 +21,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -246,7 +247,7 @@ function SelectorInner({
                         fontFamily: theme.font.medium,
                     }}
                 >
-                    No payment methods available.
+                    {t('No payment methods available.')}
                 </Text>
             ) : (
                 <View className="flex-row items-stretch gap-2 w-full">
@@ -343,8 +344,7 @@ function SelectorInner({
                             fontFamily: theme.font.medium,
                         }}
                     >
-                        📡 Offline — Mobile Money requires
-                        internet. Use CASH or CREDIT.
+                        {t('📡 Offline — Mobile Money requires internet. Use CASH or CREDIT.')}
                     </Text>
                 </View>
             ) : null}
@@ -359,7 +359,7 @@ function SelectorInner({
                             fontFamily: theme.font.bold,
                         }}
                     >
-                        Mobile Money Phone Number *
+                        {t('Mobile Money Phone Number *')}
                     </Text>
                     <TextInput
                         keyboardType="phone-pad"
@@ -367,7 +367,7 @@ function SelectorInner({
                         onChangeText={(v) =>
                             onMpesaNumberChange?.(v)
                         }
-                        placeholder="e.g. 07XXXXXXXX"
+                        placeholder={t('e.g. 07XXXXXXXX')}
                         placeholderTextColor={placeholderColor}
                         editable={!disabled}
                         className="w-full border rounded-xl px-3.5 h-11 text-sm font-semibold"

@@ -9,6 +9,7 @@ import React from 'react';
 
 import { formatKES, purchasesReturnsConfig, type ReturnStatus } from './purchasesReturnsConfig';
 import type { PurchasesReturn, ReturnStatusFilter } from './RetailerPurchasesReturnsList';
+import { t } from '@/utils/i18n';
 
 export type RetailerPurchasesReturnsViewProps = {
     returns: PurchasesReturn[];
@@ -64,20 +65,20 @@ export function purchasesReturnsListProps(p: RetailerPurchasesReturnsViewProps, 
         onPressItem: p.onViewReturn,
         filters: {
             options: [
-                { key: 'ALL', label: 'All', icon: 'apps-outline' },
-                { key: 'PENDING', label: 'Awaiting', icon: 'time-outline', count: s.PENDING },
-                { key: 'ACCEPTED', label: 'Accepted', icon: 'checkmark-circle-outline', count: s.ACCEPTED },
-                { key: 'REJECTED', label: 'Rejected', icon: 'close-circle-outline', count: s.REJECTED },
-                { key: 'CANCELLED', label: 'Cancelled', icon: 'remove-circle-outline', count: s.CANCELLED },
+                { key: 'ALL', label: t('All'), icon: 'apps-outline' },
+                { key: 'PENDING', label: t('Awaiting'), icon: 'time-outline', count: s.PENDING },
+                { key: 'ACCEPTED', label: t('Accepted'), icon: 'checkmark-circle-outline', count: s.ACCEPTED },
+                { key: 'REJECTED', label: t('Rejected'), icon: 'close-circle-outline', count: s.REJECTED },
+                { key: 'CANCELLED', label: t('Cancelled'), icon: 'remove-circle-outline', count: s.CANCELLED },
             ],
             value: p.statusFilter,
             onChange: p.onStatusChange,
             allKey: 'ALL',
         },
         stats: [
-            { label: 'Returns', value: p.counts.all.toLocaleString() },
-            { label: 'Awaiting', value: s.PENDING.toLocaleString(), color: s.PENDING ? '#f59e0b' : undefined },
-            { label: 'Refunded', value: formatKES(p.counts.refunded), color: p.counts.refunded ? '#10b981' : undefined },
+            { label: t('Returns'), value: p.counts.all.toLocaleString() },
+            { label: t('Awaiting'), value: s.PENDING.toLocaleString(), color: s.PENDING ? '#f59e0b' : undefined },
+            { label: t('Refunded'), value: formatKES(p.counts.refunded), color: p.counts.refunded ? '#10b981' : undefined },
         ],
         toolbar: <DateRangeFilter from={p.dateFrom} to={p.dateTo} onFromChange={p.onDateFromChange} onToChange={p.onDateToChange} variant={variant} />,
         toolbarActive: !!p.dateFrom || !!p.dateTo,

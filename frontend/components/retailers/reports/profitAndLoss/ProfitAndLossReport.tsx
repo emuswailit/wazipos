@@ -10,6 +10,7 @@ import { usePaged } from '@/hooks/useCachedList';
 import React, { useMemo, useState } from 'react';
 
 import { BreakdownCard, HeadlineCard, matches, money, num, PeriodBar, pct, ReportHeader, shareRows, titleCase, usePeriod, useReport, useVariant } from '../ReportKit';
+import { t, tr } from '@/utils/i18n';
 
 /* ------------------------------------------------------------- types */
 
@@ -110,20 +111,20 @@ function statement(p: ProfitAndLossData): Line[] {
     const counter = n(rv.counter_discounts ?? 0);
     const cogsExtras = cg.expense_categories.reduce((s, c) => s + n(c.amount), 0);
     return [
-        { key: 'gross', section: 'Revenue', label: 'Gross sales', amount: gross, note: `${rv.orders_count} orders, before tax` },
-        { key: 'disc', section: 'Revenue', label: 'Discounts', amount: discounts, deduct: true, note: counter > 0 ? `${money(counter)} given at the till` : undefined },
-        { key: 'ship', section: 'Revenue', label: 'Delivery charged', amount: ship },
-        { key: 'ns', section: 'Revenue', label: 'Net sales', amount: netSales, total: true, note: n(rv.tax_collected) ? `Excludes ${money(rv.tax_collected)} tax collected` : 'Excludes tax' },
-        { key: 'ret', section: 'Revenue', label: 'Customer returns', amount: n(rv.returns_value), deduct: true },
-        { key: 'rev', section: 'Revenue', label: 'Net revenue', amount: n(rv.net_revenue), total: true, note: `${money(rv.paid_total)} paid so far` },
-        { key: 'cogs', section: 'Cost of sales', label: 'Cost of goods sold', amount: n(cg.net_cogs), deduct: true, note: `${num(cg.units_sold)} sold · ${num(cg.units_returned)} returned, at buying price` },
-        ...cg.expense_categories.map((c, i) => ({ key: `cg-${c.category_id ?? i}`, section: 'Cost of sales' as Section, label: titleCase(c.category), amount: n(c.amount), deduct: true, note: `${c.count} expenses` })),
-        { key: 'gp', section: 'Result', label: 'Gross profit', amount: n(p.gross_profit), total: true, note: `${pct(p.gross_margin_percent)} margin · net revenue − ${money(n(cg.net_cogs) + cogsExtras)} cost of sales` },
-        ...ox.categories.map((c, i) => ({ key: `ox-${c.category_id ?? i}`, section: 'Operating expenses' as Section, label: titleCase(c.category), amount: n(c.amount), deduct: true, note: `${c.count} expenses` })),
-        { key: 'fees', section: 'Operating expenses', label: 'Payment fees', amount: n(ox.payment_fees.fees), deduct: true, note: `${ox.payment_fees.transactions} payments` },
-        { key: 'wo', section: 'Operating expenses', label: 'Stock written off', amount: n(ox.inventory_write_offs.total_cost), deduct: true, note: `${num(ox.inventory_write_offs.total_quantity)} units expired or damaged` },
-        { key: 'ox', section: 'Operating expenses', label: 'Total operating expenses', amount: n(ox.total), deduct: true, total: true },
-        { key: 'np', section: 'Result', label: 'Net profit', amount: n(p.net_profit), total: true, note: `${pct(p.net_margin_percent)} margin · gross profit − operating expenses` },
+        { key: 'gross', section: 'Revenue', label: t('Gross sales'), amount: gross, note: t("{orders_count} orders, before tax", { orders_count: rv.orders_count }) },
+        { key: 'disc', section: 'Revenue', label: t('Discounts'), amount: discounts, deduct: true, note: counter > 0 ? t("{value} given at the till", { value: money(counter) }) : undefined },
+        { key: 'ship', section: 'Revenue', label: t('Delivery charged'), amount: ship },
+        { key: 'ns', section: 'Revenue', label: t('Net sales'), amount: netSales, total: true, note: n(rv.tax_collected) ? t("Excludes {value} tax collected", { value: money(rv.tax_collected) }) : t("Excludes tax") },
+        { key: 'ret', section: 'Revenue', label: t('Customer returns'), amount: n(rv.returns_value), deduct: true },
+        { key: 'rev', section: 'Revenue', label: t('Net revenue'), amount: n(rv.net_revenue), total: true, note: t("{value} paid so far", { value: money(rv.paid_total) }) },
+        { key: 'cogs', section: 'Cost of sales', label: t('Cost of goods sold'), amount: n(cg.net_cogs), deduct: true, note: t("{value} sold · {value2} returned, at buying price", { value: num(cg.units_sold), value2: num(cg.units_returned) }) },
+        ...cg.expense_categories.map((c, i) => ({ key: `cg-${c.category_id ?? i}`, section: 'Cost of sales' as Section, label: titleCase(c.category), amount: n(c.amount), deduct: true, note: t("{count} expenses", { count: c.count }) })),
+        { key: 'gp', section: 'Result', label: t('Gross profit'), amount: n(p.gross_profit), total: true, note: t("{value} margin · net revenue − {value2} cost of sales", { value: pct(p.gross_margin_percent), value2: money(n(cg.net_cogs) + cogsExtras) }) },
+        ...ox.categories.map((c, i) => ({ key: `ox-${c.category_id ?? i}`, section: 'Operating expenses' as Section, label: titleCase(c.category), amount: n(c.amount), deduct: true, note: t("{count} expenses", { count: c.count }) })),
+        { key: 'fees', section: 'Operating expenses', label: t('Payment fees'), amount: n(ox.payment_fees.fees), deduct: true, note: t("{transactions} payments", { transactions: ox.payment_fees.transactions }) },
+        { key: 'wo', section: 'Operating expenses', label: t('Stock written off'), amount: n(ox.inventory_write_offs.total_cost), deduct: true, note: t("{value} units expired or damaged", { value: num(ox.inventory_write_offs.total_quantity) }) },
+        { key: 'ox', section: 'Operating expenses', label: t('Total operating expenses'), amount: n(ox.total), deduct: true, total: true },
+        { key: 'np', section: 'Result', label: t('Net profit'), amount: n(p.net_profit), total: true, note: t("{value} margin · gross profit − operating expenses", { value: pct(p.net_margin_percent) }) },
     ];
 }
 
@@ -141,11 +142,11 @@ const config: AdminListConfig<Line> = {
     titleOf: (l) => l.label,
     subtitleOf: (l) => l.note ?? null,
     avatarOf: (l) => ({ icon: SECTION_ICON[l.section] }),
-    badgesOf: (l) => [{ label: l.section, tone: l.total ? 'success' : l.deduct ? 'danger' : 'info' }],
+    badgesOf: (l) => [{ label: tr(l.section), tone: l.total ? 'success' : l.deduct ? 'danger' : 'info' }],
     metricOf: (l) => ({ value: lineValue(l), label: l.total ? 'total' : l.deduct ? 'cost' : 'income', color: lineColor(l) }),
     primaryColumn: { label: 'Line', flex: 2 },
     columns: [
-        { key: 'section', label: 'Section', flex: 1.2, render: (l) => l.section },
+        { key: 'section', label: 'Section', flex: 1.2, render: (l) => tr(l.section) },
         { key: 'note', label: 'Detail', flex: 1.4, render: (l) => l.note || '—' },
         { key: 'amount', label: 'Amount', flex: 1, align: 'right', render: (l) => lineValue(l) },
     ],
@@ -165,7 +166,7 @@ export default function ProfitAndLossReport() {
     const expenseRows = rep ? [...rep.cogs.expense_categories, ...rep.operating_expenses.categories] : [];
 
     return (
-        <DetailsDock placeholder="Pick a line to see it here." pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
+        <DetailsDock placeholder={t('Pick a line to see it here.')} pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
             <AdminListView<Line>
                 variant={variant}
                 config={config}
@@ -181,10 +182,10 @@ export default function ProfitAndLossReport() {
                 hidePagination
                 onPressItem={setViewing}
                 stats={[
-                    { label: 'Net revenue', value: money(rep?.revenue.net_revenue) },
-                    { label: 'Gross profit', value: money(rep?.gross_profit) },
-                    { label: 'Net profit', value: money(rep?.net_profit), color: Number(rep?.net_profit) < 0 ? '#f43f5e' : '#10b981' },
-                    { label: 'Net margin', value: pct(rep?.net_margin_percent) },
+                    { label: t('Net revenue'), value: money(rep?.revenue.net_revenue) },
+                    { label: t('Gross profit'), value: money(rep?.gross_profit) },
+                    { label: t('Net profit'), value: money(rep?.net_profit), color: Number(rep?.net_profit) < 0 ? '#f43f5e' : '#10b981' },
+                    { label: t('Net margin'), value: pct(rep?.net_margin_percent) },
                 ]}
                 header={
                     <ReportHeader controls={<PeriodBar state={period} options={['MONTH', 'LAST_MONTH', '30D', 'YEAR', 'CUSTOM']} />}>
@@ -192,29 +193,29 @@ export default function ProfitAndLossReport() {
                             <>
                                 <HeadlineCard
                                     icon={Number(rep.net_profit) < 0 ? 'trending-down' : 'trending-up'}
-                                    label="Net profit"
+                                    label={t('Net profit')}
                                     value={money(rep.net_profit)}
-                                    sub={`${pct(rep.net_margin_percent)} of net revenue ${money(rep.revenue.net_revenue)}`}
+                                    sub={t('{pct} of net revenue {net_revenue}', { pct: pct(rep.net_margin_percent), net_revenue: money(rep.revenue.net_revenue) })}
                                     color={Number(rep.net_profit) < 0 ? '#f43f5e' : '#10b981'}
                                 />
-                                <HeadlineCard icon="pie-chart-outline" label="Gross profit" value={money(rep.gross_profit)} sub={`${pct(rep.gross_margin_percent)} margin after cost of goods`} />
-                                <HeadlineCard icon="layers-outline" label="Stock on hand" value={money(rep.stock_position.cost_value)} sub={`${num(rep.stock_position.units)} units · ${money(rep.stock_position.retail_value)} at retail`} color="#8b5cf6" />
+                                <HeadlineCard icon="pie-chart-outline" label={t('Gross profit')} value={money(rep.gross_profit)} sub={t('{pct} margin after cost of goods', { pct: pct(rep.gross_margin_percent) })} />
+                                <HeadlineCard icon="layers-outline" label={t('Stock on hand')} value={money(rep.stock_position.cost_value)} sub={t('{units} units · {retail_value} at retail', { units: num(rep.stock_position.units), retail_value: money(rep.stock_position.retail_value) })} color="#8b5cf6" />
                                 <BreakdownCard
-                                    title="Where the money went"
+                                    title={t('Where the money went')}
                                     icon="receipt-outline"
                                     accent="#f43f5e"
                                     rows={[
-                                        ...shareRows(expenseRows, (c) => Number(c.amount), (c) => ({ label: titleCase(c.category), value: money(c.amount), sub: `${c.count} expenses` })),
-                                        ...(Number(ox?.payment_fees.fees) > 0 ? [{ label: 'Payment fees', value: money(ox?.payment_fees.fees), sub: `${ox?.payment_fees.transactions} payments` }] : []),
+                                        ...shareRows(expenseRows, (c) => Number(c.amount), (c) => ({ label: titleCase(c.category), value: money(c.amount), sub: t("{count} expenses", { count: c.count }) })),
+                                        ...(Number(ox?.payment_fees.fees) > 0 ? [{ label: t('Payment fees'), value: money(ox?.payment_fees.fees), sub: t("{transactions} payments", { transactions: ox?.payment_fees.transactions }) }] : []),
                                     ]}
-                                    empty="No expenses recorded in this period."
+                                    empty={t("No expenses recorded in this period.")}
                                 />
                                 {ox && ox.inventory_write_offs.breakdown.length ? (
                                     <BreakdownCard
-                                        title="Stock written off"
+                                        title={t('Stock written off')}
                                         icon="trash-outline"
                                         accent="#f59e0b"
-                                        rows={shareRows(ox.inventory_write_offs.breakdown, (w) => Number(w.cost), (w) => ({ label: titleCase(w.reason), value: money(w.cost), sub: `${num(w.quantity)} units` }))}
+                                        rows={shareRows(ox.inventory_write_offs.breakdown, (w) => Number(w.cost), (w) => ({ label: titleCase(w.reason), value: money(w.cost), sub: t("{value} units", { value: num(w.quantity) }) }))}
                                     />
                                 ) : null}
                             </>

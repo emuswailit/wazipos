@@ -16,6 +16,7 @@ import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native'
 
 import type { IconName } from './AdminListView';
 import { isWeb, useListTokens } from './tokens';
+import { t } from '@/utils/i18n';
 
 /** From this width the details sit beside the list. */
 export const DOCK_MIN_WIDTH = 1100;
@@ -152,7 +153,7 @@ export function DockableShell({
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
             <View className="flex-1 bg-black/40 items-center justify-center p-3">
-                <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
+                <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={onClose} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
                 <View className={cardClassName} style={cardStyle}>
                     {children}
                 </View>

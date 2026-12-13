@@ -17,6 +17,7 @@ import { RetailerPrescriptionsWebView } from './RetailerPrescriptionsWebView';
 
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -101,8 +102,8 @@ export default function RetailerPrescriptionsList() {
             const n = (prescription.prescription_items || prescription.items || []).length;
             setLiveAlert({
                 id: `req-${prescription.id}`,
-                title: 'Quotation requested',
-                message: `${prescription.patient_name || 'A customer'} · ${n} medicine${n === 1 ? '' : 's'} to price from your stock.`,
+                title: t("Quotation requested"),
+                message: t("{value} · {n} medicine{value2} to price from your stock.", { value: prescription.patient_name || 'A customer', n, value2: n === 1 ? '' : 's' }),
                 icon: 'mail-unread-outline',
                 color: '#6366f1',
                 onPress: () => setDetailsTarget(prescription),
@@ -219,7 +220,7 @@ export default function RetailerPrescriptionsList() {
         <>
             <LiveAlertBanner alert={liveAlert} onDismiss={dismissAlert} />
             <DetailsDock
-                placeholder="Pick a prescription to see its details here."
+                placeholder={t('Pick a prescription to see its details here.')}
                 pane={
                     <RetailerPrescriptionDetailsModal
                         item={detailsTarget}

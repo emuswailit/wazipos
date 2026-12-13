@@ -34,6 +34,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Constants
@@ -120,7 +121,7 @@ function normalizeOrder(raw: any): CustomerOrderOption {
             : String(
                 raw?.customer_name ??
                 raw?.customerName ??
-                'Unnumbered order',
+                t("Unnumbered order"),
             );
 
     const parts: string[] = [];
@@ -401,7 +402,7 @@ function Inner({
                 setApiError(
                     e?.response?.data?.detail ||
                     e?.message ||
-                    'Search failed.',
+                    t("Search failed."),
                 );
                 setResults([]);
             } finally {
@@ -541,19 +542,18 @@ function Inner({
         if (!searchActive) {
             if (isSelectedLabel || (hasSelected && !trimmed)) {
                 return {
-                    message: 'Type to search for a different order.',
+                    message: t('Type to search for a different order.'),
                     showClear: false,
                 };
             }
             return {
-                message: `Type at least ${minSearchLength} character${minSearchLength === 1 ? '' : 's'
-                    } to search.`,
+                message: t('Type at least {minSearchLength} character{value} to search.', { minSearchLength, value: minSearchLength === 1 ? '' : 's' }),
                 showClear: false,
             };
         }
 
         return {
-            message: `No orders match "${trimmed}".`,
+            message: t('No orders match "{trimmed}".', { trimmed }),
             showClear: true,
         };
     }, [
@@ -619,7 +619,7 @@ function Inner({
                                 fontSize: 10,
                             }}
                         >
-                            Clear
+                            {t('Clear')}
                         </Text>
                     </Pressable>
                 </View>
@@ -707,7 +707,7 @@ function Inner({
                                                 fontSize: 10,
                                             }}
                                         >
-                                            Clear search
+                                            {t('Clear search')}
                                         </Text>
                                     </Pressable>
                                 ) : null}

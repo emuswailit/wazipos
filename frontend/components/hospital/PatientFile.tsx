@@ -17,6 +17,7 @@ import { Text, View } from 'react-native';
 import { ageText, FormSheet, patientName, submitWith, useLookups, type Field } from './hospitalShared';
 import { NewOrderSheet, OrderDetail, OrderRow } from './Orders';
 import { PrescriptionCard, PrescriptionSheet } from './Pharmacy';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'VITALS' | 'CONSULT' | 'ORDERS' | 'RX' | 'ADMISSION';
 
@@ -101,16 +102,16 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
     const currentVisit = visits[0];
     const checkIn = async () => {
         const res: any = await hospitalApi.checkIn(patient.id);
-        if (isOk(res)) alert('Checked in', `${name} is in today's queue.`, undefined, 'success');
-        else alert('Not checked in', errorOf(res, 'Try again.'));
+        if (isOk(res)) alert(tx('Checked in'), tx('{name} is in today\'s queue.', { name }), undefined, 'success');
+        else alert(tx('Not checked in'), errorOf(res, 'Try again.'));
     };
 
     return (
         <Screen onBack={onBack} title={name} subtitle={[patient.gender, ageText(patient.age), patient.identifier_number, patient.user_phone].filter(Boolean).join(' · ')} onRefresh={() => { void loadVisits(); void loadTab(); }}>
-            <Hero eyebrow={currentVisit ? `In ${currentVisit.department_title}` : 'Not in a department today'} title={name} subtitle={currentVisit ? `Since ${dateTime(currentVisit.checkin_time)}${currentVisit.running_number ? ` · no. ${currentVisit.running_number}` : ''}` : 'Check in, then send to a department'}>
+            <Hero eyebrow={currentVisit ? tx('In {department_title}', { department_title: currentVisit.department_title }) : tx('Not in a department today')} title={name} subtitle={currentVisit ? tx('Since {dateTime}{value}', { dateTime: dateTime(currentVisit.checkin_time), value: currentVisit.running_number ? ` · no. ${currentVisit.running_number}` : '' }) : tx('Check in, then send to a department')}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <HeroAction label="Check in" icon="log-in-outline" onPress={checkIn} />
-                    <HeroAction label="Send to department" icon="arrow-redo-outline" onPress={() => setSheet('send')} />
+                    <HeroAction label={tx('Check in')} icon="log-in-outline" onPress={checkIn} />
+                    <HeroAction label={tx('Send to department')} icon="arrow-redo-outline" onPress={() => setSheet('send')} />
                 </View>
             </Hero>
 
@@ -118,30 +119,30 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
                 value={tab}
                 onChange={setTab}
                 options={[
-                    { value: 'VITALS', label: 'Vitals', icon: 'pulse-outline' },
-                    { value: 'CONSULT', label: 'Consultations', icon: 'chatbubbles-outline' },
-                    { value: 'ORDERS', label: 'Orders', icon: 'flask-outline' },
-                    { value: 'RX', label: 'Prescriptions', icon: 'medkit-outline' },
-                    { value: 'ADMISSION', label: 'Admission', icon: 'bed-outline' },
+                    { value: 'VITALS', label: tx('Vitals'), icon: 'pulse-outline' },
+                    { value: 'CONSULT', label: tx('Consultations'), icon: 'chatbubbles-outline' },
+                    { value: 'ORDERS', label: tx('Orders'), icon: 'flask-outline' },
+                    { value: 'RX', label: tx('Prescriptions'), icon: 'medkit-outline' },
+                    { value: 'ADMISSION', label: tx('Admission'), icon: 'bed-outline' },
                 ]}
             />
 
             {tab === 'VITALS' ? (
-                <Section title="Vitals" action={{ label: 'Record', icon: 'add', onPress: () => setSheet('vitals') }}>
-                    {!currentVisit ? <Banner text="Send the patient to a department first: vitals are recorded against today's departmental visit." tone="info" /> : null}
+                <Section title={tx('Vitals')} action={{ label: tx('Record'), icon: 'add', onPress: () => setSheet('vitals') }}>
+                    {!currentVisit ? <Banner text={tx('Send the patient to a department first: vitals are recorded against today\'s departmental visit.')} tone="info" /> : null}
                     {!vitals ? <Loading /> : null}
-                    {vitals && !vitals.length ? <Empty icon="pulse-outline" title="No vitals yet" /> : null}
+                    {vitals && !vitals.length ? <Empty icon="pulse-outline" title={tx('No vitals yet')} /> : null}
                     {vitals?.map((v) => (
                         <Card key={v.id}>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{dateTime(v.created)}</Text>
                             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                                <Vital label="Temp" value={`${Number(v.temparature)}°C`} warn={Number(v.temparature) >= 37.5} />
+                                <Vital label={tx('Temp')} value={`${Number(v.temparature)}°C`} warn={Number(v.temparature) >= 37.5} />
                                 {v.systolic ? <Vital label="BP" value={`${v.systolic}/${v.diastolic ?? '—'}`} warn={v.systolic >= 140 || (v.diastolic ?? 0) >= 90} /> : null}
-                                {v.pulse ? <Vital label="Pulse" value={`${v.pulse}`} warn={v.pulse > 100} /> : null}
-                                {v.oxygen_saturation ? <Vital label="SpO₂" value={`${v.oxygen_saturation}%`} warn={v.oxygen_saturation < 94} /> : null}
-                                {v.respiration ? <Vital label="Resp" value={`${v.respiration}`} /> : null}
-                                {v.weight ? <Vital label="Weight" value={`${v.weight} kg`} /> : null}
-                                {v.height ? <Vital label="Height" value={`${v.height} cm`} /> : null}
+                                {v.pulse ? <Vital label={tx('Pulse')} value={`${v.pulse}`} warn={v.pulse > 100} /> : null}
+                                {v.oxygen_saturation ? <Vital label={tx('SpO₂')} value={`${v.oxygen_saturation}%`} warn={v.oxygen_saturation < 94} /> : null}
+                                {v.respiration ? <Vital label={tx('Resp')} value={`${v.respiration}`} /> : null}
+                                {v.weight ? <Vital label={tx('Weight')} value={tx("{weight} kg", { weight: v.weight })} /> : null}
+                                {v.height ? <Vital label={tx('Height')} value={tx("{height} cm", { height: v.height })} /> : null}
                                 {v.weight && v.height ? <Vital label="BMI" value={(v.weight / Math.pow(v.height / 100, 2)).toFixed(1)} /> : null}
                             </View>
                         </Card>
@@ -150,9 +151,9 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
             ) : null}
 
             {tab === 'CONSULT' ? (
-                <Section title="Consultations" action={{ label: 'New', icon: 'add', onPress: () => setSheet('consult') }}>
+                <Section title={tx('Consultations')} action={{ label: tx('New'), icon: 'add', onPress: () => setSheet('consult') }}>
                     {!consults ? <Loading /> : null}
-                    {consults && !consults.length ? <Empty icon="chatbubbles-outline" title="No consultations yet" /> : null}
+                    {consults && !consults.length ? <Empty icon="chatbubbles-outline" title={tx('No consultations yet')} /> : null}
                     {consults?.map((c) => (
                         <Card key={c.id}>
                             <View className="flex-row items-center" style={{ gap: 8 }}>
@@ -162,9 +163,9 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                                 {c.doctor_name} · {dateTime(c.created)}
                             </Text>
-                            <KV label="Complaint" value={`${c.current_complaint} (${c.complaint_duration_length} ${String(c.complaint_duration_unit).toLowerCase()})`} />
+                            <KV label={tx('Complaint')} value={`${c.current_complaint} (${c.complaint_duration_length} ${String(c.complaint_duration_unit).toLowerCase()})`} />
                             {[c.medication_allergies, c.food_allergies, c.environmental_allergies].some(Boolean) ? (
-                                <Banner text={`Allergies: ${[c.medication_allergies, c.food_allergies, c.environmental_allergies].filter(Boolean).join(', ')}`} tone="warning" />
+                                <Banner text={tx('Allergies: {filter}', { filter: [c.medication_allergies, c.food_allergies, c.environmental_allergies].filter(Boolean).join(', ') })} tone="warning" />
                             ) : null}
                         </Card>
                     ))}
@@ -172,9 +173,9 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
             ) : null}
 
             {tab === 'ORDERS' ? (
-                <Section title="Orders" action={{ label: 'New order', icon: 'add', onPress: () => setSheet('order') }}>
+                <Section title={tx('Orders')} action={{ label: tx('New order'), icon: 'add', onPress: () => setSheet('order') }}>
                     {!orders ? <Loading /> : null}
-                    {orders && !orders.length ? <Empty icon="flask-outline" title="No orders yet" /> : null}
+                    {orders && !orders.length ? <Empty icon="flask-outline" title={tx('No orders yet')} /> : null}
                     {orders?.length ? (
                         <Card padded={false}>
                             {orders.map((o, i) => (
@@ -186,9 +187,9 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
             ) : null}
 
             {tab === 'RX' ? (
-                <Section title="Prescriptions" action={{ label: 'Prescribe', icon: 'add', onPress: () => { setOpenRx(null); setSheet('rx'); } }}>
+                <Section title={tx('Prescriptions')} action={{ label: tx('Prescribe'), icon: 'add', onPress: () => { setOpenRx(null); setSheet('rx'); } }}>
                     {!rxs ? <Loading /> : null}
-                    {rxs && !rxs.length ? <Empty icon="medkit-outline" title="No prescriptions yet" /> : null}
+                    {rxs && !rxs.length ? <Empty icon="medkit-outline" title={tx('No prescriptions yet')} /> : null}
                     {rxs?.map((rx) => (
                         <PrescriptionCard key={rx.id} rx={rx} onPress={rx.is_closed ? undefined : () => { setOpenRx(rx); setSheet('rx'); }} />
                     ))}
@@ -196,18 +197,18 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
             ) : null}
 
             {tab === 'ADMISSION' ? (
-                <Section title="Admission">
+                <Section title={tx('Admission')}>
                     {admission === undefined ? <Loading /> : null}
                     {admission ? (
                         <Card onPress={() => onOpenAdmission(admission)}>
-                            <KV label="Ward" value={admission.destination_department_title} strong />
-                            <KV label="Bed" value={admission.bed_number || '—'} />
-                            <KV label="Admitted" value={day(admission.admission_date)} />
-                            <KV label="Diagnosis" value={admission.diagnosis || '—'} />
-                            <SheetButton label="Open ward chart" icon="bed-outline" onPress={() => onOpenAdmission(admission)} />
+                            <KV label={tx('Ward')} value={admission.destination_department_title} strong />
+                            <KV label={tx('Bed')} value={admission.bed_number || '—'} />
+                            <KV label={tx('Admitted')} value={day(admission.admission_date)} />
+                            <KV label={tx('Diagnosis')} value={admission.diagnosis || '—'} />
+                            <SheetButton label={tx('Open ward chart')} icon="bed-outline" onPress={() => onOpenAdmission(admission)} />
                         </Card>
                     ) : null}
-                    {admission === null ? <Empty icon="bed-outline" title="Not admitted" text="Admit the patient to a ward." action={<SheetButton label="Admit" icon="bed-outline" onPress={() => setSheet('admit')} />} /> : null}
+                    {admission === null ? <Empty icon="bed-outline" title={tx('Not admitted')} text={tx('Admit the patient to a ward.')} action={<SheetButton label={tx('Admit')} icon="bed-outline" onPress={() => setSheet('admit')} />} /> : null}
                 </Section>
             ) : null}
 
@@ -216,12 +217,12 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
             <FormSheet
                 visible={sheet === 'vitals'}
                 onClose={() => setSheet(null)}
-                title="Record vitals"
+                title={tx('Record vitals')}
                 subtitle={currentVisit ? `${name} · ${currentVisit.department_title}` : name}
                 fields={VITALS_FIELDS}
                 onSubmit={async (v) => {
-                    if (!currentVisit) return 'Send the patient to a department first.';
-                    return submitWith(hospitalApi.recordVitals({ ...v, dependant: patient.id, departmental_visit: currentVisit.id }), 'Vitals not saved.', () => {
+                    if (!currentVisit) return tx("Send the patient to a department first.");
+                    return submitWith(hospitalApi.recordVitals({ ...v, dependant: patient.id, departmental_visit: currentVisit.id }), tx("Vitals not saved."), () => {
                         setSheet(null);
                         void loadTab();
                     });
@@ -230,13 +231,13 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
             <FormSheet
                 visible={sheet === 'consult'}
                 onClose={() => setSheet(null)}
-                title="New consultation"
+                title={tx('New consultation')}
                 subtitle={name}
-                fields={[{ key: 'department', label: 'Department', type: 'pick', required: true, options: lookups.departments.map((d) => ({ id: d.id, title: d.title })) }, ...CONSULTATION_FIELDS]}
+                fields={[{ key: 'department', label: tx('Department'), type: 'pick', required: true, options: lookups.departments.map((d) => ({ id: d.id, title: d.title })) }, ...CONSULTATION_FIELDS]}
                 initial={{ department: currentVisit?.department, is_married: patient.marital_status, uses_tobacco: 'NO', uses_alcohol: 'NO' }}
-                submitLabel="Save consultation"
+                submitLabel={tx('Save consultation')}
                 onSubmit={(v) =>
-                    submitWith(hospitalApi.createConsultation({ ...v, dependant: patient.id, cigarettes_per_day: v.cigarettes_per_day || 0, years_of_smoking: v.years_of_smoking || 0 }), 'Consultation not saved.', () => {
+                    submitWith(hospitalApi.createConsultation({ ...v, dependant: patient.id, cigarettes_per_day: v.cigarettes_per_day || 0, years_of_smoking: v.years_of_smoking || 0 }), tx("Consultation not saved."), () => {
                         setSheet(null);
                         void loadTab();
                     })
@@ -280,15 +281,15 @@ export function SendToDepartment({ visible, onClose, patient, departments, onDon
         try {
             const res: any = await hospitalApi.sendToDepartment(patient.id, dept);
             if (isOk(res)) {
-                alert('Sent', `${patientName(patient)} is in the department's queue.`, undefined, 'success');
+                alert(tx('Sent'), tx('{patientName} is in the department\'s queue.', { patientName: patientName(patient) }), undefined, 'success');
                 onDone();
-            } else alert('Not sent', errorOf(res, 'Try again.'));
+            } else alert(tx('Not sent'), errorOf(res, 'Try again.'));
         } finally {
             setBusy(false);
         }
     };
     return (
-        <Sheet visible={visible} onClose={onClose} title="Send to a department" subtitle={patientName(patient)} footer={<SheetButton label="Send" icon="arrow-redo-outline" loading={busy} disabled={!dept} onPress={go} />}>
+        <Sheet visible={visible} onClose={onClose} title={tx('Send to a department')} subtitle={patientName(patient)} footer={<SheetButton label={tx('Send')} icon="arrow-redo-outline" loading={busy} disabled={!dept} onPress={go} />}>
             <ChoiceChips<string> options={departments.map((d) => ({ value: d.id, label: d.title }))} value={dept} onChange={setDept} />
         </Sheet>
     );
@@ -300,20 +301,20 @@ export function AdmitSheet({ visible, onClose, patient, lookups, originDefault, 
         <FormSheet
             visible={visible}
             onClose={onClose}
-            title="Admit patient"
+            title={tx('Admit patient')}
             subtitle={patientName(patient)}
-            submitLabel="Admit"
+            submitLabel={tx('Admit')}
             initial={{ origin_department: originDefault, admission_type: 'OTHER' }}
             fields={[
-                { key: 'destination_department', label: 'Ward', type: 'pick', required: true, options: wards.map((d) => ({ id: d.id, title: d.title })), empty: 'No ward yet: add a department of type WARD.' },
-                { key: 'origin_department', label: 'Admitted from', type: 'pick', required: true, options: lookups.departments.map((d) => ({ id: d.id, title: d.title })) },
-                { key: 'admission_type', label: 'Type', type: 'choice', required: true, options: [{ value: 'OTHER', label: 'General' }, { value: 'TRAUMA', label: 'Trauma' }, { value: 'MATERNITY', label: 'Maternity' }] },
-                { key: 'diagnosis', label: 'Diagnosis on admission', type: 'multiline' },
-                { key: 'bed_number', label: 'Bed', half: true },
-                { key: 'inpatient_number', label: 'Inpatient no.', half: true },
-                { key: 'referral_comment', label: 'Note', type: 'multiline' },
+                { key: 'destination_department', label: tx('Ward'), type: 'pick', required: true, options: wards.map((d) => ({ id: d.id, title: d.title })), empty: tx("No ward yet: add a department of type WARD.") },
+                { key: 'origin_department', label: tx('Admitted from'), type: 'pick', required: true, options: lookups.departments.map((d) => ({ id: d.id, title: d.title })) },
+                { key: 'admission_type', label: tx('Type'), type: 'choice', required: true, options: [{ value: 'OTHER', label: tx('General') }, { value: 'TRAUMA', label: tx('Trauma') }, { value: 'MATERNITY', label: tx('Maternity') }] },
+                { key: 'diagnosis', label: tx('Diagnosis on admission'), type: 'multiline' },
+                { key: 'bed_number', label: tx('Bed'), half: true },
+                { key: 'inpatient_number', label: tx('Inpatient no.'), half: true },
+                { key: 'referral_comment', label: tx('Note'), type: 'multiline' },
             ]}
-            onSubmit={(v) => submitWith(hospitalApi.admit({ ...v, dependant: patient.id }), 'The patient could not be admitted.', (res) => onAdmitted(res.data.admission))}
+            onSubmit={(v) => submitWith(hospitalApi.admit({ ...v, dependant: patient.id }), tx("The patient could not be admitted."), (res) => onAdmitted(res.data.admission))}
         />
     );
 }

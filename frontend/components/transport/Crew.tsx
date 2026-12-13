@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Card, Pill, Row, Status, useFields, useLoad, useSubmit } from './ui';
+import { t as tx } from '@/utils/i18n';
 
 const reg = (v: any) => (v && v.registration ? String(v.registration) : null);
 
@@ -46,20 +47,20 @@ export default function Crew() {
         <View style={{ gap: 12 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchField value={q} onChangeText={setQ} placeholder="Search name, phone or job" variant="mobile" />
+                    <SearchField value={q} onChangeText={setQ} placeholder={tx('Search name, phone or job')} variant="mobile" />
                 </View>
-                <SheetButton label="Add a person" icon="person-add-outline" onPress={() => router.push('/addStaff' as any)} />
+                <SheetButton label={tx('Add a person')} icon="person-add-outline" onPress={() => router.push('/addStaff' as any)} />
             </View>
             {data?.length ? (
                 <ChoiceChips
-                    options={[{ value: 'ALL', label: `All · ${data.length}` }, ...PERSONNEL_TYPES.filter((t) => counts[t.value]).map((t) => ({ value: t.value, label: `${t.label} · ${counts[t.value]}` }))]}
+                    options={[{ value: 'ALL', label: tx('All · {count}', { count: data.length }) }, ...PERSONNEL_TYPES.filter((t) => counts[t.value]).map((t) => ({ value: t.value, label: `${t.label} · ${counts[t.value]}` }))]}
                     value={type}
                     onChange={setType}
                 />
             ) : null}
             <Status error={error} loading={loading && !data} />
             {data && !data.length ? (
-                <EmptyState icon="people-outline" title="No crew yet" message="Add drivers, conductors, riders and members through Team → Add a person." actionLabel="Add a person" onAction={() => router.push('/addStaff' as any)} />
+                <EmptyState icon="people-outline" title={tx('No crew yet')} message={tx('Add drivers, conductors, riders and members through Team → Add a person.')} actionLabel={tx('Add a person')} onAction={() => router.push('/addStaff' as any)} />
             ) : null}
             {shown.length ? (
                 <Card>
@@ -74,7 +75,7 @@ export default function Crew() {
                                 personnelLabel(p.personnel_type),
                                 (p.tenure || '—').toLowerCase(),
                                 vehiclesOf(p) || '—',
-                                <Pill key="s" label={isTrue(p.is_active) ? 'Active' : 'Inactive'} color={isTrue(p.is_active) ? '#10b981' : '#64748b'} />,
+                                <Pill key="s" label={isTrue(p.is_active) ? tx('Active') : tx('Inactive')} color={isTrue(p.is_active) ? '#10b981' : '#64748b'} />,
                             ]}
                         />
                     ))}
@@ -123,25 +124,25 @@ function CrewSheet({ person, onClose, onSaved }: { person: Personnel; onClose: (
         );
     return (
         <AdminFormSheet visible onClose={onClose} title={personName(person)} subtitle={person.phone ?? undefined} icon="person-outline" submitting={s.saving} onSubmit={save} error={s.error} width={600}>
-            <FormSection title="Job">
+            <FormSection title={tx('Job')}>
                 <ChoiceChips options={PERSONNEL_TYPES.map((t) => ({ value: t.value, label: t.label }))} value={v.personnel_type} onChange={(x) => set('personnel_type', x)} />
-                <ChoiceChips label="Terms" options={TENURES.map((t) => ({ value: t, label: t.charAt(0) + t.slice(1).toLowerCase() }))} value={v.tenure} onChange={(x) => set('tenure', x)} />
+                <ChoiceChips label={tx('Terms')} options={TENURES.map((t) => ({ value: t, label: t.charAt(0) + t.slice(1).toLowerCase() }))} value={v.tenure} onChange={(x) => set('tenure', x)} />
                 <ChoiceChips
-                    label="Status"
-                    options={[{ value: 'yes', label: 'Active' }, { value: 'no', label: 'Inactive' }]}
+                    label={tx('Status')}
+                    options={[{ value: 'yes', label: tx('Active') }, { value: 'no', label: tx('Inactive') }]}
                     value={v.is_active ? 'yes' : 'no'}
                     onChange={(x) => set('is_active', x === 'yes')}
-                    hint="Inactive crew can't be put on a vehicle and can't sell tickets."
+                    hint={tx('Inactive crew can\'t be put on a vehicle and can\'t sell tickets.')}
                 />
             </FormSection>
-            <FormSection title="Pay and dates" hint={`Now: basic ${ksh(person.basic_salary)}, house ${ksh(person.house_allowance)}`}>
+            <FormSection title={tx('Pay and dates')} hint={tx('Now: basic {basic_salary}, house {house_allowance}', { basic_salary: ksh(person.basic_salary), house_allowance: ksh(person.house_allowance) })}>
                 <FormRow>
-                    <CustomTextField label="Basic pay (KSh)" keyboardType="decimal-pad" {...bind('basic_salary')} />
-                    <CustomTextField label="House allowance (KSh)" keyboardType="decimal-pad" {...bind('house_allowance')} />
+                    <CustomTextField label={tx('Basic pay (KSh)')} keyboardType="decimal-pad" {...bind('basic_salary')} />
+                    <CustomTextField label={tx('House allowance (KSh)')} keyboardType="decimal-pad" {...bind('house_allowance')} />
                 </FormRow>
                 <FormRow>
-                    <DateField label="Hired" value={v.hire_date} onChangeText={(x: string) => set('hire_date', x)} />
-                    <DateField label="Contract ends" value={v.retire_date} onChangeText={(x: string) => set('retire_date', x)} />
+                    <DateField label={tx('Hired')} value={v.hire_date} onChangeText={(x: string) => set('hire_date', x)} />
+                    <DateField label={tx('Contract ends')} value={v.retire_date} onChangeText={(x: string) => set('retire_date', x)} />
                 </FormRow>
             </FormSection>
         </AdminFormSheet>

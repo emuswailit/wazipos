@@ -8,6 +8,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-nativ
 
 import { AdminSheet, SheetButton, useSheetIsWide } from "@/components/admin/kit";
 import ApiResponseModal, { extractEnvelope } from "@/components/common/ApiResponseModal";
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -117,9 +118,9 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
         if (!phone || phone.length < 10) {
             setApiError({
                 isOpen: true,
-                title: "Invalid Phone Number",
+                title: t("Invalid Phone Number"),
                 envelope: null,
-                fallbackMessage: "Please enter a valid 10-digit phone number.",
+                fallbackMessage: t("Please enter a valid 10-digit phone number."),
             });
             return;
         }
@@ -127,9 +128,9 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
         if (!Number.isInteger(months) || months < MIN_MONTHS || months > MAX_MONTHS) {
             setApiError({
                 isOpen: true,
-                title: "Invalid Number of Months",
+                title: t("Invalid Number of Months"),
                 envelope: null,
-                fallbackMessage: `Choose between ${MIN_MONTHS} and ${MAX_MONTHS} months.`,
+                fallbackMessage: t("Choose between {MIN_MONTHS} and {MAX_MONTHS} months.", { MIN_MONTHS, MAX_MONTHS }),
             });
             return;
         }
@@ -255,9 +256,9 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
                             setWaitingForPin(false);
                             setApiError({
                                 isOpen: true,
-                                title: "Connection Lost",
+                                title: t("Connection Lost"),
                                 envelope: null,
-                                fallbackMessage: "The live connection dropped. Please check your mobile money and try again.",
+                                fallbackMessage: t("The live connection dropped. Please check your mobile money and try again."),
                             });
                         }
                     };
@@ -266,18 +267,18 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
             } else {
                 setApiError({
                     isOpen: true,
-                    title: "Unexpected Response",
+                    title: t("Unexpected Response"),
                     envelope: null,
-                    fallbackMessage: res.data?.response_message || "The server returned an invalid response.",
+                    fallbackMessage: res.data?.response_message || t("The server returned an invalid response."),
                 });
                 setLoading(false);
             }
         } catch (err: any) {
             setApiError({
                 isOpen: true,
-                title: "Connection Error",
+                title: t("Connection Error"),
                 envelope: null,
-                fallbackMessage: err?.message || "Could not connect to the server.",
+                fallbackMessage: err?.message || t("Could not connect to the server."),
             });
             setLoading(false);
         }
@@ -312,7 +313,7 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
             <AdminSheet
                 visible={visible}
                 onClose={onClose}
-                title="Renew subscription"
+                title={t('Renew subscription')}
                 subtitle={user?.entity_title ?? null}
                 icon="card-outline"
                 width={520}
@@ -320,8 +321,8 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
                 footer={
                     !waitingForPin && !success && !timedOut ? (
                         <>
-                            <SheetButton label="Cancel" variant="ghost" onPress={onClose} disabled={loading} grow={!sheetWide} />
-                            <SheetButton label="Charge now" icon="phone-portrait-outline" onPress={handlePay} loading={loading} loadingLabel="Sending…" grow={!sheetWide} />
+                            <SheetButton label={t('Cancel')} variant="ghost" onPress={onClose} disabled={loading} grow={!sheetWide} />
+                            <SheetButton label={t('Charge now')} icon="phone-portrait-outline" onPress={handlePay} loading={loading} loadingLabel={t('Sending…')} grow={!sheetWide} />
                         </>
                     ) : undefined
                 }
@@ -330,28 +331,28 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
                                 <View className="items-center py-8">
                                     <CheckCircle2 size={48} color={theme.colors.success} />
                                     <Text className="mt-4 text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.colors.text }}>
-                                        Payment Successful!
+                                        {t('Payment Successful!')}
                                     </Text>
                                     <Text className="mt-2 text-center text-[13px]" style={{ fontFamily: theme.font.regular, color: theme.colors.textMuted }}>
-                                        Your subscription has been renewed.
+                                        {t('Your subscription has been renewed.')}
                                     </Text>
                                 </View>
                             ) : timedOut ? (
                                 <View className="items-center py-6">
                                     <AlertTriangle size={48} color={theme.colors.warning} />
                                     <Text className="mt-4 text-base font-bold" style={{ fontFamily: theme.font.bold, color: theme.colors.text }}>
-                                        Request Timed Out
+                                        {t('Request Timed Out')}
                                     </Text>
 
                                     {/* 🌟 DISPLAY THE LAST WEBSOCKET RESPONSE */}
                                     <Text className="mt-2 text-center text-[13px] px-4" style={{ fontFamily: theme.font.regular, color: theme.colors.textMuted }}>
-                                        {paymentDescription || "We didn't receive a confirmation from your phone."}
+                                        {paymentDescription || t('We didn\'t receive a confirmation from your phone.')}
                                     </Text>
 
                                     {lastWsData && (
                                         <View className="mt-4 p-3 rounded-lg w-full" style={{ backgroundColor: theme.colors.surfaceAlt }}>
                                             <Text className="text-[10px] font-bold mb-1" style={{ fontFamily: theme.font.bold, color: theme.colors.textMuted }}>
-                                                LAST WEBSOCKET DATA:
+                                                {t('LAST WEBSOCKET DATA:')}
                                             </Text>
                                             <Text className="text-[10px] font-mono" style={{ color: theme.colors.text }}>
                                                 {JSON.stringify(lastWsData, null, 2)}
@@ -361,10 +362,10 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
 
                                     <View className="flex-row gap-3 mt-6">
                                         <Pressable onPress={handleCancelWait} className="px-5 py-2.5 rounded-xl border" style={{ borderColor }}>
-                                            <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.colors.textMuted, fontFamily: theme.font.bold }}>Close</Text>
+                                            <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.colors.textMuted, fontFamily: theme.font.bold }}>{t('Close')}</Text>
                                         </Pressable>
                                         <Pressable onPress={handleRetry} className="px-5 py-2.5 rounded-xl" style={{ backgroundColor: theme.colors.primary }}>
-                                            <Text className="uppercase tracking-wide text-[12px] font-bold text-white" style={{ fontFamily: theme.font.bold }}>Try Again</Text>
+                                            <Text className="uppercase tracking-wide text-[12px] font-bold text-white" style={{ fontFamily: theme.font.bold }}>{t('Try Again')}</Text>
                                         </Pressable>
                                     </View>
                                 </View>
@@ -372,31 +373,31 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
                                 <View className="items-center py-6">
                                     <ActivityIndicator size="large" color={theme.colors.primary} />
                                     <Text className="mt-4 text-base font-bold" style={{ fontFamily: theme.font.bold, color: theme.colors.text }}>
-                                        Check your phone
+                                        {t('Check your phone')}
                                     </Text>
                                     <Text className="mt-2 text-center text-[13px] px-4" style={{ fontFamily: theme.font.regular, color: theme.colors.textMuted }}>
-                                        Please enter your mobile money PIN to authorize the payment of {amount ? `KES ${amount.toLocaleString()}` : 'the subscription'} for {months} {months === 1 ? 'month' : 'months'}.
+                                        {t('Please enter your mobile money PIN to authorize the payment of')} {amount ? t('KES {amount}', { amount: amount.toLocaleString() }) : t('the subscription')} {t('for {months}', { months })} {months === 1 ? t('month') : t('months')}.
                                     </Text>
 
                                     <Text className="mt-4 text-center text-[11px] font-bold" style={{ fontFamily: theme.font.bold, color: theme.colors.warning }}>
-                                        Time remaining: {countdown}s
+                                        {t('Time remaining: {countdown}s', { countdown })}
                                     </Text>
 
                                     {paymentDescription && (
                                         <Text className="mt-2 text-center text-xs italic" style={{ fontFamily: theme.font.medium, color: theme.colors.textMuted }}>
-                                            Status: {paymentDescription}
+                                            {t('Status: {paymentDescription}', { paymentDescription })}
                                         </Text>
                                     )}
 
                                     <View className="flex-row gap-3 mt-6">
                                         <Pressable onPress={handleCancelWait} className="px-5 py-2.5 rounded-xl border" style={{ borderColor }}>
                                             <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.colors.textMuted, fontFamily: theme.font.bold }}>
-                                                Cancel
+                                                {t('Cancel')}
                                             </Text>
                                         </Pressable>
                                         <Pressable onPress={handleRetry} className="px-5 py-2.5 rounded-xl" style={{ backgroundColor: theme.colors.primarySoft }}>
                                             <Text className="uppercase tracking-wide text-[12px] font-bold" style={{ color: theme.colors.primary, fontFamily: theme.font.bold }}>
-                                                Retry
+                                                {t('Retry')}
                                             </Text>
                                         </Pressable>
                                     </View>
@@ -404,7 +405,7 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
                             ) : (
                                 <>
                                     <Text className="text-[13px] mb-4" style={{ fontFamily: theme.font.regular, color: theme.colors.textMuted }}>
-                                        Enter your mobile money number. You will receive an STK push to authorize the payment.
+                                        {t('Enter your mobile money number. You will receive an STK push to authorize the payment.')}
                                     </Text>
 
                                     <View className="flex-row items-center rounded-xl border px-3 h-12" style={{ borderColor, backgroundColor: inputBg }}>
@@ -423,14 +424,14 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
 
                                     {/* Number of months */}
                                     <Text className="text-[13px] mt-5 mb-2 font-bold" style={{ fontFamily: theme.font.bold, color: theme.colors.text }}>
-                                        Renew for
+                                        {t('Renew for')}
                                     </Text>
                                     <View className="flex-row items-center gap-2">
                                         <Pressable
                                             onPress={() => applyMonths(months - 1)}
                                             disabled={loading || months <= MIN_MONTHS}
                                             accessibilityRole="button"
-                                            accessibilityLabel="Fewer months"
+                                            accessibilityLabel={t('Fewer months')}
                                             className="w-12 h-12 rounded-xl border items-center justify-center"
                                             style={{ borderColor, backgroundColor: inputBg, opacity: months <= MIN_MONTHS ? 0.4 : 1 }}
                                         >
@@ -447,12 +448,12 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
                                                 editable={!loading}
                                                 maxLength={2}
                                                 selectTextOnFocus
-                                                accessibilityLabel="Number of months"
+                                                accessibilityLabel={t('Number of months')}
                                                 className="flex-1 h-full ml-2 text-base md:text-sm text-center outline-none"
                                                 style={{ fontFamily: theme.font.bold, color: theme.colors.text }}
                                             />
                                             <Text className="text-[13px]" style={{ fontFamily: theme.font.medium, color: theme.colors.textMuted }}>
-                                                {months === 1 ? "month" : "months"}
+                                                {months === 1 ? t('month') : t('months')}
                                             </Text>
                                         </View>
 
@@ -460,25 +461,24 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
                                             onPress={() => applyMonths(months + 1)}
                                             disabled={loading || months >= MAX_MONTHS}
                                             accessibilityRole="button"
-                                            accessibilityLabel="More months"
+                                            accessibilityLabel={t('More months')}
                                             className="w-12 h-12 rounded-xl border items-center justify-center"
                                             style={{ borderColor, backgroundColor: inputBg, opacity: months >= MAX_MONTHS ? 0.4 : 1 }}
                                         >
                                             <Plus size={18} color={theme.colors.text} />
                                         </Pressable>
                                     </View>
-                                    <Text className="text-xs mt-1.5 ml-1" style={{ fontFamily: theme.font.regular, color: theme.colors.textSubtle }}>
-                                        {MIN_MONTHS}–{MAX_MONTHS} months · added on top of any time you have left
+                                    <Text className="text-xs mt-1.5 ml-1" style={{ fontFamily: theme.font.regular, color: theme.colors.textSubtle }}>{t('{MIN_MONTHS}–{MAX_MONTHS} months · added on top of any time you have left', { MIN_MONTHS, MAX_MONTHS })}
                                     </Text>
 
                                     {/* Total */}
                                     {totalAmount !== null && (
                                         <View className="mt-4 p-3 rounded-xl flex-row items-center justify-between" style={{ backgroundColor: theme.colors.surfaceAlt }}>
                                             <Text className="text-[13px]" style={{ fontFamily: theme.font.medium, color: theme.colors.textMuted }}>
-                                                KES {monthlyFee.toLocaleString()} × {months}
+                                                {t('KES {monthlyFee} × {months}', { monthlyFee: monthlyFee.toLocaleString(), months })}
                                             </Text>
                                             <Text className="text-base font-bold" style={{ fontFamily: theme.font.bold, color: theme.colors.text }}>
-                                                KES {totalAmount.toLocaleString()}
+                                                {t('KES {totalAmount}', { totalAmount: totalAmount.toLocaleString() })}
                                             </Text>
                                         </View>
                                     )}
@@ -493,7 +493,7 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
                 envelope={apiError.envelope}
                 fallbackMessage={apiError.fallbackMessage}
                 onClose={() => setApiError((prev) => ({ ...prev, isOpen: false }))}
-                closeLabel="Dismiss"
+                closeLabel={t('Dismiss')}
             />
         </>
     );

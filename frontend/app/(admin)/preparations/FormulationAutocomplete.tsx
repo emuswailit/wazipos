@@ -3,6 +3,7 @@ import useApi from "@/hooks/useApi";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, Text, TextInput, View } from "react-native";
 import { Pressable } from '@/components/common/StablePressable';
+import { t } from '@/utils/i18n';
 
 interface FormulationAutocompleteProps {
     theme: any;
@@ -54,7 +55,7 @@ export default function FormulationAutocomplete({
 
     return (
         <View style={{ zIndex: zIndexValue }} className="items-start w-full relative">
-            <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">Linked Dosage Formulation Form</Text>
+            <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">{t('Linked Dosage Formulation Form')}</Text>
             <TextInput
                 onFocus={() => setOpen(true)}
                 onChangeText={(text) => {
@@ -62,7 +63,7 @@ export default function FormulationAutocomplete({
                     setOpen(true);
                 }}
                 value={search}
-                placeholder={getFormulationsApi.loading ? "Loading metrics..." : "Pick formulation medium..."}
+                placeholder={getFormulationsApi.loading ? t('Loading metrics...') : t('Pick formulation medium...')}
                 placeholderTextColor="#64748b"
                 // 🌟 UPDATED: Uses theme.primary color matrix instead of structural gray borders
                 style={{ backgroundColor: theme.background, borderColor: hasError ? "#ef4444" : theme.primary, color: theme.text }}
@@ -77,7 +78,7 @@ export default function FormulationAutocomplete({
                         {getFormulationsApi.loading ? (
                             <View className="p-4"><ActivityIndicator size="small" color={theme.primary} /></View>
                         ) : filtered.length === 0 ? (
-                            <View className="p-4"><Text style={{ color: theme.textDark }} className="text-xs text-center">No structural mediums mapped.</Text></View>
+                            <View className="p-4"><Text style={{ color: theme.textDark }} className="text-xs text-center">{t('No structural mediums mapped.')}</Text></View>
                         ) : (
                             filtered.map((item) => (
                                 <Pressable

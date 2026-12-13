@@ -20,6 +20,7 @@ import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, T
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DigitizePrescriptionModal } from './DigitizePrescriptionModal';
+import { t as tx } from '@/utils/i18n';
 
 const ENDPOINT = '/retailers/prescriptions/counter/';
 const MAX_PAGES = 5;
@@ -138,8 +139,8 @@ export default function ScanPrescription() {
 
     const send = async () => {
         setError(null);
-        if (!found) return setError('Find the patient’s phone number first.');
-        if (useAI && !pages.length) return setError('Scan the prescription for the AI to read, or switch the AI off.');
+        if (!found) return setError(tx('Find the patient’s phone number first.'));
+        if (useAI && !pages.length) return setError(tx('Scan the prescription for the AI to read, or switch the AI off.'));
         const form = new FormData();
         const put = (k: string, v: string | null | undefined) => {
             if (v != null && v !== '') form.append(k, v);
@@ -207,7 +208,7 @@ export default function ScanPrescription() {
         return (
             <Centered>
                 <Message icon="shield-outline" text={access.reason} />
-                <SheetButton label="Back to prescriptions" variant="secondary" onPress={() => router.replace('/entityPrescriptions?tab=entityPrescriptions' as any)} />
+                <SheetButton label={tx('Back to prescriptions')} variant="secondary" onPress={() => router.replace('/entityPrescriptions?tab=entityPrescriptions' as any)} />
             </Centered>
         );
     }
@@ -227,10 +228,10 @@ export default function ScanPrescription() {
             >
                 {/* Header + steps */}
                 <View style={{ gap: 4 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Scan prescription</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Scan prescription')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {access.pharmacy}
-                        {savedCount ? ` · ${savedCount} received this session` : ''}
+                        {savedCount ? tx(' · {savedCount} received this session', { savedCount }) : ''}
                     </Text>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -241,7 +242,7 @@ export default function ScanPrescription() {
 
                 {/* 1. Pages */}
                 <View style={{ gap: 10 }}>
-                    {label(`1 · Prescription${pages.length ? ` (${pages.length} page${pages.length === 1 ? '' : 's'})` : ''}`)}
+                    {label(`1 · Prescription${pages.length ? tx(" ({length} page{value})", { length: pages.length, value: pages.length === 1 ? '' : 's' }) : ''}`)}
                     {pages.length ? (
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
                             {pages.map((p, i) => (
@@ -254,7 +255,7 @@ export default function ScanPrescription() {
                                 style={{ width: 96, height: 128, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: border, alignItems: 'center', justifyContent: 'center', gap: 4 }}
                             >
                                 <Ionicons name="camera-outline" size={22} color={theme.primary} />
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Rescan</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Rescan')}</Text>
                             </Pressable>
                         </ScrollView>
                     ) : (
@@ -263,8 +264,8 @@ export default function ScanPrescription() {
                             style={{ height: 180, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: theme.primary, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: chipBg }}
                         >
                             <Ionicons name="scan-outline" size={40} color={theme.primary} />
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 16 }}>Tap to scan</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Camera, gallery or scanned files · up to {MAX_PAGES} pages</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('Tap to scan')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Camera, gallery or scanned files · up to {MAX_PAGES} pages', { MAX_PAGES })}</Text>
                         </Pressable>
                     )}
                 </View>
@@ -275,24 +276,23 @@ export default function ScanPrescription() {
                         {label('2 · Patient')}
                         <View style={{ flexDirection: 'row', gap: 8 }}>
                             <View style={{ flex: 1 }}>
-                                {field(phone, (v) => { setPhone(v); setFound(null); }, 'Phone, e.g. 0712 345 678', {
+                                {field(phone, (v) => { setPhone(v); setFound(null); }, tx("Phone, e.g. 0712 345 678"), {
                                     keyboardType: 'phone-pad', autoFocus: !found, returnKeyType: 'search', onSubmitEditing: () => phone.trim() && void lookup(),
                                 })}
                             </View>
-                            <SheetButton label="Find" icon="search" onPress={() => void lookup()} loading={looking} loadingLabel="…" disabled={!phone.trim()} />
+                            <SheetButton label={tx('Find')} icon="search" onPress={() => void lookup()} loading={looking} loadingLabel="…" disabled={!phone.trim()} />
                         </View>
                         {found ? (
                             found.found ? (
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 14, backgroundColor: chipBg }}>
                                     <Ionicons name="person-circle-outline" size={22} color={theme.primary} />
-                                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>
-                                        {found.first_name} {found.last_initial}. · WaziPOS account
+                                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('{first_name} {last_initial}. · WaziPOS account', { first_name: found.first_name, last_initial: found.last_initial })}
                                     </Text>
                                 </View>
                             ) : (
                                 <View style={{ gap: 8 }}>
                                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                                        New to WaziPOS — we’ll open an account on this number and SMS them.
+                                        {tx('New to WaziPOS — we’ll open an account on this number and SMS them.')}
                                     </Text>
                                     {field(first, setFirst, 'First name', { autoCapitalize: 'words' })}
                                     {field(last, setLast, 'Last name', { autoCapitalize: 'words' })}
@@ -304,14 +304,14 @@ export default function ScanPrescription() {
                             <>
                                 <ChoiceChips
                                     options={[
-                                        { value: 'SELF', label: found.found ? `${found.first_name}` : 'The account holder' },
-                                        { value: 'DEPENDANT', label: 'Someone in their care' },
+                                        { value: 'SELF', label: found.found ? `${found.first_name}` : tx('The account holder') },
+                                        { value: 'DEPENDANT', label: tx('Someone in their care') },
                                     ]}
                                     value={forWhom}
                                     onChange={(v) => setForWhom(v as 'SELF' | 'DEPENDANT')}
                                 />
                                 {forWhom === 'SELF' ? (
-                                    <ChoiceChips label="Gender" options={GENDERS} value={gender} onChange={setGender} />
+                                    <ChoiceChips label={tx('Gender')} options={GENDERS} value={gender} onChange={setGender} />
                                 ) : (
                                     <View style={{ gap: 8 }}>
                                         {deps.map((d) => (
@@ -328,21 +328,21 @@ export default function ScanPrescription() {
                                         ))}
                                         {!dependant ? (
                                             <>
-                                                {deps.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Or someone new:</Text> : null}
-                                                {field(dFirst, setDFirst, 'Patient first name', { autoCapitalize: 'words' })}
-                                                {field(dLast, setDLast, 'Patient last name', { autoCapitalize: 'words' })}
-                                                <ChoiceChips label="Gender" options={GENDERS} value={dGender} onChange={setDGender} />
-                                                <ChoiceChips label="Relationship" options={RELS} value={dRel} onChange={setDRel} />
+                                                {deps.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Or someone new:')}</Text> : null}
+                                                {field(dFirst, setDFirst, tx("Patient first name"), { autoCapitalize: 'words' })}
+                                                {field(dLast, setDLast, tx("Patient last name"), { autoCapitalize: 'words' })}
+                                                <ChoiceChips label={tx('Gender')} options={GENDERS} value={dGender} onChange={setDGender} />
+                                                <ChoiceChips label={tx('Relationship')} options={RELS} value={dRel} onChange={setDRel} />
                                             </>
                                         ) : null}
                                     </View>
                                 )}
-                                {!dobKnown ? field(age, (v) => setAge(v.replace(/[^0-9]/g, '')), 'Age in years', { keyboardType: 'number-pad' }) : null}
+                                {!dobKnown ? field(age, (v) => setAge(v.replace(/[^0-9]/g, '')), tx("Age in years"), { keyboardType: 'number-pad' }) : null}
                                 <ChoiceChips
-                                    label="Prescription"
+                                    label={tx('Prescription')}
                                     options={[
-                                        { value: 'ACUTE', label: 'One course' },
-                                        { value: 'REPEAT', label: 'Repeat' },
+                                        { value: 'ACUTE', label: tx('One course') },
+                                        { value: 'REPEAT', label: tx('Repeat') },
                                     ]}
                                     value={nature}
                                     onChange={(v) => setNature(v as 'ACUTE' | 'REPEAT')}
@@ -350,9 +350,9 @@ export default function ScanPrescription() {
                                 <Pressable onPress={() => setUseAI((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: chipBg }}>
                                     <Ionicons name={useAI ? 'sparkles' : 'create-outline'} size={20} color={theme.primary} />
                                     <View style={{ flex: 1 }}>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{useAI ? 'AI reads it for you' : 'You’ll type it in'}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{useAI ? tx('AI reads it for you') : tx('You’ll type it in')}</Text>
                                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                            {useAI ? 'You check and approve every medicine. Tap to type it yourself instead.' : 'Tap to let the AI draft it.'}
+                                            {useAI ? tx('You check and approve every medicine. Tap to type it yourself instead.') : tx('Tap to let the AI draft it.')}
                                         </Text>
                                     </View>
                                     <Ionicons name={useAI ? 'toggle' : 'toggle-outline'} size={30} color={useAI ? theme.primary : theme.textDark} />
@@ -370,18 +370,18 @@ export default function ScanPrescription() {
                 <View style={{ maxWidth: 640, width: '100%', alignSelf: 'center', flexDirection: 'row', gap: 8 }}>
                     {step === 'SCAN' ? (
                         <>
-                            {!pages.length ? <SheetButton label="No photo — type it in" variant="ghost" onPress={() => { setUseAI(false); setStep('PATIENT'); }} /> : null}
-                            <SheetButton label={pages.length ? 'Next: patient' : 'Scan'} icon={pages.length ? 'arrow-forward' : 'scan-outline'} onPress={() => (pages.length ? setStep('PATIENT') : setCameraOpen(true))} grow />
+                            {!pages.length ? <SheetButton label={tx('No photo — type it in')} variant="ghost" onPress={() => { setUseAI(false); setStep('PATIENT'); }} /> : null}
+                            <SheetButton label={pages.length ? tx('Next: patient') : tx('Scan')} icon={pages.length ? 'arrow-forward' : 'scan-outline'} onPress={() => (pages.length ? setStep('PATIENT') : setCameraOpen(true))} grow />
                         </>
                     ) : (
                         <>
-                            <SheetButton label="Back" variant="ghost" onPress={() => setStep('SCAN')} />
+                            <SheetButton label={tx('Back')} variant="ghost" onPress={() => setStep('SCAN')} />
                             <SheetButton
-                                label={useAI ? 'Send & read with AI' : 'Save & type it in'}
+                                label={useAI ? tx('Send & read with AI') : tx('Save & type it in')}
                                 icon={useAI ? 'sparkles' : 'create-outline'}
                                 onPress={() => void send()}
                                 loading={saving}
-                                loadingLabel="Saving…"
+                                loadingLabel={tx('Saving…')}
                                 disabled={!found}
                                 grow
                             />

@@ -15,6 +15,7 @@ import type { ErrorBoundaryProps } from 'expo-router';
 import { RefreshCw, WifiOff, AlertTriangle } from 'lucide-react-native';
 import React, { useEffect } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const LOAD_FAILED = /NetworkError|Failed to fetch|Load failed|Network request failed|Loading chunk|ChunkLoadError|Importing a module script failed|dynamically imported module/i;
 
@@ -67,12 +68,12 @@ export default function ScreenErrorBoundary({ error, retry }: ErrorBoundaryProps
                     <Icon size={26} color={tint} />
                 </View>
                 <Text style={{ color: theme.text, fontFamily: theme.font?.bold, fontWeight: '800', fontSize: 19, textAlign: 'center' }}>
-                    {loadFailed ? "Couldn't load this screen" : 'Something went wrong on this screen'}
+                    {loadFailed ? t('Couldn\'t load this screen') : t('Something went wrong on this screen')}
                 </Text>
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font?.medium, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>
                     {loadFailed
-                        ? 'The connection dropped while the screen was downloading. Check your internet (or that the dev server is running) and try again.'
-                        : 'The rest of the app still works. Try again, and if it keeps happening, tell support what you were doing.'}
+                        ? t('The connection dropped while the screen was downloading. Check your internet (or that the dev server is running) and try again.')
+                        : t('The rest of the app still works. Try again, and if it keeps happening, tell support what you were doing.')}
                 </Text>
                 {!loadFailed && error?.message ? (
                     <ScrollView style={{ maxHeight: 110, alignSelf: 'stretch', backgroundColor: `${theme.danger}12`, borderRadius: 12, padding: 10 }}>
@@ -82,11 +83,11 @@ export default function ScreenErrorBoundary({ error, retry }: ErrorBoundaryProps
                 <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 6 }}>
                     <Pressable onPress={() => void retry()} style={{ flex: 1, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: theme.primary }}>
                         <RefreshCw size={16} color="#fff" />
-                        <Text style={{ color: '#fff', fontFamily: theme.font?.bold, fontWeight: '700', fontSize: 14.5 }}>Try again</Text>
+                        <Text style={{ color: '#fff', fontFamily: theme.font?.bold, fontWeight: '700', fontSize: 14.5 }}>{t('Try again')}</Text>
                     </Pressable>
                     {Platform.OS === 'web' ? (
                         <Pressable onPress={reload} style={{ flex: 1, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.border }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font?.bold, fontWeight: '700', fontSize: 14.5 }}>Reload page</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font?.bold, fontWeight: '700', fontSize: 14.5 }}>{t('Reload page')}</Text>
                         </Pressable>
                     ) : null}
                 </View>

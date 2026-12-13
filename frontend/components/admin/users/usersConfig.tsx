@@ -6,6 +6,7 @@ import type { AdminUser, ConsentStatus } from '@/api/adminUsersApi';
 import { AdminBadgePill, formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import React from 'react';
 import { View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export const CONSENT_META: Record<ConsentStatus, AdminBadge> = {
     CONFIRMED: { label: 'Consent given', tone: 'success', icon: 'shield-checkmark' },
@@ -26,11 +27,11 @@ export const consentBadge = (u: AdminUser): AdminBadge => CONSENT_META[u.consent
 
 /** Phone proven by the SMS code. */
 export const phoneBadge = (u: AdminUser): AdminBadge | null =>
-    !u.phone ? null : u.phone_verified ? { label: 'Phone ✓', tone: 'success', icon: 'phone-portrait-outline' } : { label: 'Phone unconfirmed', tone: 'warning', icon: 'phone-portrait-outline' };
+    !u.phone ? null : u.phone_verified ? { label: t('Phone ✓'), tone: 'success', icon: 'phone-portrait-outline' } : { label: t('Phone unconfirmed'), tone: 'warning', icon: 'phone-portrait-outline' };
 
 /** Email proven by opening the emailed link (none for placeholder logins). */
 export const emailBadge = (u: AdminUser): AdminBadge | null =>
-    u.has_email === false ? null : u.email_verified ? { label: 'Email ✓', tone: 'success', icon: 'mail-outline' } : { label: 'Email unconfirmed', tone: 'warning', icon: 'mail-outline' };
+    u.has_email === false ? null : u.email_verified ? { label: t('Email ✓'), tone: 'success', icon: 'mail-outline' } : { label: t('Email unconfirmed'), tone: 'warning', icon: 'mail-outline' };
 
 export const phoneUnconfirmed = (u: AdminUser) => !!u.phone && !u.phone_verified;
 export const emailUnconfirmed = (u: AdminUser) => u.has_email !== false && !u.email_verified;

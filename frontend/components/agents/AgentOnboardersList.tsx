@@ -31,6 +31,7 @@ import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-na
 import { errorText } from '@/utils/apiFeedback';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE';
 
 const config: AdminListConfig<Onboarder> = {
@@ -47,14 +48,14 @@ const config: AdminListConfig<Onboarder> = {
     avatarOf: (o) => ({ label: o.user.name }),
     badgesOf: (o): AdminBadge[] => [
         o.is_blacklisted
-            ? { label: 'Blacklisted', tone: 'danger', icon: 'ban-outline' }
+            ? { label: t('Blacklisted'), tone: 'danger', icon: 'ban-outline' }
             : o.is_active
-                ? { label: 'Active', tone: 'success', icon: 'checkmark-circle' }
-                : { label: 'Inactive', tone: 'neutral', icon: 'pause-circle-outline' },
+                ? { label: t('Active'), tone: 'success', icon: 'checkmark-circle' }
+                : { label: t('Inactive'), tone: 'neutral', icon: 'pause-circle-outline' },
     ],
-    metaOf: (o) => (o.created ? `Since ${formatDate(o.created)}` : null),
+    metaOf: (o) => (o.created ? t("Since {value}", { value: formatDate(o.created) }) : null),
     metaIcon: 'calendar-outline',
-    metricOf: (o) => ({ value: String(o.stock_takes), label: 'stock takes' }),
+    metricOf: (o) => ({ value: String(o.stock_takes), label: t('stock takes') }),
     primaryColumn: { label: 'Onboarder', flex: 2 },
     columns: [
         { key: 'phone', label: 'Phone', flex: 1.2, render: (o) => textOr(o.user.phone) },
@@ -99,7 +100,7 @@ export default function AgentOnboardersList() {
                 setLoadError(null);
                 setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } else {
-                setLoadError(errorText(obRes, 'Could not load your onboarders.'));
+                setLoadError(errorText(obRes, t("Could not load your onboarders.")));
             }
             if (ok(usersRes)) setUsers(Array.isArray(usersRes.data?.users) ? usersRes.data.users : []);
         } catch (e: any) {
@@ -133,9 +134,9 @@ export default function AgentOnboardersList() {
             if (ok(res)) {
                 upsert(res.data.onboarder);
                 setPicking(false);
-                alert('Onboarder added', `${u.name} can now be sent to help businesses onboard.`, undefined, 'success');
+                alert(t('Onboarder added'), t('{name} can now be sent to help businesses onboard.', { name: u.name }), undefined, 'success');
             } else {
-                alert('Not added', errorText(res, 'Could not add the onboarder.'), undefined, 'danger');
+                alert(t('Not added'), errorText(res, t("Could not add the onboarder.")), undefined, 'danger');
             }
         } finally {
             setBusy(null);
@@ -147,7 +148,7 @@ export default function AgentOnboardersList() {
         try {
             const res: any = await agentMeApi.setOnboarderActive(o.id, !o.is_active);
             if (ok(res)) upsert(res.data.onboarder);
-            else alert('Not saved', errorText(res, 'Could not update the onboarder.'), undefined, 'danger');
+            else alert(t('Not saved'), errorText(res, t("Could not update the onboarder.")), undefined, 'danger');
         } finally {
             setBusy(null);
         }
@@ -177,21 +178,21 @@ export default function AgentOnboardersList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick an onboarder to see their details here."
+                placeholder={t('Pick an onboarder to see their details here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={config}
                         item={viewing}
-                        heading="Onboarder details"
+                        heading={t('Onboarder details')}
                         onClose={() => setViewing(null)}
                         actions={
                             viewing && !viewing.is_blacklisted ? (
                                 <SheetButton
-                                    label={viewing.is_active ? 'Deactivate' : 'Reactivate'}
+                                    label={viewing.is_active ? t('Deactivate') : t('Reactivate')}
                                     icon={viewing.is_active ? 'pause-circle-outline' : 'play-circle-outline'}
                                     variant="secondary"
                                     loading={busy === viewing.id}
-                                    loadingLabel="Saving…"
+                                    loadingLabel={t('Saving…')}
                                     onPress={() => void toggle(viewing)}
                                     grow={!isLarge}
                                 />
@@ -207,7 +208,7 @@ export default function AgentOnboardersList() {
                     setQuery={setQuery}
                     onRefresh={load}
                     refreshing={refreshing}
-                    sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                    sourceLabel={loadError ? t('Not loaded') : t('Server')}
                     sourceTone={loadError ? 'none' : 'server'}
                     lastSyncedTime={lastSyncedTime}
                     error={loadError}
@@ -216,15 +217,15 @@ export default function AgentOnboardersList() {
                     onOpenCreate={() => setPicking(true)}
                     onPressItem={setViewing}
                     stats={[
-                        { label: 'Onboarders', value: rows.length.toLocaleString() },
-                        { label: 'Active', value: active.toLocaleString(), color: '#10b981' },
-                        { label: 'Stock takes', value: rows.reduce((n, o) => n + o.stock_takes, 0).toLocaleString() },
+                        { label: t('Onboarders'), value: rows.length.toLocaleString() },
+                        { label: t('Active'), value: active.toLocaleString(), color: '#10b981' },
+                        { label: t('Stock takes'), value: rows.reduce((n, o) => n + o.stock_takes, 0).toLocaleString() },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: rows.length },
-                            { key: 'ACTIVE', label: 'Active', icon: 'ellipse', count: active },
-                            { key: 'INACTIVE', label: 'Inactive', icon: 'pause-circle-outline', count: rows.length - active },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: rows.length },
+                            { key: 'ACTIVE', label: t('Active'), icon: 'ellipse', count: active },
+                            { key: 'INACTIVE', label: t('Inactive'), icon: 'pause-circle-outline', count: rows.length - active },
                         ],
                         value: filter,
                         onChange: setFilter,
@@ -268,16 +269,16 @@ function PickUserSheet({
         <AdminSheet
             visible={visible}
             onClose={onClose}
-            title="Add onboarder"
-            subtitle="One of your users with phone, email and ID on file"
+            title={t('Add onboarder')}
+            subtitle={t('One of your users with phone, email and ID on file')}
             icon="person-add-outline"
             width={560}
-            footer={<SheetButton label="Close" variant="ghost" onPress={onClose} />}
+            footer={<SheetButton label={t('Close')} variant="ghost" onPress={onClose} />}
         >
             <ScrollView contentContainerStyle={{ gap: 8 }}>
                 {users.length === 0 ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                        No users to add. Register the person under My users first.
+                        {t('No users to add. Register the person under My users first.')}
                     </Text>
                 ) : null}
                 {users.map((u) => {
@@ -294,7 +295,7 @@ function PickUserSheet({
                             <View style={{ flex: 1, gap: 2 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{u.name}</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                                    {ready ? [u.phone, u.email].filter(Boolean).join(' · ') : `Needs: ${missing.join(', ')} — edit under My users`}
+                                    {ready ? [u.phone, u.email].filter(Boolean).join(' · ') : t('Needs: {missing} — edit under My users', { missing: missing.join(', ') })}
                                 </Text>
                             </View>
                             {busy === u.id ? <Ionicons name="hourglass-outline" size={16} color={theme.textDark} /> : null}

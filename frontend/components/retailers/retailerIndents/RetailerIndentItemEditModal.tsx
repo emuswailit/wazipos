@@ -49,6 +49,7 @@ import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRetailerIndentsSync } from '@/context/RetailerIndentsSyncContext';
 import type { RetailerIndentItem } from '@/databases/types';
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -162,9 +163,9 @@ export function RetailerIndentItemEditModal({
             if (!targetItemId) {
                 setBanner({
                     kind: 'error',
-                    title: 'Cannot remove',
+                    title: tx('Cannot remove'),
                     detail:
-                        'Item has neither a remote id nor a draft id.',
+                        tx("Item has neither a remote id nor a draft id."),
                 });
                 return;
             }
@@ -183,7 +184,7 @@ export function RetailerIndentItemEditModal({
                 setBanner({
                     kind: 'error',
                     title:
-                        result.message ?? 'Item not removed.',
+                        result.message ?? tx('Item not removed.'),
                     detail: errorsText,
                 });
                 return;
@@ -198,7 +199,7 @@ export function RetailerIndentItemEditModal({
                     e?.response?.data?.response_message ??
                     e?.response?.data?.message ??
                     e?.message ??
-                    'Could not remove the item.',
+                    tx('Could not remove the item.'),
             });
         } finally {
             setDeleting(false);
@@ -218,9 +219,9 @@ export function RetailerIndentItemEditModal({
         if (qty <= 0) {
             setBanner({
                 kind: 'error',
-                title: 'Invalid quantity',
+                title: tx('Invalid quantity'),
                 detail:
-                    'Required quantity must be greater than zero.',
+                    tx("Required quantity must be greater than zero."),
             });
             return;
         }
@@ -228,9 +229,9 @@ export function RetailerIndentItemEditModal({
         if (!targetItemId) {
             setBanner({
                 kind: 'error',
-                title: 'Cannot save',
+                title: tx('Cannot save'),
                 detail:
-                    'Item has neither a remote id nor a draft id.',
+                    tx("Item has neither a remote id nor a draft id."),
             });
             return;
         }
@@ -250,7 +251,7 @@ export function RetailerIndentItemEditModal({
             if (!result.ok) {
                 setBanner({
                     kind: 'error',
-                    title: result.message ?? 'Save rejected.',
+                    title: result.message ?? tx('Save rejected.'),
                     detail:
                         result.errors &&
                             result.errors.length > 1
@@ -269,7 +270,7 @@ export function RetailerIndentItemEditModal({
                     e?.response?.data?.response_message ??
                     e?.response?.data?.message ??
                     e?.message ??
-                    'Unexpected error while saving.',
+                    tx('Unexpected error while saving.'),
             });
         } finally {
             setSaving(false);
@@ -285,7 +286,7 @@ export function RetailerIndentItemEditModal({
         (item as any).cost_per_unit ?? '—',
     );
 
-    const title = item.wholesale_receipt_title || (item as any).product_title || 'Untitled product';
+    const title = item.wholesale_receipt_title || (item as any).product_title || tx('Untitled product');
     const qtyNum = numFromInput(quantity);
 
     return (
@@ -293,22 +294,22 @@ export function RetailerIndentItemEditModal({
             visible={visible}
             onClose={busy ? () => { } : confirmDelete ? cancelDelete : onClose}
             dismissible={!busy}
-            title="Edit item"
+            title={tx('Edit item')}
             subtitle={title}
             icon="cube-outline"
             width={600}
             footer={
                 confirmDelete ? (
                     <>
-                        <SheetButton label="Keep item" variant="secondary" onPress={cancelDelete} disabled={busy} grow />
-                        <SheetButton label="Yes, remove" variant="danger" icon="trash-outline" onPress={performDelete} loading={deleting} loadingLabel="Removing…" grow />
+                        <SheetButton label={tx('Keep item')} variant="secondary" onPress={cancelDelete} disabled={busy} grow />
+                        <SheetButton label={tx('Yes, remove')} variant="danger" icon="trash-outline" onPress={performDelete} loading={deleting} loadingLabel={tx('Removing…')} grow />
                     </>
                 ) : (
                     <>
-                        <SheetButton label="Remove" variant="ghost" icon="trash-outline" onPress={handleDeletePress} disabled={busy} />
+                        <SheetButton label={tx('Remove')} variant="ghost" icon="trash-outline" onPress={handleDeletePress} disabled={busy} />
                         <View style={{ flex: 1 }} />
-                        <SheetButton label="Cancel" variant="secondary" onPress={onClose} disabled={busy} />
-                        <SheetButton label="Save" icon="checkmark" onPress={handleSave} loading={saving} disabled={busy} />
+                        <SheetButton label={tx('Cancel')} variant="secondary" onPress={onClose} disabled={busy} />
+                        <SheetButton label={tx('Save')} icon="checkmark" onPress={handleSave} loading={saving} disabled={busy} />
                     </>
                 )
             }
@@ -317,37 +318,37 @@ export function RetailerIndentItemEditModal({
 
             {confirmDelete ? (
                 <FormPanel tint="#f43f5e">
-                    <Text style={{ color: '#be123c', fontFamily: theme.font.bold, fontSize: 14 }}>Remove this item from the indent?</Text>
+                    <Text style={{ color: '#be123c', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Remove this item from the indent?')}</Text>
                     <Text style={{ color: '#be123c', fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 4 }}>
-                        It will no longer be ordered when the indent is submitted. You can add it again from the marketplace or stock-outs.
+                        {tx('It will no longer be ordered when the indent is submitted. You can add it again from the marketplace or stock-outs.')}
                     </Text>
                 </FormPanel>
             ) : null}
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <InfoTile label="Source" value={sourceLabel} />
-                <InfoTile label="Wholesaler" value={item.wholesaler_title || '—'} />
-                <InfoTile label="Cost / unit" value={costUnit === '—' ? '—' : `KES ${costUnit}`} />
-                <InfoTile label="Final / unit" value={finalUnit === '—' ? '—' : `KES ${finalUnit}`} />
+                <InfoTile label={tx('Source')} value={sourceLabel} />
+                <InfoTile label={tx('Wholesaler')} value={item.wholesaler_title || '—'} />
+                <InfoTile label={tx('Cost / unit')} value={costUnit === '—' ? '—' : `KES ${costUnit}`} />
+                <InfoTile label={tx('Final / unit')} value={finalUnit === '—' ? '—' : `KES ${finalUnit}`} />
             </View>
 
-            <FormSection title="Order">
+            <FormSection title={tx('Order')}>
                 <CustomTextField
-                    label="Required quantity"
+                    label={tx('Required quantity')}
                     required
                     value={quantity}
                     onChangeText={(t) => setQuantity(t.replace(/[^0-9]/g, ''))}
                     keyboardType="number-pad"
                     placeholder="e.g. 10"
-                    error={quantity !== '' && qtyNum <= 0 ? 'Must be greater than zero.' : undefined}
+                    error={quantity !== '' && qtyNum <= 0 ? tx('Must be greater than zero.') : undefined}
                     editable={!busy}
                 />
             </FormSection>
 
-            <FormSection title="Pricing" hint="Used for the shelf price when this stock is received.">
+            <FormSection title={tx('Pricing')} hint={tx('Used for the shelf price when this stock is received.')}>
                 <FormRow>
                     <CustomTextField
-                        label="Markup %"
+                        label={tx('Markup %')}
                         value={markup}
                         onChangeText={(t) => setMarkup(t.replace(/[^0-9.]/g, ''))}
                         keyboardType="decimal-pad"
@@ -355,11 +356,11 @@ export function RetailerIndentItemEditModal({
                         editable={!busy}
                     />
                     <CustomTextField
-                        label="Recommended retail price (KES)"
+                        label={tx('Recommended retail price (KES)')}
                         value={retailPrice}
                         onChangeText={(t) => setRetailPrice(t.replace(/[^0-9.]/g, ''))}
                         keyboardType="decimal-pad"
-                        placeholder="Optional"
+                        placeholder={tx('Optional')}
                         editable={!busy}
                     />
                 </FormRow>

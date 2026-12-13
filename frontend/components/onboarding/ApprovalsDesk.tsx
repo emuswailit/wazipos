@@ -20,6 +20,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Check, FileImage, MapPin, Search, UserPlus, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'approvals' | 'signups';
 const typeLabel = (t: string) => (t || '').replace(/([A-Z])/g, ' $1').trim();
@@ -33,7 +34,7 @@ export default function ApprovalsDesk() {
     if (!isPlatformAdmin(user)) {
         return (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: theme.background }}>
-                <InlineNotice tone="warning" message="Only WaziPOS admins review sign-ups." />
+                <InlineNotice tone="warning" message={tx('Only WaziPOS admins review sign-ups.')} />
             </View>
         );
     }
@@ -41,7 +42,7 @@ export default function ApprovalsDesk() {
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View style={{ padding: 16, paddingBottom: 0, maxWidth: 1100, width: '100%', alignSelf: 'center', gap: 12 }}>
-                <PosHeader icon={UserPlus} title="Sign-ups & approvals" subtitle="New accounts and the businesses waiting for your approval" />
+                <PosHeader icon={UserPlus} title={tx('Sign-ups & approvals')} subtitle={tx('New accounts and the businesses waiting for your approval')} />
                 <Segmented options={[['approvals', 'Approvals'], ['signups', 'Sign-ups']]} value={tab} onChange={setTab} />
             </View>
             {tab === 'approvals' ? <Approvals /> : <Signups />}
@@ -69,7 +70,7 @@ function Approvals() {
             setRows(res.data.approvals.results);
             setCounts(res.data.approvals.counts ?? {});
             setError(null);
-        } else setError(describeResponse(res, 'Approvals could not be loaded.').message);
+        } else setError(describeResponse(res, tx("Approvals could not be loaded.")).message);
     }, [status, q]);
 
     useEffect(() => {
@@ -80,22 +81,22 @@ function Approvals() {
     const approve = (r: ApprovalRow) => {
         const missing = r.steps.filter((s) => s.required && !s.done).map((s) => s.label);
         alert(
-            `Approve ${r.entity.title}?`,
+            tx('Approve {title}?', { title: r.entity.title }),
             missing.length
-                ? `Not done yet: ${missing.join(', ')}. Approve anyway? The free month starts now.`
-                : 'It goes live, its payout account is confirmed and the free month starts now.',
+                ? tx('Not done yet: {missing}. Approve anyway? The free month starts now.', { missing: missing.join(', ') })
+                : tx('It goes live, its payout account is confirmed and the free month starts now.'),
             [
-                { text: 'Cancel', style: 'cancel' },
+                { text: tx('Cancel'), style: 'cancel' },
                 {
-                    text: 'Approve',
+                    text: tx('Approve'),
                     onPress: async () => {
                         setBusy(r.entity.id);
                         const res: any = await onboardingApi.approve(r.entity.id).catch(() => null);
                         setBusy(null);
                         if (isServerOk(res)) {
-                            toast.success('Approved', `${r.entity.title} is live. The owner has been told.`);
+                            toast.success('Approved', tx("{title} is live. The owner has been told.", { title: r.entity.title }));
                             void load();
-                        } else toast.fromResponse(res, 'Could not approve.');
+                        } else toast.fromResponse(res, tx("Could not approve."));
                     },
                 },
             ],
@@ -104,7 +105,7 @@ function Approvals() {
 
     const filters: [ApprovalStatus | 'ALL', string][] = [
         ['PENDING', `Waiting${counts.PENDING ? ` · ${counts.PENDING}` : ''}`],
-        ['SETUP', `Setting up${counts.SETUP ? ` · ${counts.SETUP}` : ''}`],
+        ['SETUP', tx("Setting up{value}", { value: counts.SETUP ? ` · ${counts.SETUP}` : '' })],
         ['REJECTED', 'Sent back'],
         ['APPROVED', 'Approved'],
     ];
@@ -115,38 +116,38 @@ function Approvals() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={theme.primary} />}
         >
             <Segmented options={filters} value={status} onChange={setStatus} />
-            <SearchBox value={q} onChange={setQ} placeholder="Search business, owner email or phone" />
+            <SearchBox value={q} onChange={setQ} placeholder={tx('Search business, owner email or phone')} />
             {error ? <InlineNotice message={error} /> : null}
             {rows === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
-            {rows?.length === 0 ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', paddingVertical: 30 }}>Nothing here right now.</Text> : null}
+            {rows?.length === 0 ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', paddingVertical: 30 }}>{tx('Nothing here right now.')}</Text> : null}
             {rows?.map((r) => (
                 <PosCard key={r.entity.id} style={{ gap: 10 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{r.entity.title}</Text>
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                {typeLabel(r.entity.entity_type)} · {[r.entity.building, r.entity.road, r.entity.town].filter(Boolean).join(', ') || 'No address'}
+                                {typeLabel(r.entity.entity_type)} · {[r.entity.building, r.entity.road, r.entity.town].filter(Boolean).join(', ') || tx('No address')}
                             </Text>
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                {r.approval.status === 'PENDING' ? `Submitted ${date(r.approval.submitted_at)}` : `Created ${date(r.created)}`}
-                                {r.approval.submissions > 1 ? ` · submission ${r.approval.submissions}` : ''}
-                                {r.decided_by ? ` · decided by ${r.decided_by}` : ''}
+                                {r.approval.status === 'PENDING' ? tx('Submitted {date}', { date: date(r.approval.submitted_at) }) : tx('Created {date}', { date: date(r.created) })}
+                                {r.approval.submissions > 1 ? tx(' · submission {submissions}', { submissions: r.approval.submissions }) : ''}
+                                {r.decided_by ? tx(' · decided by {decided_by}', { decided_by: r.decided_by }) : ''}
                             </Text>
                         </View>
                         <StatusPill
                             tone={r.approval.status === 'APPROVED' ? 'success' : r.approval.status === 'REJECTED' ? 'danger' : r.approval.status === 'PENDING' ? 'info' : 'warning'}
-                            label={r.approval.status === 'PENDING' ? 'Waiting' : r.approval.status === 'SETUP' ? 'Setting up' : r.approval.status === 'REJECTED' ? 'Sent back' : 'Approved'}
+                            label={r.approval.status === 'PENDING' ? tx('Waiting') : r.approval.status === 'SETUP' ? tx('Setting up') : r.approval.status === 'REJECTED' ? tx('Sent back') : tx('Approved')}
                         />
                     </View>
 
                     {r.owner ? (
                         <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 10, gap: 3 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{r.owner.name || 'Owner'}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{r.owner.name || tx('Owner')}</Text>
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                {r.owner.email || 'no email'} {r.owner.email_verified ? '✓' : '✗'} · {r.owner.phone || 'no phone'} {r.owner.phone_verified ? '✓' : '✗'}
+                                {r.owner.email || tx('no email')} {r.owner.email_verified ? '✓' : '✗'} · {r.owner.phone || tx('no phone')} {r.owner.phone_verified ? '✓' : '✗'}
                             </Text>
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                {r.owner.identifier_type === 'Passport' ? 'Passport' : 'ID'} {r.owner.identifier_number || '—'}
+                                {r.owner.identifier_type === 'Passport' ? tx('Passport') : tx('ID')} {r.owner.identifier_number || '—'}
                             </Text>
                         </View>
                     ) : null}
@@ -164,21 +165,21 @@ function Approvals() {
 
                     {r.payout ? (
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            Paid to: {r.payout.account_type} {r.payout.account_number} · {r.payout.account_name} {r.payout.is_verified ? '(verified)' : '(confirmed on approval)'}
+                            {tx('Paid to: {account_type} {account_number} · {account_name}', { account_type: r.payout.account_type, account_number: r.payout.account_number, account_name: r.payout.account_name })} {r.payout.is_verified ? tx('(verified)') : tx('(confirmed on approval)')}
                         </Text>
                     ) : null}
-                    {r.approval.reason ? <InlineNotice tone="warning" message={`Sent back: ${r.approval.reason}`} /> : null}
+                    {r.approval.reason ? <InlineNotice tone="warning" message={tx('Sent back: {reason}', { reason: r.approval.reason })} /> : null}
 
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                        {r.owner?.document_url ? <SoftButton label="ID photo" icon={FileImage} tone="neutral" onPress={() => void Linking.openURL(r.owner!.document_url!)} /> : null}
+                        {r.owner?.document_url ? <SoftButton label={tx('ID photo')} icon={FileImage} tone="neutral" onPress={() => void Linking.openURL(r.owner!.document_url!)} /> : null}
                         {r.location ? (
-                            <SoftButton label="Location" icon={MapPin} tone="neutral" onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${r.location!.latitude},${r.location!.longitude}`)} />
+                            <SoftButton label={tx('Location')} icon={MapPin} tone="neutral" onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${r.location!.latitude},${r.location!.longitude}`)} />
                         ) : null}
                         <View style={{ flex: 1 }} />
                         {r.approval.status !== 'APPROVED' ? (
                             <>
-                                <SoftButton label="Send back" tone="danger" onPress={() => setRejecting(r)} disabled={busy === r.entity.id} />
-                                <SoftButton label={busy === r.entity.id ? 'Approving…' : 'Approve'} icon={Check} tone="navy" onPress={() => approve(r)} disabled={busy === r.entity.id} />
+                                <SoftButton label={tx('Send back')} tone="danger" onPress={() => setRejecting(r)} disabled={busy === r.entity.id} />
+                                <SoftButton label={busy === r.entity.id ? tx('Approving…') : tx('Approve')} icon={Check} tone="navy" onPress={() => approve(r)} disabled={busy === r.entity.id} />
                             </>
                         ) : null}
                     </View>
@@ -198,7 +199,7 @@ function RejectSheet({ row, onClose, onDone }: { row: ApprovalRow | null; onClos
         setReason('');
         setErr(null);
     }, [row]);
-    const QUICK = ['The ID photo is unclear — please upload a clearer one', 'The location pin is not at the business premises', 'Add at least a few products to your stock', 'The payout account name does not match the owner or business'];
+    const QUICK = [tx("The ID photo is unclear — please upload a clearer one"), tx("The location pin is not at the business premises"), tx("Add at least a few products to your stock"), tx("The payout account name does not match the owner or business")];
     const send = async () => {
         if (!row) return;
         setBusy(true);
@@ -207,10 +208,10 @@ function RejectSheet({ row, onClose, onDone }: { row: ApprovalRow | null; onClos
         if (isServerOk(res)) {
             toast.info('Sent back', 'The owner was emailed and texted what to fix.');
             onDone();
-        } else setErr(describeResponse(res, 'Could not send it back.').message);
+        } else setErr(describeResponse(res, tx("Could not send it back.")).message);
     };
     return (
-        <AdminSheet visible={!!row} onClose={onClose} title="Send back for changes" subtitle={row?.entity.title} icon="return-up-back-outline" dismissible={!busy} width={520}>
+        <AdminSheet visible={!!row} onClose={onClose} title={tx('Send back for changes')} subtitle={row?.entity.title} icon="return-up-back-outline" dismissible={!busy} width={520}>
             <View style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {QUICK.map((t) => (
@@ -222,13 +223,13 @@ function RejectSheet({ row, onClose, onDone }: { row: ApprovalRow | null; onClos
                 <TextInput
                     value={reason}
                     onChangeText={setReason}
-                    placeholder="What must the owner fix?"
+                    placeholder={tx('What must the owner fix?')}
                     placeholderTextColor={theme.textMuted}
                     multiline
                     style={{ minHeight: 90, borderRadius: 12, padding: 12, backgroundColor: theme.surfaceAlt, color: theme.text, fontFamily: theme.font.medium, fontSize: 15, textAlignVertical: 'top' }}
                 />
                 {err ? <InlineNotice message={err} /> : null}
-                <PrimaryCTA label="Send back to the owner" loading={busy} disabled={reason.trim().length < 5} onPress={() => void send()} />
+                <PrimaryCTA label={tx('Send back to the owner')} loading={busy} disabled={reason.trim().length < 5} onPress={() => void send()} />
             </View>
         </AdminSheet>
     );
@@ -248,7 +249,7 @@ function Signups() {
         if (isServerOk(res)) {
             setData(res.data.signups);
             setError(null);
-        } else setError(describeResponse(res, 'Sign-ups could not be loaded.').message);
+        } else setError(describeResponse(res, tx("Sign-ups could not be loaded.")).message);
     }, [days, q]);
 
     useEffect(() => {
@@ -265,9 +266,9 @@ function Signups() {
                     {[
                         ['Sign-ups', t.signups],
                         ['Email confirmed', t.email_verified],
-                        ['Phone confirmed', t.phone_verified],
-                        ['Businesses opened', t.businesses],
-                        ['Waiting approval', t.pending],
+                        [tx("Phone confirmed"), t.phone_verified],
+                        [tx("Businesses opened"), t.businesses],
+                        [tx("Waiting approval"), t.pending],
                     ].map(([label, v]) => (
                         <View key={label as string} style={{ flexGrow: 1, flexBasis: 140, backgroundColor: theme.panel, borderRadius: 16, borderWidth: 1, borderColor: theme.border, padding: 12 }}>
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>{label}</Text>
@@ -276,7 +277,7 @@ function Signups() {
                     ))}
                 </View>
             ) : null}
-            <SearchBox value={q} onChange={setQ} placeholder="Search name, email or phone" />
+            <SearchBox value={q} onChange={setQ} placeholder={tx('Search name, email or phone')} />
             {error ? <InlineNotice message={error} /> : null}
             {!data && !error ? <ActivityIndicator color={theme.primary} /> : null}
             {data?.results.map((u) => (
@@ -284,7 +285,7 @@ function Signups() {
                     <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{u.name || u.email || u.phone}</Text>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                            {u.email || 'no email'} · {u.phone || 'no phone'} · joined {date(u.joined)}
+                            {u.email || tx('no email')} · {u.phone || tx('no phone')} {tx('· joined {date}', { date: date(u.joined) })}
                         </Text>
                         {u.businesses.length ? (
                             <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }} numberOfLines={1}>
@@ -293,8 +294,8 @@ function Signups() {
                         ) : null}
                     </View>
                     <View style={{ gap: 4, alignItems: 'flex-end' }}>
-                        <Flag ok={u.email_verified} label="Email" />
-                        <Flag ok={u.phone_verified} label="Phone" />
+                        <Flag ok={u.email_verified} label={tx('Email')} />
+                        <Flag ok={u.phone_verified} label={tx('Phone')} />
                         <Flag ok={!!u.identifier_number} label="ID" />
                     </View>
                 </PosCard>

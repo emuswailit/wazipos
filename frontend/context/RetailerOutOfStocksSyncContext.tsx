@@ -28,6 +28,7 @@ import React, {
 } from 'react';
 import { Platform } from 'react-native';
 import { isServerOk } from '@/utils/serverResponse';
+import { t } from '@/utils/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Public types                                                        */
@@ -1354,7 +1355,7 @@ export const RetailerOutOfStocksSyncProvider: React.FC<{
                     )
                         return;
                     setIsLiveConnected(true);
-                    log('WebSocket — connected');
+                    log(t("WebSocket — connected"));
                 };
 
                 ws.onmessage = async (event) => {
@@ -1434,7 +1435,7 @@ export const RetailerOutOfStocksSyncProvider: React.FC<{
         setIsManualRefreshing(true);
         try {
             if (token) {
-                await trackSync('Out-of-stock items', runRemoteOutOfStocksSynchronizer, isOnline);
+                await trackSync(t("Out-of-stock items"), runRemoteOutOfStocksSynchronizer, isOnline);
                 establishLiveWebSocketSync(token);
             }
         } catch (e) {
@@ -1480,7 +1481,7 @@ export const RetailerOutOfStocksSyncProvider: React.FC<{
             if (cancelled) return;
 
             if (token) {
-                await trackSync('Out-of-stock items', () => actionsRef.current.runRemoteOutOfStocksSynchronizer(), isOnline);
+                await trackSync(t("Out-of-stock items"), () => actionsRef.current.runRemoteOutOfStocksSynchronizer(), isOnline);
                 if (cancelled) return;
 
                 actionsRef.current.establishLiveWebSocketSync(
@@ -1624,7 +1625,7 @@ export const useRetailerOutOfStocksSync = () => {
     );
     if (!context) {
         throw new Error(
-            'useRetailerOutOfStocksSync must be used within a RetailerOutOfStocksSyncProvider'
+            t('useRetailerOutOfStocksSync must be used within a RetailerOutOfStocksSyncProvider')
         );
     }
     return context;

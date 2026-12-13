@@ -24,6 +24,7 @@ import { PlacePickerSheet } from './PlacePickerSheet';
 import { RADIUS_OPTIONS, useWholesalerDiscovery, type SearchBy } from './useWholesalerDiscovery';
 import { formatDistance, WholesalerCard } from './WholesalerCard';
 import LocationNotice from '@/components/common/LocationNotice';
+import { t } from '@/utils/i18n';
 
 const MAX_WIDTH = 1200;
 
@@ -55,7 +56,7 @@ function Pill({ label, active, icon, onPress, onClear, disabled }: { label: stri
                 </Text>
             </Pressable>
             {onClear ? (
-                <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel={`Clear ${label}`} hitSlop={8} className="pr-2.5 pl-1 h-9 justify-center" style={webPointer}>
+                <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel={t('Clear {label}', { label })} hitSlop={8} className="pr-2.5 pl-1 h-9 justify-center" style={webPointer}>
                     <Ionicons name="close-circle" size={16} color={theme.primary} />
                 </Pressable>
             ) : null}
@@ -84,10 +85,10 @@ export default function WholesalerDiscoveryScreen() {
     const summary = (() => {
         if (d.loading || locating) return null;
         const n = d.count;
-        const what = `${n.toLocaleString()} wholesaler${n === 1 ? '' : 's'}`;
-        if (d.mode === 'adjacent') return `${what} within ${d.radiusKm} km`;
+        const what = t("{value} wholesaler{value2}", { value: n.toLocaleString(), value2: n === 1 ? '' : 's' });
+        if (d.mode === 'adjacent') return t("{what} within {radiusKm} km", { what, radiusKm: d.radiusKm });
         const where = d.subCounty?.title || d.county?.title;
-        return where ? `${what} in ${where}` : `${what} across Kenya`;
+        return where ? t("{what} in {where}", { what, where }) : t("{what} across Kenya", { what });
     })();
 
     const renderItem = useCallback(
@@ -103,9 +104,9 @@ export default function WholesalerDiscoveryScreen() {
         <View style={{ paddingHorizontal: 6, paddingTop: 4, gap: 12 }}>
             {/* Title */}
             <View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: width >= 720 ? 24 : 20 }}>Wholesale marketplace</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: width >= 720 ? 24 : 20 }}>{t('Wholesale marketplace')}</Text>
                 <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    {isPharmacy ? 'Pharmaceutical and general wholesalers you can order from' : 'General wholesalers you can order from'}
+                    {isPharmacy ? t('Pharmaceutical and general wholesalers you can order from') : t('General wholesalers you can order from')}
                 </Text>
             </View>
 
@@ -116,8 +117,8 @@ export default function WholesalerDiscoveryScreen() {
                     value={d.mode}
                     onChange={d.setMode}
                     options={[
-                        { key: 'adjacent', label: 'Near me' },
-                        { key: 'kenya', label: 'All Kenya' },
+                        { key: 'adjacent', label: t('Near me') },
+                        { key: 'kenya', label: t('All Kenya') },
                     ]}
                 />
             </View>
@@ -127,8 +128,8 @@ export default function WholesalerDiscoveryScreen() {
                 <View className="flex-row gap-2">
                     {(
                         [
-                            { key: 'wholesaler', label: 'Wholesaler', icon: 'business-outline' },
-                            { key: 'product', label: 'Product', icon: 'cube-outline' },
+                            { key: 'wholesaler', label: t('Wholesaler'), icon: 'business-outline' },
+                            { key: 'product', label: t('Product'), icon: 'cube-outline' },
                         ] as { key: SearchBy; label: string; icon: keyof typeof Ionicons.glyphMap }[]
                     ).map((o) => (
                         <Pill key={o.key} label={o.label} icon={o.icon} active={d.searchBy === o.key} onPress={() => d.setSearchBy(o.key)} />
@@ -138,7 +139,7 @@ export default function WholesalerDiscoveryScreen() {
                     value={d.query}
                     onChangeText={d.setQuery}
                     variant="mobile"
-                    placeholder={d.searchBy === 'product' ? 'Search a product or scan code, e.g. Amoxicillin 500mg' : 'Search wholesalers by name, town or code'}
+                    placeholder={d.searchBy === 'product' ? t('Search a product or scan code, e.g. Amoxicillin 500mg') : t('Search wholesalers by name, town or code')}
                 />
             </View>
 
@@ -147,20 +148,20 @@ export default function WholesalerDiscoveryScreen() {
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
                     <Ionicons name="radio-outline" size={16} color={theme.textDark} />
                     {RADIUS_OPTIONS.map((km) => (
-                        <Pill key={km} label={`${km} km`} active={d.radiusKm === km} onPress={() => d.setRadiusKm(km)} disabled={!d.coords} />
+                        <Pill key={km} label={t("{km} km", { km })} active={d.radiusKm === km} onPress={() => d.setRadiusKm(km)} disabled={!d.coords} />
                     ))}
                 </ScrollView>
             ) : (
                 <View className="flex-row flex-wrap gap-2">
                     <Pill
-                        label={d.county?.title ?? 'All counties'}
+                        label={d.county?.title ?? t('All counties')}
                         icon="map-outline"
                         active={!!d.county}
                         onPress={() => setPicker('county')}
                         onClear={d.county ? () => d.setCounty(null) : undefined}
                     />
                     <Pill
-                        label={d.subCounty?.title ?? (d.county ? 'All sub-counties' : 'Sub-county')}
+                        label={d.subCounty?.title ?? (d.county ? t('All sub-counties') : 'Sub-county')}
                         icon="location-outline"
                         active={!!d.subCounty}
                         disabled={!d.county}
@@ -176,13 +177,13 @@ export default function WholesalerDiscoveryScreen() {
                     <>
                         <ActivityIndicator size="small" color={theme.primary} />
                         <Text className="ml-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                            Finding your location…
+                            {t('Finding your location…')}
                         </Text>
                     </>
                 ) : (
                     <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                         {summary ?? ' '}
-                        {productSearch && summary ? ` stocking “${d.query.trim()}”` : ''}
+                        {productSearch && summary ? t(' stocking “{query}”', { query: d.query.trim() }) : ''}
                     </Text>
                 )}
                 {d.loading && !locating ? <ActivityIndicator size="small" color={theme.primary} /> : null}
@@ -193,7 +194,7 @@ export default function WholesalerDiscoveryScreen() {
                 <Pressable onPress={() => d.setMode('kenya')} className="flex-row items-center gap-1.5" style={webPointer}>
                     <Ionicons name="information-circle-outline" size={14} color={theme.primary} />
                     <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>
-                        +{d.unlocatedCount} without a map location · see All Kenya
+                        {t('+{unlocatedCount} without a map location · see All Kenya', { unlocatedCount: d.unlocatedCount })}
                     </Text>
                 </Pressable>
             ) : null}
@@ -205,44 +206,44 @@ export default function WholesalerDiscoveryScreen() {
         if (locationBlocked) {
             return (
                 <View style={{ gap: 12, paddingVertical: 24, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>Location needed to see wholesalers near you</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>{t('Location needed to see wholesalers near you')}</Text>
                     {d.locationFailure ? (
                         <LocationNotice failure={d.locationFailure} onRetry={() => void d.locate()} />
                     ) : (
-                        <EmptyState icon="navigate-outline" title="Location needed" message="We couldn't read your location." actionLabel="Try again" onAction={() => void d.locate()} />
+                        <EmptyState icon="navigate-outline" title={t('Location needed')} message={t('We couldn\'t read your location.')} actionLabel={t('Try again')} onAction={() => void d.locate()} />
                     )}
                     <Pressable onPress={() => d.setMode('kenya')} className="self-center px-4 py-2" style={webPointer}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Browse all of Kenya instead</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Browse all of Kenya instead')}</Text>
                     </Pressable>
                 </View>
             );
         }
-        if (d.error) return <EmptyState icon="cloud-offline-outline" title="Couldn't load wholesalers" message={d.error} actionLabel="Retry" onAction={() => void d.retry()} />;
+        if (d.error) return <EmptyState icon="cloud-offline-outline" title={t('Couldn\'t load wholesalers')} message={d.error} actionLabel={t('Retry')} onAction={() => void d.retry()} />;
         if (productSearch) {
-            return <EmptyState icon="cube-outline" title="No wholesaler stocks that" message={`Nobody ${d.mode === 'adjacent' ? `within ${d.radiusKm} km ` : ''}has “${d.query.trim()}” in stock. Try another name${d.mode === 'adjacent' ? ', a wider radius or All Kenya' : ''}.`} />;
+            return <EmptyState icon="cube-outline" title={t('No wholesaler stocks that')} message={t('Nobody {value}has “{query}” in stock. Try another name{value2}.', { value: d.mode === 'adjacent' ? `within ${d.radiusKm} km ` : '', query: d.query.trim(), value2: d.mode === 'adjacent' ? t(', a wider radius or All Kenya') : '' })} />;
         }
         if (d.mode === 'adjacent') {
             // The server says why: how far the nearest located wholesaler is, and
             // how many have no saved map location (those only show under All Kenya).
             const reach = d.nearestKm != null ? RADIUS_OPTIONS.find((km) => km >= d.nearestKm!) : undefined;
             const parts: string[] = [];
-            if (d.nearestKm != null) parts.push(`The nearest wholesaler is ${formatDistance(d.nearestKm)} away.`);
+            if (d.nearestKm != null) parts.push(t("The nearest wholesaler is {value} away.", { value: formatDistance(d.nearestKm) }));
             if (d.unlocatedCount > 0) {
-                parts.push(`${d.unlocatedCount} wholesaler${d.unlocatedCount === 1 ? ' has' : 's have'} no map location yet, so ${d.unlocatedCount === 1 ? 'it only shows' : 'they only show'} under All Kenya.`);
+                parts.push(t("{unlocatedCount} wholesaler{value} no map location yet, so {value2} under All Kenya.", { unlocatedCount: d.unlocatedCount, value: d.unlocatedCount === 1 ? ' has' : 's have', value2: d.unlocatedCount === 1 ? 'it only shows' : 'they only show' }));
             }
-            if (d.nearestKm == null && d.unlocatedCount === 0) parts.push('No wholesalers you can order from are registered yet.');
-            if (d.coords) parts.push(`Your location: ${d.coords.latitude.toFixed(4)}, ${d.coords.longitude.toFixed(4)}.`);
+            if (d.nearestKm == null && d.unlocatedCount === 0) parts.push(t("No wholesalers you can order from are registered yet."));
+            if (d.coords) parts.push(t("Your location: {value}, {value2}.", { value: d.coords.latitude.toFixed(4), value2: d.coords.longitude.toFixed(4) }));
             return (
                 <EmptyState
                     icon="business-outline"
-                    title={`No wholesalers within ${d.radiusKm} km`}
+                    title={t('No wholesalers within {radiusKm} km', { radiusKm: d.radiusKm })}
                     message={parts.join(' ')}
-                    actionLabel={reach ? `Search ${reach} km` : 'Browse all Kenya'}
+                    actionLabel={reach ? t('Search {reach} km', { reach }) : t('Browse all Kenya')}
                     onAction={() => (reach ? d.setRadiusKm(reach) : d.setMode('kenya'))}
                 />
             );
         }
-        return <EmptyState icon="business-outline" title="No wholesalers found" message="Try another county or clear your search." actionLabel="Clear filters" onAction={d.clearFilters} />;
+        return <EmptyState icon="business-outline" title={t('No wholesalers found')} message={t('Try another county or clear your search.')} actionLabel={t('Clear filters')} onAction={d.clearFilters} />;
     })();
 
     return (
@@ -260,7 +261,7 @@ export default function WholesalerDiscoveryScreen() {
                         <ActivityIndicator color={theme.primary} style={{ paddingVertical: 20 }} />
                     ) : d.results.length && !d.hasMore && d.results.length > 6 ? (
                         <Text className="text-center py-6" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            That’s everyone.
+                            {t('That’s everyone.')}
                         </Text>
                     ) : null
                 }
@@ -282,8 +283,8 @@ export default function WholesalerDiscoveryScreen() {
 
             <PlacePickerSheet
                 visible={picker === 'county'}
-                title="County"
-                allLabel="All counties"
+                title={t('County')}
+                allLabel={t('All counties')}
                 options={d.counties}
                 selectedId={d.county?.id}
                 loading={d.placesLoading}
@@ -296,7 +297,7 @@ export default function WholesalerDiscoveryScreen() {
             <PlacePickerSheet
                 visible={picker === 'subCounty'}
                 title="Sub-county"
-                allLabel={`All of ${d.county?.title ?? 'the county'}`}
+                allLabel={t('All of {value}', { value: d.county?.title ?? t('the county') })}
                 options={d.subCounties}
                 selectedId={d.subCounty?.id}
                 onPick={(s) => {

@@ -43,6 +43,7 @@ import type {
 
 import { requestStatusBadge } from './productRequestsConfig';
 import { EmptyNote, LineHeader, OfferSummary, formatKES } from './ViewRequestDetailsModal';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -339,7 +340,7 @@ export const OfferReviewModal: React.FC<Props> = ({
             });
 
             if (!ok) {
-                setError('Server rejected the response.');
+                setError(t('Server rejected the response.'));
                 return;
             }
 
@@ -347,7 +348,7 @@ export const OfferReviewModal: React.FC<Props> = ({
         } catch (e: any) {
             setError(
                 e?.message ??
-                'Could not submit the response.'
+                t('Could not submit the response.')
             );
         } finally {
             setSubmitting(false);
@@ -374,7 +375,7 @@ export const OfferReviewModal: React.FC<Props> = ({
             onClose();
         } catch (e: any) {
             setError(
-                e?.message ?? 'Could not publish the request.'
+                e?.message ?? t('Could not publish the request.')
             );
         } finally {
             setPublishing(false);
@@ -396,17 +397,17 @@ export const OfferReviewModal: React.FC<Props> = ({
     }, 0);
 
     const footerStatus = isDraft
-        ? 'Not sent yet: wholesalers see it once published.'
+        ? t("Not sent yet: wholesalers see it once published.")
         : actionableLineCount === 0
-            ? 'No offers waiting for a decision.'
-            : `${decided}/${actionableLineCount} line${actionableLineCount === 1 ? '' : 's'} decided${confirmCount ? ` · ${confirmCount} accepted (${formatKES(acceptedTotal)})` : ''}`;
+            ? t("No offers waiting for a decision.")
+            : t("{decided}/{actionableLineCount} line{value} decided{value2}", { decided, actionableLineCount, value: actionableLineCount === 1 ? '' : 's', value2: confirmCount ? ` · ${confirmCount} accepted (${formatKES(acceptedTotal)})` : '' });
 
     return (
         <AdminSheet
             visible={visible}
             onClose={busy ? () => { } : onClose}
             dismissible={!busy}
-            title={isDraft ? 'Publish request' : 'Review offers'}
+            title={isDraft ? t('Publish request') : t('Review offers')}
             subtitle={[request.request_number, status.label].filter(Boolean).join(' · ')}
             icon={isDraft ? 'paper-plane-outline' : 'pricetags-outline'}
             width={760}
@@ -417,17 +418,17 @@ export const OfferReviewModal: React.FC<Props> = ({
                             {footerStatus}
                         </Text>
                     ) : null}
-                    <SheetButton label="Close" variant="ghost" onPress={onClose} disabled={busy} grow={!wide} />
+                    <SheetButton label={t('Close')} variant="ghost" onPress={onClose} disabled={busy} grow={!wide} />
                     {isDraft ? (
-                        <SheetButton label="Publish" icon="paper-plane-outline" onPress={handlePublish} disabled={!canPublish} loading={publishing} loadingLabel="Publishing…" grow={!wide} />
+                        <SheetButton label={t('Publish')} icon="paper-plane-outline" onPress={handlePublish} disabled={!canPublish} loading={publishing} loadingLabel={t('Publishing…')} grow={!wide} />
                     ) : (
                         <SheetButton
-                            label={decisionCount > 0 ? `Submit ${decisionCount} decision${decisionCount === 1 ? '' : 's'}` : 'Submit'}
+                            label={decisionCount > 0 ? t('Submit {decisionCount} decision{value}', { decisionCount, value: decisionCount === 1 ? '' : 's' }) : t('Submit')}
                             icon="checkmark-done"
                             onPress={handleSubmit}
                             disabled={!canSubmit}
                             loading={submitting}
-                            loadingLabel="Submitting…"
+                            loadingLabel={t('Submitting…')}
                             grow={!wide}
                         />
                     )}
@@ -438,14 +439,14 @@ export const OfferReviewModal: React.FC<Props> = ({
 
             {isDraft ? (
                 <FormPanel tint="#6366f1">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>This request is a draft</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('This request is a draft')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 4 }}>
-                        Publishing sends it to the selected wholesalers (or all of them), who can then make offers.
+                        {t('Publishing sends it to the selected wholesalers (or all of them), who can then make offers.')}
                     </Text>
                 </FormPanel>
             ) : actionableLineCount > 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginHorizontal: 4 }}>
-                    Accept one offer per product; the others on that line are declined automatically. You can also decline every offer on a line.
+                    {t('Accept one offer per product; the others on that line are declined automatically. You can also decline every offer on a line.')}
                 </Text>
             ) : null}
 
@@ -457,7 +458,7 @@ export const OfferReviewModal: React.FC<Props> = ({
 
             <View style={{ gap: 10 }}>
                 {linesWithOffers.length === 0 ? (
-                    <EmptyNote text="No products on this request." />
+                    <EmptyNote text={t('No products on this request.')} />
                 ) : (
                     linesWithOffers.map(({ item, actionable }) => (
                         <LineReview
@@ -477,10 +478,10 @@ export const OfferReviewModal: React.FC<Props> = ({
 
             {!isDraft && actionableLineCount > 0 ? (
                 <CustomTextField
-                    label="Note to wholesalers"
+                    label={t('Note to wholesalers')}
                     value={note}
                     onChangeText={setNote}
-                    placeholder="Optional, e.g. delivery instructions"
+                    placeholder={t('Optional, e.g. delivery instructions')}
                     multiline
                     numberOfLines={3}
                     editable={!busy}
@@ -521,7 +522,7 @@ function LineReview({
             <LineHeader line={item} />
 
             {actionable.length === 0 && others.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>No offers yet.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('No offers yet.')}</Text>
             ) : null}
 
             {actionable.map((o) => {
@@ -550,24 +551,24 @@ function LineReview({
                         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                             {isAccepted ? (
                                 <>
-                                    <AdminBadgePill badge={{ label: 'Accepting', tone: 'success', icon: 'checkmark-circle' }} />
+                                    <AdminBadgePill badge={{ label: t('Accepting'), tone: 'success', icon: 'checkmark-circle' }} />
                                     <View style={{ flex: 1 }} />
-                                    <SheetButton label="Decline instead" variant="ghost" onPress={() => onDecline(o.id)} disabled={disabled} />
+                                    <SheetButton label={t('Decline instead')} variant="ghost" onPress={() => onDecline(o.id)} disabled={disabled} />
                                 </>
                             ) : isDeclined ? (
                                 <>
-                                    <AdminBadgePill badge={{ label: autoDeclined ? 'Declined (another accepted)' : 'Declining', tone: 'danger' }} />
+                                    <AdminBadgePill badge={{ label: autoDeclined ? t('Declined (another accepted)') : t('Declining'), tone: 'danger' }} />
                                     <View style={{ flex: 1 }} />
                                     {autoDeclined ? (
-                                        <SheetButton label="Accept this one" variant="secondary" onPress={() => onAccept(o.id)} disabled={disabled} />
+                                        <SheetButton label={t('Accept this one')} variant="secondary" onPress={() => onAccept(o.id)} disabled={disabled} />
                                     ) : (
-                                        <SheetButton label="Undo" variant="ghost" onPress={() => onUndoDecline(o.id)} disabled={disabled} />
+                                        <SheetButton label={t('Undo')} variant="ghost" onPress={() => onUndoDecline(o.id)} disabled={disabled} />
                                     )}
                                 </>
                             ) : (
                                 <>
-                                    <SheetButton label="Decline" variant="ghost" icon="close" onPress={() => onDecline(o.id)} disabled={disabled} grow />
-                                    <SheetButton label="Accept" icon="checkmark" onPress={() => onAccept(o.id)} disabled={disabled} grow />
+                                    <SheetButton label={t('Decline')} variant="ghost" icon="close" onPress={() => onDecline(o.id)} disabled={disabled} grow />
+                                    <SheetButton label={t('Accept')} icon="checkmark" onPress={() => onAccept(o.id)} disabled={disabled} grow />
                                 </>
                             )}
                         </View>
@@ -577,7 +578,7 @@ function LineReview({
 
             {others.length > 0 ? (
                 <View style={{ gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: divider }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>Earlier offers</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t('Earlier offers')}</Text>
                     {others.map((o) => (
                         <OfferSummary key={o.id} offer={o} />
                     ))}

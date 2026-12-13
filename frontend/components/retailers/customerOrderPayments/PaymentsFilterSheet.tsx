@@ -15,6 +15,7 @@ import { Pressable } from '@/components/common/StablePressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatKES, PAYMENT_METHOD_FILTERS, PAYMENT_METHOD_ICONS, PAYMENT_METHOD_LABELS, type PaymentMethodFilter } from '../customerOrders/CustomerOrdersWebView';
+import { t, tr } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 
@@ -86,12 +87,12 @@ export function PaymentsCompactBar({
     return (
         <View className="mb-3">
             <View className="flex-row items-center gap-2">
-                <SearchBar value={query} onChangeText={setQuery} placeholder="Search payments…" />
+                <SearchBar value={query} onChangeText={setQuery} placeholder={t('Search payments…')} />
 
                 <Pressable
                     onPress={onOpenFilters}
                     accessibilityRole="button"
-                    accessibilityLabel={filtered ? `Filters and totals, ${filterCount} applied` : 'Filters and totals'}
+                    accessibilityLabel={filtered ? t('Filters and totals, {filterCount} applied', { filterCount }) : t('Filters and totals')}
                     className="w-11 h-11 rounded-2xl items-center justify-center"
                     style={{ backgroundColor: filtered ? `${theme.primary}18` : searchBg }}
                 >
@@ -132,7 +133,7 @@ export function PaymentsCompactBar({
                         onPress={a.clear}
                         hitSlop={6}
                         accessibilityRole="button"
-                        accessibilityLabel={`Clear ${a.label} filter`}
+                        accessibilityLabel={t('Clear {label} filter', { label: a.label })}
                         className="flex-row items-center gap-1 px-2 py-0.5 rounded-full"
                         style={{ backgroundColor: `${theme.primary}18` }}
                     >
@@ -195,7 +196,7 @@ export function PaymentsFilterSheet({
             <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Close"
+                    accessibilityLabel={t('Close')}
                     onPress={onClose}
                     style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(15,23,42,0.45)' }}
                 />
@@ -218,21 +219,20 @@ export function PaymentsFilterSheet({
                     {/* Title + live status (was the screen header) */}
                     <View className="flex-row items-center px-5 pt-2 pb-3">
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>Payments</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{t('Payments')}</Text>
                             <View className="flex-row items-center gap-1.5 mt-0.5">
                                 <View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: isConnected ? '#10b981' : '#f59e0b' }} />
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                                    {isConnected ? 'Live' : isOnline ? 'Connecting…' : 'Offline'}
-                                    {lastSynced ? ` · ${lastSynced}` : ''} · latest 50
+                                    {isConnected ? t('Live') : isOnline ? t('Connecting…') : t('Offline')}{t('{value} · latest 50', { value: lastSynced ? ` · ${lastSynced}` : '' })}
                                 </Text>
                             </View>
                         </View>
                         {anyFilter ? (
                             <Pressable onPress={onReset} hitSlop={8} style={{ marginRight: 16 }}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Reset</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Reset')}</Text>
                             </Pressable>
                         ) : null}
-                        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+                        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close')}>
                             <Ionicons name="close" size={22} color={theme.textDark} />
                         </Pressable>
                     </View>
@@ -241,22 +241,22 @@ export function PaymentsFilterSheet({
                         {/* Totals for what's shown (they follow the filters) */}
                         <View className="flex-row flex-wrap px-1 mb-4" style={{ gap: 8 }}>
                             <Tile
-                                label={hasFilter ? 'Shown' : 'All payments'}
+                                label={hasFilter ? t('Shown') : t('All payments')}
                                 value={`KES ${formatKES(visibleStats.total)}`}
-                                sub={`${visibleStats.count} payment${visibleStats.count === 1 ? '' : 's'}`}
+                                sub={t("{count} payment{value}", { count: visibleStats.count, value: visibleStats.count === 1 ? '' : 's' })}
                                 color={theme.text}
                                 bg={tileBg}
                             />
-                            <Tile label="Received" value={`KES ${formatKES(visibleStats.received)}`} sub={`${visibleStats.counts.SUCCESS} successful`} color="#10b981" bg={tileBg} />
-                            <Tile label="Pending" value={`KES ${formatKES(visibleStats.pendingValue)}`} sub={`${visibleStats.counts.PENDING} pending`} color="#b45309" bg={tileBg} />
-                            <Tile label="Failed" value={`KES ${formatKES(visibleStats.failedValue)}`} sub={`${visibleStats.counts.FAILED} failed`} color="#e11d48" bg={tileBg} />
+                            <Tile label={t('Received')} value={`KES ${formatKES(visibleStats.received)}`} sub={t("{SUCCESS} successful", { SUCCESS: visibleStats.counts.SUCCESS })} color="#10b981" bg={tileBg} />
+                            <Tile label={t('Pending')} value={`KES ${formatKES(visibleStats.pendingValue)}`} sub={t("{PENDING} pending", { PENDING: visibleStats.counts.PENDING })} color="#b45309" bg={tileBg} />
+                            <Tile label={t('Failed')} value={`KES ${formatKES(visibleStats.failedValue)}`} sub={t("{FAILED} failed", { FAILED: visibleStats.counts.FAILED })} color="#e11d48" bg={tileBg} />
                         </View>
 
-                        <SheetHeading text="Status" />
+                        <SheetHeading text={t('Status')} />
                         {STATUS_FILTERS.map((f) => (
                             <OptionRow
                                 key={f.key}
-                                label={f.label}
+                                label={tr(f.label)}
                                 icon={STATUS_ICONS[f.key]}
                                 color={STATUS_COLORS[f.key] ?? theme.primary}
                                 count={statusCounts[f.key] ?? 0}
@@ -267,11 +267,11 @@ export function PaymentsFilterSheet({
                         ))}
 
                         <View style={{ height: 12 }} />
-                        <SheetHeading text="Payment method" />
+                        <SheetHeading text={t('Payment method')} />
                         {PAYMENT_METHOD_FILTERS.map((m) => (
                             <OptionRow
                                 key={m}
-                                label={PAYMENT_METHOD_LABELS[m]}
+                                label={tr(PAYMENT_METHOD_LABELS[m])}
                                 icon={PAYMENT_METHOD_ICONS[m]}
                                 color={theme.primary}
                                 count={methodCounts[m] ?? 0}
@@ -283,17 +283,17 @@ export function PaymentsFilterSheet({
 
                         {/* Refresh */}
                         <View className="flex-row items-center mx-2 mt-3 pt-4" style={{ borderTopWidth: 1, borderTopColor: divider }}>
-                            <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>You can also pull down on the list.</Text>
+                            <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('You can also pull down on the list.')}</Text>
                             <Pressable
                                 onPress={onRefresh}
                                 disabled={!isOnline}
                                 accessibilityRole="button"
-                                accessibilityLabel="Refresh payments"
+                                accessibilityLabel={t('Refresh payments')}
                                 className="flex-row items-center gap-1.5 px-3 h-9 rounded-full"
                                 style={{ backgroundColor: `${theme.primary}14`, opacity: isOnline ? 1 : 0.5 }}
                             >
                                 <Ionicons name="refresh" size={15} color={theme.primary} />
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Refresh</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Refresh')}</Text>
                             </Pressable>
                         </View>
                     </ScrollView>
@@ -302,7 +302,7 @@ export function PaymentsFilterSheet({
                     <View className="px-4 pt-2">
                         <Pressable onPress={onClose} accessibilityRole="button" className="h-12 rounded-2xl items-center justify-center" style={{ backgroundColor: theme.primary }}>
                             <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 14 }}>
-                                Show {visibleStats.count} payment{visibleStats.count === 1 ? '' : 's'}
+                                {t('Show {count} payment{value}', { count: visibleStats.count, value: visibleStats.count === 1 ? '' : 's' })}
                             </Text>
                         </Pressable>
                     </View>

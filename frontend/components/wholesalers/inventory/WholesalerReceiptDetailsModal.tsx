@@ -10,6 +10,7 @@ import {
     Text,
     View,
 } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Props
@@ -60,12 +61,12 @@ export function WholesalerReceiptDetailsModal({
         <AdminSheet
             visible={!!receipt}
             onClose={onClose}
-            title={receipt.title || 'Stock item'}
-            subtitle={`${receipt.bar_code ? `Barcode ${receipt.bar_code} · ` : ''}Received ${receipt.created || '—'}`}
+            title={receipt.title || tx('Stock item')}
+            subtitle={tx('{value}Received {value2}', { value: receipt.bar_code ? `Barcode ${receipt.bar_code} · ` : '', value2: receipt.created || '—' })}
             icon="cube-outline"
             width={760}
             dockable
-            footer={<SheetButton label="Close" variant="ghost" onPress={onClose} />}
+            footer={<SheetButton label={tx('Close')} variant="ghost" onPress={onClose} />}
         >
             <View>
                 {receipt.thumbnail_url ? (
@@ -77,38 +78,38 @@ export function WholesalerReceiptDetailsModal({
                     />
                 ) : null}
                         {/* Summary */}
-                        <SectionTitle label="Summary" />
+                        <SectionTitle label={tx('Summary')} />
                         <View
                             className="rounded-xl p-3 flex-row flex-wrap gap-3 mb-4"
                             style={{ backgroundColor: subBg }}
                         >
                             <SummaryCell
-                                label="In stock"
+                                label={tx('In stock')}
                                 value={`${receipt.current_unit_quantity} ${receipt.unit_of_receipt ||
                                     'units'
                                     }`}
                             />
                             <SummaryCell
-                                label="Selling"
+                                label={tx('Selling')}
                                 value={`KES ${formatKES(
                                     Number(receipt.final_unit_selling_price)
                                 )}`}
                             />
                             <SummaryCell
-                                label="Buying"
+                                label={tx('Buying')}
                                 value={`KES ${formatKES(
                                     receipt.unit_buying_price != null ? Number(receipt.unit_buying_price) : null
                                 )}`}
                             />
                             {marginPct != null ? (
                                 <SummaryCell
-                                    label="Margin"
+                                    label={tx('Margin')}
                                     value={`${marginPct.toFixed(1)}%`}
                                 />
                             ) : null}
                             {receipt.batch ? (
                                 <SummaryCell
-                                    label="Batch"
+                                    label={tx('Batch')}
                                     value={String(receipt.batch)}
                                 />
                             ) : null}
@@ -119,23 +120,23 @@ export function WholesalerReceiptDetailsModal({
                             receipt.is_expired ||
                             receipt.is_near_expiry) && (
                                 <>
-                                    <SectionTitle label="Status" />
+                                    <SectionTitle label={tx('Status')} />
                                     <View className="flex-row flex-wrap gap-1.5 mb-4">
                                         {receipt.in_placement ? (
                                             <MiniBadge
-                                                label="In placement"
+                                                label={tx('In placement')}
                                                 tone="success"
                                             />
                                         ) : null}
                                         {receipt.is_expired ? (
                                             <MiniBadge
-                                                label="Expired"
+                                                label={tx('Expired')}
                                                 tone="warning"
                                             />
                                         ) : null}
                                         {receipt.is_near_expiry ? (
                                             <MiniBadge
-                                                label="Near expiry"
+                                                label={tx('Near expiry')}
                                                 tone="warning"
                                             />
                                         ) : null}
@@ -148,7 +149,7 @@ export function WholesalerReceiptDetailsModal({
                             <>
                                 <View className="flex-row items-center justify-between mb-2">
                                     <SectionTitle
-                                        label={`Batches (${batches.length})`}
+                                        label={tx('Batches ({count})', { count: batches.length })}
                                         inline
                                     />
                                     {batches.length > 5 ? (
@@ -169,8 +170,8 @@ export function WholesalerReceiptDetailsModal({
                                                 }}
                                             >
                                                 {showAllBatches
-                                                    ? 'Collapse'
-                                                    : `Show all (${batches.length})`}
+                                                    ? tx('Collapse')
+                                                    : tx('Show all ({count})', { count: batches.length })}
                                             </Text>
                                         </Pressable>
                                     ) : null}
@@ -187,22 +188,22 @@ export function WholesalerReceiptDetailsModal({
                                     <Text
                                         style={[styles.headerCell(theme), { flex: 1.4 }]}
                                     >
-                                        Batch
+                                        {tx('Batch')}
                                     </Text>
                                     <Text
                                         style={[styles.headerCell(theme), { flex: 1 }]}
                                     >
-                                        Qty
+                                        {tx('Qty')}
                                     </Text>
                                     <Text
                                         style={[styles.headerCell(theme), { flex: 1.2 }]}
                                     >
-                                        Expiry
+                                        {tx('Expiry')}
                                     </Text>
                                     <Text
                                         style={[styles.headerCell(theme), { flex: 1 }]}
                                     >
-                                        Status
+                                        {tx('Status')}
                                     </Text>
                                 </View>
 
@@ -220,8 +221,7 @@ export function WholesalerReceiptDetailsModal({
 
                         {/* ---------------- Placements ---------------- */}
                         <SectionTitle
-                            label={`Placements (${receipt.placements?.length ?? 0
-                                })`}
+                            label={tx('Placements ({value})', { value: receipt.placements?.length ?? 0 })}
                         />
                         {hasPlacements ? (
                             receipt.placements!
@@ -250,7 +250,7 @@ export function WholesalerReceiptDetailsModal({
                                                 numberOfLines={1}
                                             >
                                                 {p.placement_title ||
-                                                    'Placement'}
+                                                    tx('Placement')}
                                             </Text>
                                             <Text
                                                 style={{
@@ -271,22 +271,21 @@ export function WholesalerReceiptDetailsModal({
                                             ) : null}
                                             {p.created ? (
                                                 <MiniBadge
-                                                    label={`Since ${formatDate(
+                                                    label={tx('Since {created}', { created: formatDate(
                                                         p.created
-                                                    )}`}
+                                                    ) })}
                                                 />
                                             ) : null}
                                         </View>
                                     </View>
                                 ))
                         ) : (
-                            <EmptyBlock message="No active placements for this receipt." />
+                            <EmptyBlock message={tx('No active placements for this receipt.')} />
                         )}
 
                         {/* ---------------- Price tiers ---------------- */}
                         <SectionTitle
-                            label={`Price tiers (${receipt.price_tiers?.length ?? 0
-                                })`}
+                            label={tx('Price tiers ({value})', { value: receipt.price_tiers?.length ?? 0 })}
                         />
                         {hasPriceTiers ? (
                             receipt.price_tiers!
@@ -314,7 +313,7 @@ export function WholesalerReceiptDetailsModal({
                                                 numberOfLines={1}
                                             >
                                                 {t.label ||
-                                                    `Tier ${idx + 1}`}
+                                                    tx('Tier {value}', { value: idx + 1 })}
                                             </Text>
                                             {t.min_quantity !=
                                                 null ? (
@@ -328,11 +327,7 @@ export function WholesalerReceiptDetailsModal({
                                                         fontSize: 11,
                                                     }}
                                                 >
-                                                    Min{' '}
-                                                    {
-                                                        t.min_quantity
-                                                    }{' '}
-                                                    units
+                                                    {tx('Min {min_quantity} units', { min_quantity: t.min_quantity })}
                                                 </Text>
                                             ) : null}
                                         </View>
@@ -344,21 +339,20 @@ export function WholesalerReceiptDetailsModal({
                                                 fontSize: 14,
                                             }}
                                         >
-                                            KES{' '}
-                                            {formatKES(
+                                            {tx('KES {unit_price}', { unit_price: formatKES(
                                                 t.unit_price
-                                            )}
+                                            ) })}
                                         </Text>
                                     </View>
                                 ))
                         ) : (
-                            <EmptyBlock message="No tiered pricing configured." />
+                            <EmptyBlock message={tx('No tiered pricing configured.')} />
                         )}
 
                         {/* ---------------- Notes ---------------- */}
                         {receipt.notes ? (
                             <>
-                                <SectionTitle label="Notes" />
+                                <SectionTitle label={tx('Notes')} />
                                 <View
                                     className="rounded-xl p-3 mb-4"
                                     style={{ backgroundColor: subBg }}
@@ -392,9 +386,9 @@ function BatchRow({ batch }: { batch: any }) {
     const expired = batch.is_expired;
     const nearExpiry = batch.is_near_expiry;
     const statusLabel = expired
-        ? 'Expired'
+        ? tx('Expired')
         : nearExpiry
-            ? 'Near expiry'
+            ? tx('Near expiry')
             : 'OK';
     const statusColor = expired
         ? '#ef4444'

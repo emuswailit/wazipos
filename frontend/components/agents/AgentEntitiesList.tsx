@@ -31,6 +31,7 @@ import { errorText } from '@/utils/apiFeedback';
 
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const START_LABEL = { TRIAL: 'One month free trial', PAY_NOW: 'Paid right away' } as const;
 const STATUS_LABEL = { NOT_NEEDED: 'Not needed', PLANNED: 'Planned', IN_PROGRESS: 'In progress', DONE: 'Done' } as const;
 
@@ -63,14 +64,14 @@ export default function AgentEntitiesList() {
     const config = useMemo(
         () => ({
             ...entitiesConfig,
-            title: 'My entities',
-            emptyTitle: 'No entities yet',
-            emptyMessage: 'Register the owner under My users, then add their business here.',
+            title: t('My entities'),
+            emptyTitle: t('No entities yet'),
+            emptyMessage: t('Register the owner under My users, then add their business here.'),
             columns: [
                 ...entitiesConfig.columns.filter((c) => c.key !== 'created'),
                 {
                     key: 'fee',
-                    label: 'Monthly fee',
+                    label: t('Monthly fee'),
                     flex: 1.1,
                     align: 'right' as const,
                     render: (e: EntityItem) => {
@@ -80,7 +81,7 @@ export default function AgentEntitiesList() {
                 },
                 {
                     key: 'start',
-                    label: 'Start',
+                    label: t('Start'),
                     flex: 1.1,
                     render: (e: EntityItem) => {
                         const o = onboardings[String(e.remote_id)];
@@ -108,7 +109,7 @@ export default function AgentEntitiesList() {
                 setLoadError(null);
                 setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } else {
-                setLoadError(errorText(entRes, 'Could not load your entities.'));
+                setLoadError(errorText(entRes, t("Could not load your entities.")));
             }
             if (ok(usersRes) && Array.isArray(usersRes.data?.users)) {
                 setOwners(
@@ -159,7 +160,7 @@ export default function AgentEntitiesList() {
 
     const openCreate = () => {
         if (!owners.length) {
-            alert('Register the owner first', 'Add the business owner under My users, then create their entity here.');
+            alert(t('Register the owner first'), t('Add the business owner under My users, then create their entity here.'));
             return;
         }
         setEditing(null);
@@ -172,8 +173,8 @@ export default function AgentEntitiesList() {
 
     const paymentNote = (p: any) =>
         p?.sent
-            ? "A mobile money prompt for the first month was sent to the owner's phone."
-            : `The payment prompt was not sent${p?.errors?.length ? `: ${p.errors.join(' ')}` : p?.message ? `: ${p.message}` : ''}. Send it again from the business details.`;
+            ? t('A mobile money prompt for the first month was sent to the owner\'s phone.')
+            : t('The payment prompt was not sent{value}. Send it again from the business details.', { value: p?.errors?.length ? `: ${p.errors.join(' ')}` : p?.message ? `: ${p.message}` : '' });
 
     const submit = async (values: any, { resetForm }: any) => {
         setSaving(true);
@@ -185,16 +186,16 @@ export default function AgentEntitiesList() {
                 const checkin = await readCheckin();
                 const res: any = await agentMeApi.createEntity(details, terms, checkin);
                 if (!ok(res)) {
-                    alert('Not saved', errorText(res, 'Could not save the entity.'), undefined, 'danger');
+                    alert(t('Not saved'), errorText(res, t("Could not save the entity.")), undefined, 'danger');
                     return;
                 }
                 const payment = res.data?.entity?.payment;
                 // Set-up continues with where the business is paid.
                 if (res.data?.entity?.id) setPayoutFor({ entity: String(res.data.entity.id), title: String(res.data.entity.title || values.title || 'the business') });
                 alert(
-                    'Entity created',
+                    t('Entity created'),
                     terms.subscription_start === 'TRIAL'
-                        ? 'It starts on a one-month free trial. Its owner opens it the next time they sign in.'
+                        ? t('It starts on a one-month free trial. Its owner opens it the next time they sign in.')
                         : paymentNote(payment),
                     undefined,
                     terms.subscription_start === 'TRIAL' || payment?.sent ? 'success' : 'danger',
@@ -202,23 +203,23 @@ export default function AgentEntitiesList() {
             } else {
                 const res: any = await agentMeApi.updateEntity(details);
                 if (!ok(res)) {
-                    alert('Not saved', errorText(res, 'Could not save the entity.'), undefined, 'danger');
+                    alert(t('Not saved'), errorText(res, t("Could not save the entity.")), undefined, 'danger');
                     return;
                 }
                 const obRes: any = await agentMeApi.updateOnboarding(String(editing!.remote_id), terms);
                 if (!ok(obRes)) {
-                    alert('Details saved, terms not saved', errorText(obRes, 'Could not save the onboarding terms.'), undefined, 'danger');
+                    alert(t('Details saved, terms not saved'), errorText(obRes, t("Could not save the onboarding terms.")), undefined, 'danger');
                     void load();
                     return;
                 }
-                alert('Saved', 'Entity and onboarding terms updated.', undefined, 'success');
+                alert(t('Saved'), t('Entity and onboarding terms updated.'), undefined, 'success');
             }
             resetForm();
             setFormOpen(false);
             setEditing(null);
             void load();
         } catch (e: any) {
-            alert('Error', e?.message || 'Could not reach the server.', undefined, 'danger');
+            alert(t('Error'), e?.message || t('Could not reach the server.'), undefined, 'danger');
         } finally {
             setSaving(false);
         }
@@ -229,9 +230,9 @@ export default function AgentEntitiesList() {
         try {
             const res: any = await agentMeApi.requestPayment(String(e.remote_id));
             if (ok(res)) {
-                alert('Prompt sent', `A mobile money prompt for ${formatKES(res.data?.payment?.amount)} was sent to the owner's phone.`, undefined, 'success');
+                alert(t('Prompt sent'), t('A mobile money prompt for {amount} was sent to the owner\'s phone.', { amount: formatKES(res.data?.payment?.amount) }), undefined, 'success');
             } else {
-                alert('Prompt not sent', errorText(res, 'Could not send the payment prompt.'), undefined, 'danger');
+                alert(t('Prompt not sent'), errorText(res, t("Could not send the payment prompt.")), undefined, 'danger');
             }
         } finally {
             setPrompting(false);
@@ -242,34 +243,34 @@ export default function AgentEntitiesList() {
     const onboardingSections = viewingOnboarding
         ? [
             {
-                title: 'Subscription',
+                title: t('Subscription'),
                 icon: 'card-outline' as const,
                 fields: [
-                    { label: 'Monthly fee', value: formatKES(viewingOnboarding.monthly_subscription) },
-                    { label: `Your commission (${percent(rate)})`, value: formatKES((Number(viewingOnboarding.monthly_subscription) * Number(rate)) / 100) },
-                    { label: 'Start', value: START_LABEL[viewingOnboarding.subscription_start] },
-                    { label: 'Has paid', value: viewingOnboarding.has_paid ? 'Yes' : 'Not yet' },
+                    { label: t('Monthly fee'), value: formatKES(viewingOnboarding.monthly_subscription) },
+                    { label: t('Your commission ({percent})', { percent: percent(rate) }), value: formatKES((Number(viewingOnboarding.monthly_subscription) * Number(rate)) / 100) },
+                    { label: t('Start'), value: START_LABEL[viewingOnboarding.subscription_start] },
+                    { label: t('Has paid'), value: viewingOnboarding.has_paid ? 'Yes' : 'Not yet' },
                 ],
             },
             {
-                title: 'Stock-take help',
+                title: t('Stock-take help'),
                 icon: 'clipboard-outline' as const,
                 fields: viewingOnboarding.stock_take_help
                     ? [
-                        { label: 'People', value: String(viewingOnboarding.stock_take_persons) },
-                        { label: 'Pay per person per day', value: formatKES(viewingOnboarding.stock_take_daily_rate) },
-                        { label: 'Days', value: String(viewingOnboarding.stock_take_days) },
-                        { label: 'Agreed cost', value: formatKES(viewingOnboarding.stock_take_total) },
-                        { label: 'Progress', value: STATUS_LABEL[viewingOnboarding.stock_take_status] },
+                        { label: t('People'), value: String(viewingOnboarding.stock_take_persons) },
+                        { label: t('Pay per person per day'), value: formatKES(viewingOnboarding.stock_take_daily_rate) },
+                        { label: t('Days'), value: String(viewingOnboarding.stock_take_days) },
+                        { label: t('Agreed cost'), value: formatKES(viewingOnboarding.stock_take_total) },
+                        { label: t('Progress'), value: STATUS_LABEL[viewingOnboarding.stock_take_status] },
                         {
-                            label: 'Field assistant access',
+                            label: t('Field assistant access'),
                             value: viewingOnboarding.onboarder_access_from
                                 ? `${formatDate(viewingOnboarding.onboarder_access_from)} – ${formatDate(viewingOnboarding.onboarder_access_to)} · ${viewingOnboarding.onboarder_access_open ? 'open today' : 'closed'}`
                                 : 'No dates set',
                         },
-                        { label: 'Onboarders', value: textOr(viewingOnboarding.onboarder_names.join(', '), 'None picked yet'), full: true },
+                        { label: t('Onboarders'), value: textOr(viewingOnboarding.onboarder_names.join(', '), t("None picked yet")), full: true },
                     ]
-                    : [{ label: 'Help', value: 'Not offered', full: true }],
+                    : [{ label: t('Help'), value: 'Not offered', full: true }],
             },
         ]
         : [];
@@ -277,7 +278,7 @@ export default function AgentEntitiesList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a business to see its details here."
+                placeholder={t('Pick a business to see its details here.')}
                 pane={
                     <AdminEntityDetailsModal
                         visible={!!viewing}
@@ -294,7 +295,7 @@ export default function AgentEntitiesList() {
                             viewing ? (
                                 <>
                                     <SheetButton
-                                        label="Payout account"
+                                        label={t('Payout account')}
                                         icon="wallet-outline"
                                         variant="secondary"
                                         onPress={() => setPayoutFor({ entity: String(viewing.remote_id), title: viewing.title })}
@@ -302,11 +303,11 @@ export default function AgentEntitiesList() {
                                     />
                                     {!String(viewing.is_subscribed).match(/^true$/i) ? (
                                         <SheetButton
-                                            label="Send payment prompt"
+                                            label={t('Send payment prompt')}
                                             icon="phone-portrait-outline"
                                             variant="secondary"
                                             loading={prompting}
-                                            loadingLabel="Sending…"
+                                            loadingLabel={t('Sending…')}
                                             onPress={() => void sendPrompt(viewing)}
                                             grow={!isLarge}
                                         />
@@ -324,7 +325,7 @@ export default function AgentEntitiesList() {
                     setQuery={setQuery}
                     onRefresh={load}
                     refreshing={refreshing}
-                    sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                    sourceLabel={loadError ? t('Not loaded') : t('Server')}
                     sourceTone={loadError ? 'none' : 'server'}
                     lastSyncedTime={lastSyncedTime}
                     error={loadError}
@@ -334,10 +335,10 @@ export default function AgentEntitiesList() {
                     onPressItem={setViewing}
                     onEditItem={openEdit}
                     stats={[
-                        { label: 'Entities', value: entities.length.toLocaleString() },
-                        { label: 'Subscribed', value: entities.filter((e) => String(e.is_subscribed).toLowerCase() === 'true').length.toLocaleString(), color: '#8b5cf6' },
-                        { label: 'Your users', value: owners.length.toLocaleString() },
-                        { label: 'Your rate', value: percent(rate) },
+                        { label: t('Entities'), value: entities.length.toLocaleString() },
+                        { label: t('Subscribed'), value: entities.filter((e) => String(e.is_subscribed).toLowerCase() === 'true').length.toLocaleString(), color: '#8b5cf6' },
+                        { label: t('Your users'), value: owners.length.toLocaleString() },
+                        { label: t('Your rate'), value: percent(rate) },
                     ]}
                     page={page}
                     pageSize={pageSize}

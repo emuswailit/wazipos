@@ -21,6 +21,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Card, Chip, ChurchAdminGate, ChurchSwitcher, fmtDate, runWrite, SectionHeading, shareChurch, useChurchAdmin, type ChurchAdminState } from '../churchShared';
+import { t } from '@/utils/i18n';
 
 export default function ChurchOfficials() {
     const state = useChurchAdmin();
@@ -29,9 +30,9 @@ export default function ChurchOfficials() {
             {(home) => (
                 <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 860, width: '100%', alignSelf: 'center', gap: 10 }} keyboardShouldPersistTaps="handled">
                     <ChurchSwitcher state={state} />
-                    <PosHeader icon={UserCog} title="Officials & settings" subtitle={`${home.church.title} · you are ${home.office_label}`} />
-                    {home.can.settings ? <Settings state={state} /> : <InlineNotice tone="info" message="Only the parish admin, pastor or secretary can change these settings." />}
-                    {home.can.officials ? <Officials state={state} /> : <InlineNotice tone="info" message="Officials are appointed by the parish admin or pastor (group leaders) and by your region admin or head office (parish offices)." />}
+                    <PosHeader icon={UserCog} title={t('Officials & settings')} subtitle={t('{title} · you are {office_label}', { title: home.church.title, office_label: home.office_label })} />
+                    {home.can.settings ? <Settings state={state} /> : <InlineNotice tone="info" message={t('Only the parish admin, pastor or secretary can change these settings.')} />}
+                    {home.can.officials ? <Officials state={state} /> : <InlineNotice tone="info" message={t('Officials are appointed by the parish admin or pastor (group leaders) and by your region admin or head office (parish offices).')} />}
                 </ScrollView>
             )}
         </ChurchAdminGate>
@@ -56,7 +57,7 @@ function Settings({ state }: { state: ChurchAdminState }) {
 
     useEffect(() => {
         churchesApi.denominations().then((res: any) => {
-            if (isServerOk(res)) setOrgs([{ value: '', label: 'Independent (no denomination)' }, ...res.data.result.denominations.map((d: Denomination) => ({ value: d.id, label: d.title, description: `${d.parishes} parishes on WaziPOS` }))]);
+            if (isServerOk(res)) setOrgs([{ value: '', label: 'Independent (no denomination)' }, ...res.data.result.denominations.map((d: Denomination) => ({ value: d.id, label: d.title, description: t('{parishes} parishes on WaziPOS', { parishes: d.parishes }) }))]);
         });
     }, []);
 
@@ -72,7 +73,7 @@ function Settings({ state }: { state: ChurchAdminState }) {
     }, [orgId]);
 
     const save = async () => {
-        if (orgId && !approved && regions.length && !regionId) return setError('Pick your region.');
+        if (orgId && !approved && regions.length && !regionId) return setError(t('Pick your region.'));
         setBusy(true);
         const body: any = { denomination: orgId ? '' : denomination, about, is_listed: listed };
         const asking = orgId !== linked || (!approved && !!orgId && regionId !== (c.region_id || ''));
@@ -80,50 +81,50 @@ function Settings({ state }: { state: ChurchAdminState }) {
             body.organization_id = orgId; // asks the region / head office (or leaves)
             body.region_id = regionId;
         }
-        const { data, error: err } = await runWrite(state.api('SaveSettings', body), 'church', asking && orgId ? 'Saved — your region / head office has been asked to approve' : 'Church details saved');
+        const { data, error: err } = await runWrite(state.api('SaveSettings', body), 'church', asking && orgId ? t("Saved — your region / head office has been asked to approve") : t("Church details saved"));
         setBusy(false);
         if (data) void state.reload();
         else setError(err);
     };
 
     const statusNote = approved
-        ? { tone: 'success' as const, text: `A parish of ${c.denomination}${c.region ? `, ${c.region}` : ''}. Head-office and region notices and events show on your church page. Head office moves parishes between regions.` }
+        ? { tone: 'success' as const, text: t('A parish of {denomination}{value}. Head-office and region notices and events show on your church page. Head office moves parishes between regions.', { denomination: c.denomination, value: c.region ? `, ${c.region}` : '' }) }
         : c.org_status === 'PENDING'
-          ? { tone: 'info' as const, text: `Waiting for ${c.org_request?.title ?? 'head office'}${c.region ? ` (${c.region})` : ''} to approve. Until then your church runs on its own.` }
+          ? { tone: 'info' as const, text: t('Waiting for {value}{value2} to approve. Until then your church runs on its own.', { value: c.org_request?.title ?? t('head office'), value2: c.region ? ` (${c.region})` : '' }) }
           : c.org_status === 'REJECTED'
-            ? { tone: 'warning' as const, text: `${c.org_request?.title ?? 'Head office'} did not accept the request${c.org_note ? `: ${c.org_note}` : ''}. Contact them, then ask again.` }
+            ? { tone: 'warning' as const, text: t('{value} did not accept the request{value2}. Contact them, then ask again.', { value: c.org_request?.title ?? t('Head office'), value2: c.org_note ? `: ${c.org_note}` : '' }) }
             : null;
 
     return (
         <>
-            <SectionHeading title="Church page" hint="What people see in Find a church and on your shared link" right={c.code ? <SoftButton label="Share link" icon={Share2} tone="neutral" onPress={() => void shareChurch(c)} /> : null} />
+            <SectionHeading title={t('Church page')} hint={t('What people see in Find a church and on your shared link')} right={c.code ? <SoftButton label={t('Share link')} icon={Share2} tone="neutral" onPress={() => void shareChurch(c)} /> : null} />
             <Card>
                 {statusNote ? <InlineNotice tone={statusNote.tone} message={statusNote.text} /> : null}
                 <SelectDropdown
-                    label="Denomination / fellowship"
+                    label={t('Denomination / fellowship')}
                     options={orgs}
                     value={orgId}
                     onChange={setOrgId}
-                    placeholder="Independent (no denomination)"
-                    helperText="Choosing one asks its region admin / head office to approve this church as a parish. Not listed? Ask WaziPOS to add it."
+                    placeholder={t('Independent (no denomination)')}
+                    helperText={t('Choosing one asks its region admin / head office to approve this church as a parish. Not listed? Ask WaziPOS to add it.')}
                 />
                 {orgId && regions.length ? (
-                    <SelectDropdown label="Region" options={regions} value={regionId} onChange={setRegionId} placeholder="Pick your region" disabled={approved} helperText={approved ? 'Head office moves parishes between regions.' : undefined} />
+                    <SelectDropdown label={t('Region')} options={regions} value={regionId} onChange={setRegionId} placeholder={t('Pick your region')} disabled={approved} helperText={approved ? t('Head office moves parishes between regions.') : undefined} />
                 ) : null}
-                {!orgId ? <CustomTextField label="Denomination (as you call it)" value={denomination} onChangeText={setDenomination} placeholder="e.g. Independent Pentecostal" /> : null}
-                <CustomTextField label="About" value={about} onChangeText={setAbout} multiline placeholder="A short welcome, the parish, how to reach the office" />
+                {!orgId ? <CustomTextField label={t('Denomination (as you call it)')} value={denomination} onChangeText={setDenomination} placeholder={t('e.g. Independent Pentecostal')} /> : null}
+                <CustomTextField label={t('About')} value={about} onChangeText={setAbout} multiline placeholder={t('A short welcome, the parish, how to reach the office')} />
                 <ChoiceChips
-                    label="Listed in Find a church"
+                    label={t('Listed in Find a church')}
                     options={[
-                        { value: 'yes', label: 'Listed (public page on)' },
-                        { value: 'no', label: 'Hidden (members only)' },
+                        { value: 'yes', label: t('Listed (public page on)') },
+                        { value: 'no', label: t('Hidden (members only)') },
                     ]}
                     value={listed ? 'yes' : 'no'}
                     onChange={(v) => setListed(v === 'yes')}
                 />
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>Address, phone and map location come from the business details (Business tab).</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{t('Address, phone and map location come from the business details (Business tab).')}</Text>
                 {error ? <InlineNotice tone="danger" message={error} /> : null}
-                <PrimaryCTA label="Save" onPress={() => void save()} loading={busy} disabled={busy} />
+                <PrimaryCTA label={t('Save')} onPress={() => void save()} loading={busy} disabled={busy} />
             </Card>
         </>
     );
@@ -145,20 +146,20 @@ function Officials({ state }: { state: ChurchAdminState }) {
     };
 
     useEffect(() => {
-        state.api('Officials').then((res: any) => (isServerOk(res) ? take(res.data.result) : setError('Could not load officials.')));
+        state.api('Officials').then((res: any) => (isServerOk(res) ? take(res.data.result) : setError(t('Could not load officials.'))));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state.church]);
 
     const canRemove = (o: Official) => offices.some((x) => x.value === o.office);
 
     const remove = (o: Official) =>
-        alert(`Remove ${o.name}?`, `They stop being ${o.office_label}${o.group ? ` of ${o.group.name}` : ''} and lose access to Church admin.`, [
-            { text: 'Cancel', style: 'cancel' },
+        alert(t('Remove {name}?', { name: o.name }), t('They stop being {office_label}{value} and lose access to Church admin.', { office_label: o.office_label, value: o.group ? ` of ${o.group.name}` : '' }), [
+            { text: t('Cancel'), style: 'cancel' },
             {
-                text: 'Remove',
+                text: t('Remove'),
                 style: 'destructive',
                 onPress: async () => {
-                    const { data, error: err } = await runWrite(state.api('RemoveOfficial', { official_id: o.id }), 'result', 'Official removed');
+                    const { data, error: err } = await runWrite(state.api('RemoveOfficial', { official_id: o.id }), 'result', t("Official removed"));
                     if (data) take(data);
                     else setError(err);
                 },
@@ -167,10 +168,10 @@ function Officials({ state }: { state: ChurchAdminState }) {
 
     return (
         <>
-            <SectionHeading title="Officials" hint="They see Church admin after signing in again" right={offices.length ? <SoftButton label={fromAbove ? 'Add group leader' : 'Add official'} icon={Plus} tone="navy" onPress={() => setAdding(true)} /> : null} />
-            {fromAbove ? <InlineNotice tone="info" message="Your parish admin, pastor, secretary, treasurer and welfare officials are appointed by your region admin or head office. You appoint group leaders." /> : null}
+            <SectionHeading title={t('Officials')} hint={t('They see Church admin after signing in again')} right={offices.length ? <SoftButton label={fromAbove ? t('Add group leader') : t('Add official')} icon={Plus} tone="navy" onPress={() => setAdding(true)} /> : null} />
+            {fromAbove ? <InlineNotice tone="info" message={t('Your parish admin, pastor, secretary, treasurer and welfare officials are appointed by your region admin or head office. You appoint group leaders.')} /> : null}
             {error ? <InlineNotice tone="warning" message={error} /> : null}
-            {rows && !rows.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular }}>No officials yet.</Text> : null}
+            {rows && !rows.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular }}>{t('No officials yet.')}</Text> : null}
             {(rows ?? []).map((o) => (
                 <Card key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
@@ -181,7 +182,7 @@ function Officials({ state }: { state: ChurchAdminState }) {
                         </View>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{[o.phone, o.added_by ? `by ${o.added_by}` : null, `since ${fmtDate(o.since)}`].filter(Boolean).join(' · ')}</Text>
                     </View>
-                    {canRemove(o) ? <SoftButton label="Remove" icon={Trash2} tone="danger" onPress={() => remove(o)} /> : null}
+                    {canRemove(o) ? <SoftButton label={t('Remove')} icon={Trash2} tone="danger" onPress={() => remove(o)} /> : null}
                 </Card>
             ))}
             <AddOfficial state={state} offices={offices} visible={adding} onClose={() => setAdding(false)} onSaved={(r) => { take(r); setAdding(false); }} />
@@ -208,21 +209,21 @@ function AddOfficial({ state, offices, visible, onClose, onSaved }: { state: Chu
     }, [visible]);
 
     const save = async () => {
-        if (phone.replace(/\D/g, '').length < 9) return setError('Enter their phone number.');
-        if (office === 'GROUP_LEADER' && !group) return setError('Pick the group they lead.');
+        if (phone.replace(/\D/g, '').length < 9) return setError(t('Enter their phone number.'));
+        if (office === 'GROUP_LEADER' && !group) return setError(t('Pick the group they lead.'));
         setBusy(true);
-        const { data, error: err } = await runWrite(state.api('SaveOfficial', { phone, office, group_id: group || undefined }), 'result', 'Official added');
+        const { data, error: err } = await runWrite(state.api('SaveOfficial', { phone, office, group_id: group || undefined }), 'result', t("Official added"));
         setBusy(false);
         if (data) onSaved(data);
         else setError(err);
     };
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title={offices.length === 1 ? 'Add a group leader' : 'Add an official'} subtitle="They must already have a WaziPOS account" icon="person-add-outline" submitLabel="Add" submitting={busy} onSubmit={() => void save()} error={error}>
-            <FormSection title="Who">
-                <CustomTextField label="Their WaziPOS phone number" required value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07XX XXX XXX" />
-                {offices.length > 1 ? <ChoiceChips label="Office" options={offices as any} value={office} onChange={(v) => setOffice(v as string)} /> : null}
-                {office === 'GROUP_LEADER' ? <SelectDropdown label="Group they lead" options={groups} value={group} onChange={setGroup} placeholder="Pick a group" /> : null}
+        <AdminFormSheet visible={visible} onClose={onClose} title={offices.length === 1 ? t('Add a group leader') : t('Add an official')} subtitle={t('They must already have a WaziPOS account')} icon="person-add-outline" submitLabel={t('Add')} submitting={busy} onSubmit={() => void save()} error={error}>
+            <FormSection title={t('Who')}>
+                <CustomTextField label={t('Their WaziPOS phone number')} required value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t('07XX XXX XXX')} />
+                {offices.length > 1 ? <ChoiceChips label={t('Office')} options={offices as any} value={office} onChange={(v) => setOffice(v as string)} /> : null}
+                {office === 'GROUP_LEADER' ? <SelectDropdown label={t('Group they lead')} options={groups} value={group} onChange={setGroup} placeholder={t('Pick a group')} /> : null}
             </FormSection>
         </AdminFormSheet>
     );

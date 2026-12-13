@@ -44,6 +44,7 @@ import {
     View,
 } from "react-native";
 import * as Yup from "yup";
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -288,7 +289,7 @@ export default function WholesalerCampaignEditModal({
                 });
                 helpers.setErrors(flat);
                 alert(
-                    env.response_message ?? "Request failed",
+                    env.response_message ?? t('Request failed'),
                     flattenErrors(env.errors ?? {}) || undefined,
                     undefined,
                     "danger"
@@ -306,9 +307,9 @@ export default function WholesalerCampaignEditModal({
                 undefined;
 
             alert(
-                "Success",
+                t('Success'),
                 env.response_message ??
-                (isEdit ? "Campaign updated." : "Campaign created."),
+                (isEdit ? t('Campaign updated.') : t('Campaign created.')),
                 [
                     {
                         text: "OK",
@@ -319,8 +320,8 @@ export default function WholesalerCampaignEditModal({
             );
         } catch (e: any) {
             alert(
-                isEdit ? "Could not update" : "Could not create",
-                e?.message ?? "Unknown error",
+                isEdit ? t('Could not update') : t('Could not create'),
+                e?.message ?? t('Unknown error'),
                 undefined,
                 "danger"
             );
@@ -335,7 +336,7 @@ export default function WholesalerCampaignEditModal({
         <Modal
             visible={visible}
             onClose={onClose}
-            title={isEdit ? "Edit campaign" : "New campaign"}
+            title={isEdit ? t('Edit campaign') : t('New campaign')}
             maxHeightRatio={0.94}
         >
             {hydrating ? (
@@ -384,20 +385,20 @@ export default function WholesalerCampaignEditModal({
                                     <CustomTextField
                                         name="title"
                                         label="TITLE"
-                                        placeholder="e.g. Ramadan Essentials 2026"
+                                        placeholder={t('e.g. Ramadan Essentials 2026')}
                                     />
 
                                     <CustomTextField
                                         name="description"
                                         label="DESCRIPTION"
-                                        placeholder="Optional summary"
+                                        placeholder={t('Optional summary')}
                                         multiline
                                     />
 
                                     <FormikImagePicker
                                         name="banner"
-                                        label="Banner"
-                                        helpText="Optional. Shown at the top of the campaign card in the retailer's inbox."
+                                        label={t('Banner')}
+                                        helpText={t('Optional. Shown at the top of the campaign card in the retailer\'s inbox.')}
                                         aspect={[16, 9]}
                                         disabled={formik.isSubmitting}
                                     />
@@ -425,7 +426,7 @@ export default function WholesalerCampaignEditModal({
 
                                     <CustomTextField
                                         name="budget_cap"
-                                        label="BUDGET CAP (OPTIONAL)"
+                                        label={t('BUDGET CAP (OPTIONAL)')}
                                         placeholder="e.g. 500000.00"
                                         keyboardType="decimal-pad"
                                     />
@@ -450,15 +451,15 @@ export default function WholesalerCampaignEditModal({
                                         size="lg"
                                     >
                                         {isEdit
-                                            ? "Save changes"
-                                            : "Create campaign"}
+                                            ? t('Save changes')
+                                            : t('Create campaign')}
                                     </Button>
                                     <Button
                                         variant="ghost"
                                         onPress={onClose}
                                         disabled={formik.isSubmitting}
                                     >
-                                        Cancel
+                                        {t('Cancel')}
                                     </Button>
                                 </View>
                             </KeyboardAvoidingView>

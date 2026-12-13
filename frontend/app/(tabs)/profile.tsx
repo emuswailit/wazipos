@@ -13,6 +13,8 @@ import ShopStatusCard from '@/components/account/ShopStatusCard';
 import SessionsCard from '@/components/account/SessionsCard';
 import TeamPresenceCard from '@/components/account/TeamPresenceCard';
 import MenuSectionsCard from '@/components/common/MenuSectionsCard';
+import LocalePickers from '@/components/common/LocalePicker';
+import { t, tn, tr } from '@/utils/i18n';
 import ProfileWalletCard from '@/components/wallet/ProfileWalletCard';
 import ProfileBusinessWalletCard from '@/components/wallet/ProfileBusinessWalletCard';
 import BusinessPayoutAccountsCard from '@/components/payouts/BusinessPayoutAccountsCard';
@@ -104,7 +106,7 @@ function formatMoney(v: unknown): string {
 
 /** Best-effort display of any scalar value from the token. */
 function formatValue(v: unknown): string {
-    if (isFlagLike(v)) return isTrueFlag(v) ? 'Yes' : 'No';
+    if (isFlagLike(v)) return isTrueFlag(v) ? t('Yes') : t('No');
     if (typeof v === 'string' && ISO_DATE.test(v.trim())) return formatDate(v, v.includes('T'));
     if (Array.isArray(v)) return v.map((x) => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(', ');
     if (v && typeof v === 'object') return JSON.stringify(v);
@@ -113,7 +115,7 @@ function formatValue(v: unknown): string {
 
 function nameOf(user: any): string {
     const composed = `${String(user?.first_name ?? '').trim()} ${String(user?.last_name ?? '').trim()}`.trim();
-    return String(user?.name ?? '').trim() || composed || user?.username || user?.email || 'Guest';
+    return String(user?.name ?? '').trim() || composed || user?.username || user?.email || t('Guest');
 }
 
 function initialsOf(name: string): string {
@@ -181,7 +183,7 @@ const Row: React.FC<{ row: RowData; theme: any; colors: any; last?: boolean }> =
                     numberOfLines={1}
                     style={{ fontFamily: theme.font.bold, fontSize: 9, letterSpacing: 0.7, textTransform: 'uppercase', color: theme.textDark }}
                 >
-                    {row.label}
+                    {tr(row.label)}
                 </Text>
                 <Text selectable numberOfLines={2} style={{ marginTop: 2, fontFamily: theme.font.medium, fontSize: 13, color: toneColor }}>
                     {row.value}
@@ -201,10 +203,10 @@ const Section: React.FC<{
     <View className="mb-5">
         <View className="flex-row items-baseline justify-between mb-2 mx-1">
             <Text style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: theme.textDark }}>
-                {title}
+                {t(title)}
             </Text>
             {subtitle ? (
-                <Text style={{ fontFamily: theme.font.medium, fontSize: 10, color: theme.textDark }}>{subtitle}</Text>
+                <Text style={{ fontFamily: theme.font.medium, fontSize: 10, color: theme.textDark }}>{t(subtitle)}</Text>
             ) : null}
         </View>
         <View className="rounded-2xl border overflow-hidden" style={{ borderColor: colors.border, backgroundColor: theme.panel }}>
@@ -225,7 +227,7 @@ const Chip: React.FC<{ label: string; color: string; theme: any; icon?: any }> =
     <View className="flex-row items-center rounded-full px-2.5 py-1 mr-1.5 mb-1.5" style={{ backgroundColor: `${color}1A` }}>
         {Icon ? <Icon size={11} color={color} style={{ marginRight: 4 }} /> : null}
         <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.3, color }}>
-            {label}
+            {t(label)}
         </Text>
     </View>
 );
@@ -236,7 +238,7 @@ const Stat: React.FC<{ label: string; value: string; theme: any; colors: any }> 
             {value}
         </Text>
         <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: theme.font.bold, fontSize: 9, letterSpacing: 0.6, textTransform: 'uppercase', color: theme.textDark }}>
-            {label}
+            {t(label)}
         </Text>
     </View>
 );
@@ -267,7 +269,7 @@ export default function ProfileScreen() {
         for (const r of roles) {
             const key = String(r.entity ?? 'none');
             if (!groups.has(key)) {
-                groups.set(key, { entityId: key, title: r.entity_title || 'Unassigned', type: r.entity_type, roles: [] });
+                groups.set(key, { entityId: key, title: r.entity_title || t('Unassigned'), type: r.entity_type, roles: [] });
             }
             groups.get(key)!.roles.push(r);
         }
@@ -304,7 +306,7 @@ export default function ProfileScreen() {
         }
         if (!isBlank(u.documents_uploaded)) {
             const ok = isTrueFlag(u.documents_uploaded);
-            rows.push({ key: 'docs', label: 'Business documents', value: ok ? 'Uploaded' : 'Not uploaded yet', icon: FileText, tone: ok ? 'good' : 'warn' });
+            rows.push({ key: 'docs', label: 'Business documents', value: ok ? 'Uploaded' : t("Not uploaded yet"), icon: FileText, tone: ok ? 'good' : 'warn' });
         }
         return rows;
     }, [u, activeEntityId]);
@@ -316,7 +318,7 @@ export default function ProfileScreen() {
         const expires = formatEpoch(u.exp);
         if (expires) {
             const expired = Number(u.exp) * 1000 < Date.now();
-            rows.push({ key: 'exp', label: 'Session expires', value: expired ? `${expires} (expired)` : expires, icon: CalendarClock, tone: expired ? 'warn' : undefined });
+            rows.push({ key: 'exp', label: 'Session expires', value: expired ? t("{expires} (expired)", { expires }) : expires, icon: CalendarClock, tone: expired ? 'warn' : undefined });
         }
         return rows;
     }, [u]);
@@ -358,12 +360,12 @@ export default function ProfileScreen() {
                         {activeRoles.slice(0, 3).map((r) => (
                             <Chip key={r.id} label={r.title || humanize(r.value)} color="#8b5cf6" theme={theme} icon={Shield} />
                         ))}
-                        {activeRoles.length > 3 ? <Chip label={`+${activeRoles.length - 3} more`} color="#8b5cf6" theme={theme} /> : null}
+                        {activeRoles.length > 3 ? <Chip label={t('+{n} more', { n: activeRoles.length - 3 })} color="#8b5cf6" theme={theme} /> : null}
                         {!isBlank(u.documents_uploaded) ? (
                             docsMissing ? (
-                                <Chip label="Documents pending" color={colors.warn} theme={theme} icon={FileText} />
+                                <Chip label={t('Documents pending')} color={colors.warn} theme={theme} icon={FileText} />
                             ) : (
-                                <Chip label="Verified documents" color={colors.good} theme={theme} icon={BadgeCheck} />
+                                <Chip label={t('Verified documents')} color={colors.good} theme={theme} icon={BadgeCheck} />
                             )
                         ) : null}
                     </View>
@@ -374,20 +376,20 @@ export default function ProfileScreen() {
 
     const stats = (
         <View className="flex-row flex-wrap -m-1 mb-4">
-            <Stat label="Roles" value={String(roles.length)} theme={theme} colors={colors} />
-            <Stat label="Businesses" value={String(rolesByEntity.filter((g) => g.entityId !== 'none').length)} theme={theme} colors={colors} />
+            <Stat label={t('Roles')} value={String(roles.length)} theme={theme} colors={colors} />
+            <Stat label={t('Businesses')} value={String(rolesByEntity.filter((g) => g.entityId !== 'none').length)} theme={theme} colors={colors} />
             {!isBlank(u.monthly_subscription) ? (
-                <Stat label="Monthly plan" value={formatMoney(u.monthly_subscription)} theme={theme} colors={colors} />
+                <Stat label={t('Monthly plan')} value={formatMoney(u.monthly_subscription)} theme={theme} colors={colors} />
             ) : null}
             {!isBlank(u.entity_trial_done) ? (
-                <Stat label="Free trial" value={isTrueFlag(u.entity_trial_done) ? 'Used' : 'Available'} theme={theme} colors={colors} />
+                <Stat label={t('Free trial')} value={t(isTrueFlag(u.entity_trial_done) ? 'Used' : 'Available')} theme={theme} colors={colors} />
             ) : null}
         </View>
     );
 
     const rolesSection =
         rolesByEntity.length > 0 ? (
-            <Section title="Roles & access" subtitle={`${roles.length} role${roles.length === 1 ? '' : 's'}`} theme={theme} colors={colors}>
+            <Section title={t('Roles & access')} subtitle={tn(roles.length, '{n} role', '{n} roles')} theme={theme} colors={colors}>
                 {rolesByEntity.map((g, gi) => {
                     const isActive = g.entityId === String(activeEntityId);
                     return (
@@ -400,7 +402,7 @@ export default function ProfileScreen() {
                                 >
                                     {g.title}
                                 </Text>
-                                {isActive ? <Chip label="Current" color={theme.primary} theme={theme} /> : null}
+                                {isActive ? <Chip label={t('Current')} color={theme.primary} theme={theme} /> : null}
                             </View>
                             {g.type ? (
                                 <Text style={{ marginLeft: 35, marginBottom: 4, fontFamily: theme.font.regular, fontSize: 10, color: theme.textDark }}>
@@ -440,21 +442,21 @@ export default function ProfileScreen() {
             <WaziposSettlementCard
                 theme={theme}
                 render={(body) => (
-                    <Section title="WaziPOS settlement" subtitle="Collection account → bank" theme={theme} colors={colors}>
+                    <Section title={t('WaziPOS settlement')} subtitle={t('Collection account → bank')} theme={theme} colors={colors}>
                         {body}
                     </Section>
                 )}
             />
             {personalRows.length > 0 ? (
-                <Section title="Personal details" theme={theme} colors={colors}>
+                <Section title={t('Personal details')} theme={theme} colors={colors}>
                     <RowList rows={personalRows} theme={theme} colors={colors} />
                 </Section>
             ) : null}
-            <Section title="Phone numbers" subtitle="Account phone + additional numbers" theme={theme} colors={colors}>
+            <Section title={t('Phone numbers')} subtitle={t('Account phone + additional numbers')} theme={theme} colors={colors}>
                 <PhoneNumbersCard />
             </Section>
             {entityRows.length > 0 ? (
-                <Section title="Current business" theme={theme} colors={colors}>
+                <Section title={t('Current business')} theme={theme} colors={colors}>
                     <RowList rows={entityRows} theme={theme} colors={colors} />
                     {/* Owner only: the business wallet's extra payout gates (maker, checker). */}
                     <BusinessPayoutGatesCard />
@@ -463,7 +465,7 @@ export default function ProfileScreen() {
             <ProfileBusinessWalletCard
                 theme={theme}
                 render={(body) => (
-                    <Section title="Business wallet" subtitle="Collection account" theme={theme} colors={colors}>
+                    <Section title={t('Business wallet')} subtitle={t('Collection account')} theme={theme} colors={colors}>
                         {body}
                     </Section>
                 )}
@@ -472,13 +474,13 @@ export default function ProfileScreen() {
             <BusinessPayoutAccountsCard
                 theme={theme}
                 render={(body) => (
-                    <Section title="Payout accounts" subtitle="Where the business is paid out" theme={theme} colors={colors}>
+                    <Section title={t('Payout accounts')} subtitle={t('Where the business is paid out')} theme={theme} colors={colors}>
                         {body}
                     </Section>
                 )}
             />
             {sessionRows.length > 0 ? (
-                <Section title="Session" theme={theme} colors={colors}>
+                <Section title={t('Session')} theme={theme} colors={colors}>
                     <RowList rows={sessionRows} theme={theme} colors={colors} />
                 </Section>
             ) : null}
@@ -487,17 +489,23 @@ export default function ProfileScreen() {
 
     const right = (
         <>
-            <Section title="Wallet" subtitle="WaziPOS wallet · JamboPay" theme={theme} colors={colors}>
+            {/* Language and country (utils/i18n): this device's choice. */}
+            <Section title={t('Language & country')} subtitle={t('On this device')} theme={theme} colors={colors}>
+                <View style={{ padding: 14 }}>
+                    <LocalePickers />
+                </View>
+            </Section>
+            <Section title={t('Wallet')} subtitle={t('WaziPOS wallet · JamboPay')} theme={theme} colors={colors}>
                 <ProfileWalletCard theme={theme} />
             </Section>
             {rolesSection}
             {HIDEABLE_SECTIONS.length > 0 && (
-                <Section title="Menu sections" subtitle="Saved to your account" theme={theme} colors={colors}>
+                <Section title={t('Menu sections')} subtitle={t('Saved to your account')} theme={theme} colors={colors}>
                     <MenuSectionsCard borderColor={colors.divider} />
                 </Section>
             )}
             {otherRows.length > 0 ? (
-                <Section title="Other details" theme={theme} colors={colors}>
+                <Section title={t('Other details')} theme={theme} colors={colors}>
                     <RowList rows={otherRows} theme={theme} colors={colors} />
                 </Section>
             ) : null}
@@ -532,7 +540,7 @@ export default function ProfileScreen() {
                 <Pressable
                     onPress={logout}
                     accessibilityRole="button"
-                    accessibilityLabel="Sign out"
+                    accessibilityLabel={t('Sign out')}
                     className="flex-row items-center justify-center rounded-2xl border py-4"
                     style={({ pressed }) => ({
                         borderColor: 'rgba(239,68,68,0.35)',
@@ -543,7 +551,7 @@ export default function ProfileScreen() {
                     })}
                 >
                     <LogOut size={16} color="#ef4444" />
-                    <Text style={{ marginLeft: 8, fontFamily: theme.font.bold, fontSize: 14, letterSpacing: 0.2, color: '#ef4444' }}>Sign out</Text>
+                    <Text style={{ marginLeft: 8, fontFamily: theme.font.bold, fontSize: 14, letterSpacing: 0.2, color: '#ef4444' }}>{t('Sign out')}</Text>
                 </Pressable>
                 {/* Business: open or closed today, deliveries on or off (hidden without a business). */}
                 <ShopStatusCard />

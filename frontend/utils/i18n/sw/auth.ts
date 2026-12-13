@@ -1,0 +1,36 @@
+// utils/i18n/sw/auth.ts — Swahili for the auth screens. English -> Kiswahili; keep {placeholders}.
+
+const SW: Record<string, string> = {
+    "Enter the 6-digit code from the SMS": "Weka msimbo wa tarakimu 6 kutoka kwenye SMS",
+    "Your consent is recorded. WaziPOS vendors and their staff may now send you SMS and call you on this number.": "Idhini yako imerekodiwa. Wauzaji wa WaziPOS na wafanyakazi wao sasa wanaweza kukutumia SMS na kukupigia kwenye nambari hii.",
+    "Continue to WaziPOS": "Endelea kwenye WaziPOS",
+    "That code did not work.": "Msimbo huo haukufanya kazi.",
+    "Confirm your consent": "Thibitisha idhini yako",
+    "Enter the code we sent you by SMS. It allows WaziPOS vendors and their staff to text and call you on that number.": "Weka msimbo tuliokutumia kwa SMS. Unawaruhusu wauzaji wa WaziPOS na wafanyakazi wao kukutumia ujumbe na kukupigia kwenye nambari hiyo.",
+    "I agree — confirm": "Nakubali — thibitisha",
+    "Didn't ask to register? Ignore the SMS — nothing happens without this code.": "Hukuomba kujisajili? Puuza SMS — hakuna kinachotokea bila msimbo huu.",
+    "Jane": "Jane",
+    "Wanjiku": "Wanjiku",
+    "Continue with Facebook": "Endelea na Facebook",
+    "Failed to load the Facebook SDK": "Facebook SDK haikuweza kupakiwa",
+    "Continue with Google": "Endelea na Google",
+    "Failed to load Google Identity Services": "Google Identity Services haikuweza kupakiwa",
+    "{label} (coming soon)": "{label} (inakuja hivi karibuni)",
+    "SOON": "KARIBUNI",
+    "Phone confirmed. Thank you.": "Simu imethibitishwa. Asante.",
+    "Email confirmed. Thank you.": "Barua pepe imethibitishwa. Asante.",
+    "Confirm your {what}": "Thibitisha {what} yako",
+    ": enter the code we texted you": ": weka msimbo tuliokutumia kwa SMS",
+    ": open the link we emailed you": ": fungua kiungo tulichokutumia kwa barua pepe",
+    "Confirm your": "Thibitisha",
+    "phone": "simu",
+    "email": "barua pepe",
+    "So sellers can reach you about orders, and you can recover your account.": "Ili wauzaji waweze kukufikia kuhusu oda, na uweze kurejesha akaunti yako.",
+    "Enter the 6-digit code we texted you.": "Weka msimbo wa tarakimu 6 tuliokutumia kwa SMS.",
+    "Get a code by SMS, then enter it here.": "Pata msimbo kwa SMS, kisha uuweke hapa.",
+    " Last SMS failed: {phone_sms_error}": " SMS ya mwisho ilishindikana: {phone_sms_error}",
+    "Open the link we emailed you on {value} (it works for 3 days).": "Fungua kiungo tulichokutumia kwa barua pepe kwenye {value} (kinafanya kazi kwa siku 3).",
+    "We’ll email you a link; opening it confirms your email.": "Tutakutumia kiungo kwa barua pepe; kukifungua kunathibitisha barua pepe yako.",
+};
+
+export default SW;

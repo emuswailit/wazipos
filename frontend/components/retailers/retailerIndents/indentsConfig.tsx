@@ -6,6 +6,7 @@
 import { CellText, formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 import type { RetailerIndent, RetailerIndentItem } from '@/databases/types';
 import React from 'react';
+import { t } from '@/utils/i18n';
 
 export const toBool = (v: any): boolean => v === true || v === 'true' || v === 1 || v === '1';
 
@@ -14,7 +15,7 @@ export const isDraftIndent = (i: RetailerIndent): boolean => typeof i.remote_id 
 
 export const indentKey = (i: RetailerIndent): string => i.remote_id || String(i.id ?? '');
 
-export const indentTitle = (i: RetailerIndent): string => i.indent_number || (isDraftIndent(i) ? 'Draft indent' : `Indent ${String(i.remote_id ?? '').slice(0, 8)}`);
+export const indentTitle = (i: RetailerIndent): string => i.indent_number || (isDraftIndent(i) ? 'Draft indent' : t("Indent {value}", { value: String(i.remote_id ?? '').slice(0, 8) }));
 
 export function formatKES(raw: string | number | null | undefined): string {
     const n = Number(raw ?? 0);
@@ -87,7 +88,7 @@ export function groupItemsByWholesaler(items: RetailerIndentItem[]): WholesalerG
     const groups = new Map<string, WholesalerGroup>();
     for (const item of items) {
         const key = String(item.wholesaler ?? item.wholesaler_title ?? 'unknown');
-        const g = groups.get(key) ?? { key, title: item.wholesaler_title || 'Unknown wholesaler', items: [], subtotal: 0 };
+        const g = groups.get(key) ?? { key, title: item.wholesaler_title || t('Unknown wholesaler'), items: [], subtotal: 0 };
         g.items.push(item);
         g.subtotal += itemLineTotal(item);
         groups.set(key, g);
@@ -96,7 +97,7 @@ export function groupItemsByWholesaler(items: RetailerIndentItem[]): WholesalerG
 }
 
 export function indentBadges(i: RetailerIndent): AdminBadge[] {
-    const badges: AdminBadge[] = [toBool(i.is_open) ? { label: 'Open', tone: 'success', icon: 'ellipse' } : { label: 'Closed', tone: 'neutral' }];
+    const badges: AdminBadge[] = [toBool(i.is_open) ? { label: t('Open'), tone: 'success', icon: 'ellipse' } : { label: t('Closed'), tone: 'neutral' }];
     if (isDraftIndent(i)) badges.push({ label: 'Draft', tone: 'warning', icon: 'cloud-upload-outline' });
     if (isOverBudget(i)) badges.push({ label: 'Over budget', tone: 'danger', icon: 'alert-circle' });
     return badges;
@@ -116,7 +117,7 @@ export const indentsConfig: AdminListConfig<RetailerIndent> = {
     subtitleOf: (i) => [textOr(i.entity_title, ''), campaignTitleOf(i)].filter(Boolean).join(' · ') || null,
     avatarOf: (i) => ({ icon: 'document-text-outline', color: isOverBudget(i) ? '#f43f5e' : toBool(i.is_open) ? '#10b981' : '#64748b' }),
     badgesOf: indentBadges,
-    metricOf: (i) => ({ value: formatKES(i.total_cost), label: `${indentItemCount(i)} item${indentItemCount(i) === 1 ? '' : 's'}` }),
+    metricOf: (i) => ({ value: formatKES(i.total_cost), label: t("{value} item{value2}", { value: indentItemCount(i), value2: indentItemCount(i) === 1 ? '' : 's' }) }),
     metaOf: (i) => formatDate(i.created),
     metaIcon: 'calendar-outline',
     primaryColumn: { label: 'Indent', flex: 1.8 },
@@ -163,7 +164,7 @@ export const indentsConfig: AdminListConfig<RetailerIndent> = {
             align: 'right',
             render: (i) => {
                 const pct = budgetPct(i);
-                return <CellText align="right">{pct === null ? 'None' : `${pct.toFixed(0)}%`}</CellText>;
+                return <CellText align="right">{pct === null ? t('None') : `${pct.toFixed(0)}%`}</CellText>;
             },
         },
         { key: 'created', label: 'Created', flex: 1, render: (i) => formatDate(i.created) },

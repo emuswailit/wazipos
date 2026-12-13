@@ -14,6 +14,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Chip, InvoicePayment, InvoiceView, Notice } from './shared';
+import { t as tx } from '@/utils/i18n';
 
 export default function StaffBill({
     invoice,
@@ -56,9 +57,9 @@ export default function StaffBill({
         try {
             const res: any = await fn();
             if (isOk(res)) onChanged(res.data.invoice);
-            else setError(errorText(res, 'That did not work.'));
+            else setError(errorText(res, tx("That did not work.")));
         } catch {
-            setError('Could not reach the server.');
+            setError(tx('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -71,21 +72,21 @@ export default function StaffBill({
 
             {open && canAdd ? (
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <Chip label="Add product" icon="cube-outline" active={adding === 'PRODUCT'} onPress={() => setAdding(adding === 'PRODUCT' ? null : 'PRODUCT')} />
-                    {services?.length ? <Chip label="Add service" icon="cut-outline" active={adding === 'SERVICE'} onPress={() => setAdding(adding === 'SERVICE' ? null : 'SERVICE')} /> : null}
+                    <Chip label={tx('Add product')} icon="cube-outline" active={adding === 'PRODUCT'} onPress={() => setAdding(adding === 'PRODUCT' ? null : 'PRODUCT')} />
+                    {services?.length ? <Chip label={tx('Add service')} icon="cut-outline" active={adding === 'SERVICE'} onPress={() => setAdding(adding === 'SERVICE' ? null : 'SERVICE')} /> : null}
                 </View>
             ) : null}
 
             {adding === 'PRODUCT' ? (
                 <View className="rounded-2xl p-3" style={{ gap: 8, borderWidth: 1, borderColor: border }}>
-                    {sellable.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>No products in stock that are sold to clients.</Text> : null}
+                    {sellable.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('No products in stock that are sold to clients.')}</Text> : null}
                     {sellable.map((p) => {
                         const n = qty[p.id] ?? 1;
                         return (
                             <View key={p.id} className="flex-row items-center" style={{ gap: 8 }}>
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{p.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{kes(p.price)} / {p.unit} · {Number(p.stock)} left</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{price} / {unit} · {stock} left', { price: kes(p.price), unit: p.unit, stock: Number(p.stock) })}</Text>
                                 </View>
                                 <Pressable onPress={() => setQty((q) => ({ ...q, [p.id]: Math.max(1, n - 1) }))} hitSlop={6}>
                                     <Ionicons name="remove-circle-outline" size={22} color={theme.textDark} />
@@ -94,7 +95,7 @@ export default function StaffBill({
                                 <Pressable onPress={() => setQty((q) => ({ ...q, [p.id]: Math.min(Number(p.stock), n + 1) }))} hitSlop={6}>
                                     <Ionicons name="add-circle-outline" size={22} color={theme.textDark} />
                                 </Pressable>
-                                <SheetButton label="Add" loading={busy === `p${p.id}`} loadingLabel="…" onPress={() => void run(`p${p.id}`, () => salonsApi.addProductLine(invoice.id, p.id, n))} />
+                                <SheetButton label={tx('Add')} loading={busy === `p${p.id}`} loadingLabel="…" onPress={() => void run(`p${p.id}`, () => salonsApi.addProductLine(invoice.id, p.id, n))} />
                             </View>
                         );
                     })}
@@ -105,7 +106,7 @@ export default function StaffBill({
                     {services.filter((s) => s.is_available).map((s) => (
                         <View key={s.id} className="flex-row items-center" style={{ gap: 8 }}>
                             <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{s.title} · {kes(s.price)}</Text>
-                            <SheetButton label="Add" loading={busy === `s${s.id}`} loadingLabel="…" onPress={() => void run(`s${s.id}`, () => salonsApi.addServiceLine(invoice.id, s.id))} />
+                            <SheetButton label={tx('Add')} loading={busy === `s${s.id}`} loadingLabel="…" onPress={() => void run(`s${s.id}`, () => salonsApi.addServiceLine(invoice.id, s.id))} />
                         </View>
                     ))}
                 </View>
@@ -115,14 +116,14 @@ export default function StaffBill({
 
             {open && due > 0 ? (
                 <View className="rounded-2xl p-3" style={{ gap: 12, borderWidth: 1, borderColor: border }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Take payment · {kes(due)}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Take payment · {due}', { due: kes(due) })}</Text>
                     {methods.length ? (
-                        <ChoiceChips<string> label="Paid by" options={methods.map((m: any) => ({ value: String(m.id), label: String(m.title).charAt(0) + String(m.title).slice(1).toLowerCase() }))} value={methodId} onChange={setMethodId} />
+                        <ChoiceChips<string> label={tx('Paid by')} options={methods.map((m: any) => ({ value: String(m.id), label: String(m.title).charAt(0) + String(m.title).slice(1).toLowerCase() }))} value={methodId} onChange={setMethodId} />
                     ) : null}
                     {isMomo ? (
-                        <InvoicePayment invoice={invoice} defaultPhone={invoice.customer_phone} onPaid={onChanged} label={`Send mobile money prompt · ${kes(due)}`} />
+                        <InvoicePayment invoice={invoice} defaultPhone={invoice.customer_phone} onPaid={onChanged} label={tx('Send mobile money prompt · {due}', { due: kes(due) })} />
                     ) : (
-                        <SheetButton label={`Record payment · ${kes(due)}`} icon="checkmark" loading={busy === 'pay'} onPress={() => void run('pay', () => salonsApi.recordPayment(invoice.id, methodId || null))} />
+                        <SheetButton label={tx('Record payment · {due}', { due: kes(due) })} icon="checkmark" loading={busy === 'pay'} onPress={() => void run('pay', () => salonsApi.recordPayment(invoice.id, methodId || null))} />
                     )}
                 </View>
             ) : null}

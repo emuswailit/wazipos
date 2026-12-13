@@ -26,6 +26,7 @@ import React, { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
 import * as Yup from 'yup';
+import { t as tx } from '@/utils/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Options                                                             */
@@ -103,14 +104,14 @@ const PHONE_RE = /^\+?[0-9][0-9\s-]{7,14}$/;
 
 function buildSchema(isEdit: boolean) {
     return Yup.object({
-        productId: isEdit ? Yup.string() : Yup.string().required('Pick the product that is out of stock'),
+        productId: isEdit ? Yup.string() : Yup.string().required(tx("Pick the product that is out of stock")),
         requiredQuantity: Yup.string()
             .required('Enter how many are needed')
             .test('positive-int', 'Enter a whole number of at least 1', (v) => {
                 const n = Number(v);
                 return Number.isInteger(n) && n >= 1;
             }),
-        customerName: Yup.string().max(120, 'Name is too long'),
+        customerName: Yup.string().max(120, tx("Name is too long")),
         customerPhone: Yup.string().test('phone', 'Enter a valid phone number', (v) => !v || PHONE_RE.test(v.trim())),
     });
 }
@@ -162,14 +163,14 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
             }
             onClose();
         } catch (e: any) {
-            setSubmitError(e?.message || (isEdit ? 'Could not save the changes.' : 'Could not save the out-of-stock request.'));
+            setSubmitError(e?.message || (isEdit ? tx("Could not save the changes.") : tx("Could not save the out-of-stock request.")));
         } finally {
             helpers.setSubmitting(false);
         }
     };
 
     return (
-        <Modal visible={visible} onClose={onClose} title={isEdit ? 'Edit out-of-stock' : 'New out-of-stock'} maxHeightRatio={0.9}>
+        <Modal visible={visible} onClose={onClose} title={isEdit ? tx('Edit out-of-stock') : tx('New out-of-stock')} maxHeightRatio={0.9}>
             <Formik
                 // Fresh form every time it opens (and per item when editing)
                 key={`${visible}-${mode}-${item?.remote_id ?? 'new'}`}
@@ -204,7 +205,7 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                 ) : null}
 
                                 {/* ---------- Product ---------- */}
-                                <Section title="Product" theme={theme}>
+                                <Section title={tx('Product')} theme={theme}>
                                     {isEdit && item ? (
                                         <ProductCard item={item} />
                                     ) : (
@@ -226,23 +227,23 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                                 }}
                                                 error={showError('productId')}
                                                 imageKey="images"
-                                                label="Product"
+                                                label={tx('Product')}
                                                 required
-                                                placeholder="Search products…"
+                                                placeholder={tx('Search products…')}
                                                 debounceMs={250}
                                                 maxDropdownHeight={300}
                                                 disabled={isSubmitting}
                                                 testID="out-of-stock.product"
                                             />
                                             {isProductsSyncing && (productsList?.length ?? 0) === 0 ? (
-                                                <Text style={{ marginTop: 6, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>Loading catalogue…</Text>
+                                                <Text style={{ marginTop: 6, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tx('Loading catalogue…')}</Text>
                                             ) : null}
                                         </View>
                                     )}
                                 </Section>
 
                                 {/* ---------- Quantity ---------- */}
-                                <Section title="Quantity needed" theme={theme}>
+                                <Section title={tx('Quantity needed')} theme={theme}>
                                     <View style={{ flexDirection: isWide && !isEdit ? 'row' : 'column', gap: 12 }}>
                                         <View style={{ flex: isWide && !isEdit ? 1 : undefined }}>
                                             <View className="flex-row items-end gap-2">
@@ -252,7 +253,7 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                                     <CustomTextField
                                                         value={values.requiredQuantity}
                                                         onBlur={() => setFieldTouched('requiredQuantity', true)}
-                                                        label="Quantity"
+                                                        label={tx('Quantity')}
                                                         keyboardType="number-pad"
                                                         placeholder="1"
                                                         editable={!isSubmitting}
@@ -260,8 +261,8 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                                         error={showError('requiredQuantity')}
                                                     />
                                                 </View>
-                                                <StepButton icon="remove" onPress={() => bump(-1)} disabled={isSubmitting || qty <= 1} label="Decrease quantity" />
-                                                <StepButton icon="add" onPress={() => bump(1)} disabled={isSubmitting} label="Increase quantity" />
+                                                <StepButton icon="remove" onPress={() => bump(-1)} disabled={isSubmitting || qty <= 1} label={tx('Decrease quantity')} />
+                                                <StepButton icon="add" onPress={() => bump(1)} disabled={isSubmitting} label={tx('Increase quantity')} />
                                             </View>
                                         </View>
 
@@ -269,9 +270,9 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                             <View style={{ flex: isWide ? 1 : undefined }}>
                                                 <SelectDropdown
                                                     name="unitOfReceipt"
-                                                    label="Unit"
+                                                    label={tx('Unit')}
                                                     options={unitOptions}
-                                                    placeholder="Select unit…"
+                                                    placeholder={tx('Select unit…')}
                                                     disabled={isSubmitting}
                                                     maxHeight={220}
                                                 />
@@ -281,13 +282,13 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                 </Section>
 
                                 {/* ---------- Customer ---------- */}
-                                <Section title="Customer" hint="Optional — who asked for it, so you can let them know when it arrives." theme={theme}>
+                                <Section title={tx('Customer')} hint={tx('Optional — who asked for it, so you can let them know when it arrives.')} theme={theme}>
                                     <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 12 }}>
                                         <View style={{ flex: isWide ? 1 : undefined }}>
                                             <CustomTextField
                                                 name="customerName"
-                                                label="Name"
-                                                placeholder="e.g. Jane Wanjiku"
+                                                label={tx('Name')}
+                                                placeholder={tx('e.g. Jane Wanjiku')}
                                                 autoCapitalize="words"
                                                 editable={!isSubmitting}
                                                 error={showError('customerName')}
@@ -296,7 +297,7 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                         <View style={{ flex: isWide ? 1 : undefined }}>
                                             <CustomTextField
                                                 name="customerPhone"
-                                                label="Phone"
+                                                label={tx('Phone')}
                                                 placeholder="e.g. 0712 345 678"
                                                 keyboardType="phone-pad"
                                                 editable={!isSubmitting}
@@ -313,8 +314,8 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                 >
                                     <SwitchField
                                         name="isSpecialOrder"
-                                        label="Special order"
-                                        hint="Ordered specifically for this customer — not regular stock."
+                                        label={tx('Special order')}
+                                        hint={tx('Ordered specifically for this customer — not regular stock.')}
                                         row
                                         disabled={isSubmitting}
                                     />
@@ -334,10 +335,10 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                 }}
                             >
                                 <Button variant="ghost" onPress={onClose} disabled={isSubmitting}>
-                                    Cancel
+                                    {tx('Cancel')}
                                 </Button>
                                 <Button onPress={() => formik.handleSubmit()} loading={isSubmitting} disabled={isSubmitting}>
-                                    {isEdit ? 'Save changes' : 'Add to out-of-stock'}
+                                    {isEdit ? tx('Save changes') : tx('Add to out-of-stock')}
                                 </Button>
                             </View>
                         </KeyboardAvoidingView>
@@ -375,9 +376,9 @@ function ProductCard({ item }: { item: RetailerOutOfStockNormalized }) {
                 <ImageWithFallback uri={uri} width={48} height={48} fallback="📦" fallbackSize={20} borderRadius={12} />
             </View>
             <View className="flex-1 min-w-0">
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, lineHeight: 19 }}>{item.product_title || 'Unnamed product'}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, lineHeight: 19 }}>{item.product_title || tx('Unnamed product')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 2 }}>
-                    {item.unit_of_receipt ? `Unit: ${item.unit_of_receipt} · ` : ''}The product can't be changed once recorded.
+                    {item.unit_of_receipt ? tx('Unit: {unit_of_receipt} · ', { unit_of_receipt: item.unit_of_receipt }) : ''}{tx('The product can\'t be changed once recorded.')}
                 </Text>
             </View>
         </View>

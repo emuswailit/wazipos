@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type OwnOrder = {
     id: string;
@@ -49,9 +50,9 @@ export default function MyOrders() {
             if (res?.ok) {
                 const list = res.data?.results ?? (Array.isArray(res.data) ? res.data : []);
                 setOrders(Array.isArray(list) ? list : []);
-            } else setError(res?.data?.response_message || 'Could not load your orders.');
+            } else setError(res?.data?.response_message || t('Could not load your orders.'));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -69,12 +70,12 @@ export default function MyOrders() {
             contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 760, width: '100%', alignSelf: 'center' }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
         >
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>My orders</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('My orders')}</Text>
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
             {orders === null ? <ActivityIndicator color={theme.primary} /> : null}
             {orders && orders.length === 0 && !error ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>
-                    No orders yet.
+                    {t('No orders yet.')}
                 </Text>
             ) : null}
 
@@ -88,14 +89,14 @@ export default function MyOrders() {
                         <Pressable onPress={() => setOpen(expanded ? null : o.id)} className="flex-row items-start gap-2">
                             <Ionicons name={delivery ? 'bicycle-outline' : 'storefront-outline'} size={20} color={theme.primary} />
                             <View className="flex-1 min-w-0">
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{o.entity_title || 'Shop'}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{o.entity_title || t('Shop')}</Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                                     {[o.order_number || o.reference_number, o.created ? formatDateTime(o.created) : null].filter(Boolean).join(' · ')}
                                 </Text>
                                 <View className="flex-row flex-wrap gap-1.5 mt-1.5">
-                                    <AdminBadgePill badge={paid ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Unpaid', tone: 'warning' }} />
+                                    <AdminBadgePill badge={paid ? { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: t('Unpaid'), tone: 'warning' }} />
                                     {o.status ? <AdminBadgePill badge={{ label: titleCase(o.status), tone: o.status === 'DELIVERED' ? 'success' : 'info' }} /> : null}
-                                    <AdminBadgePill badge={{ label: delivery ? 'Delivery' : 'Pickup', tone: 'neutral' }} />
+                                    <AdminBadgePill badge={{ label: delivery ? t('Delivery') : t('Pickup'), tone: 'neutral' }} />
                                 </View>
                             </View>
                             <View className="items-end">
@@ -117,7 +118,7 @@ export default function MyOrders() {
                                 />
                             ) : (
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                    Collect this order from {o.entity_title || 'the shop'}.
+                                    {t('Collect this order from')} {o.entity_title || t('the shop')}.
                                 </Text>
                             )
                         ) : null}

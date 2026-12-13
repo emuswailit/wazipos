@@ -26,6 +26,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, useWind
 import JobDetailsSheet from './JobDetailsSheet';
 import { JobConversation } from './JobConversation';
 import { APP_STATUS_META, Badge, fmtDate, fmtDateTime, JobCardView, pointer, toneColor, TYPE_META, useSavedJobs } from './jobsShared';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'browse' | 'saved' | 'applications';
 const FEED_KEY = 'wazipos_jobs_feed_v1';
@@ -68,7 +69,7 @@ function useJobsFeed(q: string, type: string) {
             if (!isOnline) {
                 fromSaved();
                 setLoading(false);
-                setError(cache.current.length ? null : "You're offline and no jobs are saved on this device yet.");
+                setError(cache.current.length ? null : tx('You\'re offline and no jobs are saved on this device yet.'));
                 return;
             }
             nextPage === 1 ? setRefreshing(true) : setLoading(true);
@@ -91,7 +92,7 @@ function useJobsFeed(q: string, type: string) {
                         AsyncStorage.setItem(FEED_KEY, JSON.stringify({ items: data.results, synced_at: at })).catch(() => undefined);
                     }
                 } else {
-                    const d = describeResponse(res, 'Could not load jobs.');
+                    const d = describeResponse(res, tx("Could not load jobs."));
                     if (cache.current.length) fromSaved();
                     setError(d.tone === 'offline' && cache.current.length ? null : d.message);
                 }
@@ -167,17 +168,17 @@ export default function JobsBoard() {
     }, [params.code]);
 
     const withdraw = (a: JobApplication) =>
-        appAlert('Withdraw application?', `${a.advert.title} at ${a.advert.entity} will no longer see your application.`, [
-            { text: 'Keep it', style: 'cancel' },
+        appAlert(tx("Withdraw application?"), tx("{title} at {entity} will no longer see your application.", { title: a.advert.title, entity: a.advert.entity }), [
+            { text: tx('Keep it'), style: 'cancel' },
             {
-                text: 'Withdraw',
+                text: tx('Withdraw'),
                 style: 'destructive',
                 onPress: async () => {
                     const res: any = await jobsApi.withdraw(a.id);
                     if (isServerOk(res)) {
-                        toast.success('Application withdrawn');
+                        toast.success(tx("Application withdrawn"));
                         apps.patch((rows) => rows.map((r) => (r.id === a.id ? res.data.application : r)));
-                    } else toast.fromResponse(res, 'Could not withdraw.');
+                    } else toast.fromResponse(res, tx("Could not withdraw."));
                 },
             },
         ]);
@@ -204,12 +205,12 @@ export default function JobsBoard() {
             >
                 <PosHeader
                     icon={Briefcase}
-                    title="Jobs"
-                    subtitle={tab === 'browse' ? (feed.count ? `${feed.count} open ${feed.count === 1 ? 'position' : 'positions'}` : 'Permanent posts and locum cover') : tab === 'saved' ? `${saved.length} saved on this device` : `${activeApps.length} active applications`}
+                    title={tx('Jobs')}
+                    subtitle={tab === 'browse' ? (feed.count ? tx("{count} open {value}", { count: feed.count, value: feed.count === 1 ? 'position' : 'positions' }) : tx('Permanent posts and locum cover')) : tab === 'saved' ? tx('{count} saved on this device', { count: saved.length }) : tx('{count} active applications', { count: activeApps.length })}
                     right={
                         <View style={{ flexDirection: 'row', gap: 8 }}>
-                            <SoftButton label={width >= 520 ? 'My CV' : 'CV'} icon={FileText} onPress={() => router.push('/myCv' as any)} />
-                            {lookups?.can_post ? <SoftButton label={width >= 520 ? 'Post a job' : 'Post'} icon={Megaphone} tone="navy" onPress={() => router.push('/jobAdverts' as any)} /> : null}
+                            <SoftButton label={width >= 520 ? tx('My CV') : 'CV'} icon={FileText} onPress={() => router.push('/myCv' as any)} />
+                            {lookups?.can_post ? <SoftButton label={width >= 520 ? tx('Post a job') : tx('Post')} icon={Megaphone} tone="navy" onPress={() => router.push('/jobAdverts' as any)} /> : null}
                         </View>
                     }
                 />
@@ -228,14 +229,14 @@ export default function JobsBoard() {
 
                 {tab !== 'applications' ? (
                     <View style={{ gap: 10, marginBottom: 14 }}>
-                        <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search role, business, town…" />
+                        <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search role, business, town…')} />
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                             {TYPES.map((t) => {
                                 const on = type === t;
                                 const color = t ? TYPE_META[t].color : theme.primary;
                                 return (
                                     <Pressable key={t || 'all'} onPress={() => setType(t)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: on ? color : theme.border, backgroundColor: on ? `${color}14` : theme.panel, justifyContent: 'center', ...pointer }}>
-                                        <Text style={{ color: on ? color : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t ? TYPE_META[t].label : 'All jobs'}</Text>
+                                        <Text style={{ color: on ? color : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t ? TYPE_META[t].label : tx('All jobs')}</Text>
                                     </Pressable>
                                 );
                             })}
@@ -246,31 +247,31 @@ export default function JobsBoard() {
                 {tab === 'browse' ? (
                     <>
                         {feed.fromCache && !feed.isOnline ? (
-                            <OfflineNotice title="Offline — saved jobs list" message={`Showing jobs saved on this device${feed.syncedAt ? ` (${fmtDateTime(feed.syncedAt)})` : ''}. Pull down to refresh when you're back online.`} />
+                            <OfflineNotice title={tx('Offline — saved jobs list')} message={tx('Showing jobs saved on this device{value}. Pull down to refresh when you\'re back online.', { value: feed.syncedAt ? ` (${fmtDateTime(feed.syncedAt)})` : '' })} />
                         ) : null}
                         {feed.error ? <View style={{ marginBottom: 12 }}><InlineNotice tone="danger" message={feed.error} /></View> : null}
                         {feed.loading && !feed.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}
                         {!feed.loading && !feed.items.length && !feed.error ? (
-                            <Empty icon={SearchX} title={q || type ? 'No jobs match' : 'No open jobs yet'} message={q || type ? 'Try another word or job type.' : 'New openings from businesses on WaziPOS appear here.'} />
+                            <Empty icon={SearchX} title={q || type ? tx('No jobs match') : tx('No open jobs yet')} message={q || type ? tx('Try another word or job type.') : tx('New openings from businesses on WaziPOS appear here.')} />
                         ) : null}
                         {grid(list)}
                         {feed.page < feed.pages && !feed.fromCache ? (
                             <View style={{ alignItems: 'center', marginTop: 14 }}>
-                                <SoftButton label={feed.loading ? 'Loading…' : 'Load more jobs'} onPress={() => void feed.more()} disabled={feed.loading} />
+                                <SoftButton label={feed.loading ? tx('Loading…') : tx('Load more jobs')} onPress={() => void feed.more()} disabled={feed.loading} />
                             </View>
                         ) : null}
                     </>
                 ) : tab === 'saved' ? (
-                    list.length ? grid(list) : <Empty icon={Bookmark} title="Nothing saved yet" message="Tap the bookmark on any job to keep it here — it opens even offline." />
+                    list.length ? grid(list) : <Empty icon={Bookmark} title={tx('Nothing saved yet')} message={tx('Tap the bookmark on any job to keep it here — it opens even offline.')} />
                 ) : (
                     <View style={{ gap: 10 }}>
                         {apps.error ? <InlineNotice tone="danger" message={apps.error} /> : null}
                         {apps.loading && !apps.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}
-                        {!apps.loading && !apps.items.length ? <Empty icon={Inbox} title="No applications yet" message="Jobs you apply for show here with every update from the employer." /> : null}
+                        {!apps.loading && !apps.items.length ? <Empty icon={Inbox} title={tx('No applications yet')} message={tx('Jobs you apply for show here with every update from the employer.')} /> : null}
                         {apps.items.map((a) => (
                             <ApplicationRow key={a.id} app={a} onOpen={() => setOpen({ id: a.advert.id })} onWithdraw={() => withdraw(a)} />
                         ))}
-                        {apps.source === 'cache' ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }}>Saved on this device · {apps.lastSynced ?? ''}</Text> : null}
+                        {apps.source === 'cache' ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }}>{tx('Saved on this device · {value}', { value: apps.lastSynced ?? '' })}</Text> : null}
                     </View>
                 )}
             </ScrollView>
@@ -308,25 +309,25 @@ function ApplicationRow({ app, onOpen, onWithdraw }: { app: JobApplication; onOp
             <Pressable onPress={onOpen} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, ...pointer }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{app.advert.title}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{app.advert.entity} · applied {fmtDate(app.created)}</Text>
+                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{entity} · applied {created}', { entity: app.advert.entity, created: fmtDate(app.created) })}</Text>
                 </View>
                 <StatusPill tone={meta.tone === 'muted' ? 'info' : meta.tone} label={meta.label} />
                 <ChevronRight size={16} color={theme.textMuted} />
             </Pressable>
             {app.status === 'INTERVIEW' && app.interview_at ? (
                 <View style={{ padding: 10, borderRadius: 12, backgroundColor: `${color}14` }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>Interview · {fmtDateTime(app.interview_at)}{app.interview_location ? ` · ${app.interview_location}` : ''}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Interview · {dateTime}{value}', { dateTime: fmtDateTime(app.interview_at), value: app.interview_location ? ` · ${app.interview_location}` : '' })}</Text>
                 </View>
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <Pressable onPress={() => setTalk((v) => !v)} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, ...pointer }}>
                     <MessageCircle size={15} color={theme.primary} strokeWidth={2.3} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{talk ? 'Hide messages' : 'Messages'}</Text>
-                    {unread ? <Badge label={`${unread} new`} color={theme.primary} /> : null}
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{talk ? tx('Hide messages') : tx('Messages')}</Text>
+                    {unread ? <Badge label={tx("{unread} new", { unread })} color={theme.primary} /> : null}
                 </Pressable>
                 {active ? (
                     <Pressable onPress={onWithdraw} hitSlop={6} style={pointer}>
-                        <Text style={{ color: theme.danger, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Withdraw</Text>
+                        <Text style={{ color: theme.danger, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Withdraw')}</Text>
                     </Pressable>
                 ) : null}
             </View>

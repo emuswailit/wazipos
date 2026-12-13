@@ -15,6 +15,7 @@ const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null;
 import { type SaleUnit, partLabel, plural, sellsInParts, stockLabel, totalParts } from '@/utils/parts';
 import { rungTerms, sellRungs, stockRung } from '@/utils/units';
 import type { WholesaleItemRow } from './useWholesaleOrderForm';
+import { t } from '@/utils/i18n';
 
 interface WholesaleItemRowItemProps {
     row: WholesaleItemRow;
@@ -79,7 +80,7 @@ export default function WholesaleItemRowItem({
         if (!rung) return;
         const price = Number(rung.price ?? 0);
         if (mode === 'PART' && !(price > 0)) {
-            setPartsNote(`Set a price per ${rung.name} in Items & prices first.`);
+            setPartsNote(t("Set a price per {name} in Items & prices first.", { name: rung.name }));
             return;
         }
         setPartsNote(null);
@@ -100,7 +101,7 @@ export default function WholesaleItemRowItem({
         if (unit === 'PART') {
             const partPrice = Number(receipt.part_selling_price) || 0;
             if (partPrice <= 0) {
-                setPartsNote(`Set a price per ${part} in Inventory first.`);
+                setPartsNote(t("Set a price per {part} in Inventory first.", { part }));
                 return;
             }
             setPartsNote(null);
@@ -186,13 +187,13 @@ export default function WholesaleItemRowItem({
                         onClear={handleClear}
                         inStockOnly
                         filter={(r) => !!r.remote_id}
-                        placeholder="Search your stock…"
+                        placeholder={t('Search your stock…')}
                     />
                 </View>
-                <Pressable onPress={onScanTrigger} accessibilityRole="button" accessibilityLabel="Scan a barcode" style={{ width: 40, height: 40, marginTop: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft, ...pointer }}>
+                <Pressable onPress={onScanTrigger} accessibilityRole="button" accessibilityLabel={t('Scan a barcode')} style={{ width: 40, height: 40, marginTop: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft, ...pointer }}>
                     <ScanLine size={17} color={theme.primary} strokeWidth={2.3} />
                 </Pressable>
-                <Pressable onPress={() => onRemoveRow(row.id)} accessibilityRole="button" accessibilityLabel={`Remove item ${index + 1}`} style={{ width: 40, height: 40, marginTop: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.dangerSoft, ...pointer }}>
+                <Pressable onPress={() => onRemoveRow(row.id)} accessibilityRole="button" accessibilityLabel={t('Remove item {value}', { value: index + 1 })} style={{ width: 40, height: 40, marginTop: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.dangerSoft, ...pointer }}>
                     <Trash2 size={16} color={theme.danger} strokeWidth={2.2} />
                 </Pressable>
             </View>
@@ -213,7 +214,7 @@ export default function WholesaleItemRowItem({
             {/* Whole units or parts (products without a unit ladder) */}
             {rungChoices.length <= 1 && canPart ? (
                 <View style={{ gap: 6 }}>
-                    <Segmented<SaleUnit> options={[['FULL', 'Whole units'], ['PART', `By the ${part}`]]} value={(row.sale_unit || 'FULL') as SaleUnit} onChange={setSaleUnit} />
+                    <Segmented<SaleUnit> options={[['FULL', t("Whole units")], ['PART', t("By the {part}", { part })]]} value={(row.sale_unit || 'FULL') as SaleUnit} onChange={setSaleUnit} />
                     <Text style={{ color: partsNote ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
                         {partsNote ?? `${stockLabel(receipt)}${inParts ? ` · quantity in ${plural(part, 2)}` : ''}`}
                     </Text>
@@ -223,7 +224,7 @@ export default function WholesaleItemRowItem({
             {/* Qty · price · discount · total */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10 }}>
                 <QtyStepper
-                    label={inParts ? plural(part, 2) : 'Qty'}
+                    label={inParts ? plural(part, 2) : t('Qty')}
                     value={qtyFocus.displayValue}
                     onChangeText={qtyFocus.onChange}
                     onFocus={qtyFocus.onFocus}
@@ -233,7 +234,7 @@ export default function WholesaleItemRowItem({
                     danger={overStock}
                 />
                 <AmountField
-                    label="Discount"
+                    label={t('Discount')}
                     style={{ flex: 1, minWidth: 104 }}
                     value={discFocus.displayValue}
                     onChangeText={discFocus.onChange}
@@ -247,14 +248,14 @@ export default function WholesaleItemRowItem({
                     tone={(parseFloat(row.item_price_discount) || 0) > 0 ? 'danger' : 'default'}
                 />
                 <View style={{ flexDirection: 'row', gap: 14, marginLeft: 'auto' }}>
-                    <ValueTile label={inParts ? `Per ${part}` : 'Unit price'} value={money(price)} tone="muted" />
-                    <ValueTile label="Line total" value={money(total)} strong />
+                    <ValueTile label={inParts ? t('Per {part}', { part }) : t('Unit price')} value={money(price)} tone="muted" />
+                    <ValueTile label={t('Line total')} value={money(total)} strong />
                 </View>
             </View>
 
             {row.selectedReceipt && Number.isFinite(stock) ? (
                 <Text style={{ fontFamily: theme.font.medium, fontSize: 11.5, color: stockTone === 'danger' ? theme.danger : stockTone === 'warning' ? theme.warning : theme.textMuted }}>
-                    {overStock ? `Only ${stock} in stock` : `${stock} ${inParts ? plural(part, 2) : 'in stock'}`}
+                    {overStock ? t('Only {stock} in stock', { stock }) : `${stock} ${inParts ? plural(part, 2) : 'in stock'}`}
                 </Text>
             ) : null}
         </PosCard>

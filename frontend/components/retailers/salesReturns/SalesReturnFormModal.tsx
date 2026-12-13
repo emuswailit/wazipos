@@ -27,6 +27,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import type { SalesReturn } from './SalesReturnsList';
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Props
@@ -290,7 +291,7 @@ export function SalesReturnFormModal({
         if (!Number.isFinite(n) || n <= 0) return null;
         if (maxReturnableQuantity == null) return null;
         if (n > maxReturnableQuantity) {
-            return `Quantity cannot exceed ${maxReturnableQuantity}`;
+            return tx("Quantity cannot exceed {maxReturnableQuantity}", { maxReturnableQuantity });
         }
         return null;
     }, [values.quantity, maxReturnableQuantity]);
@@ -303,28 +304,28 @@ export function SalesReturnFormModal({
         const next: Record<string, string> = {};
 
         if (!values.retailer_receipt?.trim()) {
-            next.retailer_receipt = 'Retailer receipt is required';
+            next.retailer_receipt = tx("Retailer receipt is required");
         }
         if (!values.customer_order?.trim()) {
-            next.customer_order = 'Customer order is required';
+            next.customer_order = tx("Customer order is required");
         }
 
         if (!values.quantity?.trim()) {
-            next.quantity = 'Quantity is required';
+            next.quantity = tx("Quantity is required");
         } else {
             const n = Number(values.quantity);
             if (!Number.isFinite(n) || n <= 0) {
-                next.quantity = 'Quantity must be a positive number';
+                next.quantity = tx("Quantity must be a positive number");
             } else if (
                 maxReturnableQuantity != null &&
                 n > maxReturnableQuantity
             ) {
-                next.quantity = `Quantity cannot exceed ${maxReturnableQuantity}`;
+                next.quantity = tx("Quantity cannot exceed {maxReturnableQuantity}", { maxReturnableQuantity });
             }
         }
 
         if (!values.justification?.trim()) {
-            next.justification = 'Justification is required';
+            next.justification = tx("Justification is required");
         }
 
         setErrors(next);
@@ -336,7 +337,7 @@ export function SalesReturnFormModal({
         await onSubmit(values);
     }, [validate, onSubmit, values]);
 
-    const quantityHint = maxReturnableQuantity != null ? `Up to ${maxReturnableQuantity} unit(s) were bought on this order.` : undefined;
+    const quantityHint = maxReturnableQuantity != null ? tx('Up to {maxReturnableQuantity} unit(s) were bought on this order.', { maxReturnableQuantity }) : undefined;
 
     return (
         <AdminFormSheet
@@ -351,27 +352,27 @@ export function SalesReturnFormModal({
                 if (!liveQuantityError) void handleSubmit();
             }}
         >
-            <FormSection title="Returned item" zIndex={60}>
+            <FormSection title={tx('Returned item')} zIndex={60}>
                 <View style={{ zIndex: 300 }}>
                     <RetailerInventoryPicker
-                        label="Item"
+                        label={tx('Item')}
                         required
                         value={selectedReceipt}
                         onSelect={handleReceiptSelect}
                         onClear={handleReceiptClear}
                         error={errors.retailer_receipt}
-                        placeholder="Search your inventory…"
+                        placeholder={tx('Search your inventory…')}
                     />
                 </View>
             </FormSection>
 
-            <FormSection title="Customer order" hint="Only orders that include this item are listed." zIndex={50}>
+            <FormSection title={tx('Customer order')} hint={tx('Only orders that include this item are listed.')} zIndex={50}>
                 <View style={{ zIndex: 200 }}>
                     <CustomerOrderSelect
-                        label="Order"
+                        label={tx('Order')}
                         required
                         error={errors.customer_order}
-                        placeholder={selectedReceipt ? 'Type order #, name or phone…' : 'Pick the item first'}
+                        placeholder={selectedReceipt ? tx('Type order #, name or phone…') : tx('Pick the item first')}
                         value={values.customer_order}
                         selectedLabel={values.customer_order_number}
                         onChange={handleOrderChange}
@@ -383,9 +384,9 @@ export function SalesReturnFormModal({
                 </View>
             </FormSection>
 
-            <FormSection title="Return">
+            <FormSection title={tx('Return')}>
                 <CustomTextField
-                    label="Quantity returned"
+                    label={tx('Quantity returned')}
                     required
                     value={values.quantity}
                     onChangeText={(t) => setField('quantity', t.replace(/[^0-9]/g, ''))}
@@ -396,11 +397,11 @@ export function SalesReturnFormModal({
                     editable={!submitting}
                 />
                 <CustomTextField
-                    label="Justification"
+                    label={tx('Justification')}
                     required
                     value={values.justification}
                     onChangeText={(t) => setField('justification', t)}
-                    placeholder="e.g. Customer returned an unopened pack"
+                    placeholder={tx('e.g. Customer returned an unopened pack')}
                     multiline
                     numberOfLines={3}
                     error={errors.justification}

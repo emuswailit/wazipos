@@ -11,6 +11,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Share, Text, View } from 'react-native';
 import { publicSiteOrigin } from '@/utils/desktop';
 import { useDiningKind } from '../diningKind';
+import { t } from '@/utils/i18n';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
@@ -36,9 +37,9 @@ export default function MenuQrSheet({ visible, onClose, table }: { visible: bool
             .then((res: any) => {
                 if (!live) return;
                 if (isOk(res)) setQr(res.data.qr_code);
-                else setError(errorText(res, 'The QR code could not be made.'));
+                else setError(errorText(res, t("The QR code could not be made.")));
             })
-            .catch(() => live && setError('Could not reach the server.'));
+            .catch(() => live && setError(t('Could not reach the server.')));
         return () => {
             live = false;
         };
@@ -68,34 +69,34 @@ export default function MenuQrSheet({ visible, onClose, table }: { visible: bool
                 await navigator.clipboard.writeText(qr.url);
                 setCopied(true);
             } catch {
-                setError('Copy the link shown above.');
+                setError(t('Copy the link shown above.'));
             }
         } else {
-            await Share.share({ message: `${qr.label} — menu: ${qr.url}` }).catch(() => undefined);
+            await Share.share({ message: t('{label} — menu: {url}', { label: qr.label, url: qr.url }) }).catch(() => undefined);
         }
     };
 
     return (
-        <AdminSheet visible={visible} onClose={onClose} title="Menu QR code" subtitle={table ? `For ${table.title}` : `For the whole ${noun}`} icon="qr-code-outline" width={460}>
+        <AdminSheet visible={visible} onClose={onClose} title={t('Menu QR code')} subtitle={table ? t('For {title}', { title: table.title }) : t('For the whole {noun}', { noun })} icon="qr-code-outline" width={460}>
             <View style={{ gap: 14, alignItems: 'center' }}>
                 {!qr && !error ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 60 }} /> : null}
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{error}</Text> : null}
                 {qr ? (
                     <>
                         <View className="rounded-2xl p-3" style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: border }}>
-                            <Image source={{ uri: qr.image }} style={{ width: 240, height: 240 }} accessibilityLabel={`QR code for ${qr.label}`} />
+                            <Image source={{ uri: qr.image }} style={{ width: 240, height: 240 }} accessibilityLabel={t('QR code for {label}', { label: qr.label })} />
                         </View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>{qr.label}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>
-                            Guests scan this with their phone camera to see your food and drinks and order{table ? ` from ${table.title}` : ''} — no app or account needed.
+                            {t('Guests scan this with their phone camera to see your food and drinks and order')}{table ? t(' from {title}', { title: table.title }) : ''} {t('— no app or account needed.')}
                         </Text>
                         <Text selectable style={{ color: theme.primary, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }} onPress={() => void Linking.openURL(qr.url).catch(() => undefined)}>
                             {qr.url}
                         </Text>
                         <View style={{ gap: 8, alignSelf: 'stretch' }}>
-                            {Platform.OS === 'web' ? <SheetButton label="Print" icon="print-outline" onPress={print} /> : null}
-                            {Platform.OS === 'web' ? <SheetButton label="Save image" icon="download-outline" variant="secondary" onPress={save} /> : null}
-                            <SheetButton label={Platform.OS === 'web' ? (copied ? 'Link copied' : 'Copy link') : 'Share link'} icon={Platform.OS === 'web' ? 'copy-outline' : 'share-outline'} variant="secondary" onPress={() => void share()} />
+                            {Platform.OS === 'web' ? <SheetButton label={t('Print')} icon="print-outline" onPress={print} /> : null}
+                            {Platform.OS === 'web' ? <SheetButton label={t('Save image')} icon="download-outline" variant="secondary" onPress={save} /> : null}
+                            <SheetButton label={Platform.OS === 'web' ? (copied ? t('Link copied') : t('Copy link')) : t('Share link')} icon={Platform.OS === 'web' ? 'copy-outline' : 'share-outline'} variant="secondary" onPress={() => void share()} />
                         </View>
                     </>
                 ) : null}

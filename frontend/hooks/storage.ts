@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const AUTH_TOKEN_KEY = "wazipos_auth_token";
 
@@ -61,7 +62,7 @@ function decodeJwt(token: string): JwtPayload | null {
     const pad = base64.length % 4;
     if (pad) {
       if (pad === 1) {
-        throw new Error("Invalid base64 string length metadata");
+        throw new Error(t('Invalid base64 string length metadata'));
       }
       base64 += new Array(5 - pad).join('=');
     }

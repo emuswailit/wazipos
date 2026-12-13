@@ -33,6 +33,7 @@ import {
     View,
 } from 'react-native';
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -130,10 +131,10 @@ export function EntitiesMultiselectPicker({
     maxSelected,
     showChips = true,
 
-    emptyText = 'No entities available',
+    emptyText = tx("No entities available"),
     loadingText = 'Loading…',
-    errorText = 'Could not load entities.',
-    noMatchesText = 'No matches',
+    errorText = tx("Could not load entities."),
+    noMatchesText = tx("No matches"),
 
     validate,
     error,
@@ -473,8 +474,7 @@ export function EntitiesMultiselectPicker({
                                     fontFamily: theme.font.medium,
                                     fontSize: theme.fontSize.xs,
                                 }}
-                            >
-                                {value.length} selected
+                            >{tx('{count} selected', { count: value.length })}
                             </Text>
                             {value.length > 0 && !disabled ? (
                                 <Pressable onPress={clearAll} hitSlop={6}>
@@ -486,7 +486,7 @@ export function EntitiesMultiselectPicker({
                                             fontSize: 10,
                                         }}
                                     >
-                                        Clear
+                                        {tx('Clear')}
                                     </Text>
                                 </Pressable>
                             ) : null}
@@ -617,8 +617,7 @@ export function EntitiesMultiselectPicker({
                             fontFamily: theme.font.medium,
                             fontSize: theme.fontSize.sm,
                         }}
-                    >
-                        {value.length} selected
+                    >{tx('{count} selected', { count: value.length })}
                     </Text>
                 )}
             </Pressable>
@@ -701,8 +700,7 @@ export function EntitiesMultiselectPicker({
                                         fontFamily: theme.font.medium,
                                         fontSize: 11,
                                     }}
-                                >
-                                    {value.length}/{maxSelected} selected
+                                >{tx('{count}/{maxSelected} selected', { count: value.length, maxSelected })}
                                 </Text>
                             ) : null}
                         </View>
@@ -720,8 +718,7 @@ export function EntitiesMultiselectPicker({
                                         fontFamily: theme.font.medium,
                                         fontSize: theme.fontSize.xs,
                                     }}
-                                >
-                                    {value.length} selected
+                                >{tx('{count} selected', { count: value.length })}
                                 </Text>
                                 {value.length > 0 ? (
                                     <Pressable onPress={clearAll} hitSlop={6}>
@@ -733,7 +730,7 @@ export function EntitiesMultiselectPicker({
                                                 fontSize: 10,
                                             }}
                                         >
-                                            Clear
+                                            {tx('Clear')}
                                         </Text>
                                     </Pressable>
                                 ) : null}
@@ -750,7 +747,7 @@ export function EntitiesMultiselectPicker({
                                         fontSize: 11,
                                     }}
                                 >
-                                    Done
+                                    {tx('Done')}
                                 </Text>
                             </Pressable>
                         </View>

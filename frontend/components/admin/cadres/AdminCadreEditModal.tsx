@@ -10,6 +10,7 @@ import { useClustersSync } from '@/context/ClustersSyncContext';
 import { Formik } from 'formik';
 import { useEffect, useMemo } from 'react';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -35,7 +36,7 @@ export default function AdminCadreEditModal({ visible, onClose, isSubmittingRemo
         if (visible && clustersList.length === 0) void forceClustersRefresh();
     }, [visible, clustersList.length, forceClustersRefresh]);
 
-    const clusterOptions = useMemo(() => (clustersList || []).map((c) => ({ id: c.id, title: c.title || 'Unnamed cluster' })), [clustersList]);
+    const clusterOptions = useMemo(() => (clustersList || []).map((c) => ({ id: c.id, title: c.title || t('Unnamed cluster') })), [clustersList]);
 
     return (
         <Formik
@@ -49,24 +50,24 @@ export default function AdminCadreEditModal({ visible, onClose, isSubmittingRemo
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit cadre' : 'New cadre'}
-                    subtitle={isEdit ? initialData?.title : 'Staff grade'}
+                    title={isEdit ? t('Edit cadre') : t('New cadre')}
+                    subtitle={isEdit ? initialData?.title : t('Staff grade')}
                     icon="ribbon-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create cadre'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create cadre')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Cadre" zIndex={20}>
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Pharmacist" />
+                    <FormSection title={t('Cadre')} zIndex={20}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. Pharmacist')} />
                         <CustomAutocompletePicker
                             name="cluster"
-                            label="Cluster"
+                            label={t('Cluster')}
                             options={clusterOptions}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             loading={isClustersSyncing && clusterOptions.length === 0}
-                            placeholder="Search clusters…"
-                            loadingPlaceholder="Loading clusters…"
+                            placeholder={t('Search clusters…')}
+                            loadingPlaceholder={t('Loading clusters…')}
                             initialTitle={initialData?.cluster_title}
                         />
                     </FormSection>

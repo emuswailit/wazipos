@@ -14,6 +14,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { kes, type Cart } from '../shared';
 import { CustomRecipeSheet } from './CustomRecipeSheet';
 import { FoodCheckout, Stepper } from './FoodCheckout';
+import { t } from '@/utils/i18n';
 
 export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { restaurant: Restaurant; onBack: () => void; onPlaced: (o: FoodOrder) => void; /** Hotels only: open the rooms. */ onRooms?: () => void }) {
     const { theme, border, cardShadow } = useListTokens();
@@ -39,9 +40,9 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
             .then((res: any) => {
                 if (!alive) return;
                 if (isOk(res)) setItems(res.data.menu.items ?? []);
-                else setError(errorText(res, 'Could not load the menu.'));
+                else setError(errorText(res, t("Could not load the menu.")));
             })
-            .catch(() => alive && setError('Could not reach the server.'));
+            .catch(() => alive && setError(t('Could not reach the server.')));
         return () => {
             alive = false;
         };
@@ -72,7 +73,7 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 14, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
                 <Pressable onPress={onBack} hitSlop={8} className="flex-row items-center self-start" style={{ gap: 4 }}>
                     <Ionicons name="chevron-back" size={16} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Restaurants</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Restaurants')}</Text>
                 </Pressable>
                 <View className="flex-row items-start" style={{ gap: 12 }}>
                     <View style={{ flex: 1, gap: 4 }}>
@@ -80,33 +81,32 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
                         <FollowButton entityId={String(restaurant.id)} entityTitle={restaurant.title} source={restaurant.is_hotel ? 'hotel_page' : 'restaurant_page'} compact />
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {[restaurant.building, restaurant.road, restaurant.town].filter(Boolean).join(', ')}
-                            {restaurant.distance_km != null ? ` · ${restaurant.distance_km.toFixed(1)} km away` : ''}
+                            {restaurant.distance_km != null ? t(' · {distance_km} km away', { distance_km: restaurant.distance_km.toFixed(1) }) : ''}
                         </Text>
                     </View>
                     <View style={{ gap: 6 }}>
-                        {restaurant.is_hotel && onRooms ? <SheetButton label={restaurant.rooms_from ? `Rooms from ${kes(restaurant.rooms_from)}` : 'Book a room'} icon="bed-outline" onPress={onRooms} /> : null}
-                        <SheetButton label="Book a table" icon="calendar-outline" variant="secondary" onPress={() => setCheckout('DINE_IN')} />
-                        <SheetButton label="Create your own" icon="color-wand-outline" variant="secondary" onPress={() => setRecipeOpen(true)} />
+                        {restaurant.is_hotel && onRooms ? <SheetButton label={restaurant.rooms_from ? t('Rooms from {rooms_from}', { rooms_from: kes(restaurant.rooms_from) }) : t('Book a room')} icon="bed-outline" onPress={onRooms} /> : null}
+                        <SheetButton label={t('Book a table')} icon="calendar-outline" variant="secondary" onPress={() => setCheckout('DINE_IN')} />
+                        <SheetButton label={t('Create your own')} icon="color-wand-outline" variant="secondary" onPress={() => setRecipeOpen(true)} />
                     </View>
                 </View>
 
                 {quotedCount ? (
                     <Pressable onPress={() => setCheckout('PICKUP')} className="flex-row items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: 'rgba(245,158,11,0.12)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.5)' }}>
                         <Ionicons name="color-wand" size={18} color="#d97706" />
-                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
-                            {quotedCount} custom dish{quotedCount === 1 ? ' is' : 'es are'} priced — add {quotedCount === 1 ? 'it' : 'them'} to an order
+                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('{quotedCount} custom dish', { quotedCount })}{quotedCount === 1 ? t(' is') : t('es are')} {t('priced — add')} {quotedCount === 1 ? t('it') : t('them')} {t('to an order')}
                         </Text>
                         <Ionicons name="chevron-forward" size={16} color="#d97706" />
                     </Pressable>
                 ) : null}
 
-                {items && items.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search the menu…" /> : null}
+                {items && items.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search the menu…')} /> : null}
 
                 {sections.length > 1 ? (
                     <FilterChips<string>
                         value={section}
                         onChange={setSection}
-                        options={[{ key: 'ALL', label: 'All', count: items?.length ?? 0 }, ...sections.map(([k, n]) => ({ key: k, label: k, count: n }))]}
+                        options={[{ key: 'ALL', label: t('All'), count: items?.length ?? 0 }, ...sections.map(([k, n]) => ({ key: k, label: k, count: n }))]}
                     />
                 ) : null}
 
@@ -114,12 +114,12 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
                 {items && items.length > 0 && shown.length === 0 ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 20 }}>
-                        {q.trim() ? `Nothing on the menu matches “${q.trim()}”.` : 'Nothing in this section.'}
+                        {q.trim() ? t('Nothing on the menu matches “{q}”.', { q: q.trim() }) : t('Nothing in this section.')}
                     </Text>
                 ) : null}
                 {items && items.length === 0 ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>
-                        This restaurant hasn't put its menu online yet. You can still book a table, or create your own dish.
+                        {t('This restaurant hasn\'t put its menu online yet. You can still book a table, or create your own dish.')}
                     </Text>
                 ) : null}
 
@@ -140,7 +140,7 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
                                 <View style={{ flex: 1, gap: 3 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>{i.title}</Text>
                                     {i.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>{i.description}</Text> : null}
-                                    {i.preparation_minutes ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>~{i.preparation_minutes} min</Text> : null}
+                                    {i.preparation_minutes ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('~{preparation_minutes} min', { preparation_minutes: i.preparation_minutes })}</Text> : null}
                                     <View className="flex-row items-center justify-between mt-1">
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{kes(i.price)}</Text>
                                         {qty ? (
@@ -148,7 +148,7 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
                                         ) : (
                                             <Pressable onPress={() => setQty(i.id, 1)} className="flex-row items-center rounded-full px-3 h-8" style={{ gap: 4, backgroundColor: theme.primary }}>
                                                 <Ionicons name="add" size={15} color="#fff" />
-                                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>Add</Text>
+                                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Add')}</Text>
                                             </Pressable>
                                         )}
                                     </View>
@@ -170,7 +170,7 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
                             <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}>
                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{count}</Text>
                             </View>
-                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>View order</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{t('View order')}</Text>
                         </View>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{kes(total)}</Text>
                     </Pressable>

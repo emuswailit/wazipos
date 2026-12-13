@@ -1,7 +1,8 @@
 // app/data-deletion.tsx — public data deletion instructions (wazipos.co.ke/data-deletion),
 // the "Data deletion instructions URL" Facebook and the app stores ask for.
 
-import LegalPage, { LEGAL_CONTACT_EMAIL, type LegalBlock } from '@/components/legal/LegalPage';
+import LegalPage, { type LegalBlock } from '@/components/legal/LegalPage';
+import { t } from '@/utils/i18n';
 
 const BLOCKS: LegalBlock[] = [
     { h: 'In the app' },
@@ -16,7 +17,7 @@ const BLOCKS: LegalBlock[] = [
     { h: 'By email' },
     {
         list: [
-            `Or email ${LEGAL_CONTACT_EMAIL} with the subject "Delete my account".`,
+            'Or email {email} with the subject "Delete my account".',
             'Send it from the email address on your WaziPOS account, or include the phone number on your account.',
             'Say whether you signed in with Google or Facebook, if you did.',
         ],
@@ -48,8 +49,8 @@ export default function DataDeletionScreen() {
     return (
         <LegalPage
             current="/data-deletion"
-            title="Deleting your data"
-            intro="You can ask us to delete your WaziPOS account and the personal data linked to it at any time. Here is how."
+            title={t('Deleting your data')}
+            intro={t('You can ask us to delete your WaziPOS account and the personal data linked to it at any time. Here is how.')}
             blocks={BLOCKS}
         />
     );

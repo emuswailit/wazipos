@@ -5,6 +5,7 @@
 import { formatDate, textOr, type AdminListConfig } from '@/components/admin/kit';
 
 import type { DrugRouteItem } from './types';
+import { t } from '@/utils/i18n';
 
 export const routesConfig: AdminListConfig<DrugRouteItem> = {
     title: 'Routes of administration',
@@ -14,8 +15,8 @@ export const routesConfig: AdminListConfig<DrugRouteItem> = {
     addLabel: 'Add route',
     emptyMessage: 'Add how medicines are given, e.g. Oral, Intravenous, Topical.',
     keyOf: (r, i) => `${r.id || 'route'}-${i}`,
-    titleOf: (r) => textOr(r.title, 'Untitled route'),
-    subtitleOf: (r) => textOr(r.description, 'No description'),
+    titleOf: (r) => textOr(r.title, t("Untitled route")),
+    subtitleOf: (r) => textOr(r.description, t("No description")),
     avatarOf: (r) => ({ icon: 'git-branch-outline', label: r.title }),
     metaOf: (r) => (r.created ? formatDate(r.created) : null),
     primaryColumn: { label: 'Route', flex: 3.4 },

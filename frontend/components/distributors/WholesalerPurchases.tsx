@@ -15,6 +15,7 @@ import { ordersConfig } from './DistributorOrders';
 import OrderDetailsSheet, { errorText, ok } from './OrderDetailsSheet';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Scope = 'OPEN' | 'DONE';
 
 export default function WholesalerPurchases() {
@@ -48,7 +49,7 @@ export default function WholesalerPurchases() {
     const due = rows.filter((o) => o.status === 'SUBMITTED').reduce((s, o) => s + Number(o.amount_due || 0), 0);
 
     return (
-        <DetailsDock placeholder="Pick an order to follow it." pane={viewing ? <OrderDetailsSheet order={viewing} role="buyer" onClose={() => setViewing(null)} onChanged={upsert} /> : null}>
+        <DetailsDock placeholder={t('Pick an order to follow it.')} pane={viewing ? <OrderDetailsSheet order={viewing} role="buyer" onClose={() => setViewing(null)} onChanged={upsert} /> : null}>
             <AdminListView<WholesalerOrder, string>
                 variant={isLarge ? 'web' : 'mobile'}
                 config={ordersConfig('buyer')}
@@ -56,18 +57,18 @@ export default function WholesalerPurchases() {
                 setQuery={setQuery}
                 onRefresh={load}
                 refreshing={refreshing}
-                sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                sourceLabel={loadError ? t('Not loaded') : t('Server')}
                 sourceTone={loadError ? 'none' : 'server'}
                 error={loadError}
-                header={<View style={{ marginBottom: 8 }}><SegmentedControl<Scope> value={scope} onChange={setScope} options={[{ key: 'OPEN', label: 'Open' }, { key: 'DONE', label: 'Done' }]} /></View>}
+                header={<View style={{ marginBottom: 8 }}><SegmentedControl<Scope> value={scope} onChange={setScope} options={[{ key: 'OPEN', label: t('Open') }, { key: 'DONE', label: t('Done') }]} /></View>}
                 items={items}
                 allItems={items}
                 onPressItem={setViewing}
                 stats={[
-                    { label: 'Orders', value: rows.length.toLocaleString() },
-                    { label: 'To pay', value: formatKES(due), color: due ? '#f59e0b' : undefined },
-                    { label: 'Ready to collect', value: rows.filter((o) => o.status === 'READY').length.toLocaleString(), color: '#8b5cf6' },
-                    { label: 'To receive', value: rows.filter((o) => o.status === 'COLLECTED').length.toLocaleString(), color: '#10b981' },
+                    { label: t('Orders'), value: rows.length.toLocaleString() },
+                    { label: t('To pay'), value: formatKES(due), color: due ? '#f59e0b' : undefined },
+                    { label: t('Ready to collect'), value: rows.filter((o) => o.status === 'READY').length.toLocaleString(), color: '#8b5cf6' },
+                    { label: t('To receive'), value: rows.filter((o) => o.status === 'COLLECTED').length.toLocaleString(), color: '#10b981' },
                 ]}
                 page={1}
                 pageSize={100 as any}

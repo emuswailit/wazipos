@@ -8,6 +8,7 @@ import { AdminSheet, SearchField, useListTokens, webPointer } from '@/components
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 interface Props<T extends PlaceOption> {
     visible: boolean;
@@ -52,7 +53,7 @@ export function PlacePickerSheet<T extends PlaceOption>({ visible, title, allLab
     return (
         <AdminSheet visible={visible} onClose={onClose} title={title} icon="location-outline" width={480} scroll={false}>
             <View style={{ gap: 10, flexShrink: 1 }}>
-                <SearchField value={q} onChangeText={setQ} placeholder={`Search ${title.toLowerCase()}…`} variant="mobile" />
+                <SearchField value={q} onChangeText={setQ} placeholder={tx('Search {title}…', { title: title.toLowerCase() })} variant="mobile" />
                 {loading ? (
                     <ActivityIndicator color={theme.primary} style={{ paddingVertical: 24 }} />
                 ) : (
@@ -61,7 +62,7 @@ export function PlacePickerSheet<T extends PlaceOption>({ visible, title, allLab
                         {filtered.map((o) => row(o.id, o.title, o.id === selectedId, () => onPick(o)))}
                         {!filtered.length ? (
                             <Text className="text-center py-6" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                                Nothing matches “{q.trim()}”.
+                                {tx('Nothing matches “{q}”.', { q: q.trim() })}
                             </Text>
                         ) : null}
                     </ScrollView>

@@ -6,6 +6,7 @@ import { AdminFormSheet, FormRow, FormSection } from '@/components/admin/kit';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -53,23 +54,23 @@ export default function AdminFrequencyEditModal({ visible, onClose, isSubmitting
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit frequency' : 'New frequency'}
-                    subtitle={isEdit ? initialData?.title : 'Dosing frequency'}
+                    title={isEdit ? tx('Edit frequency') : tx('New frequency')}
+                    subtitle={isEdit ? initialData?.title : tx('Dosing frequency')}
                     icon="time-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create frequency'}
+                    submitLabel={isEdit ? tx('Save changes') : tx('Create frequency')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Frequency">
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Twice daily" />
+                    <FormSection title={tx('Frequency')}>
+                        <CustomTextField name="title" label={tx('Name')} required placeholder={tx('e.g. Twice daily')} />
                         <FormRow>
-                            <CustomTextField name="abbreviation" label="Code (SIG)" required placeholder="e.g. BD" autoCapitalize="characters" />
-                            <CustomTextField name="numerical" label="Doses per day" required placeholder="e.g. 2" keyboardType="number-pad" transform={(t: string) => t.replace(/[^0-9]/g, '')} />
+                            <CustomTextField name="abbreviation" label={tx('Code (SIG)')} required placeholder={tx('e.g. BD')} autoCapitalize="characters" />
+                            <CustomTextField name="numerical" label={tx('Doses per day')} required placeholder="e.g. 2" keyboardType="number-pad" transform={(t: string) => t.replace(/[^0-9]/g, '')} />
                         </FormRow>
-                        <CustomTextField name="latin" label="Latin term" required placeholder="e.g. bis in die" />
+                        <CustomTextField name="latin" label={tx('Latin term')} required placeholder={tx('e.g. bis in die')} />
                     </FormSection>
-                    <FormSection title="Description">
-                        <CustomTextField name="description" label="Description" required placeholder="When doses are taken…" multiline numberOfLines={3} />
+                    <FormSection title={tx('Description')}>
+                        <CustomTextField name="description" label={tx('Description')} required placeholder={tx('When doses are taken…')} multiline numberOfLines={3} />
                     </FormSection>
                 </AdminFormSheet>
             )}

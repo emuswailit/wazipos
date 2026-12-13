@@ -7,6 +7,7 @@ import rolesService from '@/api/rolesApi';
 import { RoleItem } from '@/databases/types';
 import { useAuthedList } from '@/hooks/useAuthedList';
 import React, { createContext, useContext, useMemo } from 'react';
+import { t } from '@/utils/i18n';
 
 interface RolesSyncContextValue {
     rolesList: RoleItem[];
@@ -39,6 +40,6 @@ export function RolesSyncProvider({ children }: { children: React.ReactNode }) {
 
 export function useRolesSync() {
     const ctx = useContext(RolesSyncContext);
-    if (!ctx) throw new Error('useRolesSync must be used within RolesSyncProvider');
+    if (!ctx) throw new Error(t('useRolesSync must be used within RolesSyncProvider'));
     return ctx;
 }

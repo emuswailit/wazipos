@@ -16,6 +16,7 @@ import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { kes } from '../shared';
+import { t as tx } from '@/utils/i18n';
 
 type Section = 'FOOD' | 'DRINKS';
 /** Cart key: f:<menu item> · b:<drink> (bottle) · t:<drink> (tot). */
@@ -31,19 +32,19 @@ const nice = (s?: string | null) => {
 function Stepper({ value, onChange, max, disabled }: { value: number; onChange: (n: number) => void; max: number; disabled?: boolean }) {
     const { theme, border } = useListTokens();
     if (disabled) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Finished</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Finished')}</Text>;
     }
     if (!value) {
         return (
             <Pressable
                 onPress={() => onChange(1)}
                 accessibilityRole="button"
-                accessibilityLabel="Add"
+                accessibilityLabel={tx('Add')}
                 className="flex-row items-center rounded-full px-3"
                 style={{ height: 36, gap: 4, borderWidth: 1, borderColor: theme.primary }}
             >
                 <Ionicons name="add" size={16} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Add</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Add')}</Text>
             </Pressable>
         );
     }
@@ -123,8 +124,8 @@ export default function OrderPad({
                     const drink: MenuDrink | undefined = drinkById[id];
                     if (!drink) return null;
                     return kind === 't'
-                        ? { key, qty, title: `${nice(drink.title)} · tot`, price: Number(drink.tot_price) }
-                        : { key, qty, title: `${nice(drink.title)} · bottle`, price: Number(drink.bottle_price) };
+                        ? { key, qty, title: tx('{nice} · tot', { nice: nice(drink.title) }), price: Number(drink.tot_price) }
+                        : { key, qty, title: tx('{nice} · bottle', { nice: nice(drink.title) }), price: Number(drink.bottle_price) };
                 })
                 .filter(Boolean) as { key: string; qty: number; title: string; price: number }[],
         [cart, foodById, drinkById],
@@ -153,8 +154,8 @@ export default function OrderPad({
     const place = async () => {
         setError(null);
         if (mode === 'guest') {
-            if (name.trim().length < 2) return setError('Tell us your name so we can bring your order.');
-            if (phone.replace(/\D/g, '').length < 9) return setError('Enter your phone number.');
+            if (name.trim().length < 2) return setError(tx('Tell us your name so we can bring your order.'));
+            if (phone.replace(/\D/g, '').length < 9) return setError(tx('Enter your phone number.'));
         }
         const items: OrderPadInput['items'] = [];
         const drinkLines: OrderPadInput['drinks'] = [];
@@ -192,16 +193,16 @@ export default function OrderPad({
                             value={section}
                             onChange={setSection}
                             options={[
-                                { key: 'FOOD', label: `Food (${menu.items.length})` },
-                                { key: 'DRINKS', label: `Drinks (${menu.drinks.length})` },
+                                { key: 'FOOD', label: tx('Food ({count})', { count: menu.items.length }) },
+                                { key: 'DRINKS', label: tx('Drinks ({count})', { count: menu.drinks.length }) },
                             ]}
                         />
                     ) : null}
-                    <SearchField value={q} onChangeText={setQ} placeholder={section === 'FOOD' ? 'Search the menu…' : 'Search drinks…'} variant="mobile" />
+                    <SearchField value={q} onChangeText={setQ} placeholder={section === 'FOOD' ? tx('Search the menu…') : tx('Search drinks…')} variant="mobile" />
                 </View>
 
                 {!hasFood && !hasDrinks ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 32 }}>The menu isn’t ready yet. Please ask a waiter.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 32 }}>{tx('The menu isn’t ready yet. Please ask a waiter.')}</Text>
                 ) : null}
 
                 {section === 'FOOD'
@@ -246,19 +247,19 @@ export default function OrderPad({
                                                   </View>
                                                   <View style={{ flex: 1 }}>
                                                       <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={2}>{nice(d.title)}</Text>
-                                                      <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{d.volume_ml} ml</Text>
+                                                      <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{volume_ml} ml', { volume_ml: d.volume_ml })}</Text>
                                                   </View>
                                               </View>
                                               <View className="flex-row items-center justify-between">
                                                   <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
-                                                      Bottle · <Text style={{ fontFamily: theme.font.bold }}>{kes(d.bottle_price)}</Text>
+                                                      {tx('Bottle ·')} <Text style={{ fontFamily: theme.font.bold }}>{kes(d.bottle_price)}</Text>
                                                   </Text>
                                                   <Stepper value={cart[`b:${d.id}`] ?? 0} onChange={(n) => set(`b:${d.id}`, n)} max={max} disabled={!d.bottle_available} />
                                               </View>
                                               {d.sells_tots ? (
                                                   <View className="flex-row items-center justify-between">
                                                       <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
-                                                          Tot{d.tot_ml ? ` (${d.tot_ml} ml)` : ''} · <Text style={{ fontFamily: theme.font.bold }}>{kes(d.tot_price)}</Text>
+                                                          {tx('Tot')}{d.tot_ml ? tx(' ({tot_ml} ml)', { tot_ml: d.tot_ml }) : ''} · <Text style={{ fontFamily: theme.font.bold }}>{kes(d.tot_price)}</Text>
                                                       </Text>
                                                       <Stepper value={cart[`t:${d.id}`] ?? 0} onChange={(n) => set(`t:${d.id}`, n)} max={max} disabled={!d.tot_available} />
                                                   </View>
@@ -270,7 +271,7 @@ export default function OrderPad({
                           </View>
                       ))}
                 {s && (section === 'FOOD' ? !food.length : !drinks.length) ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 24 }}>Nothing matches “{q.trim()}”.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 24 }}>{tx('Nothing matches “{q}”.', { q: q.trim() })}</Text>
                 ) : null}
             </ScrollView>
 
@@ -285,7 +286,7 @@ export default function OrderPad({
                 >
                     <View className="flex-row items-center" style={{ gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11 }}>{count} {count === 1 ? 'item' : 'items'} · Total</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11 }}>{count} {count === 1 ? tx('item') : tx('items')} {tx('· Total')}</Text>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20, letterSpacing: -0.3 }}>{kes(total)}</Text>
                         </View>
                         <Pressable
@@ -294,25 +295,25 @@ export default function OrderPad({
                             className="flex-row items-center justify-center rounded-2xl px-5"
                             style={[{ height: 50, minWidth: 160, gap: 6 }, ctaStyle(theme)]}
                         >
-                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>Review order</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Review order')}</Text>
                             <Ionicons name="arrow-forward" size={18} color="#fff" />
                         </Pressable>
                     </View>
                 </View>
             ) : onCancel ? (
                 <View style={{ padding: 12 }}>
-                    <SheetButton label="Close" variant="secondary" onPress={onCancel} />
+                    <SheetButton label={tx('Close')} variant="secondary" onPress={onCancel} />
                 </View>
             ) : null}
 
             <AdminSheet
                 visible={reviewing}
                 onClose={() => setReviewing(false)}
-                title="Your order"
+                title={tx('Your order')}
                 subtitle={[menu.restaurant.title, menu.table?.title].filter(Boolean).join(' · ')}
                 icon="receipt-outline"
                 width={560}
-                footer={<SheetButton label={`Place order · ${kes(total)}`} icon="checkmark" loading={busy} loadingLabel="Sending…" disabled={!count} onPress={() => void place()} grow />}
+                footer={<SheetButton label={tx('Place order · {total}', { total: kes(total) })} icon="checkmark" loading={busy} loadingLabel={tx('Sending…')} disabled={!count} onPress={() => void place()} grow />}
             >
                 <View style={{ gap: 14 }}>
                     <View style={{ gap: 8 }}>
@@ -320,37 +321,37 @@ export default function OrderPad({
                             <View key={l.key} className="flex-row items-center" style={{ gap: 10 }}>
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>{l.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{kes(l.price)} each · {kes(l.price * l.qty)}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{price} each · {kes}', { price: kes(l.price), kes: kes(l.price * l.qty) })}</Text>
                                 </View>
                                 <Stepper value={l.qty} onChange={(n) => set(l.key, n)} max={max} />
                             </View>
                         ))}
                     </View>
                     <ChoiceChips<WalkInService>
-                        label="How would you like it?"
+                        label={tx('How would you like it?')}
                         options={[
-                            { value: 'DINE_IN', label: 'Eat here', icon: 'restaurant-outline' },
-                            { value: 'PICKUP', label: 'Take away', icon: 'bag-handle-outline' },
+                            { value: 'DINE_IN', label: tx('Eat here'), icon: 'restaurant-outline' },
+                            { value: 'PICKUP', label: tx('Take away'), icon: 'bag-handle-outline' },
                         ]}
                         value={service}
                         onChange={setService}
                     />
                     {mode === 'staff' && menu.tables?.length ? (
                         <ChoiceChips<string>
-                            label="Table"
-                            options={[{ value: '', label: 'No table' }, ...menu.tables.filter((t) => t.is_available).map((t) => ({ value: t.id, label: t.title }))]}
+                            label={tx('Table')}
+                            options={[{ value: '', label: tx('No table') }, ...menu.tables.filter((t) => t.is_available).map((t) => ({ value: t.id, label: t.title }))]}
                             value={table ?? ''}
                             onChange={(v) => setTable(v || null)}
                         />
                     ) : null}
                     <FormRow>
-                        <CustomTextField label={mode === 'guest' ? 'Your name' : 'Customer name'} required={mode === 'guest'} value={name} onChangeText={setName} placeholder={mode === 'guest' ? 'e.g. Amina' : 'Optional'} autoCapitalize="words" />
-                        <CustomTextField label={mode === 'guest' ? 'Your phone' : 'Customer phone'} required={mode === 'guest'} value={phone} onChangeText={setPhone} placeholder="07…" keyboardType="phone-pad" />
+                        <CustomTextField label={mode === 'guest' ? tx('Your name') : tx('Customer name')} required={mode === 'guest'} value={name} onChangeText={setName} placeholder={mode === 'guest' ? tx('e.g. Amina') : tx('Optional')} autoCapitalize="words" />
+                        <CustomTextField label={mode === 'guest' ? tx('Your phone') : tx('Customer phone')} required={mode === 'guest'} value={phone} onChangeText={setPhone} placeholder="07…" keyboardType="phone-pad" />
                     </FormRow>
-                    <CustomTextField label="Anything we should know?" value={notes} onChangeText={setNotes} placeholder="e.g. No onions, extra cold" maxLength={280} />
+                    <CustomTextField label={tx('Anything we should know?')} value={notes} onChangeText={setNotes} placeholder={tx('e.g. No onions, extra cold')} maxLength={280} />
                     {mode === 'guest' ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            After ordering you can pay with mobile money on this page, or pay your waiter.
+                            {tx('After ordering you can pay with mobile money on this page, or pay your waiter.')}
                         </Text>
                     ) : null}
                     {error ? <InlineNotice tone="danger" message={error} /> : null}

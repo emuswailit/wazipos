@@ -24,6 +24,7 @@ import {
 import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 export type SearchBy = 'wholesaler' | 'product';
 export type LocationState = 'idle' | 'locating' | 'ready' | 'denied' | 'off' | 'error';
@@ -141,7 +142,7 @@ export function useWholesalerDiscovery() {
             if (id !== requestId.current) return null; // a newer request superseded this one
             const body = res.data;
             if (!res.ok || !body || body.response_code !== 0) {
-                throw new Error(body?.errors?.[0] || body?.response_message || "Couldn't load wholesalers. Check your connection.");
+                throw new Error(body?.errors?.[0] || body?.response_message || tx('Couldn\'t load wholesalers. Check your connection.'));
             }
             return body;
         },
@@ -172,7 +173,7 @@ export function useWholesalerDiscovery() {
                 setUnlocatedCount(body.unlocated_count ?? 0);
                 setNearestKm(body.nearest_km ?? null);
             } catch (e: any) {
-                setError(e?.message || "Couldn't load wholesalers.");
+                setError(e?.message || tx('Couldn\'t load wholesalers.'));
                 setUnlocatedCount(0);
                 setNearestKm(null);
                 setResults([]);

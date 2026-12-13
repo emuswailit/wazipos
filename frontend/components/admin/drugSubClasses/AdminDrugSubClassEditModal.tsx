@@ -9,6 +9,7 @@ import { CustomTextField } from '@/components/common/CustomTextField';
 import { useAuth } from '@/context/AuthContext';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -49,29 +50,29 @@ export default function AdminDrugSubClassEditModal({ visible, onClose, isSubmitt
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit sub-class' : 'New sub-class'}
-                    subtitle={isEdit ? initialData?.title : 'Drug sub-class'}
+                    title={isEdit ? t('Edit sub-class') : t('New sub-class')}
+                    subtitle={isEdit ? initialData?.title : t('Drug sub-class')}
                     icon="git-network-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create sub-class'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create sub-class')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
                     <FormSection title="Sub-class" zIndex={20}>
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Cardioselective beta blockers" />
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. Cardioselective beta blockers')} />
                         <CustomAutocompletePicker
                             name="drug_class"
-                            label="Drug class"
+                            label={t('Drug class')}
                             options={classes.options}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             initialTitle={initialData?.drug_class_title}
                             loading={classes.loading}
-                            placeholder="Search drug classes…"
-                            loadingPlaceholder="Loading drug classes…"
+                            placeholder={t('Search drug classes…')}
+                            loadingPlaceholder={t('Loading drug classes…')}
                         />
                     </FormSection>
-                    <FormSection title="Description" hint="Optional.">
-                        <CustomTextField name="description" label="Description" placeholder="What sets this sub-class apart…" multiline numberOfLines={4} />
+                    <FormSection title={t('Description')} hint={t('Optional.')}>
+                        <CustomTextField name="description" label={t('Description')} placeholder={t('What sets this sub-class apart…')} multiline numberOfLines={4} />
                     </FormSection>
                 </AdminFormSheet>
             )}

@@ -32,6 +32,7 @@ import {
 } from "./types";
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 function showResultAlert(
     title: string,
     responseMessage: string,
@@ -249,11 +250,11 @@ export default function AdminPreparationsList() {
             if (Platform.OS === "web") {
                 if (typeof window !== "undefined") {
                     window.alert(
-                        `❌ Exception\n\n${fallbackMsg}`
+                        t('❌ Exception\n\n{fallbackMsg}', { fallbackMsg })
                     );
                 }
             } else {
-                Alert.alert("❌ Exception", fallbackMsg);
+                Alert.alert(t('❌ Exception'), fallbackMsg);
             }
         }
     };
@@ -301,7 +302,7 @@ export default function AdminPreparationsList() {
                         marginTop: 12,
                     }}
                 >
-                    Loading product preparations ledger...
+                    {t('Loading product preparations ledger...')}
                 </Text>
             </View>
         );
@@ -311,8 +312,8 @@ export default function AdminPreparationsList() {
         preparations.length > 0 ? "server" : "none";
     const sourceLabel =
         sourceTone === "server"
-            ? "Server"
-            : "No data";
+            ? t('Server')
+            : t('No data');
 
     const sharedProps: AdminPreparationsSharedProps = {
         query,
@@ -353,7 +354,7 @@ export default function AdminPreparationsList() {
 
             <Stack.Screen
                 options={{
-                    title: "Medical Preparations",
+                    title: t('Medical Preparations'),
                     headerShown: true,
                     headerTintColor: theme.primary,
                     headerShadowVisible: false,
@@ -368,7 +369,7 @@ export default function AdminPreparationsList() {
             />
 
             <DetailsDock
-                placeholder="Pick a preparation to see its details here."
+                placeholder={t('Pick a preparation to see its details here.')}
                 pane={
                     <AdminPreparationDetailsModal
                         routeItem={selectedItem}

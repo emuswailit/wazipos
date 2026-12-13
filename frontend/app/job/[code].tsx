@@ -6,12 +6,13 @@
 import PublicJobScreen from '@/components/jobs/PublicJobScreen';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
+import { t } from '@/utils/i18n';
 
 export default function PublicJobRoute() {
     const { code } = useLocalSearchParams<{ code: string }>();
     return (
         <>
-            <Stack.Screen options={{ title: 'Job', headerShown: false }} />
+            <Stack.Screen options={{ title: t('Job'), headerShown: false }} />
             <PublicJobScreen code={String(code || '')} />
         </>
     );

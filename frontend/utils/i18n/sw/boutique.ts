@@ -1,0 +1,38 @@
+// utils/i18n/sw/boutique.ts — Swahili for the boutique screens. English -> Kiswahili; keep {placeholders}.
+
+const SW: Record<string, string> = {
+    "Make": "Tengeneza",
+    "One item, many sizes and colours. Each size / colour has its own stock and price": "Bidhaa moja, saizi na rangi nyingi. Kila saizi / rangi ina stoki na bei yake",
+    " (a batch per size / colour)": " (bechi kwa kila saizi / rangi)",
+    ", and sells like any product.": ", na inauzwa kama bidhaa nyingine yoyote.",
+    "New item": "Bidhaa mpya",
+    "No items with sizes yet. Add your first — e.g. Men's slim-fit chinos.": "Bado hakuna bidhaa zenye saizi. Ongeza ya kwanza — mf. Suruali za chinos za wanaume.",
+    "{in_stock} in stock": "{in_stock} kwenye stoki",
+    "No sizes or colours yet": "Bado hakuna saizi wala rangi",
+    "e.g. Men's slim-fit chinos": "mf. Suruali za chinos za wanaume",
+    "How is it sized?": "Inapimwa ukubwa vipi?",
+    "Items are shared across WaziPOS (no price or stock). Next you pick its sizes and colours; your prices and stock are yours alone.": "Bidhaa zinashirikiwa katika WaziPOS (bila bei wala stoki). Kisha unachagua saizi na rangi zake; bei na stoki zako ni zako peke yako.",
+    "{count} sizes / colours · {in_stock} in stock": "Saizi / rangi {count} · {in_stock} kwenye stoki",
+    "Pick the sizes and colours first (Sizes & colours).": "Chagua saizi na rangi kwanza (Saizi na rangi).",
+    "Colour": "Rangi",
+    "{value} left": "{value} zimebaki",
+    "no price": "hakuna bei",
+    "Each size / colour sells as its own line — at the till, in your online listing and in orders from your buyers.": "Kila saizi / rangi inauzwa kama mstari wake — kwenye till, kwenye orodha yako mtandaoni na kwenye oda za wanunuzi wako.",
+    "How many of each did you make?": "Ulitengeneza ngapi za kila moja?",
+    "How many of each arrived?": "Zilifika ngapi za kila moja?",
+    "Production cost each (KES)": "Gharama ya uzalishaji kila moja (KES)",
+    "Cost each (KES)": "Gharama kila moja (KES)",
+    "Change single sizes later under Prices": "Badilisha saizi moja moja baadaye chini ya Bei",
+    "Batch (optional)": "Bechi (si lazima)",
+    "Supplier invoice (optional)": "Ankara ya msambazaji (si lazima)",
+    "Prices sit on your stock — receive some first, then adjust prices here.": "Bei ziko kwenye stoki yako — pokea kiasi kwanza, kisha urekebishe bei hapa.",
+    "One price for every size and colour (KES)": "Bei moja kwa kila saizi na rangi (KES)",
+    "…or set some on their own (e.g. XXL costs more):": "…au weka baadhi peke yake (mf. XXL inagharimu zaidi):",
+    "not stocked": "haiko kwenye stoki",
+    "Save prices": "Hifadhi bei",
+    "Another size, e.g. 44 or 32x34": "Saizi nyingine, mf. 44 au 32x34",
+    "Another colour, e.g. Mustard": "Rangi nyingine, mf. Haradali",
+    "Save sizes & colours": "Hifadhi saizi na rangi",
+};
+
+export default SW;

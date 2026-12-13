@@ -5,6 +5,7 @@
 import type { CustomerOrder } from '@/databases/types';
 import { escapeHtml } from '@/services/printHtml';
 import { isTrueFlag } from '@/utils/flags';
+import { t } from '@/utils/i18n';
 
 const num = (v: unknown): number => {
     const n = parseFloat(String(v ?? ''));
@@ -92,7 +93,7 @@ export function buildCustomerOrderInvoiceHtml(order: CustomerOrder, opts: { cust
     ${detail('Payment method', method)}
     ${detail('Delivery', o.delivery_method)}
     ${!paid && method === 'CREDIT' ? detail('Due date', o.due_date ? date(o.due_date).split(',')[0] : '') : ''}
-    ${detail('Payment reference', o.provider_reference_number || o.psp_reference_number)}
+    ${detail(t("Payment reference"), o.provider_reference_number || o.psp_reference_number)}
   </div>
 
   <table>
@@ -103,7 +104,7 @@ export function buildCustomerOrderInvoiceHtml(order: CustomerOrder, opts: { cust
   <div class="totals">
     ${discount > 0 ? `<div><span>Discount</span><span>- ${escapeHtml(money(discount))}</span></div>` : ''}
     ${shipping > 0 ? `<div><span>Shipping</span><span>${escapeHtml(money(shipping))}</span></div>` : ''}
-    <div class="grand"><span>${paid ? 'Total paid' : 'Total due'}</span><span>${escapeHtml(money(total))}</span></div>
+    <div class="grand"><span>${paid ? t("Total paid") : 'Total due'}</span><span>${escapeHtml(money(total))}</span></div>
     ${opts.taxHtml || ''}
   </div>
 

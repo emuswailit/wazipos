@@ -20,6 +20,7 @@ import { notifyPendingOrdersChanged } from '@/services/pendingOrdersSignal';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export interface UploadSummary {
     uploaded: number;
@@ -108,9 +109,9 @@ function buildUploadPayload(row: any, priceOf: PriceLookup): { payload: any | nu
         })
         .filter((i) => i.retailer_receipt && i.purchased_quantity > 0);
 
-    if (orderItems.length === 0) return { payload: null, error: 'The order has no items to upload.' };
+    if (orderItems.length === 0) return { payload: null, error: t("The order has no items to upload.") };
     if (orderItems.some((i) => !Number.isFinite(i.unit_selling_price) || !Number.isFinite(i.final_unit_selling_price))) {
-        return { payload: null, error: 'An item price is missing; open the product list once while online and try again.' };
+        return { payload: null, error: t("An item price is missing; open the product list once while online and try again.") };
     }
 
     const origin = Platform.OS === 'web' ? 'WEB' : Platform.OS.toUpperCase();
@@ -250,7 +251,7 @@ async function doUpload(): Promise<UploadSummary> {
         } else {
             const errors: string[] = Array.isArray(body?.errors)
                 ? body.errors.map(String)
-                : [body?.response_message || body?.detail || `Upload failed (HTTP ${res.status ?? '?'})`];
+                : [body?.response_message || body?.detail || t("Upload failed (HTTP {value})", { value: res.status ?? '?' })];
             summary.failed += 1;
             await storageService
                 .patchOrder(row, { sync_error: errors.join(' · '), sync_attempted_at: new Date().toISOString() })

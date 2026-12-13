@@ -38,6 +38,7 @@ import {
 } from "./types";
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 /* =========================================================
  * Alert helper
  * ======================================================= */
@@ -292,11 +293,11 @@ export default function AdminFrequenciesList() {
             if (Platform.OS === "web") {
                 if (typeof window !== "undefined") {
                     window.alert(
-                        `❌ Exception\n\n${fallbackMsg}`
+                        t('❌ Exception\n\n{fallbackMsg}', { fallbackMsg })
                     );
                 }
             } else {
-                Alert.alert("❌ Exception", fallbackMsg);
+                Alert.alert(t('❌ Exception'), fallbackMsg);
             }
         }
     };
@@ -346,7 +347,7 @@ export default function AdminFrequenciesList() {
                         marginTop: 12,
                     }}
                 >
-                    Loading frequencies ledger...
+                    {t('Loading frequencies ledger...')}
                 </Text>
             </View>
         );
@@ -357,8 +358,8 @@ export default function AdminFrequenciesList() {
         frequencies.length > 0 ? "server" : "none";
     const sourceLabel =
         sourceTone === "server"
-            ? "Server"
-            : "No data";
+            ? t('Server')
+            : t('No data');
 
     const sharedProps: AdminFrequenciesSharedProps = {
         query,
@@ -400,7 +401,7 @@ export default function AdminFrequenciesList() {
 
             <Stack.Screen
                 options={{
-                    title: "Intake Frequencies",
+                    title: t('Intake Frequencies'),
                     headerShown: true,
                     headerStyle: {
                         backgroundColor: theme.surface,
@@ -414,7 +415,7 @@ export default function AdminFrequenciesList() {
             />
 
             <DetailsDock
-                placeholder="Pick a frequency to see its details here."
+                placeholder={t('Pick a frequency to see its details here.')}
                 pane={
                     <AdminFrequencyDetailsModal
                         routeItem={selectedItem}

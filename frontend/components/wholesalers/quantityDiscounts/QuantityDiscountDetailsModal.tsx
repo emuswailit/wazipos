@@ -16,6 +16,7 @@ import {
     discountStatus,
     type QuantityDiscount,
 } from "./types";
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -45,7 +46,7 @@ export default function QuantityDiscountDetailsModal({
             dockable
             visible={visible}
             onClose={onClose}
-            title={data?.title ?? "Quantity discount"}
+            title={data?.title ?? t('Quantity discount')}
             maxHeightRatio={0.9}
         >
             {isLoading || !data || !status ? (
@@ -106,35 +107,35 @@ export default function QuantityDiscountDetailsModal({
                             }}
                         >
                             <View style={{ flexDirection: "row", gap: 16 }}>
-                                <Meta label="Starts" value={data.start} />
-                                <Meta label="Ends" value={data.end} />
+                                <Meta label={t('Starts')} value={data.start} />
+                                <Meta label={t('Ends')} value={data.end} />
                             </View>
                             <Badge tone={status.tone}>{status.label}</Badge>
                         </View>
 
-                        <Section title="Offer">
+                        <Section title={t('Offer')}>
                             <Row
-                                label="Buy quantity"
+                                label={t('Buy quantity')}
                                 value={String(data.limit_quantity)}
                             />
                             <Row
-                                label="Free units"
+                                label={t('Free units')}
                                 value={String(data.awarded_quantity)}
                             />
                             <Row
-                                label="Bonus stock"
+                                label={t('Bonus stock')}
                                 value={`${bonusPercent(
                                     data.limit_quantity,
                                     data.awarded_quantity
                                 ).toFixed(2)}%`}
                             />
                             <Row
-                                label="Offer"
+                                label={t('Offer')}
                                 value={bonusLabel(data)}
                             />
                         </Section>
 
-                        <Section title="Receipt">
+                        <Section title={t('Receipt')}>
                             <Text
                                 style={{
                                     color: theme.text,
@@ -144,7 +145,7 @@ export default function QuantityDiscountDetailsModal({
                             >
                                 {data.product_title ??
                                     data.wholesaler_receipt_title ??
-                                    `Receipt #${data.wholesaler_receipt}`}
+                                    t('Receipt #{wholesaler_receipt}', { wholesaler_receipt: data.wholesaler_receipt })}
                             </Text>
                         </Section>
                     </ScrollView>
@@ -159,10 +160,10 @@ export default function QuantityDiscountDetailsModal({
                         }}
                     >
                         <Button onPress={() => onEdit?.(data)} size="lg">
-                            Edit discount
+                            {t('Edit discount')}
                         </Button>
                         <Button variant="ghost" onPress={onClose}>
-                            Close
+                            {t('Close')}
                         </Button>
                     </View>
                 </>

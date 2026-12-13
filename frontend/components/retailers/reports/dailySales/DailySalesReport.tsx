@@ -11,6 +11,7 @@ import { usePaged } from '@/hooks/useCachedList';
 import React, { useMemo, useState } from 'react';
 
 import { BreakdownCard, matches, money, num, PeriodBar, ReportHeader, shareRows, titleCase, usePeriod, useReport, useVariant } from '../ReportKit';
+import { t } from '@/utils/i18n';
 
 /* ------------------------------------------------------------- types */
 
@@ -106,10 +107,10 @@ const config: AdminListConfig<ProductRow> = {
     emptyMessage: 'No sales in this period.',
     keyOf: (p) => p.product_id,
     titleOf: (p) => p.product_title,
-    subtitleOf: (p) => `${num(p.sold_quantity)} sold · ${p.order_count} ${p.order_count === 1 ? 'order' : 'orders'}`,
+    subtitleOf: (p) => t("{value} sold · {order_count} {value2}", { value: num(p.sold_quantity), order_count: p.order_count, value2: p.order_count === 1 ? 'order' : 'orders' }),
     avatarOf: () => ({ icon: 'cube-outline' }),
-    badgesOf: (p) => (Number(p.returned_quantity) > 0 ? [{ label: `${num(p.returned_quantity)} returned`, tone: 'warning', icon: 'return-down-back-outline' }] : []),
-    metaOf: (p) => `In stock ${num(p.current_stock)} · worth ${money(p.stock_value)}`,
+    badgesOf: (p) => (Number(p.returned_quantity) > 0 ? [{ label: t("{value} returned", { value: num(p.returned_quantity) }), tone: 'warning', icon: 'return-down-back-outline' }] : []),
+    metaOf: (p) => t("In stock {value} · worth {value2}", { value: num(p.current_stock), value2: money(p.stock_value) }),
     metaIcon: 'layers-outline',
     metricOf: (p) => ({ value: money(p.net_value), label: 'net', color: '#10b981' }),
     primaryColumn: { label: 'Product', flex: 2 },
@@ -150,8 +151,8 @@ export default function DailySalesReport() {
                     <PeriodBar state={period} />
                     <FilterChips<Scope>
                         options={[
-                            { key: 'DONE', label: 'Excluding cancelled', icon: 'checkmark-circle-outline' },
-                            { key: 'ALL', label: 'Including cancelled', icon: 'close-circle-outline' },
+                            { key: 'DONE', label: t('Excluding cancelled'), icon: 'checkmark-circle-outline' },
+                            { key: 'ALL', label: t('Including cancelled'), icon: 'close-circle-outline' },
                         ]}
                         value={scope}
                         onChange={setScope}
@@ -162,36 +163,36 @@ export default function DailySalesReport() {
             {k ? (
                 <>
                     <BreakdownCard
-                        title="Summary"
+                        title={t('Summary')}
                         icon="receipt-outline"
                         rows={[
-                            { label: 'Gross sales', value: money(k.gross_sales) },
-                            { label: 'Discounts', value: `− ${money(k.discount_total)}` },
-                            ...(TAXES_ACTIVE ? [{ label: 'Tax', value: money(k.tax_total) }] : []),
-                            { label: 'Delivery charged', value: money(k.shipping_total) },
-                            { label: `Returns (${k.returns_count})`, value: `− ${money(k.returns_value)}`, sub: `${num(k.units_returned)} units` },
-                            { label: 'Net after returns', value: money(k.net_after_returns), color: '#10b981' },
+                            { label: t('Gross sales'), value: money(k.gross_sales) },
+                            { label: t('Discounts'), value: `− ${money(k.discount_total)}` },
+                            ...(TAXES_ACTIVE ? [{ label: t('Tax'), value: money(k.tax_total) }] : []),
+                            { label: t('Delivery charged'), value: money(k.shipping_total) },
+                            { label: t('Returns ({returns_count})', { returns_count: k.returns_count }), value: `− ${money(k.returns_value)}`, sub: t("{value} units", { value: num(k.units_returned) }) },
+                            { label: t('Net after returns'), value: money(k.net_after_returns), color: '#10b981' },
                         ]}
                     />
                     <BreakdownCard
-                        title="By payment method"
+                        title={t('By payment method')}
                         icon="card-outline"
                         accent="#3b82f6"
-                        rows={shareRows(rep!.payment_breakdown, (p) => Number(p.net), (p) => ({ label: p.payment_method_title || 'Not set', value: money(p.net), sub: `${p.orders_count} orders · paid ${money(p.paid)}` }))}
+                        rows={shareRows(rep!.payment_breakdown, (p) => Number(p.net), (p) => ({ label: p.payment_method_title || t('Not set'), value: money(p.net), sub: t('{orders_count} orders · paid {paid}', { orders_count: p.orders_count, paid: money(p.paid) }) }))}
                     />
                     <BreakdownCard
-                        title="Money collected"
+                        title={t('Money collected')}
                         icon="wallet-outline"
                         accent="#10b981"
-                        rows={shareRows(rep!.collections_breakdown, (c) => Number(c.collected), (c) => ({ label: c.payment_method_title || 'Not set', value: money(c.collected), sub: `${c.transactions} payments` }))}
+                        rows={shareRows(rep!.collections_breakdown, (c) => Number(c.collected), (c) => ({ label: c.payment_method_title || t('Not set'), value: money(c.collected), sub: t("{transactions} payments", { transactions: c.transactions }) }))}
                     />
                     <BreakdownCard
-                        title="Where orders came from"
+                        title={t('Where orders came from')}
                         icon="git-branch-outline"
                         accent="#8b5cf6"
                         rows={[
-                            ...shareRows(rep!.origin_counts, (o) => Number(o.net), (o) => ({ label: titleCase(o.order_origin), value: money(o.net), sub: `${o.orders_count} orders` })),
-                            ...shareRows(rep!.channel_counts, (c) => Number(c.net), (c) => ({ label: `${titleCase(c.order_channel)} channel`, value: money(c.net), sub: `${c.orders_count} orders`, color: '#0ea5e9' })),
+                            ...shareRows(rep!.origin_counts, (o) => Number(o.net), (o) => ({ label: titleCase(o.order_origin), value: money(o.net), sub: t("{orders_count} orders", { orders_count: o.orders_count }) })),
+                            ...shareRows(rep!.channel_counts, (c) => Number(c.net), (c) => ({ label: t("{value} channel", { value: titleCase(c.order_channel) }), value: money(c.net), sub: t("{orders_count} orders", { orders_count: c.orders_count }), color: '#0ea5e9' })),
                         ]}
                     />
                 </>
@@ -200,7 +201,7 @@ export default function DailySalesReport() {
     );
 
     return (
-        <DetailsDock placeholder="Pick a product to see its sales." pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
+        <DetailsDock placeholder={t('Pick a product to see its sales.')} pane={<ConfigDetailsSheet config={config} item={viewing} onClose={() => setViewing(null)} />}>
             <AdminListView<ProductRow>
                 variant={variant}
                 config={config}
@@ -216,11 +217,11 @@ export default function DailySalesReport() {
                 onPressItem={setViewing}
                 header={header}
                 stats={[
-                    { label: 'Net sales', value: money(k?.net_sales), color: '#10b981' },
-                    { label: 'Orders', value: num(k?.orders_count) },
-                    { label: 'Units sold', value: num(k?.units_sold) },
-                    { label: 'Paid', value: money(k?.paid_total) },
-                    { label: 'Balance due', value: money(k?.balance_due_total), color: Number(k?.balance_due_total) > 0 ? '#f43f5e' : undefined },
+                    { label: t('Net sales'), value: money(k?.net_sales), color: '#10b981' },
+                    { label: t('Orders'), value: num(k?.orders_count) },
+                    { label: t('Units sold'), value: num(k?.units_sold) },
+                    { label: t('Paid'), value: money(k?.paid_total) },
+                    { label: t('Balance due'), value: money(k?.balance_due_total), color: Number(k?.balance_due_total) > 0 ? '#f43f5e' : undefined },
                 ]}
             />
         </DetailsDock>

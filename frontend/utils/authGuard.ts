@@ -5,6 +5,7 @@
 // logging errors or wiping data.
 
 /** True when an apisauce response was rejected for missing / bad / expired login. */
+import { t } from '@/utils/i18n';
 export function isAuthFailure(res: any): boolean {
     if (!res || res.ok) return false;
     const status = Number(res.status);
@@ -20,7 +21,7 @@ export function isAuthFailure(res: any): boolean {
 
 /** Short, single-line description of a failed response for logs. */
 export function describeFailure(res: any): string {
-    if (!res) return 'no response';
+    if (!res) return t('no response');
     const detail = res.data?.detail || res.data?.response_message || (Array.isArray(res.data?.errors) ? res.data.errors.join('; ') : '');
-    return [res.status, res.problem, detail].filter(Boolean).join(' · ') || 'unknown error';
+    return [res.status, res.problem, detail].filter(Boolean).join(' · ') || t('unknown error');
 }

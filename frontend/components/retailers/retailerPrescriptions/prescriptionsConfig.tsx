@@ -11,6 +11,7 @@
 import { CellText, formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 
 import type { PrescriptionNormalized } from './RetailerPrescriptionsList';
+import { t } from '@/utils/i18n';
 
 export function resolveImage(raw: any): string | null {
     if (!raw) return null;
@@ -39,7 +40,7 @@ export const needsTranscribing = (p: PrescriptionNormalized) =>
 /** Medicines that block approval: not matched to a WaziPOS drug, or not verified. */
 export const unverifiedItems = (p: PrescriptionNormalized | null | undefined) => prescriptionItems(p).filter((i) => i.is_verified !== 'true' && i.is_verified !== true);
 
-export const itemTitle = (i: any) => i?.product_title || i?.preparation_title || (i?.ai_written ? `“${i.ai_written}” (not matched)` : 'Unknown medicine');
+export const itemTitle = (i: any) => i?.product_title || i?.preparation_title || (i?.ai_written ? t("“{ai_written}” (not matched)", { ai_written: i.ai_written }) : t("Unknown medicine"));
 export const allowsPartial = (i: any) => i?.allow_partial_purchase === true || i?.allow_partial_purchase === 'true';
 
 /* ------------------------------------------------------------------ */
@@ -126,18 +127,18 @@ export const kes = (v: unknown) => `KES ${(Number(v) || 0).toLocaleString(undefi
 
 export function quotationBadge(q: Quotation | null): AdminBadge | null {
     if (!q) return null;
-    if (isPaidQuotation(q)) return { label: 'Paid', tone: 'success', icon: 'checkmark-circle' };
+    if (isPaidQuotation(q)) return { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' };
     const bought = purchasesOf(q).length;
-    if (bought) return { label: `${bought} purchase${bought === 1 ? '' : 's'} paid`, tone: 'success', icon: 'checkmark-circle' };
+    if (bought) return { label: t('{bought} purchase{value} paid', { bought, value: bought === 1 ? '' : 's' }), tone: 'success', icon: 'checkmark-circle' };
     switch (q.status) {
         case 'REQUESTED':
-            return { label: 'Quote requested', tone: 'info', icon: 'mail-unread-outline' };
+            return { label: t('Quote requested'), tone: 'info', icon: 'mail-unread-outline' };
         case 'QUOTED':
-            return { label: `Quoted · ${kes(q.order?.total)}`, tone: 'primary', icon: 'pricetags-outline' };
+            return { label: t('Quoted · {total}', { total: kes(q.order?.total) }), tone: 'primary', icon: 'pricetags-outline' };
         case 'CHECKOUT':
-            return { label: 'Customer paying', tone: 'warning', icon: 'card-outline' };
+            return { label: t('Customer paying'), tone: 'warning', icon: 'card-outline' };
         case 'FULFILLED':
-            return { label: 'Fully bought', tone: 'success', icon: 'checkmark-done' };
+            return { label: t('Fully bought'), tone: 'success', icon: 'checkmark-done' };
         default:
             return { label: q.status.charAt(0) + q.status.slice(1).toLowerCase(), tone: 'neutral' };
     }
@@ -151,14 +152,14 @@ const titleCase = (s?: string | null) => (s ? s.charAt(0) + s.slice(1).toLowerCa
 
 export function prescriptionBadges(p: PrescriptionNormalized, scope: 'pharmacy' | 'admin' = 'pharmacy'): AdminBadge[] {
     const badges: AdminBadge[] = [];
-    if (isQueued(p)) badges.push({ label: 'Awaiting digitizing', tone: 'warning', icon: 'time-outline' });
+    if (isQueued(p)) badges.push({ label: t("Awaiting digitizing"), tone: 'warning', icon: 'time-outline' });
     else if (isDigitized(p)) badges.push({ label: 'Digitized', tone: 'success', icon: 'checkmark-done' });
-    else if (isDispensed(p)) badges.push({ label: 'Fully dispensed', tone: 'success', icon: 'bag-check-outline' });
+    else if (isDispensed(p)) badges.push({ label: t("Fully dispensed"), tone: 'success', icon: 'bag-check-outline' });
     else badges.push({ label: titleCase(p.status) || 'Unknown', tone: 'neutral' });
 
-    if (aiReading(p)) badges.push({ label: 'AI reading', tone: 'info', icon: 'sparkles' });
-    else if (needsTranscribing(p)) badges.push({ label: 'Transcribe by hand', tone: 'danger', icon: 'create-outline' });
-    else if (needsVerification(p)) badges.push({ label: 'AI draft to approve', tone: 'warning', icon: 'alert-circle' });
+    if (aiReading(p)) badges.push({ label: t("AI reading"), tone: 'info', icon: 'sparkles' });
+    else if (needsTranscribing(p)) badges.push({ label: t("Transcribe by hand"), tone: 'danger', icon: 'create-outline' });
+    else if (needsVerification(p)) badges.push({ label: t("AI draft to approve"), tone: 'warning', icon: 'alert-circle' });
 
     if (scope === 'pharmacy') {
         const qb = quotationBadge(myQuotation(p));
@@ -166,8 +167,8 @@ export function prescriptionBadges(p: PrescriptionNormalized, scope: 'pharmacy' 
     } else {
         // A prescription goes to one pharmacy.
         const q = myQuotation(p);
-        if (q) badges.push({ label: q.status === 'REQUESTED' ? 'Awaiting quotation' : 'Quoted', tone: q.status === 'REQUESTED' ? 'info' : 'primary', icon: 'storefront-outline' });
-        else if (isDigitized(p) && !(p as any).entity) badges.push({ label: 'Not sent to a pharmacy', tone: 'warning', icon: 'return-up-forward-outline' });
+        if (q) badges.push({ label: q.status === 'REQUESTED' ? t("Awaiting quotation") : 'Quoted', tone: q.status === 'REQUESTED' ? 'info' : 'primary', icon: 'storefront-outline' });
+        else if (isDigitized(p) && !(p as any).entity) badges.push({ label: t("Not sent to a pharmacy"), tone: 'warning', icon: 'return-up-forward-outline' });
     }
     if (p.nature) badges.push({ label: titleCase(p.nature), tone: 'violet' });
     return badges;
@@ -178,12 +179,12 @@ export const patientLine = (p: PrescriptionNormalized | null | undefined) =>
 
 export function makePrescriptionsConfig(scope: 'pharmacy' | 'admin'): AdminListConfig<PrescriptionNormalized> {
     return {
-        title: scope === 'admin' ? 'User prescriptions' : 'Prescriptions',
+        title: scope === 'admin' ? t('User prescriptions') : t('Prescriptions'),
         noun: ['prescription', 'prescriptions'],
-        addLabel: 'Paper prescription',
+        addLabel: t('Paper prescription'),
         icon: 'document-text-outline',
-        searchPlaceholder: 'Search patient name…',
-        emptyMessage: scope === 'admin' ? 'Prescriptions customers upload appear here for digitizing.' : 'Prescriptions shoppers send to your pharmacy appear here.',
+        searchPlaceholder: t('Search patient name…'),
+        emptyMessage: scope === 'admin' ? t('Prescriptions customers upload appear here for digitizing.') : t('Prescriptions shoppers send to your pharmacy appear here.'),
         keyOf: (p, i) => `${p.id ?? 'rx'}-${i}`,
         titleOf: (p) => textOr(p.patient_name, 'Unnamed patient'),
         subtitleOf: (p) =>
@@ -197,28 +198,28 @@ export function makePrescriptionsConfig(scope: 'pharmacy' | 'admin'): AdminListC
             return { value: String(n), label: n === 1 ? 'medicine' : 'medicines' };
         },
         metaOf: (p) => formatDate(p.created),
-        primaryColumn: { label: 'Patient', flex: 2.6 },
+        primaryColumn: { label: t('Patient'), flex: 2.6 },
         columns: [
-            { key: 'status', label: 'Status', flex: 1.2, render: (p) => <CellText strong>{prescriptionBadges(p, scope)[0].label}</CellText> },
+            { key: 'status', label: t('Status'), flex: 1.2, render: (p) => <CellText strong>{prescriptionBadges(p, scope)[0].label}</CellText> },
             scope === 'admin'
                 ? {
                     key: 'quotes',
-                    label: 'Quotations',
+                    label: t('Quotations'),
                     flex: 1.2,
                     render: (p) => {
                         const qs = quotationsOf(p);
-                        return qs.length ? `${qs.filter((q) => q.status !== 'REQUESTED').length}/${qs.length} quoted` : '—';
+                        return qs.length ? t("{length}/{length2} quoted", { length: qs.filter((q) => q.status !== 'REQUESTED').length, length2: qs.length }) : '—';
                     },
                 }
                 : {
                     key: 'quote',
-                    label: 'Your quotation',
+                    label: t('Your quotation'),
                     flex: 1.4,
                     render: (p) => quotationBadge(myQuotation(p))?.label ?? '—',
                 },
             {
                 key: 'meds',
-                label: 'Medicines',
+                label: t('Medicines'),
                 flex: 0.9,
                 align: 'right',
                 render: (p) => (
@@ -227,7 +228,7 @@ export function makePrescriptionsConfig(scope: 'pharmacy' | 'admin'): AdminListC
                     </CellText>
                 ),
             },
-            { key: 'date', label: 'Received', flex: 1.2, render: (p) => formatDate(p.created) },
+            { key: 'date', label: t('Received'), flex: 1.2, render: (p) => formatDate(p.created) },
         ],
     };
 }

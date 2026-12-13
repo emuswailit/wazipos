@@ -20,6 +20,7 @@ import { useCategories } from '@/hooks/useCategories';
 import { Formik } from 'formik';
 import { useMemo } from 'react';
 import * as Yup from 'yup';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -89,8 +90,8 @@ const schema = Yup.object({
     category: Yup.string().required('Pick a category'),
     is_vatable: Yup.string().required(),
     allowed_entities: Yup.array().of(Yup.string()).min(1, 'Pick at least one entity type'),
-    content_per_unit: Yup.string().when('sold_in_parts', { is: 'true', then: (s) => s.required('What does one whole unit hold?') }),
-    part_size: Yup.string().when('sold_in_parts', { is: 'true', then: (s) => s.required('How big is one part?') }),
+    content_per_unit: Yup.string().when('sold_in_parts', { is: 'true', then: (s) => s.required(tx("What does one whole unit hold?")) }),
+    part_size: Yup.string().when('sold_in_parts', { is: 'true', then: (s) => s.required(tx("How big is one part?")) }),
 });
 
 export default function AdminProductEditModal({ visible, onClose, isSubmittingRemote, onSubmitTrigger, initialData }: Props) {
@@ -99,7 +100,7 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
     const { entitiesList, isEntitiesSyncing } = useEntitiesSync();
     const { categories } = useCategories();
     const preparations = useLookupOptions(drugsApi.preparationsAction, 'GetPreparations', visible, {
-        titleOf: (f) => f?.long_title || f?.title || 'Untitled',
+        titleOf: (f) => f?.long_title || f?.title || tx('Untitled'),
     });
 
     const categoryOptions = useMemo(() => {
@@ -114,7 +115,7 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
         () =>
             (Array.isArray(entitiesList) ? entitiesList : [])
                 .filter((e: any) => MANUFACTURER_TYPES.has(normalizeType(e.entity_type)))
-                .map((e: any) => ({ id: String(e.remote_id ?? e.id ?? ''), title: e.title ?? 'Untitled' }))
+                .map((e: any) => ({ id: String(e.remote_id ?? e.id ?? ''), title: e.title ?? tx('Untitled') }))
                 .filter((o) => !!o.id),
         [entitiesList]
     );
@@ -162,116 +163,116 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit product' : 'New product'}
-                    subtitle={isEdit ? initialData?.title : 'Catalogue product'}
+                    title={isEdit ? tx('Edit product') : tx('New product')}
+                    subtitle={isEdit ? initialData?.title : tx('Catalogue product')}
                     icon="cube-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create product'}
+                    submitLabel={isEdit ? tx('Save changes') : tx('Create product')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                     width={720}
                 >
-                    <FormSection title="Product" zIndex={40}>
-                        <CustomTextField name="title" label="Brand name" required placeholder="e.g. AMPIMOX" autoCapitalize="characters" />
+                    <FormSection title={tx('Product')} zIndex={40}>
+                        <CustomTextField name="title" label={tx('Brand name')} required placeholder={tx('e.g. AMPIMOX')} autoCapitalize="characters" />
                         <FormRow zIndex={30}>
-                            <SelectDropdown name="category" label="Category" options={categoryOptions} placeholder="Select category…" required />
+                            <SelectDropdown name="category" label={tx('Category')} options={categoryOptions} placeholder={tx('Select category…')} required />
                             <CustomAutocompletePicker
                                 name="manufacturer"
-                                label="Manufacturer"
+                                label={tx('Manufacturer')}
                                 options={manufacturerOptions}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                                 initialTitle={initialData?.manufacturer_title}
                                 loading={isEntitiesSyncing}
-                                placeholder="Search manufacturers…"
+                                placeholder={tx('Search manufacturers…')}
                                 onAfterSelect={(_id, title) => f.setFieldValue('manufacturer_title', title)}
                             />
                         </FormRow>
                         <CustomAutocompletePicker
                             name="preparation"
-                            label="Preparation"
+                            label={tx('Preparation')}
                             options={preparations.options}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             initialTitle={initialData?.long_preparation_title || initialData?.preparation_title}
                             loading={preparations.loading}
-                            placeholder="Search preparations…"
+                            placeholder={tx('Search preparations…')}
                         />
-                        <CustomTextField name="description" label="Description" placeholder="Optional…" multiline numberOfLines={3} />
+                        <CustomTextField name="description" label={tx('Description')} placeholder={tx('Optional…')} multiline numberOfLines={3} />
                     </FormSection>
 
-                    <FormSection title="Packaging" zIndex={20}>
+                    <FormSection title={tx('Packaging')} zIndex={20}>
                         <FormRow>
-                            <CustomTextField name="units_per_pack" label="Units per pack" required placeholder="100" keyboardType="number-pad" transform={(t: string) => t.replace(/[^0-9]/g, '')} />
-                            <CustomTextField name="pack_tag" label="Pack tag" required placeholder="100'S" />
+                            <CustomTextField name="units_per_pack" label={tx('Units per pack')} required placeholder="100" keyboardType="number-pad" transform={(t: string) => t.replace(/[^0-9]/g, '')} />
+                            <CustomTextField name="pack_tag" label={tx('Pack tag')} required placeholder="100'S" />
                         </FormRow>
-                        <BarcodeScannerInput name="bar_code" label="Barcode (SKU / GTIN)" placeholder="Scan or type…" />
+                        <BarcodeScannerInput name="bar_code" label={tx('Barcode (SKU / GTIN)')} placeholder={tx('Scan or type…')} />
                     </FormSection>
 
-                    <FormSection title="Weight & size" hint="Weigh it — orders are weighed from this to choose walking, riders, vehicles or couriers." zIndex={18}>
+                    <FormSection title={tx('Weight & size')} hint={tx('Weigh it — orders are weighed from this to choose walking, riders, vehicles or couriers.')} zIndex={18}>
                         <FormRow>
-                            <CustomTextField name="weight_kg" label="Weight of one unit (kg)" required placeholder="e.g. 0.25 for 250 g" keyboardType="decimal-pad" />
-                            <CustomTextField name="pack_weight_kg" label="Weight of a full pack (kg)" placeholder="Blank = unit × units per pack" keyboardType="decimal-pad" />
+                            <CustomTextField name="weight_kg" label={tx('Weight of one unit (kg)')} required placeholder={tx('e.g. 0.25 for 250 g')} keyboardType="decimal-pad" />
+                            <CustomTextField name="pack_weight_kg" label={tx('Weight of a full pack (kg)')} placeholder={tx('Blank = unit × units per pack')} keyboardType="decimal-pad" />
                         </FormRow>
                         <FormRow>
-                            <CustomTextField name="length_cm" label="Length (cm)" keyboardType="decimal-pad" />
-                            <CustomTextField name="width_cm" label="Width (cm)" keyboardType="decimal-pad" />
-                            <CustomTextField name="height_cm" label="Height (cm)" keyboardType="decimal-pad" />
+                            <CustomTextField name="length_cm" label={tx('Length (cm)')} keyboardType="decimal-pad" />
+                            <CustomTextField name="width_cm" label={tx('Width (cm)')} keyboardType="decimal-pad" />
+                            <CustomTextField name="height_cm" label={tx('Height (cm)')} keyboardType="decimal-pad" />
                         </FormRow>
                     </FormSection>
 
-                    <FormSection title="Units" hint="How it is counted, bought and sold everywhere: e.g. tot → bottle → carton, kg → bag, tablet → strip → box." zIndex={15}>
+                    <FormSection title={tx('Units')} hint={tx('How it is counted, bought and sold everywhere: e.g. tot → bottle → carton, kg → bag, tablet → strip → box.')} zIndex={15}>
                         <UnitLadderFields />
                     </FormSection>
 
-                    <FormSection title="Who can stock it" hint="Entity types allowed to list this product." zIndex={10}>
+                    <FormSection title={tx('Who can stock it')} hint={tx('Entity types allowed to list this product.')} zIndex={10}>
                         <CustomMultiselectAutocompletePicker
                             name="allowed_entities"
-                            label="Allowed entity types"
+                            label={tx('Allowed entity types')}
                             options={ENTITY_TYPE_OPTIONS}
                             theme={theme}
                             isDarkMode={isDarkMode}
-                            placeholder="Search entity types…"
-                            noMatchText="No entity types match."
+                            placeholder={tx('Search entity types…')}
+                            noMatchText={tx('No entity types match.')}
                         />
                         {/* VAT class: hidden while WaziPOS is silent on taxes (utils/taxes.ts); prices include VAT. */}
                         {TAXES_ACTIVE ? (
                             <FormPanel tint={f.values.tax_code === 'B' || f.values.tax_code === 'E' ? '#8b5cf6' : undefined}>
                                 <SelectDropdown
                                     name="tax_code"
-                                    label="VAT class"
+                                    label={tx('VAT class')}
                                     options={[
-                                        { value: 'B', label: 'Standard rate VAT (16%)' },
-                                        { value: 'E', label: 'Reduced rate VAT (8%): fuel' },
-                                        { value: 'C', label: 'Zero-rated (0%)' },
-                                        { value: 'A', label: 'Exempt from VAT' },
+                                        { value: 'B', label: tx('Standard rate VAT (16%)') },
+                                        { value: 'E', label: tx('Reduced rate VAT (8%): fuel') },
+                                        { value: 'C', label: tx('Zero-rated (0%)') },
+                                        { value: 'A', label: tx('Exempt from VAT') },
                                     ]}
-                                    placeholder="Pick the VAT class"
+                                    placeholder={tx('Pick the VAT class')}
                                 />
                             </FormPanel>
                         ) : null}
                     </FormSection>
 
-                    <FormSection title="How it's sold" hint="Pharmacies and agrovets: prescription-only and controlled items need the buyer and prescription at the till, go in the dispensing register and are never sold online." zIndex={8}>
-                        <SelectDropdown name="supply_class" label="Supply class" options={SUPPLY_OPTIONS} placeholder="Worked out" />
-                        <SelectDropdown name="use_domain" label="For" options={USE_OPTIONS} placeholder="Worked out" />
+                    <FormSection title={tx('How it\'s sold')} hint={tx('Pharmacies and agrovets: prescription-only and controlled items need the buyer and prescription at the till, go in the dispensing register and are never sold online.')} zIndex={8}>
+                        <SelectDropdown name="supply_class" label={tx('Supply class')} options={SUPPLY_OPTIONS} placeholder={tx('Worked out')} />
+                        <SelectDropdown name="use_domain" label={tx('For')} options={USE_OPTIONS} placeholder={tx('Worked out')} />
                         {f.values.use_domain === 'VETERINARY' || f.values.use_domain === 'AGROCHEMICAL' ? (
                             <>
-                                <CustomTextField name="target_species" label="Animals" placeholder="e.g. Cattle, sheep, goats" />
+                                <CustomTextField name="target_species" label={tx('Animals')} placeholder={tx('e.g. Cattle, sheep, goats')} />
                                 <FormRow>
-                                    <CustomTextField name="withdrawal_meat_days" label="Meat withdrawal (days)" keyboardType="number-pad" />
-                                    <CustomTextField name="withdrawal_milk_days" label="Milk withdrawal (days)" keyboardType="number-pad" />
-                                    <CustomTextField name="withdrawal_eggs_days" label="Eggs withdrawal (days)" keyboardType="number-pad" />
+                                    <CustomTextField name="withdrawal_meat_days" label={tx('Meat withdrawal (days)')} keyboardType="number-pad" />
+                                    <CustomTextField name="withdrawal_milk_days" label={tx('Milk withdrawal (days)')} keyboardType="number-pad" />
+                                    <CustomTextField name="withdrawal_eggs_days" label={tx('Eggs withdrawal (days)')} keyboardType="number-pad" />
                                 </FormRow>
                             </>
                         ) : null}
                     </FormSection>
 
-                    <FormSection title="Sizes & colours" hint="Clothes, shoes, bags: the product stays generic; shops add sizes / colours and price each one (Sizes & colours)." zIndex={6}>
-                        <SelectDropdown name="size_scale" label="Sized as" options={SIZE_SCALE_OPTIONS} placeholder="No sizes / colours" />
+                    <FormSection title={tx('Sizes & colours')} hint={tx('Clothes, shoes, bags: the product stays generic; shops add sizes / colours and price each one (Sizes & colours).')} zIndex={6}>
+                        <SelectDropdown name="size_scale" label={tx('Sized as')} options={SIZE_SCALE_OPTIONS} placeholder={tx('No sizes / colours')} />
                         <VariantGridFields />
                     </FormSection>
 
-                    <FormSection title="Images">
+                    <FormSection title={tx('Images')}>
                         <ProductImagesPicker theme={theme} isDarkMode={isDarkMode} images={f.values.images} onImagesChange={(next) => f.setFieldValue('images', next)} />
                     </FormSection>
                 </AdminFormSheet>

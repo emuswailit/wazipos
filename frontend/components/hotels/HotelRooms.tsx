@@ -19,6 +19,7 @@ import { Image, Text, View } from 'react-native';
 import * as Yup from 'yup';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t, tr } from '@/utils/i18n';
 const AMENITIES = Object.keys(AMENITY_META) as Amenity[];
 const included = (r: HotelRoom) => r.amenities.map((a) => AMENITY_META[a].label).join(', ');
 
@@ -33,8 +34,8 @@ const config: AdminListConfig<HotelRoom> = {
     titleOf: (r) => r.title,
     subtitleOf: (r) => [r.room_type, `Sleeps ${r.max_guests}`, included(r)].filter(Boolean).join(' · '),
     avatarOf: (r) => ({ uri: r.image_url, icon: 'bed-outline' }),
-    badgesOf: (r) => [r.is_available ? { label: 'On offer', tone: 'success' } : { label: 'Off', tone: 'neutral' }],
-    metricOf: (r) => ({ value: kes(r.price), label: 'per night' }),
+    badgesOf: (r) => [r.is_available ? { label: t('On offer'), tone: 'success' } : { label: t('Off'), tone: 'neutral' }],
+    metricOf: (r) => ({ value: kes(r.price), label: t('per night') }),
     primaryColumn: { label: 'Room', flex: 2 },
     columns: [
         { key: 'type', label: 'Type', flex: 1, render: (r) => r.room_type || '—' },
@@ -70,9 +71,9 @@ export default function HotelRooms() {
             if (isOk(res)) {
                 setRooms(res.data.rooms ?? []);
                 setError(null);
-            } else setError(errorText(res, 'Could not load rooms.'));
+            } else setError(errorText(res, t("Could not load rooms.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -109,9 +110,9 @@ export default function HotelRooms() {
                 onOpenCreate={() => open(null)}
                 onPressItem={open}
                 stats={[
-                    { label: 'Rooms', value: String(rooms.length) },
-                    { label: 'On offer', value: String(onOffer.length) },
-                    { label: 'Beds', value: String(onOffer.reduce((s, r) => s + r.max_guests, 0)) },
+                    { label: t('Rooms'), value: String(rooms.length) },
+                    { label: t('On offer'), value: String(onOffer.length) },
+                    { label: t('Beds'), value: String(onOffer.reduce((s, r) => s + r.max_guests, 0)) },
                 ]}
                 page={page}
                 pageSize={pageSize}
@@ -168,47 +169,47 @@ function RoomForm({ visible, room, onClose, onSaved }: { visible: boolean; room:
                 setError(null);
                 const res: any = await hotelApi.saveRoom({ ...(room ? { id: room.id } : {}), ...v }, image);
                 if (isOk(res)) onSaved(res.data.room);
-                else setError(errorText(res, 'The room could not be saved.'));
+                else setError(errorText(res, t("The room could not be saved.")));
             }}
         >
             {(f) => (
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={room ? 'Edit room' : 'New room'}
-                    subtitle="What guests see when they book"
+                    title={room ? t('Edit room') : t('New room')}
+                    subtitle={t('What guests see when they book')}
                     icon="bed-outline"
-                    submitLabel={room ? 'Save room' : 'Add room'}
+                    submitLabel={room ? t('Save room') : t('Add room')}
                     submitting={f.isSubmitting}
                     error={error}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Room" hint="Add each room you let out — two identical rooms are two entries (Room 101, Room 102).">
+                    <FormSection title={t('Room')} hint={t('Add each room you let out — two identical rooms are two entries (Room 101, Room 102).')}>
                         <FormRow>
-                            <CustomTextField name="title" label="Name / number" required placeholder="e.g. Room 101" autoCapitalize="characters" />
-                            <CustomTextField name="room_type" label="Type" placeholder="Single, Double, Twin, Suite…" autoCapitalize="words" />
+                            <CustomTextField name="title" label={t('Name / number')} required placeholder={t('e.g. Room 101')} autoCapitalize="characters" />
+                            <CustomTextField name="room_type" label={t('Type')} placeholder={t('Single, Double, Twin, Suite…')} autoCapitalize="words" />
                         </FormRow>
                         <FormRow>
-                            <CustomTextField name="price" label="Price per night (KES)" required placeholder="3500" keyboardType="decimal-pad" />
-                            <CustomTextField name="max_guests" label="Sleeps" required keyboardType="number-pad" />
+                            <CustomTextField name="price" label={t('Price per night (KES)')} required placeholder="3500" keyboardType="decimal-pad" />
+                            <CustomTextField name="max_guests" label={t('Sleeps')} required keyboardType="number-pad" />
                         </FormRow>
-                        <CustomTextField name="about" label="About the room" placeholder="Bed size, view, bathroom — optional" multiline />
+                        <CustomTextField name="about" label={t('About the room')} placeholder={t('Bed size, view, bathroom — optional')} multiline />
                     </FormSection>
-                    <FormSection title="Included">
+                    <FormSection title={t('Included')}>
                         {AMENITIES.map((a) => (
-                            <SwitchField key={a} name={a} label={AMENITY_META[a].label} row />
+                            <SwitchField key={a} name={a} label={tr(AMENITY_META[a].label)} row />
                         ))}
                     </FormSection>
-                    <FormSection title="Photo" hint="A bright photo of the room gets more bookings.">
+                    <FormSection title={t('Photo')} hint={t('A bright photo of the room gets more bookings.')}>
                         <View className="flex-row items-center" style={{ gap: 12 }}>
                             <View style={{ width: 96, height: 72, borderRadius: 12, overflow: 'hidden', backgroundColor: `${theme.primary}10`, alignItems: 'center', justifyContent: 'center' }}>
                                 {shown ? <Image source={{ uri: shown }} style={{ width: 96, height: 72 }} /> : <Text style={{ fontSize: 26 }}>🛏</Text>}
                             </View>
-                            <SheetButton label={shown ? 'Change photo' : 'Add photo'} icon="camera-outline" variant="secondary" onPress={async () => { const p = await pickImage({ aspect: [4, 3] }); if (p) setImage(p); }} />
+                            <SheetButton label={shown ? t('Change photo') : t('Add photo')} icon="camera-outline" variant="secondary" onPress={async () => { const p = await pickImage({ aspect: [4, 3] }); if (p) setImage(p); }} />
                         </View>
                     </FormSection>
-                    <FormSection title="Availability">
-                        <SwitchField name="is_available" label="On offer" hint="Turn off while the room is being repaired or kept back." />
+                    <FormSection title={t('Availability')}>
+                        <SwitchField name="is_available" label={t('On offer')} hint={t('Turn off while the room is being repaired or kept back.')} />
                     </FormSection>
                 </AdminFormSheet>
             )}

@@ -14,6 +14,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { kes } from '../shared';
+import { t } from '@/utils/i18n';
 
 type Bill = 'FOOD' | 'DRINKS';
 
@@ -57,14 +58,14 @@ export default function WalkInOrderView({
 
     const pay = async (bill: Bill) => {
         setError(null);
-        if (phone.replace(/\D/g, '').length < 9) return setError('Enter the mobile money number to charge.');
+        if (phone.replace(/\D/g, '').length < 9) return setError(t('Enter the mobile money number to charge.'));
         setPaying(bill);
         try {
             const res: any = await qrMenuApi.pay(order.token, bill, phone.trim());
             if (isOk(res)) setPayment(res.data.payment);
-            else setError(errorText(res, 'The payment could not be started.'));
+            else setError(errorText(res, t("The payment could not be started.")));
         } catch {
-            setError('Could not reach the server. Check your connection.');
+            setError(t('Could not reach the server. Check your connection.'));
         } finally {
             setPaying(null);
         }
@@ -82,7 +83,7 @@ export default function WalkInOrderView({
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(amount)}</Text>
         </View>
     );
-    const paidPill = (paid: boolean) => <AdminBadgePill badge={paid ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Not paid', tone: 'warning' }} />;
+    const paidPill = (paid: boolean) => <AdminBadgePill badge={paid ? { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: t('Not paid'), tone: 'warning' }} />;
     const waiting = payment?.status === 'PENDING';
 
     return (
@@ -91,7 +92,7 @@ export default function WalkInOrderView({
                 <View className="rounded-2xl p-4" style={{ ...card, gap: 10 }}>
                     <View className="flex-row items-center" style={{ gap: 8 }}>
                         <Ionicons name="restaurant-outline" size={18} color={theme.primary} />
-                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Food · {food.reference}</Text>
+                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Food · {reference}', { reference: food.reference })}</Text>
                         <AdminBadgePill badge={{ label: STATUS_META[food.status]?.label ?? food.status, tone: STATUS_META[food.status]?.tone ?? 'neutral' }} />
                     </View>
                     <View style={{ gap: 6 }}>{food.items.map((i, n) => line(`f${n}`, i.title, i.quantity, i.line_total))}</View>
@@ -101,7 +102,7 @@ export default function WalkInOrderView({
                     </View>
                     <BillTaxNote tax={(food as any).tax} />
                     {mode === 'guest' && foodDue > 0 ? (
-                        <SheetButton label={`Pay food with mobile money · ${kes(foodDue)}`} icon="phone-portrait-outline" loading={paying === 'FOOD'} loadingLabel="Sending prompt…" disabled={waiting || !!paying} onPress={() => void pay('FOOD')} />
+                        <SheetButton label={t('Pay food with mobile money · {foodDue}', { foodDue: kes(foodDue) })} icon="phone-portrait-outline" loading={paying === 'FOOD'} loadingLabel={t('Sending prompt…')} disabled={waiting || !!paying} onPress={() => void pay('FOOD')} />
                     ) : null}
                 </View>
             ) : null}
@@ -110,8 +111,8 @@ export default function WalkInOrderView({
                 <View className="rounded-2xl p-4" style={{ ...card, gap: 10 }}>
                     <View className="flex-row items-center" style={{ gap: 8 }}>
                         <Ionicons name="wine-outline" size={18} color="#8b5cf6" />
-                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>Drinks · {tab.reference}</Text>
-                        {tab.status === 'CANCELLED' ? <AdminBadgePill badge={{ label: 'Cancelled', tone: 'danger' }} /> : null}
+                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Drinks · {reference}', { reference: tab.reference })}</Text>
+                        {tab.status === 'CANCELLED' ? <AdminBadgePill badge={{ label: t('Cancelled'), tone: 'danger' }} /> : null}
                     </View>
                     <View style={{ gap: 6 }}>{tab.items.map((i) => line(i.id, i.title, i.quantity, i.line_total))}</View>
                     <View className="flex-row items-center justify-between" style={{ borderTopWidth: 1, borderColor: border, paddingTop: 10 }}>
@@ -120,16 +121,16 @@ export default function WalkInOrderView({
                     </View>
                     <BillTaxNote tax={(tab as any).tax} />
                     {mode === 'guest' && tabDue > 0 ? (
-                        <SheetButton label={`Pay drinks with mobile money · ${kes(tabDue)}`} icon="phone-portrait-outline" loading={paying === 'DRINKS'} loadingLabel="Sending prompt…" disabled={waiting || !!paying} onPress={() => void pay('DRINKS')} />
+                        <SheetButton label={t('Pay drinks with mobile money · {tabDue}', { tabDue: kes(tabDue) })} icon="phone-portrait-outline" loading={paying === 'DRINKS'} loadingLabel={t('Sending prompt…')} disabled={waiting || !!paying} onPress={() => void pay('DRINKS')} />
                     ) : null}
                 </View>
             ) : null}
 
             {mode === 'guest' && foodDue + tabDue > 0 ? (
                 <View className="rounded-2xl p-4" style={{ ...card, gap: 10 }}>
-                    <CustomTextField label="Mobile money number to charge" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" />
+                    <CustomTextField label={t('Mobile money number to charge')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" />
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {food && tab ? 'Food and drinks are paid separately. ' : ''}You can also pay your waiter.
+                        {food && tab ? t('Food and drinks are paid separately. ') : ''}{t('You can also pay your waiter.')}
                     </Text>
                 </View>
             ) : null}
@@ -142,7 +143,7 @@ export default function WalkInOrderView({
                         color={payment.status === 'SUCCESS' ? '#10b981' : payment.status === 'FAILED' ? '#f43f5e' : '#3b82f6'}
                     />
                     <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
-                        {payment.status === 'PENDING' ? 'Check your phone and enter your mobile money PIN.' : payment.status === 'SUCCESS' ? 'Payment received. Thank you!' : payment.description || 'The payment did not go through. Try again.'}
+                        {payment.status === 'PENDING' ? t('Check your phone and enter your mobile money PIN.') : payment.status === 'SUCCESS' ? t('Payment received. Thank you!') : payment.description || t('The payment did not go through. Try again.')}
                     </Text>
                 </View>
             ) : null}

@@ -11,6 +11,7 @@ import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionP
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const n = (v?: string | null) => Number(v ?? 0);
 const fmtQty = (v?: string | null) => n(v).toLocaleString(undefined, { maximumFractionDigits: 3 });
@@ -45,18 +46,18 @@ export default function StockTakeReportView({
                 {tile('Matched', String(s.matched), '#10b981')}
                 {tile('Short', `${s.short} · ${formatKES(Math.abs(n(s.value_short)))}`, s.short ? '#f43f5e' : undefined)}
                 {tile('Over', `${s.over} · ${formatKES(s.value_over)}`, s.over ? '#f59e0b' : undefined)}
-                {tile('Net difference', formatKES(s.net_value), n(s.net_value) < 0 ? '#f43f5e' : undefined)}
-                {s.uncounted ? tile('Not counted', String(s.uncounted), '#f59e0b') : null}
+                {tile(t("Net difference"), formatKES(s.net_value), n(s.net_value) < 0 ? '#f43f5e' : undefined)}
+                {s.uncounted ? tile(t("Not counted"), String(s.uncounted), '#f59e0b') : null}
                 {s.found ? tile('Not on the books', `${s.found} · ${formatKES(s.found_value ?? '0')}`, '#f43f5e') : null}
             </View>
 
             {report.found?.length ? (
                 <View style={{ gap: 6, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#f43f5e55', backgroundColor: '#f43f5e0d' }}>
                     <Text style={{ color: '#f43f5e', fontFamily: theme.font.bold, fontSize: 13 }}>
-                        Found on the premises but not on your books
+                        {t('Found on the premises but not on your books')}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        These are not added to your stock. Goods you never bought are often someone's own stock being sold in your shop.
+                        {t('These are not added to your stock. Goods you never bought are often someone\'s own stock being sold in your shop.')}
                     </Text>
                     {report.found.map((f) => (
                         <View key={f.id} style={{ flexDirection: 'row', gap: 10, paddingTop: 6, borderTopWidth: 1, borderTopColor: border }}>
@@ -73,7 +74,7 @@ export default function StockTakeReportView({
             ) : null}
 
             {report.lines.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Nothing counted yet.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Nothing counted yet.')}</Text>
             ) : null}
             {report.lines.map((l) => {
                 const v = n(l.variance);
@@ -83,8 +84,8 @@ export default function StockTakeReportView({
                         <View style={{ flex: 1, gap: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{l.title}</Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
-                                Book {fmtQty(l.book_quantity)} · counted {fmtQty(l.counted_quantity)} {l.unit}
-                                {l.counted_by ? ` · by ${l.counted_by}` : ''}
+                                {t('Book {qty} · counted {qty2} {unit}', { qty: fmtQty(l.book_quantity), qty2: fmtQty(l.counted_quantity), unit: l.unit })}
+                                {l.counted_by ? t(' · by {counted_by}', { counted_by: l.counted_by }) : ''}
                                 {l.note ? ` · “${l.note}”` : ''}
                             </Text>
                         </View>
@@ -94,15 +95,15 @@ export default function StockTakeReportView({
                         </View>
                         {mode === 'vendor' && l.decision === 'PENDING' && onDecide ? (
                             <View style={{ flexDirection: 'row', gap: 6 }}>
-                                <Chip label="Apply" icon="checkmark" color={theme.primary} busy={busyLine === l.id} onPress={() => onDecide(l, 'APPLY')} />
-                                <Chip label="Keep" icon="close" color={theme.textDark} busy={busyLine === l.id} onPress={() => onDecide(l, 'KEEP')} />
+                                <Chip label={t('Apply')} icon="checkmark" color={theme.primary} busy={busyLine === l.id} onPress={() => onDecide(l, 'APPLY')} />
+                                <Chip label={t('Keep')} icon="close" color={theme.textDark} busy={busyLine === l.id} onPress={() => onDecide(l, 'KEEP')} />
                             </View>
                         ) : l.decision && l.decision !== 'PENDING' ? (
                             <Text style={{ color: l.decision === 'APPLIED' ? '#10b981' : theme.textDark, fontFamily: theme.font.bold, fontSize: 11.5, minWidth: 64, textAlign: 'right' }}>
-                                {l.decision === 'APPLIED' ? 'Applied' : 'Kept book'}
+                                {l.decision === 'APPLIED' ? t('Applied') : t('Kept book')}
                             </Text>
                         ) : mode === 'agent' && onRemove ? (
-                            <Chip label="Recount" icon="refresh" color="#f43f5e" busy={busyLine === l.id} onPress={() => onRemove(l)} />
+                            <Chip label={t('Recount')} icon="refresh" color="#f43f5e" busy={busyLine === l.id} onPress={() => onRemove(l)} />
                         ) : null}
                     </View>
                 );
@@ -112,14 +113,12 @@ export default function StockTakeReportView({
                 <View style={{ gap: 6 }}>
                     <Pressable onPress={() => setShowUncounted((x) => !x)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Ionicons name={showUncounted ? 'chevron-down' : 'chevron-forward'} size={14} color={theme.textDark} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                            {report.uncounted.length} item{report.uncounted.length === 1 ? '' : 's'} in stock but not counted
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('{count} item{value} in stock but not counted', { count: report.uncounted.length, value: report.uncounted.length === 1 ? '' : 's' })}
                         </Text>
                     </Pressable>
                     {showUncounted
                         ? report.uncounted.map((u) => (
-                            <Text key={`${u.kind}-${u.item}`} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, paddingLeft: 20 }}>
-                                {u.title} — book {fmtQty(u.book_quantity)} {u.unit}
+                            <Text key={`${u.kind}-${u.item}`} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, paddingLeft: 20 }}>{t('{title} — book {qty} {unit}', { title: u.title, qty: fmtQty(u.book_quantity), unit: u.unit })}
                             </Text>
                         ))
                         : null}

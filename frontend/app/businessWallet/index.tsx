@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export default function BusinessWalletRoute() {
     const { theme, user } = useAuth() as any;
@@ -18,8 +19,8 @@ export default function BusinessWalletRoute() {
     useEffect(() => {
         walletApi
             .businessWallet()
-            .then((res: any) => (isOk(res) ? setStatus(res.data.collection_wallet) : setError(res?.data?.response_message || 'Could not load the business wallet.')))
-            .catch(() => setError('Could not reach the server.'));
+            .then((res: any) => (isOk(res) ? setStatus(res.data.collection_wallet) : setError(res?.data?.response_message || t('Could not load the business wallet.'))))
+            .catch(() => setError(t('Could not reach the server.')));
     }, []);
 
     const done = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/business' as any));
@@ -35,7 +36,7 @@ export default function BusinessWalletRoute() {
                     {!status && !error ? <ActivityIndicator color={theme.primary} /> : null}
                     {status && !status.rule ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
-                            {status.entity?.title || 'This business'} collects through WaziPOS: this kind of business has no collection wallet.
+                            {status.entity?.title || t('This business')} {t('collects through WaziPOS: this kind of business has no collection wallet.')}
                         </Text>
                     ) : null}
                     {status && status.rule ? (

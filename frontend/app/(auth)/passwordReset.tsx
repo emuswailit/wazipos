@@ -1,4 +1,6 @@
+import LocalePickers from "@/components/common/LocalePicker";
 import { useAuth } from "@/context/AuthContext";
+import { useT } from "@/utils/i18n";
 import { useRouter } from "expo-router";
 import { Formik } from "formik";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -13,6 +15,7 @@ const ResetSchema = Yup.object().shape({
 // CRITICAL: Ensure this is declared exactly as "export default function"
 export default function PasswordResetScreen() {
     const { theme } = useAuth();
+    const { t } = useT();
     const router = useRouter(); // Use the imperative routing engine hook
 
     return (
@@ -23,12 +26,13 @@ export default function PasswordResetScreen() {
             <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="w-full flex items-center justify-center">
                 <View style={{ backgroundColor: theme.background }} className="w-full md:w-1/2 max-w-md p-6 md:p-10 rounded-2xl web:shadow-xl web:border web:border-slate-100">
 
+                    <LocalePickers compact style={{ justifyContent: "flex-end", marginBottom: 12 }} />
                     <View className="mb-8">
                         <Text style={{ color: theme.primary }} className="text-3xl font-black tracking-tight">
-                            Reset Password
+                            {t("Reset Password")}
                         </Text>
                         <Text className="text-slate-500 mt-2 text-sm font-medium leading-relaxed">
-                            Enter your registered email address below, and we will transmit a secure access restoration token.
+                            {t("Enter your registered email address below, and we will transmit a secure access restoration token.")}
                         </Text>
                     </View>
 
@@ -50,7 +54,7 @@ export default function PasswordResetScreen() {
                             <View className="gap-y-4">
                                 <View>
                                     <Text style={{ color: theme.textDark }} className="font-semibold mb-2 text-xs uppercase tracking-wider">
-                                        Account Email
+                                        {t("Account Email")}
                                     </Text>
                                     <TextInput
                                         style={{ backgroundColor: theme.surface, borderColor: touched.email && errors.email ? "#ef4444" : theme.border }}
@@ -64,12 +68,12 @@ export default function PasswordResetScreen() {
                                         value={values.email}
                                     />
                                     {touched.email && errors.email && (
-                                        <Text className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{errors.email}</Text>
+                                        <Text className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{t(errors.email)}</Text>
                                     )}
                                 </View>
 
                                 {status?.success && (
-                                    <Text className="text-emerald-600 text-sm font-bold text-center mt-2">{status.success}</Text>
+                                    <Text className="text-emerald-600 text-sm font-bold text-center mt-2">{t(status.success)}</Text>
                                 )}
 
                                 <TouchableOpacity
@@ -79,13 +83,13 @@ export default function PasswordResetScreen() {
                                     className="mt-4 w-full items-center justify-center rounded-xl py-4 shadow-md min-h-[56px]"
                                 >
                                     {isSubmitting ? <ActivityIndicator color={theme.textLight} /> : (
-                                        <Text style={{ color: theme.textLight }} className="font-bold text-base">Send Reset Link</Text>
+                                        <Text style={{ color: theme.textLight }} className="font-bold text-base">{t("Send Reset Link")}</Text>
                                     )}
                                 </TouchableOpacity>
 
                                 {/* Securely navigate back using router instance */}
                                 <TouchableOpacity onPress={() => router.push("/(auth)/login")} className="mt-4 items-center">
-                                    <Text style={{ color: theme.primary }} className="text-sm font-bold">Back to Sign In</Text>
+                                    <Text style={{ color: theme.primary }} className="text-sm font-bold">{t("Back to Sign In")}</Text>
                                 </TouchableOpacity>
                             </View>
                         )}

@@ -18,6 +18,7 @@ import type { LatLng } from '@/components/common/locationPinShared';
 import { SaleUnit, partLabel, sellsInParts } from '@/utils/parts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface OrderLineItem {
     id: string; selectedProduct: string | null; selectedProductTitle: string;
@@ -235,7 +236,7 @@ export function useCreateOrder() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [deliveryOptionsKey, entityId]
     );
-    const deliveryNotReadyHint = !pricedLines.length ? 'Add items to price delivery.' : "Pin the customer's location to see delivery options.";
+    const deliveryNotReadyHint = !pricedLines.length ? t('Add items to price delivery.') : t('Pin the customer\'s location to see delivery options.');
 
     const totals = useMemo(() => {
         const shipping = delivery.fee;
@@ -267,7 +268,7 @@ export function useCreateOrder() {
         ws.onclose = () => console.log("🔌 WS CLOSED");
         ws.onerror = () => {
             setWsStatus('ERROR');
-            setWsDescription('Connection error occurred.');
+            setWsDescription(t("Connection error occurred."));
         };
     }, [token]);
 
@@ -304,7 +305,7 @@ export function useCreateOrder() {
         delivery.reset();
         setDestination(null);
         resetWsState();
-        setSuccessMessage("Payment successful!");
+        setSuccessMessage(t('Payment successful!'));
     }, [delivery.reset]);
 
     const handleUpdateRow = useCallback((id: string, updates: Partial<OrderLineItem>) => {
@@ -329,7 +330,7 @@ export function useCreateOrder() {
                 if (!rung) return item;
                 const price = Number(rung.price ?? 0);
                 if (mode === 'PART' && !(price > 0)) {
-                    setErrorMessage(`Set a price per ${rung.name} for ${receipt.title} (Items & prices) before selling it by the ${rung.name}.`);
+                    setErrorMessage(t('Set a price per {name} for {title} (Items & prices) before selling it by the {name}.', { name: rung.name, title: receipt.title }));
                     return item;
                 }
                 return { ...item, saleUnit: mode, unitCode: rung.code, unitRatio: ratio, price: price > 0 ? price : Number(receipt.unit_selling_price ?? 0) * ratio, quantity: 1, discount: 0 };
@@ -338,7 +339,7 @@ export function useCreateOrder() {
                 if (!sellsInParts(receipt)) return item;
                 const partPrice = Number(receipt.part_selling_price) || 0;
                 if (partPrice <= 0) {
-                    setErrorMessage(`Set a price per ${partLabel(receipt)} for ${receipt.title} in Inventory before selling it in parts.`);
+                    setErrorMessage(t('Set a price per {partLabel} for {title} in Inventory before selling it in parts.', { partLabel: partLabel(receipt), title: receipt.title }));
                     return item;
                 }
                 return { ...item, saleUnit: 'PART', unitCode: null, unitRatio: 1, price: partPrice, quantity: 1, discount: 0 };
@@ -405,7 +406,7 @@ export function useCreateOrder() {
         setSuccessMessage(null);
 
         if (!selectedPaymentMethodId) {
-            setErrorMessage("Please select a payment method.");
+            setErrorMessage(t('Please select a payment method.'));
             return;
         }
 
@@ -416,12 +417,12 @@ export function useCreateOrder() {
         const isOfflineAllowed = methodTitle === 'CASH';
 
         if (regulatedItems.length && !isOnline) {
-            setErrorMessage("Prescription-only and controlled items can't be sold offline — they go in the dispensing register. Connect and try again.");
+            setErrorMessage(t('Prescription-only and controlled items can\'t be sold offline — they go in the dispensing register. Connect and try again.'));
             return;
         }
 
         if (!isOnline && !isOfflineAllowed) {
-            setErrorMessage("You're offline: only CASH sales can be saved now. They sync automatically when the connection is back.");
+            setErrorMessage(t('You\'re offline: only CASH sales can be saved now. They sync automatically when the connection is back.'));
             return;
         }
         // Offline only for businesses that keep stock, and for at most a day (utils/offlineGuard).
@@ -440,11 +441,11 @@ export function useCreateOrder() {
             if (!paymentDetails?.customerPhone?.trim()) missing.push('customer phone');
             if (!paymentDetails?.dueDate) missing.push('due date');
             if (missing.length) {
-                setErrorMessage(`Credit orders need a ${missing.join(', ')}.`);
+                setErrorMessage(t('Credit orders need a {missing}.', { missing: missing.join(', ') }));
                 return;
             }
             if (paymentDetails.dueDate < getTodayString()) {
-                setErrorMessage("The due date can't be in the past.");
+                setErrorMessage(t('The due date can\'t be in the past.'));
                 return;
             }
         }
@@ -452,19 +453,19 @@ export function useCreateOrder() {
         const wantsDelivery = delivery.method === 'DELIVERY' && !isRetryingPayment;
         if (wantsDelivery) {
             if (!isOnline) {
-                setErrorMessage("Delivery needs an internet connection (it is priced by the server). Switch to pickup or reconnect.");
+                setErrorMessage(t('Delivery needs an internet connection (it is priced by the server). Switch to pickup or reconnect.'));
                 return;
             }
             if (!destination) {
-                setErrorMessage("Pin the customer's location for delivery.");
+                setErrorMessage(t('Pin the customer\'s location for delivery.'));
                 return;
             }
             if (!delivery.option) {
-                setErrorMessage("Choose a delivery option.");
+                setErrorMessage(t('Choose a delivery option.'));
                 return;
             }
             if (!paymentDetails?.customerPhone?.trim()) {
-                setErrorMessage("Enter the customer's phone for the delivery.");
+                setErrorMessage(t('Enter the customer\'s phone for the delivery.'));
                 return;
             }
         }
@@ -502,7 +503,7 @@ export function useCreateOrder() {
                 // Customer Orders list until the server's version replaces it.
                 const localOrder = {
                     draft_id: draftId,
-                    order_number: 'Pending upload',
+                    order_number: t("Pending upload"),
                     status: 'PENDING',
                     is_paid: methodTitle === 'CASH' ? 'true' : 'false',
                     customer_name: uploadPayload.customer_name,
@@ -513,7 +514,7 @@ export function useCreateOrder() {
                     delivery_method: uploadPayload.delivery_method,
                     total_amount: String(totals.total),
                     order_items: lines.map((item: any) => ({
-                        title: item.selectedProductTitle || 'Product',
+                        title: item.selectedProductTitle || t('Product'),
                         purchased_quantity: item.saleUnit === 'PART' ? 0 : Number(item.quantity || 1),
                         sale_unit: item.saleUnit === 'PART' ? 'PART' : 'FULL',
                         part_quantity: item.saleUnit === 'PART' ? Number(item.quantity || 1) : 0,
@@ -528,7 +529,7 @@ export function useCreateOrder() {
                 await deductLocalInventory(itemsToDeduct);
                 setLastOrder(localOrder);
 
-                setSuccessMessage("Saved offline as a cash sale — it will sync when you're back online.");
+                setSuccessMessage(t('Saved offline as a cash sale — it will sync when you\'re back online.'));
                 setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]); setDispensing(EMPTY_DISPENSING);
                 setSelectedPaymentMethodId(null);
                 setIsBottomSheetVisible(false);
@@ -538,7 +539,7 @@ export function useCreateOrder() {
 
             if (isRetryingPayment) {
                 if (!orderToRetry || !orderToRetry.id) {
-                    setErrorMessage("Cannot retry: Original order details not found.");
+                    setErrorMessage(t('Cannot retry: Original order details not found.'));
                     setIsSaving(false);
                     return;
                 }
@@ -561,7 +562,7 @@ export function useCreateOrder() {
 
                         if (isMobileMoney && newOrder.reference_number) {
                             setWsStatus('PENDING');
-                            setWsDescription('Retrying payment. Waiting for confirmation...');
+                            setWsDescription(t("Retrying payment. Waiting for confirmation..."));
                             connectOrderWebSocket(newOrder.reference_number);
                         } else {
                             if (pendingOrderItemsRef.current.length > 0) {
@@ -574,17 +575,17 @@ export function useCreateOrder() {
                             setIsRetryingPayment(false);
                             setIsBottomSheetVisible(false);
                             resetWsState();
-                            setSuccessMessage("Order created successfully!");
+                            setSuccessMessage(t('Order created successfully!'));
                             setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]); setDispensing(EMPTY_DISPENSING);
                         }
                     }
                     setIsBottomSheetVisible(false);
                 } else {
-                    setErrorMessage(res?.data?.errors?.join(' · ') || res?.data?.response_message || "Failed to process payment.");
+                    setErrorMessage(res?.data?.errors?.join(' · ') || res?.data?.response_message || t('Failed to process payment.'));
                 }
             } else {
                 if (processedLineItems.length === 0 || (processedLineItems.length === 1 && !processedLineItems[0].selectedProduct)) {
-                    setErrorMessage("Your cart is empty.");
+                    setErrorMessage(t('Your cart is empty.'));
                     setIsSaving(false);
                     return;
                 }
@@ -642,14 +643,14 @@ export function useCreateOrder() {
                         if (isMobileMoney && newOrder.reference_number) {
                             pendingOrderItemsRef.current = itemsToDeduct;
                             setWsStatus('PENDING');
-                            setWsDescription('Order created. Waiting for payment confirmation...');
+                            setWsDescription(t("Order created. Waiting for payment confirmation..."));
                             connectOrderWebSocket(newOrder.reference_number);
                         } else {
                             await saveOrderLocally({ ...newOrder, synced: true });
                             await deductLocalInventory(itemsToDeduct);
                             triggerManualFetch();
 
-                            setSuccessMessage("Order created successfully!");
+                            setSuccessMessage(t('Order created successfully!'));
                             setLineItems([{ id: '1', selectedProduct: null, selectedProductTitle: '', quantity: 1, price: 0, discount: 0, searchQuery: '', isDropdownOpen: false, calculatedLineAmount: 0 }]); setDispensing(EMPTY_DISPENSING);
                             setSelectedPaymentMethodId(null);
                             delivery.reset();
@@ -658,12 +659,12 @@ export function useCreateOrder() {
                     }
                     setIsBottomSheetVisible(false);
                 } else {
-                    setErrorMessage(res?.data?.errors?.join(' · ') || res?.data?.response_message || "Failed to create order.");
+                    setErrorMessage(res?.data?.errors?.join(' · ') || res?.data?.response_message || t('Failed to create order.'));
                 }
             }
         } catch (err: any) {
             console.error("❌ SAVE ORDER ERROR:", err);
-            setErrorMessage(err?.message || "Network error occurred.");
+            setErrorMessage(err?.message || t('Network error occurred.'));
         } finally {
             setIsSaving(false);
         }

@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | CommissionStatus;
 const EMPTY: CommissionSummary = { percentage: '0', earned: '0', pending: '0', paid: '0' };
 
@@ -41,7 +42,7 @@ export default function AgentCommissionsList() {
                 setLoadError(null);
                 setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } else {
-                setLoadError(res?.data?.errors?.join?.(' ') || res?.data?.response_message || 'Could not load your commissions.');
+                setLoadError(res?.data?.errors?.join?.(' ') || res?.data?.response_message || t("Could not load your commissions."));
             }
         } catch (e: any) {
             setLoadError(e?.message || 'Could not reach the server.');
@@ -75,8 +76,8 @@ export default function AgentCommissionsList() {
 
     return (
         <DetailsDock
-            placeholder="Pick a payment to see how it was divided."
-            pane={<ConfigDetailsSheet config={commissionsConfig} item={viewing} heading="Commission details" onClose={() => setViewing(null)} />}
+            placeholder={t('Pick a payment to see how it was divided.')}
+            pane={<ConfigDetailsSheet config={commissionsConfig} item={viewing} heading={t('Commission details')} onClose={() => setViewing(null)} />}
         >
             <AdminListView<AgentCommission, Filter>
                 variant={isLarge ? 'web' : 'mobile'}
@@ -85,7 +86,7 @@ export default function AgentCommissionsList() {
                 setQuery={setQuery}
                 onRefresh={load}
                 refreshing={refreshing}
-                sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                sourceLabel={loadError ? t('Not loaded') : t('Server')}
                 sourceTone={loadError ? 'none' : 'server'}
                 lastSyncedTime={lastSyncedTime}
                 error={loadError}
@@ -93,16 +94,16 @@ export default function AgentCommissionsList() {
                 allItems={filtered}
                 onPressItem={setViewing}
                 stats={[
-                    { label: 'Your rate', value: percent(summary.percentage), color: '#8b5cf6' },
-                    { label: 'Earned', value: formatKES(summary.earned), color: '#10b981' },
-                    { label: 'Owed to you', value: formatKES(summary.pending), color: Number(summary.pending) ? '#f59e0b' : undefined },
-                    { label: 'Paid out', value: formatKES(summary.paid) },
+                    { label: t('Your rate'), value: percent(summary.percentage), color: '#8b5cf6' },
+                    { label: t('Earned'), value: formatKES(summary.earned), color: '#10b981' },
+                    { label: t('Owed to you'), value: formatKES(summary.pending), color: Number(summary.pending) ? '#f59e0b' : undefined },
+                    { label: t('Paid out'), value: formatKES(summary.paid) },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All', icon: 'apps-outline', count: rows.length },
-                        { key: 'PENDING', label: 'Owed', icon: 'time-outline', count: owed },
-                        { key: 'PAID', label: 'Paid out', icon: 'checkmark-circle-outline', count: rows.length - owed },
+                        { key: 'ALL', label: t('All'), icon: 'apps-outline', count: rows.length },
+                        { key: 'PENDING', label: t('Owed'), icon: 'time-outline', count: owed },
+                        { key: 'PAID', label: t('Paid out'), icon: 'checkmark-circle-outline', count: rows.length - owed },
                     ],
                     value: filter,
                     onChange: setFilter,

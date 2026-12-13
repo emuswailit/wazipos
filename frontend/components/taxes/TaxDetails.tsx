@@ -23,6 +23,7 @@ import { pickPdfOrImage } from '@/components/network/SuperAgentForm';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type Tab = 'details' | 'invoices' | 'returns' | 'products';
 
@@ -41,9 +42,9 @@ export function openPrivateFile(url?: string | null) {
 /** Problems with a KRA PIN for a legal form, as the server checks it (taxes/rules.py). */
 export function pinProblem(pin: string, form: string, individual: boolean): string | null {
     if (!pin) return null;
-    if (!KRA_PIN.test(pin)) return 'A KRA PIN is a letter (A or P), 9 digits and a letter, e.g. A012345678Z';
-    if (form && individual && pin[0] !== 'A') return "Use the owner's personal KRA PIN (it starts with A)";
-    if (form && !individual && pin[0] !== 'P') return "Use the business's own KRA PIN (it starts with P)";
+    if (!KRA_PIN.test(pin)) return t('A KRA PIN is a letter (A or P), 9 digits and a letter, e.g. A012345678Z');
+    if (form && individual && pin[0] !== 'A') return t('Use the owner\'s personal KRA PIN (it starts with A)');
+    if (form && !individual && pin[0] !== 'P') return t('Use the business\'s own KRA PIN (it starts with P)');
     return null;
 }
 
@@ -60,7 +61,7 @@ export default function TaxDetails() {
         const [p, o]: any[] = await Promise.all([taxesApi.profile(), options ? Promise.resolve(null) : taxesApi.options()]);
         setLoading(false);
         if (isOk(p)) setProfile(p.data.profile);
-        else setError(errorOf(p, 'Could not load the tax details.'));
+        else setError(errorOf(p, t("Could not load the tax details.")));
         if (o && isOk(o)) setOptions(o.data.options);
     }, [options]);
     useFocusEffect(useCallback(() => void load(), [load]));
@@ -68,8 +69,8 @@ export default function TaxDetails() {
     const manufacturer = !!profile?.entity_type?.endsWith('Manufacturer') || profile?.entity_type === 'Publisher';
     return (
         <Page
-            title="Tax"
-            subtitle="Your business's KRA details, VAT and tax invoices. VAT is only charged on your sales once WaziPOS has checked your VAT registration."
+            title={t('Tax')}
+            subtitle={t('Your business\'s KRA details, VAT and tax invoices. VAT is only charged on your sales once WaziPOS has checked your VAT registration.')}
             loading={loading}
             onRefresh={load}
         >
@@ -78,10 +79,10 @@ export default function TaxDetails() {
                 value={tab}
                 onChange={setTab}
                 options={[
-                    { key: 'details', label: 'Details' },
-                    { key: 'invoices', label: 'Invoices' },
-                    { key: 'returns', label: 'Returns' },
-                    ...(manufacturer ? [{ key: 'products' as Tab, label: 'VAT classes' }] : []),
+                    { key: 'details', label: t('Details') },
+                    { key: 'invoices', label: t('Invoices') },
+                    { key: 'returns', label: t('Returns') },
+                    ...(manufacturer ? [{ key: 'products' as Tab, label: t('VAT classes') }] : []),
                 ]}
             />
             {profile && tab === 'details' ? <DetailsTab profile={profile} options={options} onSaved={setProfile} /> : null}
@@ -97,27 +98,27 @@ export default function TaxDetails() {
 function StatusCard({ profile }: { profile: TaxProfile }) {
     const tone = profile.vat_status === 'VERIFIED' ? 'green' : profile.vat_status === 'REJECTED' ? 'red' : profile.vat_status === 'DECLARED' ? 'blue' : 'amber';
     return (
-        <Card title="Where you stand" icon="shield-checkmark-outline" right={<Pill status={profile.vat_status === 'VERIFIED' ? 'ACTIVE' : profile.vat_status === 'REJECTED' ? 'REJECTED' : 'PENDING'} label={profile.vat_status_label} />}>
+        <Card title={t('Where you stand')} icon="shield-checkmark-outline" right={<Pill status={profile.vat_status === 'VERIFIED' ? 'ACTIVE' : profile.vat_status === 'REJECTED' ? 'REJECTED' : 'PENDING'} label={profile.vat_status_label} />}>
             <Banner tone={tone as any}>{profile.status_line}</Banner>
             {profile.vat_status === 'DECLARED' ? (
-                <Muted>WaziPOS is checking the VAT obligation on your KRA PIN certificate. Until then your receipts show no VAT.</Muted>
+                <Muted>{t('WaziPOS is checking the VAT obligation on your KRA PIN certificate. Until then your receipts show no VAT.')}</Muted>
             ) : null}
-            {profile.vat_status === 'REJECTED' && profile.vat_check_note ? <Banner tone="red">{`Not accepted: ${profile.vat_check_note}`}</Banner> : null}
+            {profile.vat_status === 'REJECTED' && profile.vat_check_note ? <Banner tone="red">{t('Not accepted: {vat_check_note}', { vat_check_note: profile.vat_check_note })}</Banner> : null}
             {profile.missing.length ? (
                 <View style={{ gap: 4 }}>
-                    <Body bold>Still needed</Body>
+                    <Body bold>{t('Still needed')}</Body>
                     {profile.missing.map((m) => (
                         <Muted key={m}>{`• ${m}`}</Muted>
                     ))}
-                    <Muted>You'll get a monthly reminder until these are in. Documents are optional, but VAT can only be charged once your KRA PIN certificate is checked.</Muted>
+                    <Muted>{t('You\'ll get a monthly reminder until these are in. Documents are optional, but VAT can only be charged once your KRA PIN certificate is checked.')}</Muted>
                 </View>
             ) : (
-                <Muted>Everything WaziPOS needs is in.</Muted>
+                <Muted>{t('Everything WaziPOS needs is in.')}</Muted>
             )}
             {profile.turnover_notice === 'VAT' ? (
-                <Banner tone="red">Your WaziPOS sales passed the VAT registration threshold in the last 12 months. Register for VAT with KRA, then declare it below.</Banner>
+                <Banner tone="red">{t('Your WaziPOS sales passed the VAT registration threshold in the last 12 months. Register for VAT with KRA, then declare it below.')}</Banner>
             ) : profile.turnover_notice === 'TOT' ? (
-                <Banner tone="amber">Your WaziPOS sales may make you liable for Turnover Tax (paid by you on gross sales, never added to customers' bills). Check with KRA or your accountant.</Banner>
+                <Banner tone="amber">{t('Your WaziPOS sales may make you liable for Turnover Tax (paid by you on gross sales, never added to customers\' bills). Check with KRA or your accountant.')}</Banner>
             ) : null}
         </Card>
     );
@@ -131,11 +132,11 @@ function DocumentRow({ label, picked, onFile, onPhoto, onRemove, url, onFileExis
         <View style={{ gap: 6 }}>
             <Body bold>{label}</Body>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <SheetButton variant="secondary" icon="document-attach-outline" label="PDF or file" onPress={onFile} />
-                <SheetButton variant="ghost" icon="camera-outline" label="Photo" onPress={onPhoto} />
-                {picked ? <Pill status="ACTIVE" label={`Attached: ${picked.name}`} /> : onFileExisting ? <Pill status="ACTIVE" label="On file" /> : <Pill status="DRAFT" label="Not attached" />}
-                {!picked && onFileExisting && url ? <SheetButton variant="ghost" icon="open-outline" label="Open" onPress={() => openPrivateFile(url)} /> : null}
-                {!picked && onFileExisting && onRemove ? <SheetButton variant="ghost" icon="trash-outline" label="Remove" onPress={onRemove} /> : null}
+                <SheetButton variant="secondary" icon="document-attach-outline" label={t('PDF or file')} onPress={onFile} />
+                <SheetButton variant="ghost" icon="camera-outline" label={t('Photo')} onPress={onPhoto} />
+                {picked ? <Pill status="ACTIVE" label={t('Attached: {name}', { name: picked.name })} /> : onFileExisting ? <Pill status="ACTIVE" label={t('On file')} /> : <Pill status="DRAFT" label={t('Not attached')} />}
+                {!picked && onFileExisting && url ? <SheetButton variant="ghost" icon="open-outline" label={t('Open')} onPress={() => openPrivateFile(url)} /> : null}
+                {!picked && onFileExisting && onRemove ? <SheetButton variant="ghost" icon="trash-outline" label={t('Remove')} onPress={onRemove} /> : null}
             </View>
         </View>
     );
@@ -175,9 +176,9 @@ function DetailsTab({ profile, options, onSaved }: { profile: TaxProfile; option
 
     const save = async (extra: Record<string, any> = {}) => {
         if (pinErr) return setErr(pinErr);
-        if (vat === 'yes' && !pin.trim()) return setErr('Add the KRA PIN first: VAT registration is on the PIN.');
+        if (vat === 'yes' && !pin.trim()) return setErr(t('Add the KRA PIN first: VAT registration is on the PIN.'));
         if (vat === 'yes' && !pinCert && !profile.has_kra_pin_certificate)
-            return setErr('Attach your KRA PIN certificate: WaziPOS checks the VAT obligation on it before VAT is charged.');
+            return setErr(t('Attach your KRA PIN certificate: WaziPOS checks the VAT obligation on it before VAT is charged.'));
         setErr(null);
         setBusy(true);
         try {
@@ -194,8 +195,8 @@ function DetailsTab({ profile, options, onSaved }: { profile: TaxProfile; option
             );
             if (isOk(res)) {
                 onSaved(res.data.profile);
-                alert('Saved', res.data.profile.vat_status === 'DECLARED' ? 'Saved. WaziPOS will check your VAT registration; no VAT is charged until then.' : 'Your tax details are saved.', undefined, 'success');
-            } else setErr(errorOf(res, 'Could not save.'));
+                alert(t('Saved'), res.data.profile.vat_status === 'DECLARED' ? t("Saved. WaziPOS will check your VAT registration; no VAT is charged until then.") : t('Your tax details are saved.'), undefined, 'success');
+            } else setErr(errorOf(res, t("Could not save.")));
         } finally {
             setBusy(false);
         }
@@ -204,41 +205,41 @@ function DetailsTab({ profile, options, onSaved }: { profile: TaxProfile; option
     return (
         <View style={{ gap: 16 }}>
             <StatusCard profile={profile} />
-            <Card title="Your business" icon="business-outline">
+            <Card title={t('Your business')} icon="business-outline">
                 <OptionPicker
-                    label="What kind of business is it?"
+                    label={t('What kind of business is it?')}
                     options={(options?.legal_forms ?? []).map((f) => ({ value: f.value, label: f.label }))}
                     value={form}
                     onChange={(v) => setForm(v as LegalForm)}
-                    placeholder="Pick one"
+                    placeholder={t('Pick one')}
                 />
                 <Muted>
-                    Not registered anywhere? Pick "Informal". A sole proprietor has a business name certificate (BN-...) and trades on the owner's own KRA PIN; companies, partnerships and organisations have their own PIN.
+                    {t('Not registered anywhere? Pick "Informal". A sole proprietor has a business name certificate (BN-...) and trades on the owner\'s own KRA PIN; companies, partnerships and organisations have their own PIN.')}
                 </Muted>
                 {!informal && form ? (
                     <CustomTextField
-                        label="Registration number"
+                        label={t('Registration number')}
                         value={regNo}
                         onChangeText={setRegNo}
                         autoCapitalize="characters"
-                        hint={chosen?.registration_hint || 'As on the certificate'}
+                        hint={chosen?.registration_hint || t('As on the certificate')}
                     />
                 ) : null}
                 <CustomTextField
-                    label="KRA PIN"
+                    label={t('KRA PIN')}
                     value={pin}
                     onChangeText={(v) => setPin(v.toUpperCase().replace(/\s+/g, ''))}
                     autoCapitalize="characters"
                     maxLength={11}
-                    hint={chosen?.pin_hint || 'A for individuals, P for companies and organisations'}
+                    hint={chosen?.pin_hint || t('A for individuals, P for companies and organisations')}
                     error={pin ? pinErr ?? undefined : undefined}
                 />
             </Card>
 
-            <Card title="Documents (optional)" icon="document-text-outline">
-                <Muted>A PDF, or a clear photo or scan, 5 MB at most. Kept private: only your business's admins and WaziPOS admins can open them.</Muted>
+            <Card title={t('Documents (optional)')} icon="document-text-outline">
+                <Muted>{t('A PDF, or a clear photo or scan, 5 MB at most. Kept private: only your business\'s admins and WaziPOS admins can open them.')}</Muted>
                 <DocumentRow
-                    label="KRA PIN certificate"
+                    label={t('KRA PIN certificate')}
                     picked={pinCert}
                     onFile={() => pick(setPinCert, 'files')}
                     onPhoto={() => pick(setPinCert, 'photos')}
@@ -248,7 +249,7 @@ function DetailsTab({ profile, options, onSaved }: { profile: TaxProfile; option
                 />
                 {!informal ? (
                     <DocumentRow
-                        label="Registration certificate"
+                        label={t('Registration certificate')}
                         picked={regCert}
                         onFile={() => pick(setRegCert, 'files')}
                         onPhoto={() => pick(setRegCert, 'photos')}
@@ -257,43 +258,43 @@ function DetailsTab({ profile, options, onSaved }: { profile: TaxProfile; option
                         onRemove={() => save({ remove_registration_certificate: true })}
                     />
                 ) : null}
-                {profile.documents_checked_at ? <Muted>{`Checked by WaziPOS on ${day(profile.documents_checked_at)}.`}</Muted> : null}
+                {profile.documents_checked_at ? <Muted>{t('Checked by WaziPOS on {day}.', { day: day(profile.documents_checked_at) })}</Muted> : null}
             </Card>
 
             <Card title="VAT" icon="receipt-outline">
                 <ChoiceChips
-                    label="Are you registered for VAT with KRA?"
+                    label={t('Are you registered for VAT with KRA?')}
                     value={vat}
                     onChange={setVat}
                     options={[
-                        { value: 'no', label: 'No' },
-                        { value: 'yes', label: 'Yes' },
+                        { value: 'no', label: t('No') },
+                        { value: 'yes', label: t('Yes') },
                     ]}
                 />
                 {vat === 'yes' ? (
                     <View style={{ gap: 8 }}>
-                        <DateField label="VAT registered from (on your PIN certificate)" value={vatFrom} onChangeText={setVatFrom} />
+                        <DateField label={t('VAT registered from (on your PIN certificate)')} value={vatFrom} onChangeText={setVatFrom} />
                         <Muted>
-                            Once WaziPOS checks it, VAT is added to your VAT-able sales (16%, or 8% for fuel), and your receipts and invoices show your KRA PIN and the VAT. Exempt and zero-rated products carry none. Menus, rooms and services include VAT in their price.
+                            {t('Once WaziPOS checks it, VAT is added to your VAT-able sales (16%, or 8% for fuel), and your receipts and invoices show your KRA PIN and the VAT. Exempt and zero-rated products carry none. Menus, rooms and services include VAT in their price.')}
                         </Muted>
                     </View>
                 ) : (
                     <Muted>
-                        Not registered: no VAT is charged on your sales, and your receipts say so. You must register once your taxable sales reach KES 5 million in 12 months.
+                        {t('Not registered: no VAT is charged on your sales, and your receipts say so. You must register once your taxable sales reach KES 5 million in 12 months.')}
                     </Muted>
                 )}
             </Card>
 
-            <Card title="KRA eTIMS" icon="cloud-upload-outline">
+            <Card title={t('KRA eTIMS')} icon="cloud-upload-outline">
                 <Muted>
                     {profile.etims_connected
-                        ? `Connected (${profile.etims_mode}, branch ${profile.etims_branch_id}). Your tax invoices are sent to KRA.`
-                        : 'Not connected yet. Every sale already gets a numbered tax invoice with KRA tax codes; WaziPOS will connect them to KRA eTIMS in a later phase.'}
+                        ? t('Connected ({etims_mode}, branch {etims_branch_id}). Your tax invoices are sent to KRA.', { etims_mode: profile.etims_mode, etims_branch_id: profile.etims_branch_id })
+                        : t('Not connected yet. Every sale already gets a numbered tax invoice with KRA tax codes; WaziPOS will connect them to KRA eTIMS in a later phase.')}
                 </Muted>
             </Card>
 
             {err ? <Banner tone="red">{err}</Banner> : null}
-            <SheetButton grow label="Save tax details" icon="checkmark" loading={busy} onPress={() => save()} />
+            <SheetButton grow label={t('Save tax details')} icon="checkmark" loading={busy} onPress={() => save()} />
         </View>
     );
 }
@@ -323,7 +324,7 @@ function InvoicesTab() {
 
     const load = useCallback(async (p = 1) => {
         const res: any = await taxesApi.invoices({ from, to, page: p });
-        if (!isOk(res)) return setErr(errorOf(res, 'Could not load invoices.'));
+        if (!isOk(res)) return setErr(errorOf(res, t("Could not load invoices.")));
         setErr(null);
         setRows((old) => (p === 1 ? res.data.data.invoices : [...old, ...res.data.data.invoices]));
         setPage(res.data.data.page);
@@ -334,17 +335,17 @@ function InvoicesTab() {
 
     const csv = async () => {
         const e = await downloadPostedFile('/taxes/', { action: 'ExportTaxInvoices', from, to }, `tax-invoices-${from}-${to}.csv`);
-        if (e) alert('Not downloaded', e);
+        if (e) alert(t('Not downloaded'), e);
     };
 
     return (
-        <Card title={`Tax invoices (${count})`} icon="documents-outline" right={<SheetButton variant="secondary" icon="download-outline" label="CSV" onPress={csv} />}>
+        <Card title={t('Tax invoices ({count})', { count })} icon="documents-outline" right={<SheetButton variant="secondary" icon="download-outline" label="CSV" onPress={csv} />}>
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
                 <View style={{ flexGrow: 1, minWidth: 150 }}>
-                    <DateField label="From" value={from} onChangeText={setFrom} />
+                    <DateField label={t('From')} value={from} onChangeText={setFrom} />
                 </View>
                 <View style={{ flexGrow: 1, minWidth: 150 }}>
-                    <DateField label="To" value={to} onChangeText={setTo} />
+                    <DateField label={t('To')} value={to} onChangeText={setTo} />
                 </View>
             </View>
             {err ? <Banner tone="red">{err}</Banner> : null}
@@ -352,14 +353,14 @@ function InvoicesTab() {
                 <View key={i.id}>
                     <Row
                         title={`${i.invoice_number}${i.kind === 'CREDIT_NOTE' ? ' · credit note' : ''} · ${ksh(i.gross_total)}`}
-                        sub={`${day(i.issued_at)} · ${SALE_LABEL[i.order_kind] ?? i.order_kind}${i.order_reference ? ` ${i.order_reference}` : ''} · VAT ${ksh(i.tax_total)}${i.buyer_name ? ` · ${i.buyer_name}` : ''}`}
+                        sub={t('{day} · {value}{value2} · VAT {tax_total}{value3}', { day: day(i.issued_at), value: SALE_LABEL[i.order_kind] ?? i.order_kind, value2: i.order_reference ? ` ${i.order_reference}` : '', tax_total: ksh(i.tax_total), value3: i.buyer_name ? ` · ${i.buyer_name}` : '' })}
                         onPress={() => setOpen(open === i.id ? null : i.id)}
                     />
                     {open === i.id ? <InvoiceDetail invoice={i} onChanged={(n) => setRows((rs) => rs.map((r) => (r.id === n.id ? { ...r, ...n } : r)))} /> : null}
                 </View>
             ))}
-            {!rows.length ? <Muted>No tax invoices in these dates. One is issued for every paid sale.</Muted> : null}
-            {page < pages ? <SheetButton variant="ghost" label="Show more" onPress={() => load(page + 1)} /> : null}
+            {!rows.length ? <Muted>{t('No tax invoices in these dates. One is issued for every paid sale.')}</Muted> : null}
+            {page < pages ? <SheetButton variant="ghost" label={t('Show more')} onPress={() => load(page + 1)} /> : null}
         </Card>
     );
 }
@@ -368,12 +369,12 @@ export function TaxLines({ tax }: { tax: { lines?: TaxInvoice['lines']; by_code:
     return (
         <View style={{ gap: 4 }}>
             {(tax.lines ?? []).map((l, k) => (
-                <Muted key={k}>{`${l.name} × ${l.quantity} · ${CODE_LABEL[l.tax_code]} · ${ksh(l.gross)} (VAT ${ksh(l.tax)})`}</Muted>
+                <Muted key={k}>{t('{name} × {quantity} · {value} · {gross} (VAT {tax})', { name: l.name, quantity: l.quantity, value: CODE_LABEL[l.tax_code], gross: ksh(l.gross), tax: ksh(l.tax) })}</Muted>
             ))}
             {tax.by_code.map((c) => (
-                <Body key={c.code}>{`${c.code} ${c.label}${Number(c.rate) ? ` ${Number(c.rate)}%` : ''}: ${ksh(c.net)} + VAT ${ksh(c.tax)} = ${ksh(c.gross)}`}</Body>
+                <Body key={c.code}>{t('{code} {label}{value}: {net} + VAT {tax} = {gross}', { code: c.code, label: c.label, value: Number(c.rate) ? ` ${Number(c.rate)}%` : '', net: ksh(c.net), tax: ksh(c.tax), gross: ksh(c.gross) })}</Body>
             ))}
-            <Body bold>{`Total ${ksh(tax.gross_total)} · VAT ${ksh(tax.tax_total)}${tax.prices_include_vat ? ' (included in the prices)' : ''}`}</Body>
+            <Body bold>{t('Total {gross_total} · VAT {tax_total}{value}', { gross_total: ksh(tax.gross_total), tax_total: ksh(tax.tax_total), value: tax.prices_include_vat ? t(' (included in the prices)') : '' })}</Body>
         </View>
     );
 }
@@ -384,30 +385,30 @@ function InvoiceDetail({ invoice, onChanged }: { invoice: TaxInvoice; onChanged:
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState<string | null>(null);
     const addPin = async () => {
-        if (!KRA_PIN.test(pin)) return setErr('A KRA PIN is a letter, 9 digits and a letter.');
+        if (!KRA_PIN.test(pin)) return setErr(t('A KRA PIN is a letter, 9 digits and a letter.'));
         setBusy(true);
         const res: any = await taxesApi.setBuyerPin(invoice.id, pin, name || undefined);
         setBusy(false);
         if (isOk(res)) onChanged(res.data.invoice);
-        else setErr(errorOf(res, 'Could not save.'));
+        else setErr(errorOf(res, t("Could not save.")));
     };
     return (
         <View style={{ gap: 8, paddingVertical: 8 }}>
             <TaxLines tax={invoice} />
-            <Muted>{`eTIMS: ${invoice.etims_status === 'NOT_CONNECTED' ? 'not connected yet' : invoice.etims_status?.toLowerCase()}`}</Muted>
+            <Muted>{t('eTIMS: {value}', { value: invoice.etims_status === 'NOT_CONNECTED' ? t('not connected yet') : invoice.etims_status?.toLowerCase() })}</Muted>
             {invoice.kind === 'SALE' && invoice.etims_status !== 'SENT' ? (
                 <View style={{ gap: 6 }}>
-                    <Muted>A business customer can claim the VAT with its KRA PIN on the invoice.</Muted>
+                    <Muted>{t('A business customer can claim the VAT with its KRA PIN on the invoice.')}</Muted>
                     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                         <View style={{ flexGrow: 1, minWidth: 160 }}>
-                            <CustomTextField label="Buyer's KRA PIN" value={pin} onChangeText={(v) => setPin(v.toUpperCase().replace(/\s+/g, ''))} maxLength={11} />
+                            <CustomTextField label={t('Buyer\'s KRA PIN')} value={pin} onChangeText={(v) => setPin(v.toUpperCase().replace(/\s+/g, ''))} maxLength={11} />
                         </View>
                         <View style={{ flexGrow: 1, minWidth: 160 }}>
-                            <CustomTextField label="Buyer's name" value={name} onChangeText={setName} />
+                            <CustomTextField label={t('Buyer\'s name')} value={name} onChangeText={setName} />
                         </View>
                     </View>
                     {err ? <Banner tone="red">{err}</Banner> : null}
-                    <SheetButton variant="secondary" label="Save buyer's PIN" loading={busy} onPress={addPin} />
+                    <SheetButton variant="secondary" label={t('Save buyer\'s PIN')} loading={busy} onPress={addPin} />
                 </View>
             ) : null}
         </View>
@@ -428,7 +429,7 @@ function ReturnsTab() {
             if (isOk(res)) {
                 setS(res.data.summary);
                 setErr(null);
-            } else setErr(errorOf(res, 'Could not load the summary.'));
+            } else setErr(errorOf(res, t("Could not load the summary.")));
         })();
     }, [ym]);
 
@@ -441,7 +442,7 @@ function ReturnsTab() {
     return (
         <View style={{ gap: 16 }}>
             <Card
-                title={s ? s.label : 'Month'}
+                title={s ? s.label : t('Month')}
                 icon="calendar-outline"
                 right={
                     <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -455,29 +456,29 @@ function ReturnsTab() {
                     <View style={{ gap: 10 }}>
                         <Stats
                             items={[
-                                { label: 'Sales (gross)', value: ksh(s.totals.gross) },
-                                { label: 'VAT on sales', value: ksh(s.totals.tax) },
-                                { label: 'VAT paid to suppliers', value: ksh(s.purchases.tax_total) },
+                                { label: t('Sales (gross)'), value: ksh(s.totals.gross) },
+                                { label: t('VAT on sales'), value: ksh(s.totals.tax) },
+                                { label: t('VAT paid to suppliers'), value: ksh(s.purchases.tax_total) },
                             ]}
                         />
                         {s.rows.map((r) => (
-                            <Row key={r.code} title={`${r.code} · ${r.label}${Number(r.rate) ? ` ${Number(r.rate)}%` : ''}`} sub={`Net ${ksh(r.net)} · VAT ${ksh(r.tax)}`} right={<Body bold>{ksh(r.gross)}</Body>} />
+                            <Row key={r.code} title={`${r.code} · ${r.label}${Number(r.rate) ? ` ${Number(r.rate)}%` : ''}`} sub={t('Net {net} · VAT {tax}', { net: ksh(r.net), tax: ksh(r.tax) })} right={<Body bold>{ksh(r.gross)}</Body>} />
                         ))}
-                        {!s.rows.length ? <Muted>No sales invoiced this month.</Muted> : null}
-                        <Muted>{`${s.invoices} invoices, ${s.credit_notes} credit notes. ${registered ? `VAT return due by ${s.due}.` : `Returns for ${s.label} are due by ${s.due}.`}`}</Muted>
+                        {!s.rows.length ? <Muted>{t('No sales invoiced this month.')}</Muted> : null}
+                        <Muted>{t('{invoices} invoices, {credit_notes} credit notes. {value}', { invoices: s.invoices, credit_notes: s.credit_notes, value: registered ? `VAT return due by ${s.due}.` : `Returns for ${s.label} are due by ${s.due}.` })}</Muted>
                         {registered ? (
-                            <Banner tone="blue">{`VAT to pay is roughly VAT on sales less VAT paid to suppliers: ${ksh(Number(s.totals.tax) - Number(s.purchases.tax_total))}. Purchases outside WaziPOS count too.`}</Banner>
+                            <Banner tone="blue">{t('VAT to pay is roughly VAT on sales less VAT paid to suppliers: {ksh}. Purchases outside WaziPOS count too.', { ksh: ksh(Number(s.totals.tax) - Number(s.purchases.tax_total)) })}</Banner>
                         ) : (
-                            <Banner tone="amber">Not VAT-registered: no VAT was charged. If you pay Turnover Tax, it is a share of your gross sales (sales outside WaziPOS count too).</Banner>
+                            <Banner tone="amber">{t('Not VAT-registered: no VAT was charged. If you pay Turnover Tax, it is a share of your gross sales (sales outside WaziPOS count too).')}</Banner>
                         )}
                         <Muted>{s.note}</Muted>
                     </View>
                 ) : null}
             </Card>
             {s && s.purchases.rows.length ? (
-                <Card title="Bought on WaziPOS (input VAT)" icon="cart-outline">
+                <Card title={t('Bought on WaziPOS (input VAT)')} icon="cart-outline">
                     {s.purchases.rows.map((r) => (
-                        <Row key={r.invoice_number} title={`${r.supplier} · ${r.invoice_number}`} sub={`${r.issued_at} · PIN ${r.supplier_kra_pin || 'not given'} · VAT ${ksh(r.tax)}`} right={<Body>{ksh(r.gross)}</Body>} />
+                        <Row key={r.invoice_number} title={`${r.supplier} · ${r.invoice_number}`} sub={t('{issued_at} · PIN {value} · VAT {tax}', { issued_at: r.issued_at, value: r.supplier_kra_pin || t('not given'), tax: ksh(r.tax) })} right={<Body>{ksh(r.gross)}</Body>} />
                     ))}
                 </Card>
             ) : null}
@@ -500,27 +501,27 @@ function ProductsTab() {
     const load = useCallback(async () => {
         const res: any = await taxesApi.unclassifiedProducts();
         if (isOk(res)) setRows(res.data.products);
-        else setErr(errorOf(res, 'Could not load products.'));
+        else setErr(errorOf(res, t("Could not load products.")));
     }, []);
     useEffect(() => void load(), [load]);
     const set = async (id: string, code: Exclude<TaxCode, 'D'>) => {
         const res: any = await taxesApi.setProductTaxCode(id, code);
         if (isOk(res)) setRows((rs) => rs.filter((r) => r.id !== id));
-        else setErr(errorOf(res, 'Could not save.'));
+        else setErr(errorOf(res, t("Could not save.")));
     };
     return (
-        <Card title={`Products without a VAT class (${rows.length})`} icon="pricetags-outline">
+        <Card title={t('Products without a VAT class ({count})', { count: rows.length })} icon="pricetags-outline">
             <Muted>
-                Every seller of your products uses the class you set here: standard 16%, reduced 8% (fuel), zero-rated, or exempt (most medicines, unprocessed foods, many farm inputs). Check the VAT Act schedules or ask your accountant.
+                {t('Every seller of your products uses the class you set here: standard 16%, reduced 8% (fuel), zero-rated, or exempt (most medicines, unprocessed foods, many farm inputs). Check the VAT Act schedules or ask your accountant.')}
             </Muted>
             {err ? <Banner tone="red">{err}</Banner> : null}
             {rows.map((r) => (
                 <View key={r.id} style={{ gap: 6, paddingVertical: 8 }}>
                     <Body bold>{r.title}</Body>
-                    <ChoiceChips value={null as any} onChange={(v) => set(r.id, v)} options={PRODUCT_CODES.map((c) => ({ ...c, label: c.value === r.suggested ? `${c.label} (now)` : c.label }))} />
+                    <ChoiceChips value={null as any} onChange={(v) => set(r.id, v)} options={PRODUCT_CODES.map((c) => ({ ...c, label: c.value === r.suggested ? t("{label} (now)", { label: c.label }) : c.label }))} />
                 </View>
             ))}
-            {!rows.length ? <Muted>All your products have a VAT class.</Muted> : null}
+            {!rows.length ? <Muted>{t('All your products have a VAT class.')}</Muted> : null}
         </Card>
     );
 }

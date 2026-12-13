@@ -13,6 +13,7 @@ import { SubscriptionPaymentsWebView } from './SubscriptionPaymentsWebView';
 import type { PageSize } from '@/components/common/PaginationBar';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 export default function SubscriptionPaymentsList() {
     const isLarge = useIsWide();
 
@@ -42,7 +43,7 @@ export default function SubscriptionPaymentsList() {
             });
 
             if (res.status === 400 || res.status === 500) {
-                setApiError({ isOpen: true, title: "Failed to load payments", envelope: extractEnvelope(res), fallbackMessage: null, onRetry: () => loadData() });
+                setApiError({ isOpen: true, title: t("Failed to load payments"), envelope: extractEnvelope(res), fallbackMessage: null, onRetry: () => loadData() });
                 return;
             }
 
@@ -79,7 +80,7 @@ export default function SubscriptionPaymentsList() {
                 setPayments(normalized);
             }
         } catch (err: any) {
-            setApiError({ isOpen: true, title: "Connection Error", envelope: null, fallbackMessage: err?.message || "Could not reach the server.", onRetry: () => loadData() });
+            setApiError({ isOpen: true, title: t("Connection Error"), envelope: null, fallbackMessage: err?.message || "Could not reach the server.", onRetry: () => loadData() });
         } finally {
             setIsRefreshing(false);
         }
@@ -117,7 +118,7 @@ export default function SubscriptionPaymentsList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a payment to see its details here."
+                placeholder={t('Pick a payment to see its details here.')}
                 pane={
                 <SubscriptionPaymentsDetailsModal item={detailsTarget} onClose={() => setDetailsTarget(null)} />
                 }

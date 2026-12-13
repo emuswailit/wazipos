@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { t } from '@/utils/i18n';
 
 interface CustomMapViewProps {
     userLocation: { latitude: number; longitude: number };
@@ -27,7 +28,7 @@ export const CustomMapView = forwardRef<MapView, CustomMapViewProps>((props, ref
             }}
             userInterfaceStyle={isCurrentlyDarkMode ? 'dark' : 'light'}
         >
-            <Marker coordinate={userLocation} title="Your Location" pinColor="#3b82f6" />
+            <Marker coordinate={userLocation} title={t('Your Location')} pinColor="#3b82f6" />
             {filteredShops.map((shop) => (
                 <Marker
                     key={shop.id}

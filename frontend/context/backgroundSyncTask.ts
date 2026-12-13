@@ -11,6 +11,7 @@ import * as Network from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import * as TaskManager from 'expo-task-manager';
 import { triggerLocalPushNotification } from './notificationHelper';
+import { t } from '@/utils/i18n';
 
 const SYNC_TASK_NAME = 'BACKGROUND_OFFLINE_ORDERS_SYNC_TASK';
 const LAST_OFFLINE_ALERT_KEY = 'wazipos_last_offline_alert_timestamp';
@@ -29,7 +30,7 @@ TaskManager.defineTask(SYNC_TASK_NAME, async () => {
                 await scopedSecure.setItemAsync(LAST_OFFLINE_ALERT_KEY, String(now));
                 await triggerLocalPushNotification(
                     '⚠️ Orders waiting to sync',
-                    `You have ${pending.length} order(s) saved offline. They will upload when you're back online.`
+                    t("You have {length} order(s) saved offline. They will upload when you're back online.", { length: pending.length })
                 );
             }
             return BackgroundFetch.BackgroundFetchResult.NoData;
@@ -39,7 +40,7 @@ TaskManager.defineTask(SYNC_TASK_NAME, async () => {
         if (summary.uploaded > 0) {
             await triggerLocalPushNotification(
                 '⚡ Offline orders synced',
-                `${summary.uploaded} order(s) uploaded.${summary.remaining ? ` ${summary.remaining} still waiting.` : ''}`
+                t("{uploaded} order(s) uploaded.{value}", { uploaded: summary.uploaded, value: summary.remaining ? ` ${summary.remaining} still waiting.` : '' })
             );
         }
         return summary.uploaded > 0

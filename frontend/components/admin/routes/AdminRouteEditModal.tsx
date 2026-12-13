@@ -6,6 +6,7 @@ import { AdminFormSheet, FormSection } from '@/components/admin/kit';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -41,20 +42,20 @@ export default function AdminRouteEditModal({ visible, onClose, isSubmittingRemo
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={isEdit ? 'Edit route' : 'New route'}
-                    subtitle={isEdit ? initialData?.title : 'Route of administration'}
+                    title={isEdit ? t('Edit route') : t('New route')}
+                    subtitle={isEdit ? initialData?.title : t('Route of administration')}
                     icon="git-branch-outline"
-                    submitLabel={isEdit ? 'Save changes' : 'Create route'}
+                    submitLabel={isEdit ? t('Save changes') : t('Create route')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Route">
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. ORAL, INTRAVENOUS" autoCapitalize="characters" />
+                    <FormSection title={t('Route')}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. ORAL, INTRAVENOUS')} autoCapitalize="characters" />
                         <CustomTextField
                             name="description"
-                            label="Description"
+                            label={t('Description')}
                             required
-                            placeholder="How the medicine is given, and any intake notes…"
+                            placeholder={t('How the medicine is given, and any intake notes…')}
                             multiline
                             numberOfLines={4}
                         />

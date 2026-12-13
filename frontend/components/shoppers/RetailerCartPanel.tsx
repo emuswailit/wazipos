@@ -37,6 +37,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { t as tx } from '@/utils/i18n';
 
 const isWeb = Platform.OS === "web";
 const webPointer = isWeb ? ({ cursor: "pointer" } as any) : {};
@@ -211,13 +212,13 @@ const QuantityInput: React.FC<{
 export function PlanLineFlag({ check, quantity }: { check?: LineCheck; quantity: number }) {
     if (!check) return null;
     const flags: { text: string; color: string }[] = [];
-    if (check.state === "GONE") flags.push({ text: "No longer sold here", color: "#dc2626" });
+    if (check.state === "GONE") flags.push({ text: tx("No longer sold here"), color: "#dc2626" });
     else if (check.state === "OUT") flags.push({ text: "Out of stock", color: "#dc2626" });
     else if (check.state === "LOW" || (check.available != null && check.available < quantity))
-        flags.push({ text: `Only ${check.available ?? 0} in stock`, color: "#d97706" });
+        flags.push({ text: tx("Only {value} in stock", { value: check.available ?? 0 }), color: "#d97706" });
     if (check.price_was != null && check.price_now != null && Math.abs(check.price_now - check.price_was) > 0.004) {
         const up = check.price_now > check.price_was;
-        flags.push({ text: `${up ? "▲" : "▼"} was KES ${formatMoney(check.price_was)}`, color: up ? "#dc2626" : "#16a34a" });
+        flags.push({ text: tx("{value} was KES {value2}", { value: up ? "▲" : "▼", value2: formatMoney(check.price_was) }), color: up ? "#dc2626" : "#16a34a" });
     }
     if (!flags.length) return null;
     return (
@@ -351,10 +352,10 @@ export default function RetailerCartPanel({
     }, [deliveryMethod]);
 
     const subtitle = !isReady
-        ? "Loading…"
+        ? tx('Loading…')
         : empty
-            ? "Nothing added yet."
-            : `${itemCount} item${itemCount === 1 ? "" : "s"} · ${totalUnits} unit${totalUnits === 1 ? "" : "s"}`;
+            ? tx('Nothing added yet.')
+            : tx('{itemCount} item{value} · {totalUnits} unit{value2}', { itemCount, value: itemCount === 1 ? "" : "s", totalUnits, value2: totalUnits === 1 ? "" : "s" });
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.panel }}>
@@ -384,7 +385,7 @@ export default function RetailerCartPanel({
 
                 <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.text }}>
-                        Your cart
+                        {tx('Your cart')}
                     </Text>
                     <Text style={{ marginTop: 1, fontFamily: theme.font.regular, fontSize: 11, color: theme.textDark }}>
                         {subtitle}
@@ -414,14 +415,14 @@ export default function RetailerCartPanel({
                 <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32 }}>
                     <ActivityIndicator size="small" color={theme.primary} />
                     <Text style={{ marginTop: 10, textAlign: "center", fontFamily: theme.font.regular, fontSize: theme.fontSize.sm, color: theme.textDark }}>
-                        Loading your cart…
+                        {tx('Loading your cart…')}
                     </Text>
                 </View>
             ) : empty ? (
                 <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32 }}>
                     <Package size={30} color={theme.textDark} />
                     <Text style={{ marginTop: 12, textAlign: "center", fontFamily: theme.font.regular, fontSize: theme.fontSize.sm, color: theme.textDark, lineHeight: 18 }}>
-                        Your cart is empty.
+                        {tx('Your cart is empty.')}
                     </Text>
                 </View>
             ) : (
@@ -451,7 +452,7 @@ export default function RetailerCartPanel({
                                         {l.name}
                                     </Text>
                                     <Text style={{ marginTop: 3, fontFamily: theme.font.regular, fontSize: 10, color: theme.textDark }}>
-                                        KES {formatMoney(l.unitPrice)} / {l.unit}
+                                        {tx('KES {unitPrice} / {unit}', { unitPrice: formatMoney(l.unitPrice), unit: l.unit })}
                                     </Text>
                                     <PlanLineFlag check={plan?.checks?.[l.receiptId]} quantity={l.quantity} />
                                 </View>
@@ -483,7 +484,7 @@ export default function RetailerCartPanel({
                                 />
 
                                 <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.text }}>
-                                    KES {formatMoney(lineTotal(l))}
+                                    {tx('KES {lineTotal}', { lineTotal: formatMoney(lineTotal(l)) })}
                                 </Text>
                             </View>
                         </View>
@@ -505,20 +506,20 @@ export default function RetailerCartPanel({
                     <View style={{ gap: 6, marginBottom: 8 }}>
                         <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
                             <Text style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.textDark }}>
-                                Subtotal
+                                {tx('Subtotal')}
                             </Text>
                             <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.text }}>
-                                KES {formatMoney(subtotal)}
+                                {tx('KES {subtotal}', { subtotal: formatMoney(subtotal) })}
                             </Text>
                         </View>
 
                         {isDelivery && (
                             <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
                                 <Text style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.textDark }}>
-                                    Delivery
+                                    {tx('Delivery')}
                                 </Text>
                                 <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.text }}>
-                                    {deliveryOptionKey ? `KES ${formatMoney(shippingCost)}` : "Choose an option"}
+                                    {deliveryOptionKey ? tx('KES {shippingCost}', { shippingCost: formatMoney(shippingCost) }) : tx('Choose an option')}
                                 </Text>
                             </View>
                         )}
@@ -526,10 +527,10 @@ export default function RetailerCartPanel({
 
                     <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: rowDivider, paddingTop: 10 }}>
                         <Text style={{ fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark }}>
-                            Total
+                            {tx('Total')}
                         </Text>
                         <Text style={{ fontFamily: theme.font.bold, fontSize: 20, color: theme.text }}>
-                            KES {formatMoney(finalTotal)}
+                            {tx('KES {finalTotal}', { finalTotal: formatMoney(finalTotal) })}
                         </Text>
                     </View>
 
@@ -537,9 +538,9 @@ export default function RetailerCartPanel({
                         // Budget check: real prices of the real products at this shop.
                         <View style={{ marginTop: 8, padding: 10, borderRadius: 10, backgroundColor: finalTotal > plan.budget ? "rgba(244,63,94,0.08)" : "rgba(16,185,129,0.08)", gap: 6 }}>
                             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                                <Text style={{ fontFamily: theme.font.medium, fontSize: 12.5, color: theme.textDark }}>Budget KES {formatMoney(plan.budget)}</Text>
+                                <Text style={{ fontFamily: theme.font.medium, fontSize: 12.5, color: theme.textDark }}>{tx('Budget KES {budget}', { budget: formatMoney(plan.budget) })}</Text>
                                 <Text style={{ fontFamily: theme.font.bold, fontSize: 12.5, color: finalTotal > plan.budget ? "#f43f5e" : "#10b981" }}>
-                                    {finalTotal > plan.budget ? `KES ${formatMoney(finalTotal - plan.budget)} over` : `KES ${formatMoney(plan.budget - finalTotal)} left`}
+                                    {finalTotal > plan.budget ? tx('KES {money} over', { money: formatMoney(finalTotal - plan.budget) }) : tx('KES {money} left', { money: formatMoney(plan.budget - finalTotal) })}
                                 </Text>
                             </View>
                             <View style={{ height: 6, borderRadius: 3, backgroundColor: "rgba(100,116,139,0.18)", overflow: "hidden" }}>
@@ -558,12 +559,12 @@ export default function RetailerCartPanel({
                                         onDeliveryMethodChange?.(m);
                                         if (m === "PICKUP") onDeliveryOptionChange?.(null, null);
                                     }}
-                                    label="Fulfilment"
+                                    label={tx('Fulfilment')}
                                     variant="segment"
                                 />
                                 {!deliveryAvailability.loading && !deliveryAvailability.available ? (
                                     <Text style={{ fontFamily: theme.font.medium, fontSize: 11.5, color: theme.textDark, marginTop: 6 }}>
-                                        {retailerName ? `${retailerName} doesn't deliver yet — collect your order from the shop.` : "This shop doesn't deliver yet — collect your order from the shop."}
+                                        {retailerName ? tx('{retailerName} doesn\'t deliver yet — collect your order from the shop.', { retailerName }) : tx('This shop doesn\'t deliver yet — collect your order from the shop.')}
                                     </Text>
                                 ) : null}
                             </View>
@@ -571,7 +572,7 @@ export default function RetailerCartPanel({
                             {isDelivery && (
                                 <View style={{ marginTop: 16, gap: 10 }}>
                                     <Text style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark }}>
-                                        Delivery to you
+                                        {tx('Delivery to you')}
                                     </Text>
 
                                     {locationError ? <LocationNotice compact failure={locationError} onRetry={() => void requestLocation()} /> : null}
@@ -580,25 +581,25 @@ export default function RetailerCartPanel({
                                         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                                             <ActivityIndicator size="small" color={theme.primary} />
                                             <Text style={{ fontFamily: theme.font.regular, fontSize: 12, color: theme.textDark }}>
-                                                Getting your location…
+                                                {tx('Getting your location…')}
                                             </Text>
                                         </View>
                                     ) : hasPin ? (
                                         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                                             <CheckCircle2 size={16} color={isDarkMode ? "#4ade80" : "#16a34a"} />
                                             <Text style={{ flex: 1, fontFamily: theme.font.regular, fontSize: 12, color: theme.textDark }}>
-                                                To {customerAddress?.latitude?.toFixed(4)}, {customerAddress?.longitude?.toFixed(4)} from{" "}
-                                                <Text style={{ fontFamily: theme.font.semibold, color: theme.text }}>{retailerName || "the shop"}</Text>
+                                                {tx('To {latitude}, {longitude} from', { latitude: customerAddress?.latitude?.toFixed(4), longitude: customerAddress?.longitude?.toFixed(4) })}
+                                                <Text style={{ fontFamily: theme.font.semibold, color: theme.text }}>{retailerName || tx('the shop')}</Text>
                                                 {retailerLocation ? ` (${retailerLocation})` : ""}
                                             </Text>
                                             <TouchableOpacity onPress={() => void requestLocation()}>
-                                                <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: theme.primary }}>Update</Text>
+                                                <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: theme.primary }}>{tx('Update')}</Text>
                                             </TouchableOpacity>
                                         </View>
                                     ) : (
                                         !locationError && (
                                             <TouchableOpacity onPress={() => void requestLocation()}>
-                                                <Text style={{ fontFamily: theme.font.bold, fontSize: 12.5, color: theme.primary }}>Share my location</Text>
+                                                <Text style={{ fontFamily: theme.font.bold, fontSize: 12.5, color: theme.primary }}>{tx('Share my location')}</Text>
                                             </TouchableOpacity>
                                         )
                                     )}
@@ -622,7 +623,7 @@ export default function RetailerCartPanel({
                                                 source="shopper_checkout"
                                                 variant="strip"
                                                 context={{ subject_kind: "customer", subject_id: String((order as any).remote_id), inputs: { value: Math.max(100, Math.round(subtotal)), mode: "MOTORBIKE" } }}
-                                                subjectLabel={retailerName ? `Your order from ${retailerName}` : "Your order"}
+                                                subjectLabel={retailerName ? tx('Your order from {retailerName}', { retailerName }) : tx('Your order')}
                                                 locked={["value"]}
                                             />
                                         </View>
@@ -652,8 +653,8 @@ export default function RetailerCartPanel({
                                     minimumFontScale={0.8}
                                     style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: "#fff", paddingHorizontal: 12 }}
                                 >
-                                    {planTitle ? "Pay plan with mobile money · " : "Pay with mobile money · "}
-                                    {isDelivery ? "delivery" : "pickup"}
+                                    {planTitle ? tx('Pay plan with mobile money · ') : tx('Pay with mobile money · ')}
+                                    {isDelivery ? tx('delivery') : tx('pickup')}
                                 </Text>
                             </TouchableOpacity>
                             {onSaveAsPlan ? (
@@ -664,12 +665,12 @@ export default function RetailerCartPanel({
                                 >
                                     <Ionicons name="calendar-outline" size={16} color="#8b5cf6" />
                                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: "#8b5cf6" }}>
-                                        Not ready? Save as a plan
+                                        {tx('Not ready? Save as a plan')}
                                     </Text>
                                 </TouchableOpacity>
                             ) : planTitle ? (
                                 <Text style={{ marginTop: 8, textAlign: "center", fontFamily: theme.font.medium, fontSize: 11.5, color: theme.textDark }}>
-                                    Saved to “{planTitle}” on this phone as you go.
+                                    {tx('Saved to “{planTitle}” on this phone as you go.', { planTitle })}
                                 </Text>
                             ) : null}
                         </>

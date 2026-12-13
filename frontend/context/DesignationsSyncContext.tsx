@@ -7,6 +7,7 @@ import designationsService from '@/api/designationsApi';
 import { DesignationItem } from '@/databases/types';
 import { useAuthedList } from '@/hooks/useAuthedList';
 import React, { createContext, useContext, useMemo } from 'react';
+import { t } from '@/utils/i18n';
 
 interface DesignationsSyncContextValue {
     designationsList: DesignationItem[];
@@ -39,6 +40,6 @@ export function DesignationsSyncProvider({ children }: { children: React.ReactNo
 
 export function useDesignationsSync() {
     const ctx = useContext(DesignationsSyncContext);
-    if (!ctx) throw new Error('useDesignationsSync must be used within DesignationsSyncProvider');
+    if (!ctx) throw new Error(t('useDesignationsSync must be used within DesignationsSyncProvider'));
     return ctx;
 }

@@ -15,6 +15,7 @@ import { sessionStillOwns, stillIn } from '@/utils/spaceGuard';
 import { currentScope } from '@/utils/storageScope';
 
 import { notifyPendingOrdersChanged } from './pendingOrdersSignal';
+import { t } from '@/utils/i18n';
 
 const KEY = 'wazipos_pending_wholesale_orders';
 const NETWORK_PROBLEMS = ['NETWORK_ERROR', 'TIMEOUT_ERROR', 'CONNECTION_ERROR', 'SERVER_ERROR'];
@@ -104,7 +105,7 @@ async function doUpload(): Promise<WholesaleUploadSummary> {
                 ? errs.join(' · ')
                 : errs && typeof errs === 'object'
                     ? Object.values(errs).flat().join(' · ')
-                    : body?.response_message || `Upload failed (HTTP ${res.status ?? '?'})`;
+                    : body?.response_message || t("Upload failed (HTTP {value})", { value: res.status ?? '?' });
             errors.set(order.draft_id, String(msg));
             summary.failed += 1;
         }

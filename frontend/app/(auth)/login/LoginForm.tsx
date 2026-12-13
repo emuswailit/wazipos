@@ -3,6 +3,7 @@ import FacebookSignInButton from "@/components/auth/FacebookSignInButton";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import type { FacebookToken } from "@/components/auth/facebookSignInTypes";
 import { useAuth } from "@/context/AuthContext";
+import { useT, t as tx } from "@/utils/i18n";
 import useApi from "@/hooks/useApi";
 import { useRouter } from "expo-router";
 import { Formik } from "formik";
@@ -17,6 +18,7 @@ const LoginSchema = Yup.object().shape({
 
 export default function LoginForm() {
     const { login, theme } = useAuth();
+    const { t } = useT();
     const router = useRouter();
     const [authErrors, setAuthErrors] = useState<string[]>([]);
 
@@ -30,7 +32,7 @@ export default function LoginForm() {
     /** Shared by password and Google sign-in: both endpoints reply in the same shape. */
     const completeSignIn = async (response: any) => {
         if (!response) {
-            setAuthErrors(["No response from authorization gateway."]);
+            setAuthErrors([t("No response from authorization gateway.")]);
             return;
         }
 
@@ -38,7 +40,7 @@ export default function LoginForm() {
         const response_code = response.data?.response_code;
 
         if (response_code === 1) {
-            setAuthErrors([response.data?.response_message || "Invalid credentials provided."]);
+            setAuthErrors([t(response.data?.response_message || "Invalid credentials provided.")]);
             return;
         }
 
@@ -47,7 +49,7 @@ export default function LoginForm() {
                 await login(access_token);
             } catch (e: any) {
                 // e.g. unsent data on this device belongs to someone else (utils/offlineGuard)
-                setAuthErrors([e?.message || "Could not sign in on this device."]);
+                setAuthErrors([t(e?.message || "Could not sign in on this device.")]);
                 return;
             }
             router.replace("/(tabs)");
@@ -55,7 +57,7 @@ export default function LoginForm() {
         }
 
         if (!response.ok) {
-            setAuthErrors([response.data?.message || response.data?.response_message || "Network error. Please try again later."]);
+            setAuthErrors([t(response.data?.message || response.data?.response_message || "Network error. Please try again later.")]);
         }
     };
 
@@ -66,7 +68,7 @@ export default function LoginForm() {
             await completeSignIn(response);
         } catch (error: any) {
             console.error("Google sign-in exchange failed:", error);
-            setAuthErrors([error?.response?.data?.message || "Network error. Please try again later."]);
+            setAuthErrors([t(error?.response?.data?.message || "Network error. Please try again later.")]);
         }
     };
 
@@ -77,7 +79,7 @@ export default function LoginForm() {
             await completeSignIn(response);
         } catch (error: any) {
             console.error("Facebook sign-in exchange failed:", error);
-            setAuthErrors([error?.response?.data?.message || "Network error. Please try again later."]);
+            setAuthErrors([t(error?.response?.data?.message || "Network error. Please try again later.")]);
         }
     };
 
@@ -105,8 +107,8 @@ export default function LoginForm() {
                     console.error("Inbound Interceptor Error Block Caught Exception:", error);
 
                     // Safely extract the exact response string or fallback safely
-                    const errorMessage = error?.response?.data?.message || loginApi.errorMessage || "Network error. Please try again later.";
-                    setAuthErrors([errorMessage]);
+                    const errorMessage = error?.response?.data?.message || loginApi.errorMessage || tx('Network error. Please try again later.');
+                    setAuthErrors([t(errorMessage)]);
                 } finally {
                     setSubmitting(false);
                 }
@@ -118,7 +120,7 @@ export default function LoginForm() {
                     {/* Account Email Field */}
                     <View>
                         <Text className="font-semibold mb-1 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Account Email/Phone
+                            {t("Account Email/Phone")}
                         </Text>
                         <TextInput
                             style={{ backgroundColor: theme.surface, color: theme.text, borderColor: touched.email && formikErrors.email ? "#ef4444" : theme.border }}
@@ -136,14 +138,14 @@ export default function LoginForm() {
                             value={values.email}
                         />
                         {touched.email && formikErrors.email && (
-                            <Text className="text-red-500 text-xs font-semibold mt-1 ml-1">{formikErrors.email}</Text>
+                            <Text className="text-red-500 text-xs font-semibold mt-1 ml-1">{t(formikErrors.email)}</Text>
                         )}
                     </View>
 
                     {/* Security Password Field */}
                     <View className="mt-1">
                         <Text className="font-semibold mb-1 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Security Password
+                            {t("Security Password")}
                         </Text>
                         <TextInput
                             style={{ backgroundColor: theme.surface, color: theme.text, borderColor: touched.password && formikErrors.password ? "#ef4444" : theme.border }}
@@ -162,7 +164,7 @@ export default function LoginForm() {
                             value={values.password}
                         />
                         {touched.password && formikErrors.password && (
-                            <Text className="text-red-500 text-xs font-semibold mt-1 ml-1">{formikErrors.password}</Text>
+                            <Text className="text-red-500 text-xs font-semibold mt-1 ml-1">{t(formikErrors.password)}</Text>
                         )}
                     </View>
 
@@ -186,7 +188,7 @@ export default function LoginForm() {
                             <ActivityIndicator color="#ffffff" size="small" />
                         ) : (
                             <Text style={{ color: "#ffffff" }} className="font-bold text-base md:text-sm">
-                                Secure Sign In
+                                {t("Secure Sign In")}
                             </Text>
                         )}
                     </TouchableOpacity>
@@ -199,7 +201,7 @@ export default function LoginForm() {
                             className="py-2 px-1"
                         >
                             <Text style={{ color: theme.primary }} className="text-sm md:text-xs font-bold tracking-tight">
-                                Forgot Password?
+                                {t("Forgot Password?")}
                             </Text>
                         </TouchableOpacity>
                     </View>
@@ -207,7 +209,7 @@ export default function LoginForm() {
                     {/* Social Sign-In */}
                     <View className="flex-row items-center gap-x-3 my-1">
                         <View style={{ backgroundColor: theme.border }} className="flex-1 h-px" />
-                        <Text className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">or</Text>
+                        <Text className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("or")}</Text>
                         <View style={{ backgroundColor: theme.border }} className="flex-1 h-px" />
                     </View>
 
@@ -232,7 +234,7 @@ export default function LoginForm() {
                         className="mt-2 items-center py-3"
                     >
                         <Text className="text-sm md:text-xs text-slate-500 font-medium">
-                            Not Registered? <Text style={{ color: theme.primary }} className="font-black">Create Account</Text>
+                            {t("Not Registered?")} <Text style={{ color: theme.primary }} className="font-black">{t("Create Account")}</Text>
                         </Text>
                     </TouchableOpacity>
                 </View>

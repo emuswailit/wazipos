@@ -21,6 +21,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { kes, PRODUCT_META, pointer, QuoteCard, useLiveQuote } from './coverShared';
+import { t as tx } from '@/utils/i18n';
 
 let catalogueCache: Catalogue | null = null;
 export async function getCatalogue(force = false): Promise<Catalogue | null> {
@@ -98,11 +99,11 @@ export default function OptInSheet({ visible, product, inputs: start, subject, l
                 setPolicy(next);
                 if (next.status === 'ACTIVE') {
                     clearInterval(timer.current);
-                    toast.success(`${next.name} is on`, `Policy ${next.policy_number} — covered up to ${kes(next.cover)}.`);
+                    toast.success(tx("{name} is on", { name: next.name }), tx("Policy {policy_number} — covered up to {value}.", { policy_number: next.policy_number, value: kes(next.cover) }));
                     onDone?.(next);
                 } else if (next.status === 'FAILED') {
                     clearInterval(timer.current);
-                    setError('The payment didn’t go through. Try again.');
+                    setError(tx('The payment didn’t go through. Try again.'));
                 }
             }
             if (tries > 40) clearInterval(timer.current);
@@ -111,19 +112,19 @@ export default function OptInSheet({ visible, product, inputs: start, subject, l
 
     const submit = async () => {
         if (!product || !quote) return;
-        if (!terms) return setError('Tick that you’ve read what is and isn’t covered.');
-        if (selling && phone.replace(/\D/g, '').length < 9) return setError('Enter the M-Pesa or Airtel Money number to pay from.');
-        if (!isOnline) return setError("You're offline — connect to opt in.");
+        if (!terms) return setError(tx('Tick that you’ve read what is and isn’t covered.'));
+        if (selling && phone.replace(/\D/g, '').length < 9) return setError(tx('Enter the M-Pesa or Airtel Money number to pay from.'));
+        if (!isOnline) return setError(tx('You\'re offline — connect to opt in.'));
         setBusy(true);
         setError(null);
         try {
             const res: any = await insuranceApi.buy({ product, inputs, phone: phone.trim(), accept_terms: true, subject_kind: subject?.kind, subject_id: subject?.id, source });
-            if (!isServerOk(res)) return setError(describeResponse(res, 'Not opted in.').message);
+            if (!isServerOk(res)) return setError(describeResponse(res, tx("Not opted in.")).message);
             const p: Policy = res.data.policy;
             setPolicy(p);
             if (p.status === 'AWAITING_PAYMENT') follow(p);
             if (p.status === 'INTEREST') {
-                toast.success('You’re on the list', `We saved your ${p.name} quote of ${kes(p.premium)}. We’ll tell you when it opens.`);
+                toast.success('You’re on the list', tx("We saved your {name} quote of {value}. We’ll tell you when it opens.", { name: p.name, value: kes(p.premium) }));
                 onDone?.(p);
             }
         } finally {
@@ -163,7 +164,7 @@ export default function OptInSheet({ visible, product, inputs: start, subject, l
                         {num('stock_value', 'Stock value (KES)', inputs.stock_from_records ? 'Worked out from your stock records — adjust if needed' : 'Roughly what your stock cost you')}
                         {chips('sector', o?.sectors ?? ['GENERAL'], 'Your business', (v) => ({ FMCG: 'FMCG', PHARMA: 'Pharmacy', FOOD: 'Food & catering', ELECTRONICS: 'Electricals & electronics', GENERAL: 'General' } as any)[v] ?? v)}
                         {chips('cash_limit', o?.cash_levels ?? [5000, 10000, 20000], 'Cash cover', (v) => kes(v))}
-                        <SwitchField label="Grilled doors or a night guard" value={!!inputs.secured} onChange={(v) => set('secured', v)} hint="Saves 10%" />
+                        <SwitchField label={tx('Grilled doors or a night guard')} value={!!inputs.secured} onChange={(v) => set('secured', v)} hint={tx('Saves 10%')} />
                         <Discounts inputs={quote?.inputs_used ?? inputs} />
                     </>
                 );
@@ -176,8 +177,8 @@ export default function OptInSheet({ visible, product, inputs: start, subject, l
                         </FormRow>
                         {lock('buyer_name') ? null : (
                             <FormRow>
-                                <CustomTextField label="Customer name" value={String(inputs.buyer_name ?? '')} onChangeText={(t) => set('buyer_name', t)} />
-                                <CustomTextField label="Customer phone" value={String(inputs.buyer_phone ?? '')} onChangeText={(t) => set('buyer_phone', t)} keyboardType="phone-pad" />
+                                <CustomTextField label={tx('Customer name')} value={String(inputs.buyer_name ?? '')} onChangeText={(t) => set('buyer_name', t)} />
+                                <CustomTextField label={tx('Customer phone')} value={String(inputs.buyer_phone ?? '')} onChangeText={(t) => set('buyer_phone', t)} keyboardType="phone-pad" />
                             </FormRow>
                         )}
                     </>
@@ -202,22 +203,22 @@ export default function OptInSheet({ visible, product, inputs: start, subject, l
         <AdminSheet
             visible={visible}
             onClose={onClose}
-            title={meta ? meta.name : 'Cover'}
+            title={meta ? meta.name : tx('Cover')}
             subtitle={subject?.label ?? meta?.short}
             icon="shield-checkmark-outline"
             width={620}
-            footer={done ? <SheetButton label="Done" icon="checkmark" onPress={onClose} grow /> : undefined}
+            footer={done ? <SheetButton label={tx('Done')} icon="checkmark" onPress={onClose} grow /> : undefined}
         >
             {done ? (
                 <View style={{ alignItems: 'center', gap: 10, paddingVertical: 24 }}>
                     <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: `${theme.success}1f`, alignItems: 'center', justifyContent: 'center' }}>
                         <CheckCircle2 size={32} color={theme.success} />
                     </View>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>{policy!.status === 'ACTIVE' ? 'You’re covered' : 'You’re on the list'}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>{policy!.status === 'ACTIVE' ? tx('You’re covered') : tx('You’re on the list')}</Text>
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, textAlign: 'center', maxWidth: 380 }}>
                         {policy!.status === 'ACTIVE'
-                            ? `Policy ${policy!.policy_number} · up to ${kes(policy!.cover)} until ${policy!.ends_at ? new Date(policy!.ends_at).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}.`
-                            : `${policy!.name} opens soon. Your quote of ${kes(policy!.premium)} is saved — we’ll message you to switch it on.`}
+                            ? tx('Policy {policy_number} · up to {cover} until {value}.', { policy_number: policy!.policy_number, cover: kes(policy!.cover), value: policy!.ends_at ? new Date(policy!.ends_at).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—' })
+                            : tx('{name} opens soon. Your quote of {premium} is saved — we’ll message you to switch it on.', { name: policy!.name, premium: kes(policy!.premium) })}
                     </Text>
                 </View>
             ) : waiting ? (
@@ -225,9 +226,9 @@ export default function OptInSheet({ visible, product, inputs: start, subject, l
                     <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                         <Smartphone size={30} color={theme.primary} />
                     </View>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>Check your phone</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{tx('Check your phone')}</Text>
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, textAlign: 'center', maxWidth: 360 }}>
-                        Enter your PIN to pay {kes(policy!.premium)}. Your cover starts as soon as the payment arrives.
+                        {tx('Enter your PIN to pay {premium}. Your cover starts as soon as the payment arrives.', { premium: kes(policy!.premium) })}
                     </Text>
                     <ActivityIndicator color={theme.primary} />
                     {error ? <InlineNotice tone="danger" message={error} /> : null}
@@ -237,23 +238,23 @@ export default function OptInSheet({ visible, product, inputs: start, subject, l
                     {fields()}
                     {quoteError ? <InlineNotice tone="warning" message={quoteError} /> : null}
                     <QuoteCard quote={quote} loading={loading} />
-                    {selling ? <CustomTextField label="Pay from (M-Pesa / Airtel Money)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" /> : null}
+                    {selling ? <CustomTextField label={tx('Pay from (M-Pesa / Airtel Money)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" /> : null}
                     <Pressable onPress={() => setTerms((t) => !t)} accessibilityRole="checkbox" accessibilityState={{ checked: terms }} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', ...pointer }}>
                         {terms ? <SquareCheck size={20} color={theme.primary} /> : <Square size={20} color={theme.textMuted} />}
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 19 }}>
-                            I've read what is and isn't covered, and that claims are checked before payment.
+                            {tx('I\'ve read what is and isn\'t covered, and that claims are checked before payment.')}
                         </Text>
                     </Pressable>
                     {error ? <InlineNotice tone="danger" message={error} /> : null}
                     <PrimaryCTA
-                        label={!quote ? 'Getting your price…' : selling ? `Pay ${kes(quote.premium)} & get covered` : `Pre-register · ${kes(quote.premium)} (free for now)`}
+                        label={!quote ? tx('Getting your price…') : selling ? tx('Pay {premium} & get covered', { premium: kes(quote.premium) }) : tx('Pre-register · {premium} (free for now)', { premium: kes(quote.premium) })}
                         onPress={() => void submit()}
                         loading={busy}
                         disabled={!quote || loading}
                     />
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5, textAlign: 'center' }}>
-                        {cat?.underwriter ? `Underwritten by ${cat.underwriter}. ` : 'WaziPOS Cover is arranged with a licensed insurance partner. '}
-                        {selling ? 'You pay once by mobile money; no card needed.' : 'Sales open soon — pre-registering takes no money.'}
+                        {cat?.underwriter ? tx('Underwritten by {underwriter}. ', { underwriter: cat.underwriter }) : tx('WaziPOS Cover is arranged with a licensed insurance partner. ')}
+                        {selling ? tx('You pay once by mobile money; no card needed.') : tx('Sales open soon — pre-registering takes no money.')}
                     </Text>
                 </View>
             )}
@@ -266,7 +267,7 @@ function Discounts({ inputs }: { inputs: Record<string, any> }) {
     const { theme } = useAuth();
     const items = [inputs.shop_guard ? 'Shop guard on — 10–15% off' : null, inputs.recent_stock_take ? 'Recent stock take — 5% off' : null].filter(Boolean) as string[];
     if (!items.length) {
-        return <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>Tip: switch on Shop guard and book a stock take to lower your premium.</Text>;
+        return <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>{tx('Tip: switch on Shop guard and book a stock take to lower your premium.')}</Text>;
     }
     return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

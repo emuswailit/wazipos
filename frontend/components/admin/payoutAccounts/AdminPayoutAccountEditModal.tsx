@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from 'react';
 import * as Yup from 'yup';
 
 import { ACCOUNT_TYPE_META, ACCOUNT_TYPES, isActiveAccount } from './payoutAccountsConfig';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -69,8 +70,8 @@ export function networkOfPhone(phone: string): 'MPESA' | 'AIRTELMONEY' | '' {
 }
 
 const makeSchema = (forUser: boolean) => Yup.object({
-    entity: forUser ? Yup.string().optional() : Yup.string().required('Pick the entity being paid'),
-    account_type: Yup.string().oneOf(ACCOUNT_TYPES).required('Pick an account type'),
+    entity: forUser ? Yup.string().optional() : Yup.string().required(tx("Pick the entity being paid")),
+    account_type: Yup.string().oneOf(ACCOUNT_TYPES).required(tx("Pick an account type")),
     account_name: Yup.string().trim().when('account_type', {
         is: 'WALLET',
         then: (s) => (forUser ? s.optional() : s.required('Enter the account name')),
@@ -78,12 +79,12 @@ const makeSchema = (forUser: boolean) => Yup.object({
     }),
     account_number: Yup.string().trim().when('account_type', {
         is: 'WALLET',
-        then: (s) => (forUser ? s.optional() : s.required('Enter the account number')),
-        otherwise: (s) => s.required('Enter the account number'),
+        then: (s) => (forUser ? s.optional() : s.required(tx("Enter the account number"))),
+        otherwise: (s) => s.required(tx("Enter the account number")),
     }),
     business_number: Yup.string().trim().when('account_type', {
         is: 'PAYBILL',
-        then: (s) => s.required('Enter the paybill number'),
+        then: (s) => s.required(tx("Enter the paybill number")),
         otherwise: (s) => s.optional(),
     }),
     account_code: Yup.string().trim().optional(),
@@ -94,10 +95,10 @@ const makeSchema = (forUser: boolean) => Yup.object({
     }),
     bank_branch: Yup.string().when('account_type', {
         is: 'BANK',
-        then: (s) => s.required('Pick the branch'),
+        then: (s) => s.required(tx("Pick the branch")),
         otherwise: (s) => s.optional(),
     }),
-    description: Yup.string().trim().max(256, 'Keep it under 256 characters').optional(),
+    description: Yup.string().trim().max(256, tx("Keep it under 256 characters")).optional(),
 });
 
 export default function AdminPayoutAccountEditModal({ visible, onClose, initialData, submitting, error, onSubmit, lockedEntity = null, canVerify = true, forUser = false }: Props) {
@@ -133,10 +134,10 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                 // e.g. a server without GetBanks answers 400 "Action GetBanks is unknown".
                 const d = res?.data;
                 const detail = (Array.isArray(d) ? d[0] : d?.detail || d?.response_message || d?.errors?.[0]) || res?.problem;
-                setBanksError(`Couldn't load banks${detail ? `: ${detail}` : ''}.`);
+                setBanksError(tx("Couldn't load banks{value}.", { value: detail ? `: ${detail}` : '' }));
             })
             .catch((e: any) => {
-                if (alive) setBanksError(`Couldn't load banks: ${e?.message || 'network error'}.`);
+                if (alive) setBanksError(tx("Couldn't load banks: {value}.", { value: e?.message || 'network error' }));
             })
             .finally(() => {
                 if (alive) setBanksLoading(false);
@@ -150,19 +151,19 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
         () =>
             entitiesList
                 .filter((e) => e.remote_id)
-                .map((e) => ({ id: String(e.remote_id), title: (e as any).title || 'Unnamed entity' })),
+                .map((e) => ({ id: String(e.remote_id), title: (e as any).title || tx('Unnamed entity') })),
         [entitiesList],
     );
 
     // The bank's bank_code becomes the account code (the server sets it too).
     const bankOptions = useMemo(
-        () => banks.map((b) => ({ id: String(b.id), title: `${b.title || 'Unnamed bank'}${b.bank_code ? ` (${b.bank_code})` : ''}` })),
+        () => banks.map((b) => ({ id: String(b.id), title: `${b.title || tx("Unnamed bank")}${b.bank_code ? ` (${b.bank_code})` : ''}` })),
         [banks],
     );
     const bankOf = (id: string) => banks.find((b) => String(b.id) === id);
     const bankCodeOf = (id: string) => bankOf(id)?.bank_code ?? '';
     const branchOptionsOf = (bankId: string) =>
-        (bankOf(bankId)?.branches ?? []).map((br) => ({ id: String(br.id), title: `${br.title || 'Unnamed branch'}${br.branch_code ? ` (${br.branch_code})` : ''}` }));
+        (bankOf(bankId)?.branches ?? []).map((br) => ({ id: String(br.id), title: `${br.title || tx("Unnamed branch")}${br.branch_code ? ` (${br.branch_code})` : ''}` }));
     const branchCodeOf = (bankId: string, branchId: string) =>
         bankOf(bankId)?.branches?.find((br) => String(br.id) === branchId)?.branch_code ?? '';
 
@@ -215,41 +216,41 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                     <AdminFormSheet
                         visible={visible}
                         onClose={onClose}
-                        title={isEdit ? 'Edit payout account' : 'New payout account'}
-                        subtitle={forUser ? 'Where your delivery earnings are paid' : isEdit ? initialData?.entity_title : 'Where an entity is paid out to'}
+                        title={isEdit ? tx('Edit payout account') : tx('New payout account')}
+                        subtitle={forUser ? tx('Where your delivery earnings are paid') : isEdit ? initialData?.entity_title : tx('Where an entity is paid out to')}
                         icon="wallet-outline"
-                        submitLabel={isEdit ? 'Save changes' : 'Create account'}
+                        submitLabel={isEdit ? tx('Save changes') : tx('Create account')}
                         submitting={f.isSubmitting || submitting}
                         error={error}
                         onSubmit={() => f.handleSubmit()}
                     >
                         {forUser ? null : (
-                        <FormSection title="Entity" zIndex={30}>
+                        <FormSection title={tx('Entity')} zIndex={30}>
                             {lockedEntity ? (
-                                <CustomTextField label="Entity being paid" value={initialData?.entity_title || lockedEntity.title} editable={false} />
+                                <CustomTextField label={tx('Entity being paid')} value={initialData?.entity_title || lockedEntity.title} editable={false} />
                             ) : (
                             <CustomAutocompletePicker
                                 name="entity"
-                                label="Entity being paid"
+                                label={tx('Entity being paid')}
                                 options={entityOptions}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                                 loading={isEntitiesSyncing && entityOptions.length === 0}
-                                placeholder="Search entities…"
-                                loadingPlaceholder="Loading entities…"
+                                placeholder={tx('Search entities…')}
+                                loadingPlaceholder={tx('Loading entities…')}
                                 initialTitle={initialData?.entity_title ?? undefined}
                             />
                             )}
                         </FormSection>
                         )}
 
-                        <FormSection title="Account" hint="Only one account per entity is active; activating this one switches the others off.">
+                        <FormSection title={tx('Account')} hint={tx('Only one account per entity is active; activating this one switches the others off.')}>
                             <ChoiceChips<PayoutAccountType>
-                                label="Account type"
+                                label={tx('Account type')}
                                 required
                                 options={ACCOUNT_TYPES.filter((t) => (forUser ? t !== 'SACCO' : t !== 'WALLET' || type === 'WALLET')).map((t) => ({
                                     value: t,
-                                    label: forUser && t === 'WALLET' ? 'My WaziPOS wallet' : ACCOUNT_TYPE_META[t].label,
+                                    label: forUser && t === 'WALLET' ? tx('My WaziPOS wallet') : ACCOUNT_TYPE_META[t].label,
                                     icon: ACCOUNT_TYPE_META[t].icon,
                                     color: ACCOUNT_TYPE_META[t].color,
                                 }))}
@@ -262,16 +263,16 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                             />
                             {ownWallet ? (
                                 <CustomTextField
-                                    label="Paid into"
-                                    value="Your own WaziPOS wallet"
+                                    label={tx('Paid into')}
+                                    value={tx("Your own WaziPOS wallet")}
                                     editable={false}
-                                    hint="Open your wallet first under Shopping → My Wallet. Money paid here lands in it, and you can pay it out from there."
+                                    hint={tx('Open your wallet first under Shopping → My Wallet. Money paid here lands in it, and you can pay it out from there.')}
                                 />
                             ) : (
                             <>
-                            <CustomTextField name="account_name" label="Account name" required placeholder="Name registered on the account" />
+                            <CustomTextField name="account_name" label={tx('Account name')} required placeholder={tx('Name registered on the account')} />
                             {type === 'PAYBILL' ? (
-                                <CustomTextField name="business_number" label="Paybill number" required placeholder="e.g. 247247" keyboardType="number-pad" />
+                                <CustomTextField name="business_number" label={tx('Paybill number')} required placeholder="e.g. 247247" keyboardType="number-pad" />
                             ) : null}
                             <CustomTextField
                                 name="account_number"
@@ -282,24 +283,24 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                             />
                             {type === 'MOBILE' ? (
                                 <ChoiceChips<string>
-                                    label="Network"
+                                    label={tx('Network')}
                                     options={MOBILE_NETWORKS.map((n) => ({ value: n.value, label: n.label, color: n.color }))}
                                     value={f.values.account_code || networkOfPhone(f.values.account_number)}
                                     onChange={(n) => f.setFieldValue('account_code', n)}
-                                    hint="Picked from the number."
+                                    hint={tx('Picked from the number.')}
                                 />
                             ) : null}
                             {type === 'BANK' ? (
                                 <CustomAutocompletePicker
                                     name="account_entity"
-                                    label="Bank"
+                                    label={tx('Bank')}
                                     options={bankOptions}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
                                     loading={banksLoading && bankOptions.length === 0}
-                                    placeholder="Search banks…"
-                                    loadingPlaceholder="Loading banks…"
-                                    emptyText={banksError ?? 'No banks yet. Load banksFixture, or add the bank as an entity of type Bank with its bank code.'}
+                                    placeholder={tx('Search banks…')}
+                                    loadingPlaceholder={tx('Loading banks…')}
+                                    emptyText={banksError ?? tx('No banks yet. Load banksFixture, or add the bank as an entity of type Bank with its bank code.')}
                                     initialTitle={initialData?.account_entity_title ?? undefined}
                                     onAfterSelect={(id) => {
                                         f.setFieldValue('account_code', bankCodeOf(id));
@@ -312,20 +313,20 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                                 <CustomAutocompletePicker
                                     key={`branch-${f.values.account_entity}`}
                                     name="bank_branch"
-                                    label="Branch"
+                                    label={tx('Branch')}
                                     options={branchOptionsOf(f.values.account_entity)}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
                                     loading={banksLoading}
-                                    placeholder="Search branches…"
-                                    loadingPlaceholder="Loading branches…"
-                                    emptyText="This bank has no active branches yet."
+                                    placeholder={tx('Search branches…')}
+                                    loadingPlaceholder={tx('Loading branches…')}
+                                    emptyText={tx('This bank has no active branches yet.')}
                                     initialTitle={f.values.account_entity === initialData?.account_entity ? initialData?.bank_branch_title ?? undefined : undefined}
                                 />
                             ) : null}
                             {type === 'BANK' && f.values.account_entity ? (
                                 <CustomTextField
-                                    label="Bank / branch code"
+                                    label={tx('Bank / branch code')}
                                     value={[
                                         bankCodeOf(f.values.account_entity) || f.values.account_code || 'No bank code set',
                                         branchCodeOf(f.values.account_entity, f.values.bank_branch) ||
@@ -333,19 +334,19 @@ export default function AdminPayoutAccountEditModal({ visible, onClose, initialD
                                             '—',
                                     ].join(' · ')}
                                     editable={false}
-                                    hint="Taken from the bank and branch records."
+                                    hint={tx('Taken from the bank and branch records.')}
                                 />
                             ) : null}
-                            {type === 'SACCO' ? <CustomTextField name="account_code" label="Sacco code" placeholder="Optional" /> : null}
+                            {type === 'SACCO' ? <CustomTextField name="account_code" label={tx('Sacco code')} placeholder={tx('Optional')} /> : null}
                             </>
                             )}
-                            <CustomTextField name="description" label="Notes" placeholder="Optional" multiline />
+                            <CustomTextField name="description" label={tx('Notes')} placeholder={tx('Optional')} multiline />
                         </FormSection>
 
-                        <FormSection title="Status" hint={canVerify ? undefined : 'A WaziPOS admin verifies new accounts; changing the number or type of a verified account needs re-verification.'}>
-                            <SwitchField name="is_active" label="Active" hint="Payouts for this entity go to the active account." />
+                        <FormSection title={tx('Status')} hint={canVerify ? undefined : tx("A WaziPOS admin verifies new accounts; changing the number or type of a verified account needs re-verification.")}>
+                            <SwitchField name="is_active" label={tx('Active')} hint={tx('Payouts for this entity go to the active account.')} />
                             {canVerify ? (
-                                <SwitchField name="is_verified" label="Verified" hint="Confirm the details were checked against the entity's documents." />
+                                <SwitchField name="is_verified" label={tx('Verified')} hint={tx('Confirm the details were checked against the entity\'s documents.')} />
                             ) : null}
                         </FormSection>
                     </AdminFormSheet>

@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import { t } from '@/utils/i18n';
 
 type Urgency = 'low' | 'medium' | 'high';
 
@@ -80,7 +81,7 @@ export function RequestWholesalerPickerModal({
     const handleSubmit = useCallback(async () => {
         if (!productId || isSubmitting) return;
         if (selectedWholesalerIds.length === 0) {
-            setError('Pick at least one wholesaler.');
+            setError(t('Pick at least one wholesaler.'));
             return;
         }
         // Resolve names so the basket can show who the request goes to.
@@ -100,7 +101,7 @@ export function RequestWholesalerPickerModal({
                 wholesalers,
             });
         } catch (e: any) {
-            setError(e?.message ?? 'Could not add the request to the basket.');
+            setError(e?.message ?? t('Could not add the request to the basket.'));
         } finally {
             setIsSubmitting(false);
         }
@@ -111,7 +112,7 @@ export function RequestWholesalerPickerModal({
             onPress={onPress}
             disabled={disabled || isSubmitting}
             accessibilityRole="button"
-            accessibilityLabel={icon === 'add' ? 'Increase quantity' : 'Decrease quantity'}
+            accessibilityLabel={icon === 'add' ? t('Increase quantity') : t('Decrease quantity')}
             style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: chipBg, opacity: disabled ? 0.4 : pressed ? 0.7 : 1, ...webPointer })}
         >
             <Ionicons name={icon} size={20} color={theme.text} />
@@ -122,33 +123,33 @@ export function RequestWholesalerPickerModal({
         <AdminFormSheet
             visible={visible}
             onClose={isSubmitting ? () => { } : onClose}
-            title={mode === 'update' ? 'Update supply request' : 'Request supply'}
+            title={mode === 'update' ? t('Update supply request') : t('Request supply')}
             subtitle={productTitle || null}
             icon="paper-plane-outline"
-            submitLabel={mode === 'update' ? 'Update basket' : 'Add to basket'}
+            submitLabel={mode === 'update' ? t('Update basket') : t('Add to basket')}
             submitting={isSubmitting}
             onSubmit={handleSubmit}
             error={error}
             width={560}
         >
-            <FormSection title="Wholesalers" hint="They'll be asked to offer this product." zIndex={20}>
+            <FormSection title={t('Wholesalers')} hint={t('They\'ll be asked to offer this product.')} zIndex={20}>
                 <EntitiesMultiselectPicker
-                    label="Send to wholesalers"
+                    label={t('Send to wholesalers')}
                     value={selectedWholesalerIds}
                     onChange={(ids) => {
                         setSelectedWholesalerIds(ids);
                         if (ids.length) setError(null);
                     }}
-                    placeholder="Select wholesalers…"
-                    searchPlaceholder="Search wholesalers by name, town, or phone…"
+                    placeholder={t('Select wholesalers…')}
+                    searchPlaceholder={t('Search wholesalers by name, town, or phone…')}
                     required
                     disabled={isSubmitting}
-                    emptyText="No wholesalers available"
-                    noMatchesText="No wholesalers match your search"
+                    emptyText={t('No wholesalers available')}
+                    noMatchesText={t('No wholesalers match your search')}
                 />
             </FormSection>
 
-            <FormSection title="Quantity" hint={defaultQuantity > 0 ? `The forecast suggests ${defaultQuantity.toLocaleString()}.` : undefined}>
+            <FormSection title={t('Quantity')} hint={defaultQuantity > 0 ? t('The forecast suggests {defaultQuantity}.', { defaultQuantity: defaultQuantity.toLocaleString() }) : undefined}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Step icon="remove" disabled={quantity <= 1} onPress={() => setQuantity((q) => Math.max(1, q - 1))} />
                     <TextInput
@@ -160,16 +161,16 @@ export function RequestWholesalerPickerModal({
                         keyboardType="number-pad"
                         inputMode="numeric"
                         editable={!isSubmitting}
-                        accessibilityLabel="Quantity"
+                        accessibilityLabel={t('Quantity')}
                         style={{ flex: 1, height: 48, borderRadius: 16, textAlign: 'center', backgroundColor: chipBg, color: theme.text, fontFamily: theme.font.bold, fontSize: 18, ...webNoOutline }}
                     />
                     <Step icon="add" onPress={() => setQuantity((q) => q + 1)} />
                 </View>
-                <ChoiceChips label="Urgency" options={URGENCY_CHOICES} value={urgency} onChange={setUrgency} disabled={isSubmitting} />
+                <ChoiceChips label={t('Urgency')} options={URGENCY_CHOICES} value={urgency} onChange={setUrgency} disabled={isSubmitting} />
             </FormSection>
 
-            <FormSection title="Note">
-                <CustomTextField label="Note to wholesalers" value={note} onChangeText={setNote} placeholder="Optional" multiline numberOfLines={3} editable={!isSubmitting} />
+            <FormSection title={t('Note')}>
+                <CustomTextField label={t('Note to wholesalers')} value={note} onChangeText={setNote} placeholder={t('Optional')} multiline numberOfLines={3} editable={!isSubmitting} />
             </FormSection>
         </AdminFormSheet>
     );

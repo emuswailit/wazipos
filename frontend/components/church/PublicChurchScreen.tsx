@@ -14,6 +14,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AnnouncementCard, EmptyNote, EventCard, isWeb, pointer, ScheduleList } from './churchShared';
+import { t } from '@/utils/i18n';
 
 export default function PublicChurchScreen({ code }: { code: string }) {
     const { theme, user } = useAuth() as any;
@@ -29,12 +30,12 @@ export default function PublicChurchScreen({ code }: { code: string }) {
         }
         churchesApi
             .publicChurch(code)
-            .then((res: any) => (isServerOk(res) ? setPage(res.data.page) : setError(describeResponse(res, 'This church link could not be opened.').message)))
-            .catch(() => setError("We couldn't reach WaziPOS. Check your connection and try again."));
+            .then((res: any) => (isServerOk(res) ? setPage(res.data.page) : setError(describeResponse(res, t("This church link could not be opened.")).message)))
+            .catch(() => setError(t('We couldn\'t reach WaziPOS. Check your connection and try again.')));
     }, [code, user, router]);
 
     useEffect(() => {
-        if (isWeb && page && typeof document !== 'undefined') document.title = `${page.church.title} | WaziPOS`;
+        if (isWeb && page && typeof document !== 'undefined') document.title = t("{title} | WaziPOS", { title: page.church.title });
     }, [page]);
 
     const [g1, g2] = BRAND_GRADIENT;
@@ -44,7 +45,7 @@ export default function PublicChurchScreen({ code }: { code: string }) {
                 <View style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
                     <Church size={26} color="#fff" />
                 </View>
-                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 22, textAlign: 'center' }}>{page?.church.title ?? 'Church'}</Text>
+                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 22, textAlign: 'center' }}>{page?.church.title ?? t('Church')}</Text>
                 {page ? (
                     <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>
                         {[page.church.denomination, page.church.road, page.church.town].filter(Boolean).join(' · ')}
@@ -54,15 +55,15 @@ export default function PublicChurchScreen({ code }: { code: string }) {
 
             <View style={{ padding: 16, gap: 12, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
                 {!page && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
-                {error ? <EmptyNote icon={Church} title="Church not found" text={error} /> : null}
+                {error ? <EmptyNote icon={Church} title={t('Church not found')} text={error} /> : null}
                 {page ? (
                     <>
                         {page.church.about ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 20 }}>{page.church.about}</Text> : null}
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 6 }}>Notices</Text>
-                        {page.announcements.length ? page.announcements.map((a) => <AnnouncementCard key={a.id} a={a} />) : <EmptyNote icon={Megaphone} title="No notices right now" />}
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 6 }}>Weekly programme</Text>
-                        {page.schedule.length ? <ScheduleList items={page.schedule} /> : <EmptyNote icon={CalendarDays} title="No programme posted yet" />}
-                        {page.events.length ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 6 }}>Upcoming events</Text> : null}
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 6 }}>{t('Notices')}</Text>
+                        {page.announcements.length ? page.announcements.map((a) => <AnnouncementCard key={a.id} a={a} />) : <EmptyNote icon={Megaphone} title={t('No notices right now')} />}
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 6 }}>{t('Weekly programme')}</Text>
+                        {page.schedule.length ? <ScheduleList items={page.schedule} /> : <EmptyNote icon={CalendarDays} title={t('No programme posted yet')} />}
+                        {page.events.length ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 6 }}>{t('Upcoming events')}</Text> : null}
                         {page.events.map((e) => (
                             <EventCard key={e.id} e={e} />
                         ))}
@@ -70,15 +71,15 @@ export default function PublicChurchScreen({ code }: { code: string }) {
                 ) : null}
 
                 <View style={{ marginTop: 12, padding: 16, borderRadius: 18, backgroundColor: theme.primarySoft, gap: 10, alignItems: 'center' }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, textAlign: 'center' }}>Member of this church?</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, textAlign: 'center' }}>{t('Member of this church?')}</Text>
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13, textAlign: 'center' }}>
-                        Join WaziPOS free with the phone number your church has, to see members' notices and your family register.
+                        {t('Join WaziPOS free with the phone number your church has, to see members\' notices and your family register.')}
                     </Text>
                     <Pressable onPress={() => router.push('/(auth)/register' as any)} accessibilityRole="button" style={{ backgroundColor: theme.primary, borderRadius: 12, paddingHorizontal: 18, height: 44, justifyContent: 'center', ...pointer }}>
-                        <Text style={{ color: '#fff', fontFamily: theme.font.bold }}>Join WaziPOS</Text>
+                        <Text style={{ color: '#fff', fontFamily: theme.font.bold }}>{t('Join WaziPOS')}</Text>
                     </Pressable>
                     <Pressable onPress={() => router.push('/(auth)/login' as any)} style={pointer}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold }}>I already have an account</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold }}>{t('I already have an account')}</Text>
                     </Pressable>
                 </View>
             </View>

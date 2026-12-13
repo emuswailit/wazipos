@@ -19,6 +19,7 @@ import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
 import type { ApiResponse } from 'apisauce';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { t as tx } from '@/utils/i18n';
 
 export type ListSource = 'server' | 'cache' | 'none';
 
@@ -120,7 +121,7 @@ export function useCachedList<T>({
                 } else {
                     const offline = !res || ['NETWORK_ERROR', 'TIMEOUT_ERROR', 'CONNECTION_ERROR'].includes(res?.problem);
                     setSource((s) => (s === 'server' ? 'server' : hasCopyRef.current ? 'cache' : 'none'));
-                    setError(offline ? (hasCopyRef.current ? null : "You're offline and nothing is saved on this device yet.") : apiError(res, 'Could not refresh.'));
+                    setError(offline ? (hasCopyRef.current ? null : tx('You\'re offline and nothing is saved on this device yet.')) : apiError(res, tx("Could not refresh.")));
                 }
             } finally {
                 if (mounted.current) {

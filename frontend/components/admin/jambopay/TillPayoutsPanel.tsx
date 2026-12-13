@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { t as tx, tr } from '@/utils/i18n';
 
 const RED = '#f43f5e';
 const GREEN = '#10b981';
@@ -51,9 +52,9 @@ export default function TillPayoutsPanel() {
         try {
             const res: any = await jambopayAccountsApi.checkTillSetup();
             if (isOk(res)) setSetup(res.data.till_setup);
-            else setMessage({ ok: false, text: errorOf(res, 'Could not check the till setup.') });
+            else setMessage({ ok: false, text: errorOf(res, tx("Could not check the till setup.")) });
         } catch (e: any) {
-            setMessage({ ok: false, text: e?.message || 'Could not reach the server.' });
+            setMessage({ ok: false, text: e?.message || tx('Could not reach the server.') });
         } finally {
             setBusy(null);
         }
@@ -64,9 +65,9 @@ export default function TillPayoutsPanel() {
         try {
             const res: any = await jambopayAccountsApi.getTillPayouts(status);
             if (isOk(res)) setData(res.data.till_payouts);
-            else setMessage({ ok: false, text: errorOf(res, 'Could not load payouts.') });
+            else setMessage({ ok: false, text: errorOf(res, tx("Could not load payouts.")) });
         } catch (e: any) {
-            setMessage({ ok: false, text: e?.message || 'Could not reach the server.' });
+            setMessage({ ok: false, text: e?.message || tx('Could not reach the server.') });
         } finally {
             setLoading(false);
         }
@@ -93,10 +94,10 @@ export default function TillPayoutsPanel() {
             const res: any = await call();
             if (isOk(res)) {
                 setData(res.data.till_payouts);
-                setMessage({ ok: true, text: res.data.response_message || 'Done' });
-            } else setMessage({ ok: false, text: errorOf(res, 'Not done.') });
+                setMessage({ ok: true, text: res.data.response_message || tx('Done') });
+            } else setMessage({ ok: false, text: errorOf(res, tx("Not done.")) });
         } catch (e: any) {
-            setMessage({ ok: false, text: e?.message || 'Could not reach the server.' });
+            setMessage({ ok: false, text: e?.message || tx('Could not reach the server.') });
         } finally {
             setBusy(null);
         }
@@ -110,29 +111,27 @@ export default function TillPayoutsPanel() {
         <View className="rounded-2xl p-4" style={{ borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 10 }}>
             <View className="flex-row items-center flex-wrap gap-2">
                 <Ionicons name="arrow-redo-outline" size={18} color={theme.primary} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, flex: 1 }}>Payouts from the system till</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, flex: 1 }}>{tx('Payouts from the system till')}</Text>
                 {loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                Escrow money is paid to each payee from till {data?.till ?? '—'}; agent network commissions, bonuses and stocktaker pay are paid from the WaziPOS
-                collection account, where token payments land. Each payout is released with the OTP JamboPay texts to the holder of the account it leaves: tap
-                Request OTP, then type the code on that payout and Release. Nothing is paid without it.
+                {tx('Escrow money is paid to each payee from till {value}; agent network commissions, bonuses and stocktaker pay are paid from the WaziPOS collection account, where token payments land. Each payout is released with the OTP JamboPay texts to the holder of the account it leaves: tap Request OTP, then type the code on that payout and Release. Nothing is paid without it.', { value: data?.till ?? '—' })}
             </Text>
 
             {/* Totals */}
             <View className="flex-row flex-wrap gap-2">
-                <Figure label="Still owed" value={money(owed)} strong theme={theme} border={border} />
-                <Figure label="Due" value={`${s.DUE?.count ?? 0} · ${money(s.DUE?.amount)}`} theme={theme} border={border} />
-                <Figure label="Waiting for OTP" value={`${s.AWAITING_OTP?.count ?? 0} · ${money(s.AWAITING_OTP?.amount)}`} theme={theme} border={border} />
-                <Figure label="Being paid" value={`${s.PROCESSING?.count ?? 0} · ${money(s.PROCESSING?.amount)}`} theme={theme} border={border} />
-                <Figure label="Failed" value={`${failed} · ${money(s.FAILED?.amount)}`} tone={failed ? RED : undefined} theme={theme} border={border} />
-                <Figure label="No payout account" value={`${s.NO_ACCOUNT?.count ?? 0} · ${money(s.NO_ACCOUNT?.amount)}`} theme={theme} border={border} />
+                <Figure label={tx('Still owed')} value={money(owed)} strong theme={theme} border={border} />
+                <Figure label={tx('Due')} value={`${s.DUE?.count ?? 0} · ${money(s.DUE?.amount)}`} theme={theme} border={border} />
+                <Figure label={tx('Waiting for OTP')} value={`${s.AWAITING_OTP?.count ?? 0} · ${money(s.AWAITING_OTP?.amount)}`} theme={theme} border={border} />
+                <Figure label={tx('Being paid')} value={`${s.PROCESSING?.count ?? 0} · ${money(s.PROCESSING?.amount)}`} theme={theme} border={border} />
+                <Figure label={tx('Failed')} value={`${failed} · ${money(s.FAILED?.amount)}`} tone={failed ? RED : undefined} theme={theme} border={border} />
+                <Figure label={tx('No payout account')} value={`${s.NO_ACCOUNT?.count ?? 0} · ${money(s.NO_ACCOUNT?.amount)}`} theme={theme} border={border} />
             </View>
 
             {/* Actions */}
             <View className="flex-row flex-wrap gap-2">
                 <Button
-                    label={`Request OTPs${s.DUE?.count ? ` (next ${Math.min(10, s.DUE.count)})` : ''}`}
+                    label={tx('Request OTPs{value}', { value: s.DUE?.count ? ` (next ${Math.min(10, s.DUE.count)})` : '' })}
                     icon="chatbubble-ellipses-outline"
                     busy={busy === 'OTPS'}
                     disabled={!!busy || !s.DUE?.count}
@@ -140,9 +139,9 @@ export default function TillPayoutsPanel() {
                     color={theme.primary}
                     theme={theme}
                 />
-                <Button label="Refresh ledger" icon="sync-outline" busy={busy === 'NOW'} disabled={!!busy} onPress={() => act('NOW', () => jambopayAccountsApi.payOutNow(status))} color={theme.primary} theme={theme} outline />
+                <Button label={tx('Refresh ledger')} icon="sync-outline" busy={busy === 'NOW'} disabled={!!busy} onPress={() => act('NOW', () => jambopayAccountsApi.payOutNow(status))} color={theme.primary} theme={theme} outline />
                 <Button
-                    label={`Retry all failed${failed ? ` (${failed})` : ''}`}
+                    label={tx('Retry all failed{value}', { value: failed ? ` (${failed})` : '' })}
                     icon="refresh-outline"
                     busy={busy === 'ALL'}
                     disabled={!!busy || !failed}
@@ -152,7 +151,7 @@ export default function TillPayoutsPanel() {
                     outline
                 />
             </View>
-            <Button label="Check till setup" icon="medkit-outline" busy={busy === 'SETUP'} disabled={!!busy} onPress={checkSetup} color={theme.textDark} theme={theme} outline />
+            <Button label={tx('Check till setup')} icon="medkit-outline" busy={busy === 'SETUP'} disabled={!!busy} onPress={checkSetup} color={theme.textDark} theme={theme} outline />
             {message ? <Text style={{ color: message.ok ? GREEN : RED, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{message.text}</Text> : null}
             {setup ? <SetupResult setup={setup} /> : null}
 
@@ -160,14 +159,14 @@ export default function TillPayoutsPanel() {
             <View className="flex-row flex-wrap rounded-xl p-1" style={{ backgroundColor: chipBg, alignSelf: 'flex-start' }}>
                 {FILTERS.map((f) => (
                     <Pressable key={f.key} onPress={() => setStatus(f.key)} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: status === f.key ? theme.panel : 'transparent' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{f.label}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(f.label)}</Text>
                     </Pressable>
                 ))}
             </View>
 
             {data && data.rows.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, paddingVertical: 8 }}>
-                    {status === 'OPEN' ? 'Nothing owed from the till right now.' : 'No payouts here.'}
+                    {status === 'OPEN' ? tx('Nothing owed from the till right now.') : tx('No payouts here.')}
                 </Text>
             ) : null}
             {(data?.rows ?? []).map((r) => (
@@ -189,19 +188,19 @@ function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayou
     const [otp, setOtp] = useState('');
     const color = STATUS_COLOR[row.status] ?? theme.textDark;
     const action =
-        row.status === 'FAILED' ? 'Retry' : row.status === 'PROCESSING' ? 'Check' : row.status === 'DUE' ? 'Request OTP' : row.status === 'AWAITING_OTP' ? 'Resend OTP' : null;
+        row.status === 'FAILED' ? 'Retry' : row.status === 'PROCESSING' ? 'Check' : row.status === 'DUE' ? tx("Request OTP") : row.status === 'AWAITING_OTP' ? tx("Resend OTP") : null;
     return (
         <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg, gap: 4 }}>
             <View className="flex-row items-center gap-2">
                 <View className="flex-1 min-w-0">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                        {row.payee ?? 'Unknown payee'} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>· {row.payee_kind_label}</Text>
+                        {row.payee ?? tx('Unknown payee')} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>· {row.payee_kind_label}</Text>
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1} selectable>
                         {row.order_reference}
-                        {row.source_account ? ` · from ${row.from_wazipos_account ? 'WaziPOS account' : 'till'} ${row.source_account}` : ''}
-                        {row.account ? ` · to ${row.account}` : ''}
-                        {row.psp_reference ? ` · JamboPay ref ${row.psp_reference}` : ''}
+                        {row.source_account ? tx(' · from {value} {source_account}', { value: row.from_wazipos_account ? tx('WaziPOS account') : tx('till'), source_account: row.source_account }) : ''}
+                        {row.account ? tx(' · to {account}', { account: row.account }) : ''}
+                        {row.psp_reference ? tx(' · JamboPay ref {psp_reference}', { psp_reference: row.psp_reference }) : ''}
                     </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
@@ -216,7 +215,7 @@ function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayou
             ) : null}
             <View className="flex-row items-center gap-2">
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, flex: 1 }}>
-                    {row.paid_at ? `Paid ${formatDateTime(row.paid_at)}` : row.due_at ? `Due since ${formatDateTime(row.due_at)}` : ''}
+                    {row.paid_at ? tx('Paid {paid_at}', { paid_at: formatDateTime(row.paid_at) }) : row.due_at ? tx('Due since {due_at}', { due_at: formatDateTime(row.due_at) }) : ''}
                 </Text>
                 {action ? (
                     <Pressable onPress={onRetry} disabled={disabled} className="flex-row items-center gap-1 px-3 h-8 rounded-lg" style={{ borderWidth: 1, borderColor: color, opacity: disabled && !busy ? 0.5 : 1 }}>
@@ -230,7 +229,7 @@ function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayou
                     <TextInput
                         value={otp}
                         onChangeText={(v) => setOtp(v.replace(/[^0-9]/g, '').slice(0, 8))}
-                        placeholder="OTP from the account holder's phone"
+                        placeholder={tx('OTP from the account holder\'s phone')}
                         placeholderTextColor={theme.textDark}
                         keyboardType="number-pad"
                         autoComplete="one-time-code"
@@ -247,7 +246,7 @@ function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayou
                         style={{ backgroundColor: GREEN, opacity: disabled || otp.length < 4 ? 0.5 : 1 }}
                     >
                         <Ionicons name="lock-open-outline" size={14} color="#fff" />
-                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>Release</Text>
+                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Release')}</Text>
                     </Pressable>
                 </View>
             ) : null}
@@ -260,7 +259,7 @@ function SetupResult({ setup }: { setup: TillSetupCheck }) {
     const failed = setup.checks.some((c) => c.ok === false);
     return (
         <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg, gap: 6 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>Till setup</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Till setup')}</Text>
             {setup.checks.map((c) => (
                 <View key={c.key} className="flex-row items-start gap-2">
                     <Ionicons

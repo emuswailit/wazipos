@@ -22,6 +22,7 @@ import { CONSENT_META, emailUnconfirmed, phoneUnconfirmed, usersConfig } from '.
 import { errorText } from '@/utils/apiFeedback';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'WITH_ID' | 'PHONE_TODO' | 'EMAIL_TODO' | ConsentStatus;
 
 
@@ -34,8 +35,8 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
             isAgent
                 ? {
                     ...usersConfig,
-                    title: 'My users',
-                    emptyMessage: 'Register the people you sign up. Then create their business under My entities.',
+                    title: t('My users'),
+                    emptyMessage: t('Register the people you sign up. Then create their business under My entities.'),
                 }
                 : usersConfig,
         [isAgent],
@@ -71,7 +72,7 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                 setLoadError(null);
                 setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } else {
-                setLoadError(errorText(res, 'Could not load users.'));
+                setLoadError(errorText(res, t("Could not load users.")));
             }
         } catch (e: any) {
             setLoadError(e?.message || 'Could not reach the server.');
@@ -177,7 +178,7 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                     upsert(saved);
                     return saved;
                 }
-                setFormError(errorText(res, 'Could not save the user.'));
+                setFormError(errorText(res, t("Could not save the user.")));
                 return null;
             } catch (e: any) {
                 setFormError(e?.message || 'Could not reach the server.');
@@ -192,7 +193,7 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
     return (
         <>
             <DetailsDock
-                placeholder="Pick a user to see their details here."
+                placeholder={t('Pick a user to see their details here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={config}
@@ -202,7 +203,7 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                         actions={
                             isAgent && viewing ? (
                                 <SheetButton
-                                    label={viewing.has_payout_account ? 'Payout account' : 'Add payout account'}
+                                    label={viewing.has_payout_account ? t('Payout account') : t('Add payout account')}
                                     icon="wallet-outline"
                                     variant="secondary"
                                     onPress={() => setPayoutFor({ user: viewing.id, title: viewing.name })}
@@ -220,7 +221,7 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                     setQuery={setQuery}
                     onRefresh={load}
                     refreshing={refreshing}
-                    sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                    sourceLabel={loadError ? t('Not loaded') : t('Server')}
                     sourceTone={loadError ? 'none' : 'server'}
                     lastSyncedTime={lastSyncedTime}
                     error={loadError}
@@ -229,26 +230,26 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                     onOpenCreate={openCreate}
                     onPressItem={setViewing}
                     onEditItem={openEdit}
-                    rowActions={(u) => [{ icon: 'create-outline', label: 'Edit user', onPress: () => openEdit(u), tone: 'primary' }]}
+                    rowActions={(u) => [{ icon: 'create-outline', label: t('Edit user'), onPress: () => openEdit(u), tone: 'primary' }]}
                     stats={[
-                        { label: 'Users', value: users.length.toLocaleString() },
-                        { label: 'Active', value: counts.active.toLocaleString(), color: '#10b981' },
-                        { label: 'Phone unconfirmed', value: counts.phoneTodo.toLocaleString(), color: counts.phoneTodo ? '#f59e0b' : undefined },
-                        { label: 'Email unconfirmed', value: counts.emailTodo.toLocaleString(), color: counts.emailTodo ? '#f59e0b' : undefined },
-                        { label: 'Awaiting code', value: counts.pending.toLocaleString(), color: counts.pending ? '#f59e0b' : undefined },
+                        { label: t('Users'), value: users.length.toLocaleString() },
+                        { label: t('Active'), value: counts.active.toLocaleString(), color: '#10b981' },
+                        { label: t('Phone unconfirmed'), value: counts.phoneTodo.toLocaleString(), color: counts.phoneTodo ? '#f59e0b' : undefined },
+                        { label: t('Email unconfirmed'), value: counts.emailTodo.toLocaleString(), color: counts.emailTodo ? '#f59e0b' : undefined },
+                        { label: t('Awaiting code'), value: counts.pending.toLocaleString(), color: counts.pending ? '#f59e0b' : undefined },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: users.length },
-                            { key: 'ACTIVE', label: 'Active', icon: 'ellipse', count: counts.active },
-                            { key: 'INACTIVE', label: 'Inactive', icon: 'pause-circle-outline', count: users.length - counts.active },
-                            { key: 'PHONE_TODO', label: 'Phone unconfirmed', icon: 'phone-portrait-outline', count: counts.phoneTodo },
-                            { key: 'EMAIL_TODO', label: 'Email unconfirmed', icon: 'mail-outline', count: counts.emailTodo },
-                            { key: 'CONFIRMED', label: 'Consent given', icon: 'shield-checkmark-outline', count: counts.confirmed },
-                            { key: 'PENDING', label: 'Awaiting code', icon: 'chatbubble-ellipses-outline', count: counts.pending },
-                            { key: 'EXPIRED', label: 'Code expired', icon: 'time-outline', count: counts.expired },
-                            { key: 'NONE', label: 'No consent', icon: 'call-outline', count: counts.none },
-                            { key: 'WITH_ID', label: 'Has ID / passport', icon: 'id-card-outline', count: counts.withId },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: users.length },
+                            { key: 'ACTIVE', label: t('Active'), icon: 'ellipse', count: counts.active },
+                            { key: 'INACTIVE', label: t('Inactive'), icon: 'pause-circle-outline', count: users.length - counts.active },
+                            { key: 'PHONE_TODO', label: t('Phone unconfirmed'), icon: 'phone-portrait-outline', count: counts.phoneTodo },
+                            { key: 'EMAIL_TODO', label: t('Email unconfirmed'), icon: 'mail-outline', count: counts.emailTodo },
+                            { key: 'CONFIRMED', label: t('Consent given'), icon: 'shield-checkmark-outline', count: counts.confirmed },
+                            { key: 'PENDING', label: t('Awaiting code'), icon: 'chatbubble-ellipses-outline', count: counts.pending },
+                            { key: 'EXPIRED', label: t('Code expired'), icon: 'time-outline', count: counts.expired },
+                            { key: 'NONE', label: t('No consent'), icon: 'call-outline', count: counts.none },
+                            { key: 'WITH_ID', label: t('Has ID / passport'), icon: 'id-card-outline', count: counts.withId },
                         ],
                         value: filter,
                         onChange: setFilter,

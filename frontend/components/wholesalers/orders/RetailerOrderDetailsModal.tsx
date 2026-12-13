@@ -16,6 +16,7 @@ import {
     Text,
     View,
 } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Props
@@ -92,7 +93,7 @@ export function RetailerOrderDetailsModal({
                             >
                                 {order.reference_number ||
                                     order.document_number_display ||
-                                    'Order'}
+                                    t('Order')}
                             </Text>
                             <Text
                                 className="mt-0.5"
@@ -159,41 +160,41 @@ export function RetailerOrderDetailsModal({
                         contentContainerStyle={{ padding: 16 }}
                     >
                         {/* -------- Summary -------- */}
-                        <SectionTitle label="Summary" />
+                        <SectionTitle label={t('Summary')} />
                         <View
                             className="rounded-xl p-3 flex-row flex-wrap gap-3 mb-4"
                             style={{ backgroundColor: subBg }}
                         >
                             <SummaryCell
-                                label="Total"
+                                label={t('Total')}
                                 value={`KES ${Number(
                                     order.final_price_total ?? 0
                                 ).toFixed(2)}`}
                             />
                             <SummaryCell
-                                label="Items"
+                                label={t('Items')}
                                 value={String(
                                     items.length
                                 )}
                             />
                             <SummaryCell
-                                label="Payment"
+                                label={t('Payment')}
                                 value={
                                     order.payment_method_title ||
                                     '—'
                                 }
                             />
                             <SummaryCell
-                                label="Terms"
+                                label={t('Terms')}
                                 value={order.order_terms || '—'}
                             />
                             <SummaryCell
-                                label="Origin"
+                                label={t('Origin')}
                                 value={order.order_origin || '—'}
                             />
                             {order.owner_title ? (
                                 <SummaryCell
-                                    label="Created by"
+                                    label={t('Created by')}
                                     value={order.owner_title}
                                 />
                             ) : null}
@@ -207,27 +208,27 @@ export function RetailerOrderDetailsModal({
                         ) : null}
 
                         {/* -------- Payment summary -------- */}
-                        <SectionTitle label="Payment" />
+                        <SectionTitle label={t('Payment')} />
                         <View
                             className="rounded-xl p-3 flex-row flex-wrap gap-3 mb-4"
                             style={{ backgroundColor: subBg }}
                         >
                             <SummaryCell
-                                label="Paid"
+                                label={t('Paid')}
                                 value={`KES ${Number(
                                     order.payment_summary
                                         ?.paid_total ?? 0
                                 ).toFixed(2)}`}
                             />
                             <SummaryCell
-                                label="Balance due"
+                                label={t('Balance due')}
                                 value={`KES ${Number(
                                     order.payment_summary
                                         ?.balance_due ?? 0
                                 ).toFixed(2)}`}
                             />
                             <SummaryCell
-                                label="Settled"
+                                label={t('Settled')}
                                 value={
                                     order.payment_summary
                                         ?.is_paid
@@ -237,7 +238,7 @@ export function RetailerOrderDetailsModal({
                             />
                             {order.psp_reference_number ? (
                                 <SummaryCell
-                                    label="PSP ref"
+                                    label={t('PSP ref')}
                                     value={
                                         order.psp_reference_number
                                     }
@@ -245,54 +246,54 @@ export function RetailerOrderDetailsModal({
                             ) : null}
                             {order.telco ? (
                                 <SummaryCell
-                                    label="Telco"
+                                    label={t('Telco')}
                                     value={order.telco}
                                 />
                             ) : null}
                         </View>
 
                         {/* -------- Lifecycle -------- */}
-                        <SectionTitle label="Lifecycle" />
+                        <SectionTitle label={t('Lifecycle')} />
                         <View className="flex-row flex-wrap gap-2 mb-4">
                             {order.is_processed === 'true' ? (
                                 <MiniBadge
-                                    label="Processed"
+                                    label={t('Processed')}
                                     tone="success"
                                 />
                             ) : null}
                             {order.is_packed === 'true' ? (
                                 <MiniBadge
-                                    label="Packed"
+                                    label={t('Packed')}
                                     tone="success"
                                 />
                             ) : null}
                             {order.is_dispatched === 'true' ? (
                                 <MiniBadge
-                                    label="Dispatched"
+                                    label={t('Dispatched')}
                                     tone="success"
                                 />
                             ) : null}
                             {order.is_delivered === 'true' ? (
                                 <MiniBadge
-                                    label="Delivered"
+                                    label={t('Delivered')}
                                     tone="success"
                                 />
                             ) : null}
                             {order.is_approved === 'true' ? (
                                 <MiniBadge
-                                    label="Approved"
+                                    label={t('Approved')}
                                     tone="success"
                                 />
                             ) : null}
                             {isTrueFlag(order.is_paid) ? (
                                 <MiniBadge
-                                    label="Paid"
+                                    label={t('Paid')}
                                     tone="success"
                                 />
                             ) : null}
                             {order.is_committed === 'true' ? (
                                 <MiniBadge
-                                    label="Committed"
+                                    label={t('Committed')}
                                     tone="warning"
                                 />
                             ) : null}
@@ -301,7 +302,7 @@ export function RetailerOrderDetailsModal({
                         {/* -------- Items -------- */}
                         <View className="flex-row items-center justify-between mb-2">
                             <SectionTitle
-                                label={`Items (${items.length})`}
+                                label={t('Items ({count})', { count: items.length })}
                                 inline
                             />
                             {items.length > 5 ? (
@@ -322,15 +323,15 @@ export function RetailerOrderDetailsModal({
                                         }}
                                     >
                                         {showAllItems
-                                            ? 'Collapse'
-                                            : `Show all (${items.length})`}
+                                            ? t('Collapse')
+                                            : t('Show all ({count})', { count: items.length })}
                                     </Text>
                                 </Pressable>
                             ) : null}
                         </View>
 
                         {items.length === 0 ? (
-                            <EmptyBlock message="No items on this order." />
+                            <EmptyBlock message={t('No items on this order.')} />
                         ) : (
                             visibleItems.map((item) => (
                                 <OrderItemRow
@@ -345,7 +346,7 @@ export function RetailerOrderDetailsModal({
                         {/* -------- Notes -------- */}
                         {order.description ? (
                             <>
-                                <SectionTitle label="Notes" />
+                                <SectionTitle label={t('Notes')} />
                                 <View
                                     className="rounded-xl p-3 mb-4"
                                     style={{ backgroundColor: subBg }}
@@ -366,24 +367,24 @@ export function RetailerOrderDetailsModal({
                         ) : null}
 
                         {/* -------- Identifiers -------- */}
-                        <SectionTitle label="Identifiers" />
+                        <SectionTitle label={t('Identifiers')} />
                         <View
                             className="rounded-xl p-3 mb-2"
                             style={{ backgroundColor: subBg }}
                         >
                             <KeyValue
-                                label="Remote ID"
+                                label={t('Remote ID')}
                                 value={order.remote_id}
                                 mono
                             />
                             <KeyValue
-                                label="Draft ID"
+                                label={t('Draft ID')}
                                 value={order.draft_id ?? "—"}
                                 mono
                             />
                             {order.reference_number ? (
                                 <KeyValue
-                                    label="Reference"
+                                    label={t('Reference')}
                                     value={
                                         order.reference_number
                                     }
@@ -392,7 +393,7 @@ export function RetailerOrderDetailsModal({
                             ) : null}
                             {order.document_number ? (
                                 <KeyValue
-                                    label="Document"
+                                    label={t('Document')}
                                     value={
                                         order.document_number
                                     }
@@ -422,7 +423,7 @@ export function RetailerOrderDetailsModal({
                                     fontSize: 12,
                                 }}
                             >
-                                Close
+                                {t('Close')}
                             </Text>
                         </Pressable>
                     </View>
@@ -508,7 +509,7 @@ function OrderItemRow({
                                     fontSize: 10,
                                 }}
                             >
-                                Batch {item.batch}
+                                {t('Batch {batch}', { batch: item.batch })}
                             </Text>
                         ) : null}
                         {item.expiry_date ? (
@@ -520,7 +521,7 @@ function OrderItemRow({
                                     fontSize: 10,
                                 }}
                             >
-                                Exp {item.expiry_date}
+                                {t('Exp {expiry_date}', { expiry_date: item.expiry_date })}
                             </Text>
                         ) : null}
                     </View>
@@ -534,9 +535,7 @@ function OrderItemRow({
                             fontFamily: theme.font.bold,
                             fontSize: 13,
                         }}
-                    >
-                        {item.purchased_quantity} × KES{' '}
-                        {unitPrice.toFixed(2)}
+                    >{t('{purchased_quantity} × KES {unitPrice}', { purchased_quantity: item.purchased_quantity, unitPrice: unitPrice.toFixed(2) })}
                     </Text>
                     <Text
                         style={{
@@ -546,7 +545,7 @@ function OrderItemRow({
                             marginTop: 1,
                         }}
                     >
-                        KES {lineTotal.toFixed(2)}
+                        {t('KES {lineTotal}', { lineTotal: lineTotal.toFixed(2) })}
                     </Text>
                 </View>
             </View>

@@ -33,6 +33,7 @@ import {
     View,
 } from 'react-native';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Unit options
@@ -694,7 +695,7 @@ export function WholesalerReceiptEditModal({
                             );
                             setSubmitError(
                                 e?.message ??
-                                'Failed to save locally. Please try again.'
+                                t("Failed to save locally. Please try again.")
                             );
                         } finally {
                             setSaving(false);
@@ -780,8 +781,8 @@ export function WholesalerReceiptEditModal({
                                             numberOfLines={1}
                                         >
                                             {mode === 'create'
-                                                ? 'New inventory item'
-                                                : 'Edit inventory item'}
+                                                ? t('New inventory item')
+                                                : t('Edit inventory item')}
                                         </Text>
                                         <Text
                                             className="mt-0.5"
@@ -795,7 +796,7 @@ export function WholesalerReceiptEditModal({
                                             numberOfLines={1}
                                         >
                                             {values.title ||
-                                                'No product selected'}
+                                                t('No product selected')}
                                         </Text>
                                     </View>
                                     <Pressable
@@ -846,13 +847,13 @@ export function WholesalerReceiptEditModal({
                                 >
                                     {/* Product picker */}
                                     <SectionTitle
-                                        label="Product"
+                                        label={t('Product')}
                                         small={isXs}
                                     />
                                     <View style={{ zIndex: 200 }}>
                                         <ProductPickerAutocomplete
                                             name="title"
-                                            label="Product"
+                                            label={t('Product')}
                                             required
                                             products={
                                                 pickerProducts
@@ -867,8 +868,8 @@ export function WholesalerReceiptEditModal({
                                                 isProductsSyncing &&
                                                     productsList.length ===
                                                     0
-                                                    ? 'Loading catalog…'
-                                                    : 'Search by name or barcode…'
+                                                    ? t('Loading catalog…')
+                                                    : t('Search by name or barcode…')
                                             }
                                             onAfterSelect={(
                                                 p: any
@@ -911,15 +912,15 @@ export function WholesalerReceiptEditModal({
                                         <View className="flex-1">
                                             <BarcodeScannerInput
                                                 name="bar_code"
-                                                label="Bar code"
-                                                placeholder="Scan or type…"
+                                                label={t('Bar code')}
+                                                placeholder={t('Scan or type…')}
                                             />
                                         </View>
                                         <View className="flex-1">
                                             <CustomTextField
                                                 name="batch"
-                                                label="Batch"
-                                                placeholder="Optional"
+                                                label={t('Batch')}
+                                                placeholder={t('Optional')}
                                                 autoCapitalize="none"
                                             />
                                         </View>
@@ -927,7 +928,7 @@ export function WholesalerReceiptEditModal({
 
                                     {/* Stock & pricing */}
                                     <SectionTitle
-                                        label="Stock & pricing"
+                                        label={t('Stock & pricing')}
                                         small={isXs}
                                     />
 
@@ -935,7 +936,7 @@ export function WholesalerReceiptEditModal({
                                         <View className="flex-1">
                                             <CustomTextField
                                                 name="received_unit_quantity"
-                                                label="Quantity"
+                                                label={t('Quantity')}
                                                 placeholder="0"
                                                 keyboardType="numeric"
                                                 transform={toNum}
@@ -945,12 +946,12 @@ export function WholesalerReceiptEditModal({
                                         <View className="flex-1">
                                             <SelectDropdown
                                                 name="unit_of_receipt"
-                                                label="Unit of Receipt"
+                                                label={t('Unit of Receipt')}
                                                 required
                                                 options={
                                                     UNIT_OPTIONS
                                                 }
-                                                placeholder="Select unit…"
+                                                placeholder={t('Select unit…')}
                                             />
                                         </View>
                                     </View>
@@ -959,7 +960,7 @@ export function WholesalerReceiptEditModal({
                                         <View className="flex-1">
                                             <CustomTextField
                                                 name="unit_buying_price"
-                                                label="Buying price (KES)"
+                                                label={t('Buying price (KES)')}
                                                 placeholder="0"
                                                 keyboardType="numeric"
                                                 transform={toNum}
@@ -969,7 +970,7 @@ export function WholesalerReceiptEditModal({
                                         <View className="flex-1">
                                             <CustomTextField
                                                 name="final_unit_selling_price"
-                                                label="Selling price (KES)"
+                                                label={t('Selling price (KES)')}
                                                 placeholder="0"
                                                 keyboardType="numeric"
                                                 transform={toNum}
@@ -982,7 +983,7 @@ export function WholesalerReceiptEditModal({
                                     {sellsInParts(receipt) ? (
                                         <CustomTextField
                                             name="part_selling_price"
-                                            label={`Price per ${partLabel(receipt)} (KES) · ${partsPerUnit(receipt)} in a unit`}
+                                            label={t('Price per {partLabel} (KES) · {partsPerUnit} in a unit', { partLabel: partLabel(receipt), partsPerUnit: partsPerUnit(receipt) })}
                                             placeholder="0"
                                             keyboardType="numeric"
                                             transform={toNum}
@@ -1012,7 +1013,7 @@ export function WholesalerReceiptEditModal({
                                                     fontSize: 10,
                                                 }}
                                             >
-                                                Margin
+                                                {t('Margin')}
                                             </Text>
                                             <Text
                                                 style={{
@@ -1035,7 +1036,7 @@ export function WholesalerReceiptEditModal({
 
                                     {/* Dates */}
                                     <SectionTitle
-                                        label="Dates"
+                                        label={t('Dates')}
                                         small={isXs}
                                     />
 
@@ -1043,13 +1044,13 @@ export function WholesalerReceiptEditModal({
                                         <View className="flex-1">
                                             <DateField
                                                 name="manufacture_date"
-                                                label="Manufacture date"
+                                                label={t('Manufacture date')}
                                             />
                                         </View>
                                         <View className="flex-1">
                                             <DateField
                                                 name="expiry_date"
-                                                label="Expiry date"
+                                                label={t('Expiry date')}
                                             />
                                         </View>
                                     </View>
@@ -1118,7 +1119,7 @@ export function WholesalerReceiptEditModal({
                                                 fontSize: 13,
                                             }}
                                         >
-                                            Cancel
+                                            {t('Cancel')}
                                         </Text>
                                     </Pressable>
 
@@ -1157,8 +1158,8 @@ export function WholesalerReceiptEditModal({
                                             }}
                                         >
                                             {mode === 'create'
-                                                ? 'Create'
-                                                : 'Save'}
+                                                ? t('Create')
+                                                : t('Save')}
                                         </Text>
                                     </Pressable>
                                 </View>

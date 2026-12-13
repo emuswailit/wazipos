@@ -10,6 +10,7 @@ import { isPlatformAdmin } from '@/utils/platformAdmin';
 import { router } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export default function AdminJobConversationsRoute() {
     const { user, theme } = useAuth() as any;
@@ -18,9 +19,9 @@ export default function AdminJobConversationsRoute() {
             <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme?.background }}>
                 <EmptyState
                     icon="lock-closed-outline"
-                    title="Admins only"
-                    message="Only WaziPOS administrators can read job conversations."
-                    actionLabel="Go home"
+                    title={t('Admins only')}
+                    message={t('Only WaziPOS administrators can read job conversations.')}
+                    actionLabel={t('Go home')}
                     onAction={() => router.replace('/' as any)}
                 />
             </View>

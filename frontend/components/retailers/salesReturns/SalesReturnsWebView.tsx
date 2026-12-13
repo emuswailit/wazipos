@@ -9,6 +9,7 @@ import React from 'react';
 
 import { salesReturnsConfig } from './salesReturnsConfig';
 import type { SalesReturn } from './SalesReturnsList';
+import { t } from '@/utils/i18n';
 
 export type SalesReturnsViewProps = {
     returns: SalesReturn[];
@@ -56,10 +57,10 @@ export function salesReturnsListProps(p: SalesReturnsViewProps, variant: 'mobile
         onOpenCreate: p.onNewReturn,
         onPressItem: p.onViewReturn ?? p.onEditReturn,
         onEditItem: p.onEditReturn,
-        rowActions: (r) => [{ icon: 'trash-outline', label: 'Delete return', tone: 'danger', onPress: () => p.onDeleteReturn(r) }],
+        rowActions: (r) => [{ icon: 'trash-outline', label: t('Delete return'), tone: 'danger', onPress: () => p.onDeleteReturn(r) }],
         stats: [
-            { label: 'Returns', value: p.counts.all.toLocaleString() },
-            { label: 'Units returned', value: p.counts.totalQuantity.toLocaleString() },
+            { label: t('Returns'), value: p.counts.all.toLocaleString() },
+            { label: t('Units returned'), value: p.counts.totalQuantity.toLocaleString() },
         ],
         toolbar: <DateRangeFilter from={p.dateFrom} to={p.dateTo} onFromChange={p.onDateFromChange} onToChange={p.onDateToChange} variant={variant} />,
         toolbarActive: !!p.dateFrom || !!p.dateTo,

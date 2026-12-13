@@ -24,6 +24,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { t as tx, tr } from '@/utils/i18n';
 
 type Tab = 'OVERVIEW' | 'PARCELS' | 'RIDERS' | 'FLEET';
 
@@ -56,9 +57,9 @@ export default function CourierDashboard() {
             if (isOk(res)) {
                 setData(res.data.data);
                 setError(null);
-            } else setError(apiError(res, 'Could not load the dashboard.'));
+            } else setError(apiError(res, tx("Could not load the dashboard.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -67,19 +68,19 @@ export default function CourierDashboard() {
 
     const courier = data?.provider.kind === 'COURIER';
     const tabs: { key: Tab; label: string }[] = [
-        { key: 'OVERVIEW', label: 'Overview' },
-        ...(courier ? [{ key: 'PARCELS' as Tab, label: 'Parcels' }] : []),
-        { key: 'RIDERS', label: 'Riders & drivers' },
-        { key: 'FLEET', label: 'Fleet' },
+        { key: 'OVERVIEW', label: tx('Overview') },
+        ...(courier ? [{ key: 'PARCELS' as Tab, label: tx('Parcels') }] : []),
+        { key: 'RIDERS', label: tx('Riders & drivers') },
+        { key: 'FLEET', label: tx('Fleet') },
     ];
 
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 10, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
                 <View>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{data?.provider.title ?? 'Courier dashboard'}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{data?.provider.title ?? tx('Courier dashboard')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                        {courier ? 'Long-haul courier' : data ? 'Delivery company' : 'Loading…'}
+                        {courier ? tx('Long-haul courier') : data ? tx('Delivery company') : tx('Loading…')}
                     </Text>
                 </View>
                 <SegmentedControl<Tab> options={tabs} value={tab} onChange={setTab} variant={width < 600 ? 'mobile' : 'web'} />
@@ -125,13 +126,13 @@ function Overview({ data, refreshing, onRefresh, goTo }: { data: Dashboard | nul
     if (!data) return <ActivityIndicator style={{ marginTop: 24 }} color={theme.primary} />;
     const { riders, fleet, parcels, money, provider } = data;
     const warnings: { text: string; action?: { label: string; route: string } }[] = [];
-    if (provider.status === 'PENDING') warnings.push({ text: "WaziPOS hasn't whitelisted you yet: sellers can't send you deliveries until then." });
-    if (provider.status === 'SUSPENDED') warnings.push({ text: 'WaziPOS has suspended you: sellers are not offered your services. Contact WaziPOS support.' });
-    if (riders.total === 0) warnings.push({ text: 'Add your riders and drivers (they must be your employees).' });
-    else if (riders.on_duty === 0) warnings.push({ text: 'Nobody is on duty: sellers near your riders cannot find them.' });
-    if (fleet.papers_due) warnings.push({ text: `${fleet.papers_due} vehicle${fleet.papers_due === 1 ? '' : 's'} with insurance or inspection due within 30 days.` });
-    if (provider.kind === 'COURIER' && data.offices === 0) warnings.push({ text: 'Add your offices: buyers pick one to collect from.', action: { label: 'Offices', route: '/deliverySettings?tab=deliverySettings' } });
-    if (data.offices_without_location) warnings.push({ text: `${data.offices_without_location} office${data.offices_without_location === 1 ? ' has' : 's have'} no location and won't be offered.`, action: { label: 'Offices', route: '/deliverySettings?tab=deliverySettings' } });
+    if (provider.status === 'PENDING') warnings.push({ text: tx("WaziPOS hasn't whitelisted you yet: sellers can't send you deliveries until then.") });
+    if (provider.status === 'SUSPENDED') warnings.push({ text: tx("WaziPOS has suspended you: sellers are not offered your services. Contact WaziPOS support.") });
+    if (riders.total === 0) warnings.push({ text: tx("Add your riders and drivers (they must be your employees).") });
+    else if (riders.on_duty === 0) warnings.push({ text: tx("Nobody is on duty: sellers near your riders cannot find them.") });
+    if (fleet.papers_due) warnings.push({ text: tx("{papers_due} vehicle{value} with insurance or inspection due within 30 days.", { papers_due: fleet.papers_due, value: fleet.papers_due === 1 ? '' : 's' }) });
+    if (provider.kind === 'COURIER' && data.offices === 0) warnings.push({ text: tx("Add your offices: buyers pick one to collect from."), action: { label: 'Offices', route: '/deliverySettings?tab=deliverySettings' } });
+    if (data.offices_without_location) warnings.push({ text: tx("{offices_without_location} office{value} no location and won't be offered.", { offices_without_location: data.offices_without_location, value: data.offices_without_location === 1 ? ' has' : 's have' }), action: { label: 'Offices', route: '/deliverySettings?tab=deliverySettings' } });
 
     return (
         <ScrollView
@@ -146,21 +147,21 @@ function Overview({ data, refreshing, onRefresh, goTo }: { data: Dashboard | nul
                 </View>
             ))}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                <Tile label="On duty" value={`${riders.on_duty}/${riders.total}`} note={`${riders.busy} on a delivery · ${riders.live} sharing location`} icon="bicycle-outline" color="#10b981" onPress={() => goTo('RIDERS')} />
-                <Tile label="Fleet" value={`${fleet.available}/${fleet.total}`} note={`available · ${fleet.on_trip} out · ${fleet.maintenance} in maintenance · ${fleet.open_trips} open trips`} icon="car-outline" color="#3b82f6" onPress={() => goTo('FLEET')} />
-                <Tile label="Deliveries" value={String(data.jobs.open)} note={`open now · ${data.jobs.done_30_days} done in 30 days`} icon="navigate-outline" color="#8b5cf6" />
+                <Tile label={tx('On duty')} value={`${riders.on_duty}/${riders.total}`} note={tx('{busy} on a delivery · {live} sharing location', { busy: riders.busy, live: riders.live })} icon="bicycle-outline" color="#10b981" onPress={() => goTo('RIDERS')} />
+                <Tile label={tx('Fleet')} value={`${fleet.available}/${fleet.total}`} note={tx('available · {on_trip} out · {maintenance} in maintenance · {open_trips} open trips', { on_trip: fleet.on_trip, maintenance: fleet.maintenance, open_trips: fleet.open_trips })} icon="car-outline" color="#3b82f6" onPress={() => goTo('FLEET')} />
+                <Tile label={tx('Deliveries')} value={String(data.jobs.open)} note={tx('open now · {done_30_days} done in 30 days', { done_30_days: data.jobs.done_30_days })} icon="navigate-outline" color="#8b5cf6" />
                 {parcels
                     ? STAGES.map((s) => (
-                          <Tile key={s.key} label={s.label} value={String(parcels[s.key])} note={s.key === 'DONE' ? 'last 30 days' : 'parcels'} icon="cube-outline" color="#f97316" onPress={() => goTo('PARCELS')} />
+                          <Tile key={s.key} label={tr(s.label)} value={String(parcels[s.key])} note={s.key === 'DONE' ? tx('last 30 days') : 'parcels'} icon="cube-outline" color="#f97316" onPress={() => goTo('PARCELS')} />
                       ))
                     : null}
-                <Tile label="Earned" value={formatKES(money.earned_30_days)} note="last 30 days" icon="cash-outline" color="#10b981" />
-                <Tile label="Owed to you" value={formatKES(money.owed)} note={`paid ${formatKES(money.paid_30_days)} in 30 days`} icon="wallet-outline" color="#f59e0b" onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)} />
+                <Tile label={tx('Earned')} value={formatKES(money.earned_30_days)} note={tx('last 30 days')} icon="cash-outline" color="#10b981" />
+                <Tile label={tx('Owed to you')} value={formatKES(money.owed)} note={tx('paid {paid_30_days} in 30 days', { paid_30_days: formatKES(money.paid_30_days) })} icon="wallet-outline" color="#f59e0b" onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)} />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 4, borderTopWidth: 1, borderTopColor: border }}>
-                <SheetButton label="Offices & rates" icon="location-outline" variant="secondary" onPress={() => router.push('/deliverySettings?tab=deliverySettings' as any)} />
-                {provider.kind === 'COURIER' ? <SheetButton label="Rate charts" icon="pricetags-outline" variant="secondary" onPress={() => router.push('/courierRates?tab=courierRates' as any)} /> : null}
-                <SheetButton label="Payout accounts" icon="wallet-outline" variant="secondary" onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)} />
+                <SheetButton label={tx('Offices & rates')} icon="location-outline" variant="secondary" onPress={() => router.push('/deliverySettings?tab=deliverySettings' as any)} />
+                {provider.kind === 'COURIER' ? <SheetButton label={tx('Rate charts')} icon="pricetags-outline" variant="secondary" onPress={() => router.push('/courierRates?tab=courierRates' as any)} /> : null}
+                <SheetButton label={tx('Payout accounts')} icon="wallet-outline" variant="secondary" onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)} />
             </View>
         </ScrollView>
     );
@@ -203,7 +204,7 @@ function Parcels({ onChanged }: { onChanged: () => void }) {
             if (isOk(res)) {
                 setRows((list) => (list ?? []).filter((x) => x.leg !== p.leg));
                 onChanged();
-            } else alert('Not updated', apiError(res, 'Could not update the parcel.'), undefined, 'danger');
+            } else alert(tx('Not updated'), apiError(res, tx("Could not update the parcel.")), undefined, 'danger');
         } finally {
             setBusy(null);
         }
@@ -218,9 +219,9 @@ function Parcels({ onChanged }: { onChanged: () => void }) {
             <SegmentedControl<ParcelStage> options={STAGES.map((s) => ({ key: s.key, label: s.label }))} value={stage} onChange={setStage} />
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{current.hint}</Text>
             {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
-            {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No parcels here.</Text> : null}
-            {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search reference, sender, receiver, office…" /> : null}
-            {rows && rows.length && q.trim() && !shownParcels.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{`No parcels match “${q.trim()}”.`}</Text> : null}
+            {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('No parcels here.')}</Text> : null}
+            {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search reference, sender, receiver, office…')} /> : null}
+            {rows && rows.length && q.trim() && !shownParcels.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('No parcels match “{q}”.', { q: q.trim() })}</Text> : null}
             {shownParcels.map((p) => (
                 <View key={p.leg} style={{ padding: 12, gap: 6, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -249,7 +250,7 @@ function Parcels({ onChanged }: { onChanged: () => void }) {
                                 <TextInput
                                     value={input[p.leg] ?? ''}
                                     onChangeText={(t) => setInput((m) => ({ ...m, [p.leg]: t }))}
-                                    placeholder={stage === 'INCOMING' ? 'Waybill number (optional)' : "Buyer's 6-digit code"}
+                                    placeholder={stage === 'INCOMING' ? tx('Waybill number (optional)') : tx('Buyer\'s 6-digit code')}
                                     placeholderTextColor={theme.textDark}
                                     keyboardType={stage === 'AWAITING' ? 'number-pad' : 'default'}
                                     maxLength={stage === 'AWAITING' ? 6 : 60}
@@ -259,7 +260,7 @@ function Parcels({ onChanged }: { onChanged: () => void }) {
                                 <View style={{ flex: 1 }} />
                             )}
                             <SheetButton
-                                label={stage === 'INCOMING' ? 'Received' : stage === 'IN_TRANSIT' ? 'Arrived' : 'Collected'}
+                                label={stage === 'INCOMING' ? tx('Received') : stage === 'IN_TRANSIT' ? tx('Arrived') : tx('Collected')}
                                 icon="checkmark-done"
                                 onPress={() => void act(p)}
                                 loading={busy === p.leg}
@@ -306,7 +307,7 @@ function Riders({ onChanged }: { onChanged: () => void }) {
             onChanged();
         } else {
             setRows((list) => (list ?? []).map((x) => (x.id === r.id ? r : x)));
-            alert('Not changed', apiError(res, 'Could not change who is on duty.'), undefined, 'danger');
+            alert(tx('Not changed'), apiError(res, tx("Could not change who is on duty.")), undefined, 'danger');
         }
     };
 
@@ -328,7 +329,7 @@ function Riders({ onChanged }: { onChanged: () => void }) {
                 setFormOpen(false);
                 void load();
                 onChanged();
-            } else setFormError(apiError(res, 'Could not save.'));
+            } else setFormError(apiError(res, tx("Could not save.")));
         } finally {
             setSaving(false);
         }
@@ -342,14 +343,14 @@ function Riders({ onChanged }: { onChanged: () => void }) {
             >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        On-duty people are offered to sellers within your service radius. Riders can also switch themselves in My deliveries, which shares their location.
+                        {tx('On-duty people are offered to sellers within your service radius. Riders can also switch themselves in My deliveries, which shares their location.')}
                     </Text>
-                    <SheetButton label="Add" icon="add" onPress={() => open(null)} />
+                    <SheetButton label={tx('Add')} icon="add" onPress={() => open(null)} />
                 </View>
                 {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
-                {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No riders or drivers yet. Add your employees who deliver.</Text> : null}
-                {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search by name or phone…" /> : null}
-                {rows && rows.length && q.trim() && !shownRiders.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{`Nobody matches “${q.trim()}”.`}</Text> : null}
+                {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('No riders or drivers yet. Add your employees who deliver.')}</Text> : null}
+                {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search by name or phone…')} /> : null}
+                {rows && rows.length && q.trim() && !shownRiders.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('Nobody matches “{q}”.', { q: q.trim() })}</Text> : null}
                 {shownRiders.map((r) => {
                     const st = RIDER_STATE[r.state];
                     return (

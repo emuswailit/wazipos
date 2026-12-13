@@ -55,6 +55,7 @@ import { RetailerRequestDraftsWebView } from './RetailerRequestDraftsWebView';
 
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 /* =========================================================
  * Logging
  * ======================================================= */
@@ -151,7 +152,7 @@ function responseMessage(res: any): string {
         res?.data?.response_message ??
         res?.message ??
         res?.response_message ??
-        'The server rejected the request.'
+        tx('The server rejected the request.')
     );
 }
 
@@ -171,16 +172,16 @@ function responseRequest(res: any): any {
  *   { message: "…" }
  */
 function extractError(err: any): string {
-    if (!err) return 'Unknown error.';
+    if (!err) return tx('Unknown error.');
 
     // Axios timeout
     if (err.code === 'ECONNABORTED') {
-        return 'Request timed out. Check your connection and try again.';
+        return tx('Request timed out. Check your connection and try again.');
     }
 
     // Abort
     if (err.name === 'AbortError' || err.name === 'CanceledError') {
-        return 'Request was cancelled.';
+        return tx('Request was cancelled.');
     }
 
     // Server response body — DRF validation shapes first.
@@ -220,14 +221,14 @@ function extractError(err: any): string {
         err?.message === 'Network Error' ||
         err?.code === 'ERR_NETWORK'
     ) {
-        return 'Could not reach the server. Check your connection.';
+        return tx('Could not reach the server. Check your connection.');
     }
 
     // Plain Error / thrown string
     if (typeof err === 'string') return err;
     if (err?.message) return String(err.message);
 
-    return 'Unexpected error. Please try again.';
+    return tx('Unexpected error. Please try again.');
 }
 
 /**
@@ -584,10 +585,10 @@ const RetailerRequestDraftsList: React.FC = () => {
             clearDraft();
 
             notify(
-                'Request submitted',
+                tx('Request submitted'),
                 requestNumber
-                    ? `Request ${requestNumber} sent to the selected wholesalers.`
-                    : 'Your request was sent to the selected wholesalers.'
+                    ? tx('Request {requestNumber} sent to the selected wholesalers.', { requestNumber })
+                    : tx('Your request was sent to the selected wholesalers.')
             );
         } catch (e: any) {
             const elapsedMs = Date.now() - startedAt;
@@ -610,14 +611,14 @@ const RetailerRequestDraftsList: React.FC = () => {
 
             if (authFailure) {
                 notify(
-                    'Session expired',
-                    'Your session has expired. Please log in again ' +
+                    tx('Session expired'),
+                    tx("Your session has expired. Please log in again ") +
                     'to submit this request.\n\n' +
-                    'Your draft has been saved and will be here when ' +
+                    tx("Your draft has been saved and will be here when ") +
                     'you return.'
                 );
             } else {
-                notify('Could not submit request', msg);
+                notify(tx('Could not submit request'), msg);
             }
         } finally {
             if (isMountedRef.current) {
@@ -691,7 +692,7 @@ const RetailerRequestDraftsList: React.FC = () => {
                                 textAlign: 'center',
                             }}
                         >
-                            Submitting request…
+                            {tx('Submitting request…')}
                         </Text>
                         <Text
                             className="mt-1 text-[11px]"
@@ -700,11 +701,7 @@ const RetailerRequestDraftsList: React.FC = () => {
                                 color: '#64748b',
                                 textAlign: 'center',
                             }}
-                        >
-                            {draftCount} item
-                            {draftCount === 1 ? '' : 's'} ·{' '}
-                            {draftTotalQuantity} unit
-                            {draftTotalQuantity === 1 ? '' : 's'}
+                        >{tx('{draftCount} item{value} · {draftTotalQuantity} unit{value2}', { draftCount, value: draftCount === 1 ? '' : 's', draftTotalQuantity, value2: draftTotalQuantity === 1 ? '' : 's' })}
                         </Text>
                     </View>
                 </View>

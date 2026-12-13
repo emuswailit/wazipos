@@ -5,6 +5,7 @@
 // - Formik-aware via `name` (falls back to controlled when omitted)
 // - NativeWind for layout, useAuth() for colors
 
+import { t, tr } from '@/utils/i18n';
 import { useAuth } from '@/context/AuthContext';
 import { useFormikContext } from 'formik';
 import React from 'react';
@@ -115,7 +116,7 @@ export function SwitchField({
                             fontSize: 10,
                         }}
                     >
-                        {label}
+                        {tr(label)}
                     </Text>
                     {required ? (
                         <Text
@@ -140,7 +141,7 @@ export function SwitchField({
                         fontSize: 11,
                     }}
                 >
-                    {hint}
+                    {tr(hint)}
                 </Text>
             ) : null}
         </View>
@@ -187,7 +188,7 @@ export function SwitchField({
                         fontSize: 11,
                     }}
                 >
-                    {fieldError}
+                    {tr(fieldError)}
                 </Text>
             ) : null}
         </View>

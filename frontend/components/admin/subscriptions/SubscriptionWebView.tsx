@@ -8,6 +8,7 @@ import type { PageSize } from '@/components/common/PaginationBar';
 import type { SubscriptionNormalized } from '@/databases/types';
 
 import { subscriptionsConfig } from './subscriptionsConfig';
+import { t } from '@/utils/i18n';
 
 export interface SubscriptionCounts {
     total: number;
@@ -42,8 +43,8 @@ type Show = 'ALL' | 'ACTIVE';
 export function subscriptionFilters({ onlyActive, setOnlyActive, counts }: SubscriptionViewProps): AdminFilters<Show> {
     return {
         options: [
-            { key: 'ALL', label: 'All', icon: 'apps-outline' },
-            { key: 'ACTIVE', label: 'Active', icon: 'checkmark-circle-outline', count: counts.active },
+            { key: 'ALL', label: t('All'), icon: 'apps-outline' },
+            { key: 'ACTIVE', label: t('Active'), icon: 'checkmark-circle-outline', count: counts.active },
         ],
         value: onlyActive ? 'ACTIVE' : 'ALL',
         onChange: (k) => setOnlyActive(() => k === 'ACTIVE'),
@@ -53,9 +54,9 @@ export function subscriptionFilters({ onlyActive, setOnlyActive, counts }: Subsc
 
 function subscriptionStats(counts: SubscriptionCounts): AdminStat[] {
     return [
-        { label: 'Total', value: counts.total.toLocaleString() },
-        { label: 'Active', value: counts.active.toLocaleString(), color: counts.active > 0 ? '#10b981' : undefined },
-        { label: 'Expired', value: counts.expired.toLocaleString() },
+        { label: t('Total'), value: counts.total.toLocaleString() },
+        { label: t('Active'), value: counts.active.toLocaleString(), color: counts.active > 0 ? '#10b981' : undefined },
+        { label: t('Expired'), value: counts.expired.toLocaleString() },
     ];
 }
 

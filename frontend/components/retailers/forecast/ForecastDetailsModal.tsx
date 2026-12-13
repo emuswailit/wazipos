@@ -11,6 +11,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { formatKES, units } from './forecastsConfig';
+import { t } from '@/utils/i18n';
 
 interface Props {
     forecast: RetailerForecastNormalized | null;
@@ -43,55 +44,55 @@ export function ForecastDetailsModal({ forecast, onClose, onViewOffers, onReques
 
     const action = hasSupply
         ? onViewOffers
-            ? <SheetButton label="View offers" icon="pricetags-outline" onPress={() => (onClose(), onViewOffers(f))} grow={!wide} />
+            ? <SheetButton label={t('View offers')} icon="pricetags-outline" onPress={() => (onClose(), onViewOffers(f))} grow={!wide} />
             : null
         : onRequestSupply
-            ? <SheetButton label="Request supply" icon="paper-plane-outline" onPress={() => (onClose(), onRequestSupply(f))} grow={!wide} />
+            ? <SheetButton label={t('Request supply')} icon="paper-plane-outline" onPress={() => (onClose(), onRequestSupply(f))} grow={!wide} />
             : null;
 
     return (
         <AdminDetailsSheet
             visible={!!forecast}
             onClose={onClose}
-            heading="Demand forecast"
+            heading={t('Demand forecast')}
             icon="trending-up-outline"
-            title={textOr(f.product_title, 'Unknown product')}
-            subtitle={`Forecast run ${formatDate(f.created)} · ${f.days_covered} day${f.days_covered === 1 ? '' : 's'}`}
+            title={textOr(f.product_title, t("Unknown product"))}
+            subtitle={t('Forecast run {created} · {days_covered} day{value}', { created: formatDate(f.created), days_covered: f.days_covered, value: f.days_covered === 1 ? '' : 's' })}
             avatar={{ icon: 'trending-up-outline', color: hasSupply ? '#10b981' : '#64748b' }}
             badges={badges}
             stats={[
-                { label: f.required_quantity > 0 ? 'To order' : 'Covered', value: units(f.required_quantity), color: f.required_quantity > 0 ? '#6366f1' : '#10b981' },
-                { label: 'Forecast', value: units(f.total_forecast) },
-                { label: 'In stock', value: f.on_hand != null ? units(f.on_hand) : '—' },
+                { label: f.required_quantity > 0 ? t('To order') : t('Covered'), value: units(f.required_quantity), color: f.required_quantity > 0 ? '#6366f1' : '#10b981' },
+                { label: t('Forecast'), value: units(f.total_forecast) },
+                { label: t('In stock'), value: f.on_hand != null ? units(f.on_hand) : '—' },
             ]}
             sections={[
                 {
-                    title: 'Order',
+                    title: t('Order'),
                     icon: 'cart-outline',
                     fields: [
-                        { label: 'Forecast demand', value: units(f.total_forecast) },
-                        { label: '+ Safety stock (9 in 10 days covered)', value: f.safety_stock != null ? units(f.safety_stock) : '' },
-                        { label: '− In stock', value: f.on_hand != null ? units(f.on_hand) : '' },
-                        { label: '− Already on order', value: f.on_order != null ? units(f.on_order) : '' },
+                        { label: t('Forecast demand'), value: units(f.total_forecast) },
+                        { label: t('+ Safety stock (9 in 10 days covered)'), value: f.safety_stock != null ? units(f.safety_stock) : '' },
+                        { label: t('− In stock'), value: f.on_hand != null ? units(f.on_hand) : '' },
+                        { label: t('− Already on order'), value: f.on_order != null ? units(f.on_order) : '' },
                         { label: '= To order', value: units(f.required_quantity) },
-                        { label: 'Stock lasts', value: f.days_of_stock != null ? `${f.days_of_stock} days` : '' },
+                        { label: t('Stock lasts'), value: f.days_of_stock != null ? t("{days_of_stock} days", { days_of_stock: f.days_of_stock }) : '' },
                     ],
                 },
                 {
-                    title: 'Demand',
+                    title: t('Demand'),
                     icon: 'stats-chart-outline',
                     fields: [
-                        { label: 'Per day', value: f.avg_daily_forecast.toFixed(1) },
-                        { label: 'Likely range (P10–P90)', value: `${units(f.total_p10)} – ${units(f.total_p90)}` },
-                        { label: 'Days covered', value: f.days_extrapolated ? `${f.days_covered} forecast + ${f.days_extrapolated} estimated` : String(f.days_covered) },
-                        { label: 'Sales history', value: f.history_days != null ? `${f.history_days} days` : '' },
-                        { label: 'Variability (CV)', value: f.demand_cv != null ? f.demand_cv.toFixed(2) : '' },
-                        { label: 'Days with no sales', value: f.zero_demand_pct != null ? `${(f.zero_demand_pct * 100).toFixed(0)}%` : '' },
+                        { label: t('Per day'), value: f.avg_daily_forecast.toFixed(1) },
+                        { label: t('Likely range (P10–P90)'), value: `${units(f.total_p10)} – ${units(f.total_p90)}` },
+                        { label: t('Days covered'), value: f.days_extrapolated ? t("{days_covered} forecast + {days_extrapolated} estimated", { days_covered: f.days_covered, days_extrapolated: f.days_extrapolated }) : String(f.days_covered) },
+                        { label: t('Sales history'), value: f.history_days != null ? t("{history_days} days", { history_days: f.history_days }) : '' },
+                        { label: t('Variability (CV)'), value: f.demand_cv != null ? f.demand_cv.toFixed(2) : '' },
+                        { label: t('Days with no sales'), value: f.zero_demand_pct != null ? `${(f.zero_demand_pct * 100).toFixed(0)}%` : '' },
                     ],
                 },
-                { title: 'Daily forecast', icon: 'calendar-outline', children: <DailyLoader key={f.remote_id} f={f} /> },
-                { title: `Offers (${f.wholesaler_offers.length})`, icon: 'pricetags-outline', children: <Offers f={f} /> },
-                ...(f.wholesaler_campaigns.length > 0 ? [{ title: `Campaigns (${f.wholesaler_campaigns.length})`, icon: 'megaphone-outline' as const, children: <Campaigns f={f} /> }] : []),
+                { title: t('Daily forecast'), icon: 'calendar-outline', children: <DailyLoader key={f.remote_id} f={f} /> },
+                { title: t('Offers ({count})', { count: f.wholesaler_offers.length }), icon: 'pricetags-outline', children: <Offers f={f} /> },
+                ...(f.wholesaler_campaigns.length > 0 ? [{ title: t('Campaigns ({count})', { count: f.wholesaler_campaigns.length }), icon: 'megaphone-outline' as const, children: <Campaigns f={f} /> }] : []),
             ]}
             actions={action}
         />
@@ -129,7 +130,7 @@ function DailyLoader({ f }: { f: RetailerForecastNormalized }) {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [f.remote_id]);
-    if (loading) return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>Loading daily forecast…</Text>;
+    if (loading) return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Loading daily forecast…')}</Text>;
     return <DailyBars rows={rows} />;
 }
 
@@ -149,7 +150,7 @@ function DailyBars({ rows }: { rows: RetailerForecastDailyRow[] }) {
     const shown = useMemo(() => (expanded ? rows : rows.slice(0, 7)), [rows, expanded]);
     const max = useMemo(() => Math.max(1, ...rows.map((r) => Math.max(r.p90 ?? 0, r.point_forecast ?? 0))), [rows]);
 
-    if (rows.length === 0) return <Empty text="Daily breakdown is not available for this forecast." />;
+    if (rows.length === 0) return <Empty text={t('Daily breakdown is not available for this forecast.')} />;
 
     return (
         <View style={{ borderRadius: 16, padding: 14, gap: 8, backgroundColor: chipBg }}>
@@ -172,11 +173,11 @@ function DailyBars({ rows }: { rows: RetailerForecastDailyRow[] }) {
             })}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>
-                    Units per day · band shows P10–P90{shown[0]?.model_name ? ` · ${shown[0].model_name}` : ''}
+                    {t('Units per day · band shows P10–P90{value}', { value: shown[0]?.model_name ? ` · ${shown[0].model_name}` : '' })}
                 </Text>
                 {rows.length > 7 ? (
                     <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={8} style={webPointer}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{expanded ? 'Show less' : `Show all ${rows.length}`}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{expanded ? t('Show less') : t('Show all {count}', { count: rows.length })}</Text>
                     </Pressable>
                 ) : null}
             </View>
@@ -191,7 +192,7 @@ function shortDay(raw: string): string {
 
 function Offers({ f }: { f: RetailerForecastNormalized }) {
     const { theme, chipBg } = useListTokens();
-    if (f.wholesaler_offers.length === 0) return <Empty text="No wholesaler offers for this product yet." />;
+    if (f.wholesaler_offers.length === 0) return <Empty text={t('No wholesaler offers for this product yet.')} />;
     const shown = f.wholesaler_offers.slice(0, 5);
     return (
         <View style={{ gap: 8 }}>
@@ -201,20 +202,20 @@ function Offers({ f }: { f: RetailerForecastNormalized }) {
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                             {textOr(o.wholesaler_title, 'Wholesaler')}
                         </Text>
-                        {i === 0 ? <AdminBadgePill badge={{ label: 'Best', tone: 'primary', icon: 'star' }} /> : null}
+                        {i === 0 ? <AdminBadgePill badge={{ label: t('Best'), tone: 'primary', icon: 'star' }} /> : null}
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(o.effective_unit_price)}</Text>
                     </View>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                        {o.price_discount_percent > 0 ? <AdminBadgePill badge={{ label: `${o.price_discount_percent.toFixed(0)}% off`, tone: 'success' }} /> : null}
-                        {o.quantity_discount ? <AdminBadgePill badge={{ label: `Buy ${o.quantity_discount.limit_quantity} get ${o.quantity_discount.awarded_quantity}`, tone: 'success' }} /> : null}
-                        <AdminBadgePill badge={{ label: `${units(o.current_quantity)} in stock`, tone: 'neutral' }} />
-                        {o.days_to_expiry != null ? <AdminBadgePill badge={{ label: `Expires in ${o.days_to_expiry}d`, tone: o.days_to_expiry < 60 ? 'warning' : 'neutral' }} /> : null}
-                        {o.in_placement ? <AdminBadgePill badge={{ label: 'Consignment', tone: 'violet' }} /> : null}
+                        {o.price_discount_percent > 0 ? <AdminBadgePill badge={{ label: t('{price_discount_percent}% off', { price_discount_percent: o.price_discount_percent.toFixed(0) }), tone: 'success' }} /> : null}
+                        {o.quantity_discount ? <AdminBadgePill badge={{ label: t('Buy {limit_quantity} get {awarded_quantity}', { limit_quantity: o.quantity_discount.limit_quantity, awarded_quantity: o.quantity_discount.awarded_quantity }), tone: 'success' }} /> : null}
+                        <AdminBadgePill badge={{ label: t('{units} in stock', { units: units(o.current_quantity) }), tone: 'neutral' }} />
+                        {o.days_to_expiry != null ? <AdminBadgePill badge={{ label: t('Expires in {days_to_expiry}d', { days_to_expiry: o.days_to_expiry }), tone: o.days_to_expiry < 60 ? 'warning' : 'neutral' }} /> : null}
+                        {o.in_placement ? <AdminBadgePill badge={{ label: t('Consignment'), tone: 'violet' }} /> : null}
                     </View>
                 </View>
             ))}
             {f.wholesaler_offers.length > shown.length ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 4 }}>+{f.wholesaler_offers.length - shown.length} more in View offers</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 4 }}>{t('+{value} more in View offers', { value: f.wholesaler_offers.length - shown.length })}</Text>
             ) : null}
         </View>
     );
@@ -234,9 +235,9 @@ function Campaigns({ f }: { f: RetailerForecastNormalized }) {
                     </View>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                         <AdminBadgePill badge={{ label: textOr(c.wholesaler_title, 'Wholesaler'), tone: 'neutral' }} />
-                        {c.published_bonus_quantity > 0 ? <AdminBadgePill badge={{ label: `+${c.published_bonus_quantity} bonus`, tone: 'success' }} /> : null}
-                        <AdminBadgePill badge={{ label: `${c.days_remaining}d left`, tone: c.days_remaining <= 3 ? 'warning' : 'info' }} />
-                        {c.opted_in ? <AdminBadgePill badge={{ label: 'Opted in', tone: 'success', icon: 'checkmark' }} /> : null}
+                        {c.published_bonus_quantity > 0 ? <AdminBadgePill badge={{ label: t('+{published_bonus_quantity} bonus', { published_bonus_quantity: c.published_bonus_quantity }), tone: 'success' }} /> : null}
+                        <AdminBadgePill badge={{ label: t('{days_remaining}d left', { days_remaining: c.days_remaining }), tone: c.days_remaining <= 3 ? 'warning' : 'info' }} />
+                        {c.opted_in ? <AdminBadgePill badge={{ label: t('Opted in'), tone: 'success', icon: 'checkmark' }} /> : null}
                     </View>
                 </View>
             ))}

@@ -3,6 +3,7 @@ import SocialPlaceholderButton from "./SocialPlaceholderButton";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { GOOGLE_SIGN_IN_CONFIGURED, GOOGLE_WEB_CLIENT_ID, GoogleSignInButtonProps, noteGoogleSignInNotConfigured } from "./googleSignInTypes";
+import { t } from '@/utils/i18n';
 
 const GIS_SCRIPT_SRC = "https://accounts.google.com/gsi/client";
 const MAX_BUTTON_WIDTH = 400; // Google's rendered button maxes out at 400px
@@ -21,7 +22,7 @@ function loadGoogleIdentityServices(): Promise<void> {
             script.onload = () => resolve();
             script.onerror = () => {
                 gisScriptPromise = null;
-                reject(new Error("Failed to load Google Identity Services"));
+                reject(new Error(t('Failed to load Google Identity Services')));
             };
             document.head.appendChild(script);
         });
@@ -61,7 +62,7 @@ export default function GoogleSignInButton({ onIdToken, onError, loading, disabl
                         if (response.credential) {
                             handlersRef.current.onIdToken(response.credential);
                         } else {
-                            handlersRef.current.onError("Google sign-in failed. Please try again.");
+                            handlersRef.current.onError(t("Google sign-in failed. Please try again."));
                         }
                     },
                     ux_mode: "popup",
@@ -83,7 +84,7 @@ export default function GoogleSignInButton({ onIdToken, onError, loading, disabl
             })
             .catch((error) => {
                 console.error(error);
-                if (!cancelled) handlersRef.current.onError("Google sign-in is unavailable right now. Check your connection.");
+                if (!cancelled) handlersRef.current.onError(t("Google sign-in is unavailable right now. Check your connection."));
             });
 
         return () => {

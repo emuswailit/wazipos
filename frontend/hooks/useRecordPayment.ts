@@ -5,6 +5,7 @@ import retailersApi from '@/api/retailersApi';
 import wholesalersApi from '@/api/wholesalersApi';
 import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { t as tx } from '@/utils/i18n';
 
 export interface BuildPaymentPayloadContext {
     orderId: string;
@@ -211,8 +212,8 @@ export function useRecordPayment(
     const submit = useCallback(async (overrideCtx?: { orderItems?: any[]; paymentDetails?: any }) => {
         setErrorMessage(null);
         if (!selectedMethod) {
-            setErrorMessage('Select a settlement method.');
-            throw new Error('Select a settlement method.');
+            setErrorMessage(tx('Select a settlement method.'));
+            throw new Error(tx('Select a settlement method.'));
         }
 
         setIsSubmitting(true);
@@ -253,14 +254,14 @@ export function useRecordPayment(
                 const backendError =
                     res?.data?.errors?.join(' · ') ||
                     res?.data?.response_message ||
-                    'Payment initiation failed.';
+                    tx("Payment initiation failed.");
                 throw new Error(backendError);
             }
         } catch (e: any) {
             // warn, not error: the dialog already shows the message, and console.error
             // opens the dev error overlay for an expected outcome (refused payment).
             console.warn("[useRecordPayment] payment request failed:", e?.message ?? e);
-            setErrorMessage(e?.message || 'Network error occurred.');
+            setErrorMessage(e?.message || tx('Network error occurred.'));
             throw e;
         } finally {
             setIsSubmitting(false);

@@ -10,6 +10,7 @@ import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { cacheGet, cacheSet, submitDining } from '@/services/diningOutbox';
 import { onPendingOrdersChanged } from '@/services/pendingOrdersSignal';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t as tx } from '@/utils/i18n';
 
 export function useBarData() {
     const { user } = useAuth() as any;
@@ -50,9 +51,9 @@ export function useBarData() {
             if (isOk(d)) {
                 setError(null);
                 setSyncedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-            } else setError(d?.data?.response_message || 'Could not load the bar.');
+            } else setError(d?.data?.response_message || tx('Could not load the bar.'));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tx('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -126,7 +127,7 @@ export type BarData = ReturnType<typeof useBarData>;
 export const stockLabel = (d: Drink) => {
     const full = d.full_bottles;
     const tots = d.open_bottle_tots;
-    if (Number(d.stock_bottles) <= 0) return 'Out of stock';
-    if (d.kind === 'ITEM') return `${full} left`;
-    return `${full} bottle${full === 1 ? '' : 's'}${tots ? ` + ${tots} tot${tots === 1 ? '' : 's'}` : ''}`;
+    if (Number(d.stock_bottles) <= 0) return tx('Out of stock');
+    if (d.kind === 'ITEM') return tx("{full} left", { full });
+    return tx("{full} bottle{value}{value2}", { full, value: full === 1 ? '' : 's', value2: tots ? ` + ${tots} tot${tots === 1 ? '' : 's'}` : '' });
 };

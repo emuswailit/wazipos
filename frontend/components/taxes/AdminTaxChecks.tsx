@@ -15,6 +15,7 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { openPrivateFile } from './TaxDetails';
+import { t } from '@/utils/i18n';
 
 type Filter = 'WAITING' | 'VERIFIED' | 'REJECTED' | 'NOT_REGISTERED';
 const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -35,7 +36,7 @@ export default function AdminTaxChecks() {
         if (isOk(res)) {
             setRows(res.data.profiles);
             setErr(null);
-        } else setErr(errorOf(res, 'Could not load.'));
+        } else setErr(errorOf(res, t("Could not load.")));
     }, [filter, q]);
     useFocusEffect(useCallback(() => void load(), [load]));
 
@@ -43,16 +44,16 @@ export default function AdminTaxChecks() {
         const res: any = await taxesApi.issueInvoices(30);
         if (isOk(res)) {
             const n = Object.values(res.data.issued as Record<string, number>).reduce((a, b) => a + b, 0);
-            alert('Done', `${n} tax invoices issued for sales paid in the last 30 days.`, undefined, 'success');
-        } else alert('Not done', errorOf(res, 'Could not issue invoices.'));
+            alert(t('Done'), t('{n} tax invoices issued for sales paid in the last 30 days.', { n }), undefined, 'success');
+        } else alert(t('Not done'), errorOf(res, t("Could not issue invoices.")));
     };
 
     const replace = (p: TaxProfile) => setRows((rs) => (filter === 'WAITING' && p.vat_status !== 'DECLARED' && p.documents_checked_at ? rs.filter((r) => r.entity !== p.entity) : rs.map((r) => (r.entity === p.entity ? p : r))));
 
     return (
         <Page
-            title="Tax checks"
-            subtitle="VAT is charged on a business's sales only after you verify its VAT registration here, from the VAT obligation on its KRA PIN certificate."
+            title={t('Tax checks')}
+            subtitle={t('VAT is charged on a business\'s sales only after you verify its VAT registration here, from the VAT obligation on its KRA PIN certificate.')}
             loading={loading}
             onRefresh={load}
         >
@@ -63,18 +64,18 @@ export default function AdminTaxChecks() {
                     setOpen(null);
                 }}
                 options={[
-                    { key: 'WAITING', label: 'To check' },
+                    { key: 'WAITING', label: t('To check') },
                     { key: 'VERIFIED', label: 'VAT-registered' },
-                    { key: 'REJECTED', label: 'Rejected' },
-                    { key: 'NOT_REGISTERED', label: 'Not registered' },
+                    { key: 'REJECTED', label: t('Rejected') },
+                    { key: 'NOT_REGISTERED', label: t('Not registered') },
                 ]}
             />
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                 <View style={{ flexGrow: 1, minWidth: 220 }}>
-                    <CustomTextField label="Search" placeholder="Business name or KRA PIN" value={q} onChangeText={setQ} onSubmitEditing={load} />
+                    <CustomTextField label={t('Search')} placeholder={t('Business name or KRA PIN')} value={q} onChangeText={setQ} onSubmitEditing={load} />
                 </View>
-                <SheetButton variant="secondary" icon="search" label="Search" onPress={load} />
-                <SheetButton variant="ghost" icon="receipt-outline" label="Issue missing invoices" onPress={issue} />
+                <SheetButton variant="secondary" icon="search" label={t('Search')} onPress={load} />
+                <SheetButton variant="ghost" icon="receipt-outline" label={t('Issue missing invoices')} onPress={issue} />
             </View>
             {err ? <Banner tone="red">{err}</Banner> : null}
             <Card>
@@ -82,14 +83,14 @@ export default function AdminTaxChecks() {
                     <View key={p.entity}>
                         <Row
                             title={`${p.entity_title} · ${p.entity_type}`}
-                            sub={`${p.legal_form_label || 'Kind not given'} · PIN ${p.kra_pin || 'none'} · ${p.vat_status_label}${p.vat_declared_at ? ` · declared ${day(p.vat_declared_at)}` : ''}`}
+                            sub={t('{value} · PIN {value2} · {vat_status_label}{value3}', { value: p.legal_form_label || t('Kind not given'), value2: p.kra_pin || t('none'), vat_status_label: p.vat_status_label, value3: p.vat_declared_at ? ` · declared ${day(p.vat_declared_at)}` : '' })}
                             right={<Pill status={p.vat_status === 'VERIFIED' ? 'ACTIVE' : p.vat_status === 'REJECTED' ? 'REJECTED' : 'PENDING'} label={p.vat_status_label} />}
                             onPress={() => setOpen(open === p.entity ? null : p.entity)}
                         />
                         {open === p.entity ? <Review profile={p} onSaved={replace} /> : null}
                     </View>
                 ))}
-                {!rows.length ? <Muted>Nothing here.</Muted> : null}
+                {!rows.length ? <Muted>{t('Nothing here.')}</Muted> : null}
             </Card>
         </Page>
     );
@@ -107,15 +108,15 @@ function Review({ profile, onSaved }: { profile: TaxProfile; onSaved: (p: TaxPro
     const [connected, setConnected] = useState<'no' | 'yes'>(profile.etims_connected ? 'yes' : 'no');
 
     const act = async (decision: 'VERIFY_VAT' | 'REJECT_VAT' | 'DOCUMENTS_OK') => {
-        if (decision === 'REJECT_VAT' && !note.trim()) return setErr('Write why: the business sees it.');
+        if (decision === 'REJECT_VAT' && !note.trim()) return setErr(t('Write why: the business sees it.'));
         setBusy(decision);
         setErr(null);
         const res: any = await taxesApi.review(profile.entity, decision, note.trim() || undefined, decision === 'VERIFY_VAT' ? from || undefined : undefined);
         setBusy(null);
         if (isOk(res)) {
             onSaved(res.data.profile);
-            alert('Saved', decision === 'VERIFY_VAT' ? 'VAT is now charged on its sales.' : 'Saved.', undefined, 'success');
-        } else setErr(errorOf(res, 'Could not save.'));
+            alert(t('Saved'), decision === 'VERIFY_VAT' ? t('VAT is now charged on its sales.') : t('Saved.'), undefined, 'success');
+        } else setErr(errorOf(res, t("Could not save.")));
     };
 
     const etims = async () => {
@@ -123,52 +124,52 @@ function Review({ profile, onSaved }: { profile: TaxProfile; onSaved: (p: TaxPro
         const res: any = await taxesApi.setEtims(profile.entity, { mode, branch_id: branch, device_serial: serial, connected: connected === 'yes' });
         setBusy(null);
         if (isOk(res)) onSaved(res.data.profile);
-        else setErr(errorOf(res, 'Could not save.'));
+        else setErr(errorOf(res, t("Could not save.")));
     };
 
     return (
         <View style={{ gap: 10, paddingVertical: 10 }}>
-            <Body>{`Registration: ${profile.registration_number || '—'} · KRA PIN: ${profile.kra_pin || '—'}`}</Body>
-            {profile.vat_registered_from ? <Body>{`Says VAT-registered from ${day(profile.vat_registered_from)}`}</Body> : null}
-            {profile.vat_check_note ? <Muted>{`Last note: ${profile.vat_check_note}`}</Muted> : null}
+            <Body>{t('Registration: {value} · KRA PIN: {value2}', { value: profile.registration_number || '—', value2: profile.kra_pin || '—' })}</Body>
+            {profile.vat_registered_from ? <Body>{t('Says VAT-registered from {day}', { day: day(profile.vat_registered_from) })}</Body> : null}
+            {profile.vat_check_note ? <Muted>{t('Last note: {vat_check_note}', { vat_check_note: profile.vat_check_note })}</Muted> : null}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <SheetButton variant="secondary" icon="open-outline" label={profile.has_kra_pin_certificate ? 'KRA PIN certificate' : 'No PIN certificate'} disabled={!profile.kra_pin_certificate_url} onPress={() => openPrivateFile(profile.kra_pin_certificate_url)} />
-                <SheetButton variant="secondary" icon="open-outline" label={profile.has_registration_certificate ? 'Registration certificate' : 'No registration certificate'} disabled={!profile.registration_certificate_url} onPress={() => openPrivateFile(profile.registration_certificate_url)} />
+                <SheetButton variant="secondary" icon="open-outline" label={profile.has_kra_pin_certificate ? t('KRA PIN certificate') : t('No PIN certificate')} disabled={!profile.kra_pin_certificate_url} onPress={() => openPrivateFile(profile.kra_pin_certificate_url)} />
+                <SheetButton variant="secondary" icon="open-outline" label={profile.has_registration_certificate ? t('Registration certificate') : t('No registration certificate')} disabled={!profile.registration_certificate_url} onPress={() => openPrivateFile(profile.registration_certificate_url)} />
             </View>
-            <Muted>Check the PIN on the certificate matches, and for VAT that "Value Added Tax" is among its obligations with the date it started.</Muted>
-            <DateField label="VAT registered from" value={from} onChangeText={setFrom} />
-            <CustomTextField label="Note (the business sees it when rejected)" value={note} onChangeText={setNote} />
+            <Muted>{t('Check the PIN on the certificate matches, and for VAT that "Value Added Tax" is among its obligations with the date it started.')}</Muted>
+            <DateField label={t('VAT registered from')} value={from} onChangeText={setFrom} />
+            <CustomTextField label={t('Note (the business sees it when rejected)')} value={note} onChangeText={setNote} />
             {err ? <Banner tone="red">{err}</Banner> : null}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <SheetButton icon="checkmark-circle-outline" label="Verify VAT" loading={busy === 'VERIFY_VAT'} disabled={!profile.has_kra_pin_certificate} onPress={() => act('VERIFY_VAT')} />
-                <SheetButton variant="danger" icon="close-circle-outline" label="Reject VAT" loading={busy === 'REJECT_VAT'} onPress={() => act('REJECT_VAT')} />
-                <SheetButton variant="secondary" icon="document-text-outline" label="Certificates checked" loading={busy === 'DOCUMENTS_OK'} onPress={() => act('DOCUMENTS_OK')} />
+                <SheetButton icon="checkmark-circle-outline" label={t('Verify VAT')} loading={busy === 'VERIFY_VAT'} disabled={!profile.has_kra_pin_certificate} onPress={() => act('VERIFY_VAT')} />
+                <SheetButton variant="danger" icon="close-circle-outline" label={t('Reject VAT')} loading={busy === 'REJECT_VAT'} onPress={() => act('REJECT_VAT')} />
+                <SheetButton variant="secondary" icon="document-text-outline" label={t('Certificates checked')} loading={busy === 'DOCUMENTS_OK'} onPress={() => act('DOCUMENTS_OK')} />
             </View>
 
-            <Body bold>KRA eTIMS</Body>
+            <Body bold>{t('KRA eTIMS')}</Body>
             <ChoiceChips
                 value={mode}
                 onChange={setMode}
                 options={[
-                    { value: 'NONE', label: 'Not connected' },
-                    { value: 'OSCU', label: 'OSCU (online)' },
-                    { value: 'VSCU', label: 'VSCU (virtual)' },
+                    { value: 'NONE', label: t('Not connected') },
+                    { value: 'OSCU', label: t('OSCU (online)') },
+                    { value: 'VSCU', label: t('VSCU (virtual)') },
                 ]}
             />
             {mode !== 'NONE' ? (
                 <View style={{ gap: 8 }}>
                     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                         <View style={{ width: 120 }}>
-                            <CustomTextField label="Branch id" value={branch} onChangeText={setBranch} keyboardType="number-pad" maxLength={3} />
+                            <CustomTextField label={t('Branch id')} value={branch} onChangeText={setBranch} keyboardType="number-pad" maxLength={3} />
                         </View>
                         <View style={{ flexGrow: 1, minWidth: 180 }}>
-                            <CustomTextField label="Device serial" value={serial} onChangeText={setSerial} />
+                            <CustomTextField label={t('Device serial')} value={serial} onChangeText={setSerial} />
                         </View>
                     </View>
-                    <ChoiceChips label="Connected and tested with KRA?" value={connected} onChange={setConnected} options={[{ value: 'no', label: 'Not yet' }, { value: 'yes', label: 'Yes' }]} />
+                    <ChoiceChips label={t('Connected and tested with KRA?')} value={connected} onChange={setConnected} options={[{ value: 'no', label: t('Not yet') }, { value: 'yes', label: t('Yes') }]} />
                 </View>
             ) : null}
-            <SheetButton variant="secondary" label="Save eTIMS set-up" loading={busy === 'etims'} onPress={etims} />
+            <SheetButton variant="secondary" label={t('Save eTIMS set-up')} loading={busy === 'etims'} onPress={etims} />
         </View>
     );
 }

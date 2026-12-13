@@ -16,6 +16,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { Notice } from './shared';
 import StaffBill from './StaffBill';
+import { t } from '@/utils/i18n';
 
 type Scope = 'open' | 'paid';
 
@@ -38,11 +39,11 @@ export default function SalonSales() {
             if (isOk(inv)) {
                 setRows(inv.data.invoices ?? []);
                 setError(null);
-            } else setError(errorText(inv, 'Could not load bills.'));
+            } else setError(errorText(inv, t("Could not load bills.")));
             if (isOk(pr)) setProducts(pr.data.products ?? []);
             if (isOk(st)) setServices(st.data.setup.services ?? []);
         } catch {
-            setError('Could not reach the server.');
+            setError(t('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -62,27 +63,27 @@ export default function SalonSales() {
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
                 <View className="flex-row items-center justify-between">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>Sales & bills</Text>
-                    <SheetButton label="Sell products" icon="cart-outline" onPress={() => setSelling(true)} />
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{t('Sales & bills')}</Text>
+                    <SheetButton label={t('Sell products')} icon="cart-outline" onPress={() => setSelling(true)} />
                 </View>
-                <SegmentedControl<Scope> variant="mobile" value={scope} onChange={setScope} options={[{ key: 'open', label: 'To pay' }, { key: 'paid', label: 'Paid' }]} />
+                <SegmentedControl<Scope> variant="mobile" value={scope} onChange={setScope} options={[{ key: 'open', label: t('To pay') }, { key: 'paid', label: t('Paid') }]} />
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
-                {!loading && !rows.length && !error ? <Notice text={scope === 'open' ? 'No bills waiting for payment.' : 'No paid bills yet.'} tone="info" /> : null}
-                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder="Search client, phone, bill number…" /> : null}
-                {q.trim() && !shown.length ? <Notice text={`No bills match “${q.trim()}”.`} tone="info" /> : null}
+                {!loading && !rows.length && !error ? <Notice text={scope === 'open' ? t('No bills waiting for payment.') : t('No paid bills yet.')} tone="info" /> : null}
+                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search client, phone, bill number…')} /> : null}
+                {q.trim() && !shown.length ? <Notice text={t('No bills match “{q}”.', { q: q.trim() })} tone="info" /> : null}
                 {shown.map((inv) => (
                     <Pressable key={inv.id} onPress={() => setOpenId(inv.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                         <Ionicons name={inv.appointment ? 'cut-outline' : 'cart-outline'} size={20} color={theme.primary} />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{inv.customer_name || 'Walk-in'}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{inv.customer_name || t('Walk-in')}</Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                {inv.reference} · {inv.appointment ? 'Visit' : 'Counter sale'} · {when(inv.paid_at || inv.created)}
+                                {inv.reference} · {inv.appointment ? t('Visit') : t('Counter sale')} · {when(inv.paid_at || inv.created)}
                             </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(inv.total)}</Text>
-                            {inv.is_paid ? <AdminBadgePill badge={{ label: 'Paid', tone: 'success' }} /> : <Text style={{ color: '#d97706', fontFamily: theme.font.semibold, fontSize: 12 }}>Due {kes(inv.amount_due)}</Text>}
+                            {inv.is_paid ? <AdminBadgePill badge={{ label: t('Paid'), tone: 'success' }} /> : <Text style={{ color: '#d97706', fontFamily: theme.font.semibold, fontSize: 12 }}>{t('Due {amount_due}', { amount_due: kes(inv.amount_due) })}</Text>}
                         </View>
                     </Pressable>
                 ))}
@@ -125,22 +126,22 @@ function NewSaleSheet({ products, onClose, onCreated }: { products: SalonProduct
         try {
             const res: any = await salonsApi.newSale(items.map(([product, quantity]) => ({ product, quantity })), name.trim() || undefined, phone.trim() || undefined);
             if (isOk(res)) onCreated(res.data.invoice);
-            else setError(errorText(res, 'Sale not made.'));
+            else setError(errorText(res, t("Sale not made.")));
         } catch {
-            setError('Could not reach the server.');
+            setError(t('Could not reach the server.'));
         } finally {
             setBusy(false);
         }
     };
     return (
-        <AdminSheet visible onClose={onClose} title="Sell products" subtitle="Sold on their own — no appointment" icon="cart-outline" width={560}>
+        <AdminSheet visible onClose={onClose} title={t('Sell products')} subtitle={t('Sold on their own — no appointment')} icon="cart-outline" width={560}>
             <View style={{ gap: 12 }}>
-                {sellable.length === 0 ? <Notice text="Nothing in stock is marked 'Sold to clients'. Add items under Consumables." tone="info" /> : null}
+                {sellable.length === 0 ? <Notice text={t('Nothing in stock is marked \'Sold to clients\'. Add items under Consumables.')} tone="info" /> : null}
                 {sellable.map((p) => (
                     <View key={p.id} className="flex-row items-center" style={{ gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: border }}>
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.title}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{kes(p.price)} · {Number(p.stock)} left</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('{price} · {stock} left', { price: kes(p.price), stock: Number(p.stock) })}</Text>
                         </View>
                         <Pressable onPress={() => bump(p, -1)} hitSlop={6}>
                             <Ionicons name="remove-circle-outline" size={24} color={theme.textDark} />
@@ -151,10 +152,10 @@ function NewSaleSheet({ products, onClose, onCreated }: { products: SalonProduct
                         </Pressable>
                     </View>
                 ))}
-                <CustomTextField label="Client's name (optional)" value={name} onChangeText={setName} />
-                <CustomTextField label="Phone (optional — for a mobile money prompt)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+                <CustomTextField label={t('Client\'s name (optional)')} value={name} onChangeText={setName} />
+                <CustomTextField label={t('Phone (optional — for a mobile money prompt)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
                 {error ? <Notice text={error} /> : null}
-                <SheetButton label={items.length ? `Create bill · ${kes(total)}` : 'Add products'} icon="receipt-outline" disabled={!items.length} loading={busy} onPress={() => void create()} />
+                <SheetButton label={items.length ? t('Create bill · {total}', { total: kes(total) }) : t('Add products')} icon="receipt-outline" disabled={!items.length} loading={busy} onPress={() => void create()} />
             </View>
         </AdminSheet>
     );

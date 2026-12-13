@@ -22,6 +22,7 @@ import type { UUID } from './types';
 
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 export default function RetailerCampaignsList() {
     const { width } = useWindowDimensions();
     const isLarge = useIsWide();
@@ -101,7 +102,7 @@ export default function RetailerCampaignsList() {
             {/* Offer details: beside the list on wide screens, a sheet on phones. Mounted once and
                 toggled by `visible` so its fetch state resets on open. */}
             <DetailsDock
-                placeholder="Pick an offer to see its products and opt in."
+                placeholder={t('Pick an offer to see its products and opt in.')}
                 pane={<RetailerCampaignDetailModal visible={!!openId} campaignId={openId} onClose={() => setOpenId(undefined)} onChanged={refresh} />}
             >
                 {isLarge ? <RetailerCampaignsWebView {...viewProps} /> : <RetailerCampaignsMobileView {...viewProps} />}

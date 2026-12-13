@@ -26,6 +26,7 @@
  * statuses.
  * ======================================================= */
 
+import { t } from '@/utils/i18n';
 interface RequestStatusOption {
     value: string;
     label: string;
@@ -110,24 +111,24 @@ export function offerStatusLabel(
     const key = String(status ?? '').trim().toUpperCase();
     switch (key) {
         case 'OFFERED':
-            return 'Awaiting decision';
+            return t('Awaiting decision');
         case 'ACCEPTED':
         case 'CONFIRMED':
-            return 'Accepted';
+            return t('Accepted');
         case 'DECLINED':
         case 'REJECTED':
-            return 'Declined';
+            return t('Declined');
         case 'CANCELLED':
-            return 'Cancelled by wholesaler';
+            return t('Cancelled by wholesaler');
         case 'WITHDRAWN':
-            return 'Withdrawn by wholesaler';
+            return t('Withdrawn by wholesaler');
         case 'EXPIRED':
-            return 'Expired';
+            return t('Expired');
         default:
             return (
                 (fallbackDisplay ?? '').trim() ||
                 key ||
-                'Unknown'
+                t('Unknown')
             );
     }
 }

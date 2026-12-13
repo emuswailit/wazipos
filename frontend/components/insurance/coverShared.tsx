@@ -12,6 +12,7 @@ import { isServerOk } from '@/utils/serverResponse';
 import { Bike, CheckCircle2, ChevronDown, ChevronUp, HandCoins, Package, ShieldCheck, Store, XCircle } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 export const isWeb = Platform.OS === 'web';
 export const pointer = isWeb ? ({ cursor: 'pointer' } as any) : null;
@@ -62,7 +63,7 @@ export function useLiveQuote(product: CoverProduct | null, inputs: Record<string
     useEffect(() => {
         if (!product || !enabled) return;
         if (!isOnline) {
-            setError("You're offline — connect to get a live price.");
+            setError(tx('You\'re offline — connect to get a live price.'));
             return;
         }
         const mine = ++seq.current;
@@ -74,7 +75,7 @@ export function useLiveQuote(product: CoverProduct | null, inputs: Record<string
             if (isServerOk(res)) {
                 setQuote(res.data.quote);
                 setError(null);
-            } else setError(describeResponse(res, 'Could not price this cover.').message);
+            } else setError(describeResponse(res, tx("Could not price this cover.")).message);
         }, 300);
         return () => clearTimeout(t);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,30 +95,30 @@ export function QuoteCard({ quote, loading, compact }: { quote: Quote | null; lo
             <View style={[{ borderRadius: 20, padding: 16, overflow: 'hidden' }, gradientBg(meta.colors[0], meta.colors[1])]}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                     <View>
-                        <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 12 }}>You pay</Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('You pay')}</Text>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30, letterSpacing: -0.6 }}>
                             {kes(quote.premium)}
-                            <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)' }}> {quote.period === 'per month' ? '/ month' : `· ${quote.period}`}</Text>
+                            <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)' }}> {quote.period === 'per month' ? tx('/ month') : `· ${quote.period}`}</Text>
                         </Text>
-                        {quote.saving ? <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 12 }}>You save {kes(quote.saving)}</Text> : null}
+                        {quote.saving ? <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('You save {saving}', { saving: kes(quote.saving) })}</Text> : null}
                     </View>
                     {loading ? <ActivityIndicator color="#fff" /> : null}
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-                    <Stat label="Claim up to" value={kes(quote.cover)} />
-                    <Stat label="Excess" value={quote.excess ? kes(quote.excess) : 'None'} />
+                    <Stat label={tx('Claim up to')} value={kes(quote.cover)} />
+                    <Stat label={tx('Excess')} value={quote.excess ? kes(quote.excess) : 'None'} />
                 </View>
             </View>
 
             <View style={{ borderRadius: 16, backgroundColor: theme.surfaceAlt, padding: 14, gap: 10 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>If this happens, you get</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('If this happens, you get')}</Text>
                 {quote.scenarios.map((s) => (
                     <View key={s.risk} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{s.risk}</Text>
                         <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(s.you_get)}</Text>
                     </View>
                 ))}
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5 }}>Excess: {quote.excess_text}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5 }}>{tx('Excess: {excess_text}', { excess_text: quote.excess_text })}</Text>
             </View>
 
             {!compact ? (
@@ -132,7 +133,7 @@ export function QuoteCard({ quote, loading, compact }: { quote: Quote | null; lo
                     </View>
                     <Pressable onPress={() => setMore((m) => !m)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, ...pointer }}>
                         {more ? <ChevronUp size={15} color={theme.primary} /> : <ChevronDown size={15} color={theme.primary} />}
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>How this price is worked out</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('How this price is worked out')}</Text>
                     </Pressable>
                     {more ? (
                         <View style={{ padding: 12, borderRadius: 14, backgroundColor: theme.surfaceAlt, gap: 4 }}>
@@ -163,7 +164,7 @@ function Line({ text, ok }: { text: string; ok?: boolean }) {
     return (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
             {ok ? <CheckCircle2 size={15} color={theme.success} style={{ marginTop: 2 }} /> : <XCircle size={15} color={theme.textMuted} style={{ marginTop: 2 }} />}
-            <Text style={{ flex: 1, color: ok ? theme.text : theme.textMuted, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 18 }}>{ok ? text : `Not covered: ${text}`}</Text>
+            <Text style={{ flex: 1, color: ok ? theme.text : theme.textMuted, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 18 }}>{ok ? text : tx('Not covered: {text}', { text })}</Text>
         </View>
     );
 }

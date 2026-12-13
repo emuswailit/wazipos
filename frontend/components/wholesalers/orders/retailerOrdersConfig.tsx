@@ -10,6 +10,7 @@ import React from 'react';
 import { Text } from 'react-native';
 
 import { balanceOf, formatKES, isPaid, orderItemCount, orderRef, totalOf } from '@/components/retailers/retailerRequisitions/primitives';
+import { t } from '@/utils/i18n';
 
 /** RetailerOrders.ORDER_STATUS_CHOICES (backend wholesalers/models.py). */
 export const ORDER_STATUSES = ['SUBMITTED', 'PROCESSING', 'PACKED', 'READY', 'COLLECTED', 'DISPATCHED', 'RECEIVED', 'COMPLETED', 'CANCELLED'] as const;
@@ -35,20 +36,20 @@ export function statusBadge(o: RetailerOrder): AdminBadge {
 }
 
 export function paymentBadge(o: RetailerOrder): AdminBadge {
-    if (isPaid(o)) return { label: 'Paid', tone: 'success', icon: 'checkmark-circle' };
+    if (isPaid(o)) return { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' };
     const balance = balanceOf(o);
     const total = totalOf(o);
     return balance > 0 && balance < total
-        ? { label: 'Part paid', tone: 'warning', icon: 'time-outline' }
-        : { label: 'Unpaid', tone: 'warning', icon: 'alert-circle' };
+        ? { label: t('Part paid'), tone: 'warning', icon: 'time-outline' }
+        : { label: t('Unpaid'), tone: 'warning', icon: 'alert-circle' };
 }
 
 /** delivery_method: "COURIER" = delivery, "SELF" = retailer collects, blank = not chosen yet. */
 export function deliveryBadge(o: RetailerOrder): AdminBadge {
     const m = String((o as any).delivery_method || '').toUpperCase();
-    if (m === 'COURIER') return { label: 'Delivery', tone: 'primary', icon: 'bicycle-outline' };
-    if (m === 'SELF') return { label: 'Pickup', tone: 'neutral', icon: 'storefront-outline' };
-    return { label: 'Not chosen', tone: 'neutral', icon: 'help-circle-outline' };
+    if (m === 'COURIER') return { label: t('Delivery'), tone: 'primary', icon: 'bicycle-outline' };
+    if (m === 'SELF') return { label: t('Pickup'), tone: 'neutral', icon: 'storefront-outline' };
+    return { label: t('Not chosen'), tone: 'neutral', icon: 'help-circle-outline' };
 }
 
 const kes = (n: number) => `KES ${formatKES(n)}`;
@@ -64,13 +65,13 @@ export const retailerOrdersConfig: AdminListConfig<RetailerOrder> = {
     titleOf: (o) => textOr(o.retailer_title, 'Unknown retailer'),
     subtitleOf: (o) => {
         const n = orderItemCount(o);
-        return `${orderRef(o)} · ${n} item${n === 1 ? '' : 's'}`;
+        return t('{orderRef} · {n} item{value}', { orderRef: orderRef(o), n, value: n === 1 ? '' : 's' });
     },
     avatarOf: (o) => ({ label: o.retailer_title || orderRef(o) }),
     badgesOf: (o) => [statusBadge(o), paymentBadge(o), deliveryBadge(o)],
     metaOf: (o) => (o.created ? formatDate(o.created) : null),
     metaIcon: 'calendar-outline',
-    metricOf: (o) => ({ value: kes(totalOf(o)), label: isPaid(o) ? 'Paid' : `Due ${kes(balanceOf(o))}`, color: isPaid(o) ? '#10b981' : undefined }),
+    metricOf: (o) => ({ value: kes(totalOf(o)), label: isPaid(o) ? t('Paid') : t('Due {balanceOf}', { balanceOf: kes(balanceOf(o)) }), color: isPaid(o) ? '#10b981' : undefined }),
     primaryColumn: { label: 'Retailer', flex: 2.4 },
     columns: [
         { key: 'ref', label: 'Reference', flex: 1.6, render: (o) => <CellText strong>{orderRef(o)}</CellText> },

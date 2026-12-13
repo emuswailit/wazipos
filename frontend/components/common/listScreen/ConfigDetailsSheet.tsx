@@ -10,6 +10,7 @@ import React from 'react';
 
 import { AdminDetailsSheet } from './AdminDetailsSheet';
 import type { AdminListConfig } from './AdminListView';
+import { t } from '@/utils/i18n';
 
 export function ConfigDetailsSheet<T>({
     config,
@@ -39,7 +40,7 @@ export function ConfigDetailsSheet<T>({
         <AdminDetailsSheet
             visible
             onClose={onClose}
-            heading={heading ?? `${noun.charAt(0).toUpperCase()}${noun.slice(1)} details`}
+            heading={heading ?? t("{value}{value2} details", { value: noun.charAt(0).toUpperCase(), value2: noun.slice(1) })}
             icon={config.icon}
             title={config.titleOf(item)}
             subtitle={config.subtitleOf?.(item) ?? null}
@@ -48,9 +49,9 @@ export function ConfigDetailsSheet<T>({
             stats={metric ? [{ label: metric.label, value: metric.value, color: metric.color }] : []}
             sections={[
                 {
-                    title: 'Details',
+                    title: t('Details'),
                     icon: 'information-circle-outline',
-                    fields: [...fields, ...(meta ? [{ label: 'Updated', value: meta }] : [])],
+                    fields: [...fields, ...(meta ? [{ label: t('Updated'), value: meta }] : [])],
                 },
             ]}
             onEdit={onEdit ? () => onEdit(item) : undefined}

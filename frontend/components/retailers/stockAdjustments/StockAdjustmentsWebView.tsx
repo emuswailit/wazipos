@@ -9,6 +9,7 @@ import React from 'react';
 
 import { stockAdjustmentsConfig } from './stockAdjustmentsConfig';
 import type { StockAdjustment, StockAdjustmentDirection } from './StockAdjustmentsList';
+import { t } from '@/utils/i18n';
 
 export type StockAdjustmentsViewProps = {
     adjustments: StockAdjustment[];
@@ -58,9 +59,9 @@ export function stockAdjustmentsListProps(p: StockAdjustmentsViewProps, variant:
         allKey: 'ALL',
     };
     const stats: AdminStat[] = [
-        { label: 'Adjustments', value: p.counts.all.toLocaleString() },
-        { label: 'Units in', value: `+${p.counts.increments.toLocaleString()}`, color: p.counts.increments ? '#10b981' : undefined },
-        { label: 'Units out', value: `−${p.counts.decrements.toLocaleString()}`, color: p.counts.decrements ? '#f43f5e' : undefined },
+        { label: t('Adjustments'), value: p.counts.all.toLocaleString() },
+        { label: t('Units in'), value: `+${p.counts.increments.toLocaleString()}`, color: p.counts.increments ? '#10b981' : undefined },
+        { label: t('Units out'), value: `−${p.counts.decrements.toLocaleString()}`, color: p.counts.decrements ? '#f43f5e' : undefined },
     ];
     return {
         variant,
@@ -75,7 +76,7 @@ export function stockAdjustmentsListProps(p: StockAdjustmentsViewProps, variant:
         onOpenCreate: p.onNewAdjustment,
         onPressItem: p.onViewAdjustment ?? p.onEditAdjustment,
         onEditItem: p.onEditAdjustment,
-        rowActions: (a) => [{ icon: 'trash-outline', label: 'Delete adjustment', tone: 'danger', onPress: () => p.onDeleteAdjustment(a) }],
+        rowActions: (a) => [{ icon: 'trash-outline', label: t('Delete adjustment'), tone: 'danger', onPress: () => p.onDeleteAdjustment(a) }],
         filters,
         stats,
         toolbar: <DateRangeFilter from={p.dateFrom} to={p.dateTo} onFromChange={p.onDateFromChange} onToChange={p.onDateToChange} variant={variant} />,

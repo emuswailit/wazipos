@@ -16,6 +16,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Badge, closesLabel, EntityAvatar, pointer, rememberPendingJob, shareJob, TYPE_META } from './jobsShared';
+import { t } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 
@@ -34,13 +35,13 @@ export default function PublicJobScreen({ code }: { code: string }) {
         void rememberPendingJob(code);
         jobsApi
             .publicJob(code)
-            .then((res: any) => (isServerOk(res) ? setJob(res.data.job) : setError(describeResponse(res, 'This job link could not be opened.').message)))
-            .catch(() => setError("We couldn't reach WaziPOS. Check your connection and try again."));
+            .then((res: any) => (isServerOk(res) ? setJob(res.data.job) : setError(describeResponse(res, t("This job link could not be opened.")).message)))
+            .catch(() => setError(t('We couldn\'t reach WaziPOS. Check your connection and try again.')));
     }, [code, user, router]);
 
     // Social previews / browser tab.
     useEffect(() => {
-        if (isWeb && job && typeof document !== 'undefined') document.title = `${job.title} · ${job.entity.title} | WaziPOS Jobs`;
+        if (isWeb && job && typeof document !== 'undefined') document.title = t("{title} · {title2} | WaziPOS Jobs", { title: job.title, title2: job.entity.title });
     }, [job]);
 
     const [g1, g2] = BRAND_GRADIENT;
@@ -54,7 +55,7 @@ export default function PublicJobScreen({ code }: { code: string }) {
                     <View style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
                         <Briefcase size={16} color="#fff" />
                     </View>
-                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16, letterSpacing: 0.2 }}>WaziPOS Jobs</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16, letterSpacing: 0.2 }}>{t('WaziPOS Jobs')}</Text>
                 </View>
             </View>
 
@@ -63,7 +64,7 @@ export default function PublicJobScreen({ code }: { code: string }) {
                     {!job && !error ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 40 }} /> : null}
                     {error ? (
                         <View style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>Job not available</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{t('Job not available')}</Text>
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, textAlign: 'center' }}>{error}</Text>
                         </View>
                     ) : null}
@@ -79,13 +80,13 @@ export default function PublicJobScreen({ code }: { code: string }) {
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                                 {type ? <Badge label={type.label} color={type.color} /> : null}
                                 {job.cadre ? <Badge label={job.cadre} color={theme.textMuted} /> : null}
-                                <Badge label={job.is_open ? closesLabel(job.closes) : 'Applications closed'} color={job.is_open ? theme.warning : theme.danger} />
+                                <Badge label={job.is_open ? closesLabel(job.closes) : t('Applications closed')} color={job.is_open ? theme.warning : theme.danger} />
                             </View>
                             <View style={{ gap: 10 }}>
                                 {job.location ? <Row icon={MapPin} text={job.location} /> : null}
                                 {job.pay ? <Row icon={Wallet} text={job.pay} /> : null}
                                 <Row icon={Users} text={`${job.vacancies} ${job.vacancies === 1 ? 'position' : 'positions'}`} />
-                                <Row icon={CalendarClock} text={`Apply by ${new Date(`${job.closes}T00:00:00`).toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' })}`} />
+                                <Row icon={CalendarClock} text={t('Apply by {value}', { value: new Date(`${job.closes}T00:00:00`).toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' }) })} />
                             </View>
                             {job.excerpt ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14.5, lineHeight: 22 }}>{job.excerpt}</Text> : null}
 
@@ -93,16 +94,16 @@ export default function PublicJobScreen({ code }: { code: string }) {
                             <View style={{ padding: 16, borderRadius: 18, backgroundColor: theme.primarySoft, gap: 10 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                     <Lock size={16} color={theme.primary} />
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>See the full job and apply</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('See the full job and apply')}</Text>
                                 </View>
                                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 19 }}>
-                                    Responsibilities, requirements, benefits and one-tap applying are for WaziPOS members. It's free — and you'll come right back to this job.
+                                    {t('Responsibilities, requirements, benefits and one-tap applying are for WaziPOS members. It\'s free — and you\'ll come right back to this job.')}
                                 </Text>
                                 <Pressable onPress={() => router.push('/(auth)/register' as any)} accessibilityRole="button" style={[{ height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary, marginTop: 4, ...pointer }, isWeb ? ({ backgroundImage: `linear-gradient(120deg, ${g1}, ${g2})` } as any) : null]}>
-                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15.5 }}>Join WaziPOS — it's free</Text>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15.5 }}>{t('Join WaziPOS — it\'s free')}</Text>
                                 </Pressable>
                                 <Pressable onPress={() => router.push('/(auth)/login' as any)} accessibilityRole="button" style={{ height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.panel, ...pointer }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>I already have an account</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{t('I already have an account')}</Text>
                                 </Pressable>
                             </View>
                         </>
@@ -112,11 +113,11 @@ export default function PublicJobScreen({ code }: { code: string }) {
                 {job ? (
                     <Pressable onPress={() => void shareJob({ code: job.code, title: job.title, entity: { title: job.entity.title } })} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, ...pointer }}>
                         <Share2 size={16} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>Share this job</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Share this job')}</Text>
                     </Pressable>
                 ) : null}
                 <Pressable onPress={() => router.push('/welcome' as any)} style={{ alignItems: 'center', ...pointer }}>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>What is WaziPOS? Shops, pharmacies, deliveries and jobs — in one app.</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('What is WaziPOS? Shops, pharmacies, deliveries and jobs — in one app.')}</Text>
                 </Pressable>
             </View>
         </ScrollView>

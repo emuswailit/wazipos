@@ -16,6 +16,7 @@ import { errorText } from '@/utils/apiFeedback';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export interface StockSummary {
     in_stock: number;
@@ -75,7 +76,7 @@ const STATUS: Record<Advice['status'], { label: string; color: string; icon: Rea
 async function fetchAdvice(payload: Record<string, any>) {
     const res: any = await pharmacyRxClient.post({ action: 'GetPrescriptionStockAdvice', ...payload });
     if (res.ok && res.data?.response_code === 0) return res.data.result;
-    throw new Error(errorText(res, "Couldn't check stock."));
+    throw new Error(errorText(res, t("Couldn't check stock.")));
 }
 
 export function useStockAdvice(prescriptionId: string | null, refreshKey: string, enabled = true) {
@@ -151,7 +152,7 @@ export function StockAdviceCard({
         return loading ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <ActivityIndicator size="small" color={theme.primary} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Checking your stock…</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('Checking your stock…')}</Text>
             </View>
         ) : null;
     }
@@ -160,9 +161,9 @@ export function StockAdviceCard({
     const hasMore = advice.alternatives.length > 0 || advice.wholesalers.length > 0;
     const headline =
         advice.status === 'IN_STOCK' && ex
-            ? `${st.label} · ${ex.in_stock} units · ${kes(ex.unit_price)} each${advice.required ? ` · ${kes(ex.cost)} for ${advice.required}` : ''}`
+            ? t("{label} · {in_stock} units · {value} each{value2}", { label: st.label, in_stock: ex.in_stock, value: kes(ex.unit_price), value2: advice.required ? ` · ${kes(ex.cost)} for ${advice.required}` : '' })
             : advice.status === 'PARTLY' && ex
-              ? `Only ${ex.in_stock} in stock${advice.required ? ` of ${advice.required}` : ''} · ${kes(ex.unit_price)} each`
+              ? t("Only {in_stock} in stock{value} · {value2} each", { in_stock: ex.in_stock, value: advice.required ? ` of ${advice.required}` : '', value2: kes(ex.unit_price) })
               : st.label;
     return (
         <View style={{ gap: 8 }}>
@@ -172,26 +173,25 @@ export function StockAdviceCard({
                 {loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                 {hasMore ? (
                     <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>
-                        {open ? 'Hide' : `${advice.alternatives.length ? 'Options' : 'Wholesalers'} (${advice.alternatives.length + advice.wholesalers.length})`}
+                        {open ? t('Hide') : `${advice.alternatives.length ? 'Options' : 'Wholesalers'} (${advice.alternatives.length + advice.wholesalers.length})`}
                     </Text>
                 ) : null}
             </Pressable>
             {open && advice.alternatives.length ? (
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>In your stock — your judgement</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{t('In your stock — your judgement')}</Text>
                     {advice.alternatives.map((a) => (
                         <View key={a.product ?? a.batch ?? a.why} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: border }}>
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={2}>
                                     {a.product_title}
                                 </Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                    {a.why} · {a.in_stock} units · {kes(a.unit_price)} each
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('{why} · {in_stock} units · {unit_price} each', { why: a.why, in_stock: a.in_stock, unit_price: kes(a.unit_price) })}
                                 </Text>
                             </View>
                             {onPickAlternative ? (
                                 <Pressable onPress={() => onPickAlternative(a)} hitSlop={6}>
-                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>Use</Text>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Use')}</Text>
                                 </Pressable>
                             ) : null}
                         </View>
@@ -200,14 +200,14 @@ export function StockAdviceCard({
             ) : null}
             {open && advice.wholesalers.length ? (
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>Wholesalers with stock</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{t('Wholesalers with stock')}</Text>
                     {advice.wholesalers.map((w) => (
                         <OfferRow key={w.wholesaler_receipt} offer={w} prescriptionItem={prescriptionItem ?? null} onOrdered={onOrdered} />
                     ))}
                 </View>
             ) : null}
             {open && !advice.alternatives.length && !advice.wholesalers.length && advice.status !== 'IN_STOCK' ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>No wholesaler on WaziPOS has it in stock right now.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('No wholesaler on WaziPOS has it in stock right now.')}</Text>
             ) : null}
         </View>
     );
@@ -230,12 +230,12 @@ function OfferRow({ offer, prescriptionItem, onOrdered }: { offer: WholesaleOffe
                 quantity: Number(qty) || 0,
             });
             if (res.ok && res.data?.response_code === 0) {
-                const m = `${res.data.result.quantity} × ${res.data.result.product_title} on your order from ${offer.wholesaler_title} (${kes(res.data.result.cost)})`;
+                const m = t("{quantity} × {product_title} on your order from {wholesaler_title} ({value})", { quantity: res.data.result.quantity, product_title: res.data.result.product_title, wholesaler_title: offer.wholesaler_title, value: kes(res.data.result.cost) });
                 setDone(m);
                 onOrdered?.(m);
-            } else setError(errorText(res, 'Not added to your order.'));
+            } else setError(errorText(res, t("Not added to your order.")));
         } catch {
-            setError('Network error.');
+            setError(t('Network error.'));
         } finally {
             setBusy(false);
         }
@@ -247,9 +247,8 @@ function OfferRow({ offer, prescriptionItem, onOrdered }: { offer: WholesaleOffe
                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={1}>
                         {offer.wholesaler_title}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={2}>
-                        {offer.product_title} · {kes(offer.unit_price)} each · {offer.available} available
-                        {offer.expiry_date ? ` · exp ${offer.expiry_date}` : ''}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={2}>{t('{product_title} · {unit_price} each · {available} available', { product_title: offer.product_title, unit_price: kes(offer.unit_price), available: offer.available })}
+                        {offer.expiry_date ? t(' · exp {expiry_date}', { expiry_date: offer.expiry_date }) : ''}
                     </Text>
                 </View>
             </View>
@@ -270,7 +269,7 @@ function OfferRow({ offer, prescriptionItem, onOrdered }: { offer: WholesaleOffe
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 36, borderRadius: 10, backgroundColor: theme.primary, opacity: busy || !(Number(qty) > 0) ? 0.5 : 1 }}
                     >
                         {busy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="cart-outline" size={15} color="#fff" />}
-                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>Add to order</Text>
+                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Add to order')}</Text>
                     </Pressable>
                 </View>
             )}

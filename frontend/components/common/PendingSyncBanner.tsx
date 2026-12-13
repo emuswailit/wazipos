@@ -16,6 +16,7 @@ import { flushDiningOutbox, getDiningOutbox } from '@/services/diningOutbox';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type Kind = 'customer' | 'wholesale' | 'dining' | 'all';
 
@@ -77,16 +78,16 @@ export default function PendingSyncBanner({ kind = 'all' }: { kind?: Kind }) {
             <Ionicons name={isOnline ? 'cloud-upload' : 'cloud-offline'} size={26} color={tone} />
             <View className="flex-1 min-w-0" style={{ gap: 2 }}>
                 <Text style={{ color: tone, fontFamily: theme.font.bold, fontSize: 14.5 }}>
-                    {count} {kind === 'dining' ? 'change' : 'order'}{count === 1 ? '' : 's'} waiting to sync
+                    {count} {kind === 'dining' ? t('change') : t('order')}{t('{value} waiting to sync', { value: count === 1 ? '' : 's' })}
                 </Text>
                 <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                     {isOnline
                         ? firstError
-                            ? `The server refused one: ${firstError}`
-                            : 'Saved while offline — sending them to the server now.'
+                            ? t('The server refused one: {firstError}', { firstError })
+                            : t('Saved while offline — sending them to the server now.')
                         : kind === 'dining'
-                            ? "You're offline. Sales and stock changes are saved on this device and sync automatically when the connection is back."
-                            : "You're offline. These cash orders are saved on this device and will sync automatically when the connection is back. Don't clear the app's data."}
+                            ? t('You\'re offline. Sales and stock changes are saved on this device and sync automatically when the connection is back.')
+                            : t('You\'re offline. These cash orders are saved on this device and will sync automatically when the connection is back. Don\'t clear the app\'s data.')}
                 </Text>
             </View>
             {isOnline ? (
@@ -97,7 +98,7 @@ export default function PendingSyncBanner({ kind = 'all' }: { kind?: Kind }) {
                     style={{ backgroundColor: tone, opacity: syncing ? 0.6 : 1 }}
                 >
                     {syncing ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="sync" size={15} color="#fff" />}
-                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>Sync now</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Sync now')}</Text>
                 </Pressable>
             ) : null}
         </View>

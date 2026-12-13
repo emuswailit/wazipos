@@ -6,6 +6,7 @@ import { openLocationSettings, type LocationResult } from '@/utils/deviceLocatio
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type Failure = Extract<LocationResult, { ok: false }>;
 
@@ -20,8 +21,8 @@ export default function LocationNotice({ failure, onRetry, compact }: { failure:
             </View>
             {onRetry || failure.canOpenSettings ? (
                 <View className="flex-row flex-wrap" style={{ gap: 8, paddingLeft: 28 }}>
-                    {failure.canOpenSettings ? <Action label="Open settings" icon="settings-outline" onPress={openLocationSettings} primary /> : null}
-                    {onRetry ? <Action label="Try again" icon="refresh" onPress={onRetry} primary={!failure.canOpenSettings} /> : null}
+                    {failure.canOpenSettings ? <Action label={t('Open settings')} icon="settings-outline" onPress={openLocationSettings} primary /> : null}
+                    {onRetry ? <Action label={t('Try again')} icon="refresh" onPress={onRetry} primary={!failure.canOpenSettings} /> : null}
                 </View>
             ) : null}
         </View>

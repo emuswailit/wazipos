@@ -7,6 +7,7 @@ import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
 
 import React, { useState } from 'react';
 import { useWholesaleOrderForm } from './useWholesaleOrderForm';
+import { t } from '@/utils/i18n';
 
 interface OrderFormBusinessLogicProps {
     user: any;
@@ -80,9 +81,9 @@ export default function OrderFormBusinessLogic({
     // Checks before submitting → a warning toast; results → success / offline toasts.
     const triggerNotificationToast = (msg: string) => {
         const clean = msg.replace(/^[^A-Za-z0-9]+/u, '').trim();
-        if (/^success:/i.test(clean)) toast.success('Order created', clean.replace(/^success:\s*/i, ''));
-        else if (/offline/i.test(clean) && /saved/i.test(clean)) toast.show({ tone: 'offline', title: 'Saved on this device', message: clean });
-        else toast.warning('Check the order', clean);
+        if (/^success:/i.test(clean)) toast.success(t("Order created"), clean.replace(/^success:\s*/i, ''));
+        else if (/offline/i.test(clean) && /saved/i.test(clean)) toast.show({ tone: 'offline', title: t('Saved on this device'), message: clean });
+        else toast.warning(t("Check the order"), clean);
     };
     const appAlert = useAlert();
 
@@ -179,7 +180,7 @@ export default function OrderFormBusinessLogic({
 
             if (!result.ok) {
                 setSyncStatus('error');
-                appAlert('Order not created', String(result.message || 'The server did not accept the order.'), undefined, 'danger');
+                appAlert(t("Order not created"), String(result.message || t("The server did not accept the order.")), undefined, 'danger');
                 return;
             }
 
@@ -209,8 +210,8 @@ export default function OrderFormBusinessLogic({
                 e
             );
             setSyncStatus('error');
-            const msg = e?.message ?? 'Failed to submit order.';
-            appAlert('Order not created', msg, undefined, 'danger');
+            const msg = e?.message ?? t("Failed to submit order.");
+            appAlert(t("Order not created"), msg, undefined, 'danger');
         } finally {
             setIsSubmitting(false);
         }

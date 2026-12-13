@@ -19,6 +19,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react
 
 import { Card, Chip, EmptyNote, runWrite } from '../churchShared';
 import { pickDenomination } from './denominationShared';
+import { t as tx } from '@/utils/i18n';
 
 export default function DenominationsDesk() {
     const { theme } = useAuth();
@@ -35,7 +36,7 @@ export default function DenominationsDesk() {
         if (isServerOk(res)) {
             setRows(res.data.result.denominations);
             setError(null);
-        } else setError(res ? describeResponse(res, 'Could not load denominations.').message : "You're offline.");
+        } else setError(res ? describeResponse(res, tx("Could not load denominations.")).message : tx('You\'re offline.'));
     }, []);
 
     useEffect(() => {
@@ -55,34 +56,34 @@ export default function DenominationsDesk() {
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 980, width: '100%', alignSelf: 'center', gap: 10 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={theme.primary} />} keyboardShouldPersistTaps="handled">
-                <PosHeader icon={Landmark} title="Denominations" subtitle="Church bodies above parishes" right={<SoftButton label="Add" icon={Plus} tone="navy" onPress={() => setEditing('new')} />} />
-                <SearchBar value={q} onChangeText={setQ} placeholder="Search denominations or their heads" grow={false} />
+                <PosHeader icon={Landmark} title={tx('Denominations')} subtitle={tx('Church bodies above parishes')} right={<SoftButton label={tx('Add')} icon={Plus} tone="navy" onPress={() => setEditing('new')} />} />
+                <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search denominations or their heads')} grow={false} />
                 <Segmented
                     options={[
                         ['ALL', 'All'],
-                        ['WAITING', 'Parishes waiting'],
-                        ['NO_HEAD', 'No head'],
-                        ['NO_PARISHES', 'No parishes'],
+                        ['WAITING', tx("Parishes waiting")],
+                        ['NO_HEAD', tx("No head")],
+                        ['NO_PARISHES', tx("No parishes")],
                     ]}
                     value={show}
                     onChange={setShow}
                 />
                 {error ? <InlineNotice tone="warning" message={error} /> : null}
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
-                {rows && !shown.length ? <EmptyNote icon={Landmark} title="No denominations" text="Add a denomination, then appoint its head. Its parishes ask to join from their church settings." /> : null}
+                {rows && !shown.length ? <EmptyNote icon={Landmark} title={tx('No denominations')} text={tx('Add a denomination, then appoint its head. Its parishes ask to join from their church settings.')} /> : null}
                 {shown.map((d) => (
                     <Card key={d.id}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{d.title}</Text>
-                            <Chip label={`${d.regions ?? 0} regions`} color={theme.textMuted} />
-                            <Chip label={`${d.parishes} parishes`} color={theme.primary} />
-                            {d.pending ? <Chip label={`${d.pending} waiting`} color={theme.warning} /> : null}
+                            <Chip label={tx("{value} regions", { value: d.regions ?? 0 })} color={theme.textMuted} />
+                            <Chip label={tx("{parishes} parishes", { parishes: d.parishes })} color={theme.primary} />
+                            {d.pending ? <Chip label={tx("{pending} waiting", { pending: d.pending })} color={theme.warning} /> : null}
                         </View>
                         {d.description ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{d.description}</Text> : null}
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{d.heads?.length ? `Head: ${d.heads.join(', ')}` : 'No head appointed yet'}</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{d.heads?.length ? tx('Head: {heads}', { heads: d.heads.join(', ') }) : tx('No head appointed yet')}</Text>
                         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                            <SoftButton label="Edit / appoint head" icon={Pencil} tone="neutral" onPress={() => setEditing(d)} />
-                            <SoftButton label="Open head office" icon={Landmark} onPress={() => { pickDenomination(d.id); router.push('/denomination' as any); }} />
+                            <SoftButton label={tx('Edit / appoint head')} icon={Pencil} tone="neutral" onPress={() => setEditing(d)} />
+                            <SoftButton label={tx('Open head office')} icon={Landmark} onPress={() => { pickDenomination(d.id); router.push('/denomination' as any); }} />
                         </View>
                     </Card>
                 ))}
@@ -116,23 +117,23 @@ function DenominationForm({ visible, item, onClose, onSaved }: { visible: boolea
     }, [visible, item]);
 
     const save = async () => {
-        if (!title.trim()) return setError('Enter the name.');
-        if (headPhone && headPhone.replace(/\D/g, '').length < 9) return setError("Enter the head's full phone number, or leave it blank.");
+        if (!title.trim()) return setError(tx('Enter the name.'));
+        if (headPhone && headPhone.replace(/\D/g, '').length < 9) return setError(tx('Enter the head\'s full phone number, or leave it blank.'));
         setBusy(true);
-        const { data, error: err } = await runWrite<Denomination>(churchesApi.saveDenomination({ organization_id: item?.id, title, description, head_phone: headPhone || undefined }), 'denomination', item ? 'Denomination updated' : 'Denomination added');
+        const { data, error: err } = await runWrite<Denomination>(churchesApi.saveDenomination({ organization_id: item?.id, title, description, head_phone: headPhone || undefined }), 'denomination', item ? tx("Denomination updated") : tx("Denomination added"));
         setBusy(false);
         if (data) onSaved(data);
         else setError(err);
     };
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title={item ? 'Edit denomination' : 'Add a denomination'} subtitle={item?.title} icon="business-outline" submitLabel="Save" submitting={busy} onSubmit={() => void save()} error={error}>
-            <FormSection title="Denomination">
-                <CustomTextField label="Name" required value={title} onChangeText={setTitle} placeholder="e.g. Free Pentecostal Fellowship in Kenya" />
-                <CustomTextField label="Short description" value={description} onChangeText={setDescription} placeholder="e.g. FPFK — headquarters, Nairobi" />
+        <AdminFormSheet visible={visible} onClose={onClose} title={item ? tx('Edit denomination') : tx('Add a denomination')} subtitle={item?.title} icon="business-outline" submitLabel={tx('Save')} submitting={busy} onSubmit={() => void save()} error={error}>
+            <FormSection title={tx('Denomination')}>
+                <CustomTextField label={tx('Name')} required value={title} onChangeText={setTitle} placeholder={tx('e.g. Free Pentecostal Fellowship in Kenya')} />
+                <CustomTextField label={tx('Short description')} value={description} onChangeText={setDescription} placeholder={tx('e.g. FPFK — headquarters, Nairobi')} />
             </FormSection>
-            <FormSection title="Head / overseer" hint="Optional. They must already have a WaziPOS account; they then appoint the rest of head office.">
-                <CustomTextField label="Head's WaziPOS phone number" value={headPhone} onChangeText={setHeadPhone} keyboardType="phone-pad" placeholder="07XX XXX XXX" />
+            <FormSection title={tx('Head / overseer')} hint={tx('Optional. They must already have a WaziPOS account; they then appoint the rest of head office.')}>
+                <CustomTextField label={tx('Head\'s WaziPOS phone number')} value={headPhone} onChangeText={setHeadPhone} keyboardType="phone-pad" placeholder={tx('07XX XXX XXX')} />
             </FormSection>
         </AdminFormSheet>
     );

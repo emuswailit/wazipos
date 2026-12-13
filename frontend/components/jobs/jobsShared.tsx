@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import { Bookmark, BookmarkCheck, CalendarClock, CheckCircle2, MapPin, ShieldCheck, Wallet } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Image, Platform, Pressable, Share, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export const isWeb = Platform.OS === 'web';
 export const pointer = isWeb ? ({ cursor: 'pointer' } as any) : null;
@@ -55,10 +56,10 @@ export function fmtDateTime(iso?: string | null) {
 export function closesLabel(iso: string) {
     const end = new Date(`${iso}T23:59:59`);
     const days = Math.ceil((end.getTime() - Date.now()) / 86400000);
-    if (days < 1) return days === 0 ? 'Closes today' : 'Closed';
-    if (days === 1) return 'Closes tomorrow';
-    if (days <= 14) return `${days} days left`;
-    return `Closes ${fmtDate(iso)}`;
+    if (days < 1) return days === 0 ? t('Closes today') : t('Closed');
+    if (days === 1) return t('Closes tomorrow');
+    if (days <= 14) return t('{days} days left', { days });
+    return t('Closes {iso}', { iso: fmtDate(iso) });
 }
 
 export function toneColor(theme: any, tone: string) {
@@ -103,7 +104,7 @@ export function JobCardView({ job, onPress, saved, onToggleSave }: { job: JobCar
         <Pressable
             onPress={onPress}
             accessibilityRole="button"
-            accessibilityLabel={`${job.title} at ${job.entity.title}`}
+            accessibilityLabel={t("{title} at {title2}", { title: job.title, title2: job.entity.title })}
             style={{ backgroundColor: theme.panel, borderRadius: 20, borderWidth: 1, borderColor: theme.border, padding: 16, gap: 12, ...softShadow, ...pointer }}
         >
             <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -113,7 +114,7 @@ export function JobCardView({ job, onPress, saved, onToggleSave }: { job: JobCar
                     <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }}>{job.entity.title}</Text>
                 </View>
                 {onToggleSave ? (
-                    <Pressable onPress={onToggleSave} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save job'} style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: saved ? theme.primarySoft : theme.surfaceAlt, ...pointer }}>
+                    <Pressable onPress={onToggleSave} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? t('Remove from saved') : t('Save job')} style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: saved ? theme.primarySoft : theme.surfaceAlt, ...pointer }}>
                         {saved ? <BookmarkCheck size={17} color={theme.primary} strokeWidth={2.3} /> : <Bookmark size={17} color={theme.textMuted} strokeWidth={2.2} />}
                     </Pressable>
                 ) : null}
@@ -122,8 +123,8 @@ export function JobCardView({ job, onPress, saved, onToggleSave }: { job: JobCar
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 <Badge label={type.label} color={type.color} />
                 {job.cadre ? <Badge label={job.cadre.title} color={theme.textMuted} /> : null}
-                {job.requires_license ? <Badge label={job.license_body ? `${job.license_body} licence` : 'Licence needed'} color={theme.success} /> : null}
-                {job.vacancies > 1 ? <Badge label={`${job.vacancies} positions`} color={theme.primary} /> : null}
+                {job.requires_license ? <Badge label={job.license_body ? t("{license_body} licence", { license_body: job.license_body }) : t('Licence needed')} color={theme.success} /> : null}
+                {job.vacancies > 1 ? <Badge label={t("{vacancies} positions", { vacancies: job.vacancies })} color={theme.primary} /> : null}
             </View>
 
             <View style={{ gap: 6 }}>
@@ -139,12 +140,12 @@ export function JobCardView({ job, onPress, saved, onToggleSave }: { job: JobCar
                 {job.applied ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                         <CheckCircle2 size={14} color={theme.success} strokeWidth={2.4} />
-                        <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 12 }}>Applied</Text>
+                        <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Applied')}</Text>
                     </View>
                 ) : job.min_experience_years ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                         <ShieldCheck size={14} color={theme.textMuted} strokeWidth={2.2} />
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{job.min_experience_years}+ yrs</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{t('{min_experience_years}+ yrs', { min_experience_years: job.min_experience_years })}</Text>
                     </View>
                 ) : null}
             </View>
@@ -159,17 +160,17 @@ export const jobLink = (code: string) => `https://wazipos.co.ke/job/${code}`;
 /** Native share sheet; on web the browser's share sheet, else copy the link. */
 export async function shareJob(job: { code: string; title: string; entity: { title: string } }) {
     const url = jobLink(job.code);
-    const message = `${job.title} at ${job.entity.title} — apply on WaziPOS Jobs: ${url}`;
+    const message = t('{title} at {title2} — apply on WaziPOS Jobs: {url}', { title: job.title, title2: job.entity.title, url });
     try {
         if (isWeb) {
             const nav: any = typeof navigator !== 'undefined' ? navigator : null;
             if (nav?.share) {
-                await nav.share({ title: job.title, text: `${job.title} at ${job.entity.title}`, url });
+                await nav.share({ title: job.title, text: t("{title} at {title2}", { title: job.title, title2: job.entity.title }), url });
                 return;
             }
             if (nav?.clipboard?.writeText) {
                 await nav.clipboard.writeText(url);
-                toast.success('Link copied', 'Paste it anywhere — people sign up to WaziPOS to see the full job.');
+                toast.success('Link copied', t("Paste it anywhere — people sign up to WaziPOS to see the full job."));
                 return;
             }
             toast.info('Share this link', url, { duration: 0 });
@@ -178,7 +179,7 @@ export async function shareJob(job: { code: string; title: string; entity: { tit
         await Share.share({ message, url, title: job.title });
     } catch (e: any) {
         if (String(e?.name) === 'AbortError') return; // closed the share sheet
-        toast.warning("Couldn't open sharing", url);
+        toast.warning(t("Couldn't open sharing"), url);
     }
 }
 
@@ -205,7 +206,7 @@ export function useSavedJobs() {
         (job: JobCard) => {
             const exists = saved.some((j) => j.id === job.id);
             persist(exists ? saved.filter((j) => j.id !== job.id) : [job, ...saved].slice(0, 100));
-            if (!exists) toast.success('Saved', 'Find it under Saved — even offline.', { duration: 2200 });
+            if (!exists) toast.success('Saved', t("Find it under Saved — even offline."), { duration: 2200 });
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [saved],

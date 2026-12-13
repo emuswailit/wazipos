@@ -27,6 +27,7 @@ import * as Yup from 'yup';
 
 import { METHOD_LABEL } from './usersConfig';
 import { acceptedIdOptions } from '@/utils/idPolicy';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -109,7 +110,7 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
     }, [visible]);
 
     const entityOptions = useMemo(
-        () => entitiesList.filter((e) => e.remote_id).map((e) => ({ id: String(e.remote_id), title: (e as any).title || 'Unnamed entity' })),
+        () => entitiesList.filter((e) => e.remote_id).map((e) => ({ id: String(e.remote_id), title: (e as any).title || tx('Unnamed entity') })),
         [entitiesList],
     );
 
@@ -127,10 +128,10 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
             if (res.ok && String(res.data?.response_code) === '0') {
                 updateSaved(res.data.user);
                 setCode('');
-                setMsg({ text: `A new code was sent to ${saved.phone}.`, ok: true });
-            } else setMsg({ text: errText(res, 'The code could not be sent.'), ok: false });
+                setMsg({ text: tx('A new code was sent to {phone}.', { phone: saved.phone }), ok: true });
+            } else setMsg({ text: errText(res, tx("The code could not be sent.")), ok: false });
         } catch (e: any) {
-            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+            setMsg({ text: e?.message || tx('Could not reach the server.'), ok: false });
         } finally {
             setBusy(null);
         }
@@ -148,7 +149,7 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
                 setStep('DONE');
             } else setMsg({ text: errText(res, 'That code did not work.'), ok: false });
         } catch (e: any) {
-            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+            setMsg({ text: e?.message || tx('Could not reach the server.'), ok: false });
         } finally {
             setBusy(null);
         }
@@ -162,10 +163,10 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
             const res: any = await api.sendEmailVerification(saved.id);
             if (res.ok && String(res.data?.response_code) === '0') {
                 updateSaved(res.data.user);
-                setMsg({ text: `Verification link emailed to ${saved.email}.`, ok: true });
-            } else setMsg({ text: errText(res, 'The email could not be sent.'), ok: false });
+                setMsg({ text: tx('Verification link emailed to {email}.', { email: saved.email }), ok: true });
+            } else setMsg({ text: errText(res, tx("The email could not be sent.")), ok: false });
         } catch (e: any) {
-            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+            setMsg({ text: e?.message || tx('Could not reach the server.'), ok: false });
         } finally {
             setBusy(null);
         }
@@ -219,7 +220,7 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
                 );
                 if (!u) return; // error shown by the sheet
                 setSaved(u);
-                setMsg(u.consent_note && u.consent_note !== 'Consent code sent by SMS' ? { text: `${u.consent_note}. Send the code again.`, ok: false } : null);
+                setMsg(u.consent_note && u.consent_note !== 'Consent code sent by SMS' ? { text: tx("{consent_note}. Send the code again.", { consent_note: u.consent_note }), ok: false } : null);
                 // A phone that is already proven skips straight to the summary.
                 setStep(u.phone_verified ? 'DONE' : 'PHONE');
             }}
@@ -227,21 +228,21 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
             {(f) => {
                 const footer =
                     step === 'PERSON'
-                        ? { submitLabel: 'Next', submitIcon: 'arrow-forward' as const, onSubmit: () => void nextFromPerson(f), cancelLabel: 'Cancel', onCancel: onClose }
+                        ? { submitLabel: tx('Next'), submitIcon: 'arrow-forward' as const, onSubmit: () => void nextFromPerson(f), cancelLabel: tx('Cancel'), onCancel: onClose }
                         : step === 'IDENTITY'
-                            ? { submitLabel: isEdit ? 'Save & continue' : 'Create & text code', submitIcon: 'checkmark' as const, onSubmit: () => f.handleSubmit(), cancelLabel: 'Back', onCancel: () => setStep('PERSON') }
+                            ? { submitLabel: isEdit ? tx('Save & continue') : tx('Create & text code'), submitIcon: 'checkmark' as const, onSubmit: () => f.handleSubmit(), cancelLabel: tx('Back'), onCancel: () => setStep('PERSON') }
                             : step === 'PHONE'
-                                ? { submitLabel: 'Confirm phone', submitIcon: 'shield-checkmark-outline' as const, onSubmit: () => void confirmCode(), cancelLabel: 'Confirm later', onCancel: () => setStep('DONE'), disabled: code.length !== 6 }
-                                : { submitLabel: 'Finish', submitIcon: 'checkmark-done' as const, onSubmit: onClose, cancelLabel: 'Close', onCancel: onClose };
+                                ? { submitLabel: tx('Confirm phone'), submitIcon: 'shield-checkmark-outline' as const, onSubmit: () => void confirmCode(), cancelLabel: tx('Confirm later'), onCancel: () => setStep('DONE'), disabled: code.length !== 6 }
+                                : { submitLabel: tx('Finish'), submitIcon: 'checkmark-done' as const, onSubmit: onClose, cancelLabel: tx('Close'), onCancel: onClose };
                 return (
                     <AdminFormSheet
                         visible={visible}
                         onClose={onClose}
-                        title={isEdit ? 'Edit user' : 'New user'}
+                        title={isEdit ? tx('Edit user') : tx('New user')}
                         subtitle={
                             isEdit
-                                ? `${initialData?.name} · joined via ${METHOD_LABEL[initialData?.registration_method ?? ''] ?? initialData?.registration_method}`
-                                : 'Their phone is confirmed with a code texted to it'
+                                ? tx('{name} · joined via {value}', { name: initialData?.name, value: METHOD_LABEL[initialData?.registration_method ?? ''] ?? initialData?.registration_method })
+                                : tx('Their phone is confirmed with a code texted to it')
                         }
                         icon="person-add-outline"
                         submitLabel={footer.submitLabel}
@@ -256,34 +257,34 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
                     >
                         {step === 'PERSON' ? (
                             <>
-                                <FormSection title="Person">
+                                <FormSection title={tx('Person')}>
                                     <FormRow>
-                                        <CustomTextField name="first_name" label="First name" required placeholder="e.g. Jane" autoCapitalize="words" />
-                                        <CustomTextField name="middle_name" label="Middle name" placeholder="Optional" autoCapitalize="words" />
+                                        <CustomTextField name="first_name" label={tx('First name')} required placeholder={tx('e.g. Jane')} autoCapitalize="words" />
+                                        <CustomTextField name="middle_name" label={tx('Middle name')} placeholder={tx('Optional')} autoCapitalize="words" />
                                     </FormRow>
                                     <FormRow>
-                                        <CustomTextField name="last_name" label="Last name" required placeholder="e.g. Wanjiku" autoCapitalize="words" />
-                                        <DateField name="date_of_birth" label="Date of birth" placeholder="Optional" />
+                                        <CustomTextField name="last_name" label={tx('Last name')} required placeholder={tx('e.g. Wanjiku')} autoCapitalize="words" />
+                                        <DateField name="date_of_birth" label={tx('Date of birth')} placeholder={tx('Optional')} />
                                     </FormRow>
                                     <ChoiceChips<string>
-                                        label="Gender"
+                                        label={tx('Gender')}
                                         options={[
-                                            { value: '', label: 'Not given' },
-                                            { value: 'Female', label: 'Female' },
-                                            { value: 'Male', label: 'Male' },
-                                            { value: 'Other', label: 'Other' },
+                                            { value: '', label: tx('Not given') },
+                                            { value: 'Female', label: tx('Female') },
+                                            { value: 'Male', label: tx('Male') },
+                                            { value: 'Other', label: tx('Other') },
                                         ]}
                                         value={f.values.gender}
                                         onChange={(g) => f.setFieldValue('gender', g)}
                                     />
                                 </FormSection>
                                 <FormSection
-                                    title="Contact"
-                                    hint="We text a 6-digit code to this phone to confirm it is theirs. The email gets a link they open later to confirm it."
+                                    title={tx('Contact')}
+                                    hint={tx('We text a 6-digit code to this phone to confirm it is theirs. The email gets a link they open later to confirm it.')}
                                 >
                                     <FormRow>
-                                        <CustomTextField name="phone" label="Phone" required placeholder="0712345678" keyboardType="phone-pad" />
-                                        <CustomTextField name="email" label="Email" placeholder="Optional" keyboardType="email-address" autoCapitalize="none" />
+                                        <CustomTextField name="phone" label={tx('Phone')} required placeholder="0712345678" keyboardType="phone-pad" />
+                                        <CustomTextField name="email" label={tx('Email')} placeholder={tx('Optional')} keyboardType="email-address" autoCapitalize="none" />
                                     </FormRow>
                                 </FormSection>
                             </>
@@ -291,9 +292,9 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
 
                         {step === 'IDENTITY' ? (
                             <>
-                                <FormSection title="Identity document" hint="Optional. A National ID or passport number, and a photo or scan of it.">
+                                <FormSection title={tx('Identity document')} hint={tx('Optional. A National ID or passport number, and a photo or scan of it.')}>
                                     <ChoiceChips<IdentifierType | ''>
-                                        label="Document"
+                                        label={tx('Document')}
                                         options={ID_TYPES}
                                         value={f.values.identifier_type}
                                         onChange={(t) => {
@@ -305,9 +306,9 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
                                         <>
                                             <CustomTextField
                                                 name="identifier_number"
-                                                label={f.values.identifier_type === 'Passport' ? 'Passport number' : 'ID number'}
+                                                label={f.values.identifier_type === 'Passport' ? tx('Passport number') : tx('ID number')}
                                                 required
-                                                placeholder={f.values.identifier_type === 'Passport' ? 'e.g. AK0123456' : 'e.g. 12345678'}
+                                                placeholder={f.values.identifier_type === 'Passport' ? tx('e.g. AK0123456') : 'e.g. 12345678'}
                                                 autoCapitalize="characters"
                                             />
                                             <DocumentPicker value={doc} existingUrl={initialData?.document_url ?? null} onChange={setDoc} />
@@ -316,28 +317,28 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
                                 </FormSection>
 
                                 {hideEntity ? null : (
-                                <FormSection title="Entity" hint="Optional. Without one, the user joins WAZIPOS." zIndex={30}>
+                                <FormSection title={tx('Entity')} hint={tx('Optional. Without one, the user joins WAZIPOS.')} zIndex={30}>
                                     <CustomAutocompletePicker
                                         name="entity"
-                                        label="Attach to entity"
+                                        label={tx('Attach to entity')}
                                         options={entityOptions}
                                         theme={theme}
                                         isDarkMode={isDarkMode}
                                         loading={isEntitiesSyncing && entityOptions.length === 0}
-                                        placeholder="Search entities (leave empty for WAZIPOS)…"
-                                        loadingPlaceholder="Loading entities…"
+                                        placeholder={tx('Search entities (leave empty for WAZIPOS)…')}
+                                        loadingPlaceholder={tx('Loading entities…')}
                                         initialTitle={initialData?.entity_title ?? undefined}
                                     />
                                     {f.values.entity ? (
                                         <Pressable onPress={() => f.setFieldValue('entity', '')}>
-                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Clear — use WAZIPOS</Text>
+                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Clear — use WAZIPOS')}</Text>
                                         </Pressable>
                                     ) : null}
                                 </FormSection>
                                 )}
 
-                                <FormSection title="Status">
-                                    <SwitchField name="is_active" label="Active" hint="Inactive users can't sign in." />
+                                <FormSection title={tx('Status')}>
+                                    <SwitchField name="is_active" label={tx('Active')} hint={tx('Inactive users can\'t sign in.')} />
                                 </FormSection>
                             </>
                         ) : null}
@@ -418,9 +419,9 @@ function PhoneStep({
                 <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}18` }}>
                     <Ionicons name="chatbubble-ellipses-outline" size={26} color={theme.primary} />
                 </View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>Confirm {user.phone} is {user.first_name}’s</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>{tx('Confirm {phone} is {first_name}’s', { phone: user.phone, first_name: user.first_name })}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19, textAlign: 'center', maxWidth: 420 }}>
-                    We texted a 6-digit code to {user.phone}. Ask {user.first_name} to read the message to you, then enter the code here. This also records their consent to SMS and calls.
+                    {tx('We texted a 6-digit code to {phone}. Ask {first_name} to read the message to you, then enter the code here. This also records their consent to SMS and calls.', { phone: user.phone, first_name: user.first_name })}
                 </Text>
             </View>
             <TextInput
@@ -434,11 +435,11 @@ function PhoneStep({
                 style={{ alignSelf: 'center', width: 220, height: 56, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.bold, fontSize: 26, letterSpacing: 10, textAlign: 'center' }}
             />
             {user.consent_sms_error ? (
-                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }}>Last SMS failed: {user.consent_sms_error}</Text>
+                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }}>{tx('Last SMS failed: {consent_sms_error}', { consent_sms_error: user.consent_sms_error })}</Text>
             ) : null}
             {msg ? <Text style={{ color: msg.ok ? '#10b981' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>{msg.text}</Text> : null}
             <View style={{ alignItems: 'center' }}>
-                <SheetButton label="Didn’t get it? Send a new code" icon="refresh-outline" variant="ghost" loading={busy === 'send'} loadingLabel="Sending…" onPress={onResend} />
+                <SheetButton label={tx('Didn’t get it? Send a new code')} icon="refresh-outline" variant="ghost" loading={busy === 'send'} loadingLabel={tx('Sending…')} onPress={onResend} />
             </View>
         </View>
     );
@@ -478,30 +479,30 @@ function DoneStep({
     const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString() : '');
     return (
         <View style={{ gap: 10 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{user.name} is saved</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('{name} is saved', { name: user.name })}</Text>
             <StatusRow
                 icon={user.phone_verified ? 'shield-checkmark' : 'phone-portrait-outline'}
                 ok={!!user.phone_verified}
-                title={user.phone_verified ? `Phone confirmed · ${user.phone}` : `Phone not confirmed yet · ${user.phone}`}
-                detail={user.phone_verified ? `Confirmed ${when(user.phone_verified_at)}; SMS and calls allowed.` : 'Enter the code they received to confirm it.'}
-                action={user.phone_verified ? null : <SheetButton label="Confirm" variant="secondary" onPress={onConfirmPhone} />}
+                title={user.phone_verified ? tx('Phone confirmed · {phone}', { phone: user.phone }) : tx('Phone not confirmed yet · {phone}', { phone: user.phone })}
+                detail={user.phone_verified ? tx("Confirmed {value}; SMS and calls allowed.", { value: when(user.phone_verified_at) }) : tx('Enter the code they received to confirm it.')}
+                action={user.phone_verified ? null : <SheetButton label={tx('Confirm')} variant="secondary" onPress={onConfirmPhone} />}
             />
             <StatusRow
                 icon={user.email_verified ? 'mail-open' : 'mail-outline'}
                 ok={user.has_email === false ? null : !!user.email_verified}
-                title={user.has_email === false ? 'No email' : user.email_verified ? `Email confirmed · ${user.email}` : `Email to confirm · ${user.email}`}
+                title={user.has_email === false ? tx('No email') : user.email_verified ? tx('Email confirmed · {email}', { email: user.email }) : tx('Email to confirm · {email}', { email: user.email })}
                 detail={
                     user.has_email === false
-                        ? 'Add one later to send a confirmation link.'
+                        ? tx('Add one later to send a confirmation link.')
                         : user.email_verified
-                            ? `Confirmed ${when(user.email_verified_at)}.`
+                            ? tx('Confirmed {when}.', { when: when(user.email_verified_at) })
                             : user.email_link_sent_at
-                                ? `Link emailed ${when(user.email_link_sent_at)}. They confirm it later by opening it.`
-                                : 'No link sent yet.'
+                                ? tx('Link emailed {when}. They confirm it later by opening it.', { when: when(user.email_link_sent_at) })
+                                : tx('No link sent yet.')
                 }
                 action={
                     user.has_email === false || user.email_verified ? null : (
-                        <SheetButton label={user.email_link_sent_at ? 'Resend' : 'Send link'} variant="secondary" loading={busy === 'email'} loadingLabel="Sending…" onPress={onEmailLink} />
+                        <SheetButton label={user.email_link_sent_at ? tx('Resend') : tx('Send link')} variant="secondary" loading={busy === 'email'} loadingLabel={tx('Sending…')} onPress={onEmailLink} />
                     )
                 }
             />
@@ -522,11 +523,11 @@ function DocumentPicker({ value, existingUrl, onChange }: { value: PickedDocumen
             </View>
             <View style={{ flex: 1, gap: 6 }}>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                    {value ? value.name : existingUrl ? 'A document is on file; upload to replace it.' : 'No file — optional.'}
+                    {value ? value.name : existingUrl ? tx('A document is on file; upload to replace it.') : tx('No file — optional.')}
                 </Text>
                 <View className="flex-row" style={{ gap: 8 }}>
                     <SheetButton
-                        label={shown ? 'Replace photo' : 'Upload photo'}
+                        label={shown ? tx('Replace photo') : tx('Upload photo')}
                         icon="cloud-upload-outline"
                         variant="secondary"
                         onPress={async () => {
@@ -534,7 +535,7 @@ function DocumentPicker({ value, existingUrl, onChange }: { value: PickedDocumen
                             if (picked) onChange(picked);
                         }}
                     />
-                    {value ? <SheetButton label="Remove" variant="ghost" onPress={() => onChange(null)} /> : null}
+                    {value ? <SheetButton label={tx('Remove')} variant="ghost" onPress={() => onChange(null)} /> : null}
                 </View>
             </View>
         </View>

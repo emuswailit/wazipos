@@ -15,6 +15,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import CourierOfficePicker from './CourierOfficePicker';
+import { t } from '@/utils/i18n';
 
 /** What a delivery price is based on: chargeable weight (actual or packaging volume), goods' value, courier days. */
 export function priceBasis(opt: {
@@ -29,9 +30,9 @@ export function priceBasis(opt: {
         const kes = (v: string) => `KES ${Number(v).toLocaleString()}`;
         parts.push(`dispatch ${kes(c.dispatch_fee)} + transit ${kes(c.transit)} + pickup ${kes(c.pickup_fee)}${Number(c.insurance) ? ` + cover ${kes(c.insurance)}` : ''}`);
     }
-    if (opt.chargeable_weight_kg) parts.push(`${Number(opt.chargeable_weight_kg).toLocaleString()} kg`);
+    if (opt.chargeable_weight_kg) parts.push(t("{value} kg", { value: Number(opt.chargeable_weight_kg).toLocaleString() }));
     if (opt.cargo_value && Number(opt.cargo_value) > 0) parts.push(`goods KES ${Number(opt.cargo_value).toLocaleString()}`);
-    if (opt.lead_time_days != null) parts.push(`${opt.lead_time_days} day${opt.lead_time_days === 1 ? '' : 's'}`);
+    if (opt.lead_time_days != null) parts.push(t("{lead_time_days} day{value}", { lead_time_days: opt.lead_time_days, value: opt.lead_time_days === 1 ? '' : 's' }));
     return parts.join(' · ');
 }
 
@@ -53,8 +54,7 @@ export default function DeliveryOptionList({
     return (
         <View style={{ gap: 8 }}>
             {km != null ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    {km.toFixed(1)} km by road. {km < 5 ? 'Walking delivery, a rider or a vehicle can bring it.' : km <= 20 ? 'A rider or a vehicle can bring it.' : 'A vehicle, a rider (where they go that far), or a long-haul courier to an office near you.'}
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('{km} km by road.', { km: km.toFixed(1) })} {km < 5 ? t('Walking delivery, a rider or a vehicle can bring it.') : km <= 20 ? t('A rider or a vehicle can bring it.') : t('A vehicle, a rider (where they go that far), or a long-haul courier to an office near you.')}
                 </Text>
             ) : null}
             {options.map((opt) => {
@@ -72,11 +72,11 @@ export default function DeliveryOptionList({
                             <Ionicons name={icon as any} size={18} color={active ? theme.primary : theme.textDark} />
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
-                                    {opt.group_label ?? (courier ? 'Courier' : 'Delivered to you')}
+                                    {opt.group_label ?? (courier ? t('Courier') : t('Delivered to you'))}
                                     {courier ? ` · ${opt.courier_title ?? ''}` : ''}
                                 </Text>
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                    {courier ? `Collect at ${opt.collection_point?.title ?? 'the office nearest you'}` : 'Straight to your premises'}
+                                    {courier ? t('Collect at {value}', { value: opt.collection_point?.title ?? t('the office nearest you') }) : t('Straight to your premises')}
                                     {priceBasis(opt) ? ` · ${priceBasis(opt)}` : ''}
                                 </Text>
                             </View>

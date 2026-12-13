@@ -38,6 +38,7 @@ import {
     type ViewStyle,
 } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import { t, tr } from '@/utils/i18n';
 
 /* ═══════════════════════════════════════════════════════════
  * FETCH ADAPTER
@@ -328,7 +329,7 @@ const StatCard: React.FC<{
                             color: theme.colors.textMuted,
                         }}
                     >
-                        {count === 1 ? 'record' : 'records'}
+                        {count === 1 ? t('record') : t('records')}
                     </Text>
                 </View>
 
@@ -350,7 +351,7 @@ const StatCard: React.FC<{
                                     color: theme.colors.textMuted,
                                 }}
                             >
-                                Total value
+                                {t('Total value')}
                             </Text>
                             <Text
                                 numberOfLines={1}
@@ -361,7 +362,7 @@ const StatCard: React.FC<{
                                     color: accentColor,
                                 }}
                             >
-                                KES {formatMoney(spend)}
+                                {t('KES {spend}', { spend: formatMoney(spend) })}
                             </Text>
                         </View>
                         {average !== undefined && (
@@ -375,7 +376,7 @@ const StatCard: React.FC<{
                                         color: theme.colors.textMuted,
                                     }}
                                 >
-                                    Average
+                                    {t('Average')}
                                 </Text>
                                 <Text
                                     numberOfLines={1}
@@ -386,7 +387,7 @@ const StatCard: React.FC<{
                                         color: theme.colors.text,
                                     }}
                                 >
-                                    KES {formatMoney(average)}
+                                    {t('KES {average}', { average: formatMoney(average) })}
                                 </Text>
                             </View>
                         )}
@@ -512,7 +513,7 @@ const RecentOrderRow: React.FC<{
                     color: theme.colors.text,
                 }}
             >
-                KES {formatMoney(row.total)}
+                {t('KES {total}', { total: formatMoney(row.total) })}
             </Text>
             <Text
                 style={{
@@ -538,7 +539,7 @@ const RecentRxRow: React.FC<{
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Open prescription for ${row.patient_name}`}
+        accessibilityLabel={t('Open prescription for {patient_name}', { patient_name: row.patient_name })}
         className="py-3 flex-row items-center border-t"
         style={({ pressed }) => ({
             borderTopColor: theme.colors.border,
@@ -676,7 +677,7 @@ const PeriodSelector: React.FC<{
                                 color: active ? theme.colors.text : theme.colors.textMuted,
                             }}
                         >
-                            {p.label}
+                            {tr(p.label)}
                         </Text>
                     </TouchableOpacity>
                 );
@@ -742,7 +743,7 @@ const EntityStrip: React.FC<{
                             color: theme.colors.textMuted,
                         }}
                     >
-                        None yet.
+                        {t('None yet.')}
                     </Text>
                 </View>
             ) : (
@@ -837,7 +838,7 @@ const InventoryCard: React.FC<{
                         color: theme.colors.textMuted,
                     }}
                 >
-                    {data.item_count === 1 ? 'item' : 'items'}
+                    {data.item_count === 1 ? t('item') : t('items')}
                 </Text>
             </View>
 
@@ -854,7 +855,7 @@ const InventoryCard: React.FC<{
                         color: theme.colors.textMuted,
                     }}
                 >
-                    Total value
+                    {t('Total value')}
                 </Text>
                 <Text
                     numberOfLines={1}
@@ -865,7 +866,7 @@ const InventoryCard: React.FC<{
                         color: slotAccent,
                     }}
                 >
-                    KES {formatMoney(data.total_value)}
+                    {t('KES {total_value}', { total_value: formatMoney(data.total_value) })}
                 </Text>
             </View>
         </View>
@@ -873,7 +874,7 @@ const InventoryCard: React.FC<{
 
     return (
         <SectionCard
-            title="Inventory"
+            title={t('Inventory')}
             icon={<Package size={16} color={accent} />}
             accent={accent}
             theme={theme}
@@ -892,7 +893,7 @@ const InventoryCard: React.FC<{
                             color: theme.colors.text,
                         }}
                     >
-                        {entity.name || 'No entity in context'}
+                        {entity.name || t('No entity in context')}
                     </Text>
                     <Text
                         numberOfLines={1}
@@ -910,13 +911,13 @@ const InventoryCard: React.FC<{
 
             <View style={{ flexDirection: isMobile ? 'column' : 'row', gap: 12 }}>
                 <Slot
-                    label="Retail"
+                    label={t('Retail')}
                     data={retail}
                     muted={isWholesaler}
                     slotAccent={theme.colors.success}
                 />
                 <Slot
-                    label="Wholesale"
+                    label={t('Wholesale')}
                     data={wholesale}
                     muted={!isWholesaler}
                     slotAccent={theme.colors.warning}
@@ -1028,7 +1029,7 @@ export default function ClientDashboard({
             <View className="flex-1 items-center justify-center py-20" style={{ backgroundColor: theme.colors.background }}>
                 <ActivityIndicator size="large" color={theme.colors.primary} />
                 <Text style={{ marginTop: 12, fontFamily: theme.font.regular, fontSize: 12, color: theme.colors.textMuted }}>
-                    Loading dashboard…
+                    {t('Loading dashboard…')}
                 </Text>
             </View>
         );
@@ -1038,10 +1039,10 @@ export default function ClientDashboard({
         return (
             <View className="flex-1 items-center justify-center py-20 px-6" style={{ backgroundColor: theme.colors.background }}>
                 <Text style={{ fontFamily: theme.font.bold, fontSize: 15, color: theme.colors.text }}>
-                    Couldn't load dashboard
+                    {t('Couldn\'t load dashboard')}
                 </Text>
                 <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: theme.font.regular, fontSize: 12, color: theme.colors.textMuted }}>
-                    {fetchErrorMessage ?? 'Something went wrong.'}
+                    {fetchErrorMessage ?? t('Something went wrong.')}
                 </Text>
                 <TouchableOpacity
                     onPress={handleRefresh}
@@ -1051,7 +1052,7 @@ export default function ClientDashboard({
                 >
                     <RefreshCw size={14} color="#fff" />
                     <Text style={{ marginLeft: 8, fontFamily: theme.font.bold, fontSize: 12, color: '#fff' }}>
-                        Retry
+                        {t('Retry')}
                     </Text>
                 </TouchableOpacity>
             </View>
@@ -1061,7 +1062,7 @@ export default function ClientDashboard({
     if (!derived || !data) {
         return (
             <View className="flex-1 items-center justify-center p-6" style={{ backgroundColor: theme.colors.background }}>
-                <Text style={{ fontFamily: theme.font.medium, color: theme.colors.textMuted }}>No dashboard data available.</Text>
+                <Text style={{ fontFamily: theme.font.medium, color: theme.colors.textMuted }}>{t('No dashboard data available.')}</Text>
             </View>
         );
     }
@@ -1125,8 +1126,7 @@ export default function ClientDashboard({
                             fontSize: 11,
                             color: theme.colors.textMuted,
                         }}
-                    >
-                        {totalAcross} records · updated {shortDate(data.generated_at)}
+                    >{t('{totalAcross} records · updated {generated_at}', { totalAcross, generated_at: shortDate(data.generated_at) })}
                     </Text>
                 </View>
 
@@ -1134,7 +1134,7 @@ export default function ClientDashboard({
                     onPress={handleRefresh}
                     activeOpacity={0.85}
                     accessibilityRole="button"
-                    accessibilityLabel="Refresh dashboard"
+                    accessibilityLabel={t('Refresh dashboard')}
                     className="h-10 w-10 rounded-full items-center justify-center"
                     style={{
                         backgroundColor: theme.colors.surfaceAlt,
@@ -1164,8 +1164,8 @@ export default function ClientDashboard({
                         theme={theme}
                         isDarkMode={isDarkMode}
                         icon={<ShoppingBag size={16} color={theme.colors.primary} />}
-                        label="My orders"
-                        subtitle="Placed as customer"
+                        label={t('My orders')}
+                        subtitle={t('Placed as customer')}
                         accent={theme.colors.primary}
                         count={oSelfSlot.count}
                         spend={oSelfSlot.spend}
@@ -1178,8 +1178,8 @@ export default function ClientDashboard({
                         theme={theme}
                         isDarkMode={isDarkMode}
                         icon={<Store size={16} color={theme.colors.success} />}
-                        label="Shop orders"
-                        subtitle="Placed at my shops"
+                        label={t('Shop orders')}
+                        subtitle={t('Placed at my shops')}
                         accent={theme.colors.success}
                         count={oShopSlot.count}
                         spend={oShopSlot.spend}
@@ -1192,8 +1192,8 @@ export default function ClientDashboard({
                         theme={theme}
                         isDarkMode={isDarkMode}
                         icon={<Pill size={16} color={theme.colors.accent} />}
-                        label="My prescriptions"
-                        subtitle="Created by me"
+                        label={t('My prescriptions')}
+                        subtitle={t('Created by me')}
                         accent={theme.colors.accent}
                         count={pSelfSlot.count}
                     />
@@ -1204,8 +1204,8 @@ export default function ClientDashboard({
                         theme={theme}
                         isDarkMode={isDarkMode}
                         icon={<Pill size={16} color={theme.colors.info} />}
-                        label="Shop prescriptions"
-                        subtitle="At my shops"
+                        label={t('Shop prescriptions')}
+                        subtitle={t('At my shops')}
                         accent={theme.colors.info}
                         count={pShopSlot.count}
                     />
@@ -1217,8 +1217,8 @@ export default function ClientDashboard({
                             theme={theme}
                             isDarkMode={isDarkMode}
                             icon={<Building2 size={16} color={theme.colors.warning} />}
-                            label="General wholesaler"
-                            subtitle="Orders at my entity"
+                            label={t('General wholesaler')}
+                            subtitle={t('Orders at my entity')}
                             accent={theme.colors.warning}
                             count={gwSlot.count}
                             spend={gwSlot.spend}
@@ -1233,8 +1233,8 @@ export default function ClientDashboard({
                             theme={theme}
                             isDarkMode={isDarkMode}
                             icon={<Building2 size={16} color={theme.colors.danger} />}
-                            label="Pharma wholesaler"
-                            subtitle="Orders at my entity"
+                            label={t('Pharma wholesaler')}
+                            subtitle={t('Orders at my entity')}
                             accent={theme.colors.danger}
                             count={pwSlot.count}
                             spend={pwSlot.spend}
@@ -1265,32 +1265,32 @@ export default function ClientDashboard({
                 {hasAnyBreakdown && (
                     <View style={sectionCellStyle}>
                         <SectionCard
-                            title="Breakdowns"
+                            title={t('Breakdowns')}
                             icon={<TrendingUp size={16} color={theme.colors.primary} />}
                             accent={theme.colors.primary}
                             theme={theme}
                             isDarkMode={isDarkMode}
                         >
                             <BreakdownRow
-                                title="My orders · status"
+                                title={t('My orders · status')}
                                 items={oSelf.status_breakdown}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                             />
                             <BreakdownRow
-                                title="Shop orders · status"
+                                title={t('Shop orders · status')}
                                 items={oShop.status_breakdown}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                             />
                             <BreakdownRow
-                                title="My prescriptions · status"
+                                title={t('My prescriptions · status')}
                                 items={pSelf.status_breakdown}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                             />
                             <BreakdownRow
-                                title="My prescriptions · nature"
+                                title={t('My prescriptions · nature')}
                                 items={pSelf.nature_breakdown}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
@@ -1298,7 +1298,7 @@ export default function ClientDashboard({
                             />
                             {hasGeneralWs && (
                                 <BreakdownRow
-                                    title="General wholesaler · status"
+                                    title={t('General wholesaler · status')}
                                     items={data.owned_wholesalers?.general?.status_breakdown}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
@@ -1306,7 +1306,7 @@ export default function ClientDashboard({
                             )}
                             {hasPharmaWs && (
                                 <BreakdownRow
-                                    title="Pharma wholesaler · status"
+                                    title={t('Pharma wholesaler · status')}
                                     items={data.owned_wholesalers?.pharmaceutical?.status_breakdown}
                                     theme={theme}
                                     isDarkMode={isDarkMode}
@@ -1320,7 +1320,7 @@ export default function ClientDashboard({
                 {hasAnyRecentOrders && (
                     <View style={sectionCellStyle}>
                         <SectionCard
-                            title="Recent orders"
+                            title={t('Recent orders')}
                             icon={<Clock size={16} color={theme.colors.primary} />}
                             accent={theme.colors.primary}
                             theme={theme}
@@ -1338,7 +1338,7 @@ export default function ClientDashboard({
                                             marginBottom: 4,
                                         }}
                                     >
-                                        Placed by me
+                                        {t('Placed by me')}
                                     </Text>
                                     {(oSelf.recent || []).map((r) => (
                                         <RecentOrderRow
@@ -1362,7 +1362,7 @@ export default function ClientDashboard({
                                             marginBottom: 4,
                                         }}
                                     >
-                                        At my shops
+                                        {t('At my shops')}
                                     </Text>
                                     {(oShop.recent || []).map((r) => (
                                         <RecentOrderRow
@@ -1381,7 +1381,7 @@ export default function ClientDashboard({
                 {hasAnyRecentRx && (
                     <View style={sectionCellStyle}>
                         <SectionCard
-                            title="Recent prescriptions"
+                            title={t('Recent prescriptions')}
                             icon={<Activity size={16} color={theme.colors.accent} />}
                             accent={theme.colors.accent}
                             theme={theme}
@@ -1410,7 +1410,7 @@ export default function ClientDashboard({
                 {/* Retail shops */}
                 <View style={sectionCellStyle}>
                     <EntityStrip
-                        title="Retail shops"
+                        title={t('Retail shops')}
                         section={data.entities?.retail}
                         theme={theme}
                         isDarkMode={isDarkMode}
@@ -1423,7 +1423,7 @@ export default function ClientDashboard({
                 {data.entities?.general_wholesalers && (
                     <View style={sectionCellStyle}>
                         <EntityStrip
-                            title="General wholesalers"
+                            title={t('General wholesalers')}
                             section={data.entities.general_wholesalers}
                             theme={theme}
                             isDarkMode={isDarkMode}
@@ -1437,7 +1437,7 @@ export default function ClientDashboard({
                 {data.entities?.pharmaceutical_wholesalers && (
                     <View style={sectionCellStyle}>
                         <EntityStrip
-                            title="Pharmaceutical wholesalers"
+                            title={t('Pharmaceutical wholesalers')}
                             section={data.entities.pharmaceutical_wholesalers}
                             theme={theme}
                             isDarkMode={isDarkMode}

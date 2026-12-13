@@ -6,6 +6,7 @@ import { Image, Platform, Text, TouchableOpacity, TouchableWithoutFeedback, View
 // Absolute path module imports from outside the app routing tree
 import SidebarNavigationList from "@/utils/SidebarNavigationList";
 import WebTopNavbar from "@/utils/WebTopNavbar";
+import { t } from '@/utils/i18n';
 
 function HomeWebLayoutContainer() {
     const { user, logout, theme } = useAuth();
@@ -62,8 +63,8 @@ function HomeWebLayoutContainer() {
                                         }}
                                     />
                                     <View className="flex-1 items-start">
-                                        <Text className="text-white text-lg font-black tracking-tight leading-none">wazipos</Text>
-                                        <Text className="text-white/40 text-[8px] font-bold tracking-widest uppercase mt-0.5">Unified System</Text>
+                                        <Text className="text-white text-lg font-black tracking-tight leading-none">{t('wazipos')}</Text>
+                                        <Text className="text-white/40 text-[8px] font-bold tracking-widest uppercase mt-0.5">{t('Unified System')}</Text>
                                     </View>
                                 </View>
 
@@ -81,12 +82,12 @@ function HomeWebLayoutContainer() {
                                     className="w-full py-2.5 px-4 rounded-xl bg-white/10 border border-white/10 flex-row justify-between items-center"
                                 >
                                     <Text className="text-xs font-bold text-white tracking-wide">
-                                        {isDarkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
+                                        {isDarkMode ? t('☀️ Light Mode') : t('🌙 Dark Mode')}
                                     </Text>
                                 </TouchableOpacity>
 
                                 <TouchableOpacity onPress={logout} className="w-full py-3 items-center rounded-xl bg-black/20 border border-white/5 web:hover:bg-black/40 active:bg-black/50 transition-all">
-                                    <Text className="text-[11px] font-extrabold text-white/90 uppercase tracking-widest">Sign Out</Text>
+                                    <Text className="text-[11px] font-extrabold text-white/90 uppercase tracking-widest">{t('Sign Out')}</Text>
                                 </TouchableOpacity>
                             </View>
                         </View>

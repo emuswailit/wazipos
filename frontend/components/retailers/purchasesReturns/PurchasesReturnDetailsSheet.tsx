@@ -7,6 +7,7 @@ import React from 'react';
 
 import { STATUS_COLOR, formatKES, reasonLabel, statusBadge, type ReturnStatus } from './purchasesReturnsConfig';
 import type { PurchasesReturn } from './RetailerPurchasesReturnsList';
+import { t } from '@/utils/i18n';
 
 const STATUS_NOTE: Record<ReturnStatus, string> = {
     PENDING: 'Waiting for the wholesaler to accept or reject this return.',
@@ -21,37 +22,37 @@ export function PurchasesReturnDetailsSheet({ item: r, onClose }: { item: Purcha
         <AdminDetailsSheet
             visible={!!r}
             onClose={onClose}
-            heading="Purchases return"
+            heading={t('Purchases return')}
             icon="return-down-back-outline"
-            title={textOr(r?.product_title, 'Unknown product')}
-            subtitle={r?.wholesaler_title ? `Back to ${r.wholesaler_title}` : 'Return to wholesaler'}
+            title={textOr(r?.product_title, t("Unknown product"))}
+            subtitle={r?.wholesaler_title ? t('Back to {wholesaler_title}', { wholesaler_title: r.wholesaler_title }) : t('Return to wholesaler')}
             avatar={{ icon: 'return-down-back-outline', color: STATUS_COLOR[status] ?? '#64748b' }}
             badges={r ? [statusBadge(r)] : []}
             stats={[
-                { label: 'Units returned', value: Number(r?.quantity ?? 0).toLocaleString() },
-                { label: 'Refund', value: r?.total_refund_amount ? formatKES(r.total_refund_amount) : '—', color: status === 'ACCEPTED' ? '#10b981' : undefined },
+                { label: t('Units returned'), value: Number(r?.quantity ?? 0).toLocaleString() },
+                { label: t('Refund'), value: r?.total_refund_amount ? formatKES(r.total_refund_amount) : '—', color: status === 'ACCEPTED' ? '#10b981' : undefined },
             ]}
             sections={[
                 {
-                    title: 'Status',
+                    title: t('Status'),
                     icon: 'flag-outline',
-                    fields: [{ label: 'Where it stands', value: STATUS_NOTE[status] ?? textOr(r?.status_display, ''), full: true }],
+                    fields: [{ label: t('Where it stands'), value: STATUS_NOTE[status] ?? textOr(r?.status_display, ''), full: true }],
                 },
                 {
-                    title: 'Return',
+                    title: t('Return'),
                     icon: 'cube-outline',
                     fields: [
-                        { label: 'Reason', value: r ? reasonLabel(r) : '' },
-                        { label: 'Wholesaler', value: textOr(r?.wholesaler_title, '') },
-                        { label: 'Reference', value: textOr(r?.id, ''), mono: true, full: true },
+                        { label: t('Reason'), value: r ? reasonLabel(r) : '' },
+                        { label: t('Wholesaler'), value: textOr(r?.wholesaler_title, '') },
+                        { label: t('Reference'), value: textOr(r?.id, ''), mono: true, full: true },
                     ],
                 },
                 {
-                    title: 'Record',
+                    title: t('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Created', value: formatDateTime(r?.created) },
-                        { label: 'Last updated', value: formatDateTime(r?.updated) },
+                        { label: t('Created'), value: formatDateTime(r?.created) },
+                        { label: t('Last updated'), value: formatDateTime(r?.updated) },
                     ],
                 },
             ]}

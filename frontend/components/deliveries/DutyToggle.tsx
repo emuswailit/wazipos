@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const SHARE_EVERY_MS = 2 * 60 * 1000;
 
@@ -24,7 +25,7 @@ type Duty = { is_delivery_person: boolean; checked_in: boolean; since: string | 
 function hm(minutes: number) {
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
-    return h ? `${h} h ${m} min` : `${m} min`;
+    return h ? t("{h} h {m} min", { h, m }) : t("{m} min", { m });
 }
 
 export default function DutyToggle() {
@@ -81,7 +82,7 @@ export default function DutyToggle() {
             if (!duty.checked_in && !at) return; // location is required to check in
             const res: any = duty.checked_in ? await deliveriesApi.checkOut(at ?? {}) : await deliveriesApi.checkIn(at!);
             if (isOk(res)) setDuty(res.data?.duty ?? null);
-            else setError(apiError(res, duty.checked_in ? 'Could not check out.' : 'Could not check in.'));
+            else setError(apiError(res, duty.checked_in ? t("Could not check out.") : t("Could not check in.")));
         } finally {
             setBusy(false);
         }
@@ -95,21 +96,21 @@ export default function DutyToggle() {
                 <Ionicons name={duty.checked_in ? 'radio-button-on' : 'radio-button-off'} size={22} color={color} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
-                        {duty.checked_in ? `Checked in${since ? ` since ${since}` : ''}` : 'Checked out'}
+                        {duty.checked_in ? t('Checked in{value}', { value: since ? ` since ${since}` : '' }) : t('Checked out')}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                         {duty.checked_in
-                            ? `Your location is shared while you work; deliveries near you are offered to you. ${hm(duty.minutes_today)} today.`
-                            : 'Check in each day to get deliveries near you. Location must be on.'}
+                            ? t('Your location is shared while you work; deliveries near you are offered to you. {hm} today.', { hm: hm(duty.minutes_today) })
+                            : t('Check in each day to get deliveries near you. Location must be on.')}
                     </Text>
                     {duty.companies.length ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2 }} numberOfLines={1}>
-                            For {duty.companies.join(', ')}
+                            {t('For {companies}', { companies: duty.companies.join(', ') })}
                         </Text>
                     ) : null}
                 </View>
                 <Button variant={duty.checked_in ? 'outline' : 'primary'} size="sm" fullWidth={false} icon={duty.checked_in ? 'log-out-outline' : 'log-in-outline'} loading={busy} onPress={() => void act()}>
-                    {duty.checked_in ? 'Check out' : 'Check in'}
+                    {duty.checked_in ? t('Check out') : t('Check in')}
                 </Button>
             </View>
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}

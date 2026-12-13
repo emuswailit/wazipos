@@ -32,6 +32,7 @@ import {
 } from "./types";
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 function showResultAlert(
     title: string,
     responseMessage: string,
@@ -245,11 +246,11 @@ export default function AdminRoutesList() {
             if (Platform.OS === "web") {
                 if (typeof window !== "undefined") {
                     window.alert(
-                        `❌ Exception\n\n${fallbackMsg}`
+                        t('❌ Exception\n\n{fallbackMsg}', { fallbackMsg })
                     );
                 }
             } else {
-                Alert.alert("❌ Exception", fallbackMsg);
+                Alert.alert(t('❌ Exception'), fallbackMsg);
             }
         }
     };
@@ -294,7 +295,7 @@ export default function AdminRoutesList() {
                         marginTop: 12,
                     }}
                 >
-                    Loading routes from remote ledger...
+                    {t('Loading routes from remote ledger...')}
                 </Text>
             </View>
         );
@@ -304,8 +305,8 @@ export default function AdminRoutesList() {
         drugRoutes.length > 0 ? "server" : "none";
     const sourceLabel =
         sourceTone === "server"
-            ? "Server"
-            : "No data";
+            ? t('Server')
+            : t('No data');
 
     const sharedProps: AdminRoutesSharedProps = {
         query,
@@ -347,7 +348,7 @@ export default function AdminRoutesList() {
 
             <Stack.Screen
                 options={{
-                    title: "Administration Routes",
+                    title: t('Administration Routes'),
                     headerShown: true,
                     headerStyle: {
                         backgroundColor: theme.surface,
@@ -361,7 +362,7 @@ export default function AdminRoutesList() {
             />
 
             <DetailsDock
-                placeholder="Pick a route to see its details here."
+                placeholder={t('Pick a route to see its details here.')}
                 pane={
                     <AdminRouteDetailsModal
                         routeItem={selectedItem}

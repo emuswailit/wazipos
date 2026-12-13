@@ -25,6 +25,7 @@ import ClearInputButton from '@/components/common/ClearInputButton';
 
 import BusinessesMap from './BusinessesMap';
 import { located, pinColor, PIN_LEGEND } from './businessesMapShared';
+import { t as tx, tr } from '@/utils/i18n';
 
 const CACHE = 'wazipos_my_entities_v1';
 
@@ -68,7 +69,7 @@ export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void
             setData(res.data.my_entities);
             setError(null);
             AsyncStorage.setItem(cacheKey, JSON.stringify(res.data.my_entities)).catch(() => undefined);
-        } else if (res) setError(describeResponse(res, 'Your businesses could not be loaded.').message);
+        } else if (res) setError(describeResponse(res, tx("Your businesses could not be loaded.")).message);
     }, [cacheKey]);
 
     useFocusEffect(
@@ -97,27 +98,27 @@ export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void
             >
                 <PosHeader
                     icon={Building2}
-                    title="My businesses"
-                    subtitle="Only the businesses you own. Switch to work in another one — you'll sign in again to confirm."
-                    right={<SoftButton label="Add business" icon={Plus} onPress={onAdd ?? (() => router.push('/(tabs)/business?add=1' as any))} />}
+                    title={tx('My businesses')}
+                    subtitle={tx('Only the businesses you own. Switch to work in another one — you\'ll sign in again to confirm.')}
+                    right={<SoftButton label={tx('Add business')} icon={Plus} onPress={onAdd ?? (() => router.push('/(tabs)/business?add=1' as any))} />}
                 />
                 {banner}
-                {!isOnline ? <OfflineNotice title="Offline" message="Showing your saved list. Switching needs a connection." /> : null}
+                {!isOnline ? <OfflineNotice title={tx('Offline')} message={tx('Showing your saved list. Switching needs a connection.')} /> : null}
 
                 {current ? (
                     <View style={{ borderRadius: 20, padding: 18, backgroundColor: theme.navy, gap: 4 }}>
-                        <Text style={{ color: 'rgba(255,255,255,0.65)', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>WORKING IN</Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.65)', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>{tx('WORKING IN')}</Text>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 22 }} numberOfLines={1}>{current.title}</Text>
                         <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                             {[current.type_label, current.town].filter(Boolean).join(' · ')}
                         </Text>
                     </View>
                 ) : data ? (
-                    <InlineNotice tone="info" message="You're not working in any of your businesses right now. Pick one below." />
+                    <InlineNotice tone="info" message={tx('You\'re not working in any of your businesses right now. Pick one below.')} />
                 ) : null}
 
                 {data && data.entities.length > 3 ? (
-                    <SearchBar value={q} onChangeText={setQ} placeholder="Search your businesses" grow={false} />
+                    <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search your businesses')} grow={false} />
                 ) : null}
 
                 {error ? <InlineNotice message={error} /> : null}
@@ -126,11 +127,11 @@ export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void
                 {data && data.entities.length === 0 ? (
                     <PosCard style={{ alignItems: 'center', gap: 10, paddingVertical: 28 }}>
                         <Store size={30} color={theme.primary} />
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>You don't own a business yet</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('You don\'t own a business yet')}</Text>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>
-                            Open one in a few steps — your first month is free.
+                            {tx('Open one in a few steps — your first month is free.')}
                         </Text>
-                        <PrimaryCTA label="Start selling" onPress={onAdd ?? (() => router.push('/(tabs)/business?add=1' as any))} style={{ alignSelf: 'stretch' }} />
+                        <PrimaryCTA label={tx('Start selling')} onPress={onAdd ?? (() => router.push('/(tabs)/business?add=1' as any))} style={{ alignSelf: 'stretch' }} />
                     </PosCard>
                 ) : null}
 
@@ -153,23 +154,22 @@ export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void
                             {PIN_LEGEND.map((l) => (
                                 <View key={l.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                     <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: l.color }} />
-                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{l.label}</Text>
+                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tr(l.label)}</Text>
                                 </View>
                             ))}
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                {onMap.length} of {list.length} on the map
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} of {count2} on the map', { count: onMap.length, count2: list.length })}
                             </Text>
                         </View>
                         {pickedEntity ? (
                             <EntityCard e={pickedEntity} onSwitch={() => setTarget(pickedEntity)} disabled={!isOnline} />
                         ) : onMap.length ? (
-                            <InlineNotice tone="info" message="Tap a pin to see that business and switch to it." />
+                            <InlineNotice tone="info" message={tx('Tap a pin to see that business and switch to it.')} />
                         ) : null}
                         {offMap.length ? (
                             <PosCard style={{ gap: 8 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>Not on the map yet</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Not on the map yet')}</Text>
                                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                    These have no location. Switch to one and set its location in the business settings.
+                                    {tx('These have no location. Switch to one and set its location in the business settings.')}
                                 </Text>
                                 {offMap.map((e) => (
                                     <Pressable key={e.id} onPress={() => setPicked(e.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
@@ -220,10 +220,10 @@ function EntityCard({ e, onSwitch, disabled, stretch = false }: { e: MyEntity; o
                 </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {e.is_active === false ? <StatusPill tone="danger" label="Deactivated" /> : null}
-                {e.current ? <StatusPill tone="success" label="Working in" /> : null}
-                {approval ? <StatusPill tone={approval.tone} label={approval.label} /> : e.is_verified ? <StatusPill tone="info" label="Verified" /> : null}
-                {!e.has_location ? <StatusPill tone="warning" label="No location" /> : null}
+                {e.is_active === false ? <StatusPill tone="danger" label={tx('Deactivated')} /> : null}
+                {e.current ? <StatusPill tone="success" label={tx('Working in')} /> : null}
+                {approval ? <StatusPill tone={approval.tone} label={approval.label} /> : e.is_verified ? <StatusPill tone="info" label={tx('Verified')} /> : null}
+                {!e.has_location ? <StatusPill tone="warning" label={tx('No location')} /> : null}
             </View>
             {e.town || e.road ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -234,11 +234,11 @@ function EntityCard({ e, onSwitch, disabled, stretch = false }: { e: MyEntity; o
             {/* Pushes the action to the bottom so a grid row's cards line up (multi-column only). */}
             {stretch ? <View style={{ flex: 1 }} /> : null}
             {e.is_active === false ? (
-                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>Deactivated by WaziPOS. Contact support to reactivate it.</Text>
+                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Deactivated by WaziPOS. Contact support to reactivate it.')}</Text>
             ) : e.current ? (
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>You're working in this business.</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('You\'re working in this business.')}</Text>
             ) : (
-                <SoftButton label="Switch to this business" icon={ArrowLeftRight} onPress={onSwitch} disabled={disabled} />
+                <SoftButton label={tx('Switch to this business')} icon={ArrowLeftRight} onPress={onSwitch} disabled={disabled} />
             )}
         </PosCard>
     );
@@ -272,8 +272,8 @@ function SwitchSheet({ target, confirmWith, phoneHint, email, onClose }: {
         setBusy(null);
         if (isServerOk(res)) {
             setCodeSent(true);
-            toast.success('Code sent', `Check the SMS on ${res.data.code?.sent_to ?? 'your phone'}.`);
-        } else setErr(describeResponse(res, 'The code could not be sent.').message);
+            toast.success(tx("Code sent"), tx("Check the SMS on {value}.", { value: res.data.code?.sent_to ?? 'your phone' }));
+        } else setErr(describeResponse(res, tx("The code could not be sent.")).message);
     };
 
     const confirm = async () => {
@@ -287,23 +287,23 @@ function SwitchSheet({ target, confirmWith, phoneHint, email, onClose }: {
             .catch(() => null);
         if (!isServerOk(res)) {
             setBusy(null);
-            setErr(describeResponse(res, 'Could not switch business.').message);
+            setErr(describeResponse(res, tx("Could not switch business.")).message);
             return;
         }
         const access: string | undefined = res.data.switch?.tokens?.access;
         if (!access) {
             setBusy(null);
-            setErr('The server did not return a new session. Please sign in again.');
+            setErr(tx('The server did not return a new session. Please sign in again.'));
             return;
         }
         try {
             // New session: the new business's roles, menus and settings load from these tokens.
             await login(access);
-            toast.success('Switched', `You're now working in ${target.title}.`);
+            toast.success('Switched', tx("You're now working in {title}.", { title: target.title }));
             onClose();
             router.replace('/(tabs)' as any);
         } catch (e: any) {
-            setErr(e?.message || 'Could not start the new session.');
+            setErr(e?.message || tx('Could not start the new session.'));
         } finally {
             setBusy(null);
         }
@@ -313,29 +313,29 @@ function SwitchSheet({ target, confirmWith, phoneHint, email, onClose }: {
     const input = { flex: 1, height: 48, color: theme.text, fontFamily: theme.font.medium, fontSize: 16 } as const;
 
     return (
-        <AdminSheet visible={!!target} onClose={onClose} title="Confirm it's you" subtitle={target ? `Switch to ${target.title}` : undefined} icon="key-outline" dismissible={!busy} width={460}>
+        <AdminSheet visible={!!target} onClose={onClose} title={tx('Confirm it\'s you')} subtitle={target ? tx('Switch to {title}', { title: target.title }) : undefined} icon="key-outline" dismissible={!busy} width={460}>
             <View style={{ gap: 12 }}>
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
                     {confirmWith === 'password'
-                        ? `Sign in again as ${email || 'yourself'} to switch. You'll get ${target?.title ?? 'this business'}'s menus and settings.`
-                        : `Your account signs in with Google / Facebook, so we'll text a code to ${phoneHint ?? 'your phone'} instead.`}
+                        ? tx('Sign in again as {value} to switch. You\'ll get {value2}\'s menus and settings.', { value: email || tx('yourself'), value2: target?.title ?? tx('this business') })
+                        : tx('Your account signs in with Google / Facebook, so we\'ll text a code to {value} instead.', { value: phoneHint ?? tx('your phone') })}
                 </Text>
 
                 {confirmWith === 'password' ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.surfaceAlt, borderRadius: 12, paddingHorizontal: 12 }}>
                         <KeyRound size={16} color={theme.textMuted} />
-                        <TextInput value={password} onChangeText={setPassword} placeholder="Your password" placeholderTextColor={theme.textMuted}
+                        <TextInput value={password} onChangeText={setPassword} placeholder={tx('Your password')} placeholderTextColor={theme.textMuted}
                             secureTextEntry={!show} autoCapitalize="none" autoComplete="current-password" textContentType="password"
                             onSubmitEditing={() => ready && !busy && void confirm()} style={input} />
-                        <Pressable onPress={() => setShow((v) => !v)} hitSlop={10} accessibilityLabel={show ? 'Hide password' : 'Show password'}>
+                        <Pressable onPress={() => setShow((v) => !v)} hitSlop={10} accessibilityLabel={show ? tx('Hide password') : tx('Show password')}>
                             {show ? <EyeOff size={18} color={theme.textMuted} /> : <Eye size={18} color={theme.textMuted} />}
                         </Pressable>
                     </View>
                 ) : (
                     <View style={{ gap: 8 }}>
-                        <SoftButton label={busy === 'send' ? 'Sending…' : codeSent ? 'Text me a new code' : 'Text me a code'} tone={codeSent ? 'neutral' : 'primary'} disabled={!!busy} onPress={() => void sendCode()} />
+                        <SoftButton label={busy === 'send' ? tx('Sending…') : codeSent ? tx('Text me a new code') : tx('Text me a code')} tone={codeSent ? 'neutral' : 'primary'} disabled={!!busy} onPress={() => void sendCode()} />
                         {codeSent ? (
-                            <TextInput value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit code" placeholderTextColor={theme.textMuted}
+                            <TextInput value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} placeholder={tx('6-digit code')} placeholderTextColor={theme.textMuted}
                                 keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="sms-otp"
                                 style={{ height: 48, borderRadius: 12, paddingHorizontal: 14, backgroundColor: theme.surfaceAlt, color: theme.text, fontFamily: theme.font.bold, fontSize: 20, letterSpacing: 6 }} />
                         ) : null}
@@ -343,7 +343,7 @@ function SwitchSheet({ target, confirmWith, phoneHint, email, onClose }: {
                 )}
 
                 {err ? <InlineNotice message={err} /> : null}
-                <PrimaryCTA label={busy === 'switch' ? 'Switching…' : 'Sign in & switch'} icon={ArrowLeftRight} loading={busy === 'switch'} disabled={!ready || !!busy} onPress={() => void confirm()} />
+                <PrimaryCTA label={busy === 'switch' ? tx('Switching…') : tx('Sign in & switch')} icon={ArrowLeftRight} loading={busy === 'switch'} disabled={!ready || !!busy} onPress={() => void confirm()} />
             </View>
         </AdminSheet>
     );

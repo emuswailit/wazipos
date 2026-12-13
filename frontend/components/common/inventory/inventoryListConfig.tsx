@@ -26,6 +26,7 @@ import {
     syncBadge,
     unitPrice,
 } from './inventoryHelpers';
+import { t } from '@/utils/i18n';
 
 const keyOf = (r: any, i: number) => String(r?.remote_id || r?.draft_id || r?.id || `row-${i}`);
 
@@ -70,7 +71,7 @@ function StatusCell({ item }: { item: any }) {
 function forecastBadge(h: ForecastHint | undefined): AdminBadge | null {
     if (!h) return null;
     if (h.stockout_on) return { label: `${hintLabel(h)}${h.reorder_qty ? ` · reorder ${h.reorder_qty}` : ''}`, tone: 'danger', icon: 'trending-down' };
-    if (h.flags?.includes('SLOW')) return { label: 'Slow seller', tone: 'warning', icon: 'time-outline' };
+    if (h.flags?.includes('SLOW')) return { label: t('Slow seller'), tone: 'warning', icon: 'time-outline' };
     return null;
 }
 
@@ -80,9 +81,9 @@ export function buildInventoryConfig(opts: { title: string; addLabel?: string; e
         title: opts.title,
         noun: ['item', 'items'],
         icon: 'cube-outline',
-        searchPlaceholder: 'Search product, barcode, batch, supplier…',
+        searchPlaceholder: t('Search product, barcode, batch, supplier…'),
         addLabel: opts.addLabel,
-        emptyTitle: 'No stock yet',
+        emptyTitle: t('No stock yet'),
         emptyMessage: opts.emptyMessage,
         keyOf,
         titleOf: productTitle,
@@ -93,19 +94,19 @@ export function buildInventoryConfig(opts: { title: string; addLabel?: string; e
             const b = forecastBadge(hintFor(r));
             return b ? [...inventoryBadges(r), b] : inventoryBadges(r);
         },
-        metaOf: (r) => (r?.expiry_date ? `Expires ${formatDate(r.expiry_date)}` : null),
+        metaOf: (r) => (r?.expiry_date ? t("Expires {value}", { value: formatDate(r.expiry_date) }) : null),
         metaIcon: 'calendar-outline',
         metricOf: (r) => ({
             value: partsStockLabel(r) ?? `${stockQty(r).toLocaleString()} ${String(r?.unit_of_receipt || '').toLowerCase()}`.trim(),
-            label: `KES ${formatKES(unitPrice(r))} each`,
+            label: t('KES {unitPrice} each', { unitPrice: formatKES(unitPrice(r)) }),
             color: healthColor(r),
         }),
-        primaryColumn: { label: 'Product', flex: 3 },
+        primaryColumn: { label: t('Product'), flex: 3 },
         columns: [
-            { key: 'batch', label: 'Batch', flex: 1.1, render: (r) => r?.batch || '—' },
+            { key: 'batch', label: t('Batch'), flex: 1.1, render: (r) => r?.batch || '—' },
             {
                 key: 'expiry',
-                label: 'Expiry',
+                label: t('Expiry'),
                 flex: 1.3,
                 render: (r) => (
                     <View>
@@ -114,28 +115,28 @@ export function buildInventoryConfig(opts: { title: string; addLabel?: string; e
                     </View>
                 ),
             },
-            { key: 'stock', label: 'Stock', flex: 1.1, align: 'right', render: (r) => <StockCell item={r} /> },
+            { key: 'stock', label: t('Stock'), flex: 1.1, align: 'right', render: (r) => <StockCell item={r} /> },
             ...(opts.forecast
                 ? [{
-                    key: 'forecast', label: 'Forecast', flex: 1.4,
+                    key: 'forecast', label: t('Forecast'), flex: 1.4,
                     render: (r: any) => {
                         const h = hintFor(r);
                         if (!h) return <CellText>—</CellText>;
                         return (
                             <View>
-                                <CellText strong>{hintLabel(h) ?? `${h.forecast_units} in 28 d`}</CellText>
-                                <CellText>{h.reorder_qty ? `Reorder ${h.reorder_qty}` : `${h.forecast_units} expected in 28 d`}{h.accuracy_pct != null ? ` · ${h.accuracy_pct}% acc.` : ''}</CellText>
+                                <CellText strong>{hintLabel(h) ?? t('{forecast_units} in 28 d', { forecast_units: h.forecast_units })}</CellText>
+                                <CellText>{h.reorder_qty ? t('Reorder {reorder_qty}', { reorder_qty: h.reorder_qty }) : t('{forecast_units} expected in 28 d', { forecast_units: h.forecast_units })}{h.accuracy_pct != null ? t(' · {accuracy_pct}% acc.', { accuracy_pct: h.accuracy_pct }) : ''}</CellText>
                             </View>
                         );
                     },
                 }]
                 : []),
             ...(opts.showBuyingPrice
-                ? [{ key: 'buy', label: 'Buying', flex: 1, align: 'right' as const, render: (r: any) => <CellText align="right">{formatKES(r?.unit_buying_price)}</CellText> }]
+                ? [{ key: 'buy', label: t('Buying'), flex: 1, align: 'right' as const, render: (r: any) => <CellText align="right">{formatKES(r?.unit_buying_price)}</CellText> }]
                 : []),
-            { key: 'price', label: 'Selling', flex: 1, align: 'right', render: (r) => <CellText strong align="right">{formatKES(unitPrice(r))}</CellText> },
-            { key: 'value', label: 'Value', flex: 1.1, align: 'right', render: (r) => <CellText align="right">{formatKES(stockValue(r))}</CellText> },
-            { key: 'status', label: 'Status', flex: 1.4, render: (r) => <StatusCell item={r} /> },
+            { key: 'price', label: t('Selling'), flex: 1, align: 'right', render: (r) => <CellText strong align="right">{formatKES(unitPrice(r))}</CellText> },
+            { key: 'value', label: t('Value'), flex: 1.1, align: 'right', render: (r) => <CellText align="right">{formatKES(stockValue(r))}</CellText> },
+            { key: 'status', label: t('Status'), flex: 1.4, render: (r) => <StatusCell item={r} /> },
         ],
     };
 }

@@ -23,6 +23,7 @@ import * as Yup from 'yup';
 import { errorText, ok } from './OrderDetailsSheet';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const UNITS = ['Carton', 'Box', 'Pack', 'Piece', 'Bottle', 'Bag', 'Strip', 'Tube', 'Sachet', 'Crate', 'Pallet'];
 
 export const stockConfig: AdminListConfig<ManufacturerLot> = {
@@ -37,10 +38,10 @@ export const stockConfig: AdminListConfig<ManufacturerLot> = {
     subtitleOf: (l) => [l.batch ? `Batch ${l.batch}` : null, l.expiry_date ? `Expires ${formatDate(l.expiry_date)}` : null].filter(Boolean).join(' · ') || null,
     avatarOf: (l) => ({ label: l.title }),
     badgesOf: (l) => [
-        l.current_quantity > 0 ? { label: `${l.current_quantity} ${l.unit_of_issue}`, tone: 'success' } : { label: 'Out of stock', tone: 'danger' },
-        ...(l.is_listed === false ? [{ label: 'Not listed', tone: 'neutral' as const }] : []),
-        ...(Number(l.discount_unit_price) > 0 ? [{ label: 'On offer', tone: 'violet' as const }] : []),
-        ...(l.quantity_discount ? [{ label: `Buy ${l.quantity_discount.limit_quantity} get ${l.quantity_discount.awarded_quantity}`, tone: 'info' as const }] : []),
+        l.current_quantity > 0 ? { label: `${l.current_quantity} ${l.unit_of_issue}`, tone: 'success' } : { label: t('Out of stock'), tone: 'danger' },
+        ...(l.is_listed === false ? [{ label: t('Not listed'), tone: 'neutral' as const }] : []),
+        ...(Number(l.discount_unit_price) > 0 ? [{ label: t('On offer'), tone: 'violet' as const }] : []),
+        ...(l.quantity_discount ? [{ label: t('Buy {limit_quantity} get {awarded_quantity}', { limit_quantity: l.quantity_discount.limit_quantity, awarded_quantity: l.quantity_discount.awarded_quantity }), tone: 'info' as const }] : []),
     ],
     metricOf: (l) => ({ value: formatKES(l.final_unit_price), label: `per ${l.unit_of_issue.toLowerCase()}` }),
     primaryColumn: { label: 'Product', flex: 2.2 },
@@ -73,7 +74,7 @@ export default function ManufacturerStock() {
             if (ok(res)) {
                 setRows(res.data.stock ?? []);
                 setLoadError(null);
-            } else setLoadError(errorText(res, 'Could not load stock.'));
+            } else setLoadError(errorText(res, t("Could not load stock.")));
         } finally {
             setRefreshing(false);
         }
@@ -88,7 +89,7 @@ export default function ManufacturerStock() {
 
     return (
         <>
-            <DetailsDock placeholder="Pick a batch to see it." pane={<ConfigDetailsSheet config={stockConfig} item={viewing} heading="Production batch" onClose={() => setViewing(null)} onEdit={(l) => { setViewing(null); setEditing(l); }} />}>
+            <DetailsDock placeholder={t('Pick a batch to see it.')} pane={<ConfigDetailsSheet config={stockConfig} item={viewing} heading={t('Production batch')} onClose={() => setViewing(null)} onEdit={(l) => { setViewing(null); setEditing(l); }} />}>
                 <AdminListView<ManufacturerLot, StockScope>
                     variant={isLarge ? 'web' : 'mobile'}
                     config={stockConfig}
@@ -96,7 +97,7 @@ export default function ManufacturerStock() {
                     setQuery={setQuery}
                     onRefresh={load}
                     refreshing={refreshing}
-                    sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                    sourceLabel={loadError ? t('Not loaded') : t('Server')}
                     sourceTone={loadError ? 'none' : 'server'}
                     error={loadError}
                     items={items}
@@ -105,18 +106,18 @@ export default function ManufacturerStock() {
                     onPressItem={setViewing}
                     onEditItem={(l) => setEditing(l)}
                     stats={[
-                        { label: 'Batches', value: rows.length.toLocaleString() },
-                        { label: 'In stock', value: rows.filter((l) => l.current_quantity > 0).length.toLocaleString(), color: '#10b981' },
-                        { label: 'Out of stock', value: rows.filter((l) => l.current_quantity <= 0).length.toLocaleString(), color: '#f43f5e' },
-                        { label: 'Stock value (cost)', value: formatKES(value) },
+                        { label: t('Batches'), value: rows.length.toLocaleString() },
+                        { label: t('In stock'), value: rows.filter((l) => l.current_quantity > 0).length.toLocaleString(), color: '#10b981' },
+                        { label: t('Out of stock'), value: rows.filter((l) => l.current_quantity <= 0).length.toLocaleString(), color: '#f43f5e' },
+                        { label: t('Stock value (cost)'), value: formatKES(value) },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline' },
-                            { key: 'IN_STOCK', label: 'In stock', icon: 'checkmark-circle-outline' },
-                            { key: 'OUT_OF_STOCK', label: 'Out of stock', icon: 'alert-circle-outline' },
-                            { key: 'UNLISTED', label: 'Not listed', icon: 'eye-off-outline' },
-                            { key: 'EXPIRING', label: 'Expiring (90 days)', icon: 'time-outline' },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline' },
+                            { key: 'IN_STOCK', label: t('In stock'), icon: 'checkmark-circle-outline' },
+                            { key: 'OUT_OF_STOCK', label: t('Out of stock'), icon: 'alert-circle-outline' },
+                            { key: 'UNLISTED', label: t('Not listed'), icon: 'eye-off-outline' },
+                            { key: 'EXPIRING', label: t('Expiring (90 days)'), icon: 'time-outline' },
                         ],
                         value: scope,
                         onChange: setScope,
@@ -183,11 +184,11 @@ function LotSheet({ lot, onClose, onSaved }: { lot: ManufacturerLot | 'new' | nu
                 listed: existing ? existing.is_listed !== false : true,
             }}
             validationSchema={Yup.object({
-                product: existing ? Yup.string() : Yup.string().required('Pick one of your products'),
-                batch: Yup.string().trim().required('Enter the batch number'),
-                received: existing ? Yup.string() : Yup.number().typeError('Enter a number').integer().min(1, 'At least 1').required('How many came in?'),
-                buying: Yup.number().typeError('Enter an amount').min(0).required('Cost per unit'),
-                selling: Yup.number().typeError('Enter an amount').moreThan(0, 'Above 0').required('Price per unit'),
+                product: existing ? Yup.string() : Yup.string().required(t("Pick one of your products")),
+                batch: Yup.string().trim().required(t("Enter the batch number")),
+                received: existing ? Yup.string() : Yup.number().typeError('Enter a number').integer().min(1, t("At least 1")).required(t("How many came in?")),
+                buying: Yup.number().typeError(t("Enter an amount")).min(0).required(t("Cost per unit")),
+                selling: Yup.number().typeError(t("Enter an amount")).moreThan(0, 'Above 0').required(t("Price per unit")),
             })}
             onSubmit={async (v) => {
                 setSaving(true);
@@ -208,17 +209,17 @@ function LotSheet({ lot, onClose, onSaved }: { lot: ManufacturerLot | 'new' | nu
                     if (ok(res)) {
                         draft.current = `lot-${Date.now()}`;
                         onSaved();
-                    } else setError(errorText(res, 'Could not save the stock.'));
+                    } else setError(errorText(res, t("Could not save the stock.")));
                 } finally {
                     setSaving(false);
                 }
             }}
         >
             {(f) => (
-                <AdminFormSheet visible={!!lot} onClose={onClose} title={existing ? `Edit · ${existing.title}` : 'New production batch'} icon="cube-outline" submitLabel="Save" submitting={saving} onSubmit={() => f.handleSubmit()} error={error} width={600}>
+                <AdminFormSheet visible={!!lot} onClose={onClose} title={existing ? t('Edit · {title}', { title: existing.title }) : t('New production batch')} icon="cube-outline" submitLabel={t('Save')} submitting={saving} onSubmit={() => f.handleSubmit()} error={error} width={600}>
                     {!existing ? (
-                        <FormSection title="Product" zIndex={20}>
-                            <LiveSearchAutocompletePicker name="product" label="Product" options={products} theme={theme} isDarkMode={isDarkMode} loading={searching} placeholder="Type the product name or barcode…" loadingPlaceholder="Searching…" noMatchText="No products found." emptyText="Type at least 2 letters." onSearch={(q) => void onSearch(q)} />
+                        <FormSection title={t('Product')} zIndex={20}>
+                            <LiveSearchAutocompletePicker name="product" label={t('Product')} options={products} theme={theme} isDarkMode={isDarkMode} loading={searching} placeholder={t('Type the product name or barcode…')} loadingPlaceholder={t('Searching…')} noMatchText={t('No products found.')} emptyText={t('Type at least 2 letters.')} onSearch={(q) => void onSearch(q)} />
                             <ReceiveAsPicker
                                 product={{ units: unitsById[f.values.product] }}
                                 value={f.values.unit_code}
@@ -227,32 +228,32 @@ function LotSheet({ lot, onClose, onSaved }: { lot: ManufacturerLot | 'new' | nu
                             />
                         </FormSection>
                     ) : null}
-                    <FormSection title="Quantity">
+                    <FormSection title={t('Quantity')}>
                         <FormRow>
-                            {existing ? <CustomTextField name="current" label="In stock now (count)" keyboardType="number-pad" /> : <CustomTextField name="received" label="Quantity produced" required keyboardType="number-pad" />}
+                            {existing ? <CustomTextField name="current" label={t('In stock now (count)')} keyboardType="number-pad" /> : <CustomTextField name="received" label={t('Quantity produced')} required keyboardType="number-pad" />}
                         </FormRow>
                         {/* Made in a unit of the product's ladder: the batch is sold by it (the server sets unit and packs). */}
-                        {f.values.unit_code && !existing ? null : <ChoiceChips<string> label="Sold by the" options={UNITS.map((u) => ({ value: u, label: u }))} value={f.values.unit} onChange={(u) => f.setFieldValue('unit', u)} />}
+                        {f.values.unit_code && !existing ? null : <ChoiceChips<string> label={t('Sold by the')} options={UNITS.map((u) => ({ value: u, label: u }))} value={f.values.unit} onChange={(u) => f.setFieldValue('unit', u)} />}
                         <FormRow>
-                            {f.values.unit_code && !existing ? null : <CustomTextField name="packs" label={`Packs per ${String(f.values.unit).toLowerCase()}`} keyboardType="number-pad" hint="How many of the product's packs one unit holds (1 if sold by the pack)." />}
-                            <CustomTextField name="moq" label="Minimum order" keyboardType="number-pad" />
+                            {f.values.unit_code && !existing ? null : <CustomTextField name="packs" label={t('Packs per {unit}', { unit: String(f.values.unit).toLowerCase() })} keyboardType="number-pad" hint={t('How many of the product\'s packs one unit holds (1 if sold by the pack).')} />}
+                            <CustomTextField name="moq" label={t('Minimum order')} keyboardType="number-pad" />
                         </FormRow>
                     </FormSection>
-                    <FormSection title="Prices (per unit)" hint="Cost is never shown to distributors. Price discounts lower the selling price for a period.">
+                    <FormSection title={t('Prices (per unit)')} hint={t('Cost is never shown to distributors. Price discounts lower the selling price for a period.')}>
                         <FormRow>
-                            <CustomTextField name="buying" label="Production cost (KES)" required keyboardType="decimal-pad" />
-                            <CustomTextField name="selling" label="Selling price (KES)" required keyboardType="decimal-pad" />
+                            <CustomTextField name="buying" label={t('Production cost (KES)')} required keyboardType="decimal-pad" />
+                            <CustomTextField name="selling" label={t('Selling price (KES)')} required keyboardType="decimal-pad" />
                         </FormRow>
                     </FormSection>
-                    <FormSection title="Batch" hint="Medicines need an expiry date.">
-                        <CustomTextField name="batch" label="Batch number" required autoCapitalize="characters" />
+                    <FormSection title={t('Batch')} hint={t('Medicines need an expiry date.')}>
+                        <CustomTextField name="batch" label={t('Batch number')} required autoCapitalize="characters" />
                         <FormRow>
-                            <DateField name="manufactured" label="Manufactured" />
-                            <DateField name="expiry" label="Expires" />
+                            <DateField name="manufactured" label={t('Manufactured')} />
+                            <DateField name="expiry" label={t('Expires')} />
                         </FormRow>
                     </FormSection>
-                    <FormSection title="Listing">
-                        <SwitchField name="listed" label="Listed for distributors" hint="Unlisted lots are kept out of distributors' catalogues." />
+                    <FormSection title={t('Listing')}>
+                        <SwitchField name="listed" label={t('Listed for distributors')} hint={t('Unlisted lots are kept out of distributors\' catalogues.')} />
                     </FormSection>
                 </AdminFormSheet>
             )}

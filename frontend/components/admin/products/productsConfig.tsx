@@ -7,6 +7,7 @@ import { CellText, formatDate, textOr, type AdminBadge, type AdminListConfig } f
 import { resolveImageUrl } from '@/lib/images';
 
 import type { ProductItem } from './types';
+import { t } from '@/utils/i18n';
 
 export function productImage(p: ProductItem | null | undefined): string | null {
     const first: any = p?.images?.[0];
@@ -36,10 +37,10 @@ export const productsConfig: AdminListConfig<ProductItem> = {
     emptyMessage: 'Register branded products so stores can stock and sell them.',
     keyOf: (p, i) => `${p.id || 'product'}-${i}`,
     titleOf: (p) => textOr(p.title, 'Untitled product'),
-    subtitleOf: (p) => textOr(p.long_preparation_title || p.preparation_title, '') || textOr(p.manufacturer_title, 'No preparation'),
+    subtitleOf: (p) => textOr(p.long_preparation_title || p.preparation_title, '') || textOr(p.manufacturer_title, t("No preparation")),
     avatarOf: (p) => ({ uri: productImage(p), label: p.title }),
     badgesOf: productBadges,
-    metricOf: (p) => (p.units_per_pack ? { value: String(p.units_per_pack), label: p.pack_tag || 'per pack' } : null),
+    metricOf: (p) => (p.units_per_pack ? { value: String(p.units_per_pack), label: p.pack_tag || t('per pack') } : null),
     metaOf: (p) => textOr(p.manufacturer_title, '') || null,
     metaIcon: 'business-outline',
     primaryColumn: { label: 'Product', flex: 3 },

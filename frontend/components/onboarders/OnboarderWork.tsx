@@ -24,6 +24,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import * as Yup from 'yup';
 import { errorText } from '@/utils/apiFeedback';
+import { t } from '@/utils/i18n';
 
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
 const newDraftId = () => `ob-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -49,11 +50,11 @@ const KIND_LABEL: Record<ReceiptKind, string> = {
 };
 
 function windowLabel(a: OnboarderAssignment): { text: string; color: string } {
-    if (a.stock_take_status === 'DONE') return { text: 'Stock take done', color: '#64748b' };
-    if (a.access_open) return { text: 'Open today', color: '#10b981' };
+    if (a.stock_take_status === 'DONE') return { text: t('Stock take done'), color: '#64748b' };
+    if (a.access_open) return { text: t('Open today'), color: '#10b981' };
     const today = new Date().toISOString().slice(0, 10);
-    if (a.access_from && today < a.access_from) return { text: `Opens ${formatDate(a.access_from)}`, color: '#f59e0b' };
-    return { text: 'Access ended', color: '#f43f5e' };
+    if (a.access_from && today < a.access_from) return { text: t('Opens {access_from}', { access_from: formatDate(a.access_from) }), color: '#f59e0b' };
+    return { text: t('Access ended'), color: '#f43f5e' };
 }
 
 export default function OnboarderWork() {
@@ -72,9 +73,9 @@ export default function OnboarderWork() {
                 setAssignments(rows);
                 setError(null);
                 setSelected((cur) => cur ?? rows.find((r) => r.access_open)?.entity ?? null);
-            } else setError(errorText(res, 'Could not load your businesses.'));
+            } else setError(errorText(res, t("Could not load your businesses.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -95,9 +96,9 @@ export default function OnboarderWork() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
         >
             <View style={{ gap: 2 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>Onboarding</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t('Onboarding')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    Add the opening stock of the businesses your agent sends you to, on the days they set.
+                    {t('Add the opening stock of the businesses your agent sends you to, on the days they set.')}
                 </Text>
             </View>
 
@@ -105,7 +106,7 @@ export default function OnboarderWork() {
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
             {assignments && assignments.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 24 }}>
-                    Your agent hasn't attached you to a business yet.
+                    {t('Your agent hasn\'t attached you to a business yet.')}
                 </Text>
             ) : null}
 
@@ -127,11 +128,11 @@ export default function OnboarderWork() {
                                 </View>
                             </View>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                {a.access_from ? `${formatDate(a.access_from)} – ${formatDate(a.access_to)}` : 'No dates set'}
+                                {a.access_from ? `${formatDate(a.access_from)} – ${formatDate(a.access_to)}` : t('No dates set')}
                                 {a.town ? ` · ${a.town}` : ''}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                                Agent: {a.agent_name || '—'}{a.agent_phone ? ` · ${a.agent_phone}` : ''}
+                                {t('Agent: {value}{value2}', { value: a.agent_name || '—', value2: a.agent_phone ? ` · ${a.agent_phone}` : '' })}
                             </Text>
                         </Pressable>
                     );
@@ -141,7 +142,7 @@ export default function OnboarderWork() {
             {current ? <AssignmentStock key={current.entity} assignment={current} onAccessLost={load} /> : null}
             {!current && assignments?.length ? (
                 <View style={{ padding: 14, borderRadius: 14, backgroundColor: chipBg }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Pick a business to see or add its stock.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Pick a business to see or add its stock.')}</Text>
                 </View>
             ) : null}
         </ScrollView>
@@ -166,7 +167,7 @@ function AssignmentStock({ assignment: a, onAccessLost }: { assignment: Onboarde
             setMsg(null);
         } else {
             setReceipts([]);
-            setMsg(errorText(res, 'Could not load your entries.'));
+            setMsg(errorText(res, t("Could not load your entries.")));
         }
     }, [a.entity, a.access_open]);
 
@@ -180,23 +181,23 @@ function AssignmentStock({ assignment: a, onAccessLost }: { assignment: Onboarde
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{a.entity_title}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {a.receipt_kind ? KIND_LABEL[a.receipt_kind] : 'Stock'} · you can add lines, not change them
+                        {a.receipt_kind ? KIND_LABEL[a.receipt_kind] : t('Stock')} {t('· you can add lines, not change them')}
                     </Text>
                 </View>
-                {a.access_open ? <SheetButton label="Add stock" icon="add" onPress={() => setAdding(true)} /> : null}
+                {a.access_open ? <SheetButton label={t('Add stock')} icon="add" onPress={() => setAdding(true)} /> : null}
             </View>
 
             {!a.access_open ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {a.stock_take_status === 'DONE'
-                        ? 'The stock take is done. Your access to this business has ended.'
-                        : `You can add stock only from ${formatDate(a.access_from)} to ${formatDate(a.access_to)}. Ask your agent if you need more days.`}
+                        ? t('The stock take is done. Your access to this business has ended.')
+                        : t('You can add stock only from {access_from} to {access_to}. Ask your agent if you need more days.', { access_from: formatDate(a.access_from), access_to: formatDate(a.access_to) })}
                 </Text>
             ) : null}
             {msg ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13 }}>{msg}</Text> : null}
             {a.access_open && receipts === null ? <ActivityIndicator color={theme.primary} /> : null}
             {a.access_open && receipts && receipts.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Nothing entered yet. Tap Add stock for each product you count.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Nothing entered yet. Tap Add stock for each product you count.')}</Text>
             ) : null}
             {(receipts ?? []).map((r) => (
                 <View key={r.id} className="flex-row items-center" style={{ gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: border }}>
@@ -302,10 +303,10 @@ function AddStockSheet({
             key={`${visible}`}
             initialValues={{ product: '', quantity: '', unit: UNITS[kind][0], buying: '', selling: '', batch: '', expiry: '', manufactured: '' }}
             validationSchema={Yup.object({
-                product: Yup.string().required('Pick the product'),
-                quantity: Yup.number().typeError('Enter a number').integer('Whole units').min(1, 'At least 1').required('How many?'),
-                buying: Yup.number().typeError('Enter an amount').min(0).required('Buying price'),
-                selling: Yup.number().typeError('Enter an amount').min(0).required('Selling price'),
+                product: Yup.string().required(t("Pick the product")),
+                quantity: Yup.number().typeError('Enter a number').integer(t("Whole units")).min(1, t("At least 1")).required('How many?'),
+                buying: Yup.number().typeError(t("Enter an amount")).min(0).required(t("Buying price")),
+                selling: Yup.number().typeError(t("Enter an amount")).min(0).required(t("Selling price")),
             })}
             onSubmit={async (v, helpers) => {
                 setSaving(true);
@@ -328,14 +329,14 @@ function AddStockSheet({
                         draft.current = newDraftId();
                         helpers.resetForm({ values: { ...v, product: '', quantity: '', batch: '', expiry: '', manufactured: '', buying: '', selling: '' } });
                     } else {
-                        const text = errorText(res, 'Could not record the stock.');
+                        const text = errorText(res, t("Could not record the stock."));
                         if (String(res?.data?.response_message) === 'No access') {
-                            alert('Access ended', text, undefined, 'danger');
+                            alert(t('Access ended'), text, undefined, 'danger');
                             onAccessLost();
                         } else setError(text);
                     }
                 } catch (e: any) {
-                    setError(e?.message || 'Could not reach the server.');
+                    setError(e?.message || t('Could not reach the server.'));
                 } finally {
                     setSaving(false);
                 }
@@ -345,54 +346,54 @@ function AddStockSheet({
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title="Add stock"
+                    title={t('Add stock')}
                     subtitle={`${assignment.entity_title}${added ? ` · ${added} added` : ''}`}
                     icon="cube-outline"
-                    submitLabel="Save & next"
+                    submitLabel={t('Save & next')}
                     submitIcon="checkmark"
                     submitting={saving}
                     onSubmit={() => f.handleSubmit()}
-                    cancelLabel="Done"
+                    cancelLabel={t('Done')}
                     error={error}
                     width={560}
                 >
-                    <FormSection title="Product" zIndex={20}>
+                    <FormSection title={t('Product')} zIndex={20}>
                         <LiveSearchAutocompletePicker
                             name="product"
-                            label="Product"
+                            label={t('Product')}
                             options={products}
                             theme={theme}
                             isDarkMode={isDarkMode}
                             loading={searching}
-                            placeholder="Type the product name…"
-                            loadingPlaceholder="Searching…"
-                            noMatchText="No products found."
-                            emptyText="Type at least 2 letters."
+                            placeholder={t('Type the product name…')}
+                            loadingPlaceholder={t('Searching…')}
+                            noMatchText={t('No products found.')}
+                            emptyText={t('Type at least 2 letters.')}
                             onSearch={(q) => void onSearch(q)}
                         />
                     </FormSection>
-                    <FormSection title="Count">
+                    <FormSection title={t('Count')}>
                         <FormRow>
-                            <CustomTextField name="quantity" label="Quantity" required placeholder="e.g. 24" keyboardType="number-pad" />
+                            <CustomTextField name="quantity" label={t('Quantity')} required placeholder="e.g. 24" keyboardType="number-pad" />
                         </FormRow>
                         <ChoiceChips<string>
-                            label="Counted in"
+                            label={t('Counted in')}
                             options={UNITS[kind].map((u) => ({ value: u, label: u }))}
                             value={f.values.unit}
                             onChange={(u) => f.setFieldValue('unit', u)}
                         />
                     </FormSection>
-                    <FormSection title="Prices (per unit)">
+                    <FormSection title={t('Prices (per unit)')}>
                         <FormRow>
-                            <CustomTextField name="buying" label="Buying price (KES)" required keyboardType="decimal-pad" />
-                            <CustomTextField name="selling" label="Selling price (KES)" required keyboardType="decimal-pad" />
+                            <CustomTextField name="buying" label={t('Buying price (KES)')} required keyboardType="decimal-pad" />
+                            <CustomTextField name="selling" label={t('Selling price (KES)')} required keyboardType="decimal-pad" />
                         </FormRow>
                     </FormSection>
-                    <FormSection title="Batch" hint="Optional, but needed for medicines.">
-                        <CustomTextField name="batch" label="Batch number" placeholder="e.g. B2311" autoCapitalize="characters" />
+                    <FormSection title={t('Batch')} hint={t('Optional, but needed for medicines.')}>
+                        <CustomTextField name="batch" label={t('Batch number')} placeholder="e.g. B2311" autoCapitalize="characters" />
                         <FormRow>
-                            <DateField name="manufactured" label="Manufactured" />
-                            <DateField name="expiry" label="Expires" />
+                            <DateField name="manufactured" label={t('Manufactured')} />
+                            <DateField name="expiry" label={t('Expires')} />
                         </FormRow>
                     </FormSection>
                 </AdminFormSheet>
@@ -478,18 +479,18 @@ function RestaurantStockSheet({
             initialValues={blank}
             validate={(v) => {
                 const e: Record<string, string> = {};
-                if (!named(v)) e.title = 'Pick the product or type its name';
+                if (!named(v)) e.title = t("Pick the product or type its name");
                 const pos = (x: string) => Number.isFinite(Number(x)) && Number(x) > 0;
                 if (v.target === 'SUPPLY') {
-                    if (!pos(v.quantity)) e.quantity = 'How much is there?';
+                    if (!pos(v.quantity)) e.quantity = t("How much is there?");
                     if (!String(v.unit).trim()) e.unit = 'e.g. kg, litre, piece';
-                    if (v.unit_cost !== '' && !(Number(v.unit_cost) >= 0)) e.unit_cost = 'Enter an amount';
+                    if (v.unit_cost !== '' && !(Number(v.unit_cost) >= 0)) e.unit_cost = t("Enter an amount");
                 } else {
-                    if (!pos(v.bottles)) e.bottles = 'How many bottles?';
+                    if (!pos(v.bottles)) e.bottles = t("How many bottles?");
                     if (!(Number(v.volume_ml) >= 50 && Number(v.volume_ml) <= 5000)) e.volume_ml = '50–5000 ml';
-                    if (!pos(v.bottle_price)) e.bottle_price = 'Bottle price';
-                    if (v.sells_tots && !(Number(v.tot_ml) >= 10)) e.tot_ml = 'Tot size in ml';
-                    if (v.sells_tots && !pos(v.tot_price)) e.tot_price = 'Tot price';
+                    if (!pos(v.bottle_price)) e.bottle_price = t("Bottle price");
+                    if (v.sells_tots && !(Number(v.tot_ml) >= 10)) e.tot_ml = t("Tot size in ml");
+                    if (v.sells_tots && !pos(v.tot_price)) e.tot_price = t("Tot price");
                 }
                 return e;
             }}
@@ -532,14 +533,14 @@ function RestaurantStockSheet({
                         draft.current = newDraftId();
                         helpers.resetForm({ values: { ...blank, target: v.target, category: v.category, unit: v.unit } });
                     } else {
-                        const text = errorText(res, 'Could not record the stock.');
+                        const text = errorText(res, t("Could not record the stock."));
                         if (String(res?.data?.response_message) === 'No access') {
-                            alert('Access ended', text, undefined, 'danger');
+                            alert(t('Access ended'), text, undefined, 'danger');
                             onAccessLost();
                         } else setError(text);
                     }
                 } catch (e: any) {
-                    setError(e?.message || 'Could not reach the server.');
+                    setError(e?.message || t('Could not reach the server.'));
                 } finally {
                     setSaving(false);
                 }
@@ -551,22 +552,22 @@ function RestaurantStockSheet({
                     <AdminFormSheet
                         visible={visible}
                         onClose={onClose}
-                        title="Add stock"
+                        title={t('Add stock')}
                         subtitle={`${assignment.entity_title}${added ? ` · ${added} added` : ''}`}
                         icon="cube-outline"
-                        submitLabel="Save & next"
+                        submitLabel={t('Save & next')}
                         submitIcon="checkmark"
                         submitting={saving}
                         onSubmit={() => f.handleSubmit()}
-                        cancelLabel="Done"
+                        cancelLabel={t('Done')}
                         error={error}
                         width={580}
                     >
-                        <FormSection title="What are you counting?">
+                        <FormSection title={t('What are you counting?')}>
                             <ChoiceChips<'SUPPLY' | 'DRINK'>
                                 options={[
-                                    { value: 'SUPPLY', label: 'Supplies & utilities', icon: 'basket-outline' },
-                                    { value: 'DRINK', label: 'Bar drinks', icon: 'wine-outline' },
+                                    { value: 'SUPPLY', label: t('Supplies & utilities'), icon: 'basket-outline' },
+                                    { value: 'DRINK', label: t('Bar drinks'), icon: 'wine-outline' },
                                 ]}
                                 value={v.target}
                                 onChange={(x) => {
@@ -576,69 +577,69 @@ function RestaurantStockSheet({
                             />
                             {v.target === 'SUPPLY' ? (
                                 <ChoiceChips<SupplyCategory>
-                                    label="Category"
+                                    label={t('Category')}
                                     options={SUPPLY_CATEGORIES}
                                     value={v.category}
                                     onChange={(x) => f.setFieldValue('category', x)}
                                 />
                             ) : (
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                    Adds a new drink to the bar with its prices and the bottles on the shelf.
+                                    {t('Adds a new drink to the bar with its prices and the bottles on the shelf.')}
                                 </Text>
                             )}
                         </FormSection>
 
-                        <FormSection title="Item" hint="Pick it from the catalogue, or type its name if it isn't there." zIndex={20}>
+                        <FormSection title={t('Item')} hint={t('Pick it from the catalogue, or type its name if it isn\'t there.')} zIndex={20}>
                             <LiveSearchAutocompletePicker
                                 name="product"
-                                label="From the catalogue"
+                                label={t('From the catalogue')}
                                 options={products}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                                 loading={searching}
-                                placeholder="Type to search…"
-                                loadingPlaceholder="Searching…"
-                                noMatchText="Not in the catalogue — type the name below."
-                                emptyText="Type at least 2 letters."
+                                placeholder={t('Type to search…')}
+                                loadingPlaceholder={t('Searching…')}
+                                noMatchText={t('Not in the catalogue — type the name below.')}
+                                emptyText={t('Type at least 2 letters.')}
                                 onSearch={(q) => void onSearch(q)}
                             />
-                            <CustomTextField name="title" label="Or its name" placeholder={v.target === 'DRINK' ? 'e.g. Tusker 500ml' : 'e.g. Cooking gas 13kg'} />
+                            <CustomTextField name="title" label={t('Or its name')} placeholder={v.target === 'DRINK' ? t('e.g. Tusker 500ml') : t('e.g. Cooking gas 13kg')} />
                         </FormSection>
 
                         {v.target === 'SUPPLY' ? (
                             <>
-                                <FormSection title="Count">
+                                <FormSection title={t('Count')}>
                                     <FormRow>
-                                        <CustomTextField name="quantity" label="Quantity" required placeholder="e.g. 25" keyboardType="decimal-pad" />
-                                        <CustomTextField name="unit" label="Unit" required placeholder="kg, litre, piece, cylinder" />
-                                        <CustomTextField name="unit_cost" label="Cost per unit (KES)" placeholder="e.g. 120" keyboardType="decimal-pad" />
+                                        <CustomTextField name="quantity" label={t('Quantity')} required placeholder="e.g. 25" keyboardType="decimal-pad" />
+                                        <CustomTextField name="unit" label={t('Unit')} required placeholder={t('kg, litre, piece, cylinder')} />
+                                        <CustomTextField name="unit_cost" label={t('Cost per unit (KES)')} placeholder="e.g. 120" keyboardType="decimal-pad" />
                                     </FormRow>
                                 </FormSection>
-                                <FormSection title="Batch" hint="Optional.">
+                                <FormSection title={t('Batch')} hint={t('Optional.')}>
                                     <FormRow>
-                                        <CustomTextField name="batch" label="Batch number" autoCapitalize="characters" />
-                                        <DateField name="expiry" label="Expires" />
+                                        <CustomTextField name="batch" label={t('Batch number')} autoCapitalize="characters" />
+                                        <DateField name="expiry" label={t('Expires')} />
                                     </FormRow>
                                 </FormSection>
                             </>
                         ) : (
                             <>
-                                <FormSection title="Bottles">
+                                <FormSection title={t('Bottles')}>
                                     <FormRow>
-                                        <CustomTextField name="bottles" label="Bottles on the shelf" required placeholder="e.g. 12 (1.5 = one open)" keyboardType="decimal-pad" />
-                                        <CustomTextField name="volume_ml" label="Bottle size (ml)" required keyboardType="number-pad" />
+                                        <CustomTextField name="bottles" label={t('Bottles on the shelf')} required placeholder={t('e.g. 12 (1.5 = one open)')} keyboardType="decimal-pad" />
+                                        <CustomTextField name="volume_ml" label={t('Bottle size (ml)')} required keyboardType="number-pad" />
                                     </FormRow>
                                     <FormRow>
-                                        <CustomTextField name="bottle_cost" label="Cost per bottle (KES)" keyboardType="decimal-pad" />
-                                        <CustomTextField name="bottle_price" label="Bottle price (KES)" required keyboardType="decimal-pad" />
+                                        <CustomTextField name="bottle_cost" label={t('Cost per bottle (KES)')} keyboardType="decimal-pad" />
+                                        <CustomTextField name="bottle_price" label={t('Bottle price (KES)')} required keyboardType="decimal-pad" />
                                     </FormRow>
                                 </FormSection>
-                                <FormSection title="Tots" hint="Spirits sold by the tot.">
-                                    <SwitchField name="sells_tots" label="Sold by the tot too" />
+                                <FormSection title={t('Tots')} hint={t('Spirits sold by the tot.')}>
+                                    <SwitchField name="sells_tots" label={t('Sold by the tot too')} />
                                     {v.sells_tots ? (
                                         <FormRow>
-                                            <CustomTextField name="tot_ml" label="Tot size (ml)" required placeholder="e.g. 25" keyboardType="number-pad" />
-                                            <CustomTextField name="tot_price" label="Tot price (KES)" required keyboardType="decimal-pad" />
+                                            <CustomTextField name="tot_ml" label={t('Tot size (ml)')} required placeholder="e.g. 25" keyboardType="number-pad" />
+                                            <CustomTextField name="tot_price" label={t('Tot price (KES)')} required keyboardType="decimal-pad" />
                                         </FormRow>
                                     ) : null}
                                 </FormSection>

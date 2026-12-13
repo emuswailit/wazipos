@@ -22,6 +22,7 @@ import * as XLSX from 'xlsx';
 import { useAlert } from '@/components/common/AlertProvider';
 import { useAuth } from '@/context/AuthContext';
 import { printHtmlDocument } from '@/services/printHtml';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -239,7 +240,7 @@ export function ExportButtons({
             if (onError) {
                 onError(message);
             } else {
-                alert('Export failed', message, [{ text: 'OK' }], 'danger');
+                alert(t('Export failed'), message, [{ text: 'OK' }], 'danger');
             }
         },
         [alert, onError],
@@ -250,7 +251,7 @@ export function ExportButtons({
         try {
             await excel(getExcel());
         } catch (e: any) {
-            handleError(e, 'Could not export Excel.');
+            handleError(e, t("Could not export Excel."));
         }
     }, [canClick, excel, getExcel, handleError]);
 
@@ -259,7 +260,7 @@ export function ExportButtons({
         try {
             await pdf(getPdf());
         } catch (e: any) {
-            handleError(e, 'Could not export PDF.');
+            handleError(e, t("Could not export PDF."));
         }
     }, [canClick, pdf, getPdf, handleError]);
 
@@ -303,12 +304,12 @@ export function ExportButtons({
                 onPress={onExcel}
                 disabled={!canClick}
                 accessibilityRole="button"
-                accessibilityLabel="Export to Excel"
+                accessibilityLabel={t('Export to Excel')}
                 accessibilityState={{ disabled: !canClick }}
                 style={buttonStyle()}
             >
                 <Text style={labelStyle}>
-                    {exporting === 'excel' ? '...' : 'Excel'}
+                    {exporting === 'excel' ? '...' : t('Excel')}
                 </Text>
             </Pressable>
 
@@ -326,12 +327,12 @@ export function ExportButtons({
                 onPress={onPdf}
                 disabled={!canClick}
                 accessibilityRole="button"
-                accessibilityLabel="Export to PDF"
+                accessibilityLabel={t('Export to PDF')}
                 accessibilityState={{ disabled: !canClick }}
                 style={buttonStyle()}
             >
                 <Text style={labelStyle}>
-                    {exporting === 'pdf' ? '...' : 'PDF'}
+                    {exporting === 'pdf' ? '...' : t('PDF')}
                 </Text>
             </Pressable>
         </View>

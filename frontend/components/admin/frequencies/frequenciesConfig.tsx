@@ -5,6 +5,7 @@
 import { CellText, formatDate, textOr, type AdminListConfig } from '@/components/admin/kit';
 
 import type { FrequencyItem } from './types';
+import { t } from '@/utils/i18n';
 
 const perDay = (f: FrequencyItem) => `${Number(f.numerical ?? 0)}×`;
 
@@ -16,11 +17,11 @@ export const frequenciesConfig: AdminListConfig<FrequencyItem> = {
     addLabel: 'Add frequency',
     emptyMessage: 'Add dosing intervals, e.g. Twice daily (BD), Three times daily (TDS).',
     keyOf: (f, i) => `${f.id || 'frequency'}-${i}`,
-    titleOf: (f) => textOr(f.title, 'Untitled frequency'),
-    subtitleOf: (f) => [textOr(f.latin, ''), textOr(f.description, '')].filter(Boolean).join(' · ') || 'No description',
+    titleOf: (f) => textOr(f.title, t("Untitled frequency")),
+    subtitleOf: (f) => [textOr(f.latin, ''), textOr(f.description, '')].filter(Boolean).join(' · ') || t("No description"),
     avatarOf: (f) => ({ label: f.abbreviation || f.title }),
     badgesOf: (f) => (f.abbreviation ? [{ label: f.abbreviation, tone: 'primary' }] : []),
-    metricOf: (f) => ({ value: perDay(f), label: 'per day' }),
+    metricOf: (f) => ({ value: perDay(f), label: t('per day') }),
     metaOf: (f) => (f.created ? formatDate(f.created) : null),
     primaryColumn: { label: 'Frequency', flex: 2.6 },
     columns: [

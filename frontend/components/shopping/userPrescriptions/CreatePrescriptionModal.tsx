@@ -37,6 +37,7 @@ import {
     View,
 } from 'react-native';
 import * as Yup from 'yup';
+import { t } from '@/utils/i18n';
 
 const GENDER_OPTIONS = ['FEMALE', 'MALE', 'OTHER'] as const;
 const RELATIONSHIP_OPTIONS = ['SELF', 'CHILD', 'SPOUSE', 'PARENT', 'SIBLING', 'OTHER'] as const;
@@ -128,12 +129,12 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
             if (res.ok && res.data?.response_code === 0) {
                 setNearbyEntities(res.data.pharmacies || []);
             } else {
-                Alert.alert('Error', 'Could not retrieve nearby pharmacies.');
+                Alert.alert(t('Error'), t('Could not retrieve nearby pharmacies.'));
             }
 
         } catch (error) {
             console.error("Location error:", error);
-            Alert.alert('Error', 'Could not retrieve current location.');
+            Alert.alert(t('Error'), t('Could not retrieve current location.'));
         } finally {
             setLoadingEntities(false);
         }
@@ -174,7 +175,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
             const res = await retailerPrescriptionsApi.createRetailPrescriptionAction(payload);
 
             if (!res.ok) {
-                throw new Error(res.data?.response_message || "Network request failed");
+                throw new Error(res.data?.response_message || t('Network request failed'));
             }
 
             if (res.data?.response_code === 0 && res.data.prescription) {
@@ -190,7 +191,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                     return { field: "", message: err };
                 });
 
-                setApiErrorMessage(res.data?.response_message || "Failed to create prescription.");
+                setApiErrorMessage(res.data?.response_message || t("Failed to create prescription."));
                 setApiErrors(formattedErrors);
                 setIsErrorModalVisible(true);
             }
@@ -217,8 +218,8 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                         {/* Header */}
                         <View className="flex-row items-center justify-between p-4 border-b" style={{ borderBottomColor: theme.border }}>
                             <View className="flex-1">
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.lg }}>New Prescription</Text>
-                                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: theme.fontSize.xs }}>Scan it and a pharmacist will check what the AI reads.</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.lg }}>{t('New Prescription')}</Text>
+                                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: theme.fontSize.xs }}>{t('Scan it and a Pharmacist or Pharmaceutical Technologist will check what the AI reads.')}</Text>
                             </View>
                             <Pressable onPress={onClose} hitSlop={10} className="p-1.5">
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: theme.fontSize.base }}>✕</Text>
@@ -239,7 +240,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                         {/* Prescription pages: the shared document camera */}
                                         <View className="mb-4">
                                             <Text className="uppercase tracking-widest mb-1.5" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10 }}>
-                                                Prescription *{formik.values.images.length ? ` · ${formik.values.images.length} page${formik.values.images.length === 1 ? '' : 's'}` : ''}
+                                                {t('Prescription *')}{formik.values.images.length ? t(' · {count} page{value}', { count: formik.values.images.length, value: formik.values.images.length === 1 ? '' : 's' }) : ''}
                                             </Text>
                                             {formik.values.images.length ? (
                                                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
@@ -254,7 +255,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                                         style={{ width: 90, height: 120, borderColor: theme.primary, backgroundColor: theme.primarySoft }}
                                                     >
                                                         <Ionicons name="camera-outline" size={24} color={theme.primary} />
-                                                        <Text className="text-[10px] uppercase mt-1" style={{ color: theme.primary, fontFamily: theme.font.bold }}>Rescan</Text>
+                                                        <Text className="text-[10px] uppercase mt-1" style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('Rescan')}</Text>
                                                     </Pressable>
                                                 </ScrollView>
                                             ) : (
@@ -264,8 +265,8 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                                     style={{ height: 150, borderColor: theme.primary, backgroundColor: theme.primarySoft, gap: 6 }}
                                                 >
                                                     <Ionicons name="scan-outline" size={34} color={theme.primary} />
-                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 15 }}>Tap to scan</Text>
-                                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>Camera, gallery or files · up to 5 pages</Text>
+                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Tap to scan')}</Text>
+                                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('Camera, gallery or files · up to 5 pages')}</Text>
                                                 </Pressable>
                                             )}
                                             {formik.touched.images && formik.errors.images ? (
@@ -276,7 +277,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                             <PrescriptionCamera
                                                 visible={cameraOpen}
                                                 pages={formik.values.images}
-                                                title="Scan your prescription"
+                                                title={t('Scan your prescription')}
                                                 onClose={() => setCameraOpen(false)}
                                                 onDone={(pages) => {
                                                     formik.setFieldValue('images', pages);
@@ -293,9 +294,9 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                                 fieldMap={{ id: 'entity', title: 'entity_title' }}
                                                 entities={nearbyEntities}
                                                 entityTypes={['PharmaceuticalRetailer']}
-                                                label="Pharmacy (optional)"
-                                                helperText="Skip this and we'll digitize it for you; you then choose one pharmacy to send it to."
-                                                placeholder="Search nearby pharmacies..."
+                                                label={t('Pharmacy (optional)')}
+                                                helperText={t('Skip this and we\'ll digitize it for you; you then choose one pharmacy to send it to.')}
+                                                placeholder={t('Search nearby pharmacies...')}
                                                 disabled={formik.isSubmitting}
                                                 loading={loadingEntities}
                                             />
@@ -305,8 +306,8 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                         <View className="mb-4">
                                             <CustomTextField
                                                 name="patientName"
-                                                label="Patient Name *"
-                                                placeholder="e.g. Jane Doe"
+                                                label={t('Patient Name *')}
+                                                placeholder={t('e.g. Jane Doe')}
                                                 editable={!formik.isSubmitting}
                                                 style={{ minHeight: 44, paddingVertical: 12 }}
                                             />
@@ -316,10 +317,10 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                         <View className="mb-4" style={{ zIndex: 10, position: 'relative' }}>
                                             <DateField
                                                 name="dob"
-                                                label="Date of Birth"
+                                                label={t('Date of Birth')}
                                                 required
                                                 disabled={formik.isSubmitting}
-                                                placeholder="Select a date"
+                                                placeholder={t('Select a date')}
                                             />
                                         </View>
 
@@ -327,9 +328,9 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                         <View className="mb-4">
                                             <SelectDropdown
                                                 name="gender"
-                                                label="Gender"
+                                                label={t('Gender')}
                                                 options={mapOptions(GENDER_OPTIONS)}
-                                                placeholder="Select gender"
+                                                placeholder={t('Select gender')}
                                                 disabled={formik.isSubmitting}
                                             />
                                         </View>
@@ -338,9 +339,9 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                         <View className="mb-4">
                                             <SelectDropdown
                                                 name="relationship"
-                                                label="Relationship to Patient"
+                                                label={t('Relationship to Patient')}
                                                 options={mapOptions(RELATIONSHIP_OPTIONS)}
-                                                placeholder="Select relationship"
+                                                placeholder={t('Select relationship')}
                                                 disabled={formik.isSubmitting}
                                             />
                                         </View>
@@ -349,9 +350,9 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                         <View className="mb-4">
                                             <SelectDropdown
                                                 name="nature"
-                                                label="Prescription Nature"
+                                                label={t('Prescription Nature')}
                                                 options={mapOptions(NATURE_OPTIONS)}
-                                                placeholder="Select nature"
+                                                placeholder={t('Select nature')}
                                                 disabled={formik.isSubmitting}
                                             />
                                         </View>
@@ -369,7 +370,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                         >
                                             <Ionicons name={coords ? 'location' : 'location-outline'} size={16} color={coords ? '#059669' : theme.danger} />
                                             <Text className="flex-1" style={{ color: coords ? '#059669' : theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                                {coords ? 'Your location is attached so the pharmacy can price delivery.' : 'Getting your location…'}
+                                                {coords ? t('Your location is attached so the pharmacy can price delivery.') : t('Getting your location…')}
                                             </Text>
                                         </View>
                                     )}
@@ -377,7 +378,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                     {/* Footer */}
                                     <View className="flex-row justify-end gap-2 p-4 border-t" style={{ borderTopColor: theme.border }}>
                                         <Pressable onPress={onClose} disabled={formik.isSubmitting} className="px-4 py-2.5 rounded-xl border" style={{ borderColor: theme.border, opacity: formik.isSubmitting ? 0.4 : 1 }}>
-                                            <Text className="uppercase tracking-wide" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>Cancel</Text>
+                                            <Text className="uppercase tracking-wide" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Cancel')}</Text>
                                         </Pressable>
 
                                         <Pressable
@@ -396,7 +397,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                                 <Ionicons name="sparkles" size={16} color={theme.textInverse} />
                                             )}
                                             <Text className="uppercase tracking-wide" style={{ color: theme.textInverse, fontFamily: theme.font.bold, fontSize: 12 }}>
-                                                {formik.isSubmitting ? 'Extracting…' : 'Create & Extract'}
+                                                {formik.isSubmitting ? t('Extracting…') : t('Create & Extract')}
                                             </Text>
                                         </Pressable>
                                     </View>

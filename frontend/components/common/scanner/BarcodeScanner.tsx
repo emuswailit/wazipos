@@ -37,6 +37,7 @@ import {
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t as tx } from '@/utils/i18n';
 
 const BEEP = require('../../../assets/sounds/beep.wav');
 const isWeb = Platform.OS === 'web';
@@ -146,7 +147,7 @@ export function BarcodeScanner({
                 const out = await onScan(code, type);
                 const rejected = out === false || typeof out === 'string' || (typeof out === 'object' && out !== null && out.ok === false);
                 if (rejected) {
-                    const msg = typeof out === 'string' ? out : typeof out === 'object' && out?.message ? out.message : `"${code}" wasn't recognised`;
+                    const msg = typeof out === 'string' ? out : typeof out === 'object' && out?.message ? out.message : tx("\"{code}\" wasn't recognised", { code });
                     setFlash({ kind: 'bad', text: msg, at: now });
                 } else {
                     const label = typeof out === 'object' && out?.label ? out.label : undefined;
@@ -156,7 +157,7 @@ export function BarcodeScanner({
                     } catch {
                         /* sound is a nicety */
                     }
-                    setFlash({ kind: 'ok', text: label ? `${label} added` : `${code} added`, at: now });
+                    setFlash({ kind: 'ok', text: label ? tx("{label} added", { label }) : tx("{code} added", { code }), at: now });
                     setRecent((r) => {
                         const i = r.findIndex((x) => x.code === code);
                         if (i === -1) return [{ code, label, count: 1 }, ...r].slice(0, 30);
@@ -225,19 +226,19 @@ export function BarcodeScanner({
 
                         {/* Top bar */}
                         <View style={{ position: 'absolute', top: (wide ? 0 : insets.top) + 12, left: 14, right: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                            <RoundButton onPress={onClose} label="Close scanner">
+                            <RoundButton onPress={onClose} label={tx('Close scanner')}>
                                 <X size={20} color="#fff" strokeWidth={2.4} />
                             </RoundButton>
                             <View style={{ flex: 1, alignItems: 'center' }}>
                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={1}>
-                                    {title ?? (mode === 'single' ? 'Scan a barcode' : 'Scan products')}
+                                    {title ?? (mode === 'single' ? tx('Scan a barcode') : tx('Scan products'))}
                                 </Text>
                                 <Text style={{ color: 'rgba(255,255,255,0.65)', fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
-                                    {subtitle ?? (mode === 'single' ? 'Hold the code inside the frame' : 'Keep scanning — each code adds an item')}
+                                    {subtitle ?? (mode === 'single' ? tx('Hold the code inside the frame') : tx('Keep scanning — each code adds an item'))}
                                 </Text>
                             </View>
                             {!isWeb ? (
-                                <RoundButton onPress={() => setTorch((t) => !t)} label={torch ? 'Turn torch off' : 'Turn torch on'} active={torch} activeColor={theme.warning}>
+                                <RoundButton onPress={() => setTorch((t) => !t)} label={torch ? tx('Turn torch off') : tx('Turn torch on')} active={torch} activeColor={theme.warning}>
                                     {torch ? <Zap size={19} color="#0b1733" strokeWidth={2.4} /> : <ZapOff size={19} color="#fff" strokeWidth={2.2} />}
                                 </RoundButton>
                             ) : (
@@ -256,7 +257,7 @@ export function BarcodeScanner({
                             >
                                 {flash ? (flash.kind === 'ok' ? <Check size={15} color="#fff" strokeWidth={3} /> : <XCircle size={15} color="#fff" strokeWidth={2.4} />) : <ScanLine size={15} color="#fff" strokeWidth={2.2} />}
                                 <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={2}>
-                                    {flash ? flash.text : 'Point the camera at a barcode'}
+                                    {flash ? flash.text : tx('Point the camera at a barcode')}
                                 </Text>
                             </View>
                         </View>
@@ -271,7 +272,7 @@ export function BarcodeScanner({
                                     value={manual}
                                     onChangeText={setManual}
                                     onSubmitEditing={submitManual}
-                                    placeholder="Type a code or use a handheld scanner"
+                                    placeholder={tx('Type a code or use a handheld scanner')}
                                     placeholderTextColor={theme.textMuted}
                                     keyboardType={manualKeyboard === 'numeric' ? 'number-pad' : 'default'}
                                     autoCapitalize="none"
@@ -283,8 +284,8 @@ export function BarcodeScanner({
                                     style={{ flex: 1, height: '100%', color: theme.text, fontFamily: theme.font.medium, fontSize: 16, ...noOutline }}
                                 />
                             </View>
-                            <Pressable onPress={submitManual} disabled={!manual.trim()} accessibilityRole="button" accessibilityLabel="Add code" style={{ height: 48, paddingHorizontal: 18, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary, opacity: manual.trim() ? 1 : 0.45, ...pointer }}>
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>Add</Text>
+                            <Pressable onPress={submitManual} disabled={!manual.trim()} accessibilityRole="button" accessibilityLabel={tx('Add code')} style={{ height: 48, paddingHorizontal: 18, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary, opacity: manual.trim() ? 1 : 0.45, ...pointer }}>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Add')}</Text>
                             </Pressable>
                         </View>
 
@@ -314,7 +315,7 @@ export function BarcodeScanner({
                             >
                                 <Check size={18} color="#fff" strokeWidth={2.6} />
                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>
-                                    {total ? `Done · ${total} scanned` : 'Done'}
+                                    {total ? tx('Done · {total} scanned', { total }) : tx('Done')}
                                 </Text>
                             </Pressable>
                         ) : null}
@@ -350,9 +351,9 @@ function NativeCamera({ torch, barcodeTypes, onCode, theme }: { torch: boolean; 
         return (
             <CameraBlocked
                 theme={theme}
-                title="Camera access needed"
-                message={permission.canAskAgain ? 'Allow the camera to scan barcodes. You can still type codes below.' : 'Camera access is off for WaziPOS. Turn it on in Settings, or type codes below.'}
-                actionLabel={permission.canAskAgain ? 'Allow camera' : 'Open settings'}
+                title={tx('Camera access needed')}
+                message={permission.canAskAgain ? tx('Allow the camera to scan barcodes. You can still type codes below.') : tx('Camera access is off for WaziPOS. Turn it on in Settings, or type codes below.')}
+                actionLabel={permission.canAskAgain ? tx('Allow camera') : tx('Open settings')}
                 onAction={() => (permission.canAskAgain ? requestPermission() : Linking.openSettings())}
             />
         );
@@ -408,7 +409,7 @@ function WebCamera({ visible, onCode, theme }: { visible: boolean; onCode: (code
             } catch (e: any) {
                 setStarting(false);
                 const msg = String(e?.message ?? e ?? '');
-                setError(/permission|notallowed/i.test(msg) ? 'Camera access was blocked. Allow it in the browser address bar, or type codes below.' : 'No camera found. Type a code below or use a handheld scanner.');
+                setError(/permission|notallowed/i.test(msg) ? tx('Camera access was blocked. Allow it in the browser address bar, or type codes below.') : tx('No camera found. Type a code below or use a handheld scanner.'));
             }
         }, 80);
         return () => {
@@ -437,7 +438,7 @@ function WebCamera({ visible, onCode, theme }: { visible: boolean; onCode: (code
                     <ActivityIndicator color="#fff" />
                 </View>
             ) : null}
-            {error ? <CameraBlocked theme={theme} title="Camera unavailable" message={error} /> : null}
+            {error ? <CameraBlocked theme={theme} title={tx('Camera unavailable')} message={error} /> : null}
         </View>
     );
 }

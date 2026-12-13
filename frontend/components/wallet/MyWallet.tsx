@@ -27,6 +27,7 @@ import * as Yup from 'yup';
 import { acceptedIdOptions } from '@/utils/idPolicy';
 import { PhoneChooser } from '@/components/account/PhoneNumbers';
 import type { MyPhones } from '@/api/verifyApi';
+import { t as tt } from '@/utils/i18n';
 
 const money = (v: string | number | null | undefined) =>
     v === null || v === undefined || v === '' ? '—' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
@@ -54,9 +55,9 @@ export default function MyWallet() {
             if (isOk(res)) {
                 setData(res.data.wallet);
                 setError(null);
-            } else setError(errorOf(res, 'Could not load your wallet.'));
+            } else setError(errorOf(res, tt("Could not load your wallet.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || tt('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -78,9 +79,9 @@ export default function MyWallet() {
             refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={load} />}
         >
             <View style={{ gap: 4 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>My Wallet</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tt('My Wallet')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    Your own WaziPOS wallet, held at JamboPay. Load money by M-Pesa or Airtel Money, and pay it out whenever you like.
+                    {tt('Your own WaziPOS wallet, held at JamboPay. Load money by M-Pesa or Airtel Money, and pay it out whenever you like.')}
                 </Text>
             </View>
 
@@ -91,8 +92,8 @@ export default function MyWallet() {
                 <ReopenWallet data={data} onDone={setData} />
             ) : data && !active && data.identity_required && data.wallet?.status !== 'SUSPENDED' ? (
                 // Signed up with Google / Facebook: phone + national ID (IPRS) first.
-                <Card title="Open your wallet" icon="wallet-outline">
-                    <IdentityVerify purpose="to open a wallet in your name" continueLabel="Continue to my wallet" onVerified={() => void load()} />
+                <Card title={tt('Open your wallet')} icon="wallet-outline">
+                    <IdentityVerify purpose="to open a wallet in your name" continueLabel={tt('Continue to my wallet')} onVerified={() => void load()} />
                 </Card>
             ) : data && !active ? (
                 <OpenWallet data={data} onOpened={setData} />
@@ -114,11 +115,11 @@ function ReopenWallet({ data, onDone }: { data: MyWalletData; onDone: (d: MyWall
     const [err, setErr] = useState<string | null>(null);
     const r = data.reopen;
     return (
-        <Card title="Reopen your wallet" icon="refresh-circle-outline">
-            <Banner text={r?.message || 'JamboPay won\'t pay out of this wallet. Reopen it to get a new one you fully control.'} tone="error" />
+        <Card title={tt('Reopen your wallet')} icon="refresh-circle-outline">
+            <Banner text={r?.message || tt('JamboPay won\'t pay out of this wallet. Reopen it to get a new one you fully control.')} tone="error" />
             {r?.old_account ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                    {`Old wallet ${r.old_account}${r.old_balance != null ? ` still holds ${money(r.old_balance)}` : ''}. WaziPOS support will ask JamboPay to move it; new payments go to your new wallet.`}
+                    {tt('Old wallet {old_account}{value}. WaziPOS support will ask JamboPay to move it; new payments go to your new wallet.', { old_account: r.old_account, value: r.old_balance != null ? ` still holds ${money(r.old_balance)}` : '' })}
                 </Text>
             ) : null}
             {err ? <Banner text={err} tone="error" /> : null}
@@ -130,16 +131,16 @@ function ReopenWallet({ data, onDone }: { data: MyWalletData; onDone: (d: MyWall
                     try {
                         const res: any = await walletApi.reopen();
                         if (isOk(res)) onDone(res.data.wallet);
-                        else setErr(errorOf(res, 'The wallet could not be reopened.'));
+                        else setErr(errorOf(res, tt("The wallet could not be reopened.")));
                     } catch (e: any) {
-                        setErr(e?.message || 'Could not reach the server.');
+                        setErr(e?.message || tt('Could not reach the server.'));
                     } finally {
                         setBusy(false);
                     }
                 }}
                 style={{ alignSelf: 'flex-start', paddingHorizontal: 16, height: 40, borderRadius: 10, justifyContent: 'center', backgroundColor: theme.primary, opacity: busy ? 0.6 : 1 }}
             >
-                {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.semibold }}>Reopen wallet</Text>}
+                {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.semibold }}>{tt('Reopen wallet')}</Text>}
             </Pressable>
         </Card>
     );
@@ -174,10 +175,10 @@ function Banner({ text, tone }: { text: string; tone: 'error' | 'info' | 'succes
 
 const openSchema = (missing: string[]) =>
     Yup.object({
-        identifier_type: missing.includes('identifier_type') ? Yup.string().oneOf(['NationalId', 'Passport']).required('Pick the document') : Yup.string().optional(),
+        identifier_type: missing.includes('identifier_type') ? Yup.string().oneOf(['NationalId', 'Passport']).required(tt("Pick the document")) : Yup.string().optional(),
         identifier_number: missing.includes('identifier_number') ? Yup.string().trim().required('Enter the document number') : Yup.string().optional(),
-        date_of_birth: missing.includes('date_of_birth') ? Yup.string().required('Enter your date of birth') : Yup.string().optional(),
-        gender: missing.includes('gender') ? Yup.string().required('Pick your gender') : Yup.string().optional(),
+        date_of_birth: missing.includes('date_of_birth') ? Yup.string().required(tt("Enter your date of birth")) : Yup.string().optional(),
+        gender: missing.includes('gender') ? Yup.string().required(tt("Pick your gender")) : Yup.string().optional(),
     });
 
 function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWalletData) => void }) {
@@ -197,19 +198,19 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
     const picked = phones ? [phones.primary, ...phones.extra].find((p) => p.id === walletPhone && p.verified) : null;
 
     return (
-        <Card title={data.wallet?.status === 'FAILED' ? 'Finish opening your wallet' : 'Open your wallet'} icon="wallet-outline">
+        <Card title={data.wallet?.status === 'FAILED' ? tt('Finish opening your wallet') : tt('Open your wallet')} icon="wallet-outline">
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                Free to open, and optional. JamboPay, a licensed payment provider, holds the money in your name. You don't need a business to have one.
+                {tt('Free to open, and optional. JamboPay, a licensed payment provider, holds the money in your name. You don\'t need a business to have one.')}
             </Text>
-            {data.wallet?.note ? <Banner text={`Last try: ${data.wallet.note}`} tone="error" /> : null}
-            {data.wallet?.status === 'SUSPENDED' ? <Banner text="Your wallet was suspended. Contact WaziPOS support." tone="error" /> : null}
+            {data.wallet?.note ? <Banner text={tt('Last try: {note}', { note: data.wallet.note })} tone="error" /> : null}
+            {data.wallet?.status === 'SUSPENDED' ? <Banner text={tt('Your wallet was suspended. Contact WaziPOS support.')} tone="error" /> : null}
             {!phones && !data.phone_verified ? (
                 <View style={{ gap: 8 }}>
-                    <Banner text="Confirm your phone number first: the wallet is opened on it." tone="info" />
-                    <SheetButton label="Confirm my phone" icon="call-outline" variant="secondary" onPress={() => router.push('/(tabs)/profile' as any)} />
+                    <Banner text={tt('Confirm your phone number first: the wallet is opened on it.')} tone="info" />
+                    <SheetButton label={tt('Confirm my phone')} icon="call-outline" variant="secondary" onPress={() => router.push('/(tabs)/profile' as any)} />
                 </View>
             ) : otherMissing.length ? (
-                <Banner text={`Add your ${otherMissing.join(', ').replace(/_/g, ' ')} on your profile first.`} tone="info" />
+                <Banner text={tt('Add your {replace} on your profile first.', { replace: otherMissing.join(', ').replace(/_/g, ' ') })} tone="info" />
             ) : (
                 <Formik
                     initialValues={{ identifier_type: '' as '' | 'NationalId' | 'Passport', identifier_number: '', date_of_birth: '', gender: '' }}
@@ -217,17 +218,17 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                     onSubmit={async (v) => {
                         setErr(null);
                         if (phones && !picked) {
-                            setErr('Pick a confirmed phone number for your wallet.');
+                            setErr(tt('Pick a confirmed phone number for your wallet.'));
                             return;
                         }
                         try {
                             const res: any = await walletApi.open({ ...v, ...(phones ? { wallet_phone: walletPhone } : {}) });
                             if (isOk(res)) {
                                 onOpened(res.data.wallet);
-                                alert('Wallet open', 'Your WaziPOS wallet is ready. Load it any time.', undefined, 'success');
-                            } else setErr(errorOf(res, 'Your wallet could not be opened.'));
+                                alert(tt('Wallet open'), tt('Your WaziPOS wallet is ready. Load it any time.'), undefined, 'success');
+                            } else setErr(errorOf(res, tt("Your wallet could not be opened.")));
                         } catch (e: any) {
-                            setErr(e?.message || 'Could not reach the server.');
+                            setErr(e?.message || tt('Could not reach the server.'));
                         }
                     }}
                 >
@@ -235,23 +236,23 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                         <View style={{ gap: 12 }}>
                             {phones ? (
                                 <View style={{ gap: 6 }}>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>WALLET PHONE NUMBER *</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{tt('WALLET PHONE NUMBER *')}</Text>
                                     <PhoneChooser
                                         phones={phones}
                                         onPhonesChanged={setPhones}
                                         value={walletPhone}
                                         onChange={setWalletPhone}
-                                        hint="Your wallet is opened on this number: JamboPay texts its one-time codes (OTPs) here. To use a different number, add it as an additional number first."
+                                        hint={tt('Your wallet is opened on this number: JamboPay texts its one-time codes (OTPs) here. To use a different number, add it as an additional number first.')}
                                     />
                                 </View>
                             ) : null}
                             {missing.includes('identifier_type') ? (
                                 <ChoiceChips<'' | 'NationalId' | 'Passport'>
-                                    label="Identity document"
+                                    label={tt('Identity document')}
                                     required
                                     options={acceptedIdOptions<{ value: '' | 'NationalId' | 'Passport'; label: string; icon: any }>([
-                                        { value: 'NationalId', label: 'National ID', icon: 'id-card-outline' },
-                                        { value: 'Passport', label: 'Passport', icon: 'airplane-outline' },
+                                        { value: 'NationalId', label: tt('National ID'), icon: 'id-card-outline' },
+                                        { value: 'Passport', label: tt('Passport'), icon: 'airplane-outline' },
                                     ])}
                                     value={f.values.identifier_type}
                                     onChange={(x) => f.setFieldValue('identifier_type', x)}
@@ -260,17 +261,17 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                             ) : null}
                             <FormRow>
                                 {missing.includes('identifier_number') ? (
-                                    <CustomTextField name="identifier_number" label={f.values.identifier_type === 'Passport' ? 'Passport number' : 'ID number'} required autoCapitalize="characters" />
+                                    <CustomTextField name="identifier_number" label={f.values.identifier_type === 'Passport' ? tt('Passport number') : tt('ID number')} required autoCapitalize="characters" />
                                 ) : null}
-                                {missing.includes('date_of_birth') ? <DateField name="date_of_birth" label="Date of birth" /> : null}
+                                {missing.includes('date_of_birth') ? <DateField name="date_of_birth" label={tt('Date of birth')} /> : null}
                             </FormRow>
                             {missing.includes('gender') ? (
                                 <ChoiceChips<string>
-                                    label="Gender"
+                                    label={tt('Gender')}
                                     required
                                     options={[
-                                        { value: 'Female', label: 'Female' },
-                                        { value: 'Male', label: 'Male' },
+                                        { value: 'Female', label: tt('Female') },
+                                        { value: 'Male', label: tt('Male') },
                                     ]}
                                     value={f.values.gender}
                                     onChange={(g) => f.setFieldValue('gender', g)}
@@ -278,7 +279,7 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                                 />
                             ) : null}
                             {err ? <Banner text={err} tone="error" /> : null}
-                            <SheetButton label="Open my wallet" icon="wallet-outline" loading={f.isSubmitting} loadingLabel="Opening…" onPress={() => f.handleSubmit()} />
+                            <SheetButton label={tt('Open my wallet')} icon="wallet-outline" loading={f.isSubmitting} loadingLabel={tt('Opening…')} onPress={() => f.handleSubmit()} />
                         </View>
                     )}
                 </Formik>
@@ -299,9 +300,9 @@ function BalanceCard({ data, onRefresh, refreshing }: { data: MyWalletData; onRe
         try {
             const res: any = await payoutAccountsApi.saveMyPayoutAccount({ account_type: 'WALLET', is_active: true } as any);
             if (isOk(res)) {
-                alert('Payout account set', 'Money WaziPOS owes you (e.g. delivery earnings) will now be paid into this wallet.', undefined, 'success');
+                alert(tt('Payout account set'), tt('Money WaziPOS owes you (e.g. delivery earnings) will now be paid into this wallet.'), undefined, 'success');
                 onRefresh();
-            } else alert('Not saved', errorOf(res, 'Could not set the wallet as your payout account.'));
+            } else alert(tt('Not saved'), errorOf(res, tt("Could not set the wallet as your payout account.")));
         } finally {
             setBusy(false);
         }
@@ -310,21 +311,21 @@ function BalanceCard({ data, onRefresh, refreshing }: { data: MyWalletData; onRe
     return (
         <View className="rounded-2xl p-5" style={{ backgroundColor: theme.primary, gap: 10 }}>
             <View className="flex-row items-center justify-between">
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5 }}>Available balance</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5 }}>{tt('Available balance')}</Text>
                 <Pressable onPress={onRefresh} hitSlop={8} disabled={refreshing}>
                     {refreshing ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="refresh" size={18} color="#fff" />}
                 </Pressable>
             </View>
-            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30 }}>{data.balance === null ? 'Unavailable' : money(data.balance)}</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>Wallet {data.wallet?.account_number}{data.wallet?.phone ? ` · on ${data.wallet.phone}` : ''}</Text>
+            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30 }}>{data.balance === null ? tt('Unavailable') : money(data.balance)}</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>{tt('Wallet {account_number}', { account_number: data.wallet?.account_number })}{data.wallet?.phone ? tt(' · on {phone}', { phone: data.wallet.phone }) : ''}</Text>
             {data.uses_as_payout_account ? (
                 <View className="flex-row items-center" style={{ gap: 6 }}>
                     <Ionicons name="checkmark-circle" size={15} color="#fff" />
-                    <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 12 }}>Your payout account: what WaziPOS owes you lands here</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 12 }}>{tt('Your payout account: what WaziPOS owes you lands here')}</Text>
                 </View>
             ) : (
                 <Pressable onPress={useAsPayout} disabled={busy} className="self-start rounded-lg px-3 py-2" style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}>
-                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{busy ? 'Saving…' : 'Use as my payout account'}</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{busy ? tt('Saving…') : tt('Use as my payout account')}</Text>
                 </Pressable>
             )}
         </View>
@@ -395,8 +396,8 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
             const now: WalletTransaction | undefined = res?.data?.transaction;
             if ((now && now.status !== 'PENDING') || tries >= 24) {
                 if (poll.current) clearInterval(poll.current);
-                if (now?.status === 'SUCCESS') alert('Done', `${money(now.amount)} ${now.kind === 'TOPUP' ? 'loaded into' : 'paid out of'} your wallet.`, undefined, 'success');
-                else if (now?.status === 'FAILED') alert('Not completed', now.note || 'The payment did not go through.');
+                if (now?.status === 'SUCCESS') alert(tt('Done'), tt('{amount} {value} your wallet.', { amount: money(now.amount), value: now.kind === 'TOPUP' ? tt('loaded into') : tt('paid out of') }), undefined, 'success');
+                else if (now?.status === 'FAILED') alert(tt('Not completed'), now.note || tt('The payment did not go through.'));
                 onChanged();
             }
         }, 5000);
@@ -405,20 +406,20 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
     const amountNum = Number(amount);
     const submit = async () => {
         setErr(null);
-        if (!amountNum || amountNum < 10) return setErr('Enter an amount of at least KES 10.');
+        if (!amountNum || amountNum < 10) return setErr(tt('Enter an amount of at least KES 10.'));
         setBusy(true);
         try {
             if (mode === 'TOPUP') {
                 const res: any = await walletApi.topUp(amountNum, phone.replace(/\s+/g, ''));
-                if (!isOk(res)) return setErr(errorOf(res, 'The top-up could not be started.'));
-                alert('Check your phone', res.data.transaction?.note || 'Enter your mobile money PIN to load the wallet.', undefined, 'success');
+                if (!isOk(res)) return setErr(errorOf(res, tt("The top-up could not be started.")));
+                alert(tt('Check your phone'), res.data.transaction?.note || tt('Enter your mobile money PIN to load the wallet.'), undefined, 'success');
                 setAmount('');
                 follow(res.data.transaction);
                 onChanged();
             } else {
                 let d: PayoutDestination;
                 if (dest === 'SAVED') {
-                    if (!savedId) return setErr('Pick one of your payout accounts.');
+                    if (!savedId) return setErr(tt('Pick one of your payout accounts.'));
                     d = { payout_account: savedId };
                 } else if (dest === 'MPESA' || dest === 'AIRTEL') {
                     d = {
@@ -427,22 +428,22 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                         account_number: number.replace(/\s+/g, '') || undefined,
                     };
                 } else if (dest === 'BANK') {
-                    if (!bankId) return setErr('Pick the bank.');
-                    if (!number.trim()) return setErr('Enter the bank account number.');
-                    if (!holder.trim()) return setErr("Enter the account holder's name.");
+                    if (!bankId) return setErr(tt('Pick the bank.'));
+                    if (!number.trim()) return setErr(tt('Enter the bank account number.'));
+                    if (!holder.trim()) return setErr(tt('Enter the account holder\'s name.'));
                     d = { account_type: 'BANK', account_entity: bankId, account_number: number.trim(), account_name: holder.trim() };
                 } else if (dest === 'TILL') d = { account_type: 'TILL', account_number: number.trim() };
                 else if (dest === 'WALLET') d = { account_type: 'WALLET', account_number: number.trim() };
                 else d = { account_type: 'PAYBILL', business_number: paybill.trim(), account_number: number.trim() };
                 const res: any = await walletApi.requestPayout(amountNum, d);
                 if (needsReopen(res)) return void onChanged();
-                if (!isOk(res)) return setErr(errorOf(res, 'The payout could not be started.'));
+                if (!isOk(res)) return setErr(errorOf(res, tt("The payout could not be started.")));
                 // JamboPay SMSed an OTP to the owner: it releases the payout.
                 setAwaiting(res.data.transaction);
                 setOtp('');
             }
         } catch (e: any) {
-            setErr(e?.message || 'Could not reach the server.');
+            setErr(e?.message || tt('Could not reach the server.'));
         } finally {
             setBusy(false);
         }
@@ -454,7 +455,7 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
         setBusy(true);
         try {
             const res: any = await walletApi.authorizePayout(awaiting.id, otp.trim());
-            if (!isOk(res)) return setErr(errorOf(res, 'The payout was not authorised.'));
+            if (!isOk(res)) return setErr(errorOf(res, tt("The payout was not authorised.")));
             setAwaiting(null);
             setAmount('');
             setNumber('');
@@ -471,10 +472,10 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
         setBusy(true);
         try {
             const res: any = await walletApi.resendPayoutOtp(awaiting.id);
-            if (!isOk(res)) return setErr(errorOf(res, 'A new OTP could not be sent.'));
+            if (!isOk(res)) return setErr(errorOf(res, tt("A new OTP could not be sent.")));
             setAwaiting(res.data.transaction);
             setOtp('');
-            alert('OTP sent', 'Check your phone for the new OTP.', undefined, 'success');
+            alert(tt('OTP sent'), tt('Check your phone for the new OTP.'), undefined, 'success');
         } finally {
             setBusy(false);
         }
@@ -489,17 +490,16 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
 
     if (awaiting) {
         return (
-            <Card title="Authorise the payout" icon="lock-closed-outline">
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                    {money(awaiting.amount)} to {awaiting.destination_name || awaiting.destination_number}
-                    {awaiting.destination_ref ? ` (${awaiting.destination_type === 'PAYBILL' ? 'paybill ' : ''}${awaiting.destination_ref})` : ''}. Enter the OTP we sent to your phone by SMS to send it.
+            <Card title={tt('Authorise the payout')} icon="lock-closed-outline">
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tt('{amount} to {value}', { amount: money(awaiting.amount), value: awaiting.destination_name || awaiting.destination_number })}
+                    {awaiting.destination_ref ? ` (${awaiting.destination_type === 'PAYBILL' ? 'paybill ' : ''}${awaiting.destination_ref})` : ''}{tt('. Enter the OTP we sent to your phone by SMS to send it.')}
                 </Text>
                 <CustomTextField label="OTP" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={8} />
                 {err ? <Banner text={err} tone="error" /> : null}
                 <FormRow>
-                    <SheetButton label="Cancel" variant="secondary" onPress={cancel} grow />
-                    <SheetButton label="New OTP" variant="secondary" onPress={resend} grow />
-                    <SheetButton label="Send" icon="send-outline" loading={busy} loadingLabel="Sending…" onPress={authorize} disabled={!otp.trim()} grow />
+                    <SheetButton label={tt('Cancel')} variant="secondary" onPress={cancel} grow />
+                    <SheetButton label={tt('New OTP')} variant="secondary" onPress={resend} grow />
+                    <SheetButton label={tt('Send')} icon="send-outline" loading={busy} loadingLabel={tt('Sending…')} onPress={authorize} disabled={!otp.trim()} grow />
                 </FormRow>
             </Card>
         );
@@ -509,8 +509,8 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
         <Card>
             <ChoiceChips<'TOPUP' | 'PAYOUT'>
                 options={[
-                    { value: 'TOPUP', label: 'Load funds', icon: 'arrow-down-circle-outline', color: '#10b981' },
-                    { value: 'PAYOUT', label: 'Pay out', icon: 'arrow-up-circle-outline', color: '#8b5cf6' },
+                    { value: 'TOPUP', label: tt('Load funds'), icon: 'arrow-down-circle-outline', color: '#10b981' },
+                    { value: 'PAYOUT', label: tt('Pay out'), icon: 'arrow-up-circle-outline', color: '#8b5cf6' },
                 ]}
                 value={mode}
                 onChange={(m) => {
@@ -518,21 +518,21 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                     setErr(null);
                 }}
             />
-            <CustomTextField label="Amount (KES)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" placeholder="e.g. 500" />
+            <CustomTextField label={tt('Amount (KES)')} value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" placeholder="e.g. 500" />
             {mode === 'TOPUP' ? (
-                <CustomTextField label="Pay from (M-Pesa or Airtel Money)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
+                <CustomTextField label={tt('Pay from (M-Pesa or Airtel Money)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
             ) : (
                 <>
                     <ChoiceChips<DestKind>
-                        label="Pay to"
+                        label={tt('Pay to')}
                         options={[
                             { value: 'MPESA', label: 'M-Pesa', icon: 'phone-portrait-outline' },
-                            { value: 'AIRTEL', label: 'Airtel Money', icon: 'phone-portrait-outline' },
-                            { value: 'BANK', label: 'Bank', icon: 'business-outline' },
-                            { value: 'TILL', label: 'Till', icon: 'storefront-outline' },
-                            { value: 'PAYBILL', label: 'Paybill', icon: 'receipt-outline' },
-                            { value: 'WALLET', label: 'JamboPay wallet', icon: 'wallet-outline' },
-                            ...(saved.length ? [{ value: 'SAVED' as DestKind, label: 'My payout accounts', icon: 'bookmark-outline' as any }] : []),
+                            { value: 'AIRTEL', label: tt('Airtel Money'), icon: 'phone-portrait-outline' },
+                            { value: 'BANK', label: tt('Bank'), icon: 'business-outline' },
+                            { value: 'TILL', label: tt('Till'), icon: 'storefront-outline' },
+                            { value: 'PAYBILL', label: tt('Paybill'), icon: 'receipt-outline' },
+                            { value: 'WALLET', label: tt('JamboPay wallet'), icon: 'wallet-outline' },
+                            ...(saved.length ? [{ value: 'SAVED' as DestKind, label: tt('My payout accounts'), icon: 'bookmark-outline' as any }] : []),
                         ]}
                         value={dest}
                         onChange={setDest}
@@ -545,14 +545,14 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                         />
                     ) : (
                         <>
-                            {dest === 'PAYBILL' ? <CustomTextField label="Paybill number" value={paybill} onChangeText={setPaybill} keyboardType="number-pad" placeholder="e.g. 247247" /> : null}
+                            {dest === 'PAYBILL' ? <CustomTextField label={tt('Paybill number')} value={paybill} onChangeText={setPaybill} keyboardType="number-pad" placeholder="e.g. 247247" /> : null}
                             {dest === 'BANK' ? (
                                 <>
-                                    <CustomTextField label="Bank" value={bankQuery} onChangeText={setBankQuery} placeholder="Search banks, e.g. Co-operative" />
+                                    <CustomTextField label={tt('Bank')} value={bankQuery} onChangeText={setBankQuery} placeholder={tt('Search banks, e.g. Co-operative')} />
                                     {banks === null ? (
                                         <ActivityIndicator color={theme.primary} />
                                     ) : banks.length === 0 ? (
-                                        <Banner text="The bank list couldn't be loaded. Try again shortly." tone="error" />
+                                        <Banner text={tt('The bank list couldn\'t be loaded. Try again shortly.')} tone="error" />
                                     ) : (
                                         <ChoiceChips<string>
                                             options={bankMatches.map((b) => ({ value: b.id, label: b.title }))}
@@ -563,27 +563,27 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                                             }}
                                         />
                                     )}
-                                    <CustomTextField label="Account holder's name" value={holder} onChangeText={setHolder} placeholder="As registered at the bank" />
+                                    <CustomTextField label={tt('Account holder\'s name')} value={holder} onChangeText={setHolder} placeholder={tt('As registered at the bank')} />
                                 </>
                             ) : null}
                             <CustomTextField
                                 label={
                                     dest === 'MPESA'
-                                        ? 'M-Pesa number'
+                                        ? tt('M-Pesa number')
                                         : dest === 'AIRTEL'
-                                          ? 'Airtel Money number'
+                                          ? tt('Airtel Money number')
                                           : dest === 'BANK'
-                                            ? 'Bank account number'
+                                            ? tt('Bank account number')
                                             : dest === 'TILL'
-                                              ? 'Till number'
+                                              ? tt('Till number')
                                               : dest === 'WALLET'
-                                                ? 'JamboPay wallet account number'
-                                                : 'Account number'
+                                                ? tt('JamboPay wallet account number')
+                                                : tt('Account number')
                                 }
                                 value={number}
                                 onChangeText={setNumber}
                                 keyboardType={dest === 'PAYBILL' || dest === 'BANK' ? 'default' : 'phone-pad'}
-                                placeholder={dest === 'MPESA' || dest === 'AIRTEL' ? `Leave blank for your own (${user?.phone || 'your phone'})` : undefined}
+                                placeholder={dest === 'MPESA' || dest === 'AIRTEL' ? tt('Leave blank for your own ({value})', { value: user?.phone || tt('your phone') }) : undefined}
                             />
                         </>
                     )}
@@ -591,10 +591,10 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
             )}
             {err ? <Banner text={err} tone="error" /> : null}
             <SheetButton
-                label={mode === 'TOPUP' ? 'Load wallet' : 'Continue'}
+                label={mode === 'TOPUP' ? tt('Load wallet') : tt('Continue')}
                 icon={mode === 'TOPUP' ? 'arrow-down-circle-outline' : 'arrow-forward'}
                 loading={busy}
-                loadingLabel={mode === 'TOPUP' ? 'Sending request…' : 'Preparing…'}
+                loadingLabel={mode === 'TOPUP' ? tt('Sending request…') : tt('Preparing…')}
                 onPress={submit}
             />
         </Card>
@@ -607,9 +607,9 @@ function History({ items, onChanged }: { items: WalletTransaction[]; onChanged: 
     const t = useListTokens();
     const { theme } = t;
     return (
-        <Card title="History" icon="time-outline">
+        <Card title={tt('History')} icon="time-outline">
             {items.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>Nothing yet. Load your wallet to get started.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tt('Nothing yet. Load your wallet to get started.')}</Text>
             ) : (
                 items.map((tx, i) => {
                     const meta = STATUS_META[tx.status];
@@ -626,7 +626,7 @@ function History({ items, onChanged }: { items: WalletTransaction[]; onChanged: 
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
-                                    {inbound ? `Loaded from ${tx.phone ?? 'mobile money'}` : `Paid to ${tx.destination_name || tx.destination_number}`}
+                                    {inbound ? tt('Loaded from {value}', { value: tx.phone ?? tt('mobile money') }) : tt('Paid to {value}', { value: tx.destination_name || tx.destination_number })}
                                 </Text>
                                 <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
                                     {new Date(tx.created).toLocaleString()} · {tx.reference_number}

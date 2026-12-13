@@ -30,6 +30,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react
 import { Card, Chip, EmptyNote, fmtDate, Meta, runWrite } from '../churchShared';
 import { DenominationGate, useDenomination, type DenominationState } from './denominationShared';
 import type { DenominationHome } from '@/api/churchesApi';
+import { t as tx } from '@/utils/i18n';
 
 type Tab = 'APPROVED' | 'PENDING' | 'REJECTED';
 
@@ -52,9 +53,9 @@ function Body({ state, home }: { state: DenominationState; home: DenominationHom
 
     const regionOptions = useMemo(
         () => [
-            { value: '', label: home.level === 'REGION' ? 'All my regions' : 'All regions' },
+            { value: '', label: home.level === 'REGION' ? tx('All my regions') : tx('All regions') },
             ...home.regions.filter((r) => r.id).map((r) => ({ value: r.id, label: r.name })),
-            ...(home.level === 'DENOMINATION' ? [{ value: 'NONE', label: 'No region set' }] : []),
+            ...(home.level === 'DENOMINATION' ? [{ value: 'NONE', label: tx('No region set') }] : []),
         ],
         [home],
     );
@@ -74,18 +75,18 @@ function Body({ state, home }: { state: DenominationState; home: DenominationHom
 
     const decide = (p: Parish, decision: 'APPROVE' | 'REJECT' | 'REMOVE') => {
         const copy = {
-            APPROVE: { title: `Approve ${p.title}?`, text: `It becomes a parish${p.region ? ` in ${p.region.name}` : ''} and shows your notices and events.`, button: 'Approve', style: 'default' as const },
-            REJECT: { title: `Decline ${p.title}?`, text: 'The church stays independent. Its admin is told; they can ask again.', button: 'Decline', style: 'destructive' as const },
-            REMOVE: { title: `Remove ${p.title}?`, text: 'It stops being listed as a parish and becomes independent. Its register is not affected.', button: 'Remove', style: 'destructive' as const },
+            APPROVE: { title: tx('Approve {title}?', { title: p.title }), text: tx('It becomes a parish{value} and shows your notices and events.', { value: p.region ? ` in ${p.region.name}` : '' }), button: tx('Approve'), style: 'default' as const },
+            REJECT: { title: tx('Decline {title}?', { title: p.title }), text: 'The church stays independent. Its admin is told; they can ask again.', button: tx('Decline'), style: 'destructive' as const },
+            REMOVE: { title: tx('Remove {title}?', { title: p.title }), text: tx('It stops being listed as a parish and becomes independent. Its register is not affected.'), button: tx('Remove'), style: 'destructive' as const },
         }[decision];
         alert(copy.title, copy.text, [
-            { text: 'Cancel', style: 'cancel' },
+            { text: tx('Cancel'), style: 'cancel' },
             {
                 text: copy.button,
                 style: copy.style,
                 onPress: async () => {
                     setBusy(p.id);
-                    const { data } = await runWrite<Parish>(state.api('DecideParish', { church: p.id, decision }), 'parish', decision === 'APPROVE' ? 'Parish approved' : decision === 'REJECT' ? 'Request declined' : 'Parish removed');
+                    const { data } = await runWrite<Parish>(state.api('DecideParish', { church: p.id, decision }), 'parish', decision === 'APPROVE' ? tx("Parish approved") : decision === 'REJECT' ? tx("Request declined") : tx("Parish removed"));
                     setBusy(null);
                     if (data) {
                         list.patch((items) => items.filter((x) => x.id !== p.id));
@@ -101,9 +102,9 @@ function Body({ state, home }: { state: DenominationState; home: DenominationHom
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 980, width: '100%', alignSelf: 'center', gap: 10 }} refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.refresh()} tintColor={theme.primary} />} keyboardShouldPersistTaps="handled">
                 <PosHeader
                     icon={Church}
-                    title="Parishes"
-                    subtitle={tab === 'APPROVED' ? `${rows.length} parishes · ${totals.members.toLocaleString()} members · ${totals.families.toLocaleString()} families` : list.sourceLabel}
-                    right={home.can.decide_parishes ? <SoftButton label="New parish" icon={Plus} tone="navy" onPress={() => setCreating(true)} /> : null}
+                    title={tx('Parishes')}
+                    subtitle={tab === 'APPROVED' ? tx('{count} parishes · {members} members · {families} families', { count: rows.length, members: totals.members.toLocaleString(), families: totals.families.toLocaleString() }) : list.sourceLabel}
+                    right={home.can.decide_parishes ? <SoftButton label={tx('New parish')} icon={Plus} tone="navy" onPress={() => setCreating(true)} /> : null}
                 />
                 <Segmented<Tab>
                     options={[
@@ -116,46 +117,45 @@ function Body({ state, home }: { state: DenominationState; home: DenominationHom
                 />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     <View style={{ flexGrow: 2, minWidth: 220 }}>
-                        <SearchBar value={q} onChangeText={setQ} placeholder="Search by parish, town or admin" grow={false} />
+                        <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search by parish, town or admin')} grow={false} />
                     </View>
                     {regionOptions.length > 2 || home.level === 'DENOMINATION' ? (
                         <View style={{ flexGrow: 1, minWidth: 180 }}>
-                            <SelectDropdown options={regionOptions} value={region} onChange={setRegion} placeholder="All regions" />
+                            <SelectDropdown options={regionOptions} value={region} onChange={setRegion} placeholder={tx('All regions')} />
                         </View>
                     ) : null}
                 </View>
                 {list.error ? <InlineNotice tone="warning" message={list.error} /> : null}
                 {list.loading && !list.items.length ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
                 {!list.loading && !rows.length ? (
-                    <EmptyNote icon={Church} title={tab === 'PENDING' ? 'No requests waiting' : tab === 'REJECTED' ? 'Nothing declined' : 'No parishes here yet'} text={tab === 'APPROVED' ? "A parish's admin picks the denomination and its region in Church admin → Officials & settings; it then appears under Requests." : undefined} />
+                    <EmptyNote icon={Church} title={tab === 'PENDING' ? tx('No requests waiting') : tab === 'REJECTED' ? tx('Nothing declined') : tx('No parishes here yet')} text={tab === 'APPROVED' ? tx("A parish's admin picks the denomination and its region in Church admin → Officials & settings; it then appears under Requests.") : undefined} />
                 ) : null}
                 {rows.map((p) => (
                     <Card key={p.id}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{p.title}</Text>
-                            {p.region ? <Chip label={p.region.name} color={theme.primary} /> : <Chip label="No region" color={theme.warning} />}
-                            {!p.is_active ? <Chip label="Deactivated" color={theme.danger} /> : null}
+                            {p.region ? <Chip label={p.region.name} color={theme.primary} /> : <Chip label={tx('No region')} color={theme.warning} />}
+                            {!p.is_active ? <Chip label={tx('Deactivated')} color={theme.danger} /> : null}
                         </View>
                         {p.town ? <Meta icon={MapPin} text={p.town} /> : null}
-                        {p.admin ? <Meta icon={User} text={`Registered by ${p.admin}${p.admin_phone ? ` · ${p.admin_phone}` : ''}`} /> : null}
+                        {p.admin ? <Meta icon={User} text={tx('Registered by {admin}{value}', { admin: p.admin, value: p.admin_phone ? ` · ${p.admin_phone}` : '' })} /> : null}
                         {p.phone ? <Meta icon={Phone} text={p.phone} /> : null}
                         {tab === 'APPROVED' ? (
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
-                                {p.members.toLocaleString()} members · {p.families.toLocaleString()} families
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('{members} members · {families} families', { members: p.members.toLocaleString(), families: p.families.toLocaleString() })}
                             </Text>
                         ) : (
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                {tab === 'PENDING' ? 'Asked' : 'Declined'} {fmtDate(p.updated)}
+                                {tab === 'PENDING' ? tx('Asked') : tx('Declined')} {fmtDate(p.updated)}
                                 {p.org_note ? ` · ${p.org_note}` : ''}
                             </Text>
                         )}
                         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                             {busy === p.id ? <ActivityIndicator color={theme.primary} /> : null}
-                            {tab === 'APPROVED' ? <SoftButton label="Officials" icon={UserCog} onPress={() => setOfficialsOf(p)} /> : null}
-                            {tab === 'APPROVED' && home.can.move_parishes ? <SoftButton label="Move region" icon={ArrowRightLeft} tone="neutral" onPress={() => setMoving(p)} /> : null}
-                            {home.can.decide_parishes && tab !== 'APPROVED' ? <SoftButton label="Approve" icon={Check} onPress={() => decide(p, 'APPROVE')} disabled={!!busy} /> : null}
-                            {home.can.decide_parishes && tab === 'PENDING' ? <SoftButton label="Decline" icon={X} tone="danger" onPress={() => decide(p, 'REJECT')} disabled={!!busy} /> : null}
-                            {home.can.decide_parishes && tab === 'APPROVED' ? <SoftButton label="Remove" icon={X} tone="danger" onPress={() => decide(p, 'REMOVE')} disabled={!!busy} /> : null}
+                            {tab === 'APPROVED' ? <SoftButton label={tx('Officials')} icon={UserCog} onPress={() => setOfficialsOf(p)} /> : null}
+                            {tab === 'APPROVED' && home.can.move_parishes ? <SoftButton label={tx('Move region')} icon={ArrowRightLeft} tone="neutral" onPress={() => setMoving(p)} /> : null}
+                            {home.can.decide_parishes && tab !== 'APPROVED' ? <SoftButton label={tx('Approve')} icon={Check} onPress={() => decide(p, 'APPROVE')} disabled={!!busy} /> : null}
+                            {home.can.decide_parishes && tab === 'PENDING' ? <SoftButton label={tx('Decline')} icon={X} tone="danger" onPress={() => decide(p, 'REJECT')} disabled={!!busy} /> : null}
+                            {home.can.decide_parishes && tab === 'APPROVED' ? <SoftButton label={tx('Remove')} icon={X} tone="danger" onPress={() => decide(p, 'REMOVE')} disabled={!!busy} /> : null}
                         </View>
                     </Card>
                 ))}
@@ -209,18 +209,18 @@ function ParishOfficialsSheet({ state, parish, onClose }: { state: DenominationS
         setRows(null);
         setError(null);
         if (!parish) return;
-        state.api('ParishOfficials', { church: parish.id }).then((res: any) => (isServerOk(res) ? take(res.data.result) : setError('Could not load the officials.')));
+        state.api('ParishOfficials', { church: parish.id }).then((res: any) => (isServerOk(res) ? take(res.data.result) : setError(tx('Could not load the officials.'))));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [parish?.id]);
 
     const remove = (o: Official) =>
-        alert(`Remove ${o.name}?`, `They stop being ${o.office_label}${o.group ? ` of ${o.group.name}` : ''} at ${parish?.title}.`, [
-            { text: 'Cancel', style: 'cancel' },
+        alert(tx('Remove {name}?', { name: o.name }), tx('They stop being {office_label}{value} at {title}.', { office_label: o.office_label, value: o.group ? ` of ${o.group.name}` : '', title: parish?.title }), [
+            { text: tx('Cancel'), style: 'cancel' },
             {
-                text: 'Remove',
+                text: tx('Remove'),
                 style: 'destructive',
                 onPress: async () => {
-                    const { data, error: err } = await runWrite(state.api('RemoveParishOfficial', { church: parish?.id, official_id: o.id }), 'result', 'Official removed');
+                    const { data, error: err } = await runWrite(state.api('RemoveParishOfficial', { church: parish?.id, official_id: o.id }), 'result', tx("Official removed"));
                     if (data) take(data);
                     else setError(err);
                 },
@@ -232,15 +232,15 @@ function ParishOfficialsSheet({ state, parish, onClose }: { state: DenominationS
             <AdminSheet
                 visible={!!parish && !adding}
                 onClose={onClose}
-                title={parish ? `${parish.title} officials` : 'Officials'}
-                subtitle="Parish admin, pastor, secretary, treasurer, welfare"
+                title={parish ? tx("{title} officials", { title: parish.title }) : tx('Officials')}
+                subtitle={tx('Parish admin, pastor, secretary, treasurer, welfare')}
                 icon="people-outline"
                 width={640}
-                footer={canAppoint ? <SheetButton label="Appoint" icon="person-add-outline" onPress={() => setAdding(true)} /> : <SheetButton label="Done" onPress={onClose} />}
+                footer={canAppoint ? <SheetButton label={tx('Appoint')} icon="person-add-outline" onPress={() => setAdding(true)} /> : <SheetButton label={tx('Done')} onPress={onClose} />}
             >
                 {error ? <InlineNotice tone="danger" message={error} /> : null}
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
-                {rows && !rows.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular }}>No officials yet. Appoint the parish admin first; they then appoint group leaders.</Text> : null}
+                {rows && !rows.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular }}>{tx('No officials yet. Appoint the parish admin first; they then appoint group leaders.')}</Text> : null}
                 {(rows ?? []).map((o) => (
                     <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderTopWidth: 1, borderColor: theme.border }}>
                         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -251,7 +251,7 @@ function ParishOfficialsSheet({ state, parish, onClose }: { state: DenominationS
                             </View>
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{[o.phone, o.added_by ? `by ${o.added_by}` : null, `since ${fmtDate(o.since)}`].filter(Boolean).join(' · ')}</Text>
                         </View>
-                        {canAppoint && o.office !== 'GROUP_LEADER' ? <SoftButton label="Remove" icon={X} tone="danger" onPress={() => remove(o)} /> : null}
+                        {canAppoint && o.office !== 'GROUP_LEADER' ? <SoftButton label={tx('Remove')} icon={X} tone="danger" onPress={() => remove(o)} /> : null}
                     </View>
                 ))}
             </AdminSheet>
@@ -282,19 +282,19 @@ function AppointForm({ state, parish, offices, onClose, onSaved }: { state: Deno
     }, [parish?.id]);
 
     const save = async () => {
-        if (phone.replace(/\D/g, '').length < 9) return setError('Enter their phone number.');
+        if (phone.replace(/\D/g, '').length < 9) return setError(tx('Enter their phone number.'));
         setBusy(true);
-        const { data, error: err } = await runWrite(state.api('AppointParishOfficial', { church: parish?.id, phone, office }), 'result', 'Official appointed');
+        const { data, error: err } = await runWrite(state.api('AppointParishOfficial', { church: parish?.id, phone, office }), 'result', tx("Official appointed"));
         setBusy(false);
         if (data) onSaved(data);
         else setError(err);
     };
 
     return (
-        <AdminFormSheet visible={!!parish} onClose={onClose} title="Appoint a parish official" subtitle={parish?.title} icon="person-add-outline" submitLabel="Appoint" submitting={busy} onSubmit={() => void save()} error={error}>
-            <FormSection title="Who" hint="They must already have a WaziPOS account. They see Church admin for this parish after signing in again.">
-                <CustomTextField label="Their WaziPOS phone number" required value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07XX XXX XXX" />
-                <ChoiceChips label="Office" options={offices as any} value={office} onChange={(v) => setOffice(v as string)} />
+        <AdminFormSheet visible={!!parish} onClose={onClose} title={tx('Appoint a parish official')} subtitle={parish?.title} icon="person-add-outline" submitLabel={tx('Appoint')} submitting={busy} onSubmit={() => void save()} error={error}>
+            <FormSection title={tx('Who')} hint={tx('They must already have a WaziPOS account. They see Church admin for this parish after signing in again.')}>
+                <CustomTextField label={tx('Their WaziPOS phone number')} required value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={tx('07XX XXX XXX')} />
+                <ChoiceChips label={tx('Office')} options={offices as any} value={office} onChange={(v) => setOffice(v as string)} />
             </FormSection>
         </AdminFormSheet>
     );
@@ -314,15 +314,15 @@ function MoveRegionForm({ state, parish, regions, onClose, onSaved }: { state: D
 
     const save = async () => {
         setBusy(true);
-        const { data, error: err } = await runWrite<Parish>(state.api('MoveParish', { church: parish?.id, region_id: region }), 'parish', 'Parish moved');
+        const { data, error: err } = await runWrite<Parish>(state.api('MoveParish', { church: parish?.id, region_id: region }), 'parish', tx("Parish moved"));
         setBusy(false);
         if (data) onSaved(data);
         else setError(err);
     };
 
     return (
-        <AdminFormSheet visible={!!parish} onClose={onClose} title="Move to a region" subtitle={parish?.title} icon="swap-horizontal-outline" submitLabel="Move" submitting={busy} onSubmit={() => void save()} error={error}>
-            <SelectDropdown label="Region" options={[{ value: '', label: 'No region' }, ...regions]} value={region} onChange={setRegion} />
+        <AdminFormSheet visible={!!parish} onClose={onClose} title={tx('Move to a region')} subtitle={parish?.title} icon="swap-horizontal-outline" submitLabel={tx('Move')} submitting={busy} onSubmit={() => void save()} error={error}>
+            <SelectDropdown label={tx('Region')} options={[{ value: '', label: tx('No region') }, ...regions]} value={region} onChange={setRegion} />
         </AdminFormSheet>
     );
 }
@@ -354,15 +354,15 @@ function NewParishForm({ state, visible, regions, defaultRegion, onClose, onSave
     }, [visible]);
 
     const save = async () => {
-        if (!title.trim()) return setError('Name the parish.');
-        if (regions.length && !regionId) return setError('Pick the region.');
-        if (!pin) return setError('Pin the parish on the map — every church needs its GPS location.');
-        if (adminPhone && adminPhone.replace(/\D/g, '').length < 9) return setError("Enter the parish admin's full phone number, or leave it blank.");
+        if (!title.trim()) return setError(tx('Name the parish.'));
+        if (regions.length && !regionId) return setError(tx('Pick the region.'));
+        if (!pin) return setError(tx('Pin the parish on the map — every church needs its GPS location.'));
+        if (adminPhone && adminPhone.replace(/\D/g, '').length < 9) return setError(tx('Enter the parish admin\'s full phone number, or leave it blank.'));
         setBusy(true);
         const { data, error: err } = await runWrite<Parish>(
             state.api('CreateParish', { title, region_id: regionId, town, road, phone, admin_phone: adminPhone || undefined, latitude: pin.latitude, longitude: pin.longitude }),
             'parish',
-            'Parish registered',
+            tx("Parish registered"),
         );
         setBusy(false);
         if (data) onSaved(data);
@@ -370,19 +370,19 @@ function NewParishForm({ state, visible, regions, defaultRegion, onClose, onSave
     };
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title="Register a parish" subtitle="It joins the denomination straight away" icon="add-circle-outline" submitLabel="Register" submitting={busy} onSubmit={() => void save()} error={error} width={720}>
-            <FormSection title="Parish">
-                <CustomTextField label="Name" required value={title} onChangeText={setTitle} placeholder="e.g. FPFK Kayole" />
-                {regions.length ? <SelectDropdown label="Region" options={regions} value={regionId} onChange={setRegionId} placeholder="Pick the region" /> : null}
-                <CustomTextField label="Town" value={town} onChangeText={setTown} />
-                <CustomTextField label="Road / landmark" value={road} onChangeText={setRoad} />
-                <CustomTextField label="Church phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <AdminFormSheet visible={visible} onClose={onClose} title={tx('Register a parish')} subtitle={tx('It joins the denomination straight away')} icon="add-circle-outline" submitLabel={tx('Register')} submitting={busy} onSubmit={() => void save()} error={error} width={720}>
+            <FormSection title={tx('Parish')}>
+                <CustomTextField label={tx('Name')} required value={title} onChangeText={setTitle} placeholder={tx('e.g. FPFK Kayole')} />
+                {regions.length ? <SelectDropdown label={tx('Region')} options={regions} value={regionId} onChange={setRegionId} placeholder={tx('Pick the region')} /> : null}
+                <CustomTextField label={tx('Town')} value={town} onChangeText={setTown} />
+                <CustomTextField label={tx('Road / landmark')} value={road} onChangeText={setRoad} />
+                <CustomTextField label={tx('Church phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
             </FormSection>
-            <FormSection title="Location" hint="Required. Drag the pin to the church building.">
+            <FormSection title={tx('Location')} hint={tx('Required. Drag the pin to the church building.')}>
                 <LocationPinPicker value={pin} onChange={setPin} height={220} />
             </FormSection>
-            <FormSection title="Parish admin" hint="Optional. Their WaziPOS phone number; they run the parish's register and appoint its group leaders. You can appoint officials later too.">
-                <CustomTextField label="Parish admin's WaziPOS phone" value={adminPhone} onChangeText={setAdminPhone} keyboardType="phone-pad" placeholder="07XX XXX XXX" />
+            <FormSection title={tx('Parish admin')} hint={tx('Optional. Their WaziPOS phone number; they run the parish\'s register and appoint its group leaders. You can appoint officials later too.')}>
+                <CustomTextField label={tx('Parish admin\'s WaziPOS phone')} value={adminPhone} onChangeText={setAdminPhone} keyboardType="phone-pad" placeholder={tx('07XX XXX XXX')} />
             </FormSection>
         </AdminFormSheet>
     );

@@ -20,6 +20,7 @@ import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { AlertTriangle, ChefHat, Martini, ShoppingBasket, Sparkles, Target, Trash2, Wallet } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { t as tx, tr } from '@/utils/i18n';
 
 const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null;
 const AI = '#8b5cf6';
@@ -71,12 +72,12 @@ export default function KitchenForecast({ noun = 'restaurant' }: { noun?: string
     }, [load]);
 
     const analyse = async () => {
-        if (!isOnline) return toast.show({ tone: 'offline', title: "You're offline", message: 'The AI analyst needs a connection.' });
+        if (!isOnline) return toast.show({ tone: 'offline', title: tx('You\'re offline'), message: tx('The AI analyst needs a connection.') });
         setThinking(true);
         const res: any = await analyticsApi.getKitchenInsightsAction(notes.trim() || undefined).catch(() => null);
         setThinking(false);
         if (isServerOk(res)) setAi(res.data.insights);
-        else toast.fromResponse(res, 'The AI analyst couldn’t run just now.');
+        else toast.fromResponse(res, tx("The AI analyst couldn’t run just now."));
     };
 
     const items = useMemo(() => {
@@ -88,20 +89,20 @@ export default function KitchenForecast({ noun = 'restaurant' }: { noun?: string
 
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16, maxWidth: 1240, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={theme.primary} />}>
-            <PosHeader icon={ChefHat} title="Forecasting" subtitle={`What your ${noun} will use and sell in the next 28 days`} />
-            {!isOnline ? <OfflineNotice title="Offline" message="Showing forecasts saved on this device." /> : null}
+            <PosHeader icon={ChefHat} title={tx('Forecasting')} subtitle={tx('What your {noun} will use and sell in the next 28 days', { noun })} />
+            {!isOnline ? <OfflineNotice title={tx('Offline')} message={tx('Showing forecasts saved on this device.')} /> : null}
             {error ? <InlineNotice tone="danger" message={error} /> : null}
             {!o && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}
 
             {t ? (
                 <>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 }}>
-                        <Kpi cols={cols} icon={AlertTriangle} color={theme.danger} label="Run out before next delivery" value={String(t.running_out_soon)} sub={`of ${t.items} items · deliveries in ~${o!.lead_time_days} days`} />
-                        <Kpi cols={cols} icon={ShoppingBasket} color={theme.primary} label="Buy for the next 10 days" value={kes(t.restock_cost_next_10_days)} sub="Everything below, at your last cost" />
-                        <Kpi cols={cols} icon={Trash2} color={theme.warning} label="Wasted last 30 days" value={kes(t.waste_value_30)} sub="Spoilt, spilt or broken" />
-                        <Kpi cols={cols} icon={Martini} color="#ec4899" label="Bar profit, next 28 days" value={kes(t.bar_projected_profit)} sub={`on ${kes(t.bar_projected_revenue)} of drinks (bottle prices)`} />
-                        <Kpi cols={cols} icon={Target} color={AI} label="Forecast accuracy" value={t.forecast_accuracy_pct != null ? `${t.forecast_accuracy_pct}%` : 'Building…'} sub="Checked against the last 14 days" />
-                        <Kpi cols={cols} icon={Wallet} color={theme.success} label="Payday effect" value={t.payday_effect_pct != null ? `${t.payday_effect_pct > 0 ? '+' : ''}${t.payday_effect_pct}%` : '—'} sub="Busier at month end — already in the forecast" />
+                        <Kpi cols={cols} icon={AlertTriangle} color={theme.danger} label={tx('Run out before next delivery')} value={String(t.running_out_soon)} sub={tx('of {items} items · deliveries in ~{lead_time_days} days', { items: t.items, lead_time_days: o!.lead_time_days })} />
+                        <Kpi cols={cols} icon={ShoppingBasket} color={theme.primary} label={tx('Buy for the next 10 days')} value={kes(t.restock_cost_next_10_days)} sub={tx('Everything below, at your last cost')} />
+                        <Kpi cols={cols} icon={Trash2} color={theme.warning} label={tx('Wasted last 30 days')} value={kes(t.waste_value_30)} sub={tx('Spoilt, spilt or broken')} />
+                        <Kpi cols={cols} icon={Martini} color="#ec4899" label={tx('Bar profit, next 28 days')} value={kes(t.bar_projected_profit)} sub={tx('on {bar_projected_revenue} of drinks (bottle prices)', { bar_projected_revenue: kes(t.bar_projected_revenue) })} />
+                        <Kpi cols={cols} icon={Target} color={AI} label={tx('Forecast accuracy')} value={t.forecast_accuracy_pct != null ? `${t.forecast_accuracy_pct}%` : 'Building…'} sub={tx('Checked against the last 14 days')} />
+                        <Kpi cols={cols} icon={Wallet} color={theme.success} label={tx('Payday effect')} value={t.payday_effect_pct != null ? `${t.payday_effect_pct > 0 ? '+' : ''}${t.payday_effect_pct}%` : '—'} sub={tx('Busier at month end — already in the forecast')} />
                     </View>
 
                     {/* AI analyst */}
@@ -111,14 +112,14 @@ export default function KitchenForecast({ noun = 'restaurant' }: { noun?: string
                                 <Sparkles size={20} color="#fff" />
                             </View>
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>AI analyst</Text>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>What to buy, what to use first and where waste and margins need work.</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx('AI analyst')}</Text>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{tx('What to buy, what to use first and where waste and margins need work.')}</Text>
                             </View>
                         </View>
-                        <CustomTextField value={notes} onChangeText={setNotes} multiline numberOfLines={2} placeholder="Coming up? e.g. “Wedding of 200 on Saturday”, “Conference all next week”, “Gas supplier closed till Monday”" />
+                        <CustomTextField value={notes} onChangeText={setNotes} multiline numberOfLines={2} placeholder={tx('Coming up? e.g. “Wedding of 200 on Saturday”, “Conference all next week”, “Gas supplier closed till Monday”')} />
                         <Pressable onPress={() => void analyse()} disabled={thinking} style={{ height: 48, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: AI, opacity: thinking ? 0.6 : 1, ...pointer }}>
                             {thinking ? <ActivityIndicator color="#fff" /> : <Sparkles size={17} color="#fff" />}
-                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{thinking ? 'Analysing…' : 'Analyse kitchen & bar'}</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{thinking ? tx('Analysing…') : tx('Analyse kitchen & bar')}</Text>
                         </Pressable>
                         {ai ? (
                             <View style={{ gap: 10 }}>
@@ -154,8 +155,8 @@ export default function KitchenForecast({ noun = 'restaurant' }: { noun?: string
                     </View>
 
                     {/* Items */}
-                    <SegmentedControl<'SUPPLY' | 'DRINK'> variant="mobile" value={tab} onChange={(v) => { setTab(v); setFlag(''); }} options={[{ key: 'SUPPLY', label: `Supplies · ${o!.supplies.length}` }, { key: 'DRINK', label: `Bar · ${o!.drinks.length}` }]} />
-                    <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tab === 'SUPPLY' ? 'Search supplies…' : 'Search drinks…'} />
+                    <SegmentedControl<'SUPPLY' | 'DRINK'> variant="mobile" value={tab} onChange={(v) => { setTab(v); setFlag(''); }} options={[{ key: 'SUPPLY', label: tx('Supplies · {count}', { count: o!.supplies.length }) }, { key: 'DRINK', label: tx('Bar · {count}', { count: o!.drinks.length }) }]} />
+                    <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tab === 'SUPPLY' ? tx('Search supplies…') : tx('Search drinks…')} />
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                         {(['', 'RUNS_OUT_SOON', 'BELOW_REORDER_LEVEL', 'HIGH_WASTE', 'EXPIRES_BEFORE_USED', 'SLOW', 'LOW_CONFIDENCE'] as (KitchenFlag | '')[]).map((f) => {
                             const list = (tab === 'SUPPLY' ? o!.supplies : o!.drinks) ?? [];
@@ -164,12 +165,12 @@ export default function KitchenForecast({ noun = 'restaurant' }: { noun?: string
                             const on = flag === f;
                             return (
                                 <Pressable key={f || 'all'} onPress={() => setFlag(f)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, justifyContent: 'center', ...pointer }}>
-                                    <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{f ? FLAGS[f].label : 'All'} · {n}</Text>
+                                    <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{f ? FLAGS[f].label : tx('All')} · {n}</Text>
                                 </Pressable>
                             );
                         })}
                     </ScrollView>
-                    {!items.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', paddingVertical: 24 }}>{tab === 'SUPPLY' ? 'No supplies match.' : 'No drinks match.'}</Text> : null}
+                    {!items.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', paddingVertical: 24 }}>{tab === 'SUPPLY' ? tx('No supplies match.') : tx('No drinks match.')}</Text> : null}
                     {items.slice(0, 200).map((i) => (
                         <ItemRow key={i.id} i={i} />
                     ))}
@@ -202,19 +203,19 @@ function ItemRow({ i }: { i: KitchenItem }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <Text style={{ flex: 1, minWidth: 160, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{i.title}</Text>
                 {i.flags.map((f) => (
-                    <StatusPill key={f} tone={FLAGS[f].tone} label={FLAGS[f].label} />
+                    <StatusPill key={f} tone={FLAGS[f].tone} label={tr(FLAGS[f].label)} />
                 ))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-                <Mini label="In stock" value={qty(i.on_hand, i.unit)} />
-                <Mini label={i.kind === 'DRINK' ? 'Sells a day' : 'Uses a day'} value={qty(i.avg_daily, i.unit)} />
-                <Mini label="Next 28 days" value={qty(i.forecast_28, i.unit)} />
-                <Mini label="Lasts" value={i.days_of_cover != null ? `${i.days_of_cover} days` : '—'} />
-                <Mini label="Buy now" value={i.reorder_qty ? `${qty(i.reorder_qty, i.unit)} · ${kes(i.reorder_cost)}` : '—'} />
-                {i.kind === 'DRINK' ? <Mini label="Profit 28d" value={kes(i.projected_profit)} /> : <Mini label="Wasted 30d" value={i.wasted_last_30 ? `${qty(i.wasted_last_30, i.unit)} · ${kes(i.waste_value_30)}` : '—'} />}
-                <Mini label="Accuracy" value={i.accuracy_pct != null ? `${i.accuracy_pct}%` : 'new'} />
+                <Mini label={tx('In stock')} value={qty(i.on_hand, i.unit)} />
+                <Mini label={i.kind === 'DRINK' ? tx('Sells a day') : tx('Uses a day')} value={qty(i.avg_daily, i.unit)} />
+                <Mini label={tx('Next 28 days')} value={qty(i.forecast_28, i.unit)} />
+                <Mini label={tx('Lasts')} value={i.days_of_cover != null ? tx("{days_of_cover} days", { days_of_cover: i.days_of_cover }) : '—'} />
+                <Mini label={tx('Buy now')} value={i.reorder_qty ? `${qty(i.reorder_qty, i.unit)} · ${kes(i.reorder_cost)}` : '—'} />
+                {i.kind === 'DRINK' ? <Mini label={tx('Profit 28d')} value={kes(i.projected_profit)} /> : <Mini label={tx('Wasted 30d')} value={i.wasted_last_30 ? `${qty(i.wasted_last_30, i.unit)} · ${kes(i.waste_value_30)}` : '—'} />}
+                <Mini label={tx('Accuracy')} value={i.accuracy_pct != null ? `${i.accuracy_pct}%` : 'new'} />
             </View>
-            {i.runs_out_on ? <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>Runs out around {day(i.runs_out_on)}</Text> : null}
+            {i.runs_out_on ? <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Runs out around {day}', { day: day(i.runs_out_on) })}</Text> : null}
         </View>
     );
 }
@@ -263,7 +264,7 @@ export function useKitchenHints(): Record<string, KitchenItem> {
 export function kitchenHintText(h?: KitchenItem): string | null {
     if (!h || (!h.avg_daily && !h.on_hand)) return null;
     const parts = [
-        h.days_of_cover != null ? (h.days_of_cover > 60 ? 'Lasts 60+ days' : `Lasts ~${Math.round(h.days_of_cover)} days`) : null,
+        h.days_of_cover != null ? (h.days_of_cover > 60 ? tx("Lasts 60+ days") : tx("Lasts ~{value} days", { value: Math.round(h.days_of_cover) })) : null,
         h.runs_out_on ? `runs out ~${day(h.runs_out_on)}` : null,
         h.reorder_qty ? `buy ${qty(h.reorder_qty, h.unit)}` : null,
     ].filter(Boolean);

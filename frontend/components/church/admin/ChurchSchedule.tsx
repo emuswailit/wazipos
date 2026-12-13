@@ -20,6 +20,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { ChurchAdminGate, ChurchSwitcher, EmptyNote, EventCard, joinDateTime, runWrite, ScheduleList, toLocalInput, useChurchAdmin, type ChurchAdminState } from '../churchShared';
+import { t as tx } from '@/utils/i18n';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((label, i) => ({ value: String(i), label }));
 const isTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -54,13 +55,13 @@ function Body({ state, canPost, isLeader }: { state: ChurchAdminState; canPost: 
     const list = tab === 'week' ? week : events;
 
     const removeEvent = (e: ChurchEvent) =>
-        alert('Remove this event?', `${e.title}. To keep it visible as cancelled, edit it and mark it cancelled instead.`, [
-            { text: 'Cancel', style: 'cancel' },
+        alert(tx('Remove this event?'), tx("{title}. To keep it visible as cancelled, edit it and mark it cancelled instead.", { title: e.title }), [
+            { text: tx('Cancel'), style: 'cancel' },
             {
-                text: 'Remove',
+                text: tx('Remove'),
                 style: 'destructive',
                 onPress: async () => {
-                    const { data } = await runWrite(state.api('DeleteEvent', { event_id: e.id }), 'result', 'Event removed');
+                    const { data } = await runWrite(state.api('DeleteEvent', { event_id: e.id }), 'result', tx("Event removed"));
                     if (data) events.patch((rows) => rows.filter((r) => r.id !== e.id));
                 },
             },
@@ -72,15 +73,15 @@ function Body({ state, canPost, isLeader }: { state: ChurchAdminState; canPost: 
                 <ChurchSwitcher state={state} />
                 <PosHeader
                     icon={CalendarDays}
-                    title="Programme & events"
-                    subtitle="Shown on the church page under This week"
-                    right={canPost ? <SoftButton label={tab === 'week' ? 'Add to programme' : 'New event'} icon={Plus} tone="navy" onPress={() => (tab === 'week' ? setEditItem('new') : setEditEvent('new'))} /> : null}
+                    title={tx('Programme & events')}
+                    subtitle={tx('Shown on the church page under This week')}
+                    right={canPost ? <SoftButton label={tab === 'week' ? tx('Add to programme') : tx('New event')} icon={Plus} tone="navy" onPress={() => (tab === 'week' ? setEditItem('new') : setEditEvent('new'))} /> : null}
                 />
                 <Segmented<'week' | 'events' | 'past'>
                     options={[
                         ['week', 'Weekly programme'],
                         ['events', 'Upcoming events'],
-                        ['past', 'Past events'],
+                        ['past', tx("Past events")],
                     ]}
                     value={tab}
                     onChange={setTab}
@@ -92,10 +93,10 @@ function Body({ state, canPost, isLeader }: { state: ChurchAdminState; canPost: 
                     week.items.length ? (
                         <>
                             <ScheduleList items={week.items} onPress={canPost ? (s) => setEditItem(s) : undefined} />
-                            {canPost ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>Tap an item to edit or remove it. Faded items are switched off.</Text> : null}
+                            {canPost ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{tx('Tap an item to edit or remove it. Faded items are switched off.')}</Text> : null}
                         </>
                     ) : !week.loading ? (
-                        <EmptyNote icon={CalendarDays} title="No weekly programme yet" text="Add your services and weekly meetings: e.g. Sunday 9:00 English service, Wednesday 6:00pm Bible study." />
+                        <EmptyNote icon={CalendarDays} title={tx('No weekly programme yet')} text={tx('Add your services and weekly meetings: e.g. Sunday 9:00 English service, Wednesday 6:00pm Bible study.')} />
                     ) : null
                 ) : events.items.length ? (
                     events.items.map((e) => (
@@ -105,15 +106,15 @@ function Body({ state, canPost, isLeader }: { state: ChurchAdminState; canPost: 
                             footer={
                                 canPost ? (
                                     <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                                        <SoftButton label="Edit" icon={Pencil} tone="neutral" onPress={() => setEditEvent(e)} />
-                                        <SoftButton label="Remove" icon={Trash2} tone="danger" onPress={() => removeEvent(e)} />
+                                        <SoftButton label={tx('Edit')} icon={Pencil} tone="neutral" onPress={() => setEditEvent(e)} />
+                                        <SoftButton label={tx('Remove')} icon={Trash2} tone="danger" onPress={() => removeEvent(e)} />
                                     </View>
                                 ) : undefined
                             }
                         />
                     ))
                 ) : !events.loading ? (
-                    <EmptyNote icon={CalendarDays} title={tab === 'past' ? 'No past events' : 'No upcoming events'} />
+                    <EmptyNote icon={CalendarDays} title={tab === 'past' ? tx('No past events') : tx('No upcoming events')} />
                 ) : null}
             </ScrollView>
 
@@ -170,21 +171,21 @@ function ScheduleForm({ state, groups, visible, item, onClose, onSaved }: { stat
     }, [visible, item, groups]);
 
     const save = async () => {
-        if (!title.trim()) return setError('Name it, e.g. English service.');
-        if (!isTime(starts) || (ends && !isTime(ends))) return setError('Use 24-hour times like 09:30 or 18:00.');
-        if (ends && ends <= starts) return setError('It must end after it starts.');
+        if (!title.trim()) return setError(tx('Name it, e.g. English service.'));
+        if (!isTime(starts) || (ends && !isTime(ends))) return setError(tx('Use 24-hour times like 09:30 or 18:00.'));
+        if (ends && ends <= starts) return setError(tx('It must end after it starts.'));
         setBusy(true);
-        const { data, error: err } = await runWrite<ScheduleItem>(state.api('SaveScheduleItem', { item_id: item?.id, day: Number(day), starts, ends, title, venue, notes, group_id: group, is_active: active }), 'item', item ? 'Programme updated' : 'Added to the programme');
+        const { data, error: err } = await runWrite<ScheduleItem>(state.api('SaveScheduleItem', { item_id: item?.id, day: Number(day), starts, ends, title, venue, notes, group_id: group, is_active: active }), 'item', item ? tx("Programme updated") : tx("Added to the programme"));
         setBusy(false);
         if (data) onSaved(data);
         else setError(err);
     };
 
     const remove = () =>
-        alert('Remove from the programme?', item?.title, [
-            { text: 'Cancel', style: 'cancel' },
+        alert(tx('Remove from the programme?'), item?.title, [
+            { text: tx('Cancel'), style: 'cancel' },
             {
-                text: 'Remove',
+                text: tx('Remove'),
                 style: 'destructive',
                 onPress: async () => {
                     const { data, error: err } = await runWrite(state.api('DeleteScheduleItem', { item_id: item?.id }), 'result', 'Removed');
@@ -195,25 +196,25 @@ function ScheduleForm({ state, groups, visible, item, onClose, onSaved }: { stat
         ]);
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title={item ? 'Edit programme item' : 'Add to the weekly programme'} icon="calendar-outline" submitLabel="Save" submitting={busy} onSubmit={() => void save()} error={error} cancelLabel={item ? 'Remove' : 'Cancel'} onCancel={item ? remove : undefined}>
-            <FormSection title="Every week">
-                <CustomTextField label="What" required value={title} onChangeText={setTitle} placeholder="e.g. English service, Bible study, Choir practice" />
-                <SelectDropdown label="Day" options={DAYS} value={day} onChange={setDay} />
+        <AdminFormSheet visible={visible} onClose={onClose} title={item ? tx('Edit programme item') : tx('Add to the weekly programme')} icon="calendar-outline" submitLabel={tx('Save')} submitting={busy} onSubmit={() => void save()} error={error} cancelLabel={item ? tx('Remove') : tx('Cancel')} onCancel={item ? remove : undefined}>
+            <FormSection title={tx('Every week')}>
+                <CustomTextField label={tx('What')} required value={title} onChangeText={setTitle} placeholder={tx('e.g. English service, Bible study, Choir practice')} />
+                <SelectDropdown label={tx('Day')} options={DAYS} value={day} onChange={setDay} />
                 <FormRow>
-                    <CustomTextField label="Starts (24h)" value={starts} onChangeText={setStarts} placeholder="09:00" />
-                    <CustomTextField label="Ends (24h)" value={ends} onChangeText={setEnds} placeholder="11:00" />
+                    <CustomTextField label={tx('Starts (24h)')} value={starts} onChangeText={setStarts} placeholder="09:00" />
+                    <CustomTextField label={tx('Ends (24h)')} value={ends} onChangeText={setEnds} placeholder="11:00" />
                 </FormRow>
                 <FormRow>
-                    <CustomTextField label="Where" value={venue} onChangeText={setVenue} placeholder="Main sanctuary" />
-                    <SelectDropdown label="For" options={groups} value={group} onChange={setGroup} placeholder="Whole church" />
+                    <CustomTextField label={tx('Where')} value={venue} onChangeText={setVenue} placeholder={tx('Main sanctuary')} />
+                    <SelectDropdown label={tx('For')} options={groups} value={group} onChange={setGroup} placeholder={tx('Whole church')} />
                 </FormRow>
-                <CustomTextField label="Notes" value={notes} onChangeText={setNotes} placeholder="e.g. Holy Communion on the first Sunday" />
+                <CustomTextField label={tx('Notes')} value={notes} onChangeText={setNotes} placeholder={tx('e.g. Holy Communion on the first Sunday')} />
                 {item ? (
                     <ChoiceChips
-                        label="Status"
+                        label={tx('Status')}
                         options={[
-                            { value: 'on', label: 'On' },
-                            { value: 'off', label: 'Paused' },
+                            { value: 'on', label: tx('On') },
+                            { value: 'off', label: tx('Paused') },
                         ]}
                         value={active ? 'on' : 'off'}
                         onChange={(v) => setActive(v === 'on')}
@@ -260,10 +261,10 @@ export function EventForm({ submit, groups, targets, visible, item, onClose, onS
     }, [visible, item, groups]);
 
     const save = async () => {
-        if (!title.trim()) return setError('Give the event a title.');
-        if (!date) return setError('Pick the date.');
-        if (!isTime(start) || (end && !isTime(end))) return setError('Use 24-hour times like 10:00 or 14:30.');
-        if (end && end <= start) return setError('It must end after it starts (same day).');
+        if (!title.trim()) return setError(tx('Give the event a title.'));
+        if (!date) return setError(tx('Pick the date.'));
+        if (!isTime(start) || (end && !isTime(end))) return setError(tx('Use 24-hour times like 10:00 or 14:30.'));
+        if (end && end <= start) return setError(tx('It must end after it starts (same day).'));
         setBusy(true);
         const { data, error: err } = await runWrite<ChurchEvent>(
             submit({
@@ -271,7 +272,7 @@ export function EventForm({ submit, groups, targets, visible, item, onClose, onS
                 starts_at: joinDateTime(date, start), ends_at: end ? joinDateTime(date, end) : '',
             }),
             'event',
-            item ? 'Event updated' : 'Event added',
+            item ? tx("Event updated") : tx("Event added"),
         );
         setBusy(false);
         if (data) onSaved(data);
@@ -279,42 +280,42 @@ export function EventForm({ submit, groups, targets, visible, item, onClose, onS
     };
 
     return (
-        <AdminFormSheet visible={visible} onClose={onClose} title={item ? 'Edit event' : 'New event'} icon="calendar-outline" submitLabel="Save" submitting={busy} onSubmit={() => void save()} error={error} width={680}>
-            <FormSection title="Event">
-                <CustomTextField label="Title" required value={title} onChangeText={setTitle} placeholder="e.g. Youth conference, Wedding of …" />
+        <AdminFormSheet visible={visible} onClose={onClose} title={item ? tx('Edit event') : tx('New event')} icon="calendar-outline" submitLabel={tx('Save')} submitting={busy} onSubmit={() => void save()} error={error} width={680}>
+            <FormSection title={tx('Event')}>
+                <CustomTextField label={tx('Title')} required value={title} onChangeText={setTitle} placeholder={tx('e.g. Youth conference, Wedding of …')} />
                 <FormRow>
-                    <DateField label="Date" required value={date} onChangeText={setDate} />
-                    <CustomTextField label="Starts (24h)" value={start} onChangeText={setStart} placeholder="10:00" />
-                    <CustomTextField label="Ends (24h)" value={end} onChangeText={setEnd} placeholder="13:00" />
+                    <DateField label={tx('Date')} required value={date} onChangeText={setDate} />
+                    <CustomTextField label={tx('Starts (24h)')} value={start} onChangeText={setStart} placeholder="10:00" />
+                    <CustomTextField label={tx('Ends (24h)')} value={end} onChangeText={setEnd} placeholder="13:00" />
                 </FormRow>
                 <FormRow>
-                    <CustomTextField label="Where" value={venue} onChangeText={setVenue} />
-                    <CustomTextField label="Speaker / officiating" value={leader} onChangeText={setLeader} />
+                    <CustomTextField label={tx('Where')} value={venue} onChangeText={setVenue} />
+                    <CustomTextField label={tx('Speaker / officiating')} value={leader} onChangeText={setLeader} />
                 </FormRow>
-                <CustomTextField label="Details" value={description} onChangeText={setDescription} multiline />
+                <CustomTextField label={tx('Details')} value={description} onChangeText={setDescription} multiline />
             </FormSection>
-            <FormSection title="Who">
-                {targets ? <SelectDropdown label="Which parishes" options={targets} value={target} onChange={setTarget} /> : null}
+            <FormSection title={tx('Who')}>
+                {targets ? <SelectDropdown label={tx('Which parishes')} options={targets} value={target} onChange={setTarget} /> : null}
                 {groups ? (
                     <FormRow>
-                        <SelectDropdown label="For" options={groups} value={group} onChange={setGroup} placeholder="Whole church" />
+                        <SelectDropdown label={tx('For')} options={groups} value={group} onChange={setGroup} placeholder={tx('Whole church')} />
                     </FormRow>
                 ) : null}
                 <ChoiceChips
-                    label="Who sees it"
+                    label={tx('Who sees it')}
                     options={[
-                        { value: 'PUBLIC', label: 'Everyone' },
-                        { value: 'MEMBERS', label: 'Members only' },
+                        { value: 'PUBLIC', label: tx('Everyone') },
+                        { value: 'MEMBERS', label: tx('Members only') },
                     ]}
                     value={audience}
                     onChange={setAudience}
                 />
                 {item ? (
                     <ChoiceChips
-                        label="Status"
+                        label={tx('Status')}
                         options={[
-                            { value: 'on', label: 'Going ahead' },
-                            { value: 'off', label: 'Cancelled' },
+                            { value: 'on', label: tx('Going ahead') },
+                            { value: 'off', label: tx('Cancelled') },
                         ]}
                         value={cancelled ? 'off' : 'on'}
                         onChange={(v) => setCancelled(v === 'off')}

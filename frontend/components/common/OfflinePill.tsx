@@ -10,6 +10,7 @@ import { WifiOff } from 'lucide-react-native';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '@/utils/i18n';
 
 export default function OfflinePill() {
     const { isOnline } = useNetworkStatus();
@@ -21,7 +22,7 @@ export default function OfflinePill() {
     useEffect(() => {
         Animated.timing(anim, { toValue: isOnline ? 0 : 1, duration: 220, useNativeDriver: Platform.OS !== 'web' }).start();
         if (isOnline && !wasOnline.current) {
-            toast.show({ key: 'net', tone: 'success', title: 'Back online', message: 'Syncing anything saved while you were offline.', duration: 3000 });
+            toast.show({ key: 'net', tone: 'success', title: t('Back online'), message: t('Syncing anything saved while you were offline.'), duration: 3000 });
         }
         wasOnline.current = isOnline;
     }, [isOnline, anim]);
@@ -42,8 +43,8 @@ export default function OfflinePill() {
             >
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.warning }} />
                 <WifiOff size={14} color="#fff" strokeWidth={2.4} />
-                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>Offline</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.72)', fontFamily: theme.font.medium, fontSize: 12 }}>· work is saved on this device</Text>
+                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{t('Offline')}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.72)', fontFamily: theme.font.medium, fontSize: 12 }}>{t('· work is saved on this device')}</Text>
             </Animated.View>
         </View>
     );

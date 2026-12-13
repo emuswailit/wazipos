@@ -13,6 +13,7 @@ import { Text, View } from 'react-native';
 
 import { allowsPartial, itemTitle, kes, type QuoteLine } from './prescriptionsConfig';
 import { StockBatchSelect, unitPriceOf, type StockBatch } from './StockBatchSelect';
+import { t as tx } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -48,10 +49,10 @@ export function QuoteItemSheet({ visible, item, line, onClose, onSaved }: Props)
 
     const save = async () => {
         if (!item) return;
-        if (!receipt) return setError('Choose one of your stock batches.');
-        if (qty < 1) return setError('Enter the quantity you can supply.');
-        if (required && qty > required) return setError(`You can't quote more than the prescribed ${required}.`);
-        if (batch && qty > batch.current_unit_quantity) return setError(`Only ${batch.current_unit_quantity} in stock for this batch.`);
+        if (!receipt) return setError(tx('Choose one of your stock batches.'));
+        if (qty < 1) return setError(tx('Enter the quantity you can supply.'));
+        if (required && qty > required) return setError(tx('You can\'t quote more than the prescribed {required}.', { required }));
+        if (batch && qty > batch.current_unit_quantity) return setError(tx('Only {current_unit_quantity} in stock for this batch.', { current_unit_quantity: batch.current_unit_quantity }));
         setSaving(true);
         setError(null);
         try {
@@ -69,7 +70,7 @@ export function QuoteItemSheet({ visible, item, line, onClose, onSaved }: Props)
                 setError([res.data?.response_message || "Couldn't save the quote.", detail].filter(Boolean).join(' '));
             }
         } catch {
-            setError("Couldn't reach the server. Check your connection.");
+            setError(tx('Couldn\'t reach the server. Check your connection.'));
         } finally {
             setSaving(false);
         }
@@ -85,10 +86,10 @@ export function QuoteItemSheet({ visible, item, line, onClose, onSaved }: Props)
                 onSaved();
                 onClose();
             } else {
-                setError(res.data?.response_message || "Couldn't remove the quote.");
+                setError(res.data?.response_message || tx('Couldn\'t remove the quote.'));
             }
         } catch {
-            setError("Couldn't reach the server. Check your connection.");
+            setError(tx('Couldn\'t reach the server. Check your connection.'));
         } finally {
             setRemoving(false);
         }
@@ -98,10 +99,10 @@ export function QuoteItemSheet({ visible, item, line, onClose, onSaved }: Props)
         <AdminFormSheet
             visible={visible}
             onClose={saving || removing ? () => { } : onClose}
-            title={line ? 'Edit your quote' : 'Quote this medicine'}
+            title={line ? tx('Edit your quote') : tx('Quote this medicine')}
             subtitle={item ? itemTitle(item) : null}
             icon="pricetag-outline"
-            submitLabel={line ? 'Update quote' : 'Add to quotation'}
+            submitLabel={line ? tx('Update quote') : tx('Add to quotation')}
             submitting={saving}
             onSubmit={save}
             error={error}
@@ -110,17 +111,17 @@ export function QuoteItemSheet({ visible, item, line, onClose, onSaved }: Props)
             <View style={{ borderRadius: 16, padding: 12, gap: 2, backgroundColor: chipBg }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{item ? itemTitle(item) : ''}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    {required ? `Prescribed: ${required}` : 'Prescribed quantity not set'} ·{' '}
-                    {partial ? 'partial purchase allowed' : 'must be bought in full'}
+                    {required ? tx('Prescribed: {required}', { required }) : tx('Prescribed quantity not set')} ·{' '}
+                    {partial ? tx('partial purchase allowed') : tx('must be bought in full')}
                 </Text>
                 {line ? (
                     <Text style={{ color: '#059669', fontFamily: theme.font.bold, fontSize: 12.5, marginTop: 4 }}>
-                        Currently quoted: {line.quantity} × {kes(line.unit_price)} = {kes(line.total)}
+                        {tx('Currently quoted: {quantity} × {unit_price} = {total}', { quantity: line.quantity, unit_price: kes(line.unit_price), total: kes(line.total) })}
                     </Text>
                 ) : null}
             </View>
 
-            <FormSection title="Your stock" zIndex={20}>
+            <FormSection title={tx('Your stock')} zIndex={20}>
                 <StockBatchSelect
                     prescriptionItemId={item ? String(item.id) : null}
                     value={receipt}
@@ -132,30 +133,30 @@ export function QuoteItemSheet({ visible, item, line, onClose, onSaved }: Props)
                 />
             </FormSection>
 
-            <FormSection title="Quantity">
+            <FormSection title={tx('Quantity')}>
                 {fixedQty ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                        This medicine can't be bought partially, so you quote the full {required}.
+                        {tx('This medicine can\'t be bought partially, so you quote the full {required}.', { required })}
                     </Text>
                 ) : (
                     <CustomTextField
-                        label="Quantity you can supply"
+                        label={tx('Quantity you can supply')}
                         value={qtyText}
                         onChangeText={(t) => setQtyText(t.replace(/[^0-9]/g, ''))}
                         keyboardType="number-pad"
                         placeholder={required ? String(required) : 'e.g. 14'}
-                        hint={required ? `Up to ${required}.` : undefined}
+                        hint={required ? tx('Up to {required}.', { required }) : undefined}
                         editable={!saving}
                     />
                 )}
                 {batch && qty > 0 ? (
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
-                        Quote total: {kes(qty * unitPriceOf(batch))}
+                        {tx('Quote total: {kes}', { kes: kes(qty * unitPriceOf(batch)) })}
                     </Text>
                 ) : null}
             </FormSection>
 
-            {line ? <SheetButton label="Remove from my quotation" variant="danger" icon="trash-outline" onPress={remove} loading={removing} loadingLabel="Removing…" /> : null}
+            {line ? <SheetButton label={tx('Remove from my quotation')} variant="danger" icon="trash-outline" onPress={remove} loading={removing} loadingLabel={tx('Removing…')} /> : null}
         </AdminFormSheet>
     );
 }

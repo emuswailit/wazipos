@@ -5,6 +5,7 @@
 import { AdminDetailsSheet, textOr } from '@/components/admin/kit';
 
 import type { DrugClassItem } from './types';
+import { t } from '@/utils/i18n';
 
 interface Props {
     routeItem: DrugClassItem | null;
@@ -19,30 +20,30 @@ export default function AdminDrugClassDetailsModal({ routeItem: c, onClose, form
         <AdminDetailsSheet
             visible={!!c}
             onClose={onClose}
-            heading="Class details"
+            heading={t('Class details')}
             icon="layers-outline"
-            title={textOr(c?.title, 'Untitled class')}
-            subtitle="Drug class"
+            title={textOr(c?.title, t("Untitled class"))}
+            subtitle={t('Drug class')}
             avatar={{ label: c?.title }}
-            badges={c?.category_title ? [{ label: c.category_title, tone: 'info', icon: 'albums-outline' }] : [{ label: 'No category', tone: 'warning' }]}
+            badges={c?.category_title ? [{ label: c.category_title, tone: 'info', icon: 'albums-outline' }] : [{ label: t('No category'), tone: 'warning' }]}
             sections={[
-                { title: 'Description', icon: 'document-text-outline', fields: [{ label: 'About this class', value: textOr(c?.description, ''), full: true }] },
+                { title: t('Description'), icon: 'document-text-outline', fields: [{ label: t('About this class'), value: textOr(c?.description, ''), full: true }] },
                 {
-                    title: 'Classification',
+                    title: t('Classification'),
                     icon: 'albums-outline',
-                    fields: [{ label: 'Category', value: textOr(c?.category_title, '') }],
+                    fields: [{ label: t('Category'), value: textOr(c?.category_title, '') }],
                 },
                 {
-                    title: 'Record',
+                    title: t('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Created', value: c ? formatDateHandler(c.created) : '' },
-                        { label: 'Last updated', value: c ? formatDateHandler(c.updated) : '' },
+                        { label: t('Created'), value: c ? formatDateHandler(c.created) : '' },
+                        { label: t('Last updated'), value: c ? formatDateHandler(c.updated) : '' },
                     ],
                 },
             ]}
             onEdit={c ? () => (onClose(), onOpenEditTrigger(c)) : undefined}
-            editLabel="Edit class"
+            editLabel={t('Edit class')}
         />
     );
 }

@@ -5,6 +5,7 @@
 import type { Agent, AgentCommission } from '@/api/agentsApi';
 import { formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
+import { t } from '@/utils/i18n';
 
 export const percent = (v: string | number | null | undefined) => `${Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
 
@@ -21,13 +22,13 @@ export const agentsConfig: AdminListConfig<Agent> = {
     avatarOf: (a) => ({ label: a.name || a.email }),
     badgesOf: (a): AdminBadge[] => [
         a.is_blacklisted
-            ? { label: 'Blacklisted', tone: 'danger', icon: 'ban-outline' }
+            ? { label: t('Blacklisted'), tone: 'danger', icon: 'ban-outline' }
             : a.is_active
-                ? { label: 'Active', tone: 'success', icon: 'checkmark-circle' }
-                : { label: 'Inactive', tone: 'neutral', icon: 'pause-circle-outline' },
-        { label: `${percent(a.commission_percentage)} commission`, tone: 'violet', icon: 'pie-chart-outline' },
+                ? { label: t('Active'), tone: 'success', icon: 'checkmark-circle' }
+                : { label: t('Inactive'), tone: 'neutral', icon: 'pause-circle-outline' },
+        { label: t("{value} commission", { value: percent(a.commission_percentage) }), tone: 'violet', icon: 'pie-chart-outline' },
     ],
-    metaOf: (a) => (a.created ? `Since ${formatDate(a.created)}` : null),
+    metaOf: (a) => (a.created ? t("Since {value}", { value: formatDate(a.created) }) : null),
     metaIcon: 'calendar-outline',
     metricOf: (a) => ({ value: formatKES(a.commission_pending), label: 'owed', color: Number(a.commission_pending) > 0 ? '#f59e0b' : undefined }),
     primaryColumn: { label: 'Agent', flex: 2.2 },
@@ -53,8 +54,8 @@ export const agentDetailsConfig: AdminListConfig<Agent> = {
 
 export const commissionStatusBadge = (c: AgentCommission): AdminBadge =>
     c.status === 'PAID'
-        ? { label: 'Paid out', tone: 'success', icon: 'checkmark-circle' }
-        : { label: 'Owed', tone: 'warning', icon: 'time-outline' };
+        ? { label: t('Paid out'), tone: 'success', icon: 'checkmark-circle' }
+        : { label: t('Owed'), tone: 'warning', icon: 'time-outline' };
 
 export const commissionsConfig: AdminListConfig<AgentCommission> = {
     title: 'My commissions',
@@ -65,12 +66,12 @@ export const commissionsConfig: AdminListConfig<AgentCommission> = {
     emptyMessage: 'When a business you registered pays its subscription, your share shows here.',
     keyOf: (c) => c.id,
     titleOf: (c) => textOr(c.entity_title, 'Business'),
-    subtitleOf: (c) => `${percent(c.percentage)} of ${formatKES(c.payment_amount)} · ${c.months} month${c.months === 1 ? '' : 's'}`,
+    subtitleOf: (c) => t("{value} of {value2} · {months} month{value3}", { value: percent(c.percentage), value2: formatKES(c.payment_amount), months: c.months, value3: c.months === 1 ? '' : 's' }),
     avatarOf: (c) => ({ label: c.entity_title }),
     badgesOf: (c) => [commissionStatusBadge(c)],
     metaOf: (c) => formatDate(c.created),
     metaIcon: 'calendar-outline',
-    metricOf: (c) => ({ value: formatKES(c.amount), label: 'your share', color: '#10b981' }),
+    metricOf: (c) => ({ value: formatKES(c.amount), label: t('your share'), color: '#10b981' }),
     primaryColumn: { label: 'Business', flex: 2 },
     columns: [
         { key: 'date', label: 'Paid on', flex: 1, render: (c) => formatDate(c.created) },

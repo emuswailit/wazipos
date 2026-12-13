@@ -38,6 +38,7 @@ import { View } from 'react-native';
 import * as Yup from 'yup';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 export type WifiTab = 'ROUTERS' | 'PACKAGES' | 'SUBSCRIPTIONS' | 'PAYMENTS';
 type Tab = WifiTab;
 
@@ -71,7 +72,7 @@ const PAY_FILTERS: { key: PayFilter; label: string; test: (p: WifiPayment) => bo
 const stageOf = (po: NonNullable<WifiPayment['payout']>) => po.stage || po.status;
 const payoutLabel = (po: NonNullable<WifiPayment['payout']>) => PAYOUT_LABEL[stageOf(po)] ?? po.status_label;
 const payoutText = (p: WifiPayment) => {
-    if (!p.payout) return p.status === 'SUCCESS' ? 'Not paid out yet' : '—';
+    if (!p.payout) return p.status === 'SUCCESS' ? tx('Not paid out yet') : '—';
     const st = stageOf(p.payout);
     const paidAt = st === 'PAID' && p.payout.paid_at ? ` · ${shortWhen(p.payout.paid_at)}` : '';
     // In flight: what JamboPay itself last said (e.g. "JamboPay: PENDING").
@@ -90,7 +91,7 @@ const routersConfig: AdminListConfig<WifiRouter> = {
     titleOf: (r) => r.title,
     subtitleOf: (r) => [r.router_ip, r.brand && `${r.brand} ${r.model ?? ''}`.trim()].filter(Boolean).join(' · '),
     avatarOf: () => ({ icon: 'wifi-outline' }),
-    badgesOf: (r) => [on(r.is_active) ? { label: 'Online', tone: 'success' } : { label: 'Off', tone: 'neutral' }],
+    badgesOf: (r) => [on(r.is_active) ? { label: tx('Online'), tone: 'success' } : { label: tx('Off'), tone: 'neutral' }],
     metaOf: (r) => (r.nas_id ? `NAS ${r.nas_id}` : null),
     metaIcon: 'hardware-chip-outline',
     primaryColumn: { label: 'Router', flex: 1.8 },
@@ -114,7 +115,7 @@ const packagesConfig: AdminListConfig<WifiTariff> = {
     titleOf: (t) => t.title,
     subtitleOf: (t) => [lengthLabel(t), t.router_title].filter(Boolean).join(' · '),
     avatarOf: () => ({ icon: 'time-outline' }),
-    badgesOf: (t) => [on(t.is_active) ? { label: 'On sale', tone: 'success' } : { label: 'Off', tone: 'neutral' }],
+    badgesOf: (t) => [on(t.is_active) ? { label: tx('On sale'), tone: 'success' } : { label: tx('Off'), tone: 'neutral' }],
     metricOf: (t) => ({ value: kes(t.price), label: `for ${lengthLabel(t)}` }),
     primaryColumn: { label: 'Package', flex: 1.6 },
     columns: [
@@ -135,8 +136,8 @@ const subsConfig: AdminListConfig<WifiSubscription> = {
     titleOf: (s) => s.username || s.mac_address || 'Device',
     subtitleOf: (s) => [s.mac_address, `until ${when(s.valid_to)}`].filter(Boolean).join(' · '),
     avatarOf: () => ({ icon: 'phone-portrait-outline' }),
-    badgesOf: (s) => [on(s.is_active) ? { label: 'Connected', tone: 'success' } : { label: 'Expired', tone: 'neutral' }],
-    metaOf: (s) => `From ${when(s.valid_from)}`,
+    badgesOf: (s) => [on(s.is_active) ? { label: tx('Connected'), tone: 'success' } : { label: tx('Expired'), tone: 'neutral' }],
+    metaOf: (s) => tx("From {value}", { value: when(s.valid_from) }),
     metaIcon: 'time-outline',
     primaryColumn: { label: 'Customer', flex: 1.6 },
     columns: [
@@ -159,12 +160,12 @@ const paymentsConfig: AdminListConfig<WifiPayment> = {
     avatarOf: () => ({ icon: 'phone-portrait-outline' }),
     badgesOf: (p) => [
         { label: PAY_LABEL[p.status] ?? p.status, tone: PAY_TONE[p.status] ?? 'neutral' },
-        ...(p.status === 'SUCCESS' && p.connected === false ? [{ label: 'Not connected yet', tone: 'warning' as BadgeTone }] : []),
+        ...(p.status === 'SUCCESS' && p.connected === false ? [{ label: tx('Not connected yet'), tone: 'warning' as BadgeTone }] : []),
         ...(p.payout ? [{ label: payoutLabel(p.payout), tone: PAYOUT_TONE[stageOf(p.payout)] ?? ('neutral' as BadgeTone) }] : []),
     ],
     metaOf: (p) => when(p.created),
     metaIcon: 'time-outline',
-    metricOf: (p) => ({ value: kes(p.amount), label: p.telco || 'Mobile money', color: p.status === 'SUCCESS' ? '#10b981' : undefined }),
+    metricOf: (p) => ({ value: kes(p.amount), label: p.telco || tx('Mobile money'), color: p.status === 'SUCCESS' ? '#10b981' : undefined }),
     primaryColumn: { label: 'Package', flex: 1.4 },
     columns: [
         { key: 'device', label: 'Device', flex: 1.1, render: (p) => p.mac_address || '—' },
@@ -206,22 +207,22 @@ export default function WifiManager({ tab }: { tab: Tab }) {
                 setViewing(fresh);
                 const po = fresh.payout;
                 alert(
-                    'Payment checked',
+                    tx('Payment checked'),
                     fresh.status !== 'SUCCESS'
-                        ? `Status: ${PAY_LABEL[fresh.status] ?? fresh.status}.`
+                        ? tx('Status: {value}.', { value: PAY_LABEL[fresh.status] ?? fresh.status })
                         : !po
-                          ? 'Paid, but the payout could not be queued. Check the server log for [wifi-payout].'
+                          ? tx('Paid, but the payout could not be queued. Check the server log for [wifi-payout].')
                           : stageOf(po) === 'NO_ACCOUNT'
-                            ? 'Paid. Add an active payout account for this business — the payout is sent as soon as you do.'
+                            ? tx('Paid. Add an active payout account for this business — the payout is sent as soon as you do.')
                             : stageOf(po) === 'BELOW_MINIMUM'
-                              ? `Received ${kes(po.amount)}, below JamboPay's KES ${Number(po.min_payout || 10)} minimum payout, so it can't be sent automatically. Pay it by hand, or it waits.`
+                              ? tx('Received {amount}, below JamboPay\'s KES {number} minimum payout, so it can\'t be sent automatically. Pay it by hand, or it waits.', { amount: kes(po.amount), number: Number(po.min_payout || 10) })
                               : stageOf(po) === 'PAID'
-                                ? `Paid out ${kes(po.amount)}${po.account ? ` to ${po.account}` : ''}${po.psp_reference ? ` (ref ${po.psp_reference})` : ''}.`
-                                : `Payout ${payoutLabel(po).toLowerCase()}: ${kes(po.amount)}${po.account ? ` to ${po.account}` : ''}.${po.note ? ` ${po.note}` : ''}`,
+                                ? tx('Paid out {amount}{value}{value2}.', { amount: kes(po.amount), value: po.account ? ` to ${po.account}` : '', value2: po.psp_reference ? ` (ref ${po.psp_reference})` : '' })
+                                : tx('Payout {payoutLabel}: {amount}{value}.{value2}', { payoutLabel: payoutLabel(po).toLowerCase(), amount: kes(po.amount), value: po.account ? ` to ${po.account}` : '', value2: po.note ? ` ${po.note}` : '' }),
                 );
                 void paysCached.refresh();
             } else {
-                alert('Could not check the payment', apiError(res, 'Please try again.'));
+                alert(tx('Could not check the payment'), apiError(res, 'Please try again.'));
             }
         } finally {
             setRechecking(false);
@@ -256,7 +257,7 @@ export default function WifiManager({ tab }: { tab: Tab }) {
     const readOnly = tab === 'SUBSCRIPTIONS' || tab === 'PAYMENTS';
     const editable = (_x?: any | null) => !readOnly;
     const openForm = (item: any | null) => {
-        if (!list.isOnline) return alert('You’re offline', 'Changes need an internet connection.');
+        if (!list.isOnline) return alert(tx('You’re offline'), tx('Changes need an internet connection.'));
         setViewing(null);
         setEditing(item);
         setFormError(null);
@@ -272,7 +273,7 @@ export default function WifiManager({ tab }: { tab: Tab }) {
                 tab === 'ROUTERS'
                     ? await (editing ? wifiApi.updateRouter(body) : wifiApi.createRouter(body))
                     : await (editing ? wifiApi.updateTariff(body) : wifiApi.createTariff(body));
-            if (!isOk(res)) return setFormError(apiError(res, 'Could not save.'));
+            if (!isOk(res)) return setFormError(apiError(res, tx("Could not save.")));
             setFormOpen(false);
             setEditing(null);
             await list.refresh();
@@ -288,15 +289,15 @@ export default function WifiManager({ tab }: { tab: Tab }) {
         const noun = config.noun[0];
         const what = config.titleOf(x);
         const warn: Record<Tab, string> = {
-            ROUTERS: 'Packages on it must be deleted first.',
-            PACKAGES: 'Customers can no longer buy it.',
+            ROUTERS: tx("Packages on it must be deleted first."),
+            PACKAGES: tx("Customers can no longer buy it."),
             SUBSCRIPTIONS: '',
             PAYMENTS: '',
         };
-        alert(`Delete ${noun}`, `Delete “${what}”? ${warn[tab]}`, [
-            { text: 'Keep', style: 'cancel' },
+        alert(tx('Delete {noun}', { noun }), tx('Delete “{what}”? {value}', { what, value: warn[tab] }), [
+            { text: tx('Keep'), style: 'cancel' },
             {
-                text: 'Delete',
+                text: tx('Delete'),
                 style: 'destructive',
                 onPress: async () => {
                     const fn = tab === 'ROUTERS' ? wifiApi.deleteRouter : wifiApi.deleteTariff;
@@ -304,7 +305,7 @@ export default function WifiManager({ tab }: { tab: Tab }) {
                     if (isOk(res)) {
                         setViewing(null);
                         list.patch((items: any[]) => items.filter((i) => i.id !== x.id));
-                    } else alert('Not deleted', apiError(res, `Could not delete the ${noun}.`), undefined, 'danger');
+                    } else alert(tx('Not deleted'), apiError(res, tx("Could not delete the {noun}.", { noun })), undefined, 'danger');
                 },
             },
         ], 'danger');
@@ -315,22 +316,22 @@ export default function WifiManager({ tab }: { tab: Tab }) {
     const received = pays.items.filter((p) => p.status === 'SUCCESS');
     const stats =
         tab === 'ROUTERS'
-            ? [{ label: 'Online', value: String(routers.items.filter((r) => on(r.is_active)).length) }, { label: 'Routers', value: String(routers.items.length) }]
+            ? [{ label: tx('Online'), value: String(routers.items.filter((r) => on(r.is_active)).length) }, { label: tx('Routers'), value: String(routers.items.length) }]
             : tab === 'PACKAGES'
-              ? [{ label: 'On sale', value: String(tariffs.items.filter((t) => on(t.is_active)).length) }, { label: 'Packages', value: String(tariffs.items.length) }]
+              ? [{ label: tx('On sale'), value: String(tariffs.items.filter((t) => on(t.is_active)).length) }, { label: tx('Packages'), value: String(tariffs.items.length) }]
               : tab === 'SUBSCRIPTIONS'
-                ? [{ label: 'Connected', value: String(subs.items.filter(live).length), color: '#10b981' }, { label: 'All time', value: String(subs.items.length) }]
+                ? [{ label: tx('Connected'), value: String(subs.items.filter(live).length), color: '#10b981' }, { label: tx('All time'), value: String(subs.items.length) }]
                 : [
-                      { label: 'Today', value: kes(received.filter((p) => new Date(p.created).toDateString() === today).reduce((s, p) => s + Number(p.amount || 0), 0)), color: '#10b981' },
-                      { label: 'All received', value: kes(received.reduce((s, p) => s + Number(p.amount || 0), 0)) },
-                      { label: 'Paid out', value: kes(received.filter((p) => p.payout?.status === 'PAID').reduce((s, p) => s + Number(p.payout?.amount || 0), 0)) },
-                      { label: paysLive.connected ? 'Live' : 'Offline', value: paysLive.connected ? '●' : '○', color: paysLive.connected ? '#10b981' : undefined },
+                      { label: tx('Today'), value: kes(received.filter((p) => new Date(p.created).toDateString() === today).reduce((s, p) => s + Number(p.amount || 0), 0)), color: '#10b981' },
+                      { label: tx('All received'), value: kes(received.reduce((s, p) => s + Number(p.amount || 0), 0)) },
+                      { label: tx('Paid out'), value: kes(received.filter((p) => p.payout?.status === 'PAID').reduce((s, p) => s + Number(p.payout?.amount || 0), 0)) },
+                      { label: paysLive.connected ? tx('Live') : tx('Offline'), value: paysLive.connected ? '●' : '○', color: paysLive.connected ? '#10b981' : undefined },
                   ];
 
     return (
         <View style={{ flex: 1 }}>
             <DetailsDock
-                placeholder="Pick an item to see its details here."
+                placeholder={tx('Pick an item to see its details here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={config}
@@ -344,14 +345,14 @@ export default function WifiManager({ tab }: { tab: Tab }) {
                                 <SheetButton
                                     label={
                                         viewing.status === 'PENDING'
-                                            ? 'Check payment now'
+                                            ? tx('Check payment now')
                                             : viewing.payout && ['PROCESSING', 'DUE'].includes(viewing.payout.status)
-                                              ? 'Check payout status'
-                                              : 'Pay out now'
+                                              ? tx('Check payout status')
+                                              : tx('Pay out now')
                                     }
                                     icon="cash-outline"
                                     loading={rechecking}
-                                    loadingLabel="Checking…"
+                                    loadingLabel={tx('Checking…')}
                                     onPress={() => void recheck(viewing)}
                                 />
                             ) : null
@@ -375,11 +376,11 @@ export default function WifiManager({ tab }: { tab: Tab }) {
                     onPressItem={setViewing}
                     onEditItem={(x) => (editable(x) ? openForm(x) : setViewing(x))}
                     rowActions={(x) => [
-                        { icon: 'eye-outline', label: 'View', onPress: () => setViewing(x) },
+                        { icon: 'eye-outline', label: tx('View'), onPress: () => setViewing(x) },
                         ...(editable(x)
                             ? [
-                                  { icon: 'create-outline' as const, label: 'Edit', onPress: () => openForm(x), tone: 'primary' as const },
-                                  { icon: 'trash-outline' as const, label: 'Delete', onPress: () => remove(x), tone: 'danger' as const },
+                                  { icon: 'create-outline' as const, label: tx('Edit'), onPress: () => openForm(x), tone: 'primary' as const },
+                                  { icon: 'trash-outline' as const, label: tx('Delete'), onPress: () => remove(x), tone: 'danger' as const },
                               ]
                             : []),
                     ]}
@@ -397,7 +398,7 @@ export default function WifiManager({ tab }: { tab: Tab }) {
 }
 
 function DeleteButton({ onPress }: { onPress: () => void }) {
-    return <SheetButton label="Delete" icon="trash-outline" variant="danger" onPress={onPress} />;
+    return <SheetButton label={tx('Delete')} icon="trash-outline" variant="danger" onPress={onPress} />;
 }
 
 interface FormProps<T> {
@@ -424,11 +425,11 @@ function RouterForm({ visible, initial, saving, error, onClose, onSave }: FormPr
                 is_active: initial ? on(initial.is_active) : true,
             }}
             validationSchema={Yup.object({
-                title: Yup.string().trim().required('Name the router, e.g. Shop front'),
-                router_ip: Yup.string().trim().required('Enter its IP address'),
-                brand: Yup.string().trim().required('Enter the brand, e.g. MikroTik'),
-                model: Yup.string().trim().required('Enter the model'),
-                contact: Yup.string().trim().required('A phone number for this hotspot'),
+                title: Yup.string().trim().required(tx("Name the router, e.g. Shop front")),
+                router_ip: Yup.string().trim().required(tx("Enter its IP address")),
+                brand: Yup.string().trim().required(tx("Enter the brand, e.g. MikroTik")),
+                model: Yup.string().trim().required(tx("Enter the model")),
+                contact: Yup.string().trim().required(tx("A phone number for this hotspot")),
             })}
             onSubmit={(v) => onSave({ ...v, is_active: v.is_active ? 'true' : 'false' })}
         >
@@ -436,30 +437,30 @@ function RouterForm({ visible, initial, saving, error, onClose, onSave }: FormPr
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={initial ? 'Edit router' : 'New router'}
-                    subtitle={initial?.title ?? 'A hotspot customers connect to'}
+                    title={initial ? tx('Edit router') : tx('New router')}
+                    subtitle={initial?.title ?? tx('A hotspot customers connect to')}
                     icon="wifi-outline"
-                    submitLabel={initial ? 'Save changes' : 'Add router'}
+                    submitLabel={initial ? tx('Save changes') : tx('Add router')}
                     submitting={saving}
                     error={error}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Router">
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Shop front" autoCapitalize="words" />
+                    <FormSection title={tx('Router')}>
+                        <CustomTextField name="title" label={tx('Name')} required placeholder={tx('e.g. Shop front')} autoCapitalize="words" />
                         <FormRow>
-                            <CustomTextField name="router_ip" label="IP address" required placeholder="e.g. 192.168.88.1" autoCapitalize="none" keyboardType="numbers-and-punctuation" />
-                            <CustomTextField name="nas_id" label="NAS id" placeholder="RADIUS NAS identifier" autoCapitalize="none" />
+                            <CustomTextField name="router_ip" label={tx('IP address')} required placeholder="e.g. 192.168.88.1" autoCapitalize="none" keyboardType="numbers-and-punctuation" />
+                            <CustomTextField name="nas_id" label={tx('NAS id')} placeholder={tx('RADIUS NAS identifier')} autoCapitalize="none" />
                         </FormRow>
                         <FormRow>
-                            <CustomTextField name="brand" label="Brand" required placeholder="e.g. MikroTik" autoCapitalize="words" />
-                            <CustomTextField name="model" label="Model" required placeholder="e.g. hAP ac2" />
+                            <CustomTextField name="brand" label={tx('Brand')} required placeholder={tx('e.g. MikroTik')} autoCapitalize="words" />
+                            <CustomTextField name="model" label={tx('Model')} required placeholder={tx('e.g. hAP ac2')} />
                         </FormRow>
-                        <CustomTextField name="contact" label="Contact phone" required placeholder="07…" keyboardType="phone-pad" inputMode="tel" />
-                        <CustomTextField name="description" label="Notes" placeholder="Where it is, coverage… (optional)" multiline />
+                        <CustomTextField name="contact" label={tx('Contact phone')} required placeholder="07…" keyboardType="phone-pad" inputMode="tel" />
+                        <CustomTextField name="description" label={tx('Notes')} placeholder={tx('Where it is, coverage… (optional)')} multiline />
                     </FormSection>
                     {initial ? (
-                        <FormSection title="Status">
-                            <SwitchField name="is_active" label="Online" hint="Switch off while the router is down or moved." />
+                        <FormSection title={tx('Status')}>
+                            <SwitchField name="is_active" label={tx('Online')} hint={tx('Switch off while the router is down or moved.')} />
                         </FormSection>
                     ) : null}
                 </AdminFormSheet>
@@ -483,10 +484,10 @@ function PackageForm({ visible, initial, routers, saving, error, onClose, onSave
                 is_active: initial ? on(initial.is_active) : true,
             }}
             validationSchema={Yup.object({
-                title: Yup.string().trim().required('Name the package, e.g. 1 hour'),
+                title: Yup.string().trim().required(tx("Name the package, e.g. 1 hour")),
                 price: Yup.number().typeError('Enter a price').moreThan(0, 'Enter a price').required('Enter a price'),
-                length: Yup.number().typeError('Enter a number').integer().min(1, 'At least 1').required('How long?'),
-                router_id: initial ? Yup.string() : Yup.string().required('Pick the router'),
+                length: Yup.number().typeError('Enter a number').integer().min(1, tx("At least 1")).required(tx("How long?")),
+                router_id: initial ? Yup.string() : Yup.string().required(tx("Pick the router")),
             })}
             onSubmit={(v) =>
                 onSave({
@@ -503,42 +504,42 @@ function PackageForm({ visible, initial, routers, saving, error, onClose, onSave
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={initial ? 'Edit package' : 'New package'}
-                    subtitle={initial?.title ?? 'What customers buy'}
+                    title={initial ? tx('Edit package') : tx('New package')}
+                    subtitle={initial?.title ?? tx('What customers buy')}
                     icon="pricetags-outline"
-                    submitLabel={initial ? 'Save changes' : 'Add package'}
+                    submitLabel={initial ? tx('Save changes') : tx('Add package')}
                     submitting={saving}
                     error={error}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Package">
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. 1 hour, Daily, Weekly" autoCapitalize="words" />
+                    <FormSection title={tx('Package')}>
+                        <CustomTextField name="title" label={tx('Name')} required placeholder={tx('e.g. 1 hour, Daily, Weekly')} autoCapitalize="words" />
                         <FormRow>
-                            <CustomTextField name="price" label="Price (KES)" required placeholder="20" keyboardType="decimal-pad" />
-                            <CustomTextField name="length" label="How long" required placeholder="1" keyboardType="number-pad" />
+                            <CustomTextField name="price" label={tx('Price (KES)')} required placeholder="20" keyboardType="decimal-pad" />
+                            <CustomTextField name="length" label={tx('How long')} required placeholder="1" keyboardType="number-pad" />
                         </FormRow>
                         <ChoiceChips<Duration>
-                            label="Per"
+                            label={tx('Per')}
                             options={DURATIONS.map((d) => ({ value: d, label: DURATION_LABELS[d][Number(f.values.length) === 1 ? 0 : 1] }))}
                             value={f.values.duration}
                             onChange={(d) => f.setFieldValue('duration', d)}
                         />
                     </FormSection>
                     {!initial ? (
-                        <FormSection title="Router" zIndex={30}>
+                        <FormSection title={tx('Router')} zIndex={30}>
                             <SelectDropdown
                                 name="router_id"
-                                label="Sold on"
+                                label={tx('Sold on')}
                                 required
                                 options={routers.map((r) => ({ value: r.id, label: r.title, description: r.router_ip }))}
-                                placeholder={routers.length ? 'Select a router…' : 'No routers yet'}
-                                helperText={routers.length ? undefined : 'Add a router first under Wi-Fi Hotspots → Routers.'}
+                                placeholder={routers.length ? tx('Select a router…') : tx('No routers yet')}
+                                helperText={routers.length ? undefined : tx('Add a router first under Wi-Fi Hotspots → Routers.')}
                                 disabled={!routers.length}
                             />
                         </FormSection>
                     ) : null}
-                    <FormSection title="Status">
-                        <SwitchField name="is_active" label="On sale" hint="Switch off to stop selling it without deleting it." />
+                    <FormSection title={tx('Status')}>
+                        <SwitchField name="is_active" label={tx('On sale')} hint={tx('Switch off to stop selling it without deleting it.')} />
                     </FormSection>
                 </AdminFormSheet>
             )}

@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { t, tr } from '@/utils/i18n';
 
 const RED = '#f43f5e';
 const GREEN = '#10b981';
@@ -55,9 +56,9 @@ export default function PayInsPanel() {
             try {
                 const res: any = await jambopayAccountsApi.getPayIns(route, search.trim());
                 if (isOk(res)) setData(res.data.pay_ins);
-                else setError(errorOf(res, 'Could not load pay-ins.'));
+                else setError(errorOf(res, t("Could not load pay-ins.")));
             } catch (e: any) {
-                setError(e?.message || 'Could not reach the server.');
+                setError(e?.message || t('Could not reach the server.'));
             } finally {
                 setLoading(false);
             }
@@ -78,22 +79,21 @@ export default function PayInsPanel() {
         <View className="rounded-2xl p-4" style={{ borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 10 }}>
             <View className="flex-row items-center flex-wrap gap-2">
                 <Ionicons name="arrow-down-circle-outline" size={18} color={theme.primary} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, flex: 1 }}>Pay-ins and where they went</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, flex: 1 }}>{t('Pay-ins and where they went')}</Text>
                 {loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                 <Pressable onPress={() => void load()} disabled={loading} className="flex-row items-center gap-1 px-3 h-8 rounded-lg" style={{ backgroundColor: chipBg }}>
                     <Ionicons name="refresh" size={14} color={theme.text} />
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>Refresh</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Refresh')}</Text>
                 </Pressable>
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                Paid straight to the business when the sale is complete on the spot (in the shop, on the premises, collected). Held in WaziPOS escrow when the vendor
-                or a carrier still has to deliver, then each recipient's share goes to their wallet once they do their part.
+                {t('Paid straight to the business when the sale is complete on the spot (in the shop, on the premises, collected). Held in WaziPOS escrow when the vendor or a carrier still has to deliver, then each recipient\'s share goes to their wallet once they do their part.')}
             </Text>
 
             {/* Last 30 days by route */}
             <View className="flex-row flex-wrap gap-2">
                 {ROUTES.filter((r) => r.key !== 'ALL').map((r) => (
-                    <Figure key={r.key} label={`${r.label} · 30 days`} value={`${s[r.key]?.count ?? 0} · ${money(s[r.key]?.amount)}`} tone={ROUTE_COLOR[r.key]} theme={theme} border={border} />
+                    <Figure key={r.key} label={t('{label} · 30 days', { label: r.label })} value={`${s[r.key]?.count ?? 0} · ${money(s[r.key]?.amount)}`} tone={ROUTE_COLOR[r.key]} theme={theme} border={border} />
                 ))}
             </View>
 
@@ -101,7 +101,7 @@ export default function PayInsPanel() {
                 <View className="flex-row flex-wrap rounded-xl p-1" style={{ backgroundColor: chipBg }}>
                     {ROUTES.map((r) => (
                         <Pressable key={r.key} onPress={() => setRoute(r.key)} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: route === r.key ? theme.panel : 'transparent' }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{r.label}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(r.label)}</Text>
                         </Pressable>
                     ))}
                 </View>
@@ -110,7 +110,7 @@ export default function PayInsPanel() {
                     onChangeText={setQ}
                     onSubmitEditing={() => void load(q)}
                     returnKeyType="search"
-                    placeholder="Reference, order, account or business"
+                    placeholder={t('Reference, order, account or business')}
                     placeholderTextColor={theme.textDark}
                     style={{ flexGrow: 1, minWidth: 200, height: 36, borderRadius: 8, borderWidth: 1, borderColor: border, paddingHorizontal: 10, color: theme.text, fontFamily: theme.font.semibold }}
                 />
@@ -118,13 +118,13 @@ export default function PayInsPanel() {
 
             {error ? <Text style={{ color: RED, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{error}</Text> : null}
             {data && data.rows.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, paddingVertical: 8 }}>No pay-ins here.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, paddingVertical: 8 }}>{t('No pay-ins here.')}</Text>
             ) : null}
             {(data?.rows ?? []).map((r) => (
                 <PayInRow key={r.id} row={r} />
             ))}
             {data && data.rows.length >= 100 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>Showing the latest 100. Search to find older ones.</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Showing the latest 100. Search to find older ones.')}</Text>
             ) : null}
         </View>
     );
@@ -138,15 +138,14 @@ function PayInRow({ row }: { row: PayIn }) {
             <View className="flex-row items-center gap-2">
                 <View className="flex-1 min-w-0">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                        {row.to ?? 'Unknown'} <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11.5 }}>· {row.route_label}</Text>
+                        {row.to ?? t('Unknown')} <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11.5 }}>· {row.route_label}</Text>
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={2} selectable>
-                        From {row.payer || 'unknown'}
-                        {row.origin_account ? ` (wallet ${row.origin_account})` : ''} → account {row.account_to} · {row.channel}
+                        {t('From')} {row.payer || t('unknown')}
+                        {row.origin_account ? t(' (wallet {origin_account})', { origin_account: row.origin_account }) : ''} {t('→ account {account_to} · {channel}', { account_to: row.account_to, channel: row.channel })}
                     </Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1} selectable>
-                        Ref {row.reference}
-                        {row.order_kind ? ` · ${row.order_kind}` : ''} · {formatDateTime(row.created)}
+                        {t('Ref {reference}{value} · {created}', { reference: row.reference, value: row.order_kind ? ` · ${row.order_kind}` : '', created: formatDateTime(row.created) })}
                     </Text>
                 </View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{row.amount != null ? money(row.amount) : '—'}</Text>
@@ -159,7 +158,7 @@ function PayInRow({ row }: { row: PayIn }) {
                         ))}
                     </View>
                 ) : (
-                    <Text style={{ color: AMBER, fontFamily: theme.font.medium, fontSize: 11.5 }}>Not held yet: shares are recorded once the payment succeeds.</Text>
+                    <Text style={{ color: AMBER, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Not held yet: shares are recorded once the payment succeeds.')}</Text>
                 )
             ) : null}
         </View>
@@ -174,11 +173,11 @@ function ShareRow({ share }: { share: PayInShare }) {
         <View className="flex-row items-center gap-2 rounded-lg px-2.5 py-1.5" style={{ borderWidth: 1, borderColor: border }}>
             <View className="flex-1 min-w-0">
                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }} numberOfLines={1}>
-                    {share.payee ?? 'Unknown'} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>· {share.payee_kind_label}</Text>
+                    {share.payee ?? t('Unknown')} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>· {share.payee_kind_label}</Text>
                 </Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1} selectable>
-                    To {where}
-                    {Number(share.retained_amount) > 0 ? ` · WaziPOS kept ${money(share.retained_amount)}` : ''}
+                    {t('To {where}', { where })}
+                    {Number(share.retained_amount) > 0 ? t(' · WaziPOS kept {retained_amount}', { retained_amount: money(share.retained_amount) }) : ''}
                     {share.released_at ? ` · ${formatDateTime(share.released_at)}` : ''}
                 </Text>
             </View>

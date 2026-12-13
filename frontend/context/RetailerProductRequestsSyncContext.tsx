@@ -52,6 +52,7 @@ import React, {
     useState,
 } from 'react';
 import { isServerOk } from '@/utils/serverResponse';
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -1147,7 +1148,7 @@ export const RetailerProductRequestsSyncProvider: React.FC<{
                 );
                 wsRef.current = ws;
 
-                log('WebSocket — connecting to', url);
+                log(tx("WebSocket — connecting to"), url);
 
                 ws.onopen = () => {
                     if (
@@ -1157,7 +1158,7 @@ export const RetailerProductRequestsSyncProvider: React.FC<{
                         return;
                     setIsLiveConnected(true);
                     wsReconnectAttemptRef.current = 0;
-                    log('WebSocket — connected');
+                    log(tx("WebSocket — connected"));
                 };
 
                 ws.onmessage = async (event) => {
@@ -1453,7 +1454,7 @@ export const useRetailerProductRequestsSync = () => {
     );
     if (!ctx) {
         throw new Error(
-            'useRetailerProductRequestsSync must be used within a RetailerProductRequestsSyncProvider'
+            tx('useRetailerProductRequestsSync must be used within a RetailerProductRequestsSyncProvider')
         );
     }
     return ctx;

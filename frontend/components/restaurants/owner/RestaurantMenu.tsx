@@ -19,6 +19,7 @@ import * as Yup from 'yup';
 import { kes } from '../shared';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'AVAILABLE' | 'HIDDEN';
 
 const config: AdminListConfig<MenuItem> = {
@@ -32,12 +33,12 @@ const config: AdminListConfig<MenuItem> = {
     titleOf: (i) => i.title,
     subtitleOf: (i) => [i.category, i.description].filter(Boolean).join(' · ') || null,
     avatarOf: (i) => ({ uri: i.image_url, icon: 'fast-food-outline' }),
-    badgesOf: (i) => [i.is_available ? { label: 'On the menu', tone: 'success' } : { label: 'Hidden', tone: 'neutral' }],
-    metricOf: (i) => ({ value: kes(i.price), label: i.preparation_minutes ? `~${i.preparation_minutes} min` : 'each' }),
+    badgesOf: (i) => [i.is_available ? { label: t('On the menu'), tone: 'success' } : { label: t('Hidden'), tone: 'neutral' }],
+    metricOf: (i) => ({ value: kes(i.price), label: i.preparation_minutes ? t('~{preparation_minutes} min', { preparation_minutes: i.preparation_minutes }) : 'each' }),
     primaryColumn: { label: 'Dish', flex: 2.4 },
     columns: [
         { key: 'cat', label: 'Section', flex: 1.2, render: (i) => i.category || '—' },
-        { key: 'prep', label: 'Prep time', flex: 0.9, render: (i) => (i.preparation_minutes ? `${i.preparation_minutes} min` : '—') },
+        { key: 'prep', label: 'Prep time', flex: 0.9, render: (i) => (i.preparation_minutes ? t("{preparation_minutes} min", { preparation_minutes: i.preparation_minutes }) : '—') },
         { key: 'avail', label: 'Status', flex: 1, render: (i) => (i.is_available ? 'On the menu' : 'Hidden') },
         { key: 'price', label: 'Price', flex: 1, align: 'right', render: (i) => kes(i.price) },
     ],
@@ -70,9 +71,9 @@ export default function RestaurantMenu() {
             if (isOk(res)) {
                 setItems(res.data.menu.items ?? []);
                 setError(null);
-            } else setError(errorText(res, 'Could not load the menu.'));
+            } else setError(errorText(res, t("Could not load the menu.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setRefreshing(false);
         }
@@ -121,24 +122,24 @@ export default function RestaurantMenu() {
                 rowActions={(i) => [
                     {
                         icon: i.is_available ? 'eye-off-outline' : 'eye-outline',
-                        label: i.is_available ? 'Hide from menu' : 'Show on menu',
+                        label: i.is_available ? t('Hide from menu') : t('Show on menu'),
                         onPress: async () => {
                             const res: any = await diningApi.saveMenuItem({ id: i.id, title: i.title, price: i.price, category: i.category ?? '', description: i.description ?? '', preparation_minutes: i.preparation_minutes ?? '', is_available: !i.is_available });
                             if (isOk(res)) upsert(res.data.menu_item);
                         },
                     },
-                    { icon: 'create-outline', label: 'Edit dish', onPress: () => { setEditing(i); setFormOpen(true); }, tone: 'primary' },
+                    { icon: 'create-outline', label: t('Edit dish'), onPress: () => { setEditing(i); setFormOpen(true); }, tone: 'primary' },
                 ]}
                 stats={[
-                    { label: 'Dishes', value: String(items.length) },
-                    { label: 'On the menu', value: String(items.filter((i) => i.is_available).length), color: '#10b981' },
-                    { label: 'Sections', value: String(sections.length) },
+                    { label: t('Dishes'), value: String(items.length) },
+                    { label: t('On the menu'), value: String(items.filter((i) => i.is_available).length), color: '#10b981' },
+                    { label: t('Sections'), value: String(sections.length) },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All', icon: 'apps-outline', count: items.length },
-                        { key: 'AVAILABLE', label: 'On the menu', icon: 'eye-outline', count: items.filter((i) => i.is_available).length },
-                        { key: 'HIDDEN', label: 'Hidden', icon: 'eye-off-outline', count: items.filter((i) => !i.is_available).length },
+                        { key: 'ALL', label: t('All'), icon: 'apps-outline', count: items.length },
+                        { key: 'AVAILABLE', label: t('On the menu'), icon: 'eye-outline', count: items.filter((i) => i.is_available).length },
+                        { key: 'HIDDEN', label: t('Hidden'), icon: 'eye-off-outline', count: items.filter((i) => !i.is_available).length },
                     ],
                     value: filter,
                     onChange: setFilter,
@@ -190,45 +191,45 @@ function DishForm({ visible, dish, sections, onClose, onSaved }: { visible: bool
                 setError(null);
                 const res: any = await diningApi.saveMenuItem({ ...(dish ? { id: dish.id } : {}), ...v }, image);
                 if (isOk(res)) onSaved(res.data.menu_item);
-                else setError(errorText(res, 'The dish could not be saved.'));
+                else setError(errorText(res, t("The dish could not be saved.")));
             }}
         >
             {(f) => (
                 <AdminFormSheet
                     visible={visible}
                     onClose={onClose}
-                    title={dish ? 'Edit dish' : 'New dish'}
-                    subtitle="What customers see on your menu"
+                    title={dish ? t('Edit dish') : t('New dish')}
+                    subtitle={t('What customers see on your menu')}
                     icon="fast-food-outline"
-                    submitLabel={dish ? 'Save dish' : 'Add to menu'}
+                    submitLabel={dish ? t('Save dish') : t('Add to menu')}
                     submitting={f.isSubmitting}
                     error={error}
                     onSubmit={() => f.handleSubmit()}
                 >
-                    <FormSection title="Dish">
-                        <CustomTextField name="title" label="Name" required placeholder="e.g. Beef pilau" autoCapitalize="words" />
+                    <FormSection title={t('Dish')}>
+                        <CustomTextField name="title" label={t('Name')} required placeholder={t('e.g. Beef pilau')} autoCapitalize="words" />
                         <FormRow>
-                            <CustomTextField name="price" label="Price (KES)" required placeholder="450" keyboardType="decimal-pad" />
-                            <CustomTextField name="preparation_minutes" label="Prep time (min)" placeholder="Optional" keyboardType="number-pad" />
+                            <CustomTextField name="price" label={t('Price (KES)')} required placeholder="450" keyboardType="decimal-pad" />
+                            <CustomTextField name="preparation_minutes" label={t('Prep time (min)')} placeholder={t('Optional')} keyboardType="number-pad" />
                         </FormRow>
                         <CustomTextField
                             name="category"
-                            label="Section"
-                            placeholder={sections.length ? `e.g. ${sections.slice(0, 3).join(', ')}` : 'e.g. Breakfast, Mains, Drinks'}
+                            label={t('Section')}
+                            placeholder={sections.length ? `e.g. ${sections.slice(0, 3).join(', ')}` : t('e.g. Breakfast, Mains, Drinks')}
                             autoCapitalize="words"
                         />
-                        <CustomTextField name="description" label="Description" placeholder="What's in it — optional" multiline />
+                        <CustomTextField name="description" label={t('Description')} placeholder={t('What\'s in it — optional')} multiline />
                     </FormSection>
-                    <FormSection title="Photo" hint="A good photo sells the dish.">
+                    <FormSection title={t('Photo')} hint={t('A good photo sells the dish.')}>
                         <View className="flex-row items-center" style={{ gap: 12 }}>
                             <View style={{ width: 96, height: 72, borderRadius: 12, overflow: 'hidden', backgroundColor: `${theme.primary}10`, alignItems: 'center', justifyContent: 'center' }}>
                                 {shown ? <Image source={{ uri: shown }} style={{ width: 96, height: 72 }} /> : <Text style={{ fontSize: 26 }}>🍽</Text>}
                             </View>
-                            <SheetButton label={shown ? 'Change photo' : 'Add photo'} icon="camera-outline" variant="secondary" onPress={async () => { const p = await pickImage({ aspect: [4, 3] }); if (p) setImage(p); }} />
+                            <SheetButton label={shown ? t('Change photo') : t('Add photo')} icon="camera-outline" variant="secondary" onPress={async () => { const p = await pickImage({ aspect: [4, 3] }); if (p) setImage(p); }} />
                         </View>
                     </FormSection>
-                    <FormSection title="Availability">
-                        <SwitchField name="is_available" label="On the menu" hint="Turn off when it's finished for the day." />
+                    <FormSection title={t('Availability')}>
+                        <SwitchField name="is_available" label={t('On the menu')} hint={t('Turn off when it\'s finished for the day.')} />
                     </FormSection>
                 </AdminFormSheet>
             )}

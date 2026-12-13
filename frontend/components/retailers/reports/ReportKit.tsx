@@ -15,6 +15,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 /* --------------------------------------------------------------- format */
@@ -127,7 +128,7 @@ export function DaysChips({ label, value, onChange, options }: { label: string; 
     return (
         <View style={{ gap: 6 }}>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
-            <FilterChips<string> options={options.map((n) => ({ key: String(n), label: `${n} days` }))} value={String(value)} onChange={(k) => onChange(Number(k))} />
+            <FilterChips<string> options={options.map((n) => ({ key: String(n), label: tx("{n} days", { n }) }))} value={String(value)} onChange={(k) => onChange(Number(k))} />
         </View>
     );
 }
@@ -144,7 +145,7 @@ export interface BreakdownRow {
 }
 
 /** A titled card of label → value lines, optionally with share bars. */
-export function BreakdownCard({ title, icon, rows, empty = 'Nothing in this period.', accent }: { title: string; icon: IconName; rows: BreakdownRow[]; empty?: string; accent?: string }) {
+export function BreakdownCard({ title, icon, rows, empty = tx("Nothing in this period."), accent }: { title: string; icon: IconName; rows: BreakdownRow[]; empty?: string; accent?: string }) {
     const { theme, cardBorder, cardShadow, divider } = useListTokens();
     const tint = accent || theme.primary;
     return (

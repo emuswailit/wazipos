@@ -12,6 +12,7 @@ import { pharmacyRxClient } from '@/api/retailerPrescriptionsApi';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { useFormikContext } from 'formik';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { t } from '@/utils/i18n';
 
 export interface StockBatch {
     id: string;
@@ -96,9 +97,9 @@ export function StockBatchSelect({
                 const clean = list.filter((b) => b && b.id).map((b) => ({ ...b, id: String(b.id), current_unit_quantity: Number(b.current_unit_quantity) || 0 }));
                 setBatches(clean);
                 onBatchesChange?.(clean);
-                if (!res.ok) setError("Couldn't load your stock for this medicine.");
+                if (!res.ok) setError(t('Couldn\'t load your stock for this medicine.'));
             })
-            .catch(() => !cancelled && setError("Couldn't load your stock for this medicine."))
+            .catch(() => !cancelled && setError(t('Couldn\'t load your stock for this medicine.')))
             .finally(() => !cancelled && setLoading(false));
         return () => {
             cancelled = true;
@@ -127,23 +128,23 @@ export function StockBatchSelect({
     const qty = quantity ?? (parseInt(formik?.values?.required_unit_quantity || '0', 10) || 0);
 
     const helper = !lookupKey
-        ? 'Select a product first.'
+        ? t("Select a product first.")
         : loading
-            ? 'Loading your stock…'
+            ? t("Loading your stock…")
             : error
                 ? error
                 : batches.length === 0
-                    ? 'You have no stock of this medicine.'
+                    ? t("You have no stock of this medicine.")
                     : selected
                         ? qty > 0
-                            ? `Quotes ${qty} × ${money(unitPriceOf(selected))} = ${money(qty * unitPriceOf(selected))}.`
-                            : 'Enter a quantity to quote it.'
-                        : 'Optional. Pick a batch to quote this medicine.';
+                            ? t("Quotes {qty} × {value} = {value2}.", { qty, value: money(unitPriceOf(selected)), value2: money(qty * unitPriceOf(selected)) })
+                            : t("Enter a quantity to quote it.")
+                        : t("Optional. Pick a batch to quote this medicine.");
 
     const common = {
-        label: 'Your stock batch',
+        label: t('Your stock batch'),
         options,
-        placeholder: !lookupKey ? 'Select a product first' : loading ? 'Loading stock…' : batches.length ? 'Choose a batch…' : 'No stock available',
+        placeholder: !lookupKey ? t('Select a product first') : loading ? t('Loading stock…') : batches.length ? t('Choose a batch…') : t('No stock available'),
         helperText: helper,
         disabled: disabled || !lookupKey || loading || batches.length === 0,
     };

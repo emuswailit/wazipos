@@ -19,6 +19,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 /* ---- Web-only portal ---- */
 let ReactDOM: any = null;
@@ -209,7 +210,7 @@ export function EntityAutocomplete({
                 if (filter) filtered = filtered.filter(filter);
                 setRemoteResults(filtered);
             } catch (e: any) {
-                setApiError(e?.message ?? 'Failed to search entities.');
+                setApiError(e?.message ?? tx("Failed to search entities."));
             } finally {
                 setLoading(false);
             }
@@ -321,8 +322,8 @@ export function EntityAutocomplete({
 
     const emptyMessage = useMemo(() => {
         if (loading || apiError) return null;
-        if (query && results.length === 0) return 'No matching records found.';
-        if (!query && results.length === 0) return 'Start typing to search.';
+        if (query && results.length === 0) return tx("No matching records found.");
+        if (!query && results.length === 0) return tx("Start typing to search.");
         return null;
     }, [loading, apiError, query, results.length]);
 
@@ -544,7 +545,7 @@ function EntityRow({
     const [pressed, setPressed] = useState(false);
     const active = hovered || pressed;
 
-    const distanceText = entity.distance_km ? `📍 ${entity.distance_km} km` : null;
+    const distanceText = entity.distance_km ? tx('📍 {distance_km} km', { distance_km: entity.distance_km }) : null;
     const ratingText = entity.rating ? `★ ${entity.rating}` : null;
     const locationText = entity.town || entity.county_title || null;
     const phoneText = entity.phone || null;

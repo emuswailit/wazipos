@@ -15,6 +15,7 @@ import {
     View,
 } from "react-native";
 import { discountStatus, effectivePrices, type PriceDiscount } from "./types";
+import { t } from '@/utils/i18n';
 
 interface Props {
     visible: boolean;
@@ -45,7 +46,7 @@ export default function PriceDiscountDetailsModal({
             dockable
             visible={visible}
             onClose={onClose}
-            title={data?.title ?? "Price discount"}
+            title={data?.title ?? t('Price discount')}
             maxHeightRatio={0.9}
         >
             {isLoading || !data || !status || !prices ? (
@@ -106,34 +107,34 @@ export default function PriceDiscountDetailsModal({
                             }}
                         >
                             <View style={{ flexDirection: "row", gap: 16 }}>
-                                <Meta label="Starts" value={data.start} />
-                                <Meta label="Ends" value={data.end} />
+                                <Meta label={t('Starts')} value={data.start} />
+                                <Meta label={t('Ends')} value={data.end} />
                             </View>
                             <Badge tone={status.tone}>{status.label}</Badge>
                         </View>
 
-                        <Section title="Offer">
+                        <Section title={t('Offer')}>
                             <Row
-                                label="Normal price"
+                                label={t('Normal price')}
                                 value={`KSh ${prices.normal}`}
                             />
                             <Row
-                                label="Offer price"
+                                label={t('Offer price')}
                                 value={`KSh ${prices.offer}`}
                             />
                             <Row
-                                label="Percent off"
+                                label={t('Percent off')}
                                 value={`${Number(data.percent).toFixed(2)}%`}
                             />
                             <Row
-                                label="Per unit saving"
+                                label={t('Per unit saving')}
                                 value={`KSh ${(
                                     Number(prices.normal) - Number(prices.offer)
                                 ).toFixed(2)}`}
                             />
                         </Section>
 
-                        <Section title="Receipt">
+                        <Section title={t('Receipt')}>
                             <Text
                                 style={{
                                     color: theme.text,
@@ -143,7 +144,7 @@ export default function PriceDiscountDetailsModal({
                             >
                                 {data.product_title ??
                                     data.wholesaler_receipt_title ??
-                                    `Receipt #${data.wholesaler_receipt}`}
+                                    t('Receipt #{wholesaler_receipt}', { wholesaler_receipt: data.wholesaler_receipt })}
                             </Text>
                         </Section>
                     </ScrollView>
@@ -158,10 +159,10 @@ export default function PriceDiscountDetailsModal({
                         }}
                     >
                         <Button onPress={() => onEdit?.(data)} size="lg">
-                            Edit discount
+                            {t('Edit discount')}
                         </Button>
                         <Button variant="ghost" onPress={onClose}>
-                            Close
+                            {t('Close')}
                         </Button>
                     </View>
                 </>

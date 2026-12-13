@@ -21,6 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Switch, Text, View } from 'react-native';
+import { t, tr } from '@/utils/i18n';
 
 const STATUS: Record<Donation['status'], { label: string; tone: 'warning' | 'info' | 'success' | 'danger' }> = {
     AWAITING_PIN: { label: 'Needs OTP', tone: 'warning' },
@@ -53,9 +54,9 @@ export function CharitiesHome({ onOpen }: { onOpen: (id: string) => void }) {
 
     return (
         <>
-            <Hero eyebrow="Give where it matters" title="Charities" subtitle="Verified charities on WaziPOS. Your gift goes straight to the charity's own wallet." colors={['#be185d', '#f97316']} />
+            <Hero eyebrow={t('Give where it matters')} title={t('Charities')} subtitle={t('Verified charities on WaziPOS. Your gift goes straight to the charity\'s own wallet.')} colors={['#be185d', '#f97316']} />
             {campaigns && campaigns.length ? (
-                <Section title="Campaigns now">
+                <Section title={t('Campaigns now')}>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
                         {campaigns.map((c) => (
                             <View key={c.id} style={{ width: 270 }}>
@@ -65,15 +66,15 @@ export function CharitiesHome({ onOpen }: { onOpen: (id: string) => void }) {
                     </ScrollView>
                 </Section>
             ) : null}
-            <Section title="Find a charity">
-                <SearchBar value={q} onChangeText={setQ} placeholder="Search charities" grow={false} />
+            <Section title={t('Find a charity')}>
+                <SearchBar value={q} onChangeText={setQ} placeholder={t('Search charities')} grow={false} />
                 <Tabs<string>
                     value={cat}
                     onChange={setCat}
-                    options={[{ value: '', label: 'All causes' }, ...(Object.keys(CATEGORY_META) as CharityCategory[]).map((k) => ({ value: k, label: CATEGORY_META[k].label, icon: CATEGORY_META[k].icon as IconName }))]}
+                    options={[{ value: '', label: t('All causes') }, ...(Object.keys(CATEGORY_META) as CharityCategory[]).map((k) => ({ value: k, label: CATEGORY_META[k].label, icon: CATEGORY_META[k].icon as IconName }))]}
                 />
                 {!list ? <Loading /> : null}
-                {list && !list.length ? <Empty icon="heart-outline" title="No charities here yet" text="Charities appear once WaziPOS has verified them." /> : null}
+                {list && !list.length ? <Empty icon="heart-outline" title={t('No charities here yet')} text={t('Charities appear once WaziPOS has verified them.')} /> : null}
                 {list?.map((c) => {
                     const m = catMeta(c.category);
                     return (
@@ -92,9 +93,9 @@ export function CharitiesHome({ onOpen }: { onOpen: (id: string) => void }) {
                                 <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                             </View>
                             <View className="flex-row" style={{ gap: 8 }}>
-                                <Pill label={`${money(c.raised, { compact: true })} raised`} tone="success" />
-                                <Pill label={`${c.donors ?? 0} donors`} />
-                                {c.campaigns ? <Pill label={`${c.campaigns} campaign${c.campaigns === 1 ? '' : 's'}`} tone="brand" /> : null}
+                                <Pill label={t("{value} raised", { value: money(c.raised, { compact: true }) })} tone="success" />
+                                <Pill label={t("{value} donors", { value: c.donors ?? 0 })} />
+                                {c.campaigns ? <Pill label={t("{campaigns} campaign{value}", { campaigns: c.campaigns, value: c.campaigns === 1 ? '' : 's' })} tone="brand" /> : null}
                             </View>
                         </Card>
                     );
@@ -117,18 +118,18 @@ export function CampaignCard({ campaign: c, onPress, onGive, showCharity }: { ca
                 <View style={{ gap: 5 }}>
                     <Progress value={pct} tone={pct >= 1 ? 'success' : 'brand'} />
                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>
-                        {money(c.raised)} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>of {money(c.target_amount)}</Text>
+                        {money(c.raised)} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{t('of {target_amount}', { target_amount: money(c.target_amount) })}</Text>
                     </Text>
                 </View>
             ) : (
-                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{money(c.raised)} raised</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{t('{raised} raised', { raised: money(c.raised) })}</Text>
             )}
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                <Pill label={`From ${money(c.minimum_amount)}`} tone="brand" />
-                <Pill label={`${c.donations} gift${c.donations === 1 ? '' : 's'}`} />
-                {c.ends_on ? <Pill label={c.is_open ? `Ends ${day(c.ends_on)}` : 'Closed'} tone={c.is_open ? 'warning' : 'neutral'} /> : null}
+                <Pill label={t('From {minimum_amount}', { minimum_amount: money(c.minimum_amount) })} tone="brand" />
+                <Pill label={t("{donations} gift{value}", { donations: c.donations, value: c.donations === 1 ? '' : 's' })} />
+                {c.ends_on ? <Pill label={c.is_open ? t('Ends {day}', { day: day(c.ends_on) }) : t('Closed')} tone={c.is_open ? 'warning' : 'neutral'} /> : null}
             </View>
-            {onGive && c.is_open ? <SheetButton label="Give to this campaign" icon="heart-outline" onPress={onGive} /> : null}
+            {onGive && c.is_open ? <SheetButton label={t('Give to this campaign')} icon="heart-outline" onPress={onGive} /> : null}
         </Card>
     );
 }
@@ -147,7 +148,7 @@ export function CharityScreen({ id, onBack }: { id: string; onBack: () => void }
         if (isOk(res)) {
             setPage(res.data.page);
             setError(null);
-        } else setError(errorOf(res, 'Could not load the charity.'));
+        } else setError(errorOf(res, t("Could not load the charity.")));
     }, [id]);
     useEffect(() => {
         void load();
@@ -155,39 +156,39 @@ export function CharityScreen({ id, onBack }: { id: string; onBack: () => void }
 
     const m = catMeta(page?.category);
     return (
-        <Screen onBack={onBack} title={page?.title ?? 'Charity'} subtitle={page?.tagline ?? undefined} onRefresh={load}>
+        <Screen onBack={onBack} title={page?.title ?? t('Charity')} subtitle={page?.tagline ?? undefined} onRefresh={load}>
             {error ? <Banner text={error} tone="danger" /> : null}
             {!page ? <Loading /> : null}
             {page ? (
                 <>
-                    <Hero eyebrow={m.label} title={money(page.raised)} subtitle={`raised from ${page.donors ?? 0} donor${page.donors === 1 ? '' : 's'}`} colors={[m.color, '#0f172a']}>
+                    <Hero eyebrow={m.label} title={money(page.raised)} subtitle={t('raised from {value} donor{value2}', { value: page.donors ?? 0, value2: page.donors === 1 ? '' : 's' })} colors={[m.color, '#0f172a']}>
                         {page.accepts_donations ? (
                             <Pressable onPress={() => setGiving({ campaign: null })} className="flex-row items-center self-start rounded-full px-4 py-2" style={{ backgroundColor: '#fff', gap: 6 }}>
                                 <Ionicons name="heart" size={15} color={m.color} />
-                                <Text style={{ color: m.color, fontFamily: theme.font.bold, fontSize: 13 }}>Donate</Text>
+                                <Text style={{ color: m.color, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Donate')}</Text>
                             </Pressable>
                         ) : (
-                            <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 12 }}>Not taking donations yet</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 12 }}>{t('Not taking donations yet')}</Text>
                         )}
                     </Hero>
                     {awaiting ? <DonationPin donation={awaiting} onDone={() => { setAwaiting(null); void load(); }} /> : null}
                     {page.about ? (
                         <Card>
                             <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 20 }}>{page.about}</Text>
-                            {page.registration_number ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>Registration: {page.registration_number}</Text> : null}
+                            {page.registration_number ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Registration: {registration_number}', { registration_number: page.registration_number })}</Text> : null}
                         </Card>
                     ) : null}
-                    <Section title="Campaigns">
-                        {!page.campaigns.length ? <Empty icon="megaphone-outline" title="No campaigns right now" text="You can still give to the charity's general fund." /> : null}
+                    <Section title={t('Campaigns')}>
+                        {!page.campaigns.length ? <Empty icon="megaphone-outline" title={t('No campaigns right now')} text={t('You can still give to the charity\'s general fund.')} /> : null}
                         {page.campaigns.map((c: Campaign) => (
                             <CampaignCard key={c.id} campaign={c} onGive={page.accepts_donations ? () => setGiving({ campaign: c }) : undefined} />
                         ))}
                     </Section>
                     {page.recent.length ? (
-                        <Section title="Recent supporters">
+                        <Section title={t('Recent supporters')}>
                             <Card padded={false}>
                                 {page.recent.map((r, i) => (
-                                    <Row key={i} first={i === 0} avatar={r.donor} color={m.color} title={`${r.donor} gave ${money(r.amount)}`} subtitle={[r.appeal_title, r.message ? `“${r.message}”` : null, day(r.created)].filter(Boolean).join(' · ')} />
+                                    <Row key={i} first={i === 0} avatar={r.donor} color={m.color} title={t("{donor} gave {value}", { donor: r.donor, value: money(r.amount) })} subtitle={[r.appeal_title, r.message ? `“${r.message}”` : null, day(r.created)].filter(Boolean).join(' · ')} />
                                 ))}
                             </Card>
                         </Section>
@@ -236,12 +237,12 @@ function DonateSheet({ charity, campaign, visible, onClose, onStarted }: { chari
 
     const give = async () => {
         setErr(null);
-        if (!n || n < min) return setErr(`The least you can give${campaign ? ' to this campaign' : ''} is ${money(min)}.`);
+        if (!n || n < min) return setErr(t('The least you can give{value} is {min}.', { value: campaign ? t(' to this campaign') : '', min: money(min) }));
         setBusy(true);
         try {
             const res: any = await charitiesApi.donate({ charity: charity.id, amount: n, method, appeal: campaign?.id, phone: method === 'MOBILE' ? phone.replace(/\s+/g, '') : undefined, is_anonymous: anon, message: message.trim() || undefined });
             if (isOk(res)) onStarted(res.data.donation);
-            else setErr(errorOf(res, 'The donation could not be started.'));
+            else setErr(errorOf(res, t("The donation could not be started.")));
         } finally {
             setBusy(false);
         }
@@ -251,9 +252,9 @@ function DonateSheet({ charity, campaign, visible, onClose, onStarted }: { chari
         <Sheet
             visible={visible}
             onClose={onClose}
-            title={`Give to ${charity.title}`}
-            subtitle={campaign ? `${campaign.title} · from ${money(campaign.minimum_amount)}` : 'General donation'}
-            footer={<SheetButton label={n ? `Give ${money(n)}` : 'Give'} icon="heart" loading={busy} loadingLabel="Starting…" disabled={!n || (method === 'MOBILE' && !phone.trim())} onPress={give} />}
+            title={t('Give to {title}', { title: charity.title })}
+            subtitle={campaign ? t('{title} · from {minimum_amount}', { title: campaign.title, minimum_amount: money(campaign.minimum_amount) }) : t('General donation')}
+            footer={<SheetButton label={n ? t('Give {n}', { n: money(n) }) : t('Give')} icon="heart" loading={busy} loadingLabel={t('Starting…')} disabled={!n || (method === 'MOBILE' && !phone.trim())} onPress={give} />}
         >
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                 {quick.map((q) => (
@@ -262,24 +263,24 @@ function DonateSheet({ charity, campaign, visible, onClose, onStarted }: { chari
                     </Pressable>
                 ))}
             </View>
-            <CustomTextField label="Amount (KES)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" hint={`At least ${money(min)}`} />
+            <CustomTextField label={t('Amount (KES)')} value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" hint={t('At least {min}', { min: money(min) })} />
             <ChoiceChips<'WALLET' | 'MOBILE'>
-                label="Pay with"
+                label={t('Pay with')}
                 options={[
-                    { value: 'WALLET', label: 'My WaziPOS wallet', icon: 'wallet-outline' },
-                    { value: 'MOBILE', label: 'M-Pesa / Airtel', icon: 'phone-portrait-outline' },
+                    { value: 'WALLET', label: t('My WaziPOS wallet'), icon: 'wallet-outline' },
+                    { value: 'MOBILE', label: t('M-Pesa / Airtel'), icon: 'phone-portrait-outline' },
                 ]}
                 value={method}
                 onChange={setMethod}
             />
-            {method === 'MOBILE' ? <CustomTextField label="Phone to pay from" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" /> : null}
-            <CustomTextField label="Message (optional)" value={message} onChangeText={setMessage} placeholder="A note to the charity" />
+            {method === 'MOBILE' ? <CustomTextField label={t('Phone to pay from')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" /> : null}
+            <CustomTextField label={t('Message (optional)')} value={message} onChangeText={setMessage} placeholder={t('A note to the charity')} />
             <View className="flex-row items-center" style={{ gap: 12 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>Give anonymously</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Give anonymously')}</Text>
                 <Switch value={anon} onValueChange={setAnon} trackColor={{ true: theme.primary, false: undefined }} />
             </View>
-            <Banner text={method === 'WALLET' ? "From your WaziPOS wallet straight to the charity's wallet. You'll approve it with the OTP we send to your phone." : "You'll get a prompt on your phone. Enter your mobile money PIN and it lands in the charity's wallet."} tone="info" />
-            {err ? <Banner text={err} tone="danger" action={/wallet/i.test(err) && method === 'WALLET' ? { label: 'Open My Wallet', onPress: () => router.push('/myWallet' as any) } : undefined} /> : null}
+            <Banner text={method === 'WALLET' ? t('From your WaziPOS wallet straight to the charity\'s wallet. You\'ll approve it with the OTP we send to your phone.') : t('You\'ll get a prompt on your phone. Enter your mobile money PIN and it lands in the charity\'s wallet.')} tone="info" />
+            {err ? <Banner text={err} tone="danger" action={/wallet/i.test(err) && method === 'WALLET' ? { label: t('Open My Wallet'), onPress: () => router.push('/myWallet' as any) } : undefined} /> : null}
         </Sheet>
     );
 }
@@ -302,8 +303,8 @@ function DonationPin({ donation, onDone }: { donation: Donation; onDone: () => v
             const now: Donation | undefined = res?.data?.donation;
             if ((now && now.status !== 'PENDING') || tries >= 24) {
                 if (poll.current) clearInterval(poll.current);
-                if (now?.status === 'SUCCESS') alert('Thank you ❤️', `${money(now.amount)} reached ${now.charity_title}.`, undefined, 'success');
-                else if (now?.status === 'FAILED') alert('Not completed', now.note || 'The donation did not go through.');
+                if (now?.status === 'SUCCESS') alert(t('Thank you ❤️'), t('{amount} reached {charity_title}.', { amount: money(now.amount), charity_title: now.charity_title }), undefined, 'success');
+                else if (now?.status === 'FAILED') alert(t('Not completed'), now.note || t('The donation did not go through.'));
                 onDone();
             }
         }, 5000);
@@ -315,8 +316,8 @@ function DonationPin({ donation, onDone }: { donation: Donation; onDone: () => v
     const resend = async () => {
         setErr(null);
         const res: any = await charitiesApi.resendDonationOtp(donation.id).catch(() => null);
-        if (isOk(res)) alert('OTP sent', 'Check your phone for the new OTP.', undefined, 'success');
-        else setErr(errorOf(res, 'A new OTP could not be sent.'));
+        if (isOk(res)) alert(t('OTP sent'), t('Check your phone for the new OTP.'), undefined, 'success');
+        else setErr(errorOf(res, t("A new OTP could not be sent.")));
     };
 
     const send = async () => {
@@ -327,7 +328,7 @@ function DonationPin({ donation, onDone }: { donation: Donation; onDone: () => v
             if (isOk(res)) {
                 setSent(true);
                 follow();
-            } else setErr(errorOf(res, 'The donation was not authorised.'));
+            } else setErr(errorOf(res, t("The donation was not authorised.")));
         } finally {
             setBusy(false);
         }
@@ -338,23 +339,23 @@ function DonationPin({ donation, onDone }: { donation: Donation; onDone: () => v
             <View className="flex-row items-center" style={{ gap: 10 }}>
                 <Ionicons name={sent ? 'hourglass-outline' : 'lock-closed-outline'} size={19} color="#ec4899" />
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
-                    {sent ? (donation.method === 'MOBILE' ? 'Check your phone…' : 'Sending your gift…') : 'Approve with the OTP sent to your phone'}
+                    {sent ? (donation.method === 'MOBILE' ? t('Check your phone…') : t('Sending your gift…')) : t('Approve with the OTP sent to your phone')}
                 </Text>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{money(donation.amount)}</Text>
             </View>
             {!sent ? (
                 <>
-                    <CustomTextField label="OTP" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={8} hint="Enter the OTP we sent to your phone by SMS" />
+                    <CustomTextField label="OTP" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={8} hint={t('Enter the OTP we sent to your phone by SMS')} />
                     {err ? <Banner text={err} tone="danger" /> : null}
                     <View className="flex-row" style={{ gap: 8 }}>
-                        <SheetButton label="Cancel" variant="secondary" grow onPress={async () => { await charitiesApi.cancelDonation(donation.id).catch(() => null); onDone(); }} />
-                        <SheetButton label="New OTP" variant="secondary" grow onPress={resend} />
-                        <SheetButton label="Give now" icon="heart" grow loading={busy} disabled={!pin.trim()} onPress={send} />
+                        <SheetButton label={t('Cancel')} variant="secondary" grow onPress={async () => { await charitiesApi.cancelDonation(donation.id).catch(() => null); onDone(); }} />
+                        <SheetButton label={t('New OTP')} variant="secondary" grow onPress={resend} />
+                        <SheetButton label={t('Give now')} icon="heart" grow loading={busy} disabled={!pin.trim()} onPress={send} />
                     </View>
                 </>
             ) : (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    {donation.method === 'MOBILE' ? 'Enter your M-Pesa / Airtel PIN on the prompt. ' : ''}We'll confirm when it lands. You can leave this screen.
+                    {donation.method === 'MOBILE' ? t('Enter your M-Pesa / Airtel PIN on the prompt. ') : ''}{t('We\'ll confirm when it lands. You can leave this screen.')}
                 </Text>
             )}
         </Card>
@@ -372,8 +373,8 @@ export function MyGiving() {
     if (!data) return <Loading />;
     return (
         <>
-            <Hero eyebrow="You have given" title={money(data.total)} subtitle={`${data.donations.filter((d) => d.status === 'SUCCESS').length} gifts to charities on WaziPOS`} colors={['#be185d', '#f97316']} />
-            {!data.donations.length ? <Empty icon="heart-outline" title="No gifts yet" text="Find a charity or a campaign you care about." /> : null}
+            <Hero eyebrow={t('You have given')} title={money(data.total)} subtitle={t('{count} gifts to charities on WaziPOS', { count: data.donations.filter((d) => d.status === 'SUCCESS').length })} colors={['#be185d', '#f97316']} />
+            {!data.donations.length ? <Empty icon="heart-outline" title={t('No gifts yet')} text={t('Find a charity or a campaign you care about.')} /> : null}
             {data.donations.length ? (
                 <Card padded={false}>
                     {data.donations.map((d, i) => (
@@ -387,7 +388,7 @@ export function MyGiving() {
                             right={
                                 <View style={{ alignItems: 'flex-end', gap: 3 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{money(d.amount)}</Text>
-                                    <Pill label={STATUS[d.status].label} tone={STATUS[d.status].tone} />
+                                    <Pill label={tr(STATUS[d.status].label)} tone={STATUS[d.status].tone} />
                                 </View>
                             }
                         />

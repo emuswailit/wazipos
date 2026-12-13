@@ -27,6 +27,7 @@ import networkApi from '@/api/networkApi';
 import { ArrowRight, Check } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 type StepKey = 'phone' | 'business' | 'collection' | 'email' | 'done';
 type Outcome = 'done' | 'skipped' | null;
@@ -69,7 +70,7 @@ export default function GetStartedWizard() {
             setVerification(res.data.verification);
             return res.data.verification as MyVerification;
         }
-        setLoadError(errText(res, 'Could not load your account. Pull to retry.'));
+        setLoadError(errText(res, tx("Could not load your account. Pull to retry.")));
         return null;
     }, []);
 
@@ -101,11 +102,11 @@ export default function GetStartedWizard() {
             const res: any = await walletApi.open();
             setWalletNote(
                 isOk(res)
-                    ? { text: 'Your personal WaziPOS wallet is open too (Profile → Wallet).', ok: true }
-                    : { text: `Your personal wallet was not opened: ${errorOf(res, 'JamboPay did not accept it')}. Open it later from your profile.`, ok: false },
+                    ? { text: tx("Your personal WaziPOS wallet is open too (Profile → Wallet)."), ok: true }
+                    : { text: tx("Your personal wallet was not opened: {value}. Open it later from your profile.", { value: errorOf(res, 'JamboPay did not accept it') }), ok: false },
             );
         } catch {
-            setWalletNote({ text: 'Your personal wallet was not opened. Open it later from your profile.', ok: false });
+            setWalletNote({ text: tx("Your personal wallet was not opened. Open it later from your profile."), ok: false });
         }
     };
 
@@ -214,7 +215,7 @@ export default function GetStartedWizard() {
                         />
                     ) : null}
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 16 }}>Powered by JamboPay</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 16 }}>{tx('Powered by JamboPay')}</Text>
             </ScrollView>
         </KeyboardAvoidingView>
     );
@@ -258,7 +259,7 @@ function Stepper({ steps, index, outcomes, onJump }: { steps: typeof STEPS; inde
                 })}
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                Step {Math.min(index + 1, steps.length)} of {steps.length}
+                {tx('Step {min} of {count}', { min: Math.min(index + 1, steps.length), count: steps.length })}
             </Text>
         </View>
     );
@@ -324,10 +325,10 @@ function PhoneStep({ verification, onDone }: { verification: MyVerification; onD
                 setSentTo(clean);
                 setCode('');
                 cooldown.start();
-                setMsg({ text: `Code sent to ${clean}.`, ok: true });
-            } else setMsg({ text: errText(res, 'The code could not be sent.'), ok: false });
+                setMsg({ text: tx('Code sent to {clean}.', { clean }), ok: true });
+            } else setMsg({ text: errText(res, tx("The code could not be sent.")), ok: false });
         } catch (e: any) {
-            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+            setMsg({ text: e?.message || tx('Could not reach the server.'), ok: false });
         } finally {
             setBusy(null);
         }
@@ -340,7 +341,7 @@ function PhoneStep({ verification, onDone }: { verification: MyVerification; onD
             if (ok(res)) onDone(true);
             else setMsg({ text: errText(res, 'That code did not work.'), ok: false });
         } catch (e: any) {
-            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+            setMsg({ text: e?.message || tx('Could not reach the server.'), ok: false });
         } finally {
             setBusy(null);
         }
@@ -350,16 +351,16 @@ function PhoneStep({ verification, onDone }: { verification: MyVerification; onD
         <View style={{ gap: 16 }}>
             <Heading
                 icon="chatbubble-ellipses-outline"
-                title="Confirm your phone"
-                text="We text a 6-digit code to show the number is yours. You need it to run a business, receive payouts and get order updates."
+                title={tx('Confirm your phone')}
+                text={tx('We text a 6-digit code to show the number is yours. You need it to run a business, receive payouts and get order updates.')}
             />
-            <CustomTextField label="Phone number" value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" textContentType="telephoneNumber" />
-            {phone && !valid ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>Enter a Kenyan number, e.g. 0712345678</Text> : null}
+            <CustomTextField label={tx('Phone number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" textContentType="telephoneNumber" />
+            {phone && !valid ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Enter a Kenyan number, e.g. 0712345678')}</Text> : null}
 
             {sentTo ? (
                 <>
                     <CustomTextField
-                        label={`Code sent to ${sentTo}`}
+                        label={tx('Code sent to {sentTo}', { sentTo })}
                         value={code}
                         onChangeText={(t) => setCode(t.replace(/[^0-9]/g, '').slice(0, 6))}
                         placeholder="••••••"
@@ -369,22 +370,22 @@ function PhoneStep({ verification, onDone }: { verification: MyVerification; onD
                         maxLength={6}
                     />
                     {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
-                    <PrimaryCTA label="Confirm phone" icon={Check} onPress={() => void confirm()} loading={busy === 'confirm'} disabled={!!busy || code.length !== 6} />
+                    <PrimaryCTA label={tx('Confirm phone')} icon={Check} onPress={() => void confirm()} loading={busy === 'confirm'} disabled={!!busy || code.length !== 6} />
                     <View className="flex-row items-center justify-between">
                         <TextLink
-                            label={busy === 'send' ? 'Sending…' : cooldown.left ? `Send a new code in ${cooldown.left}s` : 'Send a new code'}
+                            label={busy === 'send' ? tx('Sending…') : cooldown.left ? tx('Send a new code in {left}s', { left: cooldown.left }) : tx('Send a new code')}
                             onPress={() => void send()}
                             disabled={!!busy || !!cooldown.left || !valid}
                         />
-                        <TextLink label="Skip — just shop" muted onPress={() => onDone(false)} disabled={!!busy} />
+                        <TextLink label={tx('Skip — just shop')} muted onPress={() => onDone(false)} disabled={!!busy} />
                     </View>
                 </>
             ) : (
                 <>
                     {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
-                    <PrimaryCTA label="Send code" icon={ArrowRight} onPress={() => void send()} loading={busy === 'send'} disabled={!!busy || !valid} />
+                    <PrimaryCTA label={tx('Send code')} icon={ArrowRight} onPress={() => void send()} loading={busy === 'send'} disabled={!!busy || !valid} />
                     <View className="items-end">
-                        <TextLink label="Skip — just shop" muted onPress={() => onDone(false)} disabled={!!busy} />
+                        <TextLink label={tx('Skip — just shop')} muted onPress={() => onDone(false)} disabled={!!busy} />
                     </View>
                 </>
             )}
@@ -419,7 +420,7 @@ function BusinessChoice({
             <View style={{ gap: 12 }}>
                 <BusinessStep readiness={readiness} onEditProfile={onEditPhone} onCreated={onCreated} hideCollectionWallet />
                 <View className="items-start">
-                    <TextLink label="← Back: I'm just here to shop" muted onPress={() => setMode('choose')} />
+                    <TextLink label={tx('← Back: I\'m just here to shop')} muted onPress={() => setMode('choose')} />
                 </View>
             </View>
         );
@@ -429,18 +430,18 @@ function BusinessChoice({
         <View style={{ gap: 16 }}>
             <Heading
                 icon="storefront-outline"
-                title="Do you run a business?"
-                text="Optional. Open your shop, restaurant, hotel, salon, transport company or any other kind of business — or just shop and pay on WaziPOS."
+                title={tx('Do you run a business?')}
+                text={tx('Optional. Open your shop, restaurant, hotel, salon, transport company or any other kind of business — or just shop and pay on WaziPOS.')}
             />
-            {owned.length ? <InlineNotice tone="info" message={`You already run ${owned.map((b) => b.title).join(', ')}. You can add another.`} /> : null}
+            {owned.length ? <InlineNotice tone="info" message={tx('You already run {map}. You can add another.', { map: owned.map((b) => b.title).join(', ') })} /> : null}
             <ChoiceCard
                 icon="storefront-outline"
-                title="Yes, open my business"
-                text={`Pick from ${readiness.business_types.length} kinds of business. Name, place and how you get paid — a few minutes.`}
+                title={tx('Yes, open my business')}
+                text={tx('Pick from {count} kinds of business. Name, place and how you get paid — a few minutes.', { count: readiness.business_types.length })}
                 onPress={() => setMode('create')}
                 primary
             />
-            <ChoiceCard icon="bag-handle-outline" title="No, I'm here to shop and pay" text="You can open a business any time later from the Business tab." onPress={onSkip} />
+            <ChoiceCard icon="bag-handle-outline" title={tx('No, I\'m here to shop and pay')} text={tx('You can open a business any time later from the Business tab.')} onPress={onSkip} />
         </View>
     );
 }
@@ -504,9 +505,9 @@ export function CollectionStep({
         try {
             const res: any = await call();
             if (isOk(res)) onOk(res.data.collection_wallet ?? null);
-            else setMsg({ text: errorOf(res, 'That did not work. Try again.'), ok: false });
+            else setMsg({ text: errorOf(res, tx("That did not work. Try again.")), ok: false });
         } catch (e: any) {
-            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+            setMsg({ text: e?.message || tx('Could not reach the server.'), ok: false });
         } finally {
             setBusy(null);
         }
@@ -515,8 +516,8 @@ export function CollectionStep({
     if (stage === 'open') {
         return (
             <View style={{ gap: 16 }}>
-                <Heading icon="checkmark-circle-outline" tone={GREEN} title="Collection account open" text={`Customers' mobile-money payments to ${name} now land in its own JamboPay account.`} />
-                <PrimaryCTA label="Continue" icon={ArrowRight} onPress={() => onDone(true)} />
+                <Heading icon="checkmark-circle-outline" tone={GREEN} title={tx('Collection account open')} text={tx('Customers\' mobile-money payments to {name} now land in its own JamboPay account.', { name })} />
+                <PrimaryCTA label={tx('Continue')} icon={ArrowRight} onPress={() => onDone(true)} />
             </View>
         );
     }
@@ -526,11 +527,11 @@ export function CollectionStep({
             <View style={{ gap: 16 }}>
                 <Heading
                     icon="wallet-outline"
-                    title="Open a collection account?"
-                    text={`Optional. ${name} can have its own JamboPay collection account: customers' mobile-money payments land straight in it. Without one, WaziPOS collects for you and pays your payout account.`}
+                    title={tx('Open a collection account?')}
+                    text={tx('Optional. {name} can have its own JamboPay collection account: customers\' mobile-money payments land straight in it. Without one, WaziPOS collects for you and pays your payout account.', { name })}
                 />
-                <ChoiceCard icon="shield-checkmark-outline" title="Yes, open it" text="Needs your national ID (checked with IPRS) and a mobile-money number for payout codes." onPress={() => setWants(true)} primary />
-                <ChoiceCard icon="time-outline" title="Not now" text="Open it any time from Profile → Business wallet." onPress={() => onDone(false)} />
+                <ChoiceCard icon="shield-checkmark-outline" title={tx('Yes, open it')} text={tx('Needs your national ID (checked with IPRS) and a mobile-money number for payout codes.')} onPress={() => setWants(true)} primary />
+                <ChoiceCard icon="time-outline" title={tx('Not now')} text={tx('Open it any time from Profile → Business wallet.')} onPress={() => onDone(false)} />
             </View>
         );
     }
@@ -539,21 +540,21 @@ export function CollectionStep({
         <View style={{ gap: 16 }}>
             <Heading
                 icon="shield-checkmark-outline"
-                title={stage === 'code' ? 'Enter the SMS code' : 'Verify your national ID'}
+                title={stage === 'code' ? tx('Enter the SMS code') : tx('Verify your national ID')}
                 text={
                     stage === 'code'
-                        ? `We texted a code to ${status?.setup?.phone || phone}. Enter it to open ${name}'s collection account.`
-                        : 'Your national ID is checked with IPRS (the national registry). The mobile-money number receives the codes that release payouts.'
+                        ? tx('We texted a code to {value}. Enter it to open {name}\'s collection account.', { value: status?.setup?.phone || phone, name })
+                        : tx('Your national ID is checked with IPRS (the national registry). The mobile-money number receives the codes that release payouts.')
                 }
             />
             {stage === 'details' ? (
                 <>
-                    <CustomTextField label="National ID number" value={idNumber} onChangeText={(t) => setIdNumber(t.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="e.g. 12345678" keyboardType="number-pad" />
-                    {idNumber && !idOk ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>A national ID number has 6 to 10 digits</Text> : null}
-                    <CustomTextField label="Mobile-money number (M-Pesa / Airtel)" value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
+                    <CustomTextField label={tx('National ID number')} value={idNumber} onChangeText={(t) => setIdNumber(t.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="e.g. 12345678" keyboardType="number-pad" />
+                    {idNumber && !idOk ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('A national ID number has 6 to 10 digits')}</Text> : null}
+                    <CustomTextField label={tx('Mobile-money number (M-Pesa / Airtel)')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
                     {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
                     <PrimaryCTA
-                        label="Verify ID and send code"
+                        label={tx('Verify ID and send code')}
                         icon={ArrowRight}
                         loading={busy === 'start'}
                         disabled={!!busy || !idOk || !phoneOk}
@@ -563,7 +564,7 @@ export function CollectionStep({
                                 if (cw?.wallet) setStage('open');
                                 else {
                                     setStage('code');
-                                    setMsg({ text: 'ID verified. Code sent.', ok: true });
+                                    setMsg({ text: tx('ID verified. Code sent.'), ok: true });
                                 }
                             })
                         }
@@ -572,7 +573,7 @@ export function CollectionStep({
             ) : (
                 <>
                     <CustomTextField
-                        label="6-digit code"
+                        label={tx('6-digit code')}
                         value={code}
                         onChangeText={(t) => setCode(t.replace(/[^0-9]/g, '').slice(0, 6))}
                         placeholder="••••••"
@@ -583,36 +584,36 @@ export function CollectionStep({
                     />
                     {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
                     <PrimaryCTA
-                        label="Open collection account"
+                        label={tx('Open collection account')}
                         icon={Check}
                         loading={busy === 'code'}
                         disabled={!!busy || code.length < 4}
                         onPress={() =>
                             void run('code', () => walletApi.openBusinessWallet({ code }), (cw) => {
                                 if (cw?.wallet) setStage('open');
-                                else setMsg({ text: cw?.setup?.note || 'JamboPay is opening the account. Check Profile → Business wallet shortly.', ok: true });
+                                else setMsg({ text: cw?.setup?.note || tx('JamboPay is opening the account. Check Profile → Business wallet shortly.'), ok: true });
                             })
                         }
                     />
                     <View className="flex-row items-center justify-between">
                         <TextLink
-                            label={busy === 'resend' ? 'Sending…' : cooldown.left ? `New code in ${cooldown.left}s` : 'Send a new code'}
+                            label={busy === 'resend' ? tx('Sending…') : cooldown.left ? tx('New code in {left}s', { left: cooldown.left }) : tx('Send a new code')}
                             disabled={!!busy || !!cooldown.left}
                             onPress={() =>
                                 void run('resend', () => walletApi.openBusinessWallet({ resend: true }), () => {
                                     cooldown.start();
-                                    setMsg({ text: 'A new code was sent.', ok: true });
+                                    setMsg({ text: tx('A new code was sent.'), ok: true });
                                 })
                             }
                         />
-                        <TextLink label="Finish later" muted onPress={() => onDone(false)} disabled={!!busy} />
+                        <TextLink label={tx('Finish later')} muted onPress={() => onDone(false)} disabled={!!busy} />
                     </View>
                 </>
             )}
             {stage === 'details' ? (
                 <View className="flex-row items-center justify-between">
-                    <TextLink label="← Back" muted onPress={() => setWants(null)} disabled={!!busy} />
-                    <TextLink label="Not now" muted onPress={() => onDone(false)} disabled={!!busy} />
+                    <TextLink label={tx('← Back')} muted onPress={() => setWants(null)} disabled={!!busy} />
+                    <TextLink label={tx('Not now')} muted onPress={() => onDone(false)} disabled={!!busy} />
                 </View>
             ) : null}
         </View>
@@ -632,8 +633,8 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
         // No real email on the account (e.g. some social sign-ups): nothing to confirm.
         return (
             <View style={{ gap: 16 }}>
-                <Heading icon="mail-outline" title="Email" text="There's no email address on your account to confirm. Add one from your profile; you'll need a confirmed email to open a business." />
-                <PrimaryCTA label="Continue" icon={ArrowRight} onPress={() => onDone(false)} />
+                <Heading icon="mail-outline" title={tx('Email')} text={tx('There\'s no email address on your account to confirm. Add one from your profile; you\'ll need a confirmed email to open a business.')} />
+                <PrimaryCTA label={tx('Continue')} icon={ArrowRight} onPress={() => onDone(false)} />
             </View>
         );
     }
@@ -643,9 +644,9 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
         try {
             const res: any = await verifyApi.status();
             if (res?.data?.verification?.email_verified) setVerified(true);
-            else setMsg({ text: 'Not confirmed yet. Open the link in the email, then check again.', ok: false });
+            else setMsg({ text: tx('Not confirmed yet. Open the link in the email, then check again.'), ok: false });
         } catch (e: any) {
-            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+            setMsg({ text: e?.message || tx('Could not reach the server.'), ok: false });
         } finally {
             setBusy(null);
         }
@@ -657,10 +658,10 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
             const res: any = await verifyApi.sendEmailLink();
             if (ok(res)) {
                 cooldown.start();
-                setMsg({ text: `A new link was sent to ${verification.email}.`, ok: true });
-            } else setMsg({ text: errText(res, 'The email could not be sent.'), ok: false });
+                setMsg({ text: tx('A new link was sent to {email}.', { email: verification.email }), ok: true });
+            } else setMsg({ text: errText(res, tx("The email could not be sent.")), ok: false });
         } catch (e: any) {
-            setMsg({ text: e?.message || 'Could not reach the server.', ok: false });
+            setMsg({ text: e?.message || tx('Could not reach the server.'), ok: false });
         } finally {
             setBusy(null);
         }
@@ -671,15 +672,15 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
             <Heading
                 icon={verified ? 'mail-open-outline' : 'mail-outline'}
                 tone={verified ? GREEN : undefined}
-                title={verified ? 'Email confirmed' : 'Confirm your email'}
-                text={verified ? `${verification.email} is confirmed.` : `We sent a link to ${verification.email}. Open it on any device. You need a confirmed email to open a business; if you're only here to shop you can do this later (the link works for 3 days).`}
+                title={verified ? tx('Email confirmed') : tx('Confirm your email')}
+                text={verified ? tx('{email} is confirmed.', { email: verification.email }) : tx("We sent a link to {email}. Open it on any device. You need a confirmed email to open a business; if you're only here to shop you can do this later (the link works for 3 days).", { email: verification.email })}
             />
             {msg ? <InlineNotice tone={msg.ok ? 'success' : 'warning'} message={msg.text} /> : null}
             {!verified ? (
                 <View className="flex-row" style={{ gap: 10 }}>
-                    <SoftButton label={busy === 'check' ? 'Checking…' : "I've opened it"} tone="neutral" onPress={() => void check()} disabled={!!busy} style={{ flex: 1 }} />
+                    <SoftButton label={busy === 'check' ? tx('Checking…') : tx('I\'ve opened it')} tone="neutral" onPress={() => void check()} disabled={!!busy} style={{ flex: 1 }} />
                     <SoftButton
-                        label={busy === 'send' ? 'Sending…' : cooldown.left ? `New link in ${cooldown.left}s` : 'Send a new link'}
+                        label={busy === 'send' ? tx('Sending…') : cooldown.left ? tx('New link in {left}s', { left: cooldown.left }) : tx('Send a new link')}
                         tone="neutral"
                         onPress={() => void resend()}
                         disabled={!!busy || !!cooldown.left}
@@ -687,7 +688,7 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
                     />
                 </View>
             ) : null}
-            <PrimaryCTA label={verified ? 'Continue' : "Continue — I'll confirm later"} icon={ArrowRight} onPress={() => onDone(verified)} />
+            <PrimaryCTA label={verified ? tx('Continue') : tx('Continue — I\'ll confirm later')} icon={ArrowRight} onPress={() => onDone(verified)} />
         </View>
     );
 }
@@ -714,15 +715,15 @@ function DoneStep({
     const [agentNote, setAgentNote] = useState<{ text: string; ok: boolean } | null>(null);
     const [linking, setLinking] = useState(false);
     const linkAgent = async () => {
-        if (agentPhone.trim().length < 9) return setAgentNote({ text: "Enter the agent's phone number.", ok: false });
+        if (agentPhone.trim().length < 9) return setAgentNote({ text: tx("Enter the agent's phone number."), ok: false });
         setLinking(true);
         try {
             const res: any = await networkApi.setReferral({ agent_phone: agentPhone.trim() });
             const linked = !!res?.data?.referral?.linked;
             setAgentNote(
                 linked
-                    ? { text: 'Thank you: your agent will be in touch to help you get started.', ok: true }
-                    : { text: "That number isn't an active WaziPOS agent's. Check it, or skip this.", ok: false },
+                    ? { text: tx("Thank you: your agent will be in touch to help you get started."), ok: true }
+                    : { text: tx("That number isn't an active WaziPOS agent's. Check it, or skip this."), ok: false },
             );
             if (linked) setAskAgent(false);
         } finally {
@@ -743,18 +744,18 @@ function DoneStep({
             })
             .then((res: any) => {
                 const s = res?.data?.signup;
-                setNotice(s ? { text: s.sent ? 'WaziPOS has been told about your sign-up.' : s.note, ok: !!s.sent } : null);
+                setNotice(s ? { text: s.sent ? tx('WaziPOS has been told about your sign-up.') : s.note, ok: !!s.sent } : null);
             })
             .catch(() => setNotice(null));
     }, []);
 
     const rows: { label: string; value: string; state: Outcome }[] = [
-        { label: 'Phone', value: outcomes.phone === 'done' ? 'Confirmed' : 'Not confirmed — confirm it from your profile', state: outcomes.phone },
-        { label: 'Business', value: business ? `${business.title} · ${business.type}` : 'None — open one any time from the Business tab', state: business ? 'done' : 'skipped' },
+        { label: tx('Phone'), value: outcomes.phone === 'done' ? 'Confirmed' : tx("Not confirmed — confirm it from your profile"), state: outcomes.phone },
+        { label: tx('Business'), value: business ? `${business.title} · ${business.type}` : tx("None — open one any time from the Business tab"), state: business ? 'done' : 'skipped' },
         ...(business
-            ? [{ label: 'Collection account', value: outcomes.collection === 'done' ? 'Open' : 'Not now — Profile → Business wallet', state: outcomes.collection }]
+            ? [{ label: tx('Collection account'), value: outcomes.collection === 'done' ? 'Open' : tx("Not now — Profile → Business wallet"), state: outcomes.collection }]
             : []),
-        { label: 'Email', value: outcomes.email === 'done' ? 'Confirmed' : 'Confirm later with the emailed link', state: outcomes.email },
+        { label: tx('Email'), value: outcomes.email === 'done' ? 'Confirmed' : tx("Confirm later with the emailed link"), state: outcomes.email },
     ];
 
     return (
@@ -762,8 +763,8 @@ function DoneStep({
             <Heading
                 icon="sparkles-outline"
                 tone={GREEN}
-                title="You're all set"
-                text={business ? `Welcome to WaziPOS. WaziPOS reviews ${business.title} and lets you know by email and SMS once it's approved.` : 'Welcome to WaziPOS. You can shop, pay and open a business any time.'}
+                title={tx('You\'re all set')}
+                text={business ? tx('Welcome to WaziPOS. WaziPOS reviews {title} and lets you know by email and SMS once it\'s approved.', { title: business.title }) : tx('Welcome to WaziPOS. You can shop, pay and open a business any time.')}
             />
             <View className="rounded-2xl" style={{ borderWidth: 1, borderColor: theme.border, overflow: 'hidden' }}>
                 {rows.map((r, i) => (
@@ -784,13 +785,13 @@ function DoneStep({
             {notice ? <InlineNotice tone={notice.ok ? 'success' : 'info'} message={notice.text} /> : null}
             {askAgent ? (
                 <View style={{ gap: 8 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Did a WaziPOS agent help you? (optional)</Text>
-                    <CustomTextField label="Agent's phone number" value={agentPhone} onChangeText={setAgentPhone} keyboardType="phone-pad" placeholder="07XX XXX XXX" />
-                    <SoftButton label={linking ? 'Linking…' : 'Link my agent'} icon={Check} onPress={() => void linkAgent()} disabled={linking} />
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Did a WaziPOS agent help you? (optional)')}</Text>
+                    <CustomTextField label={tx('Agent\'s phone number')} value={agentPhone} onChangeText={setAgentPhone} keyboardType="phone-pad" placeholder={tx('07XX XXX XXX')} />
+                    <SoftButton label={linking ? tx('Linking…') : tx('Link my agent')} icon={Check} onPress={() => void linkAgent()} disabled={linking} />
                 </View>
             ) : null}
             {agentNote ? <InlineNotice tone={agentNote.ok ? 'success' : 'warning'} message={agentNote.text} /> : null}
-            <PrimaryCTA label={business ? 'Go to my business' : 'Start using WaziPOS'} icon={ArrowRight} onPress={onFinish} />
+            <PrimaryCTA label={business ? tx('Go to my business') : tx('Start using WaziPOS')} icon={ArrowRight} onPress={onFinish} />
         </View>
     );
 }

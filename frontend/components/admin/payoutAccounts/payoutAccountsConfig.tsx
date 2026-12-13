@@ -4,6 +4,7 @@
 
 import { formatDate, textOr, type AdminBadge, type AdminListConfig, type IconName } from '@/components/admin/kit';
 import type { PayoutAccount, PayoutAccountType } from '@/api/payoutAccountsApi';
+import { t } from '@/utils/i18n';
 
 export const ACCOUNT_TYPE_META: Record<PayoutAccountType, { label: string; icon: IconName; color: string }> = {
     BANK: { label: 'Bank', icon: 'business-outline', color: '#3b82f6' },
@@ -20,7 +21,7 @@ export const isActiveAccount = (a: PayoutAccount) => String(a.is_active).toLower
 
 /** "Paybill 247247 · Acc 0123" style destination line. */
 export function destinationOf(a: PayoutAccount): string {
-    if (a.account_type === 'PAYBILL' && a.business_number) return `${a.business_number} · Acc ${a.account_number}`;
+    if (a.account_type === 'PAYBILL' && a.business_number) return t("{business_number} · Acc {account_number}", { business_number: a.business_number, account_number: a.account_number });
     if (a.account_type === 'BANK') {
         const bank = [
             a.account_entity_title ? `${a.account_entity_title}${a.account_code ? ` (${a.account_code})` : ''}` : a.account_code ? `Code ${a.account_code}` : '',
@@ -33,14 +34,14 @@ export function destinationOf(a: PayoutAccount): string {
 
 function typeBadge(a: PayoutAccount): AdminBadge {
     const m = ACCOUNT_TYPE_META[a.account_type];
-    return m ? { label: m.label, tone: 'info', icon: m.icon } : { label: a.account_type || 'Unknown', tone: 'neutral' };
+    return m ? { label: m.label, tone: 'info', icon: m.icon } : { label: a.account_type || t('Unknown'), tone: 'neutral' };
 }
 
 export function payoutBadges(a: PayoutAccount): AdminBadge[] {
     return [
         typeBadge(a),
-        isActiveAccount(a) ? { label: 'Active', tone: 'success', icon: 'ellipse' } : { label: 'Inactive', tone: 'neutral' },
-        a.is_verified ? { label: 'Verified', tone: 'success', icon: 'shield-checkmark' } : { label: 'Unverified', tone: 'warning', icon: 'shield-outline' },
+        isActiveAccount(a) ? { label: t('Active'), tone: 'success', icon: 'ellipse' } : { label: t('Inactive'), tone: 'neutral' },
+        a.is_verified ? { label: t('Verified'), tone: 'success', icon: 'shield-checkmark' } : { label: t('Unverified'), tone: 'warning', icon: 'shield-outline' },
     ];
 }
 
@@ -52,7 +53,7 @@ export const payoutAccountsConfig: AdminListConfig<PayoutAccount> = {
     addLabel: 'Add payout account',
     emptyMessage: 'Add the bank, paybill, till or mobile account each entity is paid out to.',
     keyOf: (a, i) => `${a.id || 'payout'}-${i}`,
-    titleOf: (a) => textOr(a.entity_title, 'Unknown entity'),
+    titleOf: (a) => textOr(a.entity_title, t("Unknown entity")),
     subtitleOf: (a) => `${textOr(a.account_name, '')} · ${destinationOf(a)}`,
     avatarOf: (a) => ({ label: a.entity_title || a.account_name }),
     badgesOf: payoutBadges,

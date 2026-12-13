@@ -35,6 +35,7 @@ export const OFFLINE_ENTITY_TYPES = new Set([
 ]);
 
 import { lastServerContact } from './serverContact';
+import { t } from '@/utils/i18n';
 
 export { recordServerContact, lastServerContact } from './serverContact';
 
@@ -42,7 +43,7 @@ export { recordServerContact, lastServerContact } from './serverContact';
 export async function canWorkOffline(user: any): Promise<{ ok: boolean; reason: string | null }> {
     const type = entityTypeOf(user);
     if (!OFFLINE_ENTITY_TYPES.has(type)) {
-        return { ok: false, reason: "You're offline. This business can only work online — connect to the internet and try again." };
+        return { ok: false, reason: t("You're offline. This business can only work online — connect to the internet and try again.") };
     }
     // Out of WaziPOS tokens (last status the server gave, components/billing/TokenBanner):
     // offline sales would only be refused when they upload.
@@ -54,7 +55,7 @@ export async function canWorkOffline(user: any): Promise<{ ok: boolean; reason: 
     if (!seen || Date.now() - seen > OFFLINE_LIMIT_HOURS * 3600_000) {
         return {
             ok: false,
-            reason: `You've been offline for more than a day. Connect to the internet and sign in again to keep selling — everything saved on this device is kept and will sync.`,
+            reason: t("You've been offline for more than a day. Connect to the internet and sign in again to keep selling — everything saved on this device is kept and will sync."),
         };
     }
     return { ok: true, reason: null };
@@ -75,7 +76,7 @@ export async function canWorkOfflineNow(): Promise<{ ok: boolean; reason: string
     } catch {
         claims = null;
     }
-    if (!claims) return { ok: false, reason: "You're offline and not signed in. Connect to the internet and sign in." };
+    if (!claims) return { ok: false, reason: t("You're offline and not signed in. Connect to the internet and sign in.") };
     return canWorkOffline(claims);
 }
 
@@ -122,13 +123,13 @@ export async function unsyncedSummary(): Promise<{ total: number; items: Unsynce
         safe(() => pendingWholesalerReceipts(), 0),
     ]);
     const items: UnsyncedItem[] = [
-        { key: 'sales', label: 'sales to customers', count: sales.length },
-        { key: 'wholesale', label: 'sales to retailers', count: wholesale.length },
-        { key: 'dining', label: 'bar sales and stock changes', count: dining.length },
-        { key: 'indents', label: 'orders to suppliers', count: Number(indents) || 0 },
-        { key: 'requests', label: 'product requests', count: reqCreates.length + reqOffers.length },
-        { key: 'receipts', label: 'stock received', count: receipts.length },
-        { key: 'wreceipts', label: 'goods received (wholesale)', count: Number(wReceipts) || 0 },
+        { key: 'sales', label: t('sales to customers'), count: sales.length },
+        { key: 'wholesale', label: t('sales to retailers'), count: wholesale.length },
+        { key: 'dining', label: t('bar sales and stock changes'), count: dining.length },
+        { key: 'indents', label: t('orders to suppliers'), count: Number(indents) || 0 },
+        { key: 'requests', label: t('product requests'), count: reqCreates.length + reqOffers.length },
+        { key: 'receipts', label: t('stock received'), count: receipts.length },
+        { key: 'wreceipts', label: t('goods received (wholesale)'), count: Number(wReceipts) || 0 },
     ].filter((i) => i.count > 0);
     return { total: items.reduce((n, i) => n + i.count, 0), items };
 }

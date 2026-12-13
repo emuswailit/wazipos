@@ -21,6 +21,7 @@ import { Formik } from 'formik';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Text, TextInput, View } from 'react-native';
 import * as Yup from 'yup';
+import { t as tx } from '@/utils/i18n';
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
 
@@ -80,7 +81,7 @@ export default function IdentityVerify({
         return loadError ? (
             <View style={{ gap: 8 }}>
                 <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{loadError}</Text>
-                <SheetButton label="Try again" variant="secondary" onPress={() => void load()} />
+                <SheetButton label={tx('Try again')} variant="secondary" onPress={() => void load()} />
             </View>
         ) : (
             <ActivityIndicator color={theme.primary} />
@@ -113,7 +114,7 @@ export default function IdentityVerify({
                     const sameId = v.id_number.trim() === (identity.identifier_number ?? '') && identity.identifier_type === 'NationalId';
                     const missingSides = [!front && !(sameId && onFile.front) ? 'front' : null, !back && !(sameId && onFile.back) ? 'back' : null].filter(Boolean);
                     if (missingSides.length) {
-                        setErrors(missingSides.map((s) => `Add a photo of the ${s} of your ID`));
+                        setErrors(missingSides.map((s) => tx("Add a photo of the {s} of your ID", { s })));
                         return;
                     }
                     const res: any = await sellerApi.completeIdentity(v.phone.replace(/\s+/g, ''), v.id_number.trim(), { front, back }).catch(() => null);
@@ -125,7 +126,7 @@ export default function IdentityVerify({
                         setFront(null);
                         setBack(null);
                         if (id.missing.length === 0) onVerified(id);
-                    } else setErrors(res ? errorsOf(res, 'We could not verify your ID.') : ['Could not reach the server.']);
+                    } else setErrors(res ? errorsOf(res, tx("We could not verify your ID.")) : ['Could not reach the server.']);
                 }}
             >
                 {(f) => (
@@ -134,30 +135,30 @@ export default function IdentityVerify({
                         <Header
                             theme={theme}
                             icon="id-card-outline"
-                            title={needPhotos && verified ? 'Add photos of your ID' : "Verify it's you"}
+                            title={needPhotos && verified ? tx('Add photos of your ID') : tx('Verify it\'s you')}
                             text={
                                 needPhotos && verified
-                                    ? 'Your ID is verified. We also keep photos of both sides of it for our records.'
-                                    : `Your phone, national ID and photos of it, ${purpose}. We check the ID with IPRS, the national register, and use the names on it.`
+                                    ? tx('Your ID is verified. We also keep photos of both sides of it for our records.')
+                                    : tx('Your phone, national ID and photos of it, {purpose}. We check the ID with IPRS, the national register, and use the names on it.', { purpose })
                             }
                         />
-                        <CustomTextField name="phone" label="Phone number" required placeholder="0712345678" keyboardType="phone-pad" autoComplete="tel" />
-                        <CustomTextField name="id_number" label="National ID number" required placeholder="e.g. 12345678" keyboardType="number-pad" />
+                        <CustomTextField name="phone" label={tx('Phone number')} required placeholder="0712345678" keyboardType="phone-pad" autoComplete="tel" />
+                        <CustomTextField name="id_number" label={tx('National ID number')} required placeholder="e.g. 12345678" keyboardType="number-pad" />
                         <View className="flex-row" style={{ gap: 10 }}>
-                            <PhotoSlot theme={theme} border={border} label="Front of ID" picked={front} onFileUrl={onFile.front} onPick={setFront} />
-                            <PhotoSlot theme={theme} border={border} label="Back of ID" picked={back} onFileUrl={onFile.back} onPick={setBack} />
+                            <PhotoSlot theme={theme} border={border} label={tx('Front of ID')} picked={front} onFileUrl={onFile.front} onPick={setFront} />
+                            <PhotoSlot theme={theme} border={border} label={tx('Back of ID')} picked={back} onFileUrl={onFile.back} onPick={setBack} />
                         </View>
-                        <Hint theme={theme} text="Your first, middle and last name and gender will be updated to match your ID. Use clear photos with all the text readable." />
+                        <Hint theme={theme} text={tx('Your first, middle and last name and gender will be updated to match your ID. Use clear photos with all the text readable.')} />
                         <Errors theme={theme} errors={errors} />
-                        <SheetButton label="Verify my ID" icon="shield-checkmark-outline" loading={f.isSubmitting} loadingLabel="Checking with IPRS…" onPress={() => f.handleSubmit()} />
+                        <SheetButton label={tx('Verify my ID')} icon="shield-checkmark-outline" loading={f.isSubmitting} loadingLabel={tx('Checking with IPRS…')} onPress={() => f.handleSubmit()} />
                         {onPassport ? (
                             <Pressable onPress={onPassport} hitSlop={8} style={{ alignSelf: 'center' }}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>I use a passport instead</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('I use a passport instead')}</Text>
                             </Pressable>
                         ) : null}
                         {verified ? (
                             <Pressable onPress={() => setEditing(false)} hitSlop={8} style={{ alignSelf: 'center' }}>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>Cancel</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Cancel')}</Text>
                             </Pressable>
                         ) : null}
                     </View>
@@ -185,8 +186,8 @@ export default function IdentityVerify({
         setErrors([]);
         const res: any = await verifyApi.sendPhoneCode().catch(() => null);
         setBusy(null);
-        if (ok(res)) setNote(`A new code is on its way to ${identity.phone}.`);
-        else setErrors(res ? errorsOf(res, 'The code could not be sent.') : ['Could not reach the server.']);
+        if (ok(res)) setNote(tx("A new code is on its way to {phone}.", { phone: identity.phone }));
+        else setErrors(res ? errorsOf(res, tx("The code could not be sent.")) : ['Could not reach the server.']);
     };
 
     return (
@@ -198,20 +199,20 @@ export default function IdentityVerify({
                     <Ionicons name="shield-checkmark" size={22} color="#fff" />
                 </View>
                 <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                    <Text style={{ color: '#059669', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>VERIFIED WITH IPRS</Text>
+                    <Text style={{ color: '#059669', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('VERIFIED WITH IPRS')}</Text>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{identity.names}</Text>
                     <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                         {['ID ' + (identity.identifier_number ?? ''), identity.gender, identity.phone].filter(Boolean).join(' · ')}
                     </Text>
                 </View>
                 <Pressable onPress={() => setEditing(true)} hitSlop={8}>
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Change</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Change')}</Text>
                 </Pressable>
             </View>
 
             {stage === 'code' ? (
                 <>
-                    <Header theme={theme} icon="chatbox-ellipses-outline" title="Confirm your phone" text={`Enter the 6-digit code we texted to ${identity.phone}.`} />
+                    <Header theme={theme} icon="chatbox-ellipses-outline" title={tx('Confirm your phone')} text={tx('Enter the 6-digit code we texted to {phone}.', { phone: identity.phone })} />
                     <TextInput
                         value={code}
                         onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
@@ -225,9 +226,9 @@ export default function IdentityVerify({
                     />
                     {note ? <Hint theme={theme} text={note} /> : null}
                     <Errors theme={theme} errors={errors} />
-                    <SheetButton label="Confirm" icon="checkmark-circle-outline" disabled={code.length < 4} loading={busy === 'confirm'} loadingLabel="Checking…" onPress={() => void confirm()} />
+                    <SheetButton label={tx('Confirm')} icon="checkmark-circle-outline" disabled={code.length < 4} loading={busy === 'confirm'} loadingLabel={tx('Checking…')} onPress={() => void confirm()} />
                     <Pressable onPress={() => void resend()} disabled={!!busy} hitSlop={8} style={{ alignSelf: 'center' }}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{busy === 'resend' ? 'Sending…' : 'Text me a new code'}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{busy === 'resend' ? tx('Sending…') : tx('Text me a new code')}</Text>
                     </Pressable>
                 </>
             ) : (
@@ -272,7 +273,7 @@ function PhotoSlot({ theme, border, label, picked, onFileUrl, onPick }: { theme:
                 <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>
                     {label} *
                 </Text>
-                {done ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>Change</Text> : null}
+                {done ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tx('Change')}</Text> : null}
             </View>
         </Pressable>
     );

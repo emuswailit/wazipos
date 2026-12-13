@@ -10,6 +10,7 @@
 import type { CustomerOrder, CustomerOrderItem } from '@/databases/types';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { useCallback, useEffect, useState } from 'react';
+import { t as tx } from '@/utils/i18n';
 
 export interface ShoppingPlan {
     id: string;
@@ -95,7 +96,7 @@ export async function upsertPlan(userId: string, id: string, patch: Partial<Shop
     const next: ShoppingPlan =
         i >= 0
             ? { ...plans[i], ...patch, id, updated: now }
-            : { title: 'My plan', items: [], created: now, draft_id: makeDraftId(userId, patch.retailer_id), ...patch, id, updated: now };
+            : { title: tx('My plan'), items: [], created: now, draft_id: makeDraftId(userId, patch.retailer_id), ...patch, id, updated: now };
     if (i >= 0) plans[i] = next;
     else plans.unshift(next);
     await saveAll(userId, plans);
@@ -152,7 +153,7 @@ export interface PlanCheckSummary {
 }
 
 const receiptKey = (r: any) => String(r?.remote_id || r?.id || '');
-const titleOf = (it: CustomerOrderItem) => it.title || it.receipt_details?.product_title || 'An item';
+const titleOf = (it: CustomerOrderItem) => it.title || it.receipt_details?.product_title || tx("An item");
 
 /** The line re-priced at `price` (all totals recomputed). */
 export function repriceItem(it: CustomerOrderItem, price: number): CustomerOrderItem {
@@ -201,7 +202,7 @@ export function checkPlan(
         const available = Number(r.current_unit_quantity ?? 0);
         const state: LineCheck['state'] = available <= 0 ? 'OUT' : available < q ? 'LOW' : 'OK';
         if (state === 'OUT') summary.out.push(titleOf(it));
-        if (state === 'LOW') summary.low.push(`${titleOf(it)} (${available} left)`);
+        if (state === 'LOW') summary.low.push(tx("{value} ({available} left)", { value: titleOf(it), available }));
         summary.after += now * q;
         if (Math.abs(now - was) > 0.004) {
             if (now > was) summary.up += 1;
@@ -223,12 +224,12 @@ export function describeCheck(s: PlanCheckSummary): string | null {
     const parts: string[] = [];
     if (s.up || s.down) {
         const moves = [s.up ? `${s.up} went up` : null, s.down ? `${s.down} went down` : null].filter(Boolean).join(', ');
-        parts.push(`Prices changed (${moves}). Total ${kes(s.before)} → ${kes(s.after)}.`);
+        parts.push(tx("Prices changed ({moves}). Total {value} → {value2}.", { moves, value: kes(s.before), value2: kes(s.after) }));
     }
     const list = (a: string[]) => `${a.slice(0, 3).join(', ')}${a.length > 3 ? ` and ${a.length - 3} more` : ''}`;
-    if (s.out.length) parts.push(`Out of stock now: ${list(s.out)}.`);
-    if (s.low.length) parts.push(`Not enough in stock: ${list(s.low)}.`);
-    if (s.gone.length) parts.push(`No longer sold here: ${list(s.gone)}. Remove or swap them before paying.`);
+    if (s.out.length) parts.push(tx("Out of stock now: {value}.", { value: list(s.out) }));
+    if (s.low.length) parts.push(tx("Not enough in stock: {value}.", { value: list(s.low) }));
+    if (s.gone.length) parts.push(tx("No longer sold here: {value}. Remove or swap them before paying.", { value: list(s.gone) }));
     return parts.length ? parts.join('\n\n') : null;
 }
 

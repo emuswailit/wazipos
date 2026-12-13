@@ -14,6 +14,7 @@ import OrderManifestFooter from './OrderManifestFooter';
 import OrderManifestHeader from './OrderManifestHeader';
 import ProductManifestTable from './ProductManifestTable';
 import UnifiedBarcodeScanner from './UnifiedBarcodeScanner';
+import { t } from '@/utils/i18n';
 
 interface OrderFormContainerProps {
     theme: any;
@@ -69,21 +70,21 @@ export default function OrderFormContainer(
                             />
 
                             {!state.isOnline ? (
-                                <OfflineNotice message="The order is saved on this device as paid in cash (the retailer collects it) and sent to the server as soon as you're back online." />
+                                <OfflineNotice message={t('The order is saved on this device as paid in cash (the retailer collects it) and sent to the server as soon as you\'re back online.')} />
                             ) : null}
 
                             <View className="w-full flex-col lg:flex-row items-start" style={{ gap: 16 }}>
                                 {/* ======== Left: retailer + items ======== */}
                                 <View className="w-full lg:flex-1" style={{ minWidth: 0 }}>
                                     <PosCard style={{ zIndex: 60 }}>
-                                        <SectionTitle step={1} title="Retailer" hint="Search a verified retail shop to sell to" />
+                                        <SectionTitle step={1} title={t('Retailer')} hint={t('Search a verified retail shop to sell to')} />
                                         <EntityAutocomplete
                                             entities={state.retailers}
                                             value={state.selectedRetailer}
                                             onSelect={state.setSelectedRetailer}
                                             entityTypes={['GeneralRetailer', 'PharmaceuticalRetailer']}
-                                            label="Retailer"
-                                            placeholder="Type the shop name…"
+                                            label={t('Retailer')}
+                                            placeholder={t('Type the shop name…')}
                                             required
                                         />
                                     </PosCard>
@@ -117,17 +118,17 @@ export default function OrderFormContainer(
                                         isWideLayout ? { width: 380, ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 12 } as any) : null) } : null,
                                     ]}
                                 >
-                                    <SectionTitle step={3} title="Fulfilment" />
+                                    <SectionTitle step={3} title={t('Fulfilment')} />
                                     <StaffDeliveryPlanner
                                         state={state.delivery}
                                         loadOptions={state.loadDeliveryOptions}
                                         optionsKey={state.deliveryOptionsKey}
                                         notReadyHint={state.deliveryNotReadyHint}
-                                        pickupLabel="Retailer collects"
+                                        pickupLabel={t('Retailer collects')}
                                     />
                                     {state.isOnline ? (
                                         <Text style={{ color: props.theme.textMuted, fontFamily: props.theme.font?.regular, fontSize: 12, lineHeight: 17, marginTop: 10, marginBottom: 6 }}>
-                                            Payment is taken right after the order is created — mobile money prompts the retailer's phone; cash or credit is recorded.
+                                            {t('Payment is taken right after the order is created — mobile money prompts the retailer\'s phone; cash or credit is recorded.')}
                                         </Text>
                                     ) : null}
 
@@ -139,7 +140,7 @@ export default function OrderFormContainer(
                                         onNotesChange={state.setNotes}
                                         grandTotalCost={state.grandTotalCost}
                                         deliveryFee={state.delivery.fee}
-                                        submitLabel={state.isOnline ? undefined : 'Save offline (cash sale)'}
+                                        submitLabel={state.isOnline ? undefined : t('Save offline (cash sale)')}
                                         isButtonLoading={state.isSubmitting}
                                         onSubmit={state.handleSubmit}
                                     />

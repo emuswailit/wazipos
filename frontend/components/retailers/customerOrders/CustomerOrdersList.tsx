@@ -54,44 +54,44 @@ const methodLabel = (o: CustomerOrder) => {
 /** Cards on phones, a table on wide screens (shared list kit). */
 function buildConfig(onRetryUpload: () => void, isUploading: boolean): AdminListConfig<CustomerOrder> {
     return {
-        title: 'Customer orders',
+        title: tx('Customer orders'),
         noun: ['order', 'orders'],
         icon: 'receipt-outline',
-        searchPlaceholder: 'Search order, customer, phone…',
-        emptyTitle: 'No orders yet',
-        emptyMessage: 'Sales from New Customer Order and orders customers place online appear here.',
+        searchPlaceholder: tx('Search order, customer, phone…'),
+        emptyTitle: tx('No orders yet'),
+        emptyMessage: tx('Sales from New Customer Order and orders customers place online appear here.'),
         keyOf: (o, i) => String((o as any).remote_id || (o as any).id || (o as any).draft_id || i),
-        titleOf: (o) => o.customer_name || 'Walk-in customer',
+        titleOf: (o) => o.customer_name || tx('Walk-in customer'),
         subtitleOf: (o) => [orderRef(o), `${orderItemCount(o)} item${orderItemCount(o) === 1 ? '' : 's'}`, methodLabel(o)].filter(Boolean).join(' · '),
         avatarOf: (o) => ({ label: o.customer_name || 'W' }),
         badgesOf: (o) => {
             const st = String(o.status || '').toUpperCase();
             const b: AdminBadge[] = [
-                toBool(o.is_paid) ? { label: 'Paid', tone: 'success', icon: 'checkmark-circle' } : { label: 'Not paid', tone: 'warning' },
+                toBool(o.is_paid) ? { label: tx('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: tx('Not paid'), tone: 'warning' },
                 deliveryBadge(o),
             ];
             if (st) b.unshift({ label: st.charAt(0) + st.slice(1).toLowerCase(), tone: STATUS_TONE[st] ?? 'neutral' });
-            if (isPendingUpload(o)) b.push({ label: (o as any).sync_error ? 'Upload failed' : 'Not uploaded', tone: (o as any).sync_error ? 'danger' : 'info', icon: 'cloud-upload-outline' });
+            if (isPendingUpload(o)) b.push({ label: (o as any).sync_error ? tx("Upload failed") : 'Not uploaded', tone: (o as any).sync_error ? 'danger' : 'info', icon: 'cloud-upload-outline' });
             return b;
         },
         metaOf: (o) => formatDate((o as any).created),
         metaIcon: 'time-outline',
         metricOf: (o) => ({ value: `KES ${formatKES(orderAmount(o))}`, label: toBool(o.is_paid) ? 'paid' : 'due' }),
-        primaryColumn: { label: 'Customer', flex: 2 },
+        primaryColumn: { label: tx('Customer'), flex: 2 },
         columns: [
             {
                 key: 'order',
-                label: 'Order',
+                label: tx('Order'),
                 flex: 1.5,
                 render: (o) => (isPendingUpload(o) ? <UploadStatus order={o} onRetry={onRetryUpload} retrying={isUploading} /> : orderRef(o)),
             },
-            { key: 'items', label: 'Items', flex: 0.6, align: 'center', render: (o) => String(orderItemCount(o)) },
-            { key: 'method', label: 'Method', flex: 1, render: methodLabel },
-            { key: 'status', label: 'Status', flex: 1.1, render: (o) => <StatusPill status={o.status} size="sm" /> },
-            { key: 'payment', label: 'Payment', flex: 0.9, render: (o) => <PaymentPill paid={toBool(o.is_paid)} compact /> },
-            { key: 'delivery', label: 'Delivery', flex: 1, render: (o) => deliveryBadge(o).label },
-            { key: 'when', label: 'Date', flex: 1, render: (o) => formatDate((o as any).created) },
-            { key: 'amount', label: 'Amount', flex: 1, align: 'right', render: (o) => `KES ${formatKES(orderAmount(o))}` },
+            { key: 'items', label: tx('Items'), flex: 0.6, align: 'center', render: (o) => String(orderItemCount(o)) },
+            { key: 'method', label: tx('Method'), flex: 1, render: methodLabel },
+            { key: 'status', label: tx('Status'), flex: 1.1, render: (o) => <StatusPill status={o.status} size="sm" /> },
+            { key: 'payment', label: tx('Payment'), flex: 0.9, render: (o) => <PaymentPill paid={toBool(o.is_paid)} compact /> },
+            { key: 'delivery', label: tx('Delivery'), flex: 1, render: (o) => deliveryBadge(o).label },
+            { key: 'when', label: tx('Date'), flex: 1, render: (o) => formatDate((o as any).created) },
+            { key: 'amount', label: tx('Amount'), flex: 1, align: 'right', render: (o) => `KES ${formatKES(orderAmount(o))}` },
         ],
     };
 }
@@ -100,6 +100,7 @@ import { useOrdersData } from './useOrdersData';
 
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 /* =========================================================
  * Search
  * ======================================================= */
@@ -256,15 +257,15 @@ export default function CustomerOrdersList() {
             const summary = await uploadPendingCustomerOrders();
             setUploadMessage(
                 summary.offline
-                    ? "Couldn't reach the server. Orders will upload when you're back online."
+                    ? tx("Couldn't reach the server. Orders will upload when you're back online.")
                     : summary.uploaded
-                        ? `${summary.uploaded} order(s) uploaded.${summary.remaining ? ` ${summary.remaining} still waiting.` : ''}`
+                        ? tx("{uploaded} order(s) uploaded.{value}", { uploaded: summary.uploaded, value: summary.remaining ? ` ${summary.remaining} still waiting.` : '' })
                         : summary.failed
-                            ? 'The server rejected the upload again. See the reason on each order.'
+                            ? tx("The server rejected the upload again. See the reason on each order.")
                             : null
             );
         } catch (e: any) {
-            setUploadMessage(e?.message || 'Upload failed. Try again.');
+            setUploadMessage(e?.message || tx("Upload failed. Try again."));
         } finally {
             setIsUploading(false);
             onRefresh();
@@ -286,7 +287,7 @@ export default function CustomerOrdersList() {
                         fontWeight: '600',
                     }}
                 >
-                    Validating Session Registers...
+                    {tx('Validating Session Registers...')}
                 </Text>
             </View>
         );
@@ -313,7 +314,7 @@ export default function CustomerOrdersList() {
             />
 
             <DetailsDock
-                placeholder="Pick an order to see its invoice here."
+                placeholder={tx('Pick an order to see its invoice here.')}
                 pane={
                     <InvoiceModal
                         order={selected}
@@ -329,21 +330,21 @@ export default function CustomerOrdersList() {
                     setQuery={onQueryChange}
                     onRefresh={onRefresh}
                     refreshing={isRefreshing}
-                    sourceLabel={!isOnline ? 'Offline · on this device' : isConnected ? 'Live sync' : 'Saved on this device'}
+                    sourceLabel={!isOnline ? tx('Offline · on this device') : isConnected ? tx('Live sync') : tx('Saved on this device')}
                     sourceTone={isConnected ? 'server' : 'cache'}
                     lastSyncedTime={lastSynced ?? undefined}
                     {...paged}
                     onPressItem={onView}
-                    rowActions={(o) => [{ icon: 'document-text-outline', label: 'Invoice', onPress: () => onView(o), tone: 'primary' }]}
+                    rowActions={(o) => [{ icon: 'document-text-outline', label: tx('Invoice'), onPress: () => onView(o), tone: 'primary' }]}
                     stats={[
-                        { label: 'Orders', value: counts.total.toLocaleString() },
-                        { label: 'Not paid', value: counts.unpaid.toLocaleString(), color: counts.unpaid ? '#f59e0b' : undefined },
-                        { label: 'Value shown', value: `KES ${formatKES(totalValue)}` },
+                        { label: tx('Orders'), value: counts.total.toLocaleString() },
+                        { label: tx('Not paid'), value: counts.unpaid.toLocaleString(), color: counts.unpaid ? '#f59e0b' : undefined },
+                        { label: tx('Value shown'), value: `KES ${formatKES(totalValue)}` },
                     ]}
                     filters={{
                         options: [
                             ...PAYMENT_METHOD_FILTERS.map((m) => ({ key: m as OrderFilter, label: PAYMENT_METHOD_LABELS[m], icon: PAYMENT_METHOD_ICONS[m], count: counts.byMethod[m] })),
-                            { key: 'UNPAID' as OrderFilter, label: 'Not paid', icon: 'alert-circle-outline' as const, count: counts.unpaid },
+                            { key: 'UNPAID' as OrderFilter, label: tx('Not paid'), icon: 'alert-circle-outline' as const, count: counts.unpaid },
                         ],
                         value: filter,
                         onChange: setFilter,
@@ -389,7 +390,7 @@ function PendingUploadsBar({
     const summary =
         pending === 0
             ? ''
-            : `${pending} order${pending === 1 ? '' : 's'} waiting to upload` +
+            : tx("{pending} order{value} waiting to upload", { pending, value: pending === 1 ? '' : 's' }) +
             (hasFailed ? ` · ${failed} failed` : '') +
             (!isOnline ? ' (offline)' : '');
 
@@ -410,7 +411,7 @@ function PendingUploadsBar({
                     onPress={onRetry}
                     disabled={isUploading}
                     accessibilityRole="button"
-                    accessibilityLabel="Retry uploading orders"
+                    accessibilityLabel={tx('Retry uploading orders')}
                     className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg"
                     style={{
                         backgroundColor: fg,
@@ -420,7 +421,7 @@ function PendingUploadsBar({
                 >
                     {isUploading ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="cloud-upload-outline" size={14} color="#fff" />}
                     <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12 }}>
-                        {isUploading ? 'Uploading…' : 'Retry upload'}
+                        {isUploading ? tx('Uploading…') : tx('Retry upload')}
                     </Text>
                 </Pressable>
             ) : null}
@@ -454,16 +455,16 @@ function SyncNotice({
     const notice = !isOnline
         ? {
             bg: 'rgba(244,63,94,0.10)', fg: '#be123c', border: 'rgba(244,63,94,0.35)',
-            text: `You're offline. These orders may have changed on the server${since}. They'll update automatically when you're back online.`,
+            text: tx('You\'re offline. These orders may have changed on the server{since}. They\'ll update automatically when you\'re back online.', { since }),
         }
         : authRejected
             ? {
                 bg: 'rgba(244,63,94,0.10)', fg: '#be123c', border: 'rgba(244,63,94,0.35)',
-                text: `Your session has expired, so orders can't sync. Log in again to see the latest orders.`,
+                text: tx('Your session has expired, so orders can\'t sync. Log in again to see the latest orders.'),
             }
             : {
                 bg: 'rgba(245,158,11,0.10)', fg: '#b45309', border: 'rgba(245,158,11,0.35)',
-                text: `Reconnecting… orders may be out of date${since}.`,
+                text: tx('Reconnecting… orders may be out of date{since}.', { since }),
             };
 
     return (

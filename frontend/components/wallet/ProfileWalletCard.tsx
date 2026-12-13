@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 
 const money = (v: string | null) => (v === null ? 'Unavailable' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`);
@@ -31,9 +32,9 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
             if (isOk(res)) {
                 setData(res.data.wallet);
                 setError(null);
-            } else setError(errorOf(res, 'Could not load your wallet.'));
+            } else setError(errorOf(res, t("Could not load your wallet.")));
         } catch (e: any) {
-            setError(e?.message || 'Could not reach the server.');
+            setError(e?.message || t('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
@@ -56,11 +57,11 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
             return;
         }
         alert(
-            'Create your wallet first',
-            'Payouts are sent from your own WaziPOS wallet. Create it now — it is free — then load it and pay out to M-Pesa, Airtel Money, a bank, a till or a paybill.',
+            t('Create your wallet first'),
+            t('Payouts are sent from your own WaziPOS wallet. Create it now — it is free — then load it and pay out to M-Pesa, Airtel Money, a bank, a till or a paybill.'),
             [
-                { text: 'Not now', style: 'cancel' },
-                { text: 'Create my wallet', onPress: () => void create() },
+                { text: t('Not now'), style: 'cancel' },
+                { text: t('Create my wallet'), onPress: () => void create() },
             ],
         );
     };
@@ -74,13 +75,13 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
             const res: any = await walletApi.open();
             if (isOk(res)) {
                 setData(res.data.wallet);
-                alert('Wallet open', 'Your WaziPOS wallet is ready. Load it from My Wallet.', undefined, 'success');
+                alert(t('Wallet open'), t('Your WaziPOS wallet is ready. Load it from My Wallet.'), undefined, 'success');
             } else {
-                alert('Wallet not opened', errorOf(res, 'Your wallet could not be opened.'));
+                alert(t('Wallet not opened'), errorOf(res, t("Your wallet could not be opened.")));
                 void load();
             }
         } catch (e: any) {
-            alert('Wallet not opened', e?.message || 'Could not reach the server.');
+            alert(t('Wallet not opened'), e?.message || t('Could not reach the server.'));
         } finally {
             setCreating(false);
         }
@@ -92,7 +93,7 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                 <ActivityIndicator color={theme.primary} />
             ) : error && !data ? (
                 <Pressable onPress={load}>
-                    <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error} Tap to retry.</Text>
+                    <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{error} Tap to retry.', { error })}</Text>
                 </Pressable>
             ) : active ? (
                 <>
@@ -101,11 +102,11 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                         <Ionicons name="wallet-outline" size={20} color={theme.primary} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>Current balance</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Current balance')}</Text>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{money(data!.balance)}</Text>
                         <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>
-                            Wallet {data!.wallet!.account_number}
-                            {data!.uses_as_payout_account ? ' · your payout account' : ''}
+                            {t('Wallet {account_number}', { account_number: data!.wallet!.account_number })}
+                            {data!.uses_as_payout_account ? t(' · your payout account') : ''}
                         </Text>
                     </View>
                     <Pressable onPress={load} hitSlop={8} disabled={loading}>
@@ -120,8 +121,8 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                 <>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
                         {data?.wallet?.status === 'SUSPENDED'
-                            ? 'Your wallet was suspended. Contact WaziPOS support.'
-                            : 'You have no WaziPOS wallet yet. It is free and optional: load money by M-Pesa or Airtel Money and pay it out any time.'}
+                            ? t('Your wallet was suspended. Contact WaziPOS support.')
+                            : t('You have no WaziPOS wallet yet. It is free and optional: load money by M-Pesa or Airtel Money and pay it out any time.')}
                     </Text>
                     {data?.wallet?.status !== 'SUSPENDED' ? (
                         <Pressable
@@ -131,7 +132,7 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                             style={{ backgroundColor: theme.primary, gap: 8, opacity: creating ? 0.7 : 1 }}
                         >
                             {creating ? <ActivityIndicator color="#fff" /> : <Ionicons name="add-circle-outline" size={18} color="#fff" />}
-                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{creating ? 'Creating…' : 'Create my wallet'}</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{creating ? t('Creating…') : t('Create my wallet')}</Text>
                         </Pressable>
                     ) : null}
                     {data?.wallet?.status !== 'SUSPENDED' ? <PayOutButton theme={theme} onPress={payOut} /> : null}
@@ -151,8 +152,8 @@ function PayOutButton({ theme, onPress }: { theme: any; onPress: () => void }) {
         >
             <Ionicons name="arrow-up-circle-outline" size={18} color={theme.primary} />
             <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>Pay out</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>M-Pesa · Airtel Money · Bank · Till · Paybill</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Pay out')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('M-Pesa · Airtel Money · Bank · Till · Paybill')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
         </Pressable>

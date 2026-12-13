@@ -16,6 +16,7 @@ import AdminDesignationsMobileView from './AdminDesignationsMobileView';
 import AdminDesignationsWebView from './AdminDesignationsWebView';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -126,12 +127,12 @@ export default function AdminDesignationsList() {
                 setIsFormModalOpen(false);
                 setEditingItem(null);
                 await forceDesignationsRefresh();
-                alert('Success', `Designation ${editingItem ? 'updated' : 'created'} successfully.`, undefined, 'success');
+                alert(t('Success'), t('Designation {value} successfully.', { value: editingItem ? t('updated') : t('created') }), undefined, 'success');
             } else {
-                alert('Failed', 'Could not save the designation.', undefined, 'danger');
+                alert(t('Failed'), t('Could not save the designation.'), undefined, 'danger');
             }
         } catch (err: any) {
-            alert('Error', err?.message || 'Unexpected error.', undefined, 'danger');
+            alert(t('Error'), err?.message || t('Unexpected error.'), undefined, 'danger');
         }
     };
 
@@ -139,7 +140,7 @@ export default function AdminDesignationsList() {
         query, setQuery,
         onRefresh: forceDesignationsRefresh,
         refreshing: isDesignationsSyncing || isDesignationsRefreshing,
-        sourceLabel: sourceTone === 'server' ? 'Server' : 'Offline',
+        sourceLabel: sourceTone === 'server' ? t('Server') : t('Offline'),
         sourceTone,
         lastSyncedTime,
         items: paginated,
@@ -158,7 +159,7 @@ export default function AdminDesignationsList() {
         <View className="flex-1" style={{ backgroundColor: theme.background }}>
             <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
             <DetailsDock
-                placeholder="Pick a designation to see its details here."
+                placeholder={t('Pick a designation to see its details here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={designationsConfig}

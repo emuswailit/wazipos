@@ -20,6 +20,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const NATIVE = Platform.OS === 'ios' || Platform.OS === 'android';
 
@@ -129,7 +130,7 @@ export function usePushRegistration(user: { id?: string; notification_token?: st
                     lastToken.current = token;
                     if (token !== user?.notification_token) {
                         const res: any = await usersApi.updateNotificationToken(token);
-                        if (!res?.ok) throw new Error(res?.problem || 'save failed');
+                        if (!res?.ok) throw new Error(res?.problem || t('save failed'));
                     }
                     registeredFor.current = userId;
                     return;

@@ -7,6 +7,7 @@ import React from 'react';
 
 import { adjustmentBadges, directionColor, intentLabel, isIncrement, signedQty } from './stockAdjustmentsConfig';
 import type { StockAdjustment } from './StockAdjustmentsList';
+import { t } from '@/utils/i18n';
 
 export function StockAdjustmentDetailsSheet({
     item: a,
@@ -24,30 +25,30 @@ export function StockAdjustmentDetailsSheet({
         <AdminDetailsSheet
             visible={!!a}
             onClose={onClose}
-            heading="Stock adjustment"
+            heading={t('Stock adjustment')}
             icon="swap-vertical-outline"
-            title={textOr(a?.retailer_receipt_title, 'Unknown item')}
-            subtitle={a ? (isIncrement(a) ? 'Stock added' : 'Stock removed') : ''}
+            title={textOr(a?.retailer_receipt_title, t("Unknown item"))}
+            subtitle={a ? (isIncrement(a) ? t('Stock added') : t('Stock removed')) : ''}
             avatar={a ? { icon: isIncrement(a) ? 'arrow-up-circle-outline' : 'arrow-down-circle-outline', color: directionColor(a) } : undefined}
             badges={a ? adjustmentBadges(a) : []}
-            stats={a ? [{ label: 'Quantity', value: `${signedQty(a)} units`, color: directionColor(a) }, { label: 'Reason', value: intentLabel(a) || 'Correction' }] : []}
+            stats={a ? [{ label: t('Quantity'), value: `${signedQty(a)} units`, color: directionColor(a) }, { label: t('Reason'), value: intentLabel(a) || 'Correction' }] : []}
             sections={[
-                { title: 'Justification', icon: 'chatbox-ellipses-outline', fields: [{ label: 'Why', value: textOr(a?.justification, ''), full: true }] },
+                { title: t('Justification'), icon: 'chatbox-ellipses-outline', fields: [{ label: t('Why'), value: textOr(a?.justification, ''), full: true }] },
                 ...(a?.linked_return_status
-                    ? [{ title: 'Linked return', icon: 'return-down-back-outline' as const, fields: [{ label: 'Status', value: textOr(a.linked_return_status, '') }] }]
+                    ? [{ title: t('Linked return'), icon: 'return-down-back-outline' as const, fields: [{ label: t('Status'), value: textOr(a.linked_return_status, '') }] }]
                     : []),
                 {
-                    title: 'Record',
+                    title: t('Record'),
                     icon: 'time-outline',
                     fields: [
-                        { label: 'Recorded', value: formatDateTime(a?.created) },
-                        { label: 'Last updated', value: formatDateTime(a?.updated) },
+                        { label: t('Recorded'), value: formatDateTime(a?.created) },
+                        { label: t('Last updated'), value: formatDateTime(a?.updated) },
                     ],
                 },
             ]}
-            actions={a ? <SheetButton label="Delete" icon="trash-outline" variant="danger" onPress={() => (onClose(), onDelete(a))} grow={!wide} /> : null}
+            actions={a ? <SheetButton label={t('Delete')} icon="trash-outline" variant="danger" onPress={() => (onClose(), onDelete(a))} grow={!wide} /> : null}
             onEdit={a ? () => (onClose(), onEdit(a)) : undefined}
-            editLabel="Edit"
+            editLabel={t('Edit')}
         />
     );
 }

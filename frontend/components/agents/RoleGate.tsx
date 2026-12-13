@@ -9,6 +9,7 @@ import { isAgent, isOnboarder, isPlatformAdmin } from '@/utils/platformAdmin';
 import { router } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export default function RoleGate({ role, children }: { role: 'admin' | 'agent' | 'onboarder'; children: React.ReactNode }) {
     const { user, theme } = useAuth() as any;
@@ -18,15 +19,15 @@ export default function RoleGate({ role, children }: { role: 'admin' | 'agent' |
         <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme?.background }}>
             <EmptyState
                 icon="lock-closed-outline"
-                title={role === 'admin' ? 'Admins only' : role === 'agent' ? 'Agents only' : 'Field assistants only'}
+                title={role === 'admin' ? t('Admins only') : role === 'agent' ? t('Agents only') : t('Field assistants only')}
                 message={
                     role === 'admin'
-                        ? 'Only platform administrators can manage agents.'
+                        ? t('Only platform administrators can manage agents.')
                         : role === 'agent'
-                            ? 'This is for WaziPOS agents. Ask a super agent to add you, finish your checks in My network, then sign in again.'
-                            : "This is for an agent's field assistants. Ask your agent to hire you, finish your checks in My network, then sign in again."
+                            ? t('This is for WaziPOS agents. Ask a super agent to add you, finish your checks in My network, then sign in again.')
+                            : t('This is for an agent\'s field assistants. Ask your agent to hire you, finish your checks in My network, then sign in again.')
                 }
-                actionLabel="Go home"
+                actionLabel={t('Go home')}
                 onAction={() => router.replace('/' as any)}
             />
         </View>

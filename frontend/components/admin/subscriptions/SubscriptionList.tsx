@@ -16,6 +16,7 @@ import { SubscriptionWebView, type SubscriptionCounts } from './SubscriptionWebV
 import type { PageSize } from '@/components/common/PaginationBar';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 export default function SubscriptionList() {
     const isLarge = useIsWide();
 
@@ -56,7 +57,7 @@ export default function SubscriptionList() {
                 const env = extractEnvelope(res);
                 setApiError({
                     isOpen: true,
-                    title: "Failed to load subscriptions",
+                    title: t("Failed to load subscriptions"),
                     envelope: env,
                     fallbackMessage: null,
                     onRetry: () => loadData(),
@@ -108,7 +109,7 @@ export default function SubscriptionList() {
         } catch (err: any) {
             setApiError({
                 isOpen: true,
-                title: "Connection Error",
+                title: t("Connection Error"),
                 envelope: null,
                 fallbackMessage: err?.message || "Could not reach the server.",
                 onRetry: () => loadData(),
@@ -161,7 +162,7 @@ export default function SubscriptionList() {
     return (
         <>
             <DetailsDock
-                placeholder="Pick a subscription to see its details here."
+                placeholder={t('Pick a subscription to see its details here.')}
                 pane={
                     <SubscriptionDetailsModal
                         item={detailsTarget}

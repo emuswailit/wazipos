@@ -25,6 +25,7 @@ import {
     RetailerForecastNormalized,
     RetailerForecastOffer,
 } from '@/databases/types';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Constants
@@ -602,13 +603,12 @@ export function ForecastProvider({
                 lastFetchCompletedAtRef.current = Date.now();
 
                 log(
-                    `Fetched ${items.length} forecasts (${silent ? 'silent' : 'active'
-                    })`
+                    t("Fetched {length} forecasts ({value})", { length: items.length, value: silent ? 'silent' : 'active' })
                 );
             } catch (e: any) {
                 warn('fetchForecasts failed:', e?.message ?? e);
                 setErrorMessage(
-                    e?.message ?? 'Could not load forecasts.'
+                    e?.message ?? t('Could not load forecasts.')
                 );
             } finally {
                 isFetchingRef.current = false;
@@ -681,7 +681,7 @@ export function ForecastProvider({
             hasBootstrappedRef.current = true;
 
             void trackSync(
-                'Stock forecasts',
+                t("Stock forecasts"),
                 () => fetchForecasts({ silent: forecastsRef.current.length > 0 }),
                 !!tokenRef.current
             );
@@ -735,7 +735,7 @@ export function ForecastProvider({
                 return;
             }
             void fetchRef.current({ silent: true });
-            log('Polling forecasts .........');
+            log(t("Polling forecasts ........."));
         }, POLL_INTERVAL_MS);
 
         return () => clearInterval(id);
@@ -931,7 +931,7 @@ export function ForecastProvider({
     /* ---------------- Stable refresh ---------------- */
 
     const refresh = useCallback(async () => {
-        await trackSync('Stock forecasts', () => fetchForecasts({ silent: false }), !!tokenRef.current);
+        await trackSync(t("Stock forecasts"), () => fetchForecasts({ silent: false }), !!tokenRef.current);
     }, [fetchForecasts]);
 
     /* ---------------- Context value ---------------- */

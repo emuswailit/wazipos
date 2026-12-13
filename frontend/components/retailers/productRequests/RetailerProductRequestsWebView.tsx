@@ -9,6 +9,7 @@ import React from 'react';
 
 import { needsAction, offerCount, productRequestsConfig } from './productRequestsConfig';
 import type { RetailerProductRequestsSharedProps } from './types';
+import { t } from '@/utils/i18n';
 
 const FILTER_ICONS: Record<string, IconName> = {
     ALL: 'apps-outline',
@@ -33,7 +34,7 @@ export function productRequestsListProps(p: RetailerProductRequestsSharedProps, 
         setQuery: p.setQuery,
         onRefresh: p.onRefresh,
         refreshing: p.refreshing,
-        sourceLabel: pendingUploads > 0 ? `${p.sourceLabel} · ${pendingUploads} waiting to upload` : p.sourceLabel,
+        sourceLabel: pendingUploads > 0 ? t('{sourceLabel} · {pendingUploads} waiting to upload', { sourceLabel: p.sourceLabel, pendingUploads }) : p.sourceLabel,
         sourceTone: p.sourceTone,
         lastSyncedTime: p.lastSyncedTime,
         items: p.items,
@@ -43,8 +44,8 @@ export function productRequestsListProps(p: RetailerProductRequestsSharedProps, 
         onPressItem: p.onPressRequest,
         rowActions: (r) => [
             needsAction(r)
-                ? { icon: statusIsDraft(r) ? 'paper-plane-outline' : 'pricetags-outline', label: statusIsDraft(r) ? 'Review and publish' : 'Review offers', onPress: () => p.onPressRequest(r), tone: 'primary' }
-                : { icon: 'eye-outline', label: 'View request', onPress: () => p.onPressRequest(r) },
+                ? { icon: statusIsDraft(r) ? 'paper-plane-outline' : 'pricetags-outline', label: statusIsDraft(r) ? t('Review and publish') : t('Review offers'), onPress: () => p.onPressRequest(r), tone: 'primary' }
+                : { icon: 'eye-outline', label: t('View request'), onPress: () => p.onPressRequest(r) },
         ],
         filters: {
             options: p.statusOptions
@@ -55,9 +56,9 @@ export function productRequestsListProps(p: RetailerProductRequestsSharedProps, 
             allKey: 'ALL',
         },
         stats: [
-            { label: 'Requests', value: (c.ALL ?? 0).toLocaleString() },
-            { label: 'To review', value: toReview.toLocaleString(), color: toReview ? '#6366f1' : undefined },
-            { label: 'Fulfilled', value: (c.FULFILLED ?? 0).toLocaleString(), color: c.FULFILLED ? '#10b981' : undefined },
+            { label: t('Requests'), value: (c.ALL ?? 0).toLocaleString() },
+            { label: t('To review'), value: toReview.toLocaleString(), color: toReview ? '#6366f1' : undefined },
+            { label: t('Fulfilled'), value: (c.FULFILLED ?? 0).toLocaleString(), color: c.FULFILLED ? '#10b981' : undefined },
         ],
         page: p.page,
         pageSize: p.pageSize,

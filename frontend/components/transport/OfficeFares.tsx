@@ -16,6 +16,7 @@ import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import React, { useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { Card, Muted, PickList, Pill, Row, Status, useFields, useLoad, useSubmit } from './ui';
+import { t } from '@/utils/i18n';
 
 const KENYA_COUNTRY_ID = 'b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f';
 
@@ -36,14 +37,14 @@ export default function OfficeFares() {
         try {
             const out = await transportApi.fillApproximateFares(false);
             alert(
-                'Approximate fares filled',
-                `${out.added.toLocaleString()} office pairs priced from distance${out.skipped_pairs ? ` (${out.skipped_pairs} skipped: office not placed)` : ''}. ${out.note}`,
+                t('Approximate fares filled'),
+                t('{added} office pairs priced from distance{value}. {note}', { added: out.added.toLocaleString(), value: out.skipped_pairs ? ` (${out.skipped_pairs} skipped: office not placed)` : '', note: out.note }),
                 undefined,
                 'success'
             );
             void reload();
         } catch (e: any) {
-            alert('Not filled', e?.message, undefined, 'danger');
+            alert(t('Not filled'), e?.message, undefined, 'danger');
         }
         setFilling(false);
     };
@@ -55,20 +56,20 @@ export default function OfficeFares() {
             {data ? <GapsCard gaps={data.gaps} /> : null}
             <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1, minWidth: 240 }}>
-                    <Muted>Every office where passengers board or alight, nationwide. Then a fare between each pair.</Muted>
+                    <Muted>{t('Every office where passengers board or alight, nationwide. Then a fare between each pair.')}</Muted>
                 </View>
                 {isDemo && active.length >= 2 ? (
-                    <SheetButton label="Fill approximate fares" icon="flash-outline" variant="secondary" loading={filling} loadingLabel="Filling…" onPress={() => void fill()} />
+                    <SheetButton label={t('Fill approximate fares')} icon="flash-outline" variant="secondary" loading={filling} loadingLabel={t('Filling…')} onPress={() => void fill()} />
                 ) : null}
-                <SheetButton label="New office" icon="add" onPress={() => setOffice('new')} />
+                <SheetButton label={t('New office')} icon="add" onPress={() => setOffice('new')} />
             </View>
             <Status error={error} loading={loading && !data} />
             {data && !offices.length ? (
-                <EmptyState icon="business-outline" title="No offices yet" actionLabel="Add an office" onAction={() => setOffice('new')} />
+                <EmptyState icon="business-outline" title={t('No offices yet')} actionLabel={t('Add an office')} onAction={() => setOffice('new')} />
             ) : null}
             {offices.length ? (
                 <Card>
-                    <Row head cells={['Office', 'County', 'Location', 'Fares from it', '']} flex={[2, 1.2, 1, 1, 1.2]} />
+                    <Row head cells={['Office', 'County', 'Location', t("Fares from it"), '']} flex={[2, 1.2, 1, 1, 1.2]} />
                     {offices.map((o) => (
                         <Row
                             key={o.id}
@@ -78,8 +79,8 @@ export default function OfficeFares() {
                                 `${o.title}${o.code ? ` (${o.code})` : ''}${o.is_active ? '' : ' · off'}`,
                                 o.county_title || '—',
                                 o.latitude != null ? 'Set' : 'Missing',
-                                `${o.fares_from ?? 0} of ${Math.max(active.length - (o.is_active ? 1 : 0), 0)}`,
-                                o.is_active ? <SheetButton key="f" label="Fares" variant="ghost" onPress={() => setOrigin(o)} /> : '—',
+                                t("{value} of {value2}", { value: o.fares_from ?? 0, value2: Math.max(active.length - (o.is_active ? 1 : 0), 0) }),
+                                o.is_active ? <SheetButton key="f" label={t('Fares')} variant="ghost" onPress={() => setOrigin(o)} /> : '—',
                             ]}
                         />
                     ))}
@@ -94,16 +95,16 @@ export default function OfficeFares() {
 function GapsCard({ gaps }: { gaps: FareGaps }) {
     const tone = gaps.complete ? '#10b981' : '#f59e0b';
     return (
-        <Card title={gaps.complete ? 'Every pair has a fare' : 'Fares incomplete'} sub={gaps.summary} tint={tone}>
+        <Card title={gaps.complete ? t('Every pair has a fare') : t('Fares incomplete')} sub={gaps.summary} tint={tone}>
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                <Pill label={`${gaps.offices} offices`} color="#0ea5e9" />
-                <Pill label={`${gaps.priced.toLocaleString()} of ${gaps.pairs.toLocaleString()} pairs priced`} color={tone} />
-                {gaps.approximate ? <Pill label={`${gaps.approximate.toLocaleString()} approximate`} color="#a855f7" /> : null}
+                <Pill label={t("{offices} offices", { offices: gaps.offices })} color="#0ea5e9" />
+                <Pill label={t('{priced} of {pairs} pairs priced', { priced: gaps.priced.toLocaleString(), pairs: gaps.pairs.toLocaleString() })} color={tone} />
+                {gaps.approximate ? <Pill label={t("{value} approximate", { value: gaps.approximate.toLocaleString() })} color="#a855f7" /> : null}
             </View>
             {gaps.missing.length ? (
                 <Muted>
-                    Missing: {gaps.missing.slice(0, 8).map((m) => `${m.from} → ${m.to}`).join(', ')}
-                    {gaps.missing_count > 8 ? ` and ${(gaps.missing_count - 8).toLocaleString()} more` : ''}
+                    {t('Missing: {map}', { map: gaps.missing.slice(0, 8).map((m) => `${m.from} → ${m.to}`).join(', ') })}
+                    {gaps.missing_count > 8 ? t(' and {value} more', { value: (gaps.missing_count - 8).toLocaleString() }) : ''}
                 </Muted>
             ) : null}
         </Card>
@@ -125,27 +126,27 @@ function OfficeSheet({ office, onClose, onSaved }: { office: FareOffice | null; 
     });
     const s = useSubmit();
     const save = () => {
-        if (!v.title.trim()) return s.setError('Name the office.');
-        if (!v.county) return s.setError('Pick the county.');
+        if (!v.title.trim()) return s.setError(t("Name the office."));
+        if (!v.county) return s.setError(t("Pick the county."));
         void s.run(() => transportApi.saveFareOffice({ ...(office ? { id: office.id } : {}), ...v, title: v.title.trim() }), onSaved);
     };
     return (
-        <AdminFormSheet visible onClose={onClose} title={office ? 'Edit office' : 'New office'} icon="business-outline" submitting={s.saving} onSubmit={save} error={s.error} width={560}>
-            <FormSection title="Office">
+        <AdminFormSheet visible onClose={onClose} title={office ? t('Edit office') : t('New office')} icon="business-outline" submitting={s.saving} onSubmit={save} error={s.error} width={560}>
+            <FormSection title={t('Office')}>
                 <FormRow>
-                    <CustomTextField label="Name" required placeholder="e.g. Mombasa — Mwembe Tayari" {...bind('title')} />
-                    <CustomTextField label="Code" placeholder="e.g. MSA" {...bind('code')} />
+                    <CustomTextField label={t('Name')} required placeholder={t('e.g. Mombasa — Mwembe Tayari')} {...bind('title')} />
+                    <CustomTextField label={t('Code')} placeholder={t('e.g. MSA')} {...bind('code')} />
                 </FormRow>
-                <PickList label="County" options={counties} value={v.county || null} onChange={(x) => set('county', x ?? '')} />
+                <PickList label={t('County')} options={counties} value={v.county || null} onChange={(x) => set('county', x ?? '')} />
             </FormSection>
-            <FormSection title="Location" hint="Where passengers board and alight. Needed for every office passengers use.">
+            <FormSection title={t('Location')} hint={t('Where passengers board and alight. Needed for every office passengers use.')}>
                 <FormRow>
-                    <CustomTextField label="Latitude" keyboardType="decimal-pad" placeholder="-4.0435" {...bind('latitude')} />
-                    <CustomTextField label="Longitude" keyboardType="decimal-pad" placeholder="39.6682" {...bind('longitude')} />
+                    <CustomTextField label={t('Latitude')} keyboardType="decimal-pad" placeholder="-4.0435" {...bind('latitude')} />
+                    <CustomTextField label={t('Longitude')} keyboardType="decimal-pad" placeholder="39.6682" {...bind('longitude')} />
                 </FormRow>
-                <CustomTextField label="Address / landmark" {...bind('physical_address')} />
-                <CustomTextField label="Phone" keyboardType="phone-pad" {...bind('phone_number')} />
-                <ChoiceChips label="Status" options={[{ value: 'yes', label: 'Active' }, { value: 'no', label: 'Off' }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} />
+                <CustomTextField label={t('Address / landmark')} {...bind('physical_address')} />
+                <CustomTextField label={t('Phone')} keyboardType="phone-pad" {...bind('phone_number')} />
+                <ChoiceChips label={t('Status')} options={[{ value: 'yes', label: t('Active') }, { value: 'no', label: t('Off') }]} value={v.is_active ? 'yes' : 'no'} onChange={(x) => set('is_active', x === 'yes')} />
             </FormSection>
         </AdminFormSheet>
     );
@@ -167,15 +168,15 @@ function FaresSheet({ origin, onClose, onSaved }: { origin: FareOffice; onClose:
                 return { destination, fare: e.fare ?? row?.fare ?? '', fare_peak: e.fare_peak ?? row?.fare_peak ?? '' };
             })
             .filter((f) => f.fare !== '');
-        if (!fares.length) return s.setError('Enter at least one fare.');
+        if (!fares.length) return s.setError(t("Enter at least one fare."));
         void s.run(() => transportApi.saveOfficeFares(origin.id, fares, bothWays), onSaved);
     };
     const input = { width: 90, height: 34, borderWidth: 1, borderColor: cardBorder, borderRadius: 8, paddingHorizontal: 8, color: theme.text, fontFamily: theme.font.medium } as const;
     return (
-        <AdminFormSheet visible onClose={onClose} title={`Fares from ${origin.title}`} subtitle={data ? `${data.missing} without a fare` : undefined} icon="cash-outline" submitLabel="Save fares" submitting={s.saving} onSubmit={save} error={s.error ?? error} width={720}>
-            <FormSection title="Fares" hint="Leave a box empty to keep it as it is. Saved fares are your own (no longer approximate).">
-                <ChoiceChips label="Same fare back" options={[{ value: 'yes', label: 'Both ways' }, { value: 'no', label: 'This direction only' }]} value={bothWays ? 'yes' : 'no'} onChange={(x) => setBothWays(x === 'yes')} />
-                <CustomTextField label="Find an office" value={q} onChangeText={setQ} placeholder="Type a name" />
+        <AdminFormSheet visible onClose={onClose} title={t('Fares from {title}', { title: origin.title })} subtitle={data ? t('{missing} without a fare', { missing: data.missing }) : undefined} icon="cash-outline" submitLabel={t('Save fares')} submitting={s.saving} onSubmit={save} error={s.error ?? error} width={720}>
+            <FormSection title={t('Fares')} hint={t('Leave a box empty to keep it as it is. Saved fares are your own (no longer approximate).')}>
+                <ChoiceChips label={t('Same fare back')} options={[{ value: 'yes', label: t('Both ways') }, { value: 'no', label: t('This direction only') }]} value={bothWays ? 'yes' : 'no'} onChange={(x) => setBothWays(x === 'yes')} />
+                <CustomTextField label={t('Find an office')} value={q} onChangeText={setQ} placeholder={t('Type a name')} />
                 <Status error={null} loading={loading && !data} />
                 {rows.map((r) => (
                     <View key={r.destination} className="flex-row items-center" style={{ gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: cardBorder }}>
@@ -183,14 +184,14 @@ function FaresSheet({ origin, onClose, onSaved }: { origin: FareOffice; onClose:
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{r.destination_title}</Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>
                                 {r.county_title || ''}
-                                {r.fare ? ` · now ${ksh(r.fare)}${r.fare_peak ? ` (peak ${ksh(r.fare_peak)})` : ''}` : ' · no fare yet'}
+                                {r.fare ? t(' · now {fare}{value}', { fare: ksh(r.fare), value: r.fare_peak ? ` (peak ${ksh(r.fare_peak)})` : '' }) : t(' · no fare yet')}
                             </Text>
                         </View>
                         {r.is_approximate ? <Pill label="approx." color="#a855f7" /> : null}
                         <TextInput
                             style={input}
                             keyboardType="decimal-pad"
-                            placeholder="Fare"
+                            placeholder={t('Fare')}
                             placeholderTextColor={theme.textMuted}
                             value={edits[r.destination]?.fare ?? ''}
                             onChangeText={(x) => edit(r.destination, 'fare', x)}
@@ -198,14 +199,14 @@ function FaresSheet({ origin, onClose, onSaved }: { origin: FareOffice; onClose:
                         <TextInput
                             style={input}
                             keyboardType="decimal-pad"
-                            placeholder="Peak"
+                            placeholder={t('Peak')}
                             placeholderTextColor={theme.textMuted}
                             value={edits[r.destination]?.fare_peak ?? ''}
                             onChangeText={(x) => edit(r.destination, 'fare_peak', x)}
                         />
                     </View>
                 ))}
-                {data && !data.fares.length ? <Muted>Add more offices: fares are set between pairs of them.</Muted> : null}
+                {data && !data.fares.length ? <Muted>{t('Add more offices: fares are set between pairs of them.')}</Muted> : null}
             </FormSection>
         </AdminFormSheet>
     );

@@ -28,6 +28,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Yup from 'yup';
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t } from '@/utils/i18n';
 
 const STATUS: Record<ProviderStatus, { label: string; color: string }> = {
     PENDING: { label: 'Pending review', color: '#f59e0b' },
@@ -59,7 +60,7 @@ export default function AdminDeliveryProviders() {
             if (isOk(res)) setRows(res.data.providers ?? []);
             else {
                 setRows([]);
-                alert('Not loaded', apiError(res, 'Could not load delivery providers.'), undefined, 'danger');
+                alert(t('Not loaded'), apiError(res, t("Could not load delivery providers.")), undefined, 'danger');
             }
         } finally {
             setRefreshing(false);
@@ -74,7 +75,7 @@ export default function AdminDeliveryProviders() {
             if (isOk(res)) {
                 setRows((list) => (list ?? []).map((x) => (x.id === p.id ? res.data.provider : x)));
                 if (open?.id === p.id) setOpen(res.data.provider);
-            } else alert('Not changed', apiError(res, 'Could not change the status.'), undefined, 'danger');
+            } else alert(t('Not changed'), apiError(res, t("Could not change the status.")), undefined, 'danger');
         } finally {
             setBusyId(null);
         }
@@ -88,31 +89,31 @@ export default function AdminDeliveryProviders() {
             >
                 <View style={{ gap: 2 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>Delivery providers</Text>
-                        <SheetButton label="Onboard a sacco" icon="bicycle-outline" onPress={() => setOnboarding(true)} />
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t('Delivery providers')}</Text>
+                        <SheetButton label={t('Onboard a sacco')} icon="bicycle-outline" onPress={() => setOnboarding(true)} />
                     </View>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                        Delivery companies and couriers on WaziPOS. Whitelisted ones are offered to every seller; their available riders and drivers near a pickup can be picked at dispatch.
+                        {t('Delivery companies and couriers on WaziPOS. Whitelisted ones are offered to every seller; their available riders and drivers near a pickup can be picked at dispatch.')}
                     </Text>
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                     <SegmentedControl<'ALL' | ProviderKind>
-                        options={[{ key: 'ALL', label: 'All' }, { key: 'DELIVERY_COMPANY', label: 'Delivery companies' }, { key: 'COURIER', label: 'Couriers' }]}
+                        options={[{ key: 'ALL', label: t('All') }, { key: 'DELIVERY_COMPANY', label: t('Delivery companies') }, { key: 'COURIER', label: t('Couriers') }]}
                         value={kind}
                         onChange={setKind}
                     />
                     <SegmentedControl<'ALL' | ProviderStatus>
-                        options={[{ key: 'ALL', label: 'Any status' }, { key: 'PENDING', label: 'Pending' }, { key: 'WHITELISTED', label: 'Whitelisted' }, { key: 'SUSPENDED', label: 'Suspended' }]}
+                        options={[{ key: 'ALL', label: t('Any status') }, { key: 'PENDING', label: t('Pending') }, { key: 'WHITELISTED', label: t('Whitelisted') }, { key: 'SUSPENDED', label: t('Suspended') }]}
                         value={status}
                         onChange={setStatus}
                     />
-                    <SearchBar value={search} onChangeText={setSearch} onSubmit={() => void load()} placeholder="Search by name…" size="sm" style={{ minWidth: 180 }} />
+                    <SearchBar value={search} onChangeText={setSearch} onSubmit={() => void load()} placeholder={t('Search by name…')} size="sm" style={{ minWidth: 180 }} />
                 </View>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    Add a company first as a business of type Delivery or Courier (Admin Panel → Entities); it then appears here as pending. The head office needs no location: couriers' dispatch and collection offices do, and riders share theirs live. Bodaboda saccos are onboarded whole with “Onboard a sacco”: all their riders come along.
+                    {t('Add a company first as a business of type Delivery or Courier (Admin Panel → Entities); it then appears here as pending. The head office needs no location: couriers\' dispatch and collection offices do, and riders share theirs live. Bodaboda saccos are onboarded whole with “Onboard a sacco”: all their riders come along.')}
                 </Text>
                 {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
-                {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>No delivery companies or couriers match.</Text> : null}
+                {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{t('No delivery companies or couriers match.')}</Text> : null}
                 {(rows ?? []).map((p) => {
                     const st = STATUS[p.status];
                     const courier = p.kind === 'COURIER';
@@ -123,17 +124,16 @@ export default function AdminDeliveryProviders() {
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{p.title}</Text>
                                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                        {courier ? 'Long-haul courier' : p.is_sacco ? `Bodaboda sacco · ${p.sacco_riders ?? 0} active rider${p.sacco_riders === 1 ? '' : 's'}` : 'Delivery company'}
+                                        {courier ? t('Long-haul courier') : p.is_sacco ? t('Bodaboda sacco · {value} active rider{value2}', { value: p.sacco_riders ?? 0, value2: p.sacco_riders === 1 ? '' : 's' }) : t('Delivery company')}
                                         {p.town ? ` · ${p.town}` : ''}
                                         {courier
-                                            ? ` · ${p.offices} office${p.offices === 1 ? '' : 's'}`
-                                            : ` · ${p.agents} rider${p.agents === 1 ? '' : 's'} / driver${p.agents === 1 ? '' : 's'} (${p.agents_checked_in ?? p.agents_on_duty} checked in, ${p.agents_live} live) · ${p.vehicles} vehicle${p.vehicles === 1 ? '' : 's'} · within ${Number(p.service_radius_km)} km`}
-                                        {courier && p.offices_without_location ? ` · ${p.offices_without_location} without location` : ''}
+                                            ? t(' · {offices} office{value}', { offices: p.offices, value: p.offices === 1 ? '' : 's' })
+                                            : t(' · {agents} rider{value} / driver{value} ({value2} checked in, {agents_live} live) · {vehicles} vehicle{value3} · within {service_radius_km} km', { agents: p.agents, value: p.agents === 1 ? '' : 's', value2: p.agents_checked_in ?? p.agents_on_duty, agents_live: p.agents_live, vehicles: p.vehicles, value3: p.vehicles === 1 ? '' : 's', service_radius_km: Number(p.service_radius_km) })}
+                                        {courier && p.offices_without_location ? t(' · {offices_without_location} without location', { offices_without_location: p.offices_without_location }) : ''}
                                     </Text>
                                     {!courier && p.rating != null ? (
                                         <Text style={{ color: Number(p.rating) >= 3.5 ? '#10b981' : Number(p.rating) > 0 ? '#f59e0b' : '#f43f5e', fontFamily: theme.font.bold, fontSize: 12 }}>
-                                            ★ {Number(p.rating).toFixed(1)} · {p.rating_details?.active_verified_riders ?? 0} active verified rider{p.rating_details?.active_verified_riders === 1 ? '' : 's'}
-                                            {p.rating_details?.note ? ` · ${p.rating_details.note}` : ''}
+                                            {t('★ {rating} · {value} active verified rider{value2}{value3}', { rating: Number(p.rating).toFixed(1), value: p.rating_details?.active_verified_riders ?? 0, value2: p.rating_details?.active_verified_riders === 1 ? '' : 's', value3: p.rating_details?.note ? ` · ${p.rating_details.note}` : '' })}
                                         </Text>
                                     ) : null}
                                 </View>
@@ -143,11 +143,11 @@ export default function AdminDeliveryProviders() {
                             </View>
                             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                                 {p.status !== 'WHITELISTED' ? (
-                                    <SheetButton label="Whitelist" icon="shield-checkmark-outline" onPress={() => void setProviderStatus(p, 'WHITELISTED')} loading={busyId === p.id} loadingLabel="Saving…" />
+                                    <SheetButton label={t('Whitelist')} icon="shield-checkmark-outline" onPress={() => void setProviderStatus(p, 'WHITELISTED')} loading={busyId === p.id} loadingLabel={t('Saving…')} />
                                 ) : (
-                                    <SheetButton label="Suspend" icon="pause-circle-outline" variant="danger" onPress={() => void setProviderStatus(p, 'SUSPENDED')} loading={busyId === p.id} loadingLabel="Saving…" />
+                                    <SheetButton label={t('Suspend')} icon="pause-circle-outline" variant="danger" onPress={() => void setProviderStatus(p, 'SUSPENDED')} loading={busyId === p.id} loadingLabel={t('Saving…')} />
                                 )}
-                                <SheetButton label="Manage" icon="settings-outline" variant="secondary" onPress={() => setOpen(p)} />
+                                <SheetButton label={t('Manage')} icon="settings-outline" variant="secondary" onPress={() => setOpen(p)} />
                             </View>
                         </Pressable>
                     );
@@ -203,25 +203,24 @@ function OnboardSaccoSheet({ visible, onClose, onDone }: { visible: boolean; onC
     };
 
     return (
-        <AdminSheet visible={visible} onClose={onClose} title="Onboard a bodaboda sacco" subtitle="The sacco and all its riders, for delivery" icon="bicycle-outline" width={600}>
+        <AdminSheet visible={visible} onClose={onClose} title={t('Onboard a bodaboda sacco')} subtitle={t('The sacco and all its riders, for delivery')} icon="bicycle-outline" width={600}>
             {result ? (
                 <View style={{ gap: 10 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
-                        {result.provider.title}: {result.linked} rider{result.linked === 1 ? '' : 's'} linked · {STATUS[result.provider.status].label}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('{title}: {linked} rider{value} linked · {label}', { title: result.provider.title, linked: result.linked, value: result.linked === 1 ? '' : 's', label: STATUS[result.provider.status].label })}
                     </Text>
                     {result.rate ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            Motorbike rate: KES {Number(result.rate.base_fee)} + {Number(result.rate.rate_per_km)}/km + {Number(result.rate.rate_per_kg)}/kg, at least KES {Number(result.rate.min_fee)}
+                            {t('Motorbike rate: KES {base_fee} + {rate_per_km}/km + {rate_per_kg}/kg, at least KES {min_fee}', { base_fee: Number(result.rate.base_fee), rate_per_km: Number(result.rate.rate_per_km), rate_per_kg: Number(result.rate.rate_per_kg), min_fee: Number(result.rate.min_fee) })}
                         </Text>
                     ) : (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>No rate of its own: the platform's default delivery rate applies.</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('No rate of its own: the platform\'s default delivery rate applies.')}</Text>
                     )}
                     {result.warnings.map((w) => (
                         <Text key={w} style={{ color: '#f59e0b', fontFamily: theme.font.medium, fontSize: 12 }}>{w}</Text>
                     ))}
                     {result.not_ready.length ? (
                         <View style={{ gap: 4 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>Riders to follow up ({result.not_ready.length})</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Riders to follow up ({count})', { count: result.not_ready.length })}</Text>
                             {result.not_ready.map((r) => (
                                 <View key={`${r.name}${r.phone}`} style={{ paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{r.name}{r.phone ? ` · ${r.phone}` : ''}</Text>
@@ -230,17 +229,17 @@ function OnboardSaccoSheet({ visible, onClose, onDone }: { visible: boolean; onC
                             ))}
                         </View>
                     ) : (
-                        <Text style={{ color: '#10b981', fontFamily: theme.font.medium, fontSize: 12 }}>Every rider rides a sacco bike and has a payout account.</Text>
+                        <Text style={{ color: '#10b981', fontFamily: theme.font.medium, fontSize: 12 }}>{t('Every rider rides a sacco bike and has a payout account.')}</Text>
                     )}
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                        Riders go on duty from My deliveries. Riders the sacco adds or removes later join or leave automatically.
+                        {t('Riders go on duty from My deliveries. Riders the sacco adds or removes later join or leave automatically.')}
                     </Text>
-                    <SheetButton label="Done" icon="checkmark" onPress={onClose} />
+                    <SheetButton label={t('Done')} icon="checkmark" onPress={onClose} />
                 </View>
             ) : (
                 <Formik
                     initialValues={{ sacco: '', service_radius_km: '10', base_fee: '', rate_per_km: '', rate_per_kg: '', min_fee: '', whitelist: true }}
-                    validationSchema={Yup.object({ sacco: Yup.string().required('Pick the sacco') })}
+                    validationSchema={Yup.object({ sacco: Yup.string().required(t("Pick the sacco")) })}
                     onSubmit={async (v, { setSubmitting }) => {
                         setError(null);
                         try {
@@ -256,7 +255,7 @@ function OnboardSaccoSheet({ visible, onClose, onDone }: { visible: boolean; onC
                             if (isOk(res)) {
                                 setResult(res.data.data);
                                 onDone(res.data.data.provider);
-                            } else setError(apiError(res, 'Could not onboard the sacco.'));
+                            } else setError(apiError(res, t("Could not onboard the sacco.")));
                         } finally {
                             setSubmitting(false);
                         }
@@ -264,29 +263,29 @@ function OnboardSaccoSheet({ visible, onClose, onDone }: { visible: boolean; onC
                 >
                     {(f) => (
                         <View style={{ gap: 10 }}>
-                            <FormSection title="Sacco">
-                                <LiveSearchAutocompletePicker name="sacco" label="Sacco" options={saccos} theme={theme} isDarkMode={false} loading={searching} placeholder="Type the sacco's name or town…" loadingPlaceholder="Searching…" noMatchText="No saccos found." emptyText="Type at least 2 letters." onSearch={(q) => void onSearch(q)} />
+                            <FormSection title={t('Sacco')}>
+                                <LiveSearchAutocompletePicker name="sacco" label={t('Sacco')} options={saccos} theme={theme} isDarkMode={false} loading={searching} placeholder={t('Type the sacco\'s name or town…')} loadingPlaceholder={t('Searching…')} noMatchText={t('No saccos found.')} emptyText={t('Type at least 2 letters.')} onSearch={(q) => void onSearch(q)} />
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                    All its active bodaboda riders become its delivery people, each with the plate of the bike they ride. Each delivery pays the rider's own payout account.
+                                    {t('All its active bodaboda riders become its delivery people, each with the plate of the bike they ride. Each delivery pays the rider\'s own payout account.')}
                                 </Text>
                             </FormSection>
-                            <FormSection title="Motorbike rate (optional)">
+                            <FormSection title={t('Motorbike rate (optional)')}>
                                 <FormRow>
-                                    <CustomTextField name="base_fee" label="Base fee (KES)" keyboardType="decimal-pad" />
-                                    <CustomTextField name="rate_per_km" label="Per km (KES)" keyboardType="decimal-pad" />
+                                    <CustomTextField name="base_fee" label={t('Base fee (KES)')} keyboardType="decimal-pad" />
+                                    <CustomTextField name="rate_per_km" label={t('Per km (KES)')} keyboardType="decimal-pad" />
                                 </FormRow>
                                 <FormRow>
-                                    <CustomTextField name="rate_per_kg" label="Per kg (KES)" keyboardType="decimal-pad" />
-                                    <CustomTextField name="min_fee" label="Minimum fee (KES)" keyboardType="decimal-pad" />
+                                    <CustomTextField name="rate_per_kg" label={t('Per kg (KES)')} keyboardType="decimal-pad" />
+                                    <CustomTextField name="min_fee" label={t('Minimum fee (KES)')} keyboardType="decimal-pad" />
                                 </FormRow>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>Leave empty to use the platform's default delivery rate.</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Leave empty to use the platform\'s default delivery rate.')}</Text>
                             </FormSection>
-                            <FormSection title="Reach">
-                                <CustomTextField name="service_radius_km" label="Service radius (km)" keyboardType="decimal-pad" hint="Riders are offered for pickups this close to where they are." />
-                                <SwitchField name="whitelist" label="Whitelist now" hint="Offer its riders to every seller at once (needs the sacco's location)." />
+                            <FormSection title={t('Reach')}>
+                                <CustomTextField name="service_radius_km" label={t('Service radius (km)')} keyboardType="decimal-pad" hint={t('Riders are offered for pickups this close to where they are.')} />
+                                <SwitchField name="whitelist" label={t('Whitelist now')} hint={t('Offer its riders to every seller at once (needs the sacco\'s location).')} />
                             </FormSection>
                             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
-                            <SheetButton label="Onboard sacco" icon="checkmark" onPress={() => f.handleSubmit()} loading={f.isSubmitting} loadingLabel="Onboarding…" />
+                            <SheetButton label={t('Onboard sacco')} icon="checkmark" onPress={() => f.handleSubmit()} loading={f.isSubmitting} loadingLabel={t('Onboarding…')} />
                         </View>
                     )}
                 </Formik>
@@ -344,7 +343,7 @@ function ProviderSheet({ provider, onClose, onChanged }: { provider: AdminDelive
             <AdminSheet visible={!!provider} onClose={onClose} title={provider?.title ?? ''} subtitle={provider ? `${provider.kind === 'COURIER' ? 'Long-haul courier' : 'Delivery company'} · ${STATUS[provider.status].label}` : undefined} icon="bicycle-outline" width={720}>
                 <View style={{ gap: 12 }}>
                     <SegmentedControl<Section>
-                        options={[{ key: 'PEOPLE', label: `Riders & drivers${agents ? ` (${agents.length})` : ''}` }, { key: 'FLEET', label: `Vehicles${vehicles ? ` (${vehicles.length})` : ''}` }, { key: 'SETTINGS', label: 'Settings' }]}
+                        options={[{ key: 'PEOPLE', label: t('Riders & drivers{value}', { value: agents ? ` (${agents.length})` : '' }) }, { key: 'FLEET', label: t('Vehicles{value}', { value: vehicles ? ` (${vehicles.length})` : '' }) }, { key: 'SETTINGS', label: t('Settings') }]}
                         value={section}
                         onChange={setSection}
                     />
@@ -352,9 +351,9 @@ function ProviderSheet({ provider, onClose, onChanged }: { provider: AdminDelive
                         <View>
                             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
                                 <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                    Each is a registered user. Off-duty or inactive people aren't offered to sellers.
+                                    {t('Each is a registered user. Off-duty or inactive people aren\'t offered to sellers.')}
                                 </Text>
-                                <SheetButton label="Add" icon="add" onPress={() => setEditAgent('new')} />
+                                <SheetButton label={t('Add')} icon="add" onPress={() => setEditAgent('new')} />
                             </View>
                             {agents === null ? <ActivityIndicator color={theme.primary} /> : null}
                             {(agents ?? []).map((a) =>
@@ -373,9 +372,9 @@ function ProviderSheet({ provider, onClose, onChanged }: { provider: AdminDelive
                         <View>
                             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
                                 <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                    Pair a vehicle with its usual driver: it then goes out only with them.
+                                    {t('Pair a vehicle with its usual driver: it then goes out only with them.')}
                                 </Text>
-                                <SheetButton label="Add" icon="add" onPress={() => setEditVehicle('new')} />
+                                <SheetButton label={t('Add')} icon="add" onPress={() => setEditVehicle('new')} />
                             </View>
                             {vehicles === null ? <ActivityIndicator color={theme.primary} /> : null}
                             {(vehicles ?? []).map((v: any) =>
@@ -440,7 +439,7 @@ function SettingsForm({ provider, onSaved }: { provider: AdminDeliveryProvider; 
         try {
             const res: any = await adminApi.setProvider(provider.id, { status: statusValue, service_radius_km: radius, notes });
             if (isOk(res)) onSaved(res.data.provider);
-            else setError(apiError(res, 'Could not save.'));
+            else setError(apiError(res, t("Could not save.")));
         } finally {
             setSaving(false);
         }
@@ -449,30 +448,30 @@ function SettingsForm({ provider, onSaved }: { provider: AdminDeliveryProvider; 
     return (
         <View style={{ gap: 10 }}>
             <ChoiceChips<ProviderStatus>
-                label="Status"
-                options={[{ value: 'PENDING', label: 'Pending review' }, { value: 'WHITELISTED', label: 'Whitelisted' }, { value: 'SUSPENDED', label: 'Suspended' }]}
+                label={t('Status')}
+                options={[{ value: 'PENDING', label: t('Pending review') }, { value: 'WHITELISTED', label: t('Whitelisted') }, { value: 'SUSPENDED', label: t('Suspended') }]}
                 value={statusValue}
                 onChange={setStatusValue}
-                hint="Whitelisting needs the company's location and at least one active rider / driver (couriers: an office with a location)."
+                hint={t('Whitelisting needs the company\'s location and at least one active rider / driver (couriers: an office with a location).')}
             />
             {provider.kind === 'DELIVERY_COMPANY' ? (
                 <View style={{ gap: 4 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>Service radius (km)</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Service radius (km)')}</Text>
                     <TextInput value={radius} onChangeText={setRadius} keyboardType="decimal-pad" style={field} />
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                        Its riders / drivers are offered for pickups this close to where they are now (or to the company's base if they haven't shared a location lately).
+                        {t('Its riders / drivers are offered for pickups this close to where they are now (or to the company\'s base if they haven\'t shared a location lately).')}
                     </Text>
                 </View>
             ) : (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    The courier keeps its offices and rate charts up to date from its own Deliveries menu.
+                    {t('The courier keeps its offices and rate charts up to date from its own Deliveries menu.')}
                 </Text>
             )}
             <View style={{ gap: 4 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>Notes</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Notes')}</Text>
                 <TextInput value={notes} onChangeText={setNotes} multiline style={{ ...field, height: 72, paddingTop: 8 }} />
             </View>
-            <SheetButton label="Save" icon="checkmark" onPress={save} loading={saving} />
+            <SheetButton label={t('Save')} icon="checkmark" onPress={save} loading={saving} />
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
         </View>
     );
@@ -507,7 +506,7 @@ function AgentSheet({ provider, agent, onClose, onSaved }: { provider: string; a
                 is_available: a ? a.is_available : true,
             }}
             validationSchema={Yup.object({
-                user: a ? Yup.string() : Yup.string().required('Pick the person'),
+                user: a ? Yup.string() : Yup.string().required(t("Pick the person")),
                 max_weight_kg: Yup.number().typeError('Enter kg').positive().nullable(),
             })}
             onSubmit={async (v) => {
@@ -517,42 +516,42 @@ function AgentSheet({ provider, agent, onClose, onSaved }: { provider: string; a
                     const { user, ...rest } = v;
                     const res: any = await adminApi.saveAgent(provider, { ...(a ? { agent: a.id } : { user }), ...rest });
                     if (isOk(res)) onSaved();
-                    else setError(apiError(res, 'Could not save.'));
+                    else setError(apiError(res, t("Could not save.")));
                 } finally {
                     setSaving(false);
                 }
             }}
         >
             {(f) => (
-                <AdminFormSheet visible={!!agent} onClose={onClose} title={a ? `Edit ${a.name}` : 'Add rider / driver'} icon="person-add-outline" submitLabel="Save" submitting={saving} onSubmit={() => f.handleSubmit()} error={error} width={560}>
-                    <FormSection title="Person" zIndex={30}>
+                <AdminFormSheet visible={!!agent} onClose={onClose} title={a ? t('Edit {name}', { name: a.name }) : t('Add rider / driver')} icon="person-add-outline" submitLabel={t('Save')} submitting={saving} onSubmit={() => f.handleSubmit()} error={error} width={560}>
+                    <FormSection title={t('Person')} zIndex={30}>
                         {a ? (
-                            <CustomTextField label="Name" value={a.name} editable={false} />
+                            <CustomTextField label={t('Name')} value={a.name} editable={false} />
                         ) : (
                             <LiveSearchAutocompletePicker
                                 name="user"
-                                label="Registered user"
+                                label={t('Registered user')}
                                 options={users}
                                 theme={theme}
                                 isDarkMode={isDarkMode}
                                 onSearch={(q) => void searchUsers(q)}
                                 loading={searching}
-                                placeholder="Type name, phone or email…"
-                                loadingPlaceholder="Searching users…"
-                                noMatchText="No users found. Register them in Admin Panel → Users first."
-                                emptyText="Start typing to search users."
+                                placeholder={t('Type name, phone or email…')}
+                                loadingPlaceholder={t('Searching users…')}
+                                noMatchText={t('No users found. Register them in Admin Panel → Users first.')}
+                                emptyText={t('Start typing to search users.')}
                             />
                         )}
-                        <CustomTextField name="phone" label="Work phone" keyboardType="phone-pad" />
+                        <CustomTextField name="phone" label={t('Work phone')} keyboardType="phone-pad" />
                     </FormSection>
-                    <FormSection title="How they deliver">
+                    <FormSection title={t('How they deliver')}>
                         <ChoiceChips<DeliveryMode> options={MODES.map((m) => ({ value: m, label: MODE_LABELS[m] }))} value={f.values.mode} onChange={(m) => f.setFieldValue('mode', m)} />
                         <FormRow>
-                            <CustomTextField name="max_weight_kg" label="Load limit (kg)" keyboardType="decimal-pad" placeholder="mode default" />
-                            <CustomTextField name="vehicle_registration" label="Own vehicle reg." autoCapitalize="characters" placeholder="if not a company vehicle" />
+                            <CustomTextField name="max_weight_kg" label={t('Load limit (kg)')} keyboardType="decimal-pad" placeholder={t('mode default')} />
+                            <CustomTextField name="vehicle_registration" label={t('Own vehicle reg.')} autoCapitalize="characters" placeholder={t('if not a company vehicle')} />
                         </FormRow>
-                        <SwitchField name="is_available" label="On duty" />
-                        <SwitchField name="is_active" label="Active" />
+                        <SwitchField name="is_available" label={t('On duty')} />
+                        <SwitchField name="is_active" label={t('Active')} />
                     </FormSection>
                 </AdminFormSheet>
             )}

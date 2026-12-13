@@ -21,6 +21,7 @@ import { errorText } from '@/utils/apiFeedback';
 
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx, tr } from '@/utils/i18n';
 const EMPTY_STATS: AccessStats = { requests: 0, ips: 0, users: 0, errors: 0 };
 
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -105,7 +106,7 @@ export default function AccessLogsList() {
                 setMissed(0);
                 setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             } else {
-                setLoadError(errorText(logsRes, 'Could not load the access logs.'));
+                setLoadError(errorText(logsRes, tx("Could not load the access logs.")));
             }
             if (ipsRes.ok && String(ipsRes.data?.response_code) === '0') {
                 setIps(Array.isArray(ipsRes.data?.ips) ? ipsRes.data.ips : []);
@@ -200,18 +201,18 @@ export default function AccessLogsList() {
 
     return (
         <DetailsDock
-            placeholder="Pick a request to see who made it."
+            placeholder={tx('Pick a request to see who made it.')}
             pane={
                 <ConfigDetailsSheet
                     config={accessLogDetailsConfig}
                     item={viewing}
-                    heading="Request details"
+                    heading={tx('Request details')}
                     onClose={() => setViewing(null)}
                     actions={
                         viewing ? (
                             <>
-                                <SheetButton label="All from this IP" icon="globe-outline" variant="secondary" onPress={() => byIp(viewing.ip)} grow={!isLarge} />
-                                {viewing.user ? <SheetButton label="All by this user" icon="person-outline" onPress={() => byUser(viewing)} grow={!isLarge} /> : null}
+                                <SheetButton label={tx('All from this IP')} icon="globe-outline" variant="secondary" onPress={() => byIp(viewing.ip)} grow={!isLarge} />
+                                {viewing.user ? <SheetButton label={tx('All by this user')} icon="person-outline" onPress={() => byUser(viewing)} grow={!isLarge} /> : null}
                             </>
                         ) : null
                     }
@@ -225,7 +226,7 @@ export default function AccessLogsList() {
                 setQuery={setQuery}
                 onRefresh={load}
                 refreshing={refreshing}
-                sourceLabel={loadError ? 'Not loaded' : isLive && live ? 'Live' : 'Server'}
+                sourceLabel={loadError ? tx('Not loaded') : isLive && live ? tx('Live') : tx('Server')}
                 sourceTone={loadError ? 'none' : 'server'}
                 lastSyncedTime={lastSyncedTime}
                 error={loadError}
@@ -234,17 +235,17 @@ export default function AccessLogsList() {
                 onPressItem={setViewing}
                 header={header}
                 stats={[
-                    { label: 'Requests', value: stats.requests.toLocaleString() },
-                    { label: 'IP addresses', value: stats.ips.toLocaleString() },
-                    { label: 'Signed-in users', value: stats.users.toLocaleString(), color: '#3b82f6' },
-                    { label: 'Errors', value: stats.errors.toLocaleString(), color: stats.errors ? '#f43f5e' : undefined },
+                    { label: tx('Requests'), value: stats.requests.toLocaleString() },
+                    { label: tx('IP addresses'), value: stats.ips.toLocaleString() },
+                    { label: tx('Signed-in users'), value: stats.users.toLocaleString(), color: '#3b82f6' },
+                    { label: tx('Errors'), value: stats.errors.toLocaleString(), color: stats.errors ? '#f43f5e' : undefined },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All', icon: 'apps-outline' },
-                        { key: 'SIGNED_IN', label: 'Signed in', icon: 'person-outline' },
-                        { key: 'ANONYMOUS', label: 'Not signed in', icon: 'globe-outline' },
-                        { key: 'ERRORS', label: 'Errors', icon: 'alert-circle-outline' },
+                        { key: 'ALL', label: tx('All'), icon: 'apps-outline' },
+                        { key: 'SIGNED_IN', label: tx('Signed in'), icon: 'person-outline' },
+                        { key: 'ANONYMOUS', label: tx('Not signed in'), icon: 'globe-outline' },
+                        { key: 'ERRORS', label: tx('Errors'), icon: 'alert-circle-outline' },
                     ],
                     value: scope,
                     onChange: setScope,
@@ -252,7 +253,7 @@ export default function AccessLogsList() {
                 }}
                 toolbar={<DateRangeFilter from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} variant={isLarge ? 'web' : 'mobile'} />}
                 toolbarActive={!!(dateFrom || dateTo)}
-                toolbarLabel="Date (default: last 7 days)"
+                toolbarLabel={tx('Date (default: last 7 days)')}
                 onClearToolbar={() => {
                     setDateFrom('');
                     setDateTo('');
@@ -295,11 +296,11 @@ function TopIps({
                     style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: `${theme.primary}14`, borderWidth: 1, borderColor: theme.primary }}
                 >
                     <Ionicons name="person" size={13} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>Only {userFilter.label}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Only {label}', { label: userFilter.label })}</Text>
                     <Ionicons name="close" size={14} color={theme.primary} />
                 </Pressable>
             ) : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>TOP IP ADDRESSES</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{tx('TOP IP ADDRESSES')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
                 {ips.map((x) => {
                     const active = selected === x.ip;
@@ -313,14 +314,13 @@ function TopIps({
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>{x.ip}</Text>
                                 {active ? <Ionicons name="close-circle" size={16} color={theme.primary} /> : null}
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                                {x.requests.toLocaleString()} requests{x.errors ? ` · ${x.errors} errors` : ''}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('{requests} requests', { requests: x.requests.toLocaleString() })}{x.errors ? tx(' · {errors} errors', { errors: x.errors }) : ''}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
-                                {x.users.length ? x.users.join(', ') : 'Not signed in'}
+                                {x.users.length ? x.users.join(', ') : tx('Not signed in')}
                             </Text>
                             {x.last_seen ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>Last {formatWhen(x.last_seen)}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>{tx('Last {last_seen}', { last_seen: formatWhen(x.last_seen) })}</Text>
                             ) : null}
                         </Pressable>
                     );
@@ -369,22 +369,22 @@ function LiveAndSource({
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8, alignItems: 'center' }}>
             <Pressable onPress={onToggleLive} style={chip(on)} accessibilityRole="switch" accessibilityState={{ checked: live }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
-                <Text style={label(on)}>{!live ? 'Paused' : connected ? 'Live' : 'Connecting…'}</Text>
+                <Text style={label(on)}>{!live ? tx('Paused') : connected ? tx('Live') : tx('Connecting…')}</Text>
                 <Ionicons name={live ? 'pause' : 'play'} size={13} color={on ? theme.primary : theme.textDark} />
             </Pressable>
             {missed > 0 ? (
                 <Pressable onPress={onShowMissed} style={chip(true)}>
                     <Ionicons name="arrow-up" size={13} color={theme.primary} />
-                    <Text style={label(true)}>{missed.toLocaleString()} new</Text>
+                    <Text style={label(true)}>{tx('{missed} new', { missed: missed.toLocaleString() })}</Text>
                 </Pressable>
             ) : null}
             <View style={{ width: 1, height: 20, backgroundColor: border, marginHorizontal: 2 }} />
             <Pressable onPress={() => onSource(null)} style={chip(!source)}>
-                <Text style={label(!source)}>Any source</Text>
+                <Text style={label(!source)}>{tx('Any source')}</Text>
             </Pressable>
             {SOURCES.map((s) => (
                 <Pressable key={s} onPress={() => onSource(source === s ? null : s)} style={chip(source === s)}>
-                    <Text style={label(source === s)}>{SOURCE_LABELS[s]}</Text>
+                    <Text style={label(source === s)}>{tr(SOURCE_LABELS[s])}</Text>
                 </Pressable>
             ))}
         </ScrollView>

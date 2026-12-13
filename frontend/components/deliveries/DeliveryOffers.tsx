@@ -12,6 +12,7 @@ import { formatKES } from '@/components/retailers/retailerRequisitions/primitive
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
 function minutesLeft(iso: string) {
     const ms = new Date(iso).getTime() - Date.now();
@@ -44,7 +45,7 @@ export default function DeliveryOffers({ onAccepted }: { onAccepted: () => void 
         setError(null);
         try {
             const res: any = accept ? await deliveriesApi.acceptDeliveryOffer(offer.id) : await deliveriesApi.declineDeliveryOffer(offer.id);
-            if (!isOk(res)) setError(apiError(res, accept ? 'Could not accept this job.' : 'Could not decline this job.'));
+            if (!isOk(res)) setError(apiError(res, accept ? tx("Could not accept this job.") : tx("Could not decline this job.")));
             else if (accept) onAccepted();
         } finally {
             setBusy(null);
@@ -56,7 +57,7 @@ export default function DeliveryOffers({ onAccepted }: { onAccepted: () => void 
 
     return (
         <View style={{ gap: 10 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>New delivery jobs</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('New delivery jobs')}</Text>
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
             {offers.map((o) => (
                 <View key={o.id} className="rounded-2xl p-3" style={{ borderWidth: 1.5, borderColor: theme.primary, gap: 8, backgroundColor: theme.panel }}>
@@ -64,7 +65,7 @@ export default function DeliveryOffers({ onAccepted }: { onAccepted: () => void 
                         <Ionicons name="flash-outline" size={20} color={theme.primary} />
                         <View className="flex-1 min-w-0">
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>
-                                {o.seller ?? 'Seller'} → {o.drop_off}
+                                {o.seller ?? tx('Seller')} → {o.drop_off}
                             </Text>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                                 {[
@@ -80,31 +81,31 @@ export default function DeliveryOffers({ onAccepted }: { onAccepted: () => void 
                             </Text>
                         </View>
                         <View className="items-end">
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>KES {formatKES(o.amount)}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{minutesLeft(o.expires_at)} min left</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('KES {amount}', { amount: formatKES(o.amount) })}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{minutesLeft(o.expires_at)} {tx('min left')}</Text>
                         </View>
                     </View>
                     <View className="flex-row gap-2">
                         {o.pickup_map ? (
                             <Button variant="ghost" size="sm" icon="map-outline" fullWidth={false} onPress={() => void Linking.openURL(o.pickup_map)}>
-                                Pickup
+                                {tx('Pickup')}
                             </Button>
                         ) : null}
                         {o.drop_off_map ? (
                             <Button variant="ghost" size="sm" icon="flag-outline" fullWidth={false} onPress={() => void Linking.openURL(o.drop_off_map)}>
-                                Drop-off
+                                {tx('Drop-off')}
                             </Button>
                         ) : null}
                     </View>
                     <View className="flex-row gap-2" style={{ borderTopWidth: 1, borderColor: border, paddingTop: 8 }}>
                         <View className="flex-1">
                             <Button variant="outline" icon="close" disabled={!!busy} onPress={() => void respond(o, false)}>
-                                Decline
+                                {tx('Decline')}
                             </Button>
                         </View>
                         <View className="flex-1">
                             <Button icon="checkmark" loading={busy === o.id} disabled={!!busy} onPress={() => void respond(o, true)}>
-                                Accept
+                                {tx('Accept')}
                             </Button>
                         </View>
                     </View>

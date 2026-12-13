@@ -10,6 +10,7 @@ import { isPlatformAdmin } from '@/utils/platformAdmin';
 import { router } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export default function AdminDeliveryProvidersRoute() {
     const { user, theme } = useAuth() as any;
@@ -18,9 +19,9 @@ export default function AdminDeliveryProvidersRoute() {
             <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme?.background }}>
                 <EmptyState
                     icon="lock-closed-outline"
-                    title="Admins only"
-                    message="Only platform administrators manage delivery companies and couriers."
-                    actionLabel="Go home"
+                    title={t('Admins only')}
+                    message={t('Only platform administrators manage delivery companies and couriers.')}
+                    actionLabel={t('Go home')}
                     onAction={() => router.replace('/' as any)}
                 />
             </View>

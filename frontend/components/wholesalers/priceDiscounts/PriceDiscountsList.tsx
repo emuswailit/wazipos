@@ -17,6 +17,7 @@ import PriceDiscountEditModal from './PriceDiscountEditModal';
 import { discountStatus, effectivePrices, fmtDate, type PriceDiscount } from './types';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'ACTIVE' | 'SCHEDULED' | 'EXPIRED' | 'INACTIVE';
 
 const kes = (v: unknown) => `KES ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -42,7 +43,7 @@ const config: AdminListConfig<PriceDiscount> = {
     },
     metricOf: (d) => {
         const { normal, offer } = effectivePrices(d);
-        return { value: `${Number(d.percent || 0)}% off`, label: Number(offer) > 0 ? `${kes(offer)} (was ${kes(normal)})` : 'off' };
+        return { value: `${Number(d.percent || 0)}% off`, label: Number(offer) > 0 ? t('{offer} (was {normal})', { offer: kes(offer), normal: kes(normal) }) : 'off' };
     },
     primaryColumn: { label: 'Product', flex: 2 },
     columns: [
@@ -86,14 +87,14 @@ export default function PriceDiscountsList() {
 
     const needOnline = (what: string) => {
         if (list.isOnline) return true;
-        alert('You’re offline', `${what} needs an internet connection. Your discounts are still shown from this device.`);
+        alert(t('You’re offline'), t('{what} needs an internet connection. Your discounts are still shown from this device.', { what }));
         return false;
     };
 
     return (
         <>
             <DetailsDock
-                placeholder="Pick a discount to see its prices, dates and banner here."
+                placeholder={t('Pick a discount to see its prices, dates and banner here.')}
                 pane={
                     <PriceDiscountDetailsModal
                         visible={detailsId !== null}
@@ -101,7 +102,7 @@ export default function PriceDiscountsList() {
                         onClose={() => setDetailsId(null)}
                         onEdit={(d) => {
                             setDetailsId(null);
-                            if (needOnline('Editing a discount')) setEditTarget(d);
+                            if (needOnline(t("Editing a discount"))) setEditTarget(d);
                         }}
                     />
                 }
@@ -118,24 +119,24 @@ export default function PriceDiscountsList() {
                     lastSyncedTime={list.lastSynced}
                     error={list.error}
                     {...paged}
-                    onOpenCreate={() => needOnline('Creating a discount') && setCreateOpen(true)}
+                    onOpenCreate={() => needOnline(t("Creating a discount")) && setCreateOpen(true)}
                     onPressItem={(d) => setDetailsId(d.id)}
                     rowActions={(d) => [
-                        { icon: 'eye-outline', label: 'View', onPress: () => setDetailsId(d.id), tone: 'primary' },
-                        { icon: 'create-outline', label: 'Edit', onPress: () => needOnline('Editing a discount') && setEditTarget(d) },
+                        { icon: 'eye-outline', label: t('View'), onPress: () => setDetailsId(d.id), tone: 'primary' },
+                        { icon: 'create-outline', label: t('Edit'), onPress: () => needOnline(t("Editing a discount")) && setEditTarget(d) },
                     ]}
                     stats={[
-                        { label: 'Running', value: String(counts.ACTIVE ?? 0), color: counts.ACTIVE ? '#10b981' : undefined },
-                        { label: 'Scheduled', value: String(counts.SCHEDULED ?? 0) },
-                        { label: 'Ended', value: String(counts.EXPIRED ?? 0) },
+                        { label: t('Running'), value: String(counts.ACTIVE ?? 0), color: counts.ACTIVE ? '#10b981' : undefined },
+                        { label: t('Scheduled'), value: String(counts.SCHEDULED ?? 0) },
+                        { label: t('Ended'), value: String(counts.EXPIRED ?? 0) },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline', count: counts.ALL },
-                            { key: 'ACTIVE', label: 'Running', icon: 'flash-outline', count: counts.ACTIVE ?? 0 },
-                            { key: 'SCHEDULED', label: 'Scheduled', icon: 'calendar-outline', count: counts.SCHEDULED ?? 0 },
-                            { key: 'EXPIRED', label: 'Ended', icon: 'time-outline', count: counts.EXPIRED ?? 0 },
-                            { key: 'INACTIVE', label: 'Off', icon: 'pause-circle-outline', count: counts.INACTIVE ?? 0 },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline', count: counts.ALL },
+                            { key: 'ACTIVE', label: t('Running'), icon: 'flash-outline', count: counts.ACTIVE ?? 0 },
+                            { key: 'SCHEDULED', label: t('Scheduled'), icon: 'calendar-outline', count: counts.SCHEDULED ?? 0 },
+                            { key: 'EXPIRED', label: t('Ended'), icon: 'time-outline', count: counts.EXPIRED ?? 0 },
+                            { key: 'INACTIVE', label: t('Off'), icon: 'pause-circle-outline', count: counts.INACTIVE ?? 0 },
                         ],
                         value: filter,
                         onChange: setFilter,
@@ -154,7 +155,7 @@ export default function PriceDiscountsList() {
                 onSaved={async () => {
                     setCreateOpen(false);
                     setEditTarget(null);
-                    alert('Saved', 'Price discount saved.', undefined, 'success');
+                    alert(t('Saved'), t('Price discount saved.'), undefined, 'success');
                     await list.refresh();
                 }}
             />

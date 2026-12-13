@@ -17,6 +17,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { useListVariant } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const config: AdminListConfig<PayoutAccount> = {
     title: 'My payout accounts',
     noun: ['account', 'accounts'],
@@ -59,7 +60,7 @@ export default function MyPayoutAccounts() {
             if (isOk(res)) {
                 setAccounts(res.data.payout_accounts ?? []);
                 setLoadError(null);
-            } else setLoadError(apiError(res, 'Could not load your payout accounts.'));
+            } else setLoadError(apiError(res, t("Could not load your payout accounts.")));
         } catch (e: any) {
             setLoadError(e?.message || 'Could not reach the server.');
         } finally {
@@ -96,9 +97,9 @@ export default function MyPayoutAccounts() {
             if (isOk(res)) {
                 setFormOpen(false);
                 setEditing(null);
-                alert('Saved', 'Your payout account was saved.', undefined, 'success');
+                alert(t('Saved'), t('Your payout account was saved.'), undefined, 'success');
                 void load();
-            } else setFormError(apiError(res, 'Could not save the payout account.'));
+            } else setFormError(apiError(res, t("Could not save the payout account.")));
         } catch (e: any) {
             setFormError(e?.message || 'Could not reach the server.');
         } finally {
@@ -115,7 +116,7 @@ export default function MyPayoutAccounts() {
                 setQuery={setQuery}
                 onRefresh={load}
                 refreshing={refreshing}
-                sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                sourceLabel={loadError ? t('Not loaded') : t('Server')}
                 sourceTone={loadError ? 'none' : 'server'}
                 error={loadError}
                 items={filtered.slice(pageStart, pageEnd)}
@@ -124,8 +125,8 @@ export default function MyPayoutAccounts() {
                 onPressItem={open}
                 onEditItem={open}
                 stats={[
-                    { label: 'Accounts', value: String(accounts.length) },
-                    { label: 'Active', value: String(accounts.filter(isActiveAccount).length), color: '#10b981' },
+                    { label: t('Accounts'), value: String(accounts.length) },
+                    { label: t('Active'), value: String(accounts.filter(isActiveAccount).length), color: '#10b981' },
                 ]}
                 page={Math.min(page, totalPages)}
                 pageSize={pageSize}

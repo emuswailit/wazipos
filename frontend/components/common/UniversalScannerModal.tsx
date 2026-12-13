@@ -8,6 +8,7 @@
 import React from 'react';
 
 import { BarcodeScanner } from './scanner/BarcodeScanner';
+import { t } from '@/utils/i18n';
 
 interface UniversalScannerModalProps {
     visible: boolean;
@@ -30,7 +31,7 @@ export const UniversalScannerModal: React.FC<UniversalScannerModalProps> = ({ vi
             onBarcodeScanned(code);
             if (!lookup) return true;
             const hit = lookup(code);
-            return hit ? { ok: true, label: hit.title } : { ok: false, message: `${code} isn't in this shop's stock` };
+            return hit ? { ok: true, label: hit.title } : { ok: false, message: t('{code} isn\'t in this shop\'s stock', { code }) };
         }}
     />
 );

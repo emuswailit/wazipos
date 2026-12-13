@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFormikContext } from 'formik';
 import React from 'react';
 import { Switch, Text, View } from 'react-native';
+import { t as tx, tr } from '@/utils/i18n';
 
 export interface LadderRow {
     name: string;
@@ -113,31 +114,31 @@ export default function UnitLadderFields() {
     return (
         <View style={{ gap: 10 }}>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                The smallest unit it is ever sold in is the base (a tot, a kg, a tablet, a piece). Every other unit holds a whole number of it. Stock is counted in the stock unit; any “buy” unit can be received, any “sell” unit sold — at every shop, wholesaler, bar and hotel.
+                {tx('The smallest unit it is ever sold in is the base (a tot, a kg, a tablet, a piece). Every other unit holds a whole number of it. Stock is counted in the stock unit; any “buy” unit can be received, any “sell” unit sold — at every shop, wholesaler, bar and hotel.')}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {PRESETS.map((p) => (
                     <Pressable key={p.label} onPress={() => { set(p.rows.map((r) => ({ ...r }))); f.setFieldValue('base_measure', p.measure); f.setFieldValue('base_content', p.content); }}
                         style={{ paddingHorizontal: 10, height: 30, borderRadius: 999, borderWidth: 1, borderColor: border, justifyContent: 'center' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{p.label}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{tr(p.label)}</Text>
                     </Pressable>
                 ))}
             </View>
 
-            <ChoiceChips label="The base unit is" options={MEASURES} value={f.values.base_measure} onChange={(v: string) => f.setFieldValue('base_measure', v)} />
+            <ChoiceChips label={tx('The base unit is')} options={MEASURES} value={f.values.base_measure} onChange={(v: string) => f.setFieldValue('base_measure', v)} />
             {f.values.base_measure !== 'COUNT' ? (
-                <CustomTextField name="base_content" label={`One ${base?.name || 'base unit'} holds (${measureUnit})`} keyboardType="decimal-pad" placeholder={f.values.base_measure === 'VOLUME' ? '25' : '1000'} />
+                <CustomTextField name="base_content" label={tx('One {value} holds ({measureUnit})', { value: base?.name || tx('base unit'), measureUnit })} keyboardType="decimal-pad" placeholder={f.values.base_measure === 'VOLUME' ? '25' : '1000'} />
             ) : null}
 
             {sorted.map(({ r, i }, idx) => (
                 <View key={i} style={{ gap: 6, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: r.is_stock_unit ? theme.primary : border }}>
                     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                         <View style={{ flex: 1.2 }}>
-                            <CustomTextField label={idx === 0 ? 'Base unit' : 'Unit'} value={r.name} onChangeText={(t) => update(i, { name: t })} placeholder={idx === 0 ? 'tot / kg / tablet / piece' : 'bottle / bag / box / carton'} />
+                            <CustomTextField label={idx === 0 ? tx('Base unit') : tx('Unit')} value={r.name} onChangeText={(t) => update(i, { name: t })} placeholder={idx === 0 ? tx('tot / kg / tablet / piece') : tx('bottle / bag / box / carton')} />
                         </View>
                         <View style={{ flex: 1 }}>
                             <CustomTextField
-                                label={idx === 0 ? 'Holds' : `Holds (${base?.name || 'base'}s)`}
+                                label={idx === 0 ? tx('Holds') : tx('Holds ({value}s)', { value: base?.name || tx('base') })}
                                 value={idx === 0 ? '1' : r.base_qty}
                                 editable={idx !== 0}
                                 onChangeText={(t) => update(i, { base_qty: t.replace(/\D/g, '') })}
@@ -153,14 +154,14 @@ export default function UnitLadderFields() {
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
                         <Pressable onPress={() => update(i, { is_stock_unit: true })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Ionicons name={r.is_stock_unit ? 'radio-button-on' : 'radio-button-off'} size={18} color={r.is_stock_unit ? theme.primary : theme.textDark} />
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>Stock unit</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Stock unit')}</Text>
                         </Pressable>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Sell</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Sell')}</Text>
                             <Switch value={r.can_sell} onValueChange={(v) => update(i, { can_sell: v })} />
                         </View>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>Buy / receive</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Buy / receive')}</Text>
                             <Switch value={r.can_buy} onValueChange={(v) => update(i, { can_buy: v })} />
                         </View>
                     </View>
@@ -168,7 +169,7 @@ export default function UnitLadderFields() {
             ))}
             <Pressable onPress={() => set([...rows, { name: '', base_qty: '', is_stock_unit: false, can_sell: true, can_buy: true }])} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="add-circle-outline" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>Add a unit (carton, crate, strip…)</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Add a unit (carton, crate, strip…)')}</Text>
             </Pressable>
             {preview.length ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{preview.join('  ·  ')}</Text>

@@ -13,6 +13,7 @@ import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 import { desktopBridge } from '@/utils/desktop';
+import { t } from '@/utils/i18n';
 
 /** Escape text for safe insertion into HTML. */
 export function escapeHtml(value: unknown): string {
@@ -37,7 +38,7 @@ function printOnWeb(html: string, title: string): Promise<void> {
             const doc = iframe.contentWindow?.document;
             if (!doc || !iframe.contentWindow) {
                 iframe.remove();
-                reject(new Error('Printing is not available in this browser.'));
+                reject(new Error(t('Printing is not available in this browser.')));
                 return;
             }
 
@@ -70,13 +71,13 @@ function printOnWeb(html: string, title: string): Promise<void> {
  * shared on native when printing isn't available); rejects with a readable error.
  */
 export async function printHtmlDocument(html: string, options: { title?: string } = {}): Promise<void> {
-    const title = options.title || 'Document';
+    const title = options.title || t('Document');
 
     const desktop = desktopBridge();
     if (desktop) {
         const result = await desktop.printHtml(html, { title });
         if (result.ok || result.cancelled) return;
-        throw new Error(result.error || 'Printing failed.');
+        throw new Error(result.error || t('Printing failed.'));
     }
 
     if (Platform.OS === 'web') {

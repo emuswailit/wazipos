@@ -19,6 +19,7 @@ import { profileFromToken } from '@/utils/profileFromToken';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export default function ProfileGapsCard() {
     const { theme, border } = useListTokens();
@@ -41,7 +42,7 @@ export default function ProfileGapsCard() {
             const access = res.data?.readiness?.tokens?.access;
             if (res.ok && String(res.data?.response_code) === '0') {
                 if (access) await login(access); // the new name is in the token from now on
-            } else setError((res.data?.errors ?? [])[0] || res.data?.response_message || 'Name not saved.');
+            } else setError((res.data?.errors ?? [])[0] || res.data?.response_message || t('Name not saved.'));
         } finally {
             setBusy(false);
         }
@@ -63,11 +64,11 @@ export default function ProfileGapsCard() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Ionicons name="person-circle-outline" size={26} color="#d97706" />
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>Complete your profile</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{t('Complete your profile')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                         {profile.sketch
-                            ? 'You signed up with just your email. Buyers, staff and WaziPOS need to know who runs a business.'
-                            : 'A few details are missing from your profile.'}
+                            ? t('You signed up with just your email. Buyers, staff and WaziPOS need to know who runs a business.')
+                            : t('A few details are missing from your profile.')}
                     </Text>
                 </View>
             </View>
@@ -76,7 +77,7 @@ export default function ProfileGapsCard() {
                     <Ionicons name="ellipse-outline" size={14} color="#d97706" />
                     <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {g.label}
-                        {g.key === 'phone' ? ' — you add it in the first step of setting up your business' : ''}
+                        {g.key === 'phone' ? t(' — you add it in the first step of setting up your business') : ''}
                     </Text>
                 </View>
             ))}
@@ -84,15 +85,15 @@ export default function ProfileGapsCard() {
                 <View style={{ gap: 8 }}>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                         {input(first, setFirst, 'First name')}
-                        {input(middle, setMiddle, 'Middle name (optional)')}
+                        {input(middle, setMiddle, t("Middle name (optional)"))}
                         {input(last, setLast, 'Last name')}
                     </View>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                        As on your ID. Verifying your ID later fills these from IPRS.
+                        {t('As on your ID. Verifying your ID later fills these from IPRS.')}
                     </Text>
                     {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
                     <Button size="sm" fullWidth={false} icon="checkmark" loading={busy} onPress={() => void saveNames()}>
-                        Save name
+                        {t('Save name')}
                     </Button>
                 </View>
             ) : null}

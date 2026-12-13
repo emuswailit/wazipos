@@ -23,6 +23,7 @@ import * as Yup from 'yup';
 import { errorText, ok } from './OrderDetailsSheet';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const UNITS = ['Pack', 'Piece', 'Box', 'Carton', 'Strip', 'Bottle', 'Tube', 'Sachet'];
 
 export const stockConfig: AdminListConfig<DistributorLot> = {
@@ -37,10 +38,10 @@ export const stockConfig: AdminListConfig<DistributorLot> = {
     subtitleOf: (l) => [l.batch ? `Batch ${l.batch}` : null, l.expiry_date ? `Expires ${formatDate(l.expiry_date)}` : null].filter(Boolean).join(' · ') || null,
     avatarOf: (l) => ({ label: l.title }),
     badgesOf: (l) => [
-        l.current_unit_quantity > 0 ? { label: `${l.current_unit_quantity} ${l.unit_of_receipt}`, tone: 'success' } : { label: 'Out of stock', tone: 'danger' },
-        ...(l.is_listed === false ? [{ label: 'Not listed', tone: 'neutral' as const }] : []),
-        ...(Number(l.discount_unit_selling_price) > 0 ? [{ label: 'On offer', tone: 'violet' as const }] : []),
-        ...(l.quantity_discount ? [{ label: `Buy ${l.quantity_discount.limit_quantity} get ${l.quantity_discount.awarded_quantity}`, tone: 'info' as const }] : []),
+        l.current_unit_quantity > 0 ? { label: `${l.current_unit_quantity} ${l.unit_of_receipt}`, tone: 'success' } : { label: t('Out of stock'), tone: 'danger' },
+        ...(l.is_listed === false ? [{ label: t('Not listed'), tone: 'neutral' as const }] : []),
+        ...(Number(l.discount_unit_selling_price) > 0 ? [{ label: t('On offer'), tone: 'violet' as const }] : []),
+        ...(l.quantity_discount ? [{ label: t('Buy {limit_quantity} get {awarded_quantity}', { limit_quantity: l.quantity_discount.limit_quantity, awarded_quantity: l.quantity_discount.awarded_quantity }), tone: 'info' as const }] : []),
     ],
     metricOf: (l) => ({ value: formatKES(l.final_unit_selling_price), label: `per ${l.unit_of_receipt.toLowerCase()}` }),
     primaryColumn: { label: 'Product', flex: 2.2 },
@@ -88,7 +89,7 @@ export default function DistributorStock() {
 
     return (
         <>
-            <DetailsDock placeholder="Pick a lot to see it." pane={<ConfigDetailsSheet config={stockConfig} item={viewing} heading="Stock lot" onClose={() => setViewing(null)} onEdit={(l) => { setViewing(null); setEditing(l); }} />}>
+            <DetailsDock placeholder={t('Pick a lot to see it.')} pane={<ConfigDetailsSheet config={stockConfig} item={viewing} heading={t('Stock lot')} onClose={() => setViewing(null)} onEdit={(l) => { setViewing(null); setEditing(l); }} />}>
                 <AdminListView<DistributorLot, StockScope>
                     variant={isLarge ? 'web' : 'mobile'}
                     config={stockConfig}
@@ -96,7 +97,7 @@ export default function DistributorStock() {
                     setQuery={setQuery}
                     onRefresh={load}
                     refreshing={refreshing}
-                    sourceLabel={loadError ? 'Not loaded' : 'Server'}
+                    sourceLabel={loadError ? t('Not loaded') : t('Server')}
                     sourceTone={loadError ? 'none' : 'server'}
                     error={loadError}
                     items={items}
@@ -105,17 +106,17 @@ export default function DistributorStock() {
                     onPressItem={setViewing}
                     onEditItem={(l) => setEditing(l)}
                     stats={[
-                        { label: 'Lots', value: rows.length.toLocaleString() },
-                        { label: 'In stock', value: rows.filter((l) => l.current_unit_quantity > 0).length.toLocaleString(), color: '#10b981' },
-                        { label: 'Out of stock', value: rows.filter((l) => l.current_unit_quantity <= 0).length.toLocaleString(), color: '#f43f5e' },
-                        { label: 'Stock value (cost)', value: formatKES(value) },
+                        { label: t('Lots'), value: rows.length.toLocaleString() },
+                        { label: t('In stock'), value: rows.filter((l) => l.current_unit_quantity > 0).length.toLocaleString(), color: '#10b981' },
+                        { label: t('Out of stock'), value: rows.filter((l) => l.current_unit_quantity <= 0).length.toLocaleString(), color: '#f43f5e' },
+                        { label: t('Stock value (cost)'), value: formatKES(value) },
                     ]}
                     filters={{
                         options: [
-                            { key: 'ALL', label: 'All', icon: 'apps-outline' },
-                            { key: 'IN_STOCK', label: 'In stock', icon: 'checkmark-circle-outline' },
-                            { key: 'OUT_OF_STOCK', label: 'Out of stock', icon: 'alert-circle-outline' },
-                            { key: 'UNLISTED', label: 'Not listed', icon: 'eye-off-outline' },
+                            { key: 'ALL', label: t('All'), icon: 'apps-outline' },
+                            { key: 'IN_STOCK', label: t('In stock'), icon: 'checkmark-circle-outline' },
+                            { key: 'OUT_OF_STOCK', label: t('Out of stock'), icon: 'alert-circle-outline' },
+                            { key: 'UNLISTED', label: t('Not listed'), icon: 'eye-off-outline' },
                         ],
                         value: scope,
                         onChange: setScope,
@@ -209,10 +210,10 @@ function LotSheet({ lot, onClose, onSaved }: { lot: DistributorLot | 'new' | nul
             }}
         >
             {(f) => (
-                <AdminFormSheet visible={!!lot} onClose={onClose} title={existing ? `Edit · ${existing.title}` : 'Receive stock'} icon="cube-outline" submitLabel="Save" submitting={saving} onSubmit={() => f.handleSubmit()} error={error} width={600}>
+                <AdminFormSheet visible={!!lot} onClose={onClose} title={existing ? t('Edit · {title}', { title: existing.title }) : t('Receive stock')} icon="cube-outline" submitLabel={t('Save')} submitting={saving} onSubmit={() => f.handleSubmit()} error={error} width={600}>
                     {!existing ? (
-                        <FormSection title="Product" zIndex={20}>
-                            <LiveSearchAutocompletePicker name="product" label="Product" options={products} theme={theme} isDarkMode={isDarkMode} loading={searching} placeholder="Type the product name or barcode…" loadingPlaceholder="Searching…" noMatchText="No products found." emptyText="Type at least 2 letters." onSearch={(q) => void onSearch(q)} />
+                        <FormSection title={t('Product')} zIndex={20}>
+                            <LiveSearchAutocompletePicker name="product" label={t('Product')} options={products} theme={theme} isDarkMode={isDarkMode} loading={searching} placeholder={t('Type the product name or barcode…')} loadingPlaceholder={t('Searching…')} noMatchText={t('No products found.')} emptyText={t('Type at least 2 letters.')} onSearch={(q) => void onSearch(q)} />
                             <ReceiveAsPicker
                                 product={{ units: unitsById[f.values.product] }}
                                 value={f.values.unit_code}
@@ -221,28 +222,28 @@ function LotSheet({ lot, onClose, onSaved }: { lot: DistributorLot | 'new' | nul
                             />
                         </FormSection>
                     ) : null}
-                    <FormSection title="Quantity">
+                    <FormSection title={t('Quantity')}>
                         <FormRow>
-                            {existing ? <CustomTextField name="current" label="In stock now (count)" keyboardType="number-pad" /> : <CustomTextField name="received" label="Quantity received" required keyboardType="number-pad" />}
+                            {existing ? <CustomTextField name="current" label={t('In stock now (count)')} keyboardType="number-pad" /> : <CustomTextField name="received" label={t('Quantity received')} required keyboardType="number-pad" />}
                         </FormRow>
                         {/* Received as a unit of the product's ladder: the server counts it in stock units. */}
-                        {f.values.unit_code && !existing ? null : <ChoiceChips<string> label="Unit" options={UNITS.map((u) => ({ value: u, label: u }))} value={f.values.unit} onChange={(u) => f.setFieldValue('unit', u)} />}
+                        {f.values.unit_code && !existing ? null : <ChoiceChips<string> label={t('Unit')} options={UNITS.map((u) => ({ value: u, label: u }))} value={f.values.unit} onChange={(u) => f.setFieldValue('unit', u)} />}
                     </FormSection>
-                    <FormSection title="Prices (per unit)" hint="Cost is never shown to wholesalers. Price discounts lower the selling price for a period.">
+                    <FormSection title={t('Prices (per unit)')} hint={t('Cost is never shown to wholesalers. Price discounts lower the selling price for a period.')}>
                         <FormRow>
-                            <CustomTextField name="buying" label="Cost (KES)" required keyboardType="decimal-pad" />
-                            <CustomTextField name="selling" label="Selling price (KES)" required keyboardType="decimal-pad" />
+                            <CustomTextField name="buying" label={t('Cost (KES)')} required keyboardType="decimal-pad" />
+                            <CustomTextField name="selling" label={t('Selling price (KES)')} required keyboardType="decimal-pad" />
                         </FormRow>
                     </FormSection>
-                    <FormSection title="Batch" hint="Medicines need an expiry date.">
-                        <CustomTextField name="batch" label="Batch number" autoCapitalize="characters" />
+                    <FormSection title={t('Batch')} hint={t('Medicines need an expiry date.')}>
+                        <CustomTextField name="batch" label={t('Batch number')} autoCapitalize="characters" />
                         <FormRow>
-                            <DateField name="manufactured" label="Manufactured" />
-                            <DateField name="expiry" label="Expires" />
+                            <DateField name="manufactured" label={t('Manufactured')} />
+                            <DateField name="expiry" label={t('Expires')} />
                         </FormRow>
                     </FormSection>
-                    <FormSection title="Listing">
-                        <SwitchField name="listed" label="Listed for wholesalers" hint="Unlisted lots are kept out of wholesalers' catalogues." />
+                    <FormSection title={t('Listing')}>
+                        <SwitchField name="listed" label={t('Listed for wholesalers')} hint={t('Unlisted lots are kept out of wholesalers\' catalogues.')} />
                     </FormSection>
                 </AdminFormSheet>
             )}

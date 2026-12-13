@@ -23,6 +23,7 @@ import { RetailerOrderDetailsModal } from './RetailerOrderDetailsModal';
 import { ORDER_STATUSES, retailerOrdersConfig, statusLabel, type OrderStatus } from './retailerOrdersConfig';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t as tx } from '@/utils/i18n';
 type Filter = 'ALL' | 'UNPAID' | OrderStatus;
 
 /** From here the selected order sits beside the table. */
@@ -139,7 +140,7 @@ export default function RetailerOrdersList() {
                 setQuery={setQuery}
                 onRefresh={onRefresh}
                 refreshing={isManualRefreshing}
-                sourceLabel={isLiveConnected ? 'Live sync' : isSyncing ? 'Syncing…' : 'Local cache'}
+                sourceLabel={isLiveConnected ? tx('Live sync') : isSyncing ? tx('Syncing…') : tx('Local cache')}
                 sourceTone={isLiveConnected || isSyncing ? 'server' : 'cache'}
                 lastSyncedTime={syncUiState.lastSyncedTime}
                 items={paginated}
@@ -148,21 +149,21 @@ export default function RetailerOrdersList() {
                 rowActions={(o) => [
                     {
                         icon: twoPane && (o.remote_id || o.draft_id) === selectedId ? 'eye' : 'eye-outline',
-                        label: 'View order',
+                        label: tx('View order'),
                         onPress: () => openOrder(o),
                         tone: 'primary',
                     },
                 ]}
                 stats={[
-                    { label: 'Orders', value: orders.length.toLocaleString() },
-                    { label: 'To process', value: counts.byStatus.SUBMITTED.toLocaleString(), color: counts.byStatus.SUBMITTED ? '#3b82f6' : undefined },
-                    { label: 'Unpaid', value: counts.unpaid.toLocaleString(), color: counts.unpaid ? '#f59e0b' : undefined },
-                    { label: 'Due', value: `KES ${formatKES(counts.due)}`, color: counts.due > 0 ? '#f43f5e' : undefined },
+                    { label: tx('Orders'), value: orders.length.toLocaleString() },
+                    { label: tx('To process'), value: counts.byStatus.SUBMITTED.toLocaleString(), color: counts.byStatus.SUBMITTED ? '#3b82f6' : undefined },
+                    { label: tx('Unpaid'), value: counts.unpaid.toLocaleString(), color: counts.unpaid ? '#f59e0b' : undefined },
+                    { label: tx('Due'), value: `KES ${formatKES(counts.due)}`, color: counts.due > 0 ? '#f43f5e' : undefined },
                 ]}
                 filters={{
                     options: [
-                        { key: 'ALL', label: 'All', icon: 'apps-outline', count: orders.length },
-                        { key: 'UNPAID', label: 'Unpaid', icon: 'alert-circle-outline', count: counts.unpaid },
+                        { key: 'ALL', label: tx('All'), icon: 'apps-outline', count: orders.length },
+                        { key: 'UNPAID', label: tx('Unpaid'), icon: 'alert-circle-outline', count: counts.unpaid },
                         ...ORDER_STATUSES.map((s) => ({ key: s as Filter, label: statusLabel(s), icon: STATUS_ICONS[s], count: counts.byStatus[s] })),
                     ],
                     value: filter,

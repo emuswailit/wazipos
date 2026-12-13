@@ -17,6 +17,7 @@ import React, {
     useState,
 } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/utils/i18n';
 
 interface PaymentMethodsContextType {
     paymentMethodsList: PaymentMethodItem[];
@@ -227,7 +228,7 @@ export const PaymentMethodsSyncProvider: React.FC<{
                 }
                 setPaymentMethodsList([]);
                 lastProcessedDataRef.current = null;
-                await trackSync('Payment methods', runRemotePaymentMethodsSynchronizer);
+                await trackSync(t("Payment methods"), runRemotePaymentMethodsSynchronizer);
             } catch (e) {
                 console.error(e);
             } finally {
@@ -290,7 +291,7 @@ export const PaymentMethodsSyncProvider: React.FC<{
 
             if (cancelled) return;
 
-            await trackSync('Payment methods', () => actionsRef.current.runRemotePaymentMethodsSynchronizer(), !!tokenRef.current);
+            await trackSync(t("Payment methods"), () => actionsRef.current.runRemotePaymentMethodsSynchronizer(), !!tokenRef.current);
 
             if (cancelled) return;
 
@@ -328,7 +329,7 @@ export const PaymentMethodsSyncProvider: React.FC<{
             isPaymentSyncing: getMethodsApi.loading,
             isPaymentRefreshing,
             paymentMethodsError: getMethodsApi.error
-                ? getMethodsApi.errorMessage || 'Could not load payment methods.'
+                ? getMethodsApi.errorMessage || t("Could not load payment methods.")
                 : null,
             triggerPaymentMethodsFetch:
                 runRemotePaymentMethodsSynchronizer,

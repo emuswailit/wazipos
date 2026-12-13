@@ -39,6 +39,7 @@ import {
     TextInput,
     View,
 } from "react-native";
+import { t as tx } from '@/utils/i18n';
 
 const isWeb = Platform.OS === "web";
 const webPointer = isWeb ? ({ cursor: "pointer" } as any) : {};
@@ -249,7 +250,7 @@ export default function RetailerQuantityModal({
                                 marginBottom: 2,
                             }}
                         >
-                            {isEditing ? "Already in cart" : "Add to cart"}
+                            {isEditing ? tx('Already in cart') : tx('Add to cart')}
                         </Text>
                         <Text
                             style={{
@@ -258,14 +259,14 @@ export default function RetailerQuantityModal({
                                 color: theme.text,
                             }}
                         >
-                            {isEditing ? "Update quantity" : "Set quantity"}
+                            {isEditing ? tx('Update quantity') : tx('Set quantity')}
                         </Text>
                     </View>
 
                     <View
                         {...pressHandlers(onClose)}
                         accessibilityRole="button"
-                        accessibilityLabel="Close"
+                        accessibilityLabel={tx('Close')}
                         style={{
                             width: 30,
                             height: 30,
@@ -316,8 +317,7 @@ export default function RetailerQuantityModal({
                                 color: theme.textDark,
                             }}
                         >
-                            {product.unit_of_receipt || "unit"} · {stock}{" "}
-                            available
+                            {product.unit_of_receipt || tx('unit')} {tx('· {stock} available', { stock })}
                         </Text>
                         <Text
                             style={{
@@ -327,8 +327,8 @@ export default function RetailerQuantityModal({
                                 marginTop: 4,
                             }}
                         >
-                            KES {formatMoney(getReceiptPrice(product))} /{" "}
-                            {product.unit_of_receipt || "unit"}
+                            {tx('KES {receiptPrice} /', { receiptPrice: formatMoney(getReceiptPrice(product)) })}
+                            {product.unit_of_receipt || tx('unit')}
                         </Text>
                     </View>
                 </View>
@@ -345,7 +345,7 @@ export default function RetailerQuantityModal({
                             marginBottom: 8,
                         }}
                     >
-                        Quantity
+                        {tx('Quantity')}
                     </Text>
 
                     <View
@@ -365,7 +365,7 @@ export default function RetailerQuantityModal({
                                 setQtyText(String(Math.max(1, qty - 1))),
                             )}
                             accessibilityRole="button"
-                            accessibilityLabel="Decrease quantity"
+                            accessibilityLabel={tx('Decrease quantity')}
                             style={{
                                 width: compact ? 44 : 34,
                                 height: compact ? 44 : 34,
@@ -402,7 +402,7 @@ export default function RetailerQuantityModal({
                                 setQtyText(String(Math.min(stock, qty + 1))),
                             )}
                             accessibilityRole="button"
-                            accessibilityLabel="Increase quantity"
+                            accessibilityLabel={tx('Increase quantity')}
                             style={{
                                 width: compact ? 44 : 34,
                                 height: compact ? 44 : 34,
@@ -426,11 +426,10 @@ export default function RetailerQuantityModal({
                         }}
                     >
                         {qty > stock
-                            ? `Only ${stock} in stock`
+                            ? tx('Only {stock} in stock', { stock })
                             : isEditing
-                                ? `Currently ${existingQuantity} — will become ${qty}`
-                                : `Will add ${qty} ${qty === 1 ? "unit" : "units"
-                                }`}
+                                ? tx('Currently {existingQuantity} — will become {qty}', { existingQuantity, qty })
+                                : tx('Will add {qty} {value}', { qty, value: qty === 1 ? tx('unit') : tx('units') })}
                     </Text>
                 </View>
 
@@ -446,7 +445,7 @@ export default function RetailerQuantityModal({
                         <View
                             {...pressHandlers(handleRemove)}
                             accessibilityRole="button"
-                            accessibilityLabel="Remove from cart"
+                            accessibilityLabel={tx('Remove from cart')}
                             style={{
                                 width: btnH,
                                 height: btnH,
@@ -467,7 +466,7 @@ export default function RetailerQuantityModal({
                     <View
                         {...pressHandlers(onClose)}
                         accessibilityRole="button"
-                        accessibilityLabel="Cancel"
+                        accessibilityLabel={tx('Cancel')}
                         style={{
                             flex: 1,
                             height: btnH,
@@ -489,7 +488,7 @@ export default function RetailerQuantityModal({
                                 color: theme.text,
                             }}
                         >
-                            Cancel
+                            {tx('Cancel')}
                         </Text>
                     </View>
 
@@ -497,7 +496,7 @@ export default function RetailerQuantityModal({
                         {...pressHandlers(handleSubmit)}
                         accessibilityRole="button"
                         accessibilityLabel={
-                            isEditing ? "Update quantity" : "Add to cart"
+                            isEditing ? tx('Update quantity') : tx('Add to cart')
                         }
                         accessibilityState={{ disabled: !canSubmit }}
                         style={{
@@ -521,7 +520,7 @@ export default function RetailerQuantityModal({
                                 color: "#fff",
                             }}
                         >
-                            {isEditing ? "Update" : "Add to cart"}
+                            {isEditing ? tx('Update') : tx('Add to cart')}
                         </Text>
                     </View>
                 </View>

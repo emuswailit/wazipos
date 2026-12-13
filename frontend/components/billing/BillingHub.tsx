@@ -23,6 +23,7 @@ import { Coins, Gift, Plus, Search, Sparkles, Zap } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t as tx } from '@/utils/i18n';
 
 const CACHE = 'wazipos_billing_v1';
 const n = (v: string | number | null | undefined) => Number(v ?? 0) || 0;
@@ -67,7 +68,7 @@ export default function BillingHub() {
             setStatus(res.data.billing);
             setError(null);
             AsyncStorage.setItem(CACHE, JSON.stringify(res.data.billing)).catch(() => undefined);
-        } else if (res) setError(describeResponse(res, 'Billing could not be loaded.').message);
+        } else if (res) setError(describeResponse(res, tx("Billing could not be loaded.")).message);
     }, []);
 
     useFocusEffect(
@@ -98,11 +99,11 @@ export default function BillingHub() {
             >
                 <PosHeader
                     icon={Coins}
-                    title="Billing"
-                    subtitle="WaziPOS Tokens — pay only for the orders you process. No monthly fee."
-                    right={status?.is_admin ? <SoftButton label="Buy tokens" icon={Plus} onPress={() => setBuying(true)} disabled={!isOnline} /> : null}
+                    title={tx('Billing')}
+                    subtitle={tx('WaziPOS Tokens — pay only for the orders you process. No monthly fee.')}
+                    right={status?.is_admin ? <SoftButton label={tx('Buy tokens')} icon={Plus} onPress={() => setBuying(true)} disabled={!isOnline} /> : null}
                 />
-                {!isOnline ? <OfflineNotice title="Offline" message="Showing your last saved balance. Top-ups need a connection." /> : null}
+                {!isOnline ? <OfflineNotice title={tx('Offline')} message={tx('Showing your last saved balance. Top-ups need a connection.')} /> : null}
                 {tabs.length > 1 ? <Segmented options={tabs} value={shown} onChange={setTab} /> : null}
 
                 {shown === 'wallets' ? (
@@ -112,14 +113,14 @@ export default function BillingHub() {
                 ) : !status ? (
                     <View style={{ paddingVertical: 60, alignItems: 'center', gap: 10 }}>
                         {error ? <InlineNotice message={error} /> : <ActivityIndicator color={theme.primary} />}
-                        {error ? <SoftButton label="Try again" onPress={() => void load()} /> : null}
+                        {error ? <SoftButton label={tx('Try again')} onPress={() => void load()} /> : null}
                     </View>
                 ) : staffOnly ? (
                     <InlineNotice
                         message={
                             status.can_operate
-                                ? "Selling is on. WaziPOS tokens are managed by your business's owner and admins."
-                                : status.blocked_reason || 'Sorry, selling is paused for now. Please contact your business admin.'
+                                ? tx('Selling is on. WaziPOS tokens are managed by your business\'s owner and admins.')
+                                : status.blocked_reason || tx('Sorry, selling is paused for now. Please contact your business admin.')
                         }
                     />
                 ) : shown === 'overview' ? (
@@ -149,22 +150,22 @@ export default function BillingHub() {
 function modeInfo(s: BillingStatus): { tone: 'success' | 'warning' | 'danger' | 'info'; label: string; line: string } {
     if (s.mode === 'SETUP') {
         return s.approval === 'PENDING'
-            ? { tone: 'info', label: 'Awaiting approval', line: 'WaziPOS is reviewing your business. Your free month starts when it is approved.' }
-            : { tone: 'info', label: 'Setting up', line: 'Finish setting up in the Business tab and submit for approval. Your free month starts then.' };
+            ? { tone: 'info', label: tx('Awaiting approval'), line: tx("WaziPOS is reviewing your business. Your free month starts when it is approved.") }
+            : { tone: 'info', label: tx('Setting up'), line: tx("Finish setting up in the Business tab and submit for approval. Your free month starts then.") };
     }
     if (s.mode === 'TRIAL') {
-        return { tone: 'success', label: 'Free month', line: `${s.trial_days_left ?? 0} day${s.trial_days_left === 1 ? '' : 's'} left, until ${day(s.trial_ends_at)}. Orders are free; we show what they would cost.` };
+        return { tone: 'success', label: tx('Free month'), line: tx("{value} day{value2} left, until {value3}. Orders are free; we show what they would cost.", { value: s.trial_days_left ?? 0, value2: s.trial_days_left === 1 ? '' : 's', value3: day(s.trial_ends_at) }) };
     }
     if (s.mode === 'EXEMPT') {
-        return { tone: 'success', label: 'Not billed', line: 'WaziPOS does not charge tokens for this kind of business.' };
+        return { tone: 'success', label: tx('Not billed'), line: tx("WaziPOS does not charge tokens for this kind of business.") };
     }
     if (s.mode === 'LEGACY') {
-        return { tone: 'success', label: 'Monthly plan', line: `Your monthly subscription covers orders until ${day(s.legacy_until)}. Then you move to tokens.` };
+        return { tone: 'success', label: tx('Monthly plan'), line: tx("Your monthly subscription covers orders until {value}. Then you move to tokens.", { value: day(s.legacy_until) }) };
     }
-    if (!s.can_operate) return { tone: 'danger', label: 'Top up needed', line: s.blocked_reason || 'Buy tokens to keep selling.' };
-    if (n(s.balance) <= 0) return { tone: 'warning', label: 'Out of tokens', line: `Sales keep working until -${fmt(s.pricing.overdraft)} tokens. Top up now.` };
-    if (s.is_low) return { tone: 'warning', label: 'Running low', line: 'Top up soon. Bigger packs carry bonus tokens.' };
-    return { tone: 'success', label: 'Pay as you go', line: s.runway_days != null ? `At this month's pace your tokens last about ${s.runway_days} more day${s.runway_days === 1 ? '' : 's'}.` : 'Each order uses a few tokens, priced on its value.' };
+    if (!s.can_operate) return { tone: 'danger', label: tx('Top up needed'), line: s.blocked_reason || tx("Buy tokens to keep selling.") };
+    if (n(s.balance) <= 0) return { tone: 'warning', label: tx('Out of tokens'), line: tx("Sales keep working until -{value} tokens. Top up now.", { value: fmt(s.pricing.overdraft) }) };
+    if (s.is_low) return { tone: 'warning', label: tx('Running low'), line: tx("Top up soon. Bigger packs carry bonus tokens.") };
+    return { tone: 'success', label: tx('Pay as you go'), line: s.runway_days != null ? tx("At this month's pace your tokens last about {runway_days} more day{value}.", { runway_days: s.runway_days, value: s.runway_days === 1 ? '' : 's' }) : tx("Each order uses a few tokens, priced on its value.") };
 }
 
 function Overview({ s, onBuy }: { s: BillingStatus; onBuy: () => void }) {
@@ -181,42 +182,42 @@ function Overview({ s, onBuy }: { s: BillingStatus; onBuy: () => void }) {
                 {/* Balance */}
                 <View style={{ flex: 1.1, borderRadius: 22, padding: 20, backgroundColor: theme.navy, gap: 10, overflow: 'hidden' }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.8 }}>TOKEN BALANCE</Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.8 }}>{tx('TOKEN BALANCE')}</Text>
                         <StatusPill tone={info.tone} label={info.label} />
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 44, lineHeight: 50 }}>{tokensText(s.balance)}</Text>
-                        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.medium, fontSize: 14, marginBottom: 8 }}>tokens · KES {fmt(s.balance)}</Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.medium, fontSize: 14, marginBottom: 8 }}>{tx('tokens · KES {balance}', { balance: fmt(s.balance) })}</Text>
                     </View>
                     <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{info.line}</Text>
                     {s.is_admin ? (
                         <Pressable onPress={onBuy} style={{ alignSelf: 'flex-start', marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
                             <Zap size={16} color={theme.navy} />
-                            <Text style={{ color: theme.navy, fontFamily: theme.font.bold, fontSize: 13.5 }}>Top up by M-Pesa / Airtel</Text>
+                            <Text style={{ color: theme.navy, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Top up by M-Pesa / Airtel')}</Text>
                         </Pressable>
                     ) : (
-                        <Text style={{ color: 'rgba(255,255,255,0.6)', fontFamily: theme.font.medium, fontSize: 12 }}>Ask your business admin to top up.</Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.6)', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Ask your business admin to top up.')}</Text>
                     )}
                 </View>
 
                 {/* This month */}
                 <PosCard style={{ flex: 1, gap: 12 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>This month</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('This month')}</Text>
                     <View style={{ flexDirection: 'row', gap: 10 }}>
-                        <Stat label="Orders" value={fmt(s.month.orders)} />
-                        <Stat label={free ? 'Would cost' : 'Tokens used'} value={tokensText(free ? s.month.listed : s.month.charged)} />
-                        <Stat label="Month estimate" value={tokensText(s.month.projected)} />
+                        <Stat label={tx('Orders')} value={fmt(s.month.orders)} />
+                        <Stat label={free ? tx('Would cost') : tx('Tokens used')} value={tokensText(free ? s.month.listed : s.month.charged)} />
+                        <Stat label={tx('Month estimate')} value={tokensText(s.month.projected)} />
                     </View>
                     <View style={{ gap: 6 }}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>Monthly ceiling</Text>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{fmt(s.month.charged)} / {fmt(s.month.cap)} tokens</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Monthly ceiling')}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('{charged} / {cap} tokens', { charged: fmt(s.month.charged), cap: fmt(s.month.cap) })}</Text>
                         </View>
                         <View style={{ height: 8, borderRadius: 8, backgroundColor: theme.surfaceAlt, overflow: 'hidden' }}>
                             <View style={{ width: `${capPct}%`, height: 8, borderRadius: 8, backgroundColor: capPct >= 90 ? theme.success : theme.primary }} />
                         </View>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                            Past {fmt(s.month.cap)} tokens, every order is free for the rest of the month.
+                            {tx('Past {cap} tokens, every order is free for the rest of the month.', { cap: fmt(s.month.cap) })}
                         </Text>
                     </View>
                     {s.month.by_meter.length ? (
@@ -226,7 +227,7 @@ function Overview({ s, onBuy }: { s: BillingStatus; onBuy: () => void }) {
                                     <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, flex: 1 }} numberOfLines={1}>
                                         {m.label} · {fmt(m.orders)}
                                     </Text>
-                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>KES {fmt(m.value)} sold</Text>
+                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('KES {value} sold', { value: fmt(m.value) })}</Text>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5, minWidth: 60, textAlign: 'right' }}>{tokensText(free ? m.listed : m.charged)} t</Text>
                                 </View>
                             ))}
@@ -238,9 +239,9 @@ function Overview({ s, onBuy }: { s: BillingStatus; onBuy: () => void }) {
             <PriceList s={s} />
 
             <PosCard style={{ gap: 4 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginBottom: 6 }}>Latest activity</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginBottom: 6 }}>{tx('Latest activity')}</Text>
                 {s.recent.length ? s.recent.slice(0, 10).map((e) => <EntryRow key={e.id} e={e} />) : (
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>No activity yet. Your first paid order shows up here.</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No activity yet. Your first paid order shows up here.')}</Text>
                 )}
             </PosCard>
         </View>
@@ -264,16 +265,16 @@ function PriceList({ s }: { s: BillingStatus }) {
         <PosCard style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Sparkles size={16} color={theme.primary} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>How you are charged</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('How you are charged')}</Text>
             </View>
             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                1 token = KES {s.pricing.token_kes}. Each paid order uses a small share of its value, between a minimum and a maximum. The first {s.pricing.trial_days} days after approval are free.
+                {tx('1 token = KES {token_kes}. Each paid order uses a small share of its value, between a minimum and a maximum. The first {trial_days} days after approval are free.', { token_kes: s.pricing.token_kes, trial_days: s.pricing.trial_days })}
             </Text>
             {meters.map((m) => (
                 <View key={m.meter} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: theme.border, gap: 8 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, flex: 1 }}>{m.label}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{m.rate_pct}%</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>min {m.min} · max {m.max}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('min {min} · max {max}', { min: m.min, max: m.max })}</Text>
                 </View>
             ))}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -283,7 +284,7 @@ function PriceList({ s }: { s: BillingStatus }) {
                     </View>
                 ))}
                 <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>Ceiling {fmt(s.pricing.monthly_cap)} tokens/month</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Ceiling {monthly_cap} tokens/month', { monthly_cap: fmt(s.pricing.monthly_cap) })}</Text>
                 </View>
             </View>
         </PosCard>
@@ -304,8 +305,8 @@ function EntryRow({ e }: { e: LedgerEntry }) {
             </View>
             <View style={{ flex: 1, gap: 1 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                    {usage ? e.meter_label || 'Order' : e.kind === 'SERVICE' ? e.meter_label || KIND_LABEL.SERVICE : KIND_LABEL[e.kind] || e.kind}
-                    {usage && n(e.order_value) ? ` · KES ${fmt(e.order_value)}` : ''}
+                    {usage ? e.meter_label || tx('Order') : e.kind === 'SERVICE' ? e.meter_label || KIND_LABEL.SERVICE : KIND_LABEL[e.kind] || e.kind}
+                    {usage && n(e.order_value) ? tx(' · KES {order_value}', { order_value: fmt(e.order_value) }) : ''}
                 </Text>
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
                     {when(e.created)}
@@ -344,7 +345,7 @@ function History() {
                 setMore(!!l.has_more);
                 setPage(p);
                 setError(null);
-            } else setError(describeResponse(res, 'History could not be loaded.').message);
+            } else setError(describeResponse(res, tx("History could not be loaded.")).message);
         },
         [kind],
     );
@@ -358,8 +359,8 @@ function History() {
             <Segmented options={[['ALL', 'Everything'], ['OUT', 'Orders'], ['IN', 'Top-ups']]} value={kind} onChange={setKind} />
             {error ? <InlineNotice message={error} /> : null}
             {rows.map((e) => <EntryRow key={e.id} e={e} />)}
-            {!loading && !rows.length && !error ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, paddingVertical: 20, textAlign: 'center' }}>Nothing here yet.</Text> : null}
-            {loading ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 12 }} /> : more ? <SoftButton label="Load more" tone="neutral" onPress={() => void fetchPage(page + 1)} /> : null}
+            {!loading && !rows.length && !error ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, paddingVertical: 20, textAlign: 'center' }}>{tx('Nothing here yet.')}</Text> : null}
+            {loading ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 12 }} /> : more ? <SoftButton label={tx('Load more')} tone="neutral" onPress={() => void fetchPage(page + 1)} /> : null}
         </PosCard>
     );
 }
@@ -426,8 +427,8 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
             stopWatching();
             setBusy(false);
             setPayStatus('SUCCESS');
-            setPayDesc(t ? `${tokensText(t.tokens)} tokens are in your wallet.` : description || 'Your tokens are in your wallet.');
-            toast.success('Tokens added', 'Your WaziPOS tokens are in your wallet.');
+            setPayDesc(t ? tx("{value} tokens are in your wallet.", { value: tokensText(t.tokens) }) : description || tx("Your tokens are in your wallet."));
+            toast.success(tx("Tokens added"), tx("Your WaziPOS tokens are in your wallet."));
             return;
         }
         if (NOT_PAID.includes(st)) {
@@ -435,7 +436,7 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
             stopWatching();
             setBusy(false);
             setPayStatus('FAILED');
-            setPayDesc(description || 'The payment did not go through. Nothing was charged.');
+            setPayDesc(description || tx("The payment did not go through. Nothing was charged."));
             return;
         }
         setPayStatus('PENDING');
@@ -446,7 +447,7 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
         done.current = false;
         setStalled(false);
         setPayStatus('PENDING');
-        setPayDesc(`Check your phone and enter your PIN to pay KES ${fmt(t.kes)}.`);
+        setPayDesc(tx("Check your phone and enter your PIN to pay KES {value}.", { value: fmt(t.kes) }));
         if (t.reference_number && token) {
             try {
                 const sock = new WebSocket(`wss://api.wazipos.co.ke/ws/subscriptions/payment/${t.reference_number}/?token=${token}`);
@@ -474,7 +475,7 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
             setBusy(false);
             setPayStatus(null);
             setStalled(true);
-            setErr('No confirmation yet. If you entered your PIN, your tokens arrive within a few minutes — tap "Check again".');
+            setErr(tx('No confirmation yet. If you entered your PIN, your tokens arrive within a few minutes — tap "Check again".'));
         }, WATCH_MS);
     };
 
@@ -483,9 +484,9 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
         setErr(null);
         const res: any = await billingApi.refreshTopUp(topup.payment_id).catch(() => null);
         const t: TopUp | undefined = isServerOk(res) ? res.data.topup : undefined;
-        if (!t) return setErr(describeResponse(res, 'Could not check the payment.').message);
+        if (!t) return setErr(describeResponse(res, tx("Could not check the payment.")).message);
         done.current = false;
-        if (String(t.status).toUpperCase() === 'PENDING') return setErr('Still waiting for the payment confirmation.');
+        if (String(t.status).toUpperCase() === 'PENDING') return setErr(tx('Still waiting for the payment confirmation.'));
         setStalled(false);
         onStatus(t.status, t.description, t);
     };
@@ -528,8 +529,8 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
     const pay = async () => {
         setErr(null);
         const ph = phone.replace(/\s+/g, '');
-        if (!KE_PHONE.test(ph)) return setErr('Enter the M-Pesa / Airtel Money number, e.g. 0712345678');
-        if (code === 'CUSTOM' && (customKes < minK || customKes > maxK)) return setErr(`Pay at least KES ${minK.toFixed(2)} (up to KES ${fmt(maxK)})`);
+        if (!KE_PHONE.test(ph)) return setErr(tx('Enter the M-Pesa / Airtel Money number, e.g. 0712345678'));
+        if (code === 'CUSTOM' && (customKes < minK || customKes > maxK)) return setErr(tx('Pay at least KES {minK} (up to KES {maxK})', { minK: minK.toFixed(2), maxK: fmt(maxK) }));
         setBusy(true);
         const res: any = await billingApi.buy({ ...(code === 'CUSTOM' ? { amount: customKes } : { pack: code }), phone: ph }).catch(() => null);
         if (isServerOk(res)) {
@@ -538,15 +539,15 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
             watch(t);
         } else {
             setBusy(false);
-            const d = describeResponse(res, 'The payment prompt could not be sent.');
+            const d = describeResponse(res, tx("The payment prompt could not be sent."));
             setErr(d.message);
         }
     };
 
     return (
-        <AdminSheet visible={visible} onClose={onClose} title="Buy WaziPOS tokens" subtitle="Pay by M-Pesa or Airtel Money — bigger packs carry bonus tokens" icon="flash-outline" dismissible={!busy} width={620}>
+        <AdminSheet visible={visible} onClose={onClose} title={tx('Buy WaziPOS tokens')} subtitle={tx('Pay by M-Pesa or Airtel Money — bigger packs carry bonus tokens')} icon="flash-outline" dismissible={!busy} width={620}>
             <View style={{ gap: 14 }}>
-                {off ? <InlineNotice tone="warning" message={`Testing: ${fmt(off)}% off every pack. You still get the full tokens.`} /> : null}
+                {off ? <InlineNotice tone="warning" message={tx('Testing: {off}% off every pack. You still get the full tokens.', { off: fmt(off) })} /> : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     {packs.map((p) => {
                         const on = code === p.code;
@@ -561,11 +562,10 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
 style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, gap: 2 }}>
                                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{p.label.toUpperCase()}</Text>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>
-                                    KES {fmt(packPay(p))}
-                                    {packPay(p) !== n(p.kes) ? <Text style={{ color: theme.textMuted, fontSize: 12, textDecorationLine: 'line-through' }}>{`  KES ${fmt(p.kes)}`}</Text> : null}
+                                    {tx('KES {packPay}', { packPay: fmt(packPay(p)) })}
+                                    {packPay(p) !== n(p.kes) ? <Text style={{ color: theme.textMuted, fontSize: 12, textDecorationLine: 'line-through' }}>{tx('  KES {kes}', { kes: fmt(p.kes) })}</Text> : null}
                                 </Text>
-                                <Text style={{ color: n(p.bonus) ? theme.success : theme.textMuted, fontFamily: theme.font.bold, fontSize: 12 }}>
-                                    {fmt(p.tokens)} tokens{n(p.bonus) ? ` · +${fmt(p.bonus)} free` : ''}
+                                <Text style={{ color: n(p.bonus) ? theme.success : theme.textMuted, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('{tokens} tokens', { tokens: fmt(p.tokens) })}{n(p.bonus) ? tx(' · +{bonus} free', { bonus: fmt(p.bonus) }) : ''}
                                 </Text>
                             </Pressable>
                         );
@@ -574,7 +574,7 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
 
                 {/* Or any amount (KES 20.00 and up): its own field, tokens worked out as you type. */}
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>OR ENTER ANOTHER AMOUNT</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('OR ENTER ANOTHER AMOUNT')}</Text>
                     <View
                         style={{
                             height: 48,
@@ -588,7 +588,7 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                             borderColor: code === 'CUSTOM' ? theme.primary : 'transparent',
                         }}
                     >
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 15 }}>KES</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('KES')}</Text>
                         <TextInput
                             value={amount}
                             onFocus={() => setCode('CUSTOM')}
@@ -596,26 +596,26 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                                 setCode('CUSTOM');
                                 setAmount(t.replace(/[^0-9]/g, ''));
                             }}
-                            placeholder={`${minK.toFixed(2)} or more`}
+                            placeholder={tx('{minK} or more', { minK: minK.toFixed(2) })}
                             placeholderTextColor={theme.textMuted}
                             keyboardType="number-pad"
                             editable={!busy}
-                            accessibilityLabel="Another amount to pay, in shillings"
+                            accessibilityLabel={tx('Another amount to pay, in shillings')}
                             style={{ flex: 1, height: '100%', color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}
                         />
                         {customKes ? (
                             <Text style={{ color: customKes < minK ? theme.danger : custom.bonus ? theme.success : theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
-                                {customKes < minK ? `Min KES ${minK.toFixed(2)}` : `= ${fmt(custom.tokens)} tokens`}
+                                {customKes < minK ? tx('Min KES {minK}', { minK: minK.toFixed(2) }) : tx('= {tokens} tokens', { tokens: fmt(custom.tokens) })}
                             </Text>
                         ) : null}
                     </View>
                     {customKes >= minK && custom.bonus ? (
-                        <Text style={{ color: theme.success, fontFamily: theme.font.semibold, fontSize: 12 }}>Includes +{fmt(custom.bonus)} free tokens</Text>
+                        <Text style={{ color: theme.success, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Includes +{bonus} free tokens', { bonus: fmt(custom.bonus) })}</Text>
                     ) : null}
                 </View>
 
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>PAY FROM</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('PAY FROM')}</Text>
                     <TextInput
                         value={phone}
                         onChangeText={setPhone}
@@ -627,17 +627,17 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                     />
                 </View>
 
-                {topup && busy ? <InlineNotice tone="info" message={`Check your phone and enter your PIN to pay KES ${fmt(topup.kes)}. Waiting for confirmation…`} /> : null}
+                {topup && busy ? <InlineNotice tone="info" message={tx('Check your phone and enter your PIN to pay KES {kes}. Waiting for confirmation…', { kes: fmt(topup.kes) })} /> : null}
                 {err ? <InlineNotice message={err} /> : null}
-                {stalled && topup ? <SoftButton label="Check again" onPress={() => void checkAgain()} /> : null}
+                {stalled && topup ? <SoftButton label={tx('Check again')} onPress={() => void checkAgain()} /> : null}
 
                 <PrimaryCTA
                     label={
                         busy
-                            ? 'Waiting for payment…'
+                            ? tx('Waiting for payment…')
                             : chosen
-                              ? `Pay KES ${fmt(packPay(chosen))}`
-                              : `Pay KES ${fmt(customKes)}${customKes >= minK ? ` · ${fmt(custom.tokens)} tokens` : ''}`
+                              ? tx('Pay KES {packPay}', { packPay: fmt(packPay(chosen)) })
+                              : tx('Pay KES {customKes}{value}', { customKes: fmt(customKes), value: customKes >= minK ? ` · ${fmt(custom.tokens)} tokens` : '' })
                     }
                     icon={Zap}
                     loading={busy}
@@ -645,7 +645,7 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                     onPress={() => void pay()}
                 />
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5, textAlign: 'center' }}>
-                    Tokens never expire. You are charged only when you sell.
+                    {tx('Tokens never expire. You are charged only when you sell.')}
                 </Text>
             </View>
             {/* Mobile money status, as for customer orders: waiting -> paid / failed. */}
@@ -659,7 +659,7 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                         stopWatching();
                         setBusy(false);
                         setStalled(true);
-                        setErr('Stopped watching. If you entered your PIN, your tokens arrive within a few minutes — tap "Check again".');
+                        setErr(tx('Stopped watching. If you entered your PIN, your tokens arrive within a few minutes — tap "Check again".'));
                     }
                 }}
                 onSuccess={() => {
@@ -713,7 +713,7 @@ function AdminTokenPayments() {
                 setData(pageData);
                 setRows((prev) => (page === 1 ? pageData.payments : [...prev, ...pageData.payments]));
                 setError(null);
-            } else setError(describeResponse(res, 'Token payments could not be loaded.').message);
+            } else setError(describeResponse(res, tx("Token payments could not be loaded.")).message);
         },
         [q, status, days],
     );
@@ -750,14 +750,14 @@ function AdminTokenPayments() {
         <View style={{ gap: 12 }}>
             {t ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                    <Stat label="Paid" value={`KES ${fmt(t.paid_kes)}`} />
-                    <Stat label="Paid payments" value={fmt(t.paid_count)} />
-                    <Stat label="Tokens sold" value={fmt(t.paid_tokens)} />
-                    <Stat label="Pending" value={`${fmt(t.pending_count)} · KES ${fmt(t.pending_kes)}`} />
-                    <Stat label="Failed / cancelled" value={fmt(t.failed_count)} />
+                    <Stat label={tx('Paid')} value={`KES ${fmt(t.paid_kes)}`} />
+                    <Stat label={tx('Paid payments')} value={fmt(t.paid_count)} />
+                    <Stat label={tx('Tokens sold')} value={fmt(t.paid_tokens)} />
+                    <Stat label={tx('Pending')} value={`${fmt(t.pending_count)} · KES ${fmt(t.pending_kes)}`} />
+                    <Stat label={tx('Failed / cancelled')} value={fmt(t.failed_count)} />
                 </View>
             ) : null}
-            <SearchBar value={q} onChangeText={setQ} placeholder="Search business, reference, payer phone or name" grow={false} />
+            <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search business, reference, payer phone or name')} grow={false} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {STATUS_FILTERS.map(([v, label]) => (
                     <Pressable key={`s-${v}`} onPress={() => setStatus(v)} style={chip(status === v)} accessibilityRole="button" accessibilityState={{ selected: status === v }}>
@@ -773,7 +773,7 @@ function AdminTokenPayments() {
             </View>
             {error ? <InlineNotice message={error} /> : null}
             {!data && !error ? <ActivityIndicator color={theme.primary} /> : null}
-            {data && rows.length === 0 ? <Text style={muted}>No token payments match.</Text> : null}
+            {data && rows.length === 0 ? <Text style={muted}>{tx('No token payments match.')}</Text> : null}
             {rows.map((p) => {
                 const st = PAY_STATUS[p.status] ?? { label: p.status, tone: 'info' as const };
                 const expanded = open === p.id;
@@ -783,32 +783,32 @@ function AdminTokenPayments() {
                         <Pressable onPress={() => setOpen(expanded ? null : p.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="button">
                             <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
-                                    {p.entity_title ?? 'Unknown business'}
+                                    {p.entity_title ?? tx('Unknown business')}
                                 </Text>
                                 <Text style={muted} numberOfLines={1}>
-                                    {p.created ? when(p.created) : ''} · {p.payer || p.payer_phone || 'Unknown payer'} · {tokensText(p.tokens)} tokens
+                                    {p.created ? when(p.created) : ''} · {p.payer || p.payer_phone || tx('Unknown payer')} {tx('· {tokensText} tokens', { tokensText: tokensText(p.tokens) })}
                                 </Text>
                             </View>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>KES {fmt(p.amount)}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('KES {amount}', { amount: fmt(p.amount) })}</Text>
                             <StatusPill tone={st.tone} label={st.label} />
                         </Pressable>
-                        {notCredited ? <InlineNotice message="Paid, but no tokens were credited yet. Open it and press Credit tokens." /> : null}
+                        {notCredited ? <InlineNotice message={tx('Paid, but no tokens were credited yet. Open it and press Credit tokens.')} /> : null}
                         {expanded ? (
                             <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 8 }}>
-                                <Detail label="Reference" value={p.reference_number} />
-                                <Detail label="M-Pesa / provider ref" value={p.provider_reference_number} />
-                                <Detail label="JamboPay ref" value={p.psp_reference_number} />
-                                <Detail label="Payer" value={[p.payer, p.payer_phone, p.payer_email].filter(Boolean).join(' · ') || null} />
-                                <Detail label="Business type" value={p.entity_type ? p.entity_type.replace(/([A-Z])/g, ' $1').trim() : null} />
-                                <Detail label="Tokens credited" value={p.tokens_credited !== null ? tokensText(p.tokens_credited) : p.status === 'SUCCESS' ? 'Not yet' : '—'} />
-                                <Detail label="Message" value={p.description} />
-                                <Detail label="Updated" value={p.updated ? when(p.updated) : null} />
+                                <Detail label={tx('Reference')} value={p.reference_number} />
+                                <Detail label={tx('M-Pesa / provider ref')} value={p.provider_reference_number} />
+                                <Detail label={tx('JamboPay ref')} value={p.psp_reference_number} />
+                                <Detail label={tx('Payer')} value={[p.payer, p.payer_phone, p.payer_email].filter(Boolean).join(' · ') || null} />
+                                <Detail label={tx('Business type')} value={p.entity_type ? p.entity_type.replace(/([A-Z])/g, ' $1').trim() : null} />
+                                <Detail label={tx('Tokens credited')} value={p.tokens_credited !== null ? tokensText(p.tokens_credited) : p.status === 'SUCCESS' ? 'Not yet' : '—'} />
+                                <Detail label={tx('Message')} value={p.description} />
+                                <Detail label={tx('Updated')} value={p.updated ? when(p.updated) : null} />
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
-                                    <Text style={[muted, { width: 150 }]}>Paid on to WaziPOS bank</Text>
+                                    <Text style={[muted, { width: 150 }]}>{tx('Paid on to WaziPOS bank')}</Text>
                                     {p.payout_status ? (
                                         <StatusPill tone={PAYOUT_TONE[p.payout_status] ?? 'info'} label={p.payout_status_label ?? p.payout_status} />
                                     ) : (
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{p.status === 'SUCCESS' ? 'Not queued' : '—'}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{p.status === 'SUCCESS' ? tx('Not queued') : '—'}</Text>
                                     )}
                                 </View>
                                 {p.payout_note ? <Text style={muted}>{p.payout_note}</Text> : null}
@@ -817,7 +817,7 @@ function AdminTokenPayments() {
                                         {checking === p.id ? (
                                             <ActivityIndicator color={theme.primary} />
                                         ) : (
-                                            <SoftButton label={notCredited ? 'Credit tokens' : 'Re-check with JamboPay'} onPress={() => void recheck(p)} />
+                                            <SoftButton label={notCredited ? tx('Credit tokens') : tx('Re-check with JamboPay')} onPress={() => void recheck(p)} />
                                         )}
                                     </View>
                                 ) : null}
@@ -826,7 +826,7 @@ function AdminTokenPayments() {
                     </PosCard>
                 );
             })}
-            {data?.has_more ? loadingMore ? <ActivityIndicator color={theme.primary} /> : <SoftButton label="Load more" tone="neutral" onPress={() => void more()} /> : null}
+            {data?.has_more ? loadingMore ? <ActivityIndicator color={theme.primary} /> : <SoftButton label={tx('Load more')} tone="neutral" onPress={() => void more()} /> : null}
         </View>
     );
 }
@@ -858,7 +858,7 @@ function AdminWallets() {
         if (isServerOk(res)) {
             setData(res.data.overview);
             setError(null);
-        } else setError(describeResponse(res, 'Wallets could not be loaded.').message);
+        } else setError(describeResponse(res, tx("Wallets could not be loaded.")).message);
     }, []);
 
     useEffect(() => {
@@ -870,14 +870,14 @@ function AdminWallets() {
         <View style={{ gap: 12 }}>
             {data ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                    <Stat label="Wallets" value={fmt(data.totals.wallets)} />
-                    <Stat label="Top-ups this month" value={`KES ${fmt(data.totals.month_topups_kes)}`} />
-                    <Stat label="Tokens used" value={fmt(data.totals.month_usage)} />
-                    <Stat label="In free month" value={fmt(data.totals.in_trial)} />
-                    <Stat label="Empty" value={fmt(data.totals.empty)} />
+                    <Stat label={tx('Wallets')} value={fmt(data.totals.wallets)} />
+                    <Stat label={tx('Top-ups this month')} value={`KES ${fmt(data.totals.month_topups_kes)}`} />
+                    <Stat label={tx('Tokens used')} value={fmt(data.totals.month_usage)} />
+                    <Stat label={tx('In free month')} value={fmt(data.totals.in_trial)} />
+                    <Stat label={tx('Empty')} value={fmt(data.totals.empty)} />
                 </View>
             ) : null}
-            <SearchBar value={q} onChangeText={setQ} placeholder="Search businesses" grow={false} />
+            <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search businesses')} grow={false} />
             {error ? <InlineNotice message={error} /> : null}
             {!data && !error ? <ActivityIndicator color={theme.primary} /> : null}
             {data?.wallets.map((w) => (
@@ -885,11 +885,11 @@ function AdminWallets() {
                     <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{w.title}</Text>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                            {w.entity_type.replace(/([A-Z])/g, ' $1').trim()} · {w.mode === 'TRIAL' ? `free until ${day(w.trial_ends_at)}` : w.mode.toLowerCase()} · {w.month_orders} orders this month
+                            {w.entity_type.replace(/([A-Z])/g, ' $1').trim()} · {w.mode === 'TRIAL' ? tx('free until {day}', { day: day(w.trial_ends_at) }) : w.mode.toLowerCase()} {tx('· {month_orders} orders this month', { month_orders: w.month_orders })}
                         </Text>
                     </View>
                     <Text style={{ color: n(w.balance) <= 0 ? theme.danger : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tokensText(w.balance)}</Text>
-                    <SoftButton label="Adjust" tone="neutral" onPress={() => setAdjusting(w)} />
+                    <SoftButton label={tx('Adjust')} tone="neutral" onPress={() => setAdjusting(w)} />
                 </PosCard>
             ))}
             <AdjustSheet row={adjusting} onClose={() => setAdjusting(null)} onDone={() => { setAdjusting(null); void load(q.trim()); }} />
@@ -914,18 +914,18 @@ function AdjustSheet({ row, onClose, onDone }: { row: WalletRow | null; onClose:
         const res: any = await billingApi.adminAdjust(row.entity, Number(tokens), note.trim()).catch(() => null);
         setBusy(false);
         if (isServerOk(res)) {
-            toast.success('Tokens adjusted', row.title);
+            toast.success(tx("Tokens adjusted"), row.title);
             onDone();
-        } else setErr(describeResponse(res, 'Could not adjust tokens.').message);
+        } else setErr(describeResponse(res, tx("Could not adjust tokens.")).message);
     };
     const input = { height: 46, borderRadius: 12, paddingHorizontal: 14, backgroundColor: theme.surfaceAlt, color: theme.text, fontFamily: theme.font.medium, fontSize: 15 } as const;
     return (
-        <AdminSheet visible={!!row} onClose={onClose} title="Adjust tokens" subtitle={row?.title} icon="gift-outline" dismissible={!busy} width={460}>
+        <AdminSheet visible={!!row} onClose={onClose} title={tx('Adjust tokens')} subtitle={row?.title} icon="gift-outline" dismissible={!busy} width={460}>
             <View style={{ gap: 10 }}>
-                <TextInput value={tokens} onChangeText={(t) => setTokens(t.replace(/[^0-9.-]/g, ''))} placeholder="Tokens, e.g. 200 or -50" placeholderTextColor={theme.textMuted} keyboardType="numbers-and-punctuation" style={input} />
-                <TextInput value={note} onChangeText={setNote} placeholder="Reason (shown to the business)" placeholderTextColor={theme.textMuted} style={input} />
+                <TextInput value={tokens} onChangeText={(t) => setTokens(t.replace(/[^0-9.-]/g, ''))} placeholder={tx('Tokens, e.g. 200 or -50')} placeholderTextColor={theme.textMuted} keyboardType="numbers-and-punctuation" style={input} />
+                <TextInput value={note} onChangeText={setNote} placeholder={tx('Reason (shown to the business)')} placeholderTextColor={theme.textMuted} style={input} />
                 {err ? <InlineNotice message={err} /> : null}
-                <PrimaryCTA label="Save adjustment" loading={busy} disabled={!Number(tokens) || !note.trim()} onPress={() => void save()} />
+                <PrimaryCTA label={tx('Save adjustment')} loading={busy} disabled={!Number(tokens) || !note.trim()} onPress={() => void save()} />
             </View>
         </AdminSheet>
     );

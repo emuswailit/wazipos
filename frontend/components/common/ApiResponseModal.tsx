@@ -34,6 +34,7 @@ import { fieldErrors, prettyField } from '@/utils/apiFeedback';
 import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react-native';
 import React from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Envelope
@@ -140,7 +141,7 @@ export default function ApiResponseModal({
     const isError = variant === 'error';
     const color = isError ? theme.danger : theme.success;
     const Icon = isError ? XCircle : CheckCircle2;
-    const message = envelope?.response_message || fallbackMessage || (isError ? 'Something went wrong. Please try again.' : 'Done.');
+    const message = envelope?.response_message || fallbackMessage || (isError ? t('Something went wrong. Please try again.') : t('Done.'));
     const list = fieldErrors({ errors: envelope?.errors });
     const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null;
 
@@ -160,7 +161,7 @@ export default function ApiResponseModal({
                             <Icon size={26} color={color} strokeWidth={2.2} />
                         </View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17, textAlign: 'center', letterSpacing: -0.2 }}>
-                            {title ?? (isError ? 'Request failed' : 'Success')}
+                            {title ?? (isError ? t('Request failed') : t('Success'))}
                         </Text>
                         {subtitle ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.mono ?? theme.font.medium, fontSize: 12, marginTop: 4 }}>{subtitle}</Text> : null}
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8 }}>{message}</Text>

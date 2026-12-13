@@ -11,6 +11,7 @@ import { isSuperUser } from '@/utils/platformAdmin';
 import { router } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 export default function AdminJambopayRoute() {
     const { user, theme } = useAuth() as any;
@@ -19,9 +20,9 @@ export default function AdminJambopayRoute() {
             <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme?.background }}>
                 <EmptyState
                     icon="lock-closed-outline"
-                    title="Super admin only"
-                    message="Only the system super admin can see JamboPay accounts and balances."
-                    actionLabel="Go home"
+                    title={t('Super admin only')}
+                    message={t('Only the system super admin can see JamboPay accounts and balances.')}
+                    actionLabel={t('Go home')}
                     onAction={() => router.replace('/' as any)}
                 />
             </View>

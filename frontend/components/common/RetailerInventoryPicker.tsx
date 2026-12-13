@@ -40,6 +40,7 @@ import {
     TextInput,
     View,
 } from "react-native";
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Logging
@@ -495,7 +496,7 @@ function PickerInner({
                 setRemoteResults(res);
             } catch (e: any) {
                 setApiError(
-                    e?.message ?? "Failed to search inventory."
+                    e?.message ?? tx("Failed to search inventory.")
                 );
             } finally {
                 setLoading(false);
@@ -668,44 +669,43 @@ function PickerInner({
         if (!hasQuery) {
             if (isSyncing && contextCount === 0) {
                 return {
-                    message: "Loading inventory…",
+                    message: tx('Loading inventory…'),
                     showClear: false,
                 };
             }
             if (contextCount === 0) {
                 return {
-                    message: "No inventory available",
+                    message: tx('No inventory available'),
                     showClear: false,
                 };
             }
             if (productId && baseList.length === 0) {
                 return {
-                    message: "No matching inventory for this product.",
+                    message: tx('No matching inventory for this product.'),
                     showClear: false,
                 };
             }
             if (inStockOnly) {
-                return { message: "Nothing in stock.", showClear: false };
+                return { message: tx('Nothing in stock.'), showClear: false };
             }
-            return { message: "No inventory to show.", showClear: false };
+            return { message: tx('No inventory to show.'), showClear: false };
         }
 
         if (baseList.length === 0) {
             return {
                 message: productId
-                    ? "No matching inventory for this product."
+                    ? tx('No matching inventory for this product.')
                     : inStockOnly
-                        ? "No inventory in stock."
-                        : "No inventory to show.",
+                        ? tx('No inventory in stock.')
+                        : tx('No inventory to show.'),
                 showClear: false,
             };
         }
 
         return {
             message:
-                `No matches for "${query.trim()}" — ` +
-                `${baseList.length} item${baseList.length === 1 ? "" : "s"
-                } available.`,
+                tx("No matches for \"{value}\" — ", { value: query.trim() }) +
+                tx("{length} item{value} available.", { length: baseList.length, value: baseList.length === 1 ? "" : "s" }),
             showClear: true,
         };
     }, [
@@ -765,7 +765,7 @@ function PickerInner({
                             letterSpacing: 0.5,
                         }}
                     >
-                        MATCHING THIS PRODUCT · {baseList.length}
+                        {tx('MATCHING THIS PRODUCT · {count}', { count: baseList.length })}
                     </Text>
                 </View>
             ) : null}
@@ -824,7 +824,7 @@ function PickerInner({
                                             fontSize: 10,
                                         }}
                                     >
-                                        Clear search
+                                        {tx('Clear search')}
                                     </Text>
                                 </Pressable>
                             ) : null}
@@ -1185,7 +1185,7 @@ function InventoryRow({
                                 fontSize: 10,
                             }}
                         >
-                            • Batch {batch}
+                            {tx('• Batch {batch}', { batch })}
                         </Text>
                     ) : null}
 
@@ -1253,7 +1253,7 @@ function InventoryRow({
                             fontSize: 10,
                         }}
                     >
-                        KES {price.toFixed(2)}
+                        {tx('KES {price}', { price: price.toFixed(2) })}
                     </Text>
                 </View>
             </View>

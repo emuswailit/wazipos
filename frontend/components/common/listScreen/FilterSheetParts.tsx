@@ -11,6 +11,7 @@ import { Pressable } from '@/components/common/StablePressable';
 
 import type { IconName } from './AdminListView';
 import { useListTokens, webPointer } from './tokens';
+import { t } from '@/utils/i18n';
 
 /** Square "options" button; shows a dot while any sheet filter is on. */
 export function FilterButton({ active, onPress, label = 'Filters and sync' }: { active: boolean; onPress: () => void; label?: string }) {
@@ -19,7 +20,7 @@ export function FilterButton({ active, onPress, label = 'Filters and sync' }: { 
         <Pressable
             onPress={onPress}
             accessibilityRole="button"
-            accessibilityLabel={active ? `${label}, filters applied` : label}
+            accessibilityLabel={active ? t('{label}, filters applied', { label }) : label}
             style={({ pressed }) => ({
                 width: 44,
                 height: 44,
@@ -49,7 +50,7 @@ export function ActiveFilterPill({ label, onClear }: { label: string; onClear: (
             onPress={onClear}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={`Clear ${label} filter`}
+            accessibilityLabel={t('Clear {label} filter', { label })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: `${theme.primary}18`, ...webPointer }}
         >
             <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 11 }} numberOfLines={1}>
@@ -150,7 +151,7 @@ export function SheetSyncRow({
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 18, backgroundColor: `${theme.primary}14`, opacity: refreshing ? 0.5 : 1, ...webPointer }}
             >
                 <Ionicons name="refresh" size={15} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{refreshing ? 'Refreshing…' : 'Refresh'}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{refreshing ? t('Refreshing…') : t('Refresh')}</Text>
             </Pressable>
         </View>
     );

@@ -31,6 +31,7 @@ import {
     View,
 } from "react-native";
 import * as Yup from "yup";
+import { t as tx } from '@/utils/i18n';
 
 /* =========================================================
  * Public types
@@ -92,7 +93,7 @@ function priceDiscountLabel(
     const t = (d.title ?? "").trim();
     if (t) return t;
     const pct = Number(d.percent);
-    return Number.isFinite(pct) && pct > 0 ? `${pct}% off` : "Price discount";
+    return Number.isFinite(pct) && pct > 0 ? tx('{pct}% off', { pct }) : tx('Price discount');
 }
 
 function todayIso(): string {
@@ -127,7 +128,7 @@ function receiptStubFromExisting(
         title:
             existing.wholesaler_receipt_title ??
             existing.product_title ??
-            "Receipt",
+            tx('Receipt'),
         product_title: existing.product_title,
         thumbnail_url:
             anyExisting.thumbnail_url ??
@@ -369,7 +370,7 @@ function Toggle({
                                     fontWeight: "600",
                                 }}
                             >
-                                {opt === "true" ? "Active" : "Inactive"}
+                                {opt === "true" ? tx('Active') : tx('Inactive')}
                             </Text>
                         </Pressable>
                     );
@@ -622,12 +623,11 @@ export function WholesalerPriceDiscountFormModal({
                             }}
                         >
                             {editing
-                                ? "Edit price discount"
-                                : "New price discount"}
+                                ? tx('Edit price discount')
+                                : tx('New price discount')}
                         </Text>
                         <Text style={{ color: theme.textDark, fontSize: 12 }}>
-                            Pick a receipt, set the offer, then choose a
-                            window.
+                            {tx('Pick a receipt, set the offer, then choose a window.')}
                         </Text>
                     </View>
 
@@ -667,16 +667,16 @@ export function WholesalerPriceDiscountFormModal({
                                 value={displayReceipt}
                                 onSelect={handleSelectReceipt}
                                 onClear={handleClearReceipt}
-                                label="Receipt"
-                                placeholder="Search by product, barcode, batch…"
+                                label={tx('Receipt')}
+                                placeholder={tx('Search by product, barcode, batch…')}
                                 required
                                 error={receiptError}
                             />
 
                             {/* ---- Banner ---- */}
                             <ImagePickerField
-                                label="Banner"
-                                helpText="Optional. Shown on the discount card in retailer views."
+                                label={tx('Banner')}
+                                helpText={tx('Optional. Shown on the discount card in retailer views.')}
                                 aspect={[16, 9]}
                                 value={formik.values.banner}
                                 onChange={(next) => {
@@ -696,7 +696,7 @@ export function WholesalerPriceDiscountFormModal({
 
                             {/* ---- Title ---- */}
                             <Field
-                                label="Title"
+                                label={tx('Title')}
                                 value={formik.values.title}
                                 onChangeText={(t) =>
                                     formik.setFieldValue("title", t)
@@ -709,14 +709,14 @@ export function WholesalerPriceDiscountFormModal({
                                     formik.touched.title ||
                                     formik.submitCount > 0
                                 }
-                                placeholder="e.g. 15% OFF"
+                                placeholder={tx('e.g. 15% OFF')}
                             />
 
                             {/* ---- Prices ---- */}
                             <View style={{ flexDirection: "row", gap: 10 }}>
                                 <View style={{ flex: 1 }}>
                                     <Field
-                                        label="Normal price"
+                                        label={tx('Normal price')}
                                         value={formik.values.normal_price}
                                         onChangeText={handleNormalChange}
                                         onBlur={() =>
@@ -731,12 +731,12 @@ export function WholesalerPriceDiscountFormModal({
                                             formik.submitCount > 0
                                         }
                                         keyboardType="decimal-pad"
-                                        hint="List price per unit."
+                                        hint={tx('List price per unit.')}
                                     />
                                 </View>
                                 <View style={{ flex: 1 }}>
                                     <Field
-                                        label="Percent off"
+                                        label={tx('Percent off')}
                                         value={formik.values.percent}
                                         onChangeText={handlePercentChange}
                                         onBlur={() =>
@@ -751,12 +751,12 @@ export function WholesalerPriceDiscountFormModal({
                                             formik.submitCount > 0
                                         }
                                         keyboardType="decimal-pad"
-                                        hint="Max 99.99"
+                                        hint={tx('Max 99.99')}
                                     />
                                 </View>
                                 <View style={{ flex: 1 }}>
                                     <Field
-                                        label="Offer price"
+                                        label={tx('Offer price')}
                                         value={formik.values.offer_price}
                                         onChangeText={handleOfferChange}
                                         onBlur={() =>
@@ -771,7 +771,7 @@ export function WholesalerPriceDiscountFormModal({
                                             formik.submitCount > 0
                                         }
                                         keyboardType="decimal-pad"
-                                        hint="≤ normal"
+                                        hint={tx('≤ normal')}
                                     />
                                 </View>
                             </View>
@@ -786,7 +786,7 @@ export function WholesalerPriceDiscountFormModal({
                                         letterSpacing: 0.4,
                                     }}
                                 >
-                                    PREVIEW
+                                    {tx('PREVIEW')}
                                 </Text>
                                 <Text
                                     style={{
@@ -797,14 +797,14 @@ export function WholesalerPriceDiscountFormModal({
                                     {Number.isFinite(offerNum) &&
                                         Number.isFinite(normalNum) &&
                                         normalNum > 0
-                                        ? `Retailer pays KSh ${offerNum.toFixed(
+                                        ? tx('Retailer pays KSh {offerNum} instead of KSh {normalNum} — saves KSh {savedPerUnit} per unit.', { offerNum: offerNum.toFixed(
                                             2
-                                        )} instead of KSh ${normalNum.toFixed(
+                                        ), normalNum: normalNum.toFixed(
                                             2
-                                        )} — saves KSh ${savedPerUnit.toFixed(
+                                        ), savedPerUnit: savedPerUnit.toFixed(
                                             2
-                                        )} per unit.`
-                                        : "Enter a normal price and percent to preview."}
+                                        ) })
+                                        : tx('Enter a normal price and percent to preview.')}
                                 </Text>
                             </PreviewCard>
 
@@ -859,7 +859,7 @@ export function WholesalerPriceDiscountFormModal({
 
                             {/* ---- Status ---- */}
                             <Toggle
-                                label="Status"
+                                label={tx('Status')}
                                 value={formik.values.is_active}
                                 onChange={(v) =>
                                     formik.setFieldValue("is_active", v)
@@ -882,14 +882,14 @@ export function WholesalerPriceDiscountFormModal({
                             onPress={onClose}
                             disabled={formik.isSubmitting}
                         >
-                            Cancel
+                            {tx('Cancel')}
                         </Button>
                         <Button
                             onPress={() => formik.handleSubmit()}
                             loading={formik.isSubmitting}
                             disabled={formik.isSubmitting}
                         >
-                            {editing ? "Save changes" : "Create discount"}
+                            {editing ? tx('Save changes') : tx('Create discount')}
                         </Button>
                     </View>
                 </View>

@@ -14,6 +14,7 @@ import { AdminFormSheet, ChoiceChips, FormRow, FormSection, SegmentedControl, Sh
 import { Card, IconButton, Muted, PickList, Pill, Row, Status, today, useFields, useLoad, useSubmit } from '@/components/transport/ui';
 import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type Seg = 'ROUND' | 'CUSTOMERS' | 'BILLS';
 const DAYS: [string, string][] = [['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['7', 'Sun']];
@@ -30,9 +31,9 @@ export default function Customers() {
                 value={seg}
                 onChange={setSeg}
                 options={[
-                    { key: 'ROUND', label: 'Today’s round' },
-                    { key: 'CUSTOMERS', label: 'Customers' },
-                    { key: 'BILLS', label: 'Bills' },
+                    { key: 'ROUND', label: t('Today’s round') },
+                    { key: 'CUSTOMERS', label: t('Customers') },
+                    { key: 'BILLS', label: t('Bills') },
                 ]}
             />
             {seg === 'ROUND' ? <Round /> : seg === 'CUSTOMERS' ? <CustomerList /> : <Bills />}
@@ -52,25 +53,25 @@ export function Round() {
     const missed = stops.filter((s) => s.state === 'MISSED').length;
     return (
         <View style={{ gap: 12 }}>
-            <Card title="Delivery round" sub="From the standing orders: each stop shows the subscription plus anything owed from a missed day. Mark it delivered (quantities editable) or not delivered with the reason.">
+            <Card title={t('Delivery round')} sub={t('From the standing orders: each stop shows the subscription plus anything owed from a missed day. Mark it delivered (quantities editable) or not delivered with the reason.')}>
                 <View className="flex-row flex-wrap items-end" style={{ gap: 8 }}>
                     <View style={{ width: 160 }}>
-                        <CustomTextField label="Day" value={day} onChangeText={setDay} />
+                        <CustomTextField label={t('Day')} value={day} onChangeText={setDay} />
                     </View>
                     {d?.routes.length ? (
-                        <ChoiceChips label="Route" options={[{ value: '', label: 'All' }, ...d.routes.map((x) => ({ value: x, label: x }))]} value={route} onChange={setRoute} />
+                        <ChoiceChips label={t('Route')} options={[{ value: '', label: t('All') }, ...d.routes.map((x) => ({ value: x, label: x }))]} value={route} onChange={setRoute} />
                     ) : null}
                 </View>
                 {d ? (
                     <>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                            <StatChip label="Stops left" value={String(left)} color={left ? AMBER : GREEN} />
-                            {missed ? <StatChip label="Not delivered" value={String(missed)} color={RED} /> : null}
+                            <StatChip label={t('Stops left')} value={String(left)} color={left ? AMBER : GREEN} />
+                            {missed ? <StatChip label={t('Not delivered')} value={String(missed)} color={RED} /> : null}
                             {d.to_load.map((x) => (
-                                <StatChip key={x.produce} label={`Load ${x.produce}`} value={`${num(x.quantity)} ${x.unit} (store ${num(x.in_store)})`} color={Number(x.in_store) < Number(x.quantity) ? RED : undefined} />
+                                <StatChip key={x.produce} label={t('Load {produce}', { produce: x.produce })} value={t("{value} {unit} (store {value2})", { value: num(x.quantity), unit: x.unit, value2: num(x.in_store) })} color={Number(x.in_store) < Number(x.quantity) ? RED : undefined} />
                             ))}
                         </View>
-                        {!d.stops.length ? <Muted>No standing deliveries on this day. Add customers and their standing orders under Customers.</Muted> : null}
+                        {!d.stops.length ? <Muted>{t('No standing deliveries on this day. Add customers and their standing orders under Customers.')}</Muted> : null}
                     </>
                 ) : (
                     <Status error={r.error} loading={r.loading} />
@@ -99,37 +100,37 @@ function Stop({ stop, day, reasons, onDone }: { stop: RoundStop; day: string; re
         try {
             const items = open.map((i) => ({ produce: i.produce.id, quantity: qty[i.produce.id] || '0' }));
             const res = await farmsApi.deliver({ customer: c.id, day, items, despite_hold, note });
-            if (res.warnings?.length) alert('Delivered', res.warnings.join('\n'), undefined, 'warning');
+            if (res.warnings?.length) alert(t('Delivered'), res.warnings.join('\n'), undefined, 'warning');
             onDone();
         } catch (e: any) {
-            alert('Not recorded', e?.message, undefined, 'danger');
+            alert(t('Not recorded'), e?.message, undefined, 'danger');
         } finally {
             setSaving(false);
         }
     };
     const undo = (id: string) =>
-        alert('Undo this?', undefined, [
-            { text: 'Keep', style: 'cancel' },
+        alert(t('Undo this?'), undefined, [
+            { text: t('Keep'), style: 'cancel' },
             {
-                text: 'Undo',
+                text: t('Undo'),
                 style: 'destructive',
                 onPress: async () => {
                     try {
                         await farmsApi.removeDelivery(id);
                         onDone();
                     } catch (e: any) {
-                        alert('Not undone', e?.message, undefined, 'danger');
+                        alert(t('Not undone'), e?.message, undefined, 'danger');
                     }
                 },
             },
         ]);
     const tint = stop.state === 'DELIVERED' ? GREEN : stop.state === 'MISSED' ? RED : c.held ? RED : c.days_overdue ? AMBER : undefined;
     const badge =
-        stop.state === 'DELIVERED' ? <Pill label="Delivered" color={GREEN} /> : stop.state === 'MISSED' ? <Pill label="Not delivered" color={RED} /> : paused ? <Pill label="Paused" color="#64748b" /> : null;
+        stop.state === 'DELIVERED' ? <Pill label={t('Delivered')} color={GREEN} /> : stop.state === 'MISSED' ? <Pill label={t('Not delivered')} color={RED} /> : paused ? <Pill label={t('Paused')} color="#64748b" /> : null;
     return (
         <Card tint={tint} title={c.name} sub={[c.route, c.address, c.phone].filter(Boolean).join(' · ')} right={badge}>
-            {c.held ? <Text style={{ color: RED, fontSize: 12.5 }}>On hold: owes {ksh(c.owes)}, {c.days_overdue} days overdue.</Text> : c.days_overdue ? <Text style={{ color: AMBER, fontSize: 12.5 }}>Owes {ksh(c.owes)}, {c.days_overdue} days overdue.</Text> : null}
-            {c.over_limit ? <Text style={{ color: AMBER, fontSize: 12.5 }}>Over the credit limit.</Text> : null}
+            {c.held ? <Text style={{ color: RED, fontSize: 12.5 }}>{t('On hold: owes {owes}, {days_overdue} days overdue.', { owes: ksh(c.owes), days_overdue: c.days_overdue })}</Text> : c.days_overdue ? <Text style={{ color: AMBER, fontSize: 12.5 }}>{t('Owes {owes}, {days_overdue} days overdue.', { owes: ksh(c.owes), days_overdue: c.days_overdue })}</Text> : null}
+            {c.over_limit ? <Text style={{ color: AMBER, fontSize: 12.5 }}>{t('Over the credit limit.')}</Text> : null}
             {stop.items.map((i) => {
                 const carried = Number(i.carried_in) > 0;
                 return (
@@ -138,13 +139,13 @@ function Stop({ stop, day, reasons, onDone }: { stop: RoundStop; day: string; re
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{i.produce.title}</Text>
                                 <Text style={{ color: carried ? AMBER : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                    Subscription {num(i.ordered)} {i.produce.unit}
-                                    {carried ? ` + ${num(i.carried_in)} owed from a missed day = ${num(i.quantity)} ${i.produce.unit}` : ''} · {ksh(i.unit_price)}/{i.produce.unit}
+                                    {t('Subscription {ordered} {unit}', { ordered: num(i.ordered), unit: i.produce.unit })}
+                                    {carried ? t(' + {carried_in} owed from a missed day = {quantity} {unit}', { carried_in: num(i.carried_in), quantity: num(i.quantity), unit: i.produce.unit }) : ''} · {ksh(i.unit_price)}/{i.produce.unit}
                                 </Text>
                             </View>
                             {!i.records.length && !paused ? (
                                 <View style={{ width: 110 }}>
-                                    <CustomTextField label={`${i.produce.unit} given`} keyboardType="decimal-pad" value={qty[i.produce.id] ?? ''} onChangeText={(x) => setQty((p) => ({ ...p, [i.produce.id]: x }))} />
+                                    <CustomTextField label={t("{unit} given", { unit: i.produce.unit })} keyboardType="decimal-pad" value={qty[i.produce.id] ?? ''} onChangeText={(x) => setQty((p) => ({ ...p, [i.produce.id]: x }))} />
                                 </View>
                             ) : null}
                         </View>
@@ -152,10 +153,10 @@ function Stop({ stop, day, reasons, onDone }: { stop: RoundStop; day: string; re
                             <View key={r.id} className="flex-row items-center" style={{ gap: 8 }}>
                                 <Text style={{ flex: 1, color: r.status === 'MISSED' ? RED : GREEN, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                                     {r.status === 'MISSED'
-                                        ? `Not delivered: ${r.reason_label}${r.note ? ` (“${r.note}”)` : ''}${Number(r.carry_forward) ? ` · ${num(r.carry_forward)} ${i.produce.unit} carried to the next round` : ' · not carried'}`
-                                        : `Delivered ${num(r.quantity)} ${i.produce.unit}${Number(r.carry_forward) ? ` · ${num(r.carry_forward)} still owed` : ''}${r.note ? ` (“${r.note}”)` : ''}`}
+                                        ? t('Not delivered: {reason_label}{value}{value2}', { reason_label: r.reason_label, value: r.note ? ` (“${r.note}”)` : '', value2: Number(r.carry_forward) ? ` · ${num(r.carry_forward)} ${i.produce.unit} carried to the next round` : t(' · not carried') })
+                                        : t('Delivered {quantity} {unit}{value}{value2}', { quantity: num(r.quantity), unit: i.produce.unit, value: Number(r.carry_forward) ? ` · ${num(r.carry_forward)} still owed` : '', value2: r.note ? ` (“${r.note}”)` : '' })}
                                 </Text>
-                                {r.status === 'MISSED' || !r.billed ? <IconButton icon="arrow-undo-outline" label="Undo" onPress={() => undo(r.id)} /> : null}
+                                {r.status === 'MISSED' || !r.billed ? <IconButton icon="arrow-undo-outline" label={t('Undo')} onPress={() => undo(r.id)} /> : null}
                             </View>
                         ))}
                     </View>
@@ -163,14 +164,14 @@ function Stop({ stop, day, reasons, onDone }: { stop: RoundStop; day: string; re
             })}
             {open.length && !paused ? (
                 <>
-                    <CustomTextField label="Note (optional)" placeholder="Left with the watchman, brought double…" value={note} onChangeText={setNote} />
+                    <CustomTextField label={t('Note (optional)')} placeholder={t('Left with the watchman, brought double…')} value={note} onChangeText={setNote} />
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {c.held ? (
-                            <SheetButton label="Deliver anyway" variant="danger" loading={saving} onPress={() => void send(true)} />
+                            <SheetButton label={t('Deliver anyway')} variant="danger" loading={saving} onPress={() => void send(true)} />
                         ) : (
-                            <SheetButton label="Delivered" icon="checkmark" loading={saving} onPress={() => void send()} />
+                            <SheetButton label={t('Delivered')} icon="checkmark" loading={saving} onPress={() => void send()} />
                         )}
-                        <SheetButton label="Not delivered" icon="close" variant="secondary" onPress={() => setMissing(true)} />
+                        <SheetButton label={t('Not delivered')} icon="close" variant="secondary" onPress={() => setMissing(true)} />
                     </View>
                 </>
             ) : null}
@@ -183,7 +184,7 @@ function Stop({ stop, day, reasons, onDone }: { stop: RoundStop; day: string; re
                     onSave={(d) => farmsApi.missed({ customer: c.id, day, ...d })}
                     onSaved={(msg) => {
                         setMissing(false);
-                        if (msg) alert('Marked not delivered', msg, undefined, 'info');
+                        if (msg) alert(t('Marked not delivered'), msg, undefined, 'info');
                         onDone();
                     }}
                 />
@@ -211,9 +212,9 @@ function MissSheet({
     const s = useSubmit();
     const owed = items.map((i) => `${num(i.quantity)} ${i.produce.unit} ${i.produce.title}`).join(', ');
     return (
-        <AdminFormSheet visible onClose={onClose} title={`Not delivered to ${customer}`} icon="close-circle-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => onSave(v), (r) => onSaved(r?.note))}>
+        <AdminFormSheet visible onClose={onClose} title={t('Not delivered to {customer}', { customer })} icon="close-circle-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => onSave(v), (r) => onSaved(r?.note))}>
             <ChoiceChips
-                label="Why"
+                label={t('Why')}
                 options={reasons.map((r) => ({ value: r.key, label: r.label }))}
                 value={v.reason}
                 onChange={(x) => {
@@ -221,17 +222,17 @@ function MissSheet({
                     if (x === 'REFUSED') set('carry', false);
                 }}
             />
-            <CustomTextField label={v.reason === 'OTHER' ? 'What happened (required)' : 'Note'} placeholder="Gate locked, called twice, no answer…" {...bind('note')} />
+            <CustomTextField label={v.reason === 'OTHER' ? t('What happened (required)') : t('Note')} placeholder={t('Gate locked, called twice, no answer…')} {...bind('note')} />
             <ChoiceChips
-                label={`Bring it next time? (${owed})`}
+                label={t('Bring it next time? ({owed})', { owed })}
                 options={[
-                    { value: 'yes', label: 'Yes, add it to the next round' },
-                    { value: 'no', label: 'No, they don’t want it' },
+                    { value: 'yes', label: t('Yes, add it to the next round') },
+                    { value: 'no', label: t('No, they don’t want it') },
                 ]}
                 value={v.carry ? 'yes' : 'no'}
                 onChange={(x) => set('carry', x === 'yes')}
             />
-            <Muted>Nothing is billed for a missed drop. With “yes”, the next round asks for the usual quantity plus this (e.g. double milk tomorrow).</Muted>
+            <Muted>{t('Nothing is billed for a missed drop. With “yes”, the next round asks for the usual quantity plus this (e.g. double milk tomorrow).')}</Muted>
         </AdminFormSheet>
     );
 }
@@ -249,28 +250,28 @@ function CustomerList() {
     if (open) return <CustomerView id={open} onBack={() => { setOpen(null); void list.reload(); }} />;
     return (
         <Card
-            title="Monthly customers"
-            sub="They take produce on a standing order and pay once a month. Bills and reminders go out by themselves."
+            title={t('Monthly customers')}
+            sub={t('They take produce on a standing order and pay once a month. Bills and reminders go out by themselves.')}
             right={
                 <View className="flex-row" style={{ gap: 6 }}>
-                    <SheetButton label="How they pay" variant="ghost" onPress={() => setSettings(true)} />
-                    <SheetButton label="Add customer" icon="add" onPress={() => setEditing('new')} />
+                    <SheetButton label={t('How they pay')} variant="ghost" onPress={() => setSettings(true)} />
+                    <SheetButton label={t('Add customer')} icon="add" onPress={() => setEditing('new')} />
                 </View>
             }
         >
             <View className="flex-row flex-wrap items-end" style={{ gap: 8 }}>
                 <View style={{ flex: 1, minWidth: 200 }}>
-                    <CustomTextField label="Search" placeholder="Name, phone, route" value={q} onChangeText={setQ} />
+                    <CustomTextField label={t('Search')} placeholder={t('Name, phone, route')} value={q} onChangeText={setQ} />
                 </View>
-                <ChoiceChips label="Show" options={[{ value: 'all', label: 'All' }, { value: 'owing', label: 'Owing' }]} value={owing ? 'owing' : 'all'} onChange={(x) => setOwing(x === 'owing')} />
+                <ChoiceChips label={t('Show')} options={[{ value: 'all', label: t('All') }, { value: 'owing', label: t('Owing') }]} value={owing ? 'owing' : 'all'} onChange={(x) => setOwing(x === 'owing')} />
             </View>
             {d ? (
                 <>
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                        <StatChip label="Customers" value={String(d.customers.length)} />
-                        <StatChip label="Owed to the farm" value={ksh(d.total_owed)} />
-                        <StatChip label="Overdue" value={ksh(d.total_overdue)} color={Number(d.total_overdue) ? RED : GREEN} />
-                        <StatChip label="Defaulters" value={String(d.defaulters)} color={d.defaulters ? RED : GREEN} />
+                        <StatChip label={t('Customers')} value={String(d.customers.length)} />
+                        <StatChip label={t('Owed to the farm')} value={ksh(d.total_owed)} />
+                        <StatChip label={t('Overdue')} value={ksh(d.total_overdue)} color={Number(d.total_overdue) ? RED : GREEN} />
+                        <StatChip label={t('Defaulters')} value={String(d.defaulters)} color={d.defaulters ? RED : GREEN} />
                     </View>
                     <Row head cells={['Customer', 'Standing order', 'Owes', 'Status']} flex={[1.4, 1.8, 0.9, 0.9]} />
                     {d.customers.map((c) => (
@@ -283,18 +284,18 @@ function CustomerList() {
                                 c.lines.map((l) => `${num(l.quantity)} ${l.produce.unit} ${l.produce.title} ${daysLabel(l.days)}`).join('; ') || '—',
                                 ksh(c.owes),
                                 c.held ? (
-                                    <Pill key="s" label="On hold" color={RED} />
+                                    <Pill key="s" label={t('On hold')} color={RED} />
                                 ) : c.days_overdue ? (
-                                    <Pill key="s" label={`${c.days_overdue}d overdue`} color={AMBER} />
+                                    <Pill key="s" label={t('{days_overdue}d overdue', { days_overdue: c.days_overdue })} color={AMBER} />
                                 ) : c.status !== 'ACTIVE' ? (
                                     <Pill key="s" label={c.status_label} color="#64748b" />
                                 ) : (
-                                    <Pill key="s" label="Good" color={GREEN} />
+                                    <Pill key="s" label={t('Good')} color={GREEN} />
                                 ),
                             ]}
                         />
                     ))}
-                    {!d.customers.length ? <Muted>No customers yet. Add the households, hotels and schools you deliver to.</Muted> : null}
+                    {!d.customers.length ? <Muted>{t('No customers yet. Add the households, hotels and schools you deliver to.')}</Muted> : null}
                 </>
             ) : (
                 <Status error={list.error} loading={list.loading} />
@@ -324,10 +325,10 @@ function CustomerView({ id, onBack }: { id: string; onBack: () => void }) {
     const billNow = async () => {
         try {
             const res = await farmsApi.billNow(id);
-            alert('Bill made', `${res.bill.number}: ${ksh(res.bill.balance)} due ${res.bill.due_on}. The customer was sent it.`, undefined, 'success');
+            alert(t('Bill made'), t('{number}: {balance} due {due_on}. The customer was sent it.', { number: res.bill.number, balance: ksh(res.bill.balance), due_on: res.bill.due_on }), undefined, 'success');
             void c.reload();
         } catch (e: any) {
-            alert('No bill', e?.message, undefined, 'danger');
+            alert(t('No bill'), e?.message, undefined, 'danger');
         }
     };
     if (!x) return <Status error={c.error} loading={c.loading} />;
@@ -336,45 +337,45 @@ function CustomerView({ id, onBack }: { id: string; onBack: () => void }) {
             <Card
                 title={x.name}
                 sub={[x.kind.toLowerCase(), x.route, x.address, x.phone].filter(Boolean).join(' · ')}
-                right={<IconButton icon="arrow-back" label="All customers" onPress={onBack} />}
+                right={<IconButton icon="arrow-back" label={t('All customers')} onPress={onBack} />}
             >
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <StatChip label="Owes" value={ksh(x.owes)} color={Number(x.overdue) ? RED : undefined} />
-                    <StatChip label="Overdue" value={x.days_overdue ? `${ksh(x.overdue)} · ${x.days_overdue}d` : '—'} color={x.days_overdue ? RED : GREEN} />
-                    <StatChip label="Not billed yet" value={ksh(x.unbilled)} />
-                    {Number(x.credit) ? <StatChip label="Credit" value={ksh(x.credit)} color={GREEN} /> : null}
-                    <StatChip label="Next bill" value={x.next_bill_on} />
+                    <StatChip label={t('Owes')} value={ksh(x.owes)} color={Number(x.overdue) ? RED : undefined} />
+                    <StatChip label={t('Overdue')} value={x.days_overdue ? `${ksh(x.overdue)} · ${x.days_overdue}d` : '—'} color={x.days_overdue ? RED : GREEN} />
+                    <StatChip label={t('Not billed yet')} value={ksh(x.unbilled)} />
+                    {Number(x.credit) ? <StatChip label={t('Credit')} value={ksh(x.credit)} color={GREEN} /> : null}
+                    <StatChip label={t('Next bill')} value={x.next_bill_on} />
                 </View>
                 <Muted>
-                    Billed on day {x.bill_day} of each month, pay within {x.pay_within_days} days
-                    {Number(x.credit_limit) ? ` · limit ${ksh(x.credit_limit)}` : ''}
-                    {x.hold_after_days ? ` · deliveries pause after ${x.hold_after_days} days overdue` : ''}
-                    {x.reminders_on ? '' : ' · reminders OFF'}
-                    {x.is_user ? ' · also emailed (WaziPOS user)' : ''}
+                    {t('Billed on day {bill_day} of each month, pay within {pay_within_days} days', { bill_day: x.bill_day, pay_within_days: x.pay_within_days })}
+                    {Number(x.credit_limit) ? t(' · limit {credit_limit}', { credit_limit: ksh(x.credit_limit) }) : ''}
+                    {x.hold_after_days ? t(' · deliveries pause after {hold_after_days} days overdue', { hold_after_days: x.hold_after_days }) : ''}
+                    {x.reminders_on ? '' : t(' · reminders OFF')}
+                    {x.is_user ? t(' · also emailed (WaziPOS user)') : ''}
                 </Muted>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <SheetButton label="Record payment" icon="cash-outline" onPress={() => setPaying(true)} />
-                    <SheetButton label="Bill now" variant="secondary" onPress={() => void billNow()} />
-                    <SheetButton label="Edit" variant="ghost" onPress={() => setEditing(true)} />
+                    <SheetButton label={t('Record payment')} icon="cash-outline" onPress={() => setPaying(true)} />
+                    <SheetButton label={t('Bill now')} variant="secondary" onPress={() => void billNow()} />
+                    <SheetButton label={t('Edit')} variant="ghost" onPress={() => setEditing(true)} />
                 </View>
             </Card>
-            <Card title="Standing order">
+            <Card title={t('Standing order')}>
                 {x.lines.map((l) => (
                     <Row key={l.id} cells={[l.produce.title, `${num(l.quantity)} ${l.produce.unit}`, daysLabel(l.days), `${ksh(l.unit_price)}/${l.produce.unit}${l.agreed_price ? ' (agreed)' : ''}`]} />
                 ))}
-                {!x.lines.length ? <Muted>No standing order: deliveries can still be recorded from the round.</Muted> : null}
+                {!x.lines.length ? <Muted>{t('No standing order: deliveries can still be recorded from the round.')}</Muted> : null}
             </Card>
-            <Card title="Bills">
+            <Card title={t('Bills')}>
                 {(x.bills ?? []).map((b) => <BillRow key={b.id} b={b} onChanged={() => void c.reload()} />)}
-                {!x.bills?.length ? <Muted>No bills yet.</Muted> : null}
+                {!x.bills?.length ? <Muted>{t('No bills yet.')}</Muted> : null}
             </Card>
-            <Card title="Payments">
+            <Card title={t('Payments')}>
                 {(x.payments ?? []).map((p) => (
                     <Row key={p.id} cells={[p.paid_on, p.method_label, p.reference || '—', ksh(p.amount)]} />
                 ))}
-                {!x.payments?.length ? <Muted>No payments yet.</Muted> : null}
+                {!x.payments?.length ? <Muted>{t('No payments yet.')}</Muted> : null}
             </Card>
-            <Card title="Deliveries" sub="Latest first: given of owed (subscription + make-up), and every missed day with the reason. A drop not billed yet can be removed if entered by mistake.">
+            <Card title={t('Deliveries')} sub={t('Latest first: given of owed (subscription + make-up), and every missed day with the reason. A drop not billed yet can be removed if entered by mistake.')}>
                 {(x.deliveries ?? []).slice(0, 60).map((dl) => (
                     <Row
                         key={dl.id}
@@ -383,8 +384,8 @@ function CustomerView({ id, onBack }: { id: string; onBack: () => void }) {
                             dl.delivered_on,
                             dl.produce.title,
                             dl.status === 'MISSED'
-                                ? `Not delivered: ${dl.reason_label}${dl.note ? ` (“${dl.note}”)` : ''}`
-                                : `${num(dl.quantity)} of ${num(Number(dl.ordered) + Number(dl.carried_in))} ${dl.produce.unit}${dl.note ? ` (“${dl.note}”)` : ''}`,
+                                ? t("Not delivered: {reason_label}{value}", { reason_label: dl.reason_label, value: dl.note ? ` (“${dl.note}”)` : '' })
+                                : t("{value} of {value2} {unit}{value3}", { value: num(dl.quantity), value2: num(Number(dl.ordered) + Number(dl.carried_in)), unit: dl.produce.unit, value3: dl.note ? ` (“${dl.note}”)` : '' }),
                             dl.status === 'MISSED' ? '—' : ksh(dl.amount),
                             dl.billed ? (
                                 <Pill key="b" label="billed" color="#64748b" />
@@ -395,17 +396,17 @@ function CustomerView({ id, onBack }: { id: string; onBack: () => void }) {
                                     label=""
                                     color={RED}
                                     onPress={() =>
-                                        alert('Remove this delivery?', 'The produce goes back to the store.', [
-                                            { text: 'Keep', style: 'cancel' },
+                                        alert(t('Remove this delivery?'), t('The produce goes back to the store.'), [
+                                            { text: t('Keep'), style: 'cancel' },
                                             {
-                                                text: 'Remove',
+                                                text: t('Remove'),
                                                 style: 'destructive',
                                                 onPress: async () => {
                                                     try {
                                                         await farmsApi.removeDelivery(dl.id);
                                                         void c.reload();
                                                     } catch (e: any) {
-                                                        alert('Not removed', e?.message, undefined, 'danger');
+                                                        alert(t('Not removed'), e?.message, undefined, 'danger');
                                                     }
                                                 },
                                             },
@@ -458,23 +459,23 @@ function CustomerSheet({ customer, kinds, onClose, onSaved }: { customer: FarmCu
             onSaved,
         );
     return (
-        <AdminFormSheet visible onClose={onClose} title={customer ? `Edit ${customer.name}` : 'New monthly customer'} icon="people-outline" submitting={s.saving} error={s.error} onSubmit={save}>
+        <AdminFormSheet visible onClose={onClose} title={customer ? t('Edit {name}', { name: customer.name }) : t('New monthly customer')} icon="people-outline" submitting={s.saving} error={s.error} onSubmit={save}>
             <FormRow>
-                <CustomTextField label="Name" required {...bind('name')} />
-                <CustomTextField label="Phone (bills and reminders)" required keyboardType="phone-pad" {...bind('phone')} />
+                <CustomTextField label={t('Name')} required {...bind('name')} />
+                <CustomTextField label={t('Phone (bills and reminders)')} required keyboardType="phone-pad" {...bind('phone')} />
             </FormRow>
-            <ChoiceChips label="Kind" options={(kinds.length ? kinds : KIND_DEFAULT).map((k) => ({ value: k, label: k.charAt(0) + k.slice(1).toLowerCase() }))} value={v.kind} onChange={(x) => set('kind', x)} />
+            <ChoiceChips label={t('Kind')} options={(kinds.length ? kinds : KIND_DEFAULT).map((k) => ({ value: k, label: k.charAt(0) + k.slice(1).toLowerCase() }))} value={v.kind} onChange={(x) => set('kind', x)} />
             <FormRow>
-                <CustomTextField label="Route / round" placeholder="Morning round" {...bind('route')} />
-                <CustomTextField label="Address / landmark" {...bind('address')} />
+                <CustomTextField label={t('Route / round')} placeholder={t('Morning round')} {...bind('route')} />
+                <CustomTextField label={t('Address / landmark')} {...bind('address')} />
             </FormRow>
-            <FormSection title="Standing order" hint="What they take and on which days. Leave the price empty to use the produce’s price.">
+            <FormSection title={t('Standing order')} hint={t('What they take and on which days. Leave the price empty to use the produce’s price.')}>
                 {lines.map((l, i) => (
                     <View key={i} style={{ gap: 6, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#cbd5e133' }}>
-                        <PickList label="Produce" options={options} value={l.produce} onChange={(x: string) => setLine(i, 'produce', x)} />
+                        <PickList label={t('Produce')} options={options} value={l.produce} onChange={(x: string) => setLine(i, 'produce', x)} />
                         <FormRow>
-                            <CustomTextField label="Quantity each time" keyboardType="decimal-pad" value={l.quantity} onChangeText={(x) => setLine(i, 'quantity', x)} />
-                            <CustomTextField label="Agreed price (optional)" keyboardType="decimal-pad" value={l.unit_price} onChangeText={(x) => setLine(i, 'unit_price', x)} />
+                            <CustomTextField label={t('Quantity each time')} keyboardType="decimal-pad" value={l.quantity} onChangeText={(x) => setLine(i, 'quantity', x)} />
+                            <CustomTextField label={t('Agreed price (optional)')} keyboardType="decimal-pad" value={l.unit_price} onChangeText={(x) => setLine(i, 'unit_price', x)} />
                         </FormRow>
                         <View className="flex-row flex-wrap items-center" style={{ gap: 6 }}>
                             {DAYS.map(([k, label]) => {
@@ -488,27 +489,27 @@ function CustomerSheet({ customer, kinds, onClose, onSaved }: { customer: FarmCu
                                     />
                                 );
                             })}
-                            <IconButton icon="trash-outline" label="Remove" color={RED} onPress={() => setLines((p) => p.filter((_, j) => j !== i))} />
+                            <IconButton icon="trash-outline" label={t('Remove')} color={RED} onPress={() => setLines((p) => p.filter((_, j) => j !== i))} />
                         </View>
                     </View>
                 ))}
-                <SheetButton label="Add produce" icon="add" variant="secondary" onPress={() => setLines((p) => [...p, { produce: '', quantity: '', days: '1234567', unit_price: '' }])} />
+                <SheetButton label={t('Add produce')} icon="add" variant="secondary" onPress={() => setLines((p) => [...p, { produce: '', quantity: '', days: '1234567', unit_price: '' }])} />
             </FormSection>
-            <FormSection title="Billing and reminders" hint="A bill goes out on the bill day; reminders 3 days before the due date, on it, and 1, 3, 7, 14, 21, 30 days overdue.">
+            <FormSection title={t('Billing and reminders')} hint={t('A bill goes out on the bill day; reminders 3 days before the due date, on it, and 1, 3, 7, 14, 21, 30 days overdue.')}>
                 <FormRow>
-                    <CustomTextField label="Bill day (1–28)" keyboardType="number-pad" {...bind('bill_day')} />
-                    <CustomTextField label="Days to pay" keyboardType="number-pad" {...bind('pay_within_days')} />
+                    <CustomTextField label={t('Bill day (1–28)')} keyboardType="number-pad" {...bind('bill_day')} />
+                    <CustomTextField label={t('Days to pay')} keyboardType="number-pad" {...bind('pay_within_days')} />
                 </FormRow>
                 <FormRow>
-                    <CustomTextField label="Credit limit (KES, optional)" keyboardType="decimal-pad" {...bind('credit_limit')} />
-                    <CustomTextField label="Pause deliveries after … days overdue" keyboardType="number-pad" placeholder="never" {...bind('hold_after_days')} />
+                    <CustomTextField label={t('Credit limit (KES, optional)')} keyboardType="decimal-pad" {...bind('credit_limit')} />
+                    <CustomTextField label={t('Pause deliveries after … days overdue')} keyboardType="number-pad" placeholder="never" {...bind('hold_after_days')} />
                 </FormRow>
-                <ChoiceChips label="Reminders" options={[{ value: 'on', label: 'Send' }, { value: 'off', label: 'Don’t send' }]} value={v.reminders_on ? 'on' : 'off'} onChange={(x) => set('reminders_on', x === 'on')} />
+                <ChoiceChips label={t('Reminders')} options={[{ value: 'on', label: t('Send') }, { value: 'off', label: t('Don’t send') }]} value={v.reminders_on ? 'on' : 'off'} onChange={(x) => set('reminders_on', x === 'on')} />
                 {customer ? (
-                    <ChoiceChips label="Account" options={[{ value: 'ACTIVE', label: 'Active' }, { value: 'PAUSED', label: 'Paused' }, { value: 'STOPPED', label: 'Stopped' }]} value={v.status} onChange={(x) => set('status', x)} />
+                    <ChoiceChips label={t('Account')} options={[{ value: 'ACTIVE', label: t('Active') }, { value: 'PAUSED', label: t('Paused') }, { value: 'STOPPED', label: t('Stopped') }]} value={v.status} onChange={(x) => set('status', x)} />
                 ) : null}
             </FormSection>
-            <CustomTextField label="Notes" {...bind('notes')} />
+            <CustomTextField label={t('Notes')} {...bind('notes')} />
         </AdminFormSheet>
     );
 }
@@ -517,25 +518,25 @@ function PaySheet({ customer, onClose, onSaved }: { customer: FarmCustomer; onCl
     const { v, set, bind } = useFields({ customer: customer.id, amount: Number(customer.owes) > 0 ? customer.owes : '', method: 'MOBILE_MONEY', reference: '', paid_on: today(), note: '' });
     const s = useSubmit();
     return (
-        <AdminFormSheet visible onClose={onClose} title={`Payment from ${customer.name}`} icon="cash-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.pay(v), onSaved)}>
-            <Muted>Pays the oldest bill first; anything over is kept as credit for the next bill. The customer gets an SMS receipt.</Muted>
+        <AdminFormSheet visible onClose={onClose} title={t('Payment from {name}', { name: customer.name })} icon="cash-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.pay(v), onSaved)}>
+            <Muted>{t('Pays the oldest bill first; anything over is kept as credit for the next bill. The customer gets an SMS receipt.')}</Muted>
             <ChoiceChips
-                label="How"
+                label={t('How')}
                 options={[
                     { value: 'MOBILE_MONEY', label: 'M-Pesa' },
-                    { value: 'CASH', label: 'Cash' },
-                    { value: 'BANK', label: 'Bank' },
-                    { value: 'OTHER', label: 'Other' },
+                    { value: 'CASH', label: t('Cash') },
+                    { value: 'BANK', label: t('Bank') },
+                    { value: 'OTHER', label: t('Other') },
                 ]}
                 value={v.method}
                 onChange={(x) => set('method', x)}
             />
             <FormRow>
-                <CustomTextField label="Amount (KES)" required keyboardType="decimal-pad" {...bind('amount')} />
-                <CustomTextField label="Date" {...bind('paid_on')} />
+                <CustomTextField label={t('Amount (KES)')} required keyboardType="decimal-pad" {...bind('amount')} />
+                <CustomTextField label={t('Date')} {...bind('paid_on')} />
             </FormRow>
-            <CustomTextField label={v.method === 'MOBILE_MONEY' ? 'M-Pesa code' : 'Reference (optional)'} {...bind('reference')} />
-            <CustomTextField label="Note" {...bind('note')} />
+            <CustomTextField label={v.method === 'MOBILE_MONEY' ? t('M-Pesa code') : t('Reference (optional)')} {...bind('reference')} />
+            <CustomTextField label={t('Note')} {...bind('note')} />
         </AdminFormSheet>
     );
 }
@@ -544,10 +545,10 @@ function SettingsSheet({ initial, onClose, onSaved }: { initial: { pay_instructi
     const { v, set, bind } = useFields(initial);
     const s = useSubmit();
     return (
-        <AdminFormSheet visible onClose={onClose} title="How customers pay" icon="settings-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.saveBillingSettings(v), onSaved)}>
-            <CustomTextField label="Payment instructions (added to every bill and reminder)" placeholder="Pay to M-Pesa till 123456, account: your phone" {...bind('pay_instructions')} />
-            <ChoiceChips label="SMS each bill" options={[{ value: 'on', label: 'Yes' }, { value: 'off', label: 'No' }]} value={v.sms_bills ? 'on' : 'off'} onChange={(x) => set('sms_bills', x === 'on')} />
-            <ChoiceChips label="SMS reminders" options={[{ value: 'on', label: 'Yes' }, { value: 'off', label: 'No' }]} value={v.sms_reminders ? 'on' : 'off'} onChange={(x) => set('sms_reminders', x === 'on')} />
+        <AdminFormSheet visible onClose={onClose} title={t('How customers pay')} icon="settings-outline" submitting={s.saving} error={s.error} onSubmit={() => void s.run(() => farmsApi.saveBillingSettings(v), onSaved)}>
+            <CustomTextField label={t('Payment instructions (added to every bill and reminder)')} placeholder={t('Pay to M-Pesa till 123456, account: your phone')} {...bind('pay_instructions')} />
+            <ChoiceChips label={t('SMS each bill')} options={[{ value: 'on', label: t('Yes') }, { value: 'off', label: t('No') }]} value={v.sms_bills ? 'on' : 'off'} onChange={(x) => set('sms_bills', x === 'on')} />
+            <ChoiceChips label={t('SMS reminders')} options={[{ value: 'on', label: t('Yes') }, { value: 'off', label: t('No') }]} value={v.sms_reminders ? 'on' : 'off'} onChange={(x) => set('sms_reminders', x === 'on')} />
         </AdminFormSheet>
     );
 }
@@ -560,24 +561,24 @@ function BillRow({ b, onChanged }: { b: FarmBill; onChanged: () => void }) {
     const remind = async () => {
         try {
             await farmsApi.remind(b.id);
-            alert('Reminder sent', `${b.customer.name} was reminded of ${ksh(b.balance)}.`, undefined, 'success');
+            alert(t('Reminder sent'), t('{name} was reminded of {balance}.', { name: b.customer.name, balance: ksh(b.balance) }), undefined, 'success');
             onChanged();
         } catch (e: any) {
-            alert('Not sent', e?.message, undefined, 'danger');
+            alert(t('Not sent'), e?.message, undefined, 'danger');
         }
     };
     const cancel = () =>
-        alert('Cancel this bill?', 'Its deliveries go back to unbilled and anything paid on it becomes credit.', [
-            { text: 'Keep', style: 'cancel' },
+        alert(t('Cancel this bill?'), t('Its deliveries go back to unbilled and anything paid on it becomes credit.'), [
+            { text: t('Keep'), style: 'cancel' },
             {
-                text: 'Cancel bill',
+                text: t('Cancel bill'),
                 style: 'destructive',
                 onPress: async () => {
                     try {
                         await farmsApi.voidBill(b.id);
                         onChanged();
                     } catch (e: any) {
-                        alert('Not cancelled', e?.message, undefined, 'danger');
+                        alert(t('Not cancelled'), e?.message, undefined, 'danger');
                     }
                 },
             },
@@ -589,17 +590,17 @@ function BillRow({ b, onChanged }: { b: FarmBill; onChanged: () => void }) {
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
                     {b.number} · {b.customer.name}
                 </Text>
-                <Pill label={b.days_overdue ? `${b.days_overdue}d overdue` : b.status_label} color={color} />
+                <Pill label={b.days_overdue ? t('{days_overdue}d overdue', { days_overdue: b.days_overdue }) : b.status_label} color={color} />
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                 {b.period_from} → {b.period_to} · {ksh(b.amount)}
-                {Number(b.paid) ? ` · paid ${ksh(b.paid)}` : ''} · due {b.due_on}
-                {b.reminders_sent ? ` · ${b.reminders_sent} reminder${b.reminders_sent > 1 ? 's' : ''}` : ''}
+                {Number(b.paid) ? t(' · paid {paid}', { paid: ksh(b.paid) }) : ''} {t('· due {due_on}', { due_on: b.due_on })}
+                {b.reminders_sent ? t(' · {reminders_sent} reminder{value}', { reminders_sent: b.reminders_sent, value: b.reminders_sent > 1 ? 's' : '' }) : ''}
             </Text>
             {b.status === 'OPEN' ? (
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    {Number(b.balance) > 0 && (b.days_overdue || b.due_on <= today()) ? <SheetButton label="Remind now" variant="secondary" onPress={() => void remind()} /> : null}
-                    <SheetButton label="Cancel bill" variant="ghost" onPress={cancel} />
+                    {Number(b.balance) > 0 && (b.days_overdue || b.due_on <= today()) ? <SheetButton label={t('Remind now')} variant="secondary" onPress={() => void remind()} /> : null}
+                    <SheetButton label={t('Cancel bill')} variant="ghost" onPress={cancel} />
                 </View>
             ) : null}
         </View>
@@ -611,23 +612,23 @@ function Bills() {
     const list = useLoad(() => farmsApi.bills({ status }), [status]);
     const d = list.data;
     return (
-        <Card title="Bills" sub="Made on each customer’s bill day. Reminders go out by SMS (and email to WaziPOS users) before, on and after the due date.">
+        <Card title={t('Bills')} sub={t('Made on each customer’s bill day. Reminders go out by SMS (and email to WaziPOS users) before, on and after the due date.')}>
             <ChoiceChips
-                label="Show"
+                label={t('Show')}
                 options={[
-                    { value: 'OVERDUE', label: 'Overdue' },
-                    { value: 'OPEN', label: 'Open' },
-                    { value: 'PAID', label: 'Paid' },
-                    { value: '', label: 'All' },
+                    { value: 'OVERDUE', label: t('Overdue') },
+                    { value: 'OPEN', label: t('Open') },
+                    { value: 'PAID', label: t('Paid') },
+                    { value: '', label: t('All') },
                 ]}
                 value={status}
                 onChange={setStatus}
             />
             {d ? (
                 <>
-                    {status !== 'PAID' ? <StatChip label="Still to collect" value={ksh(d.total_open)} color={Number(d.total_open) ? RED : GREEN} /> : null}
+                    {status !== 'PAID' ? <StatChip label={t('Still to collect')} value={ksh(d.total_open)} color={Number(d.total_open) ? RED : GREEN} /> : null}
                     {d.bills.map((b) => <BillRow key={b.id} b={b} onChanged={() => void list.reload()} />)}
-                    {!d.bills.length ? <Muted>{status === 'OVERDUE' ? 'Nobody is overdue. 🎉' : 'No bills here.'}</Muted> : null}
+                    {!d.bills.length ? <Muted>{status === 'OVERDUE' ? t('Nobody is overdue. 🎉') : t('No bills here.')}</Muted> : null}
                 </>
             ) : (
                 <Status error={list.error} loading={list.loading} />

@@ -16,6 +16,7 @@ import { AlertTriangle, CheckCircle2, Info, WifiOff, X, XCircle } from 'lucide-r
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t as tx } from '@/utils/i18n';
 
 export interface ToastOptions {
     tone?: FeedbackTone;
@@ -200,13 +201,13 @@ export function attachApiToasts(client: { addMonitor: (fn: (res: any) => void) =
         if (!res) return;
         const problem = res.problem;
         if (!res.status && (problem === 'NETWORK_ERROR' || problem === 'CONNECTION_ERROR')) {
-            once('offline', 15000, () => toast.show({ key: 'net', tone: 'offline', title: "Can't reach WaziPOS", message: 'Check your connection. Work saved on this device will sync when you are back online.' }));
+            once('offline', 15000, () => toast.show({ key: 'net', tone: 'offline', title: tx('Can\'t reach WaziPOS'), message: tx('Check your connection. Work saved on this device will sync when you are back online.') }));
         } else if (!res.status && problem === 'TIMEOUT_ERROR') {
-            once('timeout', 15000, () => toast.show({ key: 'net', tone: 'warning', title: 'Slow connection', message: 'The server is taking long to answer. Hang on or try again.' }));
+            once('timeout', 15000, () => toast.show({ key: 'net', tone: 'warning', title: tx('Slow connection'), message: tx('The server is taking long to answer. Hang on or try again.') }));
         } else if (res.status === 401) {
-            once('401', 30000, () => toast.show({ key: 'auth', tone: 'warning', title: 'Session expired', message: 'Please sign in again to continue.' }));
+            once('401', 30000, () => toast.show({ key: 'auth', tone: 'warning', title: tx('Session expired'), message: tx('Please sign in again to continue.') }));
         } else if (res.status === 429) {
-            once('429', 15000, () => toast.show({ key: 'rate', tone: 'warning', title: 'Slow down', message: 'Too many requests at once. Wait a moment and try again.' }));
+            once('429', 15000, () => toast.show({ key: 'rate', tone: 'warning', title: tx('Slow down'), message: tx('Too many requests at once. Wait a moment and try again.') }));
         }
     });
 }

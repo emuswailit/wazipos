@@ -5,6 +5,7 @@
 import { formatDate, textOr, type AdminListConfig } from '@/components/admin/kit';
 
 import type { PreparationItem } from './types';
+import { t } from '@/utils/i18n';
 
 export function preparationGenerics(p: PreparationItem | null | undefined): string[] {
     if (!p) return [];
@@ -23,14 +24,14 @@ export const preparationsConfig: AdminListConfig<PreparationItem> = {
     addLabel: 'Add preparation',
     emptyMessage: 'Combine a formulation with its generics, e.g. Amoxicillin 500mg capsule.',
     keyOf: (p, i) => `${p.id || p.key || 'prep'}-${i}`,
-    titleOf: (p) => textOr(p.long_title || p.title, 'Untitled preparation'),
-    subtitleOf: (p) => preparationGenerics(p).join(' + ') || textOr(p.description, 'No generics linked'),
+    titleOf: (p) => textOr(p.long_title || p.title, t("Untitled preparation")),
+    subtitleOf: (p) => preparationGenerics(p).join(' + ') || textOr(p.description, t("No generics linked")),
     avatarOf: (p) => ({ label: p.title }),
     badgesOf: (p) => {
         const n = preparationGenerics(p).length;
         return [
             ...(p.formulation_title ? [{ label: p.formulation_title, tone: 'info' as const, icon: 'flask-outline' as const }] : []),
-            n > 1 ? { label: `${n} generics`, tone: 'violet' as const } : n === 0 ? { label: 'No generics', tone: 'warning' as const } : null,
+            n > 1 ? { label: `${n} generics`, tone: 'violet' as const } : n === 0 ? { label: t('No generics'), tone: 'warning' as const } : null,
         ].filter(Boolean) as any;
     },
     metaOf: (p) => (p.created ? formatDate(p.created) : null),

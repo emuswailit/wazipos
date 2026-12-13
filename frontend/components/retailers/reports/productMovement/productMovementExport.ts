@@ -7,6 +7,7 @@ import type {
     ProductMovementReportData,
     ReceiptBreakdownRow,
 } from './ProductMovementReport';
+import { t } from '@/utils/i18n';
 
 /* =========================================================
  * Shared formatters
@@ -99,12 +100,12 @@ function buildSummarySheet(report: ProductMovementReportData): SheetSpec {
     const k = report.kpi;
 
     const rows: any[][] = [
-        ['Product movement ledger'],
+        [t("Product movement ledger")],
         ['Entity', report.entity.title],
         ['Product', report.product.title],
         ['Category', report.product.category ?? '—'],
-        ['Receipt count', report.product.receipt_count],
-        ['Current stock (live)', report.product.current_stock],
+        [t("Receipt count"), report.product.receipt_count],
+        [t("Current stock (live)"), report.product.current_stock],
         [],
         ['Period', ''],
         ['From', report.period.from],
@@ -112,13 +113,13 @@ function buildSummarySheet(report: ProductMovementReportData): SheetSpec {
         ['Days', report.period.days],
         [],
         ['KPI', 'Value'],
-        ['Opening balance', k.opening_balance],
-        ['Total in', k.total_in],
-        ['Total out', k.total_out],
-        ['Net change', k.net_change],
-        ['Closing balance', k.closing_balance],
+        [t("Opening balance"), k.opening_balance],
+        [t("Total in"), k.total_in],
+        [t("Total out"), k.total_out],
+        [t("Net change"), k.net_change],
+        [t("Closing balance"), k.closing_balance],
         [],
-        ['Movement count', k.movement_count],
+        [t("Movement count"), k.movement_count],
         ['Receipts', k.receipts_count],
         ['Sales', k.sales_count],
         ['Adjustments', k.adjustments_count],
@@ -140,7 +141,7 @@ function buildLedgerSheet(report: ProductMovementReportData): SheetSpec {
             'Direction',
             'In',
             'Out',
-            'Balance after',
+            t("Balance after"),
             'Reference',
             'Batch',
             'Notes',
@@ -155,7 +156,7 @@ function buildLedgerSheet(report: ProductMovementReportData): SheetSpec {
         '',
         '',
         report.kpi.opening_balance,
-        'Opening balance',
+        t("Opening balance"),
         '',
         '',
     ]);
@@ -182,7 +183,7 @@ function buildLedgerSheet(report: ProductMovementReportData): SheetSpec {
 
 function buildDailySheet(report: ProductMovementReportData): SheetSpec {
     const rows: any[][] = [
-        ['Date', 'In', 'Out', 'Net', 'Closing balance'],
+        ['Date', 'In', 'Out', 'Net', t("Closing balance")],
     ];
 
     for (const d of report.daily_summary) {
@@ -196,7 +197,7 @@ function buildDailySheet(report: ProductMovementReportData): SheetSpec {
     }
 
     if (report.daily_summary.length === 0) {
-        rows.push(['No daily data', '', '', '', '']);
+        rows.push([t("No daily data"), '', '', '', '']);
     }
 
     return { name: safeSheetName('Daily'), rows };
@@ -211,14 +212,14 @@ function buildBatchesSheet(report: ProductMovementReportData): SheetSpec {
             'Expiry',
             'Received',
             'Sold',
-            'On hand',
+            t("On hand"),
             'Status',
         ],
     ];
 
     for (const b of report.receipt_breakdown) {
         rows.push([
-            b.batch || '(no batch)',
+            b.batch || t("(no batch)"),
             b.expiry_date ? fmtDate(b.expiry_date) : '',
             b.received,
             b.sold,
@@ -228,7 +229,7 @@ function buildBatchesSheet(report: ProductMovementReportData): SheetSpec {
     }
 
     if (report.receipt_breakdown.length === 0) {
-        rows.push(['No batches', '', '', '', '', '']);
+        rows.push([t("No batches"), '', '', '', '', '']);
     }
 
     return { name: safeSheetName('Batches'), rows };

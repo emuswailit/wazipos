@@ -6,6 +6,7 @@
 
 import deliveriesApi, { isOk } from '@/api/deliveriesApi';
 import { useEffect, useState } from 'react';
+import { t } from '@/utils/i18n';
 
 export type DeliveryAvailability = {
     loading: boolean;
@@ -38,11 +39,11 @@ export function useDeliveryAvailability(target: { entity?: string; retailer_orde
                 setState({
                     loading: false,
                     available: !!a?.delivery_available,
-                    reason: a ? (a.reasons?.[0] ?? null) : 'Delivery availability could not be checked.',
+                    reason: a ? (a.reasons?.[0] ?? null) : t("Delivery availability could not be checked."),
                 });
             })
             .catch(() => {
-                if (alive) setState({ loading: false, available: false, reason: 'Delivery availability could not be checked.' });
+                if (alive) setState({ loading: false, available: false, reason: t("Delivery availability could not be checked.") });
             });
         return () => {
             alive = false;

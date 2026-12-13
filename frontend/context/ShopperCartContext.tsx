@@ -22,6 +22,7 @@ import React, {
 } from "react";
 import { Platform } from "react-native";
 import { deletePlan, draftEntity, getPlan, makeDraftId, newPlanId, planToOrder, repriceItem, upsertPlan, type LineCheck, type ShoppingPlan } from "@/utils/shoppingPlans";
+import { t } from '@/utils/i18n';
 
 export interface ShopperCartLine {
     receiptId: string;
@@ -258,7 +259,7 @@ export function ShopperCartProvider({
                     const existing = await getPlan(userId, planId);
                     const sameShop = existing?.retailer_id === retailerId;
                     const p = await upsertPlan(userId, planId, {
-                        ...(existing ?? { title: "My plan" }),
+                        ...(existing ?? { title: t('My plan') }),
                         items: sameShop ? existing?.items ?? [] : [],
                         // userId:shopId:timestamp — new once the plan is pinned to a shop.
                         draft_id:

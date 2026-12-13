@@ -20,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 /** May this session manage its business's payout accounts? */
 export function canManageBusinessPayouts(user: any): boolean {
@@ -53,8 +54,8 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
                 setLoadError(null);
             } else if (res?.status === 404) {
                 // The server doesn't have this endpoint yet (backend not deployed / restarted).
-                setLoadError("The server doesn't support this yet. Deploy the latest backend and restart it, then reopen this page.");
-            } else setLoadError(apiError(res, 'Could not load the payout accounts.'));
+                setLoadError(t("The server doesn't support this yet. Deploy the latest backend and restart it, then reopen this page."));
+            } else setLoadError(apiError(res, t("Could not load the payout accounts.")));
         } catch (e: any) {
             setLoadError(e?.message || 'Could not reach the server.');
         }
@@ -83,9 +84,9 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
             if (isOk(res)) {
                 setFormOpen(false);
                 setEditing(null);
-                alert('Saved', `${business.title}'s payout account was saved.`, undefined, 'success');
+                alert(t('Saved'), t('{title}\'s payout account was saved.', { title: business.title }), undefined, 'success');
                 void load();
-            } else setFormError(apiError(res, 'Could not save the payout account.'));
+            } else setFormError(apiError(res, t("Could not save the payout account.")));
         } catch (e: any) {
             setFormError(e?.message || 'Could not reach the server.');
         } finally {
@@ -98,9 +99,9 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
         try {
             const res: any = await payoutAccountsApi.setEntityPayoutAccountActive(a.id, active);
             if (isOk(res)) void load();
-            else alert('Not changed', apiError(res, 'The payout account could not be changed.'));
+            else alert(t('Not changed'), apiError(res, t("The payout account could not be changed.")));
         } catch (e: any) {
-            alert('Not changed', e?.message || 'Could not reach the server.');
+            alert(t('Not changed'), e?.message || t('Could not reach the server.'));
         } finally {
             setBusyId(null);
         }
@@ -109,17 +110,17 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
     const confirmActivate = (a: PayoutAccount) => {
         const current = (accounts ?? []).find((x) => isActiveAccount(x) && x.id !== a.id);
         alert(
-            'Make this the active account?',
-            `${business.title} will be paid out to ${a.account_name} (${destinationOf(a)}).${current ? ` ${current.account_name} will be switched off.` : ''}`,
-            [{ text: 'Cancel', style: 'cancel' }, { text: 'Activate', onPress: () => void setActive(a, true) }],
+            t('Make this the active account?'),
+            t('{title} will be paid out to {account_name} ({destinationOf}).{value}', { title: business.title, account_name: a.account_name, destinationOf: destinationOf(a), value: current ? ` ${current.account_name} will be switched off.` : '' }),
+            [{ text: t('Cancel'), style: 'cancel' }, { text: t('Activate'), onPress: () => void setActive(a, true) }],
         );
     };
 
     const confirmDeactivate = (a: PayoutAccount) => {
         alert(
-            'Deactivate this account?',
-            `${business.title} will have no active payout account, so its money can't be paid out until you activate one.`,
-            [{ text: 'Cancel', style: 'cancel' }, { text: 'Deactivate', style: 'destructive', onPress: () => void setActive(a, false) }],
+            t('Deactivate this account?'),
+            t('{title} will have no active payout account, so its money can\'t be paid out until you activate one.', { title: business.title }),
+            [{ text: t('Cancel'), style: 'cancel' }, { text: t('Deactivate'), style: 'destructive', onPress: () => void setActive(a, false) }],
             'warning',
         );
     };
@@ -139,13 +140,13 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
                         <View className="flex-row items-center rounded-xl" style={{ gap: 8, padding: 10, backgroundColor: theme.warningSoft }}>
                             <Ionicons name="warning-outline" size={16} color={theme.warning} />
                             <Text style={{ flex: 1, color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>
-                                No active account: activate one so {business.title} can be paid out.
+                                {t('No active account: activate one so {title} can be paid out.', { title: business.title })}
                             </Text>
                         </View>
                     ) : null}
                     {accounts!.length === 0 ? (
                         <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                            No payout account yet. Add the mobile number, till, paybill or bank account {business.title}'s money is paid out to.
+                            {t('No payout account yet. Add the mobile number, till, paybill or bank account {title}\'s money is paid out to.', { title: business.title })}
                         </Text>
                     ) : null}
                     {accounts!.map((a) => {
@@ -172,18 +173,18 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
                                     </View>
                                 </View>
                                 <View className="flex-row items-center flex-wrap" style={{ gap: 6 }}>
-                                    <Badge text={active ? 'Active · default' : 'Inactive'} color={active ? theme.success : muted} theme={theme} />
-                                    <Badge text={a.is_verified ? 'Verified' : 'Awaiting WaziPOS check'} color={a.is_verified ? theme.success : theme.warning} theme={theme} />
+                                    <Badge text={active ? t('Active · default') : t('Inactive')} color={active ? theme.success : muted} theme={theme} />
+                                    <Badge text={a.is_verified ? t('Verified') : t('Awaiting WaziPOS check')} color={a.is_verified ? theme.success : theme.warning} theme={theme} />
                                     <View style={{ flex: 1 }} />
                                     {busy ? (
                                         <ActivityIndicator size="small" color={theme.primary} />
                                     ) : (
                                         <>
-                                            <SmallButton label="Edit" icon="create-outline" color={theme.primary} theme={theme} onPress={() => open(a)} />
+                                            <SmallButton label={t('Edit')} icon="create-outline" color={theme.primary} theme={theme} onPress={() => open(a)} />
                                             {active ? (
-                                                <SmallButton label="Deactivate" icon="pause-circle-outline" color={theme.danger} theme={theme} onPress={() => confirmDeactivate(a)} />
+                                                <SmallButton label={t('Deactivate')} icon="pause-circle-outline" color={theme.danger} theme={theme} onPress={() => confirmDeactivate(a)} />
                                             ) : (
-                                                <SmallButton label="Activate" icon="checkmark-circle-outline" color={theme.success} theme={theme} onPress={() => confirmActivate(a)} />
+                                                <SmallButton label={t('Activate')} icon="checkmark-circle-outline" color={theme.success} theme={theme} onPress={() => confirmActivate(a)} />
                                             )}
                                         </>
                                     )}
@@ -198,10 +199,10 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
                         accessibilityRole="button"
                     >
                         <Ionicons name="add-circle-outline" size={17} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>Add payout account</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Add payout account')}</Text>
                     </Pressable>
                     <Text style={{ color: muted, fontFamily: theme.font.regular, fontSize: 11.5, lineHeight: 16 }}>
-                        One account is active at a time; activating another switches the current one off. WaziPOS checks new or changed accounts before paying out to them.
+                        {t('One account is active at a time; activating another switches the current one off. WaziPOS checks new or changed accounts before paying out to them.')}
                     </Text>
                 </>
             )}

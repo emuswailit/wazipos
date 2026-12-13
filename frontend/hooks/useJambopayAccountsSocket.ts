@@ -11,6 +11,7 @@ import type { JambopayReport } from '@/api/jambopayAccountsApi';
 import { useAuth } from '@/context/AuthContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { t } from '@/utils/i18n';
 
 const WS_URL = 'wss://api.wazipos.co.ke/ws/payments/jambopay-accounts/';
 const STOP_CODES: Record<number, string> = {
@@ -111,7 +112,7 @@ export function useJambopayAccountsSocket(enabled = true): JambopayLiveState {
                         setRefreshing(false);
                         break;
                     case 'jambopay.throttled':
-                        setNotice(`Just updated — you can refresh again in ${data.retry_in ?? 30} seconds.`);
+                        setNotice(t('Just updated — you can refresh again in {value} seconds.', { value: data.retry_in ?? 30 }));
                         setRefreshing(false);
                         break;
                 }

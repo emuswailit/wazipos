@@ -16,6 +16,7 @@ import { AnnouncementForm } from '../admin/ChurchAnnouncements';
 import { EventForm } from '../admin/ChurchSchedule';
 import { AnnouncementCard, EmptyNote, EventCard, runWrite } from '../churchShared';
 import { DenominationGate, useDenomination, type DenominationState } from './denominationShared';
+import { t } from '@/utils/i18n';
 
 type Tab = 'notices' | 'events' | 'past';
 
@@ -30,7 +31,7 @@ export default function DenominationNotices() {
                     targets={
                         home.level === 'REGION'
                             ? home.my_regions.map((r) => ({ value: r.id, label: r.name }))
-                            : [{ value: '', label: 'Every parish' }, ...home.regions.filter((r) => r.id && r.is_active).map((r) => ({ value: r.id, label: `${r.name} only` }))]
+                            : [{ value: '', label: t('Every parish') }, ...home.regions.filter((r) => r.id && r.is_active).map((r) => ({ value: r.id, label: t("{name} only", { name: r.name }) }))]
                     }
                 />
             )}
@@ -50,9 +51,9 @@ function Body({ state, canPost, targets }: { state: DenominationState; canPost: 
     const list = tab === 'notices' ? notices : events;
 
     const confirmRemove = (title: string, run: () => Promise<void>) =>
-        alert('Remove it?', `${title}. It disappears from every parish page.`, [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Remove', style: 'destructive', onPress: () => void run() },
+        alert(t('Remove it?'), t("{title}. It disappears from every parish page.", { title }), [
+            { text: t('Cancel'), style: 'cancel' },
+            { text: t('Remove'), style: 'destructive', onPress: () => void run() },
         ]);
 
     return (
@@ -60,15 +61,15 @@ function Body({ state, canPost, targets }: { state: DenominationState; canPost: 
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 860, width: '100%', alignSelf: 'center', gap: 10 }} refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.refresh()} tintColor={theme.primary} />}>
                 <PosHeader
                     icon={Megaphone}
-                    title="Notices & events"
-                    subtitle="Shown on the pages of the parishes they're for"
-                    right={canPost ? <SoftButton label={tab === 'notices' ? 'New notice' : 'New event'} icon={Plus} tone="navy" onPress={() => (tab === 'notices' ? setEditNotice('new') : setEditEvent('new'))} /> : null}
+                    title={t('Notices & events')}
+                    subtitle={t('Shown on the pages of the parishes they\'re for')}
+                    right={canPost ? <SoftButton label={tab === 'notices' ? t('New notice') : t('New event')} icon={Plus} tone="navy" onPress={() => (tab === 'notices' ? setEditNotice('new') : setEditEvent('new'))} /> : null}
                 />
                 <Segmented<Tab>
                     options={[
                         ['notices', 'Notices'],
                         ['events', 'Upcoming events'],
-                        ['past', 'Past events'],
+                        ['past', t("Past events")],
                     ]}
                     value={tab}
                     onChange={setTab}
@@ -83,14 +84,14 @@ function Body({ state, canPost, targets }: { state: DenominationState; canPost: 
                               footer={
                                   canPost ? (
                                       <View style={{ flexDirection: 'row', gap: 8 }}>
-                                          <SoftButton label="Edit" icon={Pencil} tone="neutral" onPress={() => setEditNotice(a)} />
+                                          <SoftButton label={t('Edit')} icon={Pencil} tone="neutral" onPress={() => setEditNotice(a)} />
                                           <SoftButton
-                                              label="Remove"
+                                              label={t('Remove')}
                                               icon={Trash2}
                                               tone="danger"
                                               onPress={() =>
                                                   confirmRemove(a.title, async () => {
-                                                      const { data } = await runWrite(state.api('DeleteDenominationAnnouncement', { announcement_id: a.id }), 'result', 'Notice removed');
+                                                      const { data } = await runWrite(state.api('DeleteDenominationAnnouncement', { announcement_id: a.id }), 'result', t("Notice removed"));
                                                       if (data) notices.patch((rows) => rows.filter((r) => r.id !== a.id));
                                                   })
                                               }
@@ -107,14 +108,14 @@ function Body({ state, canPost, targets }: { state: DenominationState; canPost: 
                               footer={
                                   canPost ? (
                                       <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                                          <SoftButton label="Edit" icon={Pencil} tone="neutral" onPress={() => setEditEvent(e)} />
+                                          <SoftButton label={t('Edit')} icon={Pencil} tone="neutral" onPress={() => setEditEvent(e)} />
                                           <SoftButton
-                                              label="Remove"
+                                              label={t('Remove')}
                                               icon={Trash2}
                                               tone="danger"
                                               onPress={() =>
                                                   confirmRemove(e.title, async () => {
-                                                      const { data } = await runWrite(state.api('DeleteDenominationEvent', { event_id: e.id }), 'result', 'Event removed');
+                                                      const { data } = await runWrite(state.api('DeleteDenominationEvent', { event_id: e.id }), 'result', t("Event removed"));
                                                       if (data) events.patch((rows) => rows.filter((r) => r.id !== e.id));
                                                   })
                                               }
@@ -125,7 +126,7 @@ function Body({ state, canPost, targets }: { state: DenominationState; canPost: 
                           />
                       ))}
                 {!list.loading && !list.items.length ? (
-                    <EmptyNote icon={Megaphone} title={tab === 'notices' ? 'No notices' : tab === 'past' ? 'No past events' : 'No upcoming events'} text={tab === 'notices' ? 'Circulars, conventions, appointments and condolences: posted once, shown in every parish.' : undefined} />
+                    <EmptyNote icon={Megaphone} title={tab === 'notices' ? t('No notices') : tab === 'past' ? t('No past events') : t('No upcoming events')} text={tab === 'notices' ? t('Circulars, conventions, appointments and condolences: posted once, shown in every parish.') : undefined} />
                 ) : null}
             </ScrollView>
 
@@ -133,7 +134,7 @@ function Body({ state, canPost, targets }: { state: DenominationState; canPost: 
                 submit={(body) => state.api('SaveDenominationAnnouncement', body)}
                 visible={!!editNotice}
                 item={editNotice && editNotice !== 'new' ? editNotice : null}
-                audienceHint="Everyone: also on parishes' public pages. Members only: members of your parishes."
+                audienceHint={t('Everyone: also on parishes\' public pages. Members only: members of your parishes.')}
                 targets={targets}
                 onClose={() => setEditNotice(null)}
                 onSaved={(a) => {

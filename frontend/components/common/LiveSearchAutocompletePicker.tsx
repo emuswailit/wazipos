@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { Pressable } from '@/components/common/StablePressable';
 import ClearInputButton from '@/components/common/ClearInputButton';
+import { t } from '@/utils/i18n';
 
 interface AutocompleteOption {
     id: string;
@@ -51,10 +52,10 @@ export default function LiveSearchAutocompletePicker({
     onSearch,
     initialTitle,
     loading = false,
-    placeholder = "Type to search...",
+    placeholder = t("Type to search..."),
     loadingPlaceholder = "Searching...",
-    emptyText = "Start typing to search.",
-    noMatchText = "No results found.",
+    emptyText = t("Start typing to search."),
+    noMatchText = t("No results found."),
     dropdownMaxHeight = 200,
     onAfterSelect,
     debounceMs = 400,

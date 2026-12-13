@@ -21,6 +21,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { t, tr } from '@/utils/i18n';
 
 /* =========================================================
  * Types
@@ -150,7 +151,7 @@ export function WholesalerReceiptReturnDecisionModal({
                 const n = Number(refund);
                 if (!Number.isFinite(n) || n < 0) {
                     next.unit_price_refunded =
-                        'Refund must be a non-negative number';
+                        t("Refund must be a non-negative number");
                 }
             }
             const fee = values.restocking_fee_percent?.trim();
@@ -158,7 +159,7 @@ export function WholesalerReceiptReturnDecisionModal({
                 const n = Number(fee);
                 if (!Number.isFinite(n) || n < 0 || n > 100) {
                     next.restocking_fee_percent =
-                        'Restocking fee must be between 0 and 100';
+                        t("Restocking fee must be between 0 and 100");
                 }
             }
         }
@@ -176,10 +177,10 @@ export function WholesalerReceiptReturnDecisionModal({
 
     const submitLabel =
         status === 'ACCEPTED'
-            ? 'Accept return'
+            ? t('Accept return')
             : status === 'REJECTED'
-                ? 'Reject return'
-                : 'Cancel return';
+                ? t('Reject return')
+                : t('Cancel return');
 
     return (
         <Modal
@@ -216,7 +217,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                         fontSize: theme.fontSize.lg,
                                     }}
                                 >
-                                    Update return
+                                    {t('Update return')}
                                 </Text>
                                 <Text
                                     className="mt-0.5"
@@ -234,7 +235,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                 onPress={onClose}
                                 hitSlop={10}
                                 accessibilityRole="button"
-                                accessibilityLabel="Close form"
+                                accessibilityLabel={t('Close form')}
                                 className="w-8 h-8 rounded-full items-center justify-center"
                                 style={{ backgroundColor: theme.background }}
                             >
@@ -267,27 +268,27 @@ export function WholesalerReceiptReturnDecisionModal({
                                     }}
                                 >
                                     <SummaryRow
-                                        label="Product"
+                                        label={t('Product')}
                                         value={fmt(target.product_title)}
                                         theme={theme}
                                     />
                                     <SummaryRow
-                                        label="Quantity"
+                                        label={t('Quantity')}
                                         value={fmt(target.quantity)}
                                         theme={theme}
                                     />
                                     <SummaryRow
-                                        label="Reason"
+                                        label={t('Reason')}
                                         value={fmt(target.reason)}
                                         theme={theme}
                                     />
                                     <SummaryRow
-                                        label="Return type"
+                                        label={t('Return type')}
                                         value={fmt(target.return_type)}
                                         theme={theme}
                                     />
                                     <SummaryRow
-                                        label="Justification"
+                                        label={t('Justification')}
                                         value={fmt(target.justification)}
                                         theme={theme}
                                     />
@@ -303,7 +304,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                     fontSize: 10,
                                 }}
                             >
-                                Status *
+                                {t('Status *')}
                             </Text>
                             <View className="flex-row flex-wrap gap-2">
                                 {STATUS_OPTIONS.map((opt) => {
@@ -338,7 +339,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                                         theme.font.bold,
                                                 }}
                                             >
-                                                {opt.label}
+                                                {tr(opt.label)}
                                             </Text>
                                         </Pressable>
                                     );
@@ -349,14 +350,14 @@ export function WholesalerReceiptReturnDecisionModal({
                             {status === 'ACCEPTED' ? (
                                 <>
                                     <FieldLabel theme={theme}>
-                                        Unit price refunded
+                                        {t('Unit price refunded')}
                                     </FieldLabel>
                                     <TextInput
                                         value={values.unit_price_refunded}
                                         onChangeText={(v) =>
                                             setField('unit_price_refunded', v)
                                         }
-                                        placeholder="Leave blank to use original"
+                                        placeholder={t('Leave blank to use original')}
                                         placeholderTextColor="#94a3b8"
                                         keyboardType="numeric"
                                         autoCorrect={false}
@@ -379,7 +380,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                     ) : null}
 
                                     <FieldLabel theme={theme}>
-                                        Restocking fee (%)
+                                        {t('Restocking fee (%)')}
                                     </FieldLabel>
                                     <TextInput
                                         value={values.restocking_fee_percent}
@@ -412,14 +413,14 @@ export function WholesalerReceiptReturnDecisionModal({
                                     ) : null}
 
                                     <FieldLabel theme={theme}>
-                                        Notes
+                                        {t('Notes')}
                                     </FieldLabel>
                                     <TextInput
                                         value={values.notes}
                                         onChangeText={(v) =>
                                             setField('notes', v)
                                         }
-                                        placeholder="Optional note for the retailer…"
+                                        placeholder={t('Optional note for the retailer…')}
                                         placeholderTextColor="#94a3b8"
                                         multiline
                                         autoCorrect={false}
@@ -439,7 +440,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                 <>
                                     {/* ---- Reject / Cancel ---- */}
                                     <FieldLabel theme={theme}>
-                                        Reason (optional)
+                                        {t('Reason (optional)')}
                                     </FieldLabel>
                                     <TextInput
                                         value={values.reason}
@@ -448,8 +449,8 @@ export function WholesalerReceiptReturnDecisionModal({
                                         }
                                         placeholder={
                                             status === 'REJECTED'
-                                                ? 'Why is this being rejected?'
-                                                : 'Why is this being cancelled?'
+                                                ? t('Why is this being rejected?')
+                                                : t('Why is this being cancelled?')
                                         }
                                         placeholderTextColor="#94a3b8"
                                         multiline
@@ -496,7 +497,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                         fontSize: theme.fontSize.xs,
                                     }}
                                 >
-                                    Close
+                                    {t('Close')}
                                 </Text>
                             </Pressable>
                             <Pressable

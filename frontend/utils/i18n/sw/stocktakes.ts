@@ -1,0 +1,38 @@
+// utils/i18n/sw/stocktakes.ts — Swahili for the stocktakes screens. English -> Kiswahili; keep {placeholders}.
+
+const SW: Record<string, string> = {
+    "Found on the premises but not on your books": "Zimepatikana kwenye majengo lakini haziko kwenye vitabu vyako",
+    "These are not added to your stock. Goods you never bought are often someone's own stock being sold in your shop.": "Hizi haziongezwi kwenye stoki yako. Bidhaa ambazo hukuwahi kununua mara nyingi ni stoki ya mtu mwingine inayouzwa dukani kwako.",
+    "Nothing counted yet.": "Bado hakuna kilichohesabiwa.",
+    "Book {qty} · counted {qty2} {unit}": "Vitabuni {qty} · zimehesabiwa {qty2} {unit}",
+    " · by {counted_by}": " · na {counted_by}",
+    "Kept book": "Baki na ya vitabuni",
+    "Recount": "Hesabu tena",
+    "{count} item{value} in stock but not counted": "Bidhaa {count}{value} ziko kwenye stoki lakini hazikuhesabiwa",
+    "{title} — book {qty} {unit}": "{title} — vitabuni {qty} {unit}",
+    "Request a stock take": "Omba kuhesabu stoki",
+    "Request a stock take: a WaziPOS agent books the days and stocktakers, who count your stock independently against the system, with a report.": "Omba kuhesabu stoki: wakala wa WaziPOS anapanga siku na wahesabuji, ambao wanahesabu stoki yako kwa kujitegemea dhidi ya mfumo, pamoja na ripoti.",
+    "Pick a stock take to see its report.": "Chagua kuhesabu stoki uone ripoti yake.",
+    "your agent": "wakala wako",
+    "We told {value}. They will book the days, the fee and the stocktakers with you.": "Tumemwambia {value}. Atapanga siku, ada na wahesabuji pamoja nawe.",
+    "Your WaziPOS agent books it and sends independent stocktakers": "Wakala wako wa WaziPOS anaipanga na kutuma wahesabuji huru",
+    "Stocktakers count every item on your premises blind, against your system stock. You get a report of what's short, over or not on your books, pay the agreed fee by mobile money, and decide what updates your stock.": "Wahesabuji wanahesabu kila bidhaa kwenye majengo yako bila kuona takwimu, dhidi ya stoki ya mfumo wako. Unapata ripoti ya kilichopungua, kilichozidi au kisicho kwenye vitabu vyako, unalipa ada iliyokubaliwa kwa pesa za simu, na unaamua kinachosasisha stoki yako.",
+    "Some lines not applied": "Baadhi ya mistari haikutumika",
+    "Not applied": "Haikutumika",
+    "Enter the number to pay from.": "Weka nambari ya kulipia.",
+    "Enter your PIN to pay {fee}. Refresh after paying.": "Weka PIN yako ili kulipa {fee}. Onyesha upya baada ya kulipa.",
+    "Payment not started": "Malipo hayajaanza",
+    "{fee} paid from your WaziPOS tokens.": "{fee} zimelipwa kutoka kwenye tokeni zako za WaziPOS.",
+    "Stock take · {starts_on}": "Kuhesabu stoki · {starts_on}",
+    "not paid": "haijalipwa",
+    "{label} · fee {fee} · {value}": "{label} · ada {fee} · {value}",
+    "Keep book stock for all": "Baki na stoki ya vitabuni kwa zote",
+    "Apply all counts": "Tumia hesabu zote",
+    "Pay for this stock take": "Lipia kuhesabu stoki huku",
+    "Pay {fee}": "Lipa {fee}",
+    "Pay {number} tokens instead": "Lipa tokeni {number} badala yake",
+    "The count results can be applied to your stock once paid.": "Matokeo ya hesabu yanaweza kutumika kwenye stoki yako ikishalipwa.",
+    "Counting runs {starts_on} – {ends_on}. The full report is ready once the agent submits the count.": "Kuhesabu kunaendelea {starts_on} – {ends_on}. Ripoti kamili iko tayari wakala akishawasilisha hesabu.",
+};
+
+export default SW;

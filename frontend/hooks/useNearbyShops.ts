@@ -20,6 +20,7 @@ import type { Coords } from '@/types/shop';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
+import { t as tx } from '@/utils/i18n';
 
 export type LocationState = 'asking' | 'granted' | 'denied' | 'off' | 'unavailable';
 export type ShopsMode = 'NEARBY' | 'COUNTY';
@@ -54,15 +55,15 @@ export interface NearbyShop {
 /** How the shop can get an order to the shopper at this distance (backend logistics tiers). */
 export function deliveryHint(km: number | null): string | null {
     if (km === null) return null;
-    if (km < 5) return 'Walking delivery or rider';
-    if (km <= 20) return 'Rider delivery';
-    return 'Rider or long-haul courier';
+    if (km < 5) return tx('Walking delivery or rider');
+    if (km <= 20) return tx('Rider delivery');
+    return tx('Rider or long-haul courier');
 }
 
 export function formatKm(km: number | null): string {
     if (km === null) return '';
-    if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m away`;
-    return `${km < 10 ? km.toFixed(1) : Math.round(km)} km away`;
+    if (km < 1) return tx('{max} m away', { max: Math.max(50, Math.round((km * 1000) / 50) * 50) });
+    return tx('{value} km away', { value: km < 10 ? km.toFixed(1) : Math.round(km) });
 }
 
 const PHARMACY_TYPES = new Set(['PharmaceuticalRetailer', 'PharmaceuticalWholesaler', 'Dispensary', 'Clinic']);
@@ -199,13 +200,13 @@ export function useNearbyShops() {
                 }
                 if (id !== reqId.current) return;
                 if (!res?.ok) {
-                    setError(apiError(res, 'Could not load shops.'));
+                    setError(apiError(res, tx("Could not load shops.")));
                     return;
                 }
                 const rows = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
                 setShops(rows.map(normalize));
             } catch (e: any) {
-                if (id === reqId.current) setError(e?.message || 'Could not reach the server.');
+                if (id === reqId.current) setError(e?.message || tx('Could not reach the server.'));
             } finally {
                 if (id === reqId.current) setLoading(false);
             }

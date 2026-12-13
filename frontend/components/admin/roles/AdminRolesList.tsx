@@ -15,6 +15,7 @@ import AdminRolesMobileView from './AdminRolesMobileView';
 import AdminRolesWebView from './AdminRolesWebView';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
+import { t } from '@/utils/i18n';
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
@@ -132,11 +133,11 @@ export default function AdminRolesList() {
                 setIsFormModalOpen(false);
                 setEditingItem(null);
                 await forceRolesRefresh();
-                alert('Success', `Role ${editingItem ? 'updated' : 'created'} successfully.`, undefined, 'success');
+                alert(t('Success'), t('Role {value} successfully.', { value: editingItem ? t('updated') : t('created') }), undefined, 'success');
             } else {
                 // Extract error message from backend
                 const backendErrors = response?.data?.errors || response?.data?.message || response?.data?.response_message;
-                let errorMsg = 'Could not save the role.';
+                let errorMsg = t("Could not save the role.");
 
                 if (typeof backendErrors === 'string') {
                     errorMsg = backendErrors;
@@ -146,10 +147,10 @@ export default function AdminRolesList() {
                     errorMsg = JSON.stringify(backendErrors);
                 }
 
-                alert('Failed', errorMsg, undefined, 'danger');
+                alert(t('Failed'), errorMsg, undefined, 'danger');
             }
         } catch (err: any) {
-            alert('Error', err?.message || 'Unexpected error occurred.', undefined, 'danger');
+            alert(t('Error'), err?.message || t('Unexpected error occurred.'), undefined, 'danger');
         } finally {
             setIsSubmitting(false);
         }
@@ -159,7 +160,7 @@ export default function AdminRolesList() {
         query, setQuery,
         onRefresh: forceRolesRefresh,
         refreshing: isRolesSyncing || isRolesRefreshing,
-        sourceLabel: sourceTone === 'server' ? 'Server' : 'Offline',
+        sourceLabel: sourceTone === 'server' ? t('Server') : t('Offline'),
         sourceTone,
         lastSyncedTime,
         items: paginated,
@@ -179,7 +180,7 @@ export default function AdminRolesList() {
             <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
 
             <DetailsDock
-                placeholder="Pick a role to see its details here."
+                placeholder={t('Pick a role to see its details here.')}
                 pane={
                     <ConfigDetailsSheet
                         config={rolesConfig}

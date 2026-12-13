@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Image, Text, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import { t } from '@/utils/i18n';
 
 const PHARMA = { label: 'Pharmaceutical', color: '#0ea5e9' };
 const GENERAL = { label: 'General', color: '#8b5cf6' };
@@ -19,7 +20,7 @@ const kes = (v: unknown) => `KES ${(Number(v) || 0).toLocaleString(undefined, { 
 export function formatDistance(km: number | null | undefined): string | null {
     if (km == null) return null;
     if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
-    return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+    return t("{value} km", { value: km < 10 ? km.toFixed(1) : Math.round(km) });
 }
 
 function initials(title: string) {
@@ -38,7 +39,7 @@ export function WholesalerCard({ item, onOpen, highlightProducts }: { item: Disc
         <Pressable
             onPress={onOpen}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${item.title}'s marketplace`}
+            accessibilityLabel={t('Open {title}\'s marketplace', { title: item.title })}
             className="rounded-2xl border p-3.5"
             style={({ pressed }) => ({
                 backgroundColor: theme.panel,
@@ -63,10 +64,10 @@ export function WholesalerCard({ item, onOpen, highlightProducts }: { item: Disc
                         <Text className="flex-shrink" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>
                             {item.title}
                         </Text>
-                        {item.is_verified ? <Ionicons name="checkmark-circle" size={15} color="#10b981" accessibilityLabel="Verified" /> : null}
+                        {item.is_verified ? <Ionicons name="checkmark-circle" size={15} color="#10b981" accessibilityLabel={t('Verified')} /> : null}
                     </View>
                     <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                        {place || 'Location not set'}
+                        {place || t('Location not set')}
                     </Text>
                     <View className="flex-row items-center flex-wrap gap-1.5 mt-1.5">
                         <View className="px-2 py-0.5 rounded-full" style={{ backgroundColor: `${type.color}14` }}>
@@ -80,8 +81,7 @@ export function WholesalerCard({ item, onOpen, highlightProducts }: { item: Disc
                         ) : null}
                         <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-full" style={{ backgroundColor: chipBg }}>
                             <Ionicons name="cube-outline" size={10} color={theme.textDark} />
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 10.5 }}>
-                                {item.products_in_stock.toLocaleString()} in stock
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 10.5 }}>{t('{products_in_stock} in stock', { products_in_stock: item.products_in_stock.toLocaleString() })}
                             </Text>
                         </View>
                     </View>
@@ -100,13 +100,13 @@ export function WholesalerCard({ item, onOpen, highlightProducts }: { item: Disc
                             </Text>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
                                 {kes(m.unit_price)}
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>/{m.unit || 'unit'}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>/{m.unit || t('unit')}</Text>
                             </Text>
                         </View>
                     ))}
                     {extraMatches > 0 ? (
                         <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>
-                            +{extraMatches} more matching product{extraMatches === 1 ? '' : 's'}
+                            +{extraMatches} {t('more matching product')}{extraMatches === 1 ? '' : 's'}
                         </Text>
                     ) : null}
                 </View>

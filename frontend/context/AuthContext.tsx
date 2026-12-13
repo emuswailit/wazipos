@@ -1,6 +1,7 @@
 // context/AuthContext.tsx
 
 import { setStorageScope } from '@/utils/storageScope';
+import { useLocaleRefresh, t } from '@/utils/i18n';
 import { muteSessionEnded, onSessionEnded, resetSessionEnded } from '@/utils/sessionEvents';
 import { jwtDecode } from 'jwt-decode';
 import React, {
@@ -226,7 +227,7 @@ function confirmAsync(title: string, message: string, okLabel: string): Promise<
             title,
             message,
             [
-                { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+                { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
                 { text: okLabel, style: 'destructive', onPress: () => resolve(true) },
             ],
             { cancelable: true, onDismiss: () => resolve(false) }
@@ -379,7 +380,7 @@ export function AuthProvider({
     const login = useCallback(async (rawToken: string) => {
         try {
             if (!rawToken) {
-                throw new Error('Invalid string token incoming payload parameter.');
+                throw new Error(t('Invalid string token incoming payload parameter.'));
             }
 
             const decodedUser = jwtDecode<UserProfile>(rawToken);
@@ -455,8 +456,8 @@ export function AuthProvider({
             const pending = await guard.unsyncedSummary();
             if (pending.total > 0) {
                 const ok = await confirmAsync(
-                    'Some work has not been sent yet',
-                    `${guard.describeUnsynced(pending.items)} on this device haven't reached the server yet.\n\nThey stay safely on this device and are sent the next time you sign in here. Sign out anyway?`,
+                    t("Some work has not been sent yet"),
+                    t("{value} on this device haven't reached the server yet.\n\nThey stay safely on this device and are sent the next time you sign in here. Sign out anyway?", { value: guard.describeUnsynced(pending.items) }),
                     'Sign out'
                 );
                 if (!ok) return;
@@ -513,7 +514,7 @@ export function AuthProvider({
         () =>
             onSessionEnded((reason) => {
                 if (Platform.OS === 'web' && typeof window !== 'undefined') window.alert(reason);
-                else Alert.alert('Signed out', reason);
+                else Alert.alert(t('Signed out'), reason);
                 void logoutLocal();
             }),
         [logoutLocal]
@@ -545,9 +546,9 @@ export function AuthProvider({
             {switchingTo ? (
                 <View style={[StyleSheet.absoluteFill, { zIndex: 9999, elevation: 9999, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, backgroundColor: theme.background }]}>
                     <ActivityIndicator size="large" color={theme.primary} />
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17, textAlign: 'center' }}>Switching to {switchingTo}…</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17, textAlign: 'center' }}>{t('Switching to {switchingTo}…', { switchingTo })}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', maxWidth: 320 }}>
-                        Signing out, clearing this device and loading fresh data.
+                        {t('Signing out, clearing this device and loading fresh data.')}
                     </Text>
                 </View>
             ) : null}
@@ -557,6 +558,9 @@ export function AuthProvider({
 
 export function useAuth() {
     const context = useContext(AuthContext);
+    // Almost every component reads useAuth(): subscribing here re-renders them all when the
+    // language changes, so a plain t('…') (utils/i18n) anywhere in them updates at once.
+    useLocaleRefresh();
     if (context === undefined) {
         throw new Error('useAuth must be wrapped explicitly inside an <AuthProvider />.');
     }

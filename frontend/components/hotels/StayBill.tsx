@@ -15,6 +15,7 @@ import { kes } from '@/components/restaurants/shared';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { t, tr } from '@/utils/i18n';
 
 const ICON: Record<StayBillLine['kind'], keyof typeof Ionicons.glyphMap> = {
     ROOM: 'bed-outline',
@@ -42,9 +43,9 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
             if (isOk(res)) {
                 onChanged?.(res.data.room_booking);
                 after?.();
-            } else setError(errorText(res, 'That did not work.'));
+            } else setError(errorText(res, t("That did not work.")));
         } catch {
-            setError('Could not reach the server.');
+            setError(t('Could not reach the server.'));
         } finally {
             setBusy(null);
         }
@@ -60,17 +61,17 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
 
     return (
         <View className="rounded-2xl p-3" style={{ gap: 8, borderWidth: 1, borderColor: border }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>The bill</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('The bill')}</Text>
             {bill.lines.map((l) => (
                 <View key={`${l.kind}${l.id}`} className="flex-row items-center" style={{ gap: 8, opacity: l.is_void ? 0.45 : 1 }}>
-                    <Ionicons name={ICON[l.kind]} size={15} color={theme.textDark} />
+                    <Ionicons name={tr(ICON[l.kind])} size={15} color={theme.textDark} />
                     <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, textDecorationLine: l.is_void ? 'line-through' : 'none' }} numberOfLines={2}>
                         {l.title}
                         {l.kind === 'SERVICE' && Number(l.quantity) !== 1 ? ` × ${Number(l.quantity)}` : ''}
                     </Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{kes(l.amount)}</Text>
                     {staff && inHouse && l.kind === 'SERVICE' && !l.is_void ? (
-                        <Pressable onPress={() => setVoiding(l)} hitSlop={8} accessibilityLabel={`Remove ${l.title}`}>
+                        <Pressable onPress={() => setVoiding(l)} hitSlop={8} accessibilityLabel={t('Remove {title}', { title: l.title })}>
                             <Ionicons name="close-circle-outline" size={18} color="#f43f5e" />
                         </Pressable>
                     ) : null}
@@ -87,11 +88,11 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
 
             {voiding ? (
                 <View style={{ gap: 8, marginTop: 4 }}>
-                    <CustomTextField label={`Why remove "${voiding.title}"?`} value={reason} onChangeText={setReason} placeholder="e.g. Charged twice" />
+                    <CustomTextField label={t('Why remove "{title}"?', { title: voiding.title })} value={reason} onChangeText={setReason} placeholder={t('e.g. Charged twice')} />
                     <View className="flex-row" style={{ gap: 8 }}>
                         <View style={{ flex: 1 }}>
                             <SheetButton
-                                label="Remove"
+                                label={t('Remove')}
                                 variant="danger"
                                 disabled={reason.trim().length < 3}
                                 loading={busy === 'void'}
@@ -99,7 +100,7 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
                             />
                         </View>
                         <View style={{ flex: 1 }}>
-                            <SheetButton label="Keep it" variant="ghost" onPress={() => setVoiding(null)} />
+                            <SheetButton label={t('Keep it')} variant="ghost" onPress={() => setVoiding(null)} />
                         </View>
                     </View>
                 </View>
@@ -109,7 +110,7 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
                 adding ? (
                     <AddCharge booking={booking} onDone={(b) => (onChanged?.(b), setAdding(false))} onCancel={() => setAdding(false)} />
                 ) : (
-                    <SheetButton label="Add a service (laundry, transfer…)" icon="add-circle-outline" variant="secondary" onPress={() => setAdding(true)} />
+                    <SheetButton label={t('Add a service (laundry, transfer…)')} icon="add-circle-outline" variant="secondary" onPress={() => setAdding(true)} />
                 )
             ) : null}
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
@@ -141,9 +142,9 @@ function AddCharge({ booking, onDone, onCancel }: { booking: RoomBooking; onDone
         try {
             const res: any = await hotelApi.addCharge(booking.id, pick ? { service: pick.id, quantity: qty, draft_id: draft } : { title: title.trim(), unit_price: price, quantity: qty, draft_id: draft });
             if (isOk(res)) onDone(res.data.room_booking);
-            else setError(errorText(res, 'Not added.'));
+            else setError(errorText(res, t("Not added.")));
         } catch {
-            setError('Could not reach the server.');
+            setError(t('Could not reach the server.'));
         } finally {
             setBusy(false);
         }
@@ -167,25 +168,25 @@ function AddCharge({ booking, onDone, onCancel }: { booking: RoomBooking; onDone
                     </Pressable>
                 ))}
             </View>
-            {services && !services.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>No services listed yet (Hotel → Services). Type one below.</Text> : null}
+            {services && !services.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('No services listed yet (Hotel → Services). Type one below.')}</Text> : null}
             {!pick ? (
                 <View className="flex-row" style={{ gap: 8 }}>
                     <View style={{ flex: 2 }}>
-                        <CustomTextField label="Charge for" value={title} onChangeText={setTitle} placeholder="e.g. Laundry — 3 shirts" />
+                        <CustomTextField label={t('Charge for')} value={title} onChangeText={setTitle} placeholder={t('e.g. Laundry — 3 shirts')} />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label="Price (KES)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+                        <CustomTextField label={t('Price (KES)')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
                     </View>
                 </View>
             ) : null}
-            <CustomTextField label={pick ? `How many (${pick.unit_label})` : 'How many'} value={qty} onChangeText={setQty} keyboardType="decimal-pad" />
+            <CustomTextField label={pick ? t('How many ({unit_label})', { unit_label: pick.unit_label }) : t('How many')} value={qty} onChangeText={setQty} keyboardType="decimal-pad" />
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
             <View className="flex-row" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SheetButton label={amount > 0 ? `Add ${kes(amount)}` : 'Add'} icon="checkmark" disabled={!(amount > 0) || (!pick && title.trim().length < 2)} loading={busy} onPress={() => void save()} />
+                    <SheetButton label={amount > 0 ? t('Add {amount}', { amount: kes(amount) }) : t('Add')} icon="checkmark" disabled={!(amount > 0) || (!pick && title.trim().length < 2)} loading={busy} onPress={() => void save()} />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <SheetButton label="Cancel" variant="ghost" onPress={onCancel} />
+                    <SheetButton label={t('Cancel')} variant="ghost" onPress={onCancel} />
                 </View>
             </View>
         </View>

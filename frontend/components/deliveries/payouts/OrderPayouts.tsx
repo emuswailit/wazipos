@@ -20,6 +20,7 @@ import { isPlatformAdmin } from '@/utils/platformAdmin';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { t } from '@/utils/i18n';
 
 type Filter = 'OPEN' | 'PAID' | 'PROBLEMS' | 'ALL';
 const COLORS: Record<OrderPayout['status'], string> = {
@@ -66,7 +67,7 @@ export default function OrderPayouts() {
     const retry = async (r: OrderPayout) => {
         const res: any = await deliveriesApi.retryOrderPayout(r.id);
         if (isOk(res)) void load();
-        else alert('Not retried', apiError(res, 'Could not retry this payout.'), undefined, 'danger');
+        else alert(t('Not retried'), apiError(res, t("Could not retry this payout.")), undefined, 'danger');
     };
 
     const statusPill = (r: OrderPayout) => (
@@ -93,55 +94,53 @@ export default function OrderPayouts() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
         >
             <View style={{ gap: 2 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>Payouts</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t('Payouts')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    Buyers pay once. Sellers get the goods amount once the goods leave with the delivery person; riders get paid on delivery (to the buyer or the courier's office); couriers once the goods reach their dispatch office.
+                    {t('Buyers pay once. Sellers get the goods amount once the goods leave with the delivery person; riders get paid on delivery (to the buyer or the courier\'s office); couriers once the goods reach their dispatch office.')}
                 </Text>
             </View>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
-                Owed {formatKES(String(owed))} · Paid {formatKES(String(paid))}
+                {t('Owed {owed} · Paid {paid}', { owed: formatKES(String(owed)), paid: formatKES(String(paid)) })}
             </Text>
             {noAccount ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: '#f9731614', borderWidth: 1, borderColor: '#f9731655' }}>
                     <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        Some payouts wait for a payout account: they are paid automatically once one is added.
+                        {t('Some payouts wait for a payout account: they are paid automatically once one is added.')}
                     </Text>
-                    <SheetButton label="Personal" variant="ghost" onPress={() => router.push('/myPayoutAccounts' as any)} />
-                    <SheetButton label="Business" variant="ghost" onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)} />
+                    <SheetButton label={t('Personal')} variant="ghost" onPress={() => router.push('/myPayoutAccounts' as any)} />
+                    <SheetButton label={t('Business')} variant="ghost" onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)} />
                 </View>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 <SegmentedControl<Filter>
-                    options={[{ key: 'OPEN', label: 'Owed' }, { key: 'PAID', label: 'Paid' }, { key: 'PROBLEMS', label: 'Problems' }, { key: 'ALL', label: 'All' }]}
+                    options={[{ key: 'OPEN', label: t('Owed') }, { key: 'PAID', label: t('Paid') }, { key: 'PROBLEMS', label: t('Problems') }, { key: 'ALL', label: t('All') }]}
                     value={filter}
                     onChange={setFilter}
                 />
                 {admin ? (
-                    <SegmentedControl<'ME' | 'ALL'> options={[{ key: 'ALL', label: 'Everyone' }, { key: 'ME', label: 'Mine' }]} value={everyone ? 'ALL' : 'ME'} onChange={(k) => setEveryone(k === 'ALL')} />
+                    <SegmentedControl<'ME' | 'ALL'> options={[{ key: 'ALL', label: t('Everyone') }, { key: 'ME', label: t('Mine') }]} value={everyone ? 'ALL' : 'ME'} onChange={(k) => setEveryone(k === 'ALL')} />
                 ) : null}
             </View>
             {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
-            {rows && shown.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>Nothing here.</Text> : null}
+            {rows && shown.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{t('Nothing here.')}</Text> : null}
             <ResponsiveRecords
                 rows={shown}
                 keyOf={(r) => r.id}
                 columns={[
-                    { key: 'status', label: 'Status', flex: 0.9, render: (r) => statusPill(r) },
-                    { key: 'payee', label: 'Payee', flex: 1.4, render: (r) => [r.payee_kind_label, everyone ? r.payee : null].filter(Boolean).join(' · ') },
-                    { key: 'order', label: 'Order', flex: 1, render: (r) => r.order_reference },
-                    { key: 'detail', label: 'Details', flex: 2.2, render: (r) => detailLine(r) || '—' },
-                    { key: 'amount', label: 'Amount', flex: 0.9, align: 'right', render: (r) => <CellText strong align="right">{formatKES(r.amount)}</CellText> },
+                    { key: 'status', label: t('Status'), flex: 0.9, render: (r) => statusPill(r) },
+                    { key: 'payee', label: t('Payee'), flex: 1.4, render: (r) => [r.payee_kind_label, everyone ? r.payee : null].filter(Boolean).join(' · ') },
+                    { key: 'order', label: t('Order'), flex: 1, render: (r) => r.order_reference },
+                    { key: 'detail', label: t('Details'), flex: 2.2, render: (r) => detailLine(r) || '—' },
+                    { key: 'amount', label: t('Amount'), flex: 0.9, align: 'right', render: (r) => <CellText strong align="right">{formatKES(r.amount)}</CellText> },
                     ...(admin
-                        ? [{ key: 'act', label: '', flex: 0.7, align: 'right' as const, render: (r: OrderPayout) => (r.status === 'FAILED' ? <SheetButton label="Retry" icon="refresh" variant="secondary" onPress={() => void retry(r)} /> : null) }]
+                        ? [{ key: 'act', label: '', flex: 0.7, align: 'right' as const, render: (r: OrderPayout) => (r.status === 'FAILED' ? <SheetButton label={t('Retry')} icon="refresh" variant="secondary" onPress={() => void retry(r)} /> : null) }]
                         : []),
                 ]}
                 renderCard={(r) => (
                     <View style={{ padding: 12, gap: 4, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             {statusPill(r)}
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
-                                {r.payee_kind_label}
-                                {everyone && r.payee ? ` · ${r.payee}` : ''} · order {r.order_reference}
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{t('{payee_kind_label}{value} · order {order_reference}', { payee_kind_label: r.payee_kind_label, value: everyone && r.payee ? ` · ${r.payee}` : '', order_reference: r.order_reference })}
                             </Text>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(r.amount)}</Text>
                         </View>
@@ -150,7 +149,7 @@ export default function OrderPayouts() {
                         </Text>
                         {admin && r.status === 'FAILED' ? (
                             <View style={{ flexDirection: 'row' }}>
-                                <SheetButton label="Retry" icon="refresh" variant="secondary" onPress={() => void retry(r)} />
+                                <SheetButton label={t('Retry')} icon="refresh" variant="secondary" onPress={() => void retry(r)} />
                             </View>
                         ) : null}
                     </View>
