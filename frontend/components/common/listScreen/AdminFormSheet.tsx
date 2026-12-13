@@ -75,13 +75,16 @@ export function AdminFormSheet({
             dismissible={!submitting}
             footer={
                 <>
+                    {/* Wide sheets: the error sits beside the buttons, always in view however
+                        far the form is scrolled (narrow ones show the banner above the fields). */}
+                    {error && wide ? <FooterError message={error} /> : null}
                     <SheetButton label={cancelLabel} variant="ghost" onPress={onCancel ?? onClose} disabled={submitting} grow={!wide} />
                     <SheetButton label={submitLabel} icon={submitIcon} onPress={onSubmit} loading={submitting} disabled={submitDisabled} grow={!wide} />
                 </>
             }
         >
             {header}
-            {error ? <FormErrorBanner message={error} /> : null}
+            {error && !wide ? <FormErrorBanner message={error} /> : null}
             {children}
         </AdminSheet>
     );
@@ -112,6 +115,17 @@ export function FormRow({ children, zIndex }: { children: React.ReactNode; zInde
                     {child}
                 </View>
             ))}
+        </View>
+    );
+}
+
+/** The save error beside the footer buttons (wide sheets). */
+function FooterError({ message }: { message: string }) {
+    const { theme } = useListTokens();
+    return (
+        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginRight: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(244,63,94,0.10)' }}>
+            <Ionicons name="alert-circle" size={16} color="#f43f5e" style={{ marginTop: 1 }} />
+            <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }} numberOfLines={4}>{tr(message)}</Text>
         </View>
     );
 }

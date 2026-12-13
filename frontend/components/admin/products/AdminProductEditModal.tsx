@@ -31,6 +31,8 @@ interface Props {
     onSubmitTrigger: (values: any, formikHelpers: any) => Promise<void>;
     initialData?: any;
     remoteErrors?: any;
+    /** Why the last save failed, shown inside the form (not in a separate popup). */
+    formError?: string | null;
 }
 
 const ENTITY_TYPES: readonly string[] = [
@@ -95,7 +97,7 @@ const schema = Yup.object({
     part_size: Yup.string().when('sold_in_parts', { is: 'true', then: (s) => s.required(tx("How big is one part?")) }),
 });
 
-export default function AdminProductEditModal({ visible, onClose, isSubmittingRemote, onSubmitTrigger, initialData }: Props) {
+export default function AdminProductEditModal({ visible, onClose, isSubmittingRemote, onSubmitTrigger, initialData, formError }: Props) {
     const { theme, isDarkMode } = useAuth();
     const isEdit = !!initialData;
     const { entitiesList, isEntitiesSyncing } = useEntitiesSync();
@@ -172,6 +174,7 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                     submitLabel={isEdit ? tx('Save changes') : tx('Create product')}
                     submitting={f.isSubmitting || isSubmittingRemote}
                     onSubmit={() => f.handleSubmit()}
+                    error={formError || undefined}
                     width={720}
                 >
                     <FormSection title={tx('Product')} zIndex={40}>

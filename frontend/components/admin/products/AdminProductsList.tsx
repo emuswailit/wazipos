@@ -6,6 +6,7 @@ import { useProductsSync } from "@/context/ProductsSyncContext";
 import useApi from "@/hooks/useApi";
 import { Stack } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+import { describeResponse } from "@/utils/apiFeedback";
 import {
     ActivityIndicator,
     StatusBar,
@@ -86,6 +87,8 @@ export default function AdminProductsList() {
     const [responseRetry, setResponseRetry] = useState<(() => void) | undefined>(undefined);
 
     const [errorModalOpen, setErrorModalOpen] = useState(false);
+    // Why the last save failed, shown inside the product form.
+    const [formError, setFormError] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [errorFields, setErrorFields] = useState<FlatFieldError[]>([]);
     const [errorOrigin, setErrorOrigin] = useState<OriginFrame[]>([]);
@@ -239,6 +242,7 @@ export default function AdminProductsList() {
         values: any,
         { resetForm }: any
     ) => {
+        setFormError(null);
         try {
             const details: ProductDetails = {
                 title: String(values.title ?? "").trim(),
@@ -288,6 +292,17 @@ export default function AdminProductsList() {
                     product_details: details,
                 });
 
+            // A failed save is shown inside the form (beside its buttons), where the person
+            // can fix it; a popup could open behind the form sheet.
+            const outcome = describeResponse(
+                response,
+                editingItem ? t('Could not update product') : t('Could not create product'),
+            );
+            if (!outcome.ok) {
+                setFormError(outcome.message);
+                return;
+            }
+
             const ok = routeResponse(response, {
                 title: editingItem
                     ? t('Could not update product')
@@ -306,18 +321,20 @@ export default function AdminProductsList() {
             setIsFormModalOpen(false);
             setEditingItem(null);
             refreshFromContext();
-        } catch (err) {
-            routeException(err);
+        } catch (err: any) {
+            setFormError(err?.message || t('An unexpected error occurred.'));
         }
     };
 
     const handleOpenEditFlow = (item: ProductItem) => {
+        setFormError(null);
         setSelectedItem(null); // Close details modal if open
         setEditingItem(item);
         setIsFormModalOpen(true);
     };
 
     const handleOpenCreateFlow = () => {
+        setFormError(null);
         setEditingItem(null);
         setIsFormModalOpen(true);
     };
@@ -430,6 +447,7 @@ export default function AdminProductsList() {
                 onClose={() => {
                     setIsFormModalOpen(false);
                     setEditingItem(null);
+                    setFormError(null);
                 }}
                 isDarkMode={isDarkMode}
                 theme={theme}
@@ -438,6 +456,7 @@ export default function AdminProductsList() {
                 }
                 onSubmitTrigger={handleFormSubmit}
                 initialData={editingItem}
+                formError={formError}
                 remoteErrors={
                     addProductApi.data?.errors ||
                     updateProductApi.data?.errors
