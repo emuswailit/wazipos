@@ -53,6 +53,14 @@ export default function WaziposCollectionLinkBanner() {
         setHidden(true);
     };
 
+    // Plain words per status, translated here (the server's own text is a fallback only).
+    const name = link.entity?.title || t('WaziPOS');
+    const statusText: Record<string, string> = {
+        NO_TILL: t('The WaziPOS collection account number is not set on the server yet. Ask the system administrator to set it.'),
+        NO_PLATFORM: t('The WaziPOS business has not been created yet. Ask the system administrator to create it and make you its owner.'),
+        NO_OWNER: t('{name} has no owner yet. Ask the system administrator to make you its owner.', { name }),
+    };
+
     const amber = '#b45309';
     return (
         <View style={{ margin: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: `${amber}55`, backgroundColor: `${amber}12`, gap: 8 }}>
@@ -64,8 +72,8 @@ export default function WaziposCollectionLinkBanner() {
                     </Text>
                     <Text style={{ color: theme?.textDark, fontFamily: theme?.font?.medium, fontSize: 12, lineHeight: 17 }}>
                         {link.status === 'MISSING'
-                            ? t('{value} has no collection account record for {till} held by its owner. {value2}', { value: link.entity?.title || t('WaziPOS'), till: link.till, value2: link.can_create ? t('Create it now: it is recorded in your name, as the owner.') : `Only its owner${link.owner?.name ? ` (${link.owner.name})` : ''} can create it.` })
-                            : link.message}
+                            ? t('{value} has no collection account record for {till} held by its owner. {value2}', { value: link.entity?.title || t('WaziPOS'), till: link.till, value2: link.can_create ? t('Create it now: it is recorded in your name, as the owner.') : link.owner?.name ? t('Only its owner ({owner}) can create it.', { owner: link.owner.name }) : t('Only its owner can create it.') })
+                            : statusText[String(link.status)] || link.message}
                     </Text>
                     {error ? <Text style={{ color: '#dc2626', fontFamily: theme?.font?.medium, fontSize: 12 }}>{error}</Text> : null}
                 </View>

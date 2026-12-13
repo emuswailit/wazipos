@@ -70,14 +70,18 @@ def link_status(user=None, apply=True):
     entity = platform_entity()
     out = {"status": None, "till": till, "entity": None, "owner": None, "account": None, "message": "", "can_create": False}
     if not till:
-        out.update(status="NO_TILL", message="WAZIPOS_SYSTEM_TILL is not set in backend/.env")
+        # Messages are shown to the super user: plain words, no commands or setting names.
+        # (Fix on the server: set WAZIPOS_SYSTEM_TILL in backend/.env.)
+        out.update(status="NO_TILL", message="The WaziPOS collection account number is not set on the server yet. Ask the system administrator to set it.")
         return out
     if entity is None:
-        out.update(status="NO_PLATFORM", message="The WaziPOS business (entity type Default) does not exist yet: python manage.py platform_entity --owner <email>")
+        # (Fix on the server: python manage.py platform_entity --owner <email>.)
+        out.update(status="NO_PLATFORM", message="The WaziPOS business has not been created yet. Ask the system administrator to create it and make you its owner.")
         return out
     out["entity"] = {"id": str(entity.id), "title": entity.title}
     if not entity.owner_id:
-        out.update(status="NO_OWNER", message=f"{entity.title} has no owner yet: python manage.py platform_entity --owner <email>")
+        # (Fix on the server: python manage.py platform_entity --owner <email>.)
+        out.update(status="NO_OWNER", message=f"{entity.title} has no owner yet. Ask the system administrator to make you its owner.")
         return out
     out["owner"] = _person(entity.owner)
 

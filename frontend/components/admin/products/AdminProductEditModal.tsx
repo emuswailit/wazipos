@@ -80,7 +80,8 @@ const schema = Yup.object({
     description: Yup.string().ensure(),
     preparation: Yup.string().ensure(),
     units_per_pack: Yup.number().typeError('Enter a whole number').positive('Must be more than 0').integer('Enter a whole number').required('Enter units per pack'),
-    weight_kg: Yup.number().typeError('Enter kg, e.g. 0.25').moreThan(0, 'Above 0').max(5000).required('Weight of one unit (kg) — deliveries are planned from it'),
+    // Optional: blank leaves the product "not yet weighed" (deliveries then use the default weight).
+    weight_kg: Yup.number().typeError('Enter kg, e.g. 0.25').moreThan(0, 'Above 0').max(5000).nullable().transform((v, o) => (o === '' ? null : v)),
     pack_weight_kg: Yup.number().typeError('Enter kg').moreThan(0, 'Above 0').nullable().transform((v, o) => (o === '' ? null : v)),
     length_cm: Yup.number().typeError('cm').moreThan(0).nullable().transform((v, o) => (o === '' ? null : v)),
     width_cm: Yup.number().typeError('cm').moreThan(0).nullable().transform((v, o) => (o === '' ? null : v)),
@@ -129,8 +130,9 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                 description: initialData?.description || '',
                 preparation: initialData?.preparation || '',
                 units_per_pack: initialData?.units_per_pack !== undefined ? String(initialData.units_per_pack) : '',
-                pack_tag: initialData?.pack_tag || "100'S",
+                pack_tag: initialData?.pack_tag || "", // no default: the field shows a hint
                 // An unconfirmed (default 0.5 kg) weight starts empty so it gets entered.
+                // Optional; an existing product shows its weighed value (blank when never captured).
                 weight_kg: initialData?.weight_kg && initialData?.weight_captured !== false ? String(Number(initialData.weight_kg)) : '',
                 pack_weight_kg: initialData?.pack_weight_kg ? String(Number(initialData.pack_weight_kg)) : '',
                 length_cm: initialData?.length_cm ? String(Number(initialData.length_cm)) : '',
@@ -203,14 +205,14 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                     <FormSection title={tx('Packaging')} zIndex={20}>
                         <FormRow>
                             <CustomTextField name="units_per_pack" label={tx('Units per pack')} required placeholder="100" keyboardType="number-pad" transform={(t: string) => t.replace(/[^0-9]/g, '')} />
-                            <CustomTextField name="pack_tag" label={tx('Pack tag')} required placeholder="100'S" />
+                            <CustomTextField name="pack_tag" label={tx('Pack tag')} required placeholder={tx("e.g. 100'S")} autoCapitalize="characters" />
                         </FormRow>
                         <BarcodeScannerInput name="bar_code" label={tx('Barcode (SKU / GTIN)')} placeholder={tx('Scan or type…')} />
                     </FormSection>
 
                     <FormSection title={tx('Weight & size')} hint={tx('Weigh it — orders are weighed from this to choose walking, riders, vehicles or couriers.')} zIndex={18}>
                         <FormRow>
-                            <CustomTextField name="weight_kg" label={tx('Weight of one unit (kg)')} required placeholder={tx('e.g. 0.25 for 250 g')} keyboardType="decimal-pad" />
+                            <CustomTextField name="weight_kg" label={tx('Weight of one unit (kg)')} placeholder={tx('e.g. 0.25 for 250 g')} keyboardType="decimal-pad" />
                             <CustomTextField name="pack_weight_kg" label={tx('Weight of a full pack (kg)')} placeholder={tx('Blank = unit × units per pack')} keyboardType="decimal-pad" />
                         </FormRow>
                         <FormRow>

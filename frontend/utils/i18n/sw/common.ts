@@ -683,6 +683,12 @@ const SW: Record<string, string> = {
     'For businesses': 'Kwa biashara',
     'More services': 'Huduma zaidi',
     'Get the app': 'Pata programu',
+    "e.g. 100'S": "mf. 100'S",
+    'The WaziPOS collection account number is not set on the server yet. Ask the system administrator to set it.': 'Nambari ya akaunti ya makusanyo ya WaziPOS bado haijawekwa kwenye seva. Mwombe msimamizi wa mfumo aiweke.',
+    'The WaziPOS business has not been created yet. Ask the system administrator to create it and make you its owner.': 'Biashara ya WaziPOS bado haijaundwa. Mwombe msimamizi wa mfumo aiunde na akufanye mmiliki wake.',
+    '{name} has no owner yet. Ask the system administrator to make you its owner.': '{name} bado haina mmiliki. Mwombe msimamizi wa mfumo akufanye mmiliki wake.',
+    'Only its owner ({owner}) can create it.': 'Mmiliki wake tu ({owner}) ndiye anayeweza kuiunda.',
+    'Only its owner can create it.': 'Mmiliki wake tu ndiye anayeweza kuiunda.',
 };
 
 export default SW;

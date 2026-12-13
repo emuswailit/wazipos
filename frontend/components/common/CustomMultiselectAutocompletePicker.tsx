@@ -56,6 +56,23 @@ import { Pressable } from '@/components/common/StablePressable';
 import ClearInputButton from '@/components/common/ClearInputButton';
 import { t } from '@/utils/i18n';
 
+// Web: the list is drawn in a portal on document.body (position: fixed), so no sheet,
+// section or scroll box can clip it or paint over it; it sits under or over the field by
+// the room left in the browser window, and follows the field when the page scrolls.
+let ReactDOM: any = null;
+if (Platform.OS === "web") {
+    try { ReactDOM = require("react-dom"); } catch { ReactDOM = null; }
+}
+
+/** The DOM element behind a React Native Web view ref (web only). */
+function domOf(node: any): HTMLElement | null {
+    if (!node) return null;
+    if (typeof node.getBoundingClientRect === "function") return node;
+    const n = (typeof node.getScrollableNode === "function" ? node.getScrollableNode() : null)
+        ?? (typeof node.getNode === "function" ? node.getNode() : null);
+    return n && typeof n.getBoundingClientRect === "function" ? n : null;
+}
+
 /** Room kept clear at the bottom (sheet action footers) and top (headers) when choosing a side. */
 const BOTTOM_RESERVE = 96;
 const TOP_RESERVE = 72;
@@ -165,6 +182,12 @@ export default function CustomMultiselectAutocompletePicker({
     const inputRef = useRef<TextInput>(null);
     const containerRef = useRef<View>(null);
     const [openUp, setOpenUp] = useState(false);
+    // Web portal placement: the field box in window coordinates.
+    const boxRef = useRef<View>(null);
+    const [anchor, setAnchor] = useState<{ left: number; top: number; bottom: number; width: number } | null>(null);
+    // Keyboard: the option Tab / arrows have moved to (-1 = none yet).
+    const [highlight, setHighlight] = useState(-1);
+    const rowRefs = useRef<Record<string, any>>({});
     const { height: windowHeight, width: windowWidth } = useWindowDimensions();
     const touchPicker = useTouchPicker(windowWidth);
     const [pickerOpen, setPickerOpen] = useState(false);
@@ -263,6 +286,104 @@ export default function CustomMultiselectAutocompletePicker({
         onAfterRemove?.(opt.id, opt.title, opt);
     };
 
+    const usePortal = Platform.OS === "web" && !!ReactDOM && typeof document !== "undefined";
+
+    /** Web: where the field is now, and which side has room for the list. */
+    const measureBox = () => {
+        if (!usePortal) return;
+        const el = domOf(boxRef.current);
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const below = window.innerHeight - r.bottom - 8;
+        const above = r.top - 8;
+        setOpenUp(below < dynamicMaxHeight && above > below);
+        setAnchor({ left: r.left, top: r.top, bottom: r.bottom, width: r.width });
+    };
+
+    // Follow the field while the list is open (page or sheet scroll, resize, chips wrapping).
+    useEffect(() => {
+        if (!usePortal || !dropdownOpen || touchPicker) return;
+        measureBox();
+        const raf = requestAnimationFrame(measureBox);
+        const on = () => measureBox();
+        window.addEventListener("scroll", on, true);
+        window.addEventListener("resize", on);
+        return () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener("scroll", on, true);
+            window.removeEventListener("resize", on);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dropdownOpen, touchPicker, selectedIds.length, dynamicMaxHeight]);
+
+    // A new search or list starts the keyboard position again.
+    useEffect(() => {
+        setHighlight(-1);
+    }, [search, dropdownOpen, selectedIds.length]);
+
+    // Keep the keyboard-chosen option in view.
+    useEffect(() => {
+        if (highlight < 0 || Platform.OS !== "web") return;
+        const item = filtered[highlight];
+        const el = item ? domOf(rowRefs.current[item.id]) : null;
+        el?.scrollIntoView?.({ block: "nearest" });
+    }, [highlight, filtered]);
+
+    /**
+     * Keyboard on the search box (web): Tab / Shift+Tab and the arrow keys move through the
+     * options, Enter adds the one chosen (or the only match), Escape closes the list. Tab past
+     * the last option (or Shift+Tab before the first) leaves the field as usual.
+     */
+    const onKey = (e: any) => {
+        const key = e?.nativeEvent?.key;
+        const shift = !!e?.nativeEvent?.shiftKey;
+        const stop = () => {
+            e.preventDefault?.();
+            e.stopPropagation?.();
+        };
+        if (key === "Escape") {
+            if (dropdownOpen) {
+                stop();
+                setDropdownOpen(false);
+            }
+            return;
+        }
+        const n = filtered.length;
+        if (key === "Tab") {
+            if (!dropdownOpen || n === 0) return;
+            const next = shift ? highlight - 1 : highlight + 1;
+            if (next < 0 || next >= n) {
+                setDropdownOpen(false);
+                return; // let focus move on
+            }
+            stop();
+            setHighlight(next);
+            return;
+        }
+        if (key === "ArrowDown" || key === "ArrowUp") {
+            stop();
+            if (!dropdownOpen) {
+                setDropdownOpen(true);
+                return;
+            }
+            if (n === 0) return;
+            const step = key === "ArrowDown" ? 1 : -1;
+            setHighlight((h) => (h < 0 ? (step > 0 ? 0 : n - 1) : (h + step + n) % n));
+            return;
+        }
+        if (key === "Enter") {
+            const pick = highlight >= 0 ? filtered[highlight] : n === 1 ? filtered[0] : null;
+            if (dropdownOpen && pick) {
+                stop();
+                handleAdd(pick);
+            }
+            return;
+        }
+        if (key === "Backspace" && !search && selectedChips.length) {
+            handleRemove(selectedChips[selectedChips.length - 1]);
+        }
+    };
+
     const handleBlur = () => {
         setIsFocused(false);
         blurTimeout.current = setTimeout(() => {
@@ -277,6 +398,12 @@ export default function CustomMultiselectAutocompletePicker({
             blurTimeout.current = null;
         }
         // Open upward when the list wouldn't fit below (e.g. last field above a sheet footer).
+        // Web measures the field box against the browser window (measureBox, in the portal).
+        if (usePortal) {
+            measureBox();
+            setDropdownOpen(true);
+            return;
+        }
         containerRef.current?.measureInWindow((_x, y, _w, h) => {
             const below = windowHeight - (y + h) - BOTTOM_RESERVE;
             const above = y - TOP_RESERVE;
@@ -293,6 +420,160 @@ export default function CustomMultiselectAutocompletePicker({
         }
         inputRef.current?.focus();
     };
+
+    // The open list (inline dropdown). Web draws it in a portal on document.body; see domOf.
+    const list = (
+        <View
+            style={{
+                ...(usePortal
+                    ? { width: "100%" }
+                    : {
+                        position: "absolute",
+                        ...(openUp
+                            ? { bottom: "100%", marginBottom: 4 }
+                            : { top: "100%", marginTop: 4 }),
+                        left: 0,
+                        right: 0,
+                    }),
+                backgroundColor: theme.panel,
+                borderColor: baseDelimiter,
+                borderWidth: 1,
+                borderRadius: 10,
+
+                // ✅ Taller dropdown, clamped so it fits on
+                // small screens and grows naturally with
+                // the list (see dynamicMaxHeight).
+                height: dynamicMaxHeight,
+                maxHeight: dynamicMaxHeight,
+
+                overflow: "hidden",
+                zIndex: 9999,
+                // @ts-ignore web-only
+                boxShadow: isDarkMode
+                    ? "0 8px 24px rgba(0,0,0,0.35)"
+                    : "0 8px 24px rgba(15,23,42,0.08)",
+            }}
+        >
+            {/* ✅ Independent scroll.
+                 • keyboardShouldPersistTaps="always" keeps the
+                   dropdown open when the user taps a row on
+                   iOS — otherwise the first tap is consumed
+                   by dismissing the keyboard.
+                 • nestedScrollEnabled lets the inner scroll
+                   win over the outer modal's ScrollView on
+                   Android.
+                 • On web, React Native Web maps ScrollView to
+                   a div with overflow:auto, so it scrolls
+                   natively. overscrollBehavior: 'contain'
+                   prevents the wheel from bubbling to the
+                   outer scroll when the list reaches its end. */}
+            <ScrollView
+                style={{
+                    flex: 1,
+                    // @ts-ignore web-only
+                    overscrollBehavior: "contain",
+                }}
+                contentContainerStyle={{
+                    paddingVertical: 2,
+                }}
+                keyboardShouldPersistTaps="always"
+                nestedScrollEnabled={true}
+                showsVerticalScrollIndicator={true}
+                // On iOS, bounce gives a clearer "this list
+                // scrolls independently" signal.
+                bounces={Platform.OS === 'ios'}
+                scrollEventThrottle={16}
+            >
+                {loading ? (
+                    <View className="p-4 items-center">
+                        <ActivityIndicator
+                            size="small"
+                            color={theme.primary}
+                        />
+                    </View>
+                ) : filtered.length === 0 ? (
+                    <View className="p-4">
+                        <Text
+                            style={{
+                                color: theme.textDark,
+                                fontSize: 12,
+                            }}
+                            className="font-medium text-center"
+                        >
+                            {options.length === 0
+                                ? emptyText
+                                : selectedIds.length ===
+                                    options.length
+                                    ? allPickedText
+                                    : noMatchText}
+                        </Text>
+                    </View>
+                ) : (
+                    <View className="flex-col">
+                        {filtered.map((item, idx) => (
+                            <Pressable
+                                key={item.id}
+                                ref={(r: any) => { rowRefs.current[item.id] = r; }}
+                                accessibilityRole={"option" as any}
+                                aria-selected={idx === highlight}
+                                onPressIn={() =>
+                                    addOnce(item)
+                                }
+                                style={({ pressed }) => ({
+                                    backgroundColor:
+                                        pressed
+                                            ? isDarkMode
+                                                ? "rgba(148,163,184,0.08)"
+                                                : "rgba(15,23,42,0.04)"
+                                            : idx === highlight
+                                                ? `${theme.primary}1f`
+                                                : "transparent",
+                                    borderBottomColor:
+                                        baseDelimiter,
+                                    borderBottomWidth: 1,
+                                })}
+                                className="px-4 py-3"
+                            >
+                                <Text
+                                    style={{
+                                        color: theme.text,
+                                        fontFamily:
+                                            theme.font.medium,
+                                        fontSize: 12,
+                                    }}
+                                >
+                                    {item.title}
+                                </Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                )}
+            </ScrollView>
+        </View>
+    );
+
+    const portal =
+        usePortal && dropdownOpen && !touchPicker && anchor
+            ? ReactDOM.createPortal(
+                <div
+                    // Keep focus in the search box when the list (or its scroll bar) is clicked.
+                    onMouseDown={(e: any) => e.preventDefault()}
+                    style={{
+                        position: "fixed",
+                        left: anchor.left,
+                        width: anchor.width,
+                        ...(openUp
+                            ? { bottom: window.innerHeight - anchor.top + 4 }
+                            : { top: anchor.bottom + 4 }),
+                        zIndex: 2147483647,
+                        isolation: "isolate",
+                    }}
+                >
+                    {list}
+                </div>,
+                document.body,
+            )
+            : null;
 
     return (
         <View
@@ -320,6 +601,7 @@ export default function CustomMultiselectAutocompletePicker({
             ) : null}
 
             {/* ───────── Tag-input container ───────── */}
+            <View ref={boxRef} style={{ width: "100%" }}>
             <Pressable
                 onPress={focusInput}
                 style={{
@@ -418,6 +700,9 @@ export default function CustomMultiselectAutocompletePicker({
                     ref={inputRef}
                     onFocus={handleFocus}
                     onBlur={handleBlur}
+                    onKeyPress={onKey}
+                    accessibilityRole={"combobox" as any}
+                    aria-expanded={dropdownOpen}
                     onChangeText={(txt) => {
                         setSearch(txt);
                         setDropdownOpen(true);
@@ -456,6 +741,7 @@ export default function CustomMultiselectAutocompletePicker({
                     <ClearInputButton value={search} onClear={() => { setSearch(""); setDropdownOpen(true); }} size={12} />
                 )}
             </Pressable>
+            </View>
 
             {touchPicker ? (
                 <TouchPicker
@@ -493,126 +779,8 @@ export default function CustomMultiselectAutocompletePicker({
                 </Text>
             )}
 
-            {dropdownOpen && !touchPicker && (
-                <View
-                    style={{
-                        position: "absolute",
-                        ...(openUp
-                            ? { bottom: "100%", marginBottom: 4 }
-                            : { top: "100%", marginTop: 4 }),
-                        left: 0,
-                        right: 0,
-                        backgroundColor: theme.panel,
-                        borderColor: baseDelimiter,
-                        borderWidth: 1,
-                        borderRadius: 10,
-
-                        // ✅ Taller dropdown, clamped so it fits on
-                        // small screens and grows naturally with
-                        // the list (see dynamicMaxHeight).
-                        height: dynamicMaxHeight,
-                        maxHeight: dynamicMaxHeight,
-
-                        overflow: "hidden",
-                        zIndex: 9999,
-                        // @ts-ignore web-only
-                        boxShadow: isDarkMode
-                            ? "0 8px 24px rgba(0,0,0,0.35)"
-                            : "0 8px 24px rgba(15,23,42,0.08)",
-                    }}
-                >
-                    {/* ✅ Independent scroll.
-                         • keyboardShouldPersistTaps="always" keeps the
-                           dropdown open when the user taps a row on
-                           iOS — otherwise the first tap is consumed
-                           by dismissing the keyboard.
-                         • nestedScrollEnabled lets the inner scroll
-                           win over the outer modal's ScrollView on
-                           Android.
-                         • On web, React Native Web maps ScrollView to
-                           a div with overflow:auto, so it scrolls
-                           natively. overscrollBehavior: 'contain'
-                           prevents the wheel from bubbling to the
-                           outer scroll when the list reaches its end. */}
-                    <ScrollView
-                        style={{
-                            flex: 1,
-                            // @ts-ignore web-only
-                            overscrollBehavior: "contain",
-                        }}
-                        contentContainerStyle={{
-                            paddingVertical: 2,
-                        }}
-                        keyboardShouldPersistTaps="always"
-                        nestedScrollEnabled={true}
-                        showsVerticalScrollIndicator={true}
-                        // On iOS, bounce gives a clearer "this list
-                        // scrolls independently" signal.
-                        bounces={Platform.OS === 'ios'}
-                        scrollEventThrottle={16}
-                    >
-                        {loading ? (
-                            <View className="p-4 items-center">
-                                <ActivityIndicator
-                                    size="small"
-                                    color={theme.primary}
-                                />
-                            </View>
-                        ) : filtered.length === 0 ? (
-                            <View className="p-4">
-                                <Text
-                                    style={{
-                                        color: theme.textDark,
-                                        fontSize: 12,
-                                    }}
-                                    className="font-medium text-center"
-                                >
-                                    {options.length === 0
-                                        ? emptyText
-                                        : selectedIds.length ===
-                                            options.length
-                                            ? allPickedText
-                                            : noMatchText}
-                                </Text>
-                            </View>
-                        ) : (
-                            <View className="flex-col">
-                                {filtered.map((item) => (
-                                    <Pressable
-                                        key={item.id}
-                                        onPressIn={() =>
-                                            addOnce(item)
-                                        }
-                                        style={({ pressed }) => ({
-                                            backgroundColor:
-                                                pressed
-                                                    ? isDarkMode
-                                                        ? "rgba(148,163,184,0.08)"
-                                                        : "rgba(15,23,42,0.04)"
-                                                    : "transparent",
-                                            borderBottomColor:
-                                                baseDelimiter,
-                                            borderBottomWidth: 1,
-                                        })}
-                                        className="px-4 py-3"
-                                    >
-                                        <Text
-                                            style={{
-                                                color: theme.text,
-                                                fontFamily:
-                                                    theme.font.medium,
-                                                fontSize: 12,
-                                            }}
-                                        >
-                                            {item.title}
-                                        </Text>
-                                    </Pressable>
-                                ))}
-                            </View>
-                        )}
-                    </ScrollView>
-                </View>
-            )}
+            {dropdownOpen && !touchPicker && !usePortal && list}
+            {portal}
         </View>
     );
 }

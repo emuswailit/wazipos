@@ -177,7 +177,9 @@ def create_product(data, user):
                 preparation = Preparation.objects.filter(
                     id=preparation_id).first()
     try:
-        weight_errors, weights = validate_weights(data["product_details"], required=True)
+        # Weight is optional (2026-12-13): left blank, the model default stands and
+        # weight_captured stays False, so the product shows as not yet weighed.
+        weight_errors, weights = validate_weights(data["product_details"], required=False)
         if weight_errors:
             raise exceptions.ValidationError(weight_errors)
         created = Products.objects.create(
