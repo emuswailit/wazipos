@@ -5,7 +5,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useHiddenMenus } from "@/utils/menuPrefs";
 import { businessTypeOf, menuForBusinessType } from "@/utils/navigationData";
 import { isSuperUser } from "@/utils/platformAdmin";
-import { usePathname, useRouter } from "expo-router";
+import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
+import { anyMatch, bestMatch } from "@/utils/navActive";
 import {
     Activity, AlertTriangle, ArrowLeftRight, BadgePercent, BarChart3, BookOpen,
     Boxes, CalendarX, ChevronDown, ChevronUp, ClipboardCheck, ClipboardList,
@@ -31,6 +32,7 @@ interface NavListProps {
 function cleanPath(path: string): string {
     return (path.replace(/\/\([^)]+\)/g, "").replace(/\/+$/, "") || "/");
 }
+
 
 /** Menu icon names (utils/navigationData) -> icons; also used by the desktop console. */
 export const LUCIDE_ICONS: Record<string, LucideIcon> = {
@@ -115,6 +117,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
     const { user, theme, isDarkMode } = useAuth();
     const router = useRouter();
     const pathname = usePathname();
+    const searchParams = useGlobalSearchParams() as Record<string, any>;
     // The open section: null = none picked yet (the current page's section shows open),
     // "" = the person closed it, otherwise that section's title.
     const [activeMenu, setActiveMenu] = useState<string | null>(null);
@@ -183,11 +186,22 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
 
     const cleanCurrentPath = cleanPath(pathname);
 
+    // The one link of the whole menu that is the current page (utils/navActive): a section's
+    // items, or a section's own link when it has none. Only that link shows as active.
+    const activeEntry = useMemo(() => {
+        const entries: { link: any; sub: any | null; route: string }[] = [];
+        for (const link of authorizedRoutes) {
+            const subs = visibleSubs(link);
+            if (subs.length) subs.forEach((sub) => entries.push({ link, sub, route: sub.route }));
+            else entries.push({ link, sub: null, route: link.route });
+        }
+        return bestMatch(entries, (e) => e.route, pathname, searchParams);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [authorizedRoutes, pathname, searchParams]);
+
     useEffect(() => {
         const parent = authorizedRoutes.find((link) =>
-            link.subRoutes?.some((sub) =>
-                cleanCurrentPath.startsWith(cleanPath(sub.route.split("?")[0]))
-            )
+            activeEntry?.link === link || anyMatch(link.subRoutes, (sub: any) => sub.route, pathname, searchParams)
         );
         if (parent) setActiveMenu(parent.title);
         // Only when the page changes: a section the person closed stays closed.
@@ -195,7 +209,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
     }, [cleanCurrentPath]);
 
     const childActive = (link: any) =>
-        link.subRoutes?.some((sub: any) => cleanCurrentPath.startsWith(cleanPath(sub.route.split("?")[0]))) ?? false;
+        activeEntry?.link === link;
     const isOpen = (link: any) => activeMenu === link.title || (activeMenu === null && childActive(link));
 
     const handleMenuClick = (link: any) => {
@@ -311,12 +325,8 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                 ) : null}
                 {shownRoutes.map(({ link, subs }) => {
                     const hasSubroutes = link.subRoutes && link.subRoutes.length > 0;
-                    const isRouteActive = cleanCurrentPath === cleanPath(link.route);
-                    const childIsActive =
-                        link.subRoutes?.some((sub: any) =>
-                            cleanCurrentPath.startsWith(cleanPath(sub.route.split("?")[0]))
-                        ) ?? false;
-                    const parentIsActive = isRouteActive || childIsActive;
+                    // The section holds the current page (utils/navActive).
+                    const parentIsActive = activeEntry?.link === link;
                     const isMenuOpen = searching || isOpen(link);
 
                     // Label + icon share this color for parent rows
@@ -367,9 +377,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                                     style={{ borderLeftWidth: 1, borderLeftColor: dividerColor }}
                                 >
                                     {subs.map((subItem: any) => {
-                                            const isSubActive = cleanCurrentPath.startsWith(
-                                                cleanPath(subItem.route.split("?")[0])
-                                            );
+                                            const isSubActive = activeEntry?.sub === subItem;
 
                                             // Label + icon share this color for sub rows
                                             const subColor = isSubActive

@@ -177,6 +177,17 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.violet,
             },
             {
+                // Hotels near you: book a room, order from the hotel kitchen, My stays.
+                // Off the bottom tab bar, so this is its menu entry.
+                id: 71,
+                title: 'Adjacent Hotels',
+                route: '/(tabs)/hotels',
+                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+                showInSidebar: true,
+                icon: 'BedDouble',
+                tint: TINTS.violet,
+            },
+            {
                 // Barbershops and salons near you: book a free slot, move it, pay once.
                 id: 9,
                 title: 'Barbers & Salons',

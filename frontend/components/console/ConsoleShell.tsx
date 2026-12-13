@@ -9,7 +9,8 @@
 //     big scrollbars, the saved display size).
 // The screens are the app's own (same flows as the web), shown in the content area.
 
-import { usePathname, useRouter } from 'expo-router';
+import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
+import { bestMatch } from '@/utils/navActive';
 import { useAudioPlayer } from 'expo-audio';
 import { ChevronLeft, LayoutGrid, LogOut, Maximize2, Minimize2, ScanLine, Settings, Wifi, WifiOff } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -100,6 +101,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
     const { theme, user, logout } = useAuth() as any;
     const router = useRouter();
     const pathname = usePathname();
+    const searchParams = useGlobalSearchParams() as Record<string, any>;
     const { width } = useWindowDimensions();
     const { isOnline } = useNetworkStatus();
     const { sections, own, sell } = useConsoleMenu();
@@ -158,19 +160,19 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
     // A business session's home is the launcher (a shopper's is the shopping screen).
     const showLauncher = launcher.open || (inBusiness && path === '/');
 
-    // Where we are: the menu entry with the longest path that this screen falls under.
+    // Where we are: the one menu entry that is this screen (utils/navActive: the longest
+    // path it falls under, and query values such as ?tab= must match too).
     const here = useMemo(() => {
-        let best: { title: string; section: string; sectionKey: string; len: number } | null = null;
+        const entries: { title: string; section: string; sectionKey: string; route: string }[] = [];
         for (const s of sections) {
             for (const t of s.tiles.length ? s.tiles : [s]) {
-                const p = cleanPath(t.route);
-                if (p !== '/' && (path === p || path.startsWith(`${p}/`)) && (!best || p.length > best.len)) {
-                    best = { title: t.title, section: s.title, sectionKey: s.key, len: p.length };
-                }
+                if (cleanPath(t.route) === '/') continue;
+                entries.push({ title: t.title, section: s.title, sectionKey: s.key, route: t.route });
             }
         }
-        return best;
-    }, [sections, path]);
+        return bestMatch(entries, (e) => e.route, pathname, searchParams);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sections, pathname, searchParams]);
 
     const sellActive = !!sell && !showLauncher && path === cleanPath(sell.route);
     const time = now.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });

@@ -53,25 +53,31 @@ function PickerPill({
                 onPress={() => setOpen(true)}
                 accessibilityRole="button"
                 accessibilityLabel={accessibilityLabel}
-                hitSlop={6}
-                style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    paddingHorizontal: compact ? 10 : 12,
-                    height: compact ? 32 : 36,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: border,
-                    backgroundColor: theme.panel ?? panel,
-                    opacity: pressed ? 0.8 : 1,
-                })}
+                hitSlop={4}
+                // Plain style object, not a function: NativeWind can drop a function style on
+                // Pressable, which stacked the flag, name and chevron vertically. The row lives on
+                // an inner View so the pill always lays out horizontally.
+                style={{ alignSelf: 'flex-start' }}
             >
-                {lead ? <Text style={{ fontSize: 14 }}>{lead}</Text> : icon ? <Ionicons name={icon} size={15} color={theme.primary} /> : null}
-                <Text style={{ color: theme.text, fontFamily: theme.font?.bold, fontSize: 12.5 }} numberOfLines={1}>
-                    {label}
-                </Text>
-                <Ionicons name="chevron-down" size={13} color={theme.textDark} />
+                <View
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        paddingHorizontal: compact ? 12 : 14,
+                        height: compact ? 34 : 38,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: border,
+                        backgroundColor: theme.panel ?? panel,
+                    }}
+                >
+                    {lead ? <Text style={{ fontSize: 14 }}>{lead}</Text> : icon ? <Ionicons name={icon} size={15} color={theme.primary} /> : null}
+                    <Text style={{ color: theme.text, fontFamily: theme.font?.bold, fontSize: 12.5 }} numberOfLines={1}>
+                        {label}
+                    </Text>
+                    <Ionicons name="chevron-down" size={13} color={theme.textDark} />
+                </View>
             </Pressable>
             <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
                 <Pressable
@@ -164,7 +170,7 @@ export function CountryPicker({ compact }: { compact?: boolean }) {
 
 export default function LocalePickers({ compact, style }: { compact?: boolean; style?: StyleProp<ViewStyle> }) {
     return (
-        <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, style]}>
+        <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8 }, style]}>
             <CountryPicker compact={compact} />
             <LanguagePicker compact={compact} />
         </View>

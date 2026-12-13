@@ -340,6 +340,7 @@ const SW: Record<string, string> = {
     'Add a person': 'Ongeza mtu',
     'Add stock': 'Ongeza stoki',
     'Adjacent Restaurants': 'Mikahawa ya karibu',
+    'Adjacent Hotels': 'Hoteli za karibu',
     'Adjacent Stores': 'Maduka ya karibu',
     'Admin Panel': 'Paneli ya msimamizi',
     'Agent Panel': 'Paneli ya wakala',

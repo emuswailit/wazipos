@@ -22,8 +22,9 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("Shopping") }} />
-      <Tabs.Screen name="restaurants" options={{ title: t("Restaurants") }} />
-      <Tabs.Screen name="hotels" options={{ title: t("Hotels") }} />
+      {/* Off the tab bar (href: null) but still open from the menus. */}
+      <Tabs.Screen name="restaurants" options={{ title: t("Restaurants"), href: null }} />
+      <Tabs.Screen name="hotels" options={{ title: t("Hotels"), href: null }} />
       <Tabs.Screen name="business" options={{ title: t("Business") }} />
       <Tabs.Screen name="profile" options={{ title: t("Profile") }} />
     </Tabs>

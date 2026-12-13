@@ -49,7 +49,8 @@ import { Stack, useGlobalSearchParams, usePathname, useRouter, useSegments } fro
 import { canOpen } from '@/utils/routeAccess';
 import { loadLocale, t } from '@/utils/i18n';
 import * as SplashScreen from 'expo-splash-screen';
-import { BedDouble, ShoppingBag, Store, User, UtensilsCrossed } from 'lucide-react-native';
+import { ShoppingBag, Store, User } from 'lucide-react-native';
+import WaziposWordmark from '@/components/common/WaziposWordmark';
 import React, { useEffect, useState } from 'react';
 import {
   Image,
@@ -104,10 +105,9 @@ SplashScreen.preventAutoHideAsync().catch(() => { });
 
 const MOBILE_TAB_BAR_HEIGHT = 56;
 
+// Restaurants and Hotels are off the bottom bar; their screens stay reachable from the menus.
 const MOBILE_TABS = [
   { title: 'Shopping', route: '/(tabs)', icon: ShoppingBag },
-  { title: 'Restaurants', route: '/(tabs)/restaurants', icon: UtensilsCrossed },
-  { title: 'Hotels', route: '/(tabs)/hotels', icon: BedDouble },
   { title: 'Business', route: '/(tabs)/business', icon: Store },
   { title: 'Profile', route: '/(tabs)/profile', icon: User },
 ] as const;
@@ -542,12 +542,7 @@ function GlobalAppShellLayout() {
                   ☰ {t('Menu')}
                 </Text>
               </TouchableOpacity>
-              <Text
-                style={{ color: theme.primary }}
-                className="font-black text-lg tracking-tight"
-              >
-                {t('wazipos hub')}
-              </Text>
+              <WaziposWordmark size={19} />
               <View
                 style={{ backgroundColor: theme.background }}
                 className="w-8 h-8 rounded-full items-center justify-center"

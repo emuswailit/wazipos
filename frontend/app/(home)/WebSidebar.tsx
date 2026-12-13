@@ -6,8 +6,9 @@ import {
     alphabetical,
     checkAccessPermission,
 } from '@/utils/navigationData';
-import { usePathname, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { bestMatch } from '@/utils/navActive';
 import {
     ScrollView,
     Text,
@@ -22,6 +23,7 @@ export default function WebSidebar() {
     const { user, theme, isDarkMode, toggleTheme } = useAuth(); // assuming toggleTheme exists here
     const router = useRouter();
     const pathname = usePathname();
+    const searchParams = useGlobalSearchParams() as Record<string, any>;
     const [expandedMenus, setExpandedMenus] = useState<{
         [key: string]: boolean;
     }>({});
@@ -36,24 +38,26 @@ export default function WebSidebar() {
             )
     );
 
-    /* Auto-expand parent menus when a child route is active */
-    useEffect(() => {
-        const toExpand: { [key: string]: boolean } = {};
-        authorizedRoutes.forEach((link) => {
-            if (
-                link.subRoutes?.some((sub) =>
-                    pathname.startsWith(
-                        sub.route.split('?')[0]
-                    )
-                )
-            ) {
-                toExpand[link.title] = true;
-            }
-        });
-        if (Object.keys(toExpand).length > 0) {
-            setExpandedMenus((prev) => ({ ...prev, ...toExpand }));
+    // The one link of the menu that is the current page (utils/navActive): a section's
+    // items, or a section's own link when it has none. Only that link shows as active.
+    const activeEntry = useMemo(() => {
+        const entries: { link: any; sub: any | null; route: string }[] = [];
+        for (const link of authorizedRoutes) {
+            const subs = (link.subRoutes ?? []).filter(
+                (sub) => sub.showInSidebar && checkAccessPermission(currentUserRole, sub.allowedRoles)
+            );
+            if (subs.length) subs.forEach((sub) => entries.push({ link, sub, route: sub.route }));
+            else entries.push({ link, sub: null, route: link.route });
         }
-    }, [pathname, authorizedRoutes]);
+        return bestMatch(entries, (e) => e.route, pathname, searchParams);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentUserRole, pathname, searchParams]);
+
+    /* Auto-expand the section holding the current page */
+    const activeSection = activeEntry?.link?.title as string | undefined;
+    useEffect(() => {
+        if (activeSection) setExpandedMenus((prev) => ({ ...prev, [activeSection]: true }));
+    }, [activeSection]);
 
     const toggleSubmenu = (title: string) => {
         setExpandedMenus((p) => ({
@@ -137,16 +141,9 @@ export default function WebSidebar() {
                     const hasSubroutes =
                         link.subRoutes && link.subRoutes.length > 0;
 
-                    const childIsActive =
-                        link.subRoutes?.some((sub) =>
-                            pathname.startsWith(
-                                sub.route.split('?')[0]
-                            )
-                        ) ?? false;
-
-                    const isRouteActive =
-                        pathname === link.route ||
-                        (hasSubroutes && childIsActive);
+                    // The section holds the current page (utils/navActive).
+                    const childIsActive = activeEntry?.link === link;
+                    const isRouteActive = childIsActive;
 
                     const isMenuOpen =
                         expandedMenus[link.title] ?? childIsActive;
@@ -231,12 +228,7 @@ export default function WebSidebar() {
                                                 )
                                         )
                                         .map((subItem) => {
-                                            const isSubActive =
-                                                pathname.startsWith(
-                                                    subItem.route.split(
-                                                        '?'
-                                                    )[0]
-                                                );
+                                            const isSubActive = activeEntry?.sub === subItem;
                                             return (
                                                 <TouchableOpacity
                                                     key={
