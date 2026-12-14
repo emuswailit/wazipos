@@ -188,17 +188,8 @@ def _phone(value):
     return digits if len(digits) == 12 and digits.startswith("254") and digits[3] in "17" else None
 
 
-def accounts_by_phone(phone):
-    """
-    (errors, report) for GET /wallet/account?phoneNumber=<phone>: every JamboPay account held on
-    that number with its holder's profile. As above, identity numbers are masked to their last
-    3 digits and only the year of birth is given; the response is never logged.
-    """
-    from payments.utils.jambopay_accounts import _dec, _local_links
-
-    number = _phone(phone)
-    if not number:
-        return ["Give a Kenyan mobile number (2547XXXXXXXX or 07XXXXXXXX)"], None
+def fetch_by_phone(number):
+    """(errors, rows) — JamboPay's raw account rows for one normalised number (GET /wallet/account?phoneNumber=…), or rows None."""
     try:
         res = jambopay.get("/wallet/account", params={"phoneNumber": number}, wait_up_to=10)
     except Exception as e:  # noqa: BLE001
@@ -222,6 +213,23 @@ def accounts_by_phone(phone):
         if rows is None and (body.get("accountNo") or body.get("id")):
             rows = [body]
     rows = [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+    return [], rows
+
+
+def accounts_by_phone(phone):
+    """
+    (errors, report) for GET /wallet/account?phoneNumber=<phone>: every JamboPay account held on
+    that number with its holder's profile. As above, identity numbers are masked to their last
+    3 digits and only the year of birth is given; the response is never logged.
+    """
+    from payments.utils.jambopay_accounts import _dec, _local_links
+
+    number = _phone(phone)
+    if not number:
+        return ["Give a Kenyan mobile number (2547XXXXXXXX or 07XXXXXXXX)"], None
+    errors, rows = fetch_by_phone(number)
+    if rows is None:
+        return errors, None
 
     try:
         links, _problems = _local_links()
