@@ -1421,7 +1421,7 @@ const LineEditor: React.FC<{
                                         theme.textDark + '22',
                                 }}
                             >
-                                <View className="flex-row items-center justify-between">
+                                <View className="flex-row items-center justify-between gap-3">
                                     <View>
                                         <Text
                                             style={{

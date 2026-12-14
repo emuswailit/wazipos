@@ -25,7 +25,7 @@ export const employeesConfig: AdminListConfig<EmployeeItem> = {
     title: 'Employees',
     noun: ['employee', 'employees'],
     icon: 'people-outline',
-    searchPlaceholder: 'Search name, phone, designation…',
+    searchPlaceholder: 'Name, phone or position',
     addLabel: 'Add employee',
     emptyMessage: 'Link user accounts to your entity and give them roles.',
     keyOf: (e, i) => `${e.id || 'employee'}-${i}`,

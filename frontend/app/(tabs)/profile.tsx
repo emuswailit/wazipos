@@ -201,8 +201,8 @@ const Section: React.FC<{
     children: React.ReactNode;
 }> = ({ title, subtitle, theme, colors, children }) => (
     <View className="mb-5">
-        <View className="flex-row items-baseline justify-between mb-2 mx-1">
-            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: theme.textDark }}>
+        <View className="flex-row items-baseline justify-between gap-3 mb-2 mx-1">
+            <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: theme.textDark }}>
                 {t(title)}
             </Text>
             {subtitle ? (

@@ -39,7 +39,7 @@ export const campaignsConfig: AdminListConfig<Campaign> = {
     title: 'Campaigns',
     noun: ['campaign', 'campaigns'],
     icon: 'megaphone-outline',
-    searchPlaceholder: 'Search campaigns or wholesalers…',
+    searchPlaceholder: 'Campaign or wholesaler',
     emptyTitle: 'No live campaigns',
     emptyMessage: 'Offers from your wholesalers show up here while they run.',
     keyOf: (c, i) => `${c.id || 'campaign'}-${i}`,

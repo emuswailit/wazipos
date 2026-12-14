@@ -181,8 +181,8 @@ export function DeliveryOptionsPicker({ order, editable }: Props) {
 
     return (
         <View style={{ gap: 8 }}>
-            <View className="flex-row items-center justify-between">
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('HOW DO YOU WANT IT?')}</Text>
+            <View className="flex-row items-center justify-between gap-3">
+                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('HOW DO YOU WANT IT?')}</Text>
                 {data?.chargeable_weight_kg ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('{chargeable_weight_kg} kg', { chargeable_weight_kg: Number(data.chargeable_weight_kg).toLocaleString() })}</Text>
                 ) : null}

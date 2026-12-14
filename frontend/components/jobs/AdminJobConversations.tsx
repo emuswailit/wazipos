@@ -62,7 +62,7 @@ export default function AdminJobConversations() {
             >
                 <PosHeader icon={MessageSquare} title={tx('Job conversations')} subtitle={tx('Businesses and job seekers talking about applications')} />
                 {!isOnline ? <OfflineNotice title={tx('Offline')} message={tx('Reading conversations needs a connection.')} /> : null}
-                <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search by advert or business')} />
+                <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Advert or business')} />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                     {chip(!flagged, 'All', () => setFlagged(false))}
                     {chip(flagged, tx("Flagged (contacts shared)"), () => setFlagged(true))}

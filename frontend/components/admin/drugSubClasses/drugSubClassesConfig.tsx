@@ -11,7 +11,7 @@ export const drugSubClassesConfig: AdminListConfig<DrugSubClassItem> = {
     title: 'Drug sub-classes',
     noun: ['sub-class', 'sub-classes'],
     icon: 'git-network-outline',
-    searchPlaceholder: 'Search sub-classes or classes…',
+    searchPlaceholder: 'Sub-class or class',
     addLabel: 'Add sub-class',
     emptyMessage: 'Split drug classes further, e.g. Cardioselective beta blockers.',
     keyOf: (c, i) => `${c.id || 'subclass'}-${i}`,

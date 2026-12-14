@@ -8,7 +8,8 @@ import { t, tr } from '@/utils/i18n';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, StyleProp, Text, View, ViewStyle } from 'react-native';
+import { Pressable } from './StablePressable';
 
 import { useControlSizes } from './controlSizes';
 

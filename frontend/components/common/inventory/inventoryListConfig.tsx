@@ -81,7 +81,7 @@ export function buildInventoryConfig(opts: { title: string; addLabel?: string; e
         title: opts.title,
         noun: ['item', 'items'],
         icon: 'cube-outline',
-        searchPlaceholder: t('Search product, barcode, batch, supplier…'),
+        searchPlaceholder: t('Product, barcode or batch'),
         addLabel: opts.addLabel,
         emptyTitle: t('No stock yet'),
         emptyMessage: opts.emptyMessage,

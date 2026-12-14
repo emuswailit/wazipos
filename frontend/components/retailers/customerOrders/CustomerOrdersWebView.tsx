@@ -498,7 +498,7 @@ export function CustomerOrdersWebView({
                 >
                     {/* Toolbar */}
                     <View className="flex-row flex-wrap items-center gap-3 px-4 py-3 border-b" style={{ borderBottomColor: borderColor }}>
-                        <SearchBar value={query} onChangeText={onQueryChange} placeholder={t('Search order #, customer, phone, method…')} size="sm" maxWidth={360} style={{ minWidth: 220 }} />
+                        <SearchBar value={query} onChangeText={onQueryChange} placeholder={t('Order, customer or phone')} size="sm" maxWidth={360} style={{ minWidth: 220 }} />
 
                         <SegmentedFilter onlyUnpaid={onlyUnpaid} onToggle={onToggleOnlyUnpaid} unpaid={counts.unpaid} />
 

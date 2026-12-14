@@ -203,7 +203,7 @@ export default function JambopayAccountsList() {
                             </Pressable>
                         ))}
                     </View>
-                    <SearchBar value={search} onChangeText={setSearch} placeholder={tx('Search account no., name, phone, business…')} size="sm" style={{ minWidth: 220 }} />
+                    <SearchBar value={search} onChangeText={setSearch} placeholder={tx('Account, name or phone')} size="sm" style={{ minWidth: 220 }} />
                 </View>
             ) : null}
 

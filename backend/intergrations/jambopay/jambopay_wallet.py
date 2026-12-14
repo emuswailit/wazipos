@@ -745,6 +745,17 @@ def jambopay_wallet_checkout(data):
         )
     print("res", result)
     result_json=_safe_json(result)
+    # Paid straight from a person's WaziPOS wallet (My Wallet) or a business's collection wallet
+    # (business wallet reports): recorded against that wallet. Never fails the payment.
+    try:
+        from payments.utils.business_wallet_summary import record_purchase
+        from payments.utils.user_wallets import record_wallet_purchase
+
+        payload = json.loads(data)
+        if record_wallet_purchase(payload, result_json) is None:
+            record_purchase(payload, result_json)
+    except Exception:  # noqa: BLE001
+        pass
     return result_json
   
 def jambopay_authorize_transaction(otp, ref):

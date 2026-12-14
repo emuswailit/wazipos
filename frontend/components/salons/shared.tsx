@@ -38,8 +38,8 @@ export function Notice({ text, tone = 'danger' }: { text: string; tone?: 'danger
 export function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
     const { theme } = useListTokens();
     return (
-        <View className="flex-row justify-between" style={{ gap: 12 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+        <View className="flex-row justify-between gap-3" style={{ gap: 12 }}>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
             <Text className="flex-1 text-right" style={{ color: theme.text, fontFamily: bold ? theme.font.bold : theme.font.semibold, fontSize: bold ? 14.5 : 13 }}>{value}</Text>
         </View>
     );
@@ -51,8 +51,8 @@ export function InvoiceView({ invoice, onVoid, busyLine }: { invoice: SalonInvoi
     const live = invoice.lines.filter((l) => !l.is_void);
     return (
         <View className="rounded-2xl p-3" style={{ gap: 8, borderWidth: 1, borderColor: border }}>
-            <View className="flex-row items-center justify-between">
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Bill {reference}', { reference: invoice.reference })}</Text>
+            <View className="flex-row items-center justify-between gap-3">
+                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Bill {reference}', { reference: invoice.reference })}</Text>
                 <Text style={{ color: invoice.is_paid ? '#10b981' : '#d97706', fontFamily: theme.font.bold, fontSize: 12.5 }}>
                     {invoice.status === 'CANCELLED' ? t('Cancelled') : invoice.is_paid ? t('Paid') : t('Due {amount_due}', { amount_due: kes(invoice.amount_due) })}
                 </Text>

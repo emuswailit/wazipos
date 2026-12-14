@@ -111,14 +111,14 @@ export default function OrdersDashboardScreen() {
                                 style={{ backgroundColor: isCurrentlyDarkMode ? "#1e293b" : "#ffffff", borderColor: subtleBorderColor }}
                                 className="w-full p-4 rounded-2xl border shadow-sm flex-col mb-3 items-start"
                             >
-                                <View className="flex-row justify-between items-center w-full mb-3">
-                                    <Text style={{ color: theme.primary }} className="font-black text-base">{order.id}</Text>
+                                <View className="flex-row justify-between gap-3 items-center w-full mb-3">
+                                    <Text style={{ flexShrink: 1, color: theme.primary }} className="font-black text-base">{order.id}</Text>
                                     <View className={`${statusColor.bg} px-3 py-1 rounded-full`}><Text className={`${statusColor.text} text-xs font-bold`}>{order.paymentStatus}</Text></View>
                                 </View>
                                 <Text style={{ color: masterTextColor }} className="font-bold text-base tracking-tight">{order.clientName}</Text>
                                 <Text className="text-slate-400 text-xs font-medium mt-0.5">{order.company}</Text>
-                                <View className="flex-row justify-between items-center w-full mt-4 pt-3 border-t border-slate-100/10">
-                                    <Text className="text-slate-400 text-xs font-medium">{t('Volume:')} <Text style={{ color: masterTextColor }} className="font-bold">{t('{itemsCount} items', { itemsCount: order.itemsCount })}</Text></Text>
+                                <View className="flex-row justify-between gap-3 items-center w-full mt-4 pt-3 border-t border-slate-100/10">
+                                    <Text className="shrink text-slate-400 text-xs font-medium">{t('Volume:')} <Text style={{ color: masterTextColor }} className="font-bold">{t('{itemsCount} items', { itemsCount: order.itemsCount })}</Text></Text>
                                     <Text style={{ color: masterTextColor }} className="font-black text-base">{order.totalAmount}</Text>
                                 </View>
                             </TouchableOpacity>

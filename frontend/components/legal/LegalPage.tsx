@@ -33,7 +33,7 @@ export default function LegalPage({ title, intro, blocks, current }: { title: st
 
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 20, paddingBottom: 48, width: '100%', maxWidth: 820, alignSelf: 'center', gap: 14 }}>
-            <View className="flex-row items-center justify-between flex-wrap" style={{ gap: 10 }}>
+            <View className="flex-row items-center justify-between gap-3 flex-wrap" style={{ gap: 10 }}>
                 <View className="flex-row items-center" style={{ gap: 12 }}>
                     {router.canGoBack() ? (
                         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Back')} hitSlop={10}>

@@ -1385,11 +1385,16 @@ class UserWallets(models.Model):
 
 
 class UserWalletTransactions(models.Model):
-    """Top-ups into, and payouts out of, a user's wallet, as WaziPOS asked JamboPay for them."""
+    """
+    Top-ups into, and payouts out of, a user's wallet, as WaziPOS asked JamboPay for them,
+    and PURCHASE: an order paid straight from the wallet (JamboPay wallet checkout), recorded
+    by payments/utils/user_wallets.record_wallet_purchase and confirmed by refresh().
+    """
 
     class Kind(models.TextChoices):
         TOPUP = "TOPUP", _("Top-up")
         PAYOUT = "PAYOUT", _("Payout")
+        PURCHASE = "PURCHASE", _("Paid from wallet")
 
     class Status(models.TextChoices):
         # Payout asked for; the owner authorises it with the OTP JamboPay SMSed them
@@ -1466,6 +1471,11 @@ class PayInRoutes(models.Model):
     origin_account = models.CharField(max_length=64, blank=True, default="")
     account_to = models.CharField(max_length=64)
     amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    # Whether the payer actually paid: PENDING when routed; DONE / FAILED once JamboPay reports a
+    # final state (intergrations/jambopay/client.transaction_status -> entity_wallets.settle_pay_in).
+    # Paybill pay-ins are DONE when captured. Business wallet reports count DONE only.
+    status = models.CharField(max_length=8, default="PENDING", db_index=True)
+    settled_at = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -1568,3 +1578,38 @@ class EntityWalletPayoutConsents(models.Model):
     class Meta:
         ordering = ["created"]
         constraints = [models.UniqueConstraint(fields=["payout", "user", "role"], name="uniq_wallet_payout_consent")]
+
+
+class EntityWalletPurchases(models.Model):
+    """
+    An order a business paid straight from its own collection wallet (JamboPay wallet checkout,
+    "modeOfPayment": "WALLET_AS_SERVICE"), kept for the business wallet's reports. Written by
+    payments/utils/business_wallet_summary.record_purchase when JamboPay accepts the checkout;
+    confirmed by refresh_purchase (JamboPay status by the order reference); unauthorised ones
+    fail after 30 minutes. The personal-wallet counterpart is UserWalletTransactions kind PURCHASE.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("Pending")
+        SUCCESS = "SUCCESS", _("Paid")
+        FAILED = "FAILED", _("Failed")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    wallet = models.ForeignKey(EntityPSPCollectionAccount, related_name="wallet_purchases", on_delete=models.CASCADE)
+    entity = models.ForeignKey(Entities, related_name="wallet_purchases", on_delete=models.CASCADE)
+    reference_number = models.CharField(max_length=64, unique=True)
+    psp_reference = models.CharField(max_length=120, null=True, blank=True)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    payee_name = models.CharField(max_length=140, null=True, blank=True)
+    account_to = models.CharField(max_length=140, null=True, blank=True)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Entity Wallet Purchases"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.entity} {self.amount} ({self.status}) {self.reference_number}"

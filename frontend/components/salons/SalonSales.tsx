@@ -62,15 +62,15 @@ export default function SalonSales() {
     return (
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
-                <View className="flex-row items-center justify-between">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{t('Sales & bills')}</Text>
+                <View className="flex-row items-center justify-between gap-3">
+                    <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{t('Sales & bills')}</Text>
                     <SheetButton label={t('Sell products')} icon="cart-outline" onPress={() => setSelling(true)} />
                 </View>
                 <SegmentedControl<Scope> variant="mobile" value={scope} onChange={setScope} options={[{ key: 'open', label: t('To pay') }, { key: 'paid', label: t('Paid') }]} />
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
                 {!loading && !rows.length && !error ? <Notice text={scope === 'open' ? t('No bills waiting for payment.') : t('No paid bills yet.')} tone="info" /> : null}
-                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search client, phone, bill number…')} /> : null}
+                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Client, phone or bill')} /> : null}
                 {q.trim() && !shown.length ? <Notice text={t('No bills match “{q}”.', { q: q.trim() })} tone="info" /> : null}
                 {shown.map((inv) => (
                     <Pressable key={inv.id} onPress={() => setOpenId(inv.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>

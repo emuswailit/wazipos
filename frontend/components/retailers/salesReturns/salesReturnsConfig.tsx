@@ -18,7 +18,7 @@ export const salesReturnsConfig: AdminListConfig<SalesReturn> = {
     title: 'Sales returns',
     noun: ['return', 'returns'],
     icon: 'return-up-back-outline',
-    searchPlaceholder: 'Search item, order #, reason…',
+    searchPlaceholder: 'Item, order or reason',
     addLabel: 'New return',
     emptyMessage: 'Record items customers bring back so stock and sales stay accurate.',
     keyOf: (r, i) => `${r.id || r.draft_id || 'ret'}-${i}`,

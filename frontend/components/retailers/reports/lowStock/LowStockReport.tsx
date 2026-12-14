@@ -170,7 +170,7 @@ const config: AdminListConfig<LowStockProductRow> = {
     title: 'Low stock',
     noun: ['product', 'products'],
     icon: 'trending-down-outline',
-    searchPlaceholder: 'Search products or suppliers…',
+    searchPlaceholder: 'Product or supplier',
     emptyMessage: 'Nothing needs reordering. Nice.',
     keyOf: (p) => p.product_id,
     titleOf: (p) => p.product_title,

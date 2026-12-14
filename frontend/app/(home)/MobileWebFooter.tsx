@@ -13,8 +13,8 @@ export default function MobileWebFooter() {
 
     return (
         <>
-            <View style={{ backgroundColor: theme.background, borderColor: theme.border }} className="flex md:hidden p-4 border-b flex-row justify-between items-center shadow-sm z-40">
-                <Text style={{ color: theme.primary }} className="text-xl font-black">{t('wazipos')}</Text>
+            <View style={{ backgroundColor: theme.background, borderColor: theme.border }} className="flex md:hidden p-4 border-b flex-row justify-between gap-3 items-center shadow-sm z-40">
+                <Text style={{ flexShrink: 1, color: theme.primary }} className="text-xl font-black">{t('wazipos')}</Text>
                 <TouchableOpacity onPress={logout} className="px-3 py-1.5 border border-red-200 rounded-lg"><Text className="text-red-500 font-bold text-xs">{t('Exit')}</Text></TouchableOpacity>
             </View>
 

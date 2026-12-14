@@ -270,7 +270,7 @@ export function PatientSearch({ onPick, actionLabel = 'Open' }: { onPick: (p: Pa
         <View style={{ gap: 10 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchBar value={q} onChangeText={setQ} placeholder={t('Search patient: name, ID or phone')} grow={false} />
+                    <SearchBar value={q} onChangeText={setQ} placeholder={t('Patient name, ID or phone')} grow={false} />
                 </View>
                 <SheetButton label={t('New')} icon="person-add-outline" variant="secondary" onPress={() => setRegistering(true)} />
             </View>

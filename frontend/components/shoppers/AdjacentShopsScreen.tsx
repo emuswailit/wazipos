@@ -293,7 +293,7 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
 
     const header = (
         <View style={{ gap: 12 }}>
-            <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
+            <View className="flex-row items-center justify-between gap-3" style={{ gap: 8 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: width < 380 ? 20 : 24 }} numberOfLines={1}>
                         {t(nearby.mode === 'NEARBY' ? 'Shops near you' : 'Shops by area')}
@@ -348,7 +348,7 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
             ) : null}
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchField value={query} onChangeText={setQuery} placeholder={tx('Search anything: eggs, shave, pilau, a room…')} variant="mobile" />
+                    <SearchField value={query} onChangeText={setQuery} placeholder={tx('Eggs, haircut, pilau…')} variant="mobile" />
                 </View>
                 <SegmentedControl<View_>
                     value={view}

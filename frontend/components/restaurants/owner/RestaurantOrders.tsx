@@ -30,7 +30,7 @@ const config: AdminListConfig<FoodOrder> = {
     title: 'Restaurant orders',
     noun: ['order', 'orders'],
     icon: 'restaurant-outline',
-    searchPlaceholder: 'Search reference, name, phone…',
+    searchPlaceholder: 'Reference, name or phone',
     addLabel: 'Walk-in order',
     emptyTitle: 'No orders right now',
     emptyMessage: 'New orders and table bookings appear here as they come in.',

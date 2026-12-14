@@ -76,7 +76,7 @@ export default function WebSidebar() {
             className="hidden md:flex flex-col w-72 h-full border-r p-6 shadow-xl"
         >
             {/* Brand / logo */}
-            <View className="mb-10 px-2 flex-row items-center justify-between">
+            <View className="mb-10 px-2 flex-row items-center justify-between gap-3">
                 <View>
                     <Text
                         style={{
@@ -177,7 +177,7 @@ export default function WebSidebar() {
                                         ? theme.primary + '50'
                                         : 'transparent',
                                 }}
-                                className="flex-row justify-between items-center py-3 px-4 rounded-xl border transition-all web:hover:bg-slate-800/40"
+                                className="flex-row justify-between gap-3 items-center py-3 px-4 rounded-xl border transition-all web:hover:bg-slate-800/40"
                             >
                                 <Text
                                     style={{

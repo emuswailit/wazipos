@@ -834,8 +834,8 @@ export default function WelcomeScreen() {
                         </View>
                         {/* what the owner sees at lunchtime */}
                         <View style={[{ flex: wide ? 0.9 : undefined, maxWidth: 440, width: '100%', alignSelf: 'center', borderRadius: 28, padding: 20, gap: 12, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }, isWeb ? ({ backdropFilter: 'blur(14px)' } as any) : null]}>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx('Today · Mama Njeri\'s Shop')}</Text>
+                            <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Text style={{ flexShrink: 1, color: '#fff', fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx('Today · Mama Njeri\'s Shop')}</Text>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                     <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: PALETTE.success }} />
                                     <Text style={{ color: '#b7c4e4', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Live')}</Text>
@@ -885,12 +885,12 @@ export default function WelcomeScreen() {
                             <Text style={[muted, { fontSize: 12.5, marginTop: -6 }]}>{tx('3 suppliers near you')}</Text>
                             {SUPPLIER_QUOTES.map((q) => (
                                 <View key={q.name} style={{ padding: 13, gap: 4, borderRadius: 16, borderWidth: q.best ? 1.5 : 1, borderColor: q.best ? PALETTE.success : border, backgroundColor: q.best ? `${PALETTE.success}12` : 'transparent' }}>
-                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tr(q.name)}</Text>
+                                    <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tr(q.name)}</Text>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tr(q.price)}</Text>
                                     </View>
                                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                                        <Text style={[muted, { fontSize: 12 }]}>{tr(q.place)}</Text>
+                                        <Text style={[muted, { fontSize: 12, flexShrink: 1 }]}>{tr(q.place)}</Text>
                                         <Text style={{ color: q.best ? PALETTE.success : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{tr(q.deal)}</Text>
                                     </View>
                                 </View>
@@ -1081,7 +1081,7 @@ export default function WelcomeScreen() {
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: -12 }}>
                                 {PAYMENT_FLOW.map((p, i) => (
                                     <View key={p.title} style={{ flexGrow: 1, flexBasis: 230, padding: 16, gap: 8, borderRadius: 20, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
-                                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
                                             <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primarySoft }}>
                                                 <Ionicons name={p.icon} size={18} color={theme.primary} />
                                             </View>
@@ -1262,14 +1262,14 @@ export default function WelcomeScreen() {
                             </View>
                             <View style={{ gap: 6, padding: 14, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.18)' }}>
                                 {[[tx("Interest (3% · 14 days)"), 'KES 600'], [tx("Admin fee (1%)"), 'KES 200'], [tx("Excise duty (20% of the fee)"), 'KES 40']].map(([k, v]) => (
-                                    <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                                        <Text style={{ color: '#ddd6fe', fontFamily: theme.font.medium, fontSize: 13 }}>{k}</Text>
+                                    <View key={k} style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+                                        <Text style={{ flexShrink: 1, color: '#ddd6fe', fontFamily: theme.font.medium, fontSize: 13 }}>{k}</Text>
                                         <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 13 }}>{v}</Text>
                                     </View>
                                 ))}
                                 <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.15)', marginVertical: 4 }} />
-                                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('You repay in 14 days')}</Text>
+                                <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+                                    <Text style={{ flexShrink: 1, color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('You repay in 14 days')}</Text>
                                     <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16 }}>{tx('KES 20,840')}</Text>
                                 </View>
                             </View>

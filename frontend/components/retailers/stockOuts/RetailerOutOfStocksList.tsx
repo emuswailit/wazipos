@@ -49,7 +49,7 @@ function buildConfig(onViewOffers: (i: RetailerOutOfStockNormalized) => void): A
         title: tx('Stock outs'),
         noun: ['item', 'items'],
         icon: 'alert-circle-outline',
-        searchPlaceholder: tx('Search product, customer, offer…'),
+        searchPlaceholder: tx('Product or customer'),
         addLabel: tx('Record stock out'),
         emptyTitle: tx('Nothing out of stock'),
         emptyMessage: tx("Record what customers asked for that you didn’t have; wholesalers can then offer it."),

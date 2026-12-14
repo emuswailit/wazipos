@@ -957,6 +957,8 @@ def paymentProvidersAPIView(request):
 WALLET_ACTIONS = {
     "GetMyWallet", "OpenMyWallet", "ReopenMyWallet", "TopUpMyWallet", "RequestWalletPayout",
     "AuthorizeWalletPayout", "CancelWalletPayout", "RefreshWalletTransaction", "ResendWalletPayoutOtp",
+    # My Wallet overview + full activity (payments/utils/wallet_summary.py).
+    "GetMyWalletSummary", "GetMyWalletActivity",
 }
 # The signed-in business's own collection wallet (payments/utils/entity_wallets.py).
 # Opening (administrator's IPRS-verified ID + mobile-money number), maker / checker, and
@@ -1090,6 +1092,15 @@ def accountPaymentsAPIView(request):
             action = request.data["action"]
             if action == "GetMyWallet":
                 return custom_success_message(0, "Wallet", user_wallets.my_wallet(request.user), "wallet")
+            if action in ("GetMyWalletSummary", "GetMyWalletActivity"):
+                from payments.utils import wallet_summary
+
+                try:
+                    if action == "GetMyWalletSummary":
+                        return custom_success_message(0, "Wallet summary", wallet_summary.wallet_summary(request.user, request.data), "summary")
+                    return custom_success_message(0, "Wallet activity", wallet_summary.wallet_activity(request.user, request.data), "activity")
+                except wallet_summary.WalletSummaryError as e:
+                    return custom_errors_response(1, str(e), [str(e)])
             if action == "OpenMyWallet":
                 user_wallets.open_wallet(request.data, request.user)
                 return custom_success_message(0, "Your wallet is open", user_wallets.my_wallet(request.user), "wallet")
@@ -1368,6 +1379,42 @@ def adminsPaymentsAPIView(request):
             return custom_errors_response(1, "JamboPay accounts not retrieved", errors)
         report["errors"] = errors
         return custom_success_message(0, "JamboPay accounts retrieved", report, "jambopay")
+    # ---- System super user only: the main tenant's own JamboPay profile (GET /wallet/profile) ----
+    elif request.data["action"] == "SuperuserGetJambopayTenantProfile":
+        if not request.user.is_superuser:
+            return custom_errors_response(1, "Not allowed", ["Only the system super admin can see the JamboPay tenant profile"])
+        from payments.utils.jambopay_tenant_profile import tenant_profile
+
+        errors, profile = tenant_profile()
+        if profile is None:
+            return custom_errors_response(1, "JamboPay profile not retrieved", errors)
+        return custom_success_message(0, "JamboPay profile retrieved", profile, "profile")
+    elif request.data["action"] == "SuperuserGetJambopayTenantAccounts":
+        if not request.user.is_superuser:
+            return custom_errors_response(1, "Not allowed", ["Only the system super admin can see the JamboPay tenant accounts"])
+        from payments.utils.jambopay_tenant_profile import tenant_accounts
+
+        try:
+            errors, report = tenant_accounts()
+        except Exception as e:  # noqa: BLE001
+            create_log("error", f"SuperuserGetJambopayTenantAccounts failed: {type(e).__name__}: {e}")
+            return custom_errors_response(1, "JamboPay tenant accounts not retrieved", [f"{type(e).__name__}: {str(e)[:300]}"])
+        if report is None:
+            return custom_errors_response(1, "JamboPay tenant accounts not retrieved", errors)
+        return custom_success_message(0, "JamboPay tenant accounts retrieved", report, "tenant_accounts")
+    elif request.data["action"] == "SuperuserGetJambopayAccountByPhone":
+        if not request.user.is_superuser:
+            return custom_errors_response(1, "Not allowed", ["Only the system super admin can see JamboPay account details"])
+        from payments.utils.jambopay_tenant_profile import accounts_by_phone
+
+        try:
+            errors, report = accounts_by_phone(request.data.get("phone"))
+        except Exception as e:  # noqa: BLE001
+            create_log("error", f"SuperuserGetJambopayAccountByPhone failed: {type(e).__name__}")
+            return custom_errors_response(1, "JamboPay account not retrieved", [f"{type(e).__name__}: {str(e)[:300]}"])
+        if report is None:
+            return custom_errors_response(1, "JamboPay account not retrieved", errors)
+        return custom_success_message(0, "JamboPay account retrieved", report, "account_details")
     elif request.data["action"] == "CheckJambopayProfileExistsByPhone":
         # exists = payment_utils.check_jambopay_profile_exists_by_phone( request.data)
         exists = check_user_jambopay_profile_by_phone(request.data["phone"])

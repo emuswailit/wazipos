@@ -101,7 +101,7 @@ function DevicesTab() {
                     <View style={{ flex: 1 }} />
                     <SheetButton label={tx('Add a TV / device')} icon="add" onPress={() => setEdit('new')} />
                 </View>
-                <SearchField value={q} onChangeText={setQ} placeholder={tx('Search name, MAC, customer…')} variant="mobile" />
+                <SearchField value={q} onChangeText={setQ} placeholder={tx('Name, MAC or customer')} variant="mobile" />
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
                 {rows && !rows.length ? (

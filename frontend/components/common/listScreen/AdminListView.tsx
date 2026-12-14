@@ -611,7 +611,7 @@ function SheetLabel({ children }: { children: React.ReactNode }) {
 function MobilePager({ page, totalPages, onPrev, onNext, disabled }: { page: number; totalPages: number; onPrev: () => void; onNext: () => void; disabled?: boolean }) {
     const { theme } = useListTokens();
     return (
-        <View className="flex-row items-center justify-between mt-4">
+        <View className="flex-row items-center justify-between gap-3 mt-4">
             <IconButton icon="chevron-back" label={t('Previous page')} onPress={onPrev} disabled={disabled || page <= 1} size={40} tone="primary" />
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {t('Page {page} of {totalPages}', { page, totalPages })}

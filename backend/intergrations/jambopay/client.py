@@ -605,7 +605,11 @@ def transaction_status(order_id, max_age=15):
     if cached:
         try:
             data = _json.loads(cached)
-            if time.time() - float(data.pop("_at", 0)) <= max_age or data.get("status") not in ("", "PENDING"):
+            at = float(data.pop("_at", 0))
+            if data.get("status") not in ("", "PENDING"):
+                _settle(order_id, data.get("status"))
+                return data
+            if time.time() - at <= max_age:
                 return data
         except (ValueError, TypeError):
             pass
@@ -622,7 +626,23 @@ def transaction_status(order_id, max_age=15):
     data["status"] = str(data.get("status", "")).upper()
     final = data["status"] not in ("", "PENDING")
     _rset(key, _json.dumps({**data, "_at": time.time()}, default=str), _FINAL_STATUS_TTL if final else max(1, max_age))
+    if final:
+        _settle(order_id, data["status"])
     return data
+
+
+def _settle(order_id, status):
+    """
+    Every poller asks transaction_status, so this is where a pay-in is known to be paid (or not):
+    business wallet reports count only settled pay-ins (payments.PayInRoutes.status). One UPDATE
+    of a still-PENDING row; never raises.
+    """
+    try:
+        from payments.utils.entity_wallets import settle_pay_in
+
+        settle_pay_in(order_id, status)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def status_response(order_id, max_age=15):

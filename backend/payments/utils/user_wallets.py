@@ -734,7 +734,10 @@ def refresh(tx):
         tx.status, tx.note = UserWalletTransactions.Status.SUCCESS, None
     elif status in FAILED:
         tx.status, tx.note = UserWalletTransactions.Status.FAILED, str((state or {}).get("description") or status.title())[:300]
-    elif tx.created < timezone.now() - timezone.timedelta(minutes=30) and tx.kind == UserWalletTransactions.Kind.TOPUP:
+    elif tx.created < timezone.now() - timezone.timedelta(minutes=30) and tx.kind in (
+        UserWalletTransactions.Kind.TOPUP, UserWalletTransactions.Kind.PURCHASE,
+    ):
+        # A top-up nobody approved, or a wallet checkout the payer never authorised.
         tx.status, tx.note = UserWalletTransactions.Status.FAILED, "Not paid in time"
     else:
         return tx
@@ -808,6 +811,53 @@ def my_wallet(user, with_balance=True):
         user=user, account_type="WALLET", account_number=wallet.account_number, is_active="true",
     ).exists()
     return out
+
+
+def record_wallet_purchase(payload, result):
+    """
+    An order paid straight from a wallet (intergrations/jambopay/jambopay_wallet.jambopay_wallet_checkout,
+    "modeOfPayment": "WALLET_AS_SERVICE"): once JamboPay has accepted the checkout, the payment
+    is recorded against the payer's own WaziPOS wallet as a PENDING PURCHASE keyed by the order
+    reference, so My Wallet shows it. refresh() (run when the wallet is opened, or "Check status")
+    asks JamboPay how it ended; unauthorised ones fail after 30 minutes. Wallets that aren't a
+    WaziPOS user wallet are skipped. Never raises: it must not fail a payment.
+    """
+    try:
+        if not isinstance(result, dict) or "ref" not in result or "statusCode" in result:
+            return None
+        payload = payload or {}
+        account = str(((payload.get("data") or {}).get("accountNo")) or "").strip()
+        reference = str(payload.get("orderId") or "").strip()[:64]
+        if not account or not reference:
+            return None
+        wallet = UserWallets.objects.filter(account_number=account).first()
+        if not wallet:
+            return None
+        try:
+            amount = Decimal(str(payload.get("amount"))).quantize(Decimal("0.01"))
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+        payee = None
+        try:
+            from payments.models import PayInRoutes
+
+            route = PayInRoutes.objects.filter(reference=reference).select_related("entity").first()
+            payee = route.entity.title if route and route.entity_id else None
+        except Exception:  # noqa: BLE001
+            payee = None
+        tx, created = UserWalletTransactions.objects.get_or_create(reference_number=reference, defaults={
+            "wallet": wallet, "kind": UserWalletTransactions.Kind.PURCHASE, "amount": amount,
+            "status": UserWalletTransactions.Status.PENDING, "psp_reference": str(result.get("ref") or "")[:120] or None,
+            "destination_type": "MERCHANT", "destination_number": str(payload.get("accountTo") or "")[:140] or None,
+            "destination_name": (payee or str(payload.get("description") or ""))[:140] or None,
+            "note": str(payload.get("description") or "")[:300] or None,
+        })
+        if created:
+            create_log("info", f"Wallet purchase {reference}: KES {amount} from user wallet {wallet.id}")
+        return tx
+    except Exception as e:  # noqa: BLE001
+        create_log("error", f"Wallet purchase not recorded ({type(e).__name__}): {e}")
+        return None
 
 
 def transaction_json(tx):

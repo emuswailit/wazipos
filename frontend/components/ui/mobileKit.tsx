@@ -325,8 +325,8 @@ export function Progress({ value, tone = 'brand' }: { value: number; tone?: Tone
 export function KV({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
     const { theme } = useListTokens();
     return (
-        <View className="flex-row items-center justify-between" style={{ gap: 12 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tr(label)}</Text>
+        <View className="flex-row items-center justify-between gap-3" style={{ gap: 12 }}>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tr(label)}</Text>
             {typeof value === 'string' || typeof value === 'number' ? (
                 <Text style={{ flexShrink: 1, textAlign: 'right', color: theme.text, fontFamily: strong ? theme.font.bold : theme.font.semibold, fontSize: strong ? 15 : 13 }}>{value}</Text>
             ) : (

@@ -187,7 +187,7 @@ export function PrescriptionCamera({
                 ) : null}
 
                 {/* Controls */}
-                <View style={{ paddingBottom: insets.bottom + 18, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View style={{ paddingBottom: insets.bottom + 18, paddingHorizontal: 24, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
                     <RoundButton icon="images-outline" label={Platform.OS === 'web' ? tx('Files') : tx('Gallery')} onPress={() => void pick()} disabled={full} big />
                     <Pressable
                         onPress={() => void shoot()}

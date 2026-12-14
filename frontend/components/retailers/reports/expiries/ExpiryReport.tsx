@@ -84,7 +84,7 @@ const config: AdminListConfig<ExpiryReceiptRow> = {
     title: 'Expiries',
     noun: ['batch', 'batches'],
     icon: 'hourglass-outline',
-    searchPlaceholder: 'Search product, batch or supplier…',
+    searchPlaceholder: 'Product, batch or supplier',
     emptyMessage: 'Nothing expires in this window.',
     keyOf: (e) => e.id,
     titleOf: (e) => e.product_title,

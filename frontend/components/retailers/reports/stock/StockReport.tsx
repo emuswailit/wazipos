@@ -83,7 +83,7 @@ const config: AdminListConfig<StockProductRow> = {
     title: 'Stock',
     noun: ['product', 'products'],
     icon: 'layers-outline',
-    searchPlaceholder: 'Search products or categories…',
+    searchPlaceholder: 'Product or category',
     emptyMessage: 'No stock on hand.',
     keyOf: (p) => p.product_id,
     titleOf: (p) => p.product_title,

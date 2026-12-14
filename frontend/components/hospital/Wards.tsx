@@ -67,7 +67,7 @@ export function Wards({ onOpen }: { onOpen: (a: Admission) => void }) {
             />
             {wards.length > 1 ? <Tabs<string> value={ward} onChange={setWard} options={[{ value: '', label: tx('All wards') }, ...wards.map(([id, title]) => ({ value: id, label: title }))]} /> : null}
             {!list ? <Loading /> : null}
-            {inWard.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search patient, IP number, bed…')} /> : null}
+            {inWard.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Patient, IP no. or bed')} /> : null}
             {inWard.length && q.trim() && !filtered.length ? <Empty icon="search-outline" title={tx('No patients match “{q}”', { q: q.trim() })} /> : null}
             {list && !inWard.length ? <Empty icon="bed-outline" title={view === 'IN' ? tx('No one admitted') : tx('No discharges yet')} text={tx('Admit patients from their patient file.')} /> : null}
             {filtered.map((a) => (

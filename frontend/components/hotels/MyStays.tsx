@@ -113,7 +113,7 @@ export function MyStays() {
             {stays && stays.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>{t('No hotel stays yet. Open a hotel in Discover to book a room.')}</Text>
             ) : null}
-            {stays && stays.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search by hotel, room, reference…')} /> : null}
+            {stays && stays.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Hotel, room or ref')} /> : null}
             {stays && stays.length && q.trim() && !shown.length ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 16 }}>{t('No stays match “{q}”.', { q: q.trim() })}</Text>
             ) : null}

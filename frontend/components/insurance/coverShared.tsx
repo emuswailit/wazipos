@@ -93,7 +93,7 @@ export function QuoteCard({ quote, loading, compact }: { quote: Quote | null; lo
     return (
         <View style={{ gap: 12 }}>
             <View style={[{ borderRadius: 20, padding: 16, overflow: 'hidden' }, gradientBg(meta.colors[0], meta.colors[1])]}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between' }}>
                     <View>
                         <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('You pay')}</Text>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30, letterSpacing: -0.6 }}>

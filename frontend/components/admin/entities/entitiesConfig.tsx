@@ -33,7 +33,7 @@ export const entitiesConfig: AdminListConfig<EntityItem> = {
     title: 'Entities',
     noun: ['entity', 'entities'],
     icon: 'storefront-outline',
-    searchPlaceholder: 'Search name, type, town, phone…',
+    searchPlaceholder: 'Name, town or phone',
     addLabel: 'Add entity',
     emptyMessage: 'Register shops, facilities and partners on the platform.',
     keyOf: (e, i) => `${e.remote_id || e.id || 'entity'}-${i}`,

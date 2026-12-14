@@ -82,7 +82,7 @@ export default function OfflinePayments() {
                     { value: 'UNMATCHED', label: t('Unmatched'), icon: 'help-circle-outline', badge: data?.unmatched_count || undefined },
                 ]}
             />
-            <SearchBar value={q} onChangeText={setQ} placeholder={t('Search M-Pesa code, phone, registration or wallet number')} grow={false} />
+            <SearchBar value={q} onChangeText={setQ} placeholder={t('M-Pesa code or phone')} grow={false} />
             <FormRow>
                 <CustomTextField label={t('From')} value={from} onChangeText={setFrom} placeholder="YYYY-MM-DD" />
                 <CustomTextField label={t('To')} value={to} onChangeText={setTo} placeholder="YYYY-MM-DD" />

@@ -110,12 +110,12 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                                     </Text>
                                 </View>
                                 <View style={{ gap: 6 }}>
-                                    <Pressable disabled={out} onPress={() => add(d, 'BOTTLE')} className="flex-row items-center justify-between rounded-xl px-2.5 h-9" style={{ backgroundColor: theme.primary }}>
+                                    <Pressable disabled={out} onPress={() => add(d, 'BOTTLE')} className="flex-row items-center justify-between gap-3 rounded-xl px-2.5 h-9" style={{ backgroundColor: theme.primary }}>
                                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{d.kind === 'ITEM' ? t('Each') : t('Bottle')}</Text>
                                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{kes(d.bottle_price)}</Text>
                                     </Pressable>
                                     {d.sells_tots ? (
-                                        <Pressable disabled={out} onPress={() => add(d, 'TOT')} className="flex-row items-center justify-between rounded-xl px-2.5 h-9" style={{ borderWidth: 1.5, borderColor: theme.primary }}>
+                                        <Pressable disabled={out} onPress={() => add(d, 'TOT')} className="flex-row items-center justify-between gap-3 rounded-xl px-2.5 h-9" style={{ borderWidth: 1.5, borderColor: theme.primary }}>
                                             <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Tot {tot_ml} ml', { tot_ml: d.tot_ml })}</Text>
                                             <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{kes(d.tot_price)}</Text>
                                         </Pressable>

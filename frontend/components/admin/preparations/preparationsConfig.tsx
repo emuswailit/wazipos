@@ -20,7 +20,7 @@ export const preparationsConfig: AdminListConfig<PreparationItem> = {
     title: 'Preparations',
     noun: ['preparation', 'preparations'],
     icon: 'eyedrop-outline',
-    searchPlaceholder: 'Search preparations, generics, forms…',
+    searchPlaceholder: 'Preparation or generic',
     addLabel: 'Add preparation',
     emptyMessage: 'Combine a formulation with its generics, e.g. Amoxicillin 500mg capsule.',
     keyOf: (p, i) => `${p.id || p.key || 'prep'}-${i}`,

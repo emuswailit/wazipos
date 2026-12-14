@@ -41,6 +41,55 @@ export interface JambopayReport {
     errors: string[];
 }
 
+/** The main tenant's own JamboPay profile (GET /wallet/profile). ID masked, year of birth only. */
+export interface JambopayTenantProfile {
+    id: string | null;
+    first_name: string | null;
+    last_name: string | null;
+    identity_type: string | null;
+    identity_number_masked: string | null;
+    birth_year: string | null;
+    gender: string | null;
+    phone: string | null;
+    email: string | null;
+    county: string | null;
+    physical_address: string | null;
+    jp_auth_id: string | null;
+    is_active: boolean | null;
+    created: string | null;
+    modified: string | null;
+    created_by: string | null;
+    modified_by: string | null;
+}
+
+/** Every account under the main tenant (GET /wallet/accounts/tenant/{jpAuthId}, all pages). */
+export interface JambopayTenantAccounts {
+    jp_auth_id: string;
+    accounts: (Omit<JambopayAccount, 'holder_name' | 'holder_phone' | 'tenant'> & { phone: string | null; holder: string | null })[];
+    totals: { count: number; active: number; linked: number; current_balance: string; book_balance: string };
+    /** Paging problems (the list may be incomplete). */
+    notes: string[];
+}
+/** GET /wallet/account?phoneNumber=… — every account on one number and its holder (ID masked, birth year only). */
+export interface JambopayAccountDetails {
+    phone: string;
+    holder: {
+        id: string | null;
+        first_name: string | null;
+        last_name: string | null;
+        identity_type: string | null;
+        identity_number_masked: string | null;
+        birth_year: string | null;
+        gender: string | null;
+        phone: string | null;
+        email: string | null;
+        county: string | null;
+        is_active: boolean | null;
+        created: string | null;
+    } | null;
+    accounts: (Omit<JambopayAccount, 'holder_name' | 'holder_phone' | 'tenant'> & { modified: string | null })[];
+}
+
 export const isOk = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
 export const errorOf = (res: any, fallback: string) => {
     const e = res?.data?.errors;
@@ -172,6 +221,12 @@ export default {
     /** The till on our JamboPay profile, active, and whose phone gets the payout OTPs. */
     checkTillSetup: () => client.post(ADMIN, { action: 'SuperuserCheckTillSetup' }, { timeout: 90000 }),
     getAccounts: () => client.post('/payments/admin', { action: 'SuperuserGetJambopayAccounts' }, { timeout: 120000 }),
+    /** System super admin: the main tenant's JamboPay profile. res.data.profile: JambopayTenantProfile. */
+    getTenantProfile: () => client.post('/payments/admin', { action: 'SuperuserGetJambopayTenantProfile' }),
+    /** System super admin: every account under the tenant. res.data.tenant_accounts: JambopayTenantAccounts. */
+    getTenantAccounts: () => client.post('/payments/admin', { action: 'SuperuserGetJambopayTenantAccounts' }, { timeout: 120000 }),
+    /** System super admin: GET /wallet/account?phoneNumber=… res.data.account_details: JambopayAccountDetails. */
+    getAccountByPhone: (phone: string) => client.post('/payments/admin', { action: 'SuperuserGetJambopayAccountByPhone', phone }, { timeout: 60000 }),
     /** The PIN is sent to JamboPay through our server and never stored or returned. */
     walletPin: (action: WalletPinAction, phone_number: string, pin?: string) =>
         client.post('/payments/admin/wallet-pin', { action, phone_number, ...(pin ? { pin } : {}) }, { timeout: 60000 }),

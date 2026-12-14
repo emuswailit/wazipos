@@ -24,7 +24,7 @@ export default function PreparationDetailsModal({ routeItem, onClose, theme, for
         <Modal visible={!!routeItem} transparent={false} animationType="fade" onRequestClose={onClose}>
             <View style={{ backgroundColor: theme.background, height: screenHeight }} className="flex-1 flex-col w-full">
 
-                <View style={{ backgroundColor: theme.panel, borderBottomColor: theme.border }} className="h-16 w-full border-b px-6 flex-row justify-between items-center z-50 shadow-sm">
+                <View style={{ backgroundColor: theme.panel, borderBottomColor: theme.border }} className="h-16 w-full border-b px-6 flex-row justify-between gap-3 items-center z-50 shadow-sm">
                     <View className="flex-row items-center gap-x-3">
                         <View style={{ backgroundColor: theme.primary + "15" }} className="px-2.5 py-1 rounded-md">
                             <Text style={{ color: theme.primary }} className="text-[10px] font-black tracking-widest uppercase">{t('Prep Spec')}</Text>

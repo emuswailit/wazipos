@@ -572,7 +572,7 @@ export function BusinessStep({
                                     </Pressable>
                                 ))}
                             </View>
-                            <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
+                            <View className="flex-row items-center justify-between gap-3" style={{ gap: 8 }}>
                                 <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                                     {tx('Step {value} of {count}', { value: step + 1, count: BUSINESS_STEPS.length })}
                                     {who ? tx(' · Owner: {who}', { who }) : ''}

@@ -57,7 +57,7 @@ const draftsConfig: AdminListConfig<RequestDraftItem> = {
     title: 'Request basket',
     noun: ['product', 'products'],
     icon: 'basket-outline',
-    searchPlaceholder: 'Search products in the basket…',
+    searchPlaceholder: 'Product in basket',
     addLabel: 'Add product',
     emptyTitle: 'Your basket is empty',
     emptyMessage: 'Add products you need, then send one request to your wholesalers for quotes.',

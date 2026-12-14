@@ -145,7 +145,7 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
 
     return (
         <View style={{ gap: 10 }}>
-            <SearchField value={q} onChangeText={setQ} placeholder={tx('Search messages or businesses')} variant="mobile" />
+            <SearchField value={q} onChangeText={setQ} placeholder={tx('Message or business')} variant="mobile" />
             <View className="flex-row items-center" style={{ gap: 8, flexWrap: 'wrap' }}>
                 {(['all', 'unread'] as const).map((k) => {
                     const on = (k === 'unread') === onlyUnread;
@@ -421,7 +421,7 @@ function FollowingList() {
 
     return (
         <View style={{ gap: 10 }}>
-            <SearchField value={q} onChangeText={setQ} placeholder={tx('Find a business to follow')} variant="mobile" />
+            <SearchField value={q} onChangeText={setQ} placeholder={tx('Business name')} variant="mobile" />
             {searching ? <ActivityIndicator color={theme.primary} /> : null}
             {found ? (
                 found.length ? (

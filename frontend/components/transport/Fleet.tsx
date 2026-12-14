@@ -72,7 +72,7 @@ export default function Fleet() {
         <View style={{ gap: 12 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchField value={q} onChangeText={setQ} placeholder={tx('Search registration, type or driver')} variant="mobile" />
+                    <SearchField value={q} onChangeText={setQ} placeholder={tx('Registration or driver')} variant="mobile" />
                 </View>
                 <SheetButton label={tx('Add vehicle')} icon="add" onPress={() => setEditing('new')} />
             </View>

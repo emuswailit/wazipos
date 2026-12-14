@@ -54,7 +54,7 @@ export default function MyAppointments() {
 
     const card = (a: Appointment) => (
         <Pressable key={a.id} onPress={() => setOpenId(a.id)} style={[{ padding: 14, borderRadius: 18, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 6 }, cardShadow]}>
-            <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
+            <View className="flex-row items-center justify-between gap-3" style={{ gap: 8 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{a.salon_title}</Text>
                 <AdminBadgePill badge={{ label: APPOINTMENT_META[a.status]?.label ?? a.status_label, tone: APPOINTMENT_META[a.status]?.tone ?? 'neutral' }} />
             </View>
@@ -77,8 +77,8 @@ export default function MyAppointments() {
     return (
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
-                <View className="flex-row items-center justify-between">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{t('My appointments')}</Text>
+                <View className="flex-row items-center justify-between gap-3">
+                    <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{t('My appointments')}</Text>
                     <Pressable onPress={() => router.push('/salons' as any)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         <Ionicons name="add-circle-outline" size={18} color={theme.primary} />
                         <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14 }}>{t('Book')}</Text>
@@ -87,7 +87,7 @@ export default function MyAppointments() {
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
                 {!loading && !rows.length && !error ? <Notice text={t('No bookings yet. Book a barber, salon, garage or car wash near you.')} tone="info" /> : null}
-                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search by place, service, day…')} /> : null}
+                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Place, service or day')} /> : null}
                 {rows.length && q.trim() && !matching.length ? <Notice text={t('No bookings match “{q}”.', { q: q.trim() })} tone="info" /> : null}
                 {upcoming.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6 }}>{t('COMING UP')}</Text> : null}
                 {upcoming.map(card)}

@@ -149,8 +149,8 @@ function WalletCard({ data, onChanged }: { data: Console; onChanged: () => void 
     const active = w.status === 'ACTIVE';
     return (
         <View className="rounded-3xl p-5" style={[{ gap: 8 }, gradient(active ? '#be185d' : '#475569', active ? '#f97316' : '#64748b')]}>
-            <View className="flex-row items-center justify-between">
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('Charity wallet')}</Text>
+            <View className="flex-row items-center justify-between gap-3">
+                <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('Charity wallet')}</Text>
                 <Pill label={active ? t('Active') : t('Not open')} color="#fff" />
             </View>
             <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30, letterSpacing: -0.5 }}>{active ? (w.balance === null || w.balance === undefined ? t('Balance unavailable') : money(w.balance)) : '—'}</Text>
@@ -315,7 +315,7 @@ function Donations({ charity, campaigns }: { charity: string; campaigns: Campaig
             {!list ? <Loading /> : null}
             {list ? <KV label={t('Received (shown)')} value={money(total)} strong /> : null}
             {list && !list.length ? <Empty icon="heart-outline" title={t('No donations yet')} /> : null}
-            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search donor, reference, campaign…')} /> : null}
+            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Donor, ref or campaign')} /> : null}
             {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={t('No donations match “{q}”', { q: q.trim() })} /> : null}
             {shown.length ? (
                 <Card padded={false}>
@@ -383,7 +383,7 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
             {!data.is_holder && active ? <Banner text={t('Payouts you prepare are approved by {value} with the OTP JamboPay texts them.', { value: data.wallet.holder ?? t('the wallet holder') })} tone="info" /> : null}
             {!list ? <Loading /> : null}
             {list && !list.length ? <Empty icon="send-outline" title={t('No payouts yet')} text={t('Send money from the charity wallet to mobile money, a till, paybill, bank or another JamboPay wallet.')} /> : null}
-            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search recipient, number, reference…')} /> : null}
+            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Recipient or number')} /> : null}
             {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={t('No payouts match “{q}”', { q: q.trim() })} /> : null}
             {shown.map((p) => {
                 const st = MONEY_STATUS[p.status];
@@ -647,7 +647,7 @@ export function CharityDesk() {
             />
             {!list ? <Loading /> : null}
             {list && !list.length ? <Empty icon="heart-outline" title={t('Nothing here')} /> : null}
-            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search name, registration, town…')} /> : null}
+            {list?.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Name or town')} /> : null}
             {list?.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={t('No charities match “{q}”', { q: q.trim() })} /> : null}
             {shown.map((c) => (
                 <Card key={c.id} onPress={() => { setDeciding(c); setNote(c.verification_note ?? ''); }}>

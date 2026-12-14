@@ -35,8 +35,8 @@ export default function RestaurantBar() {
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View className="px-3 pt-3" style={{ gap: 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
-                <View className="flex-row items-center justify-between">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Bar')}</Text>
+                <View className="flex-row items-center justify-between gap-3">
+                    <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Bar')}</Text>
                     <View className="flex-row items-center" style={{ gap: 6 }}>
                         <Ionicons name={bar.isOnline ? 'cloud-done-outline' : 'cloud-offline-outline'} size={15} color={bar.isOnline ? '#10b981' : '#d97706'} />
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>

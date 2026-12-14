@@ -191,13 +191,13 @@ export function TotalsCard({ rows, totalLabel = 'Total', total }: { rows: TotalR
         <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 14, gap: 6 }}>
             {rows.map((r) => (
                 <View key={r.label} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                    <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{r.label}</Text>
+                    <Text style={{ flexShrink: 1, fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{r.label}</Text>
                     <Text style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: r.tone === 'danger' ? theme.danger : r.tone === 'warning' ? theme.warning : theme.text }}>{r.value}</Text>
                 </View>
             ))}
             {rows.length ? <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 4 }} /> : null}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>{totalLabel}</Text>
+            <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>{totalLabel}</Text>
                 <Text style={{ fontFamily: theme.font.bold, fontSize: 22, color: theme.text, letterSpacing: -0.3 }}>
                     <Text style={{ fontSize: 13, color: theme.textMuted }}>{tx('KES')} </Text>
                     {money(total)}

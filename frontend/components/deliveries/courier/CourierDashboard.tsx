@@ -220,7 +220,7 @@ function Parcels({ onChanged }: { onChanged: () => void }) {
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{current.hint}</Text>
             {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
             {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('No parcels here.')}</Text> : null}
-            {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search reference, sender, receiver, office…')} /> : null}
+            {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Reference or sender')} /> : null}
             {rows && rows.length && q.trim() && !shownParcels.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('No parcels match “{q}”.', { q: q.trim() })}</Text> : null}
             {shownParcels.map((p) => (
                 <View key={p.leg} style={{ padding: 12, gap: 6, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>

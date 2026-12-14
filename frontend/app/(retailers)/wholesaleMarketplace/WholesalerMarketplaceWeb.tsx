@@ -374,7 +374,7 @@ export default function WholesalerMarketplaceWeb({
                                 activeOpacity={0.8}
                                 accessibilityRole="button"
                                 style={{
-                                    flexDirection: 'row',
+                                    flexDirection: 'row', gap: 12,
                                     alignItems: 'center',
                                     justifyContent: 'space-between',
                                     paddingHorizontal: 10,
@@ -439,7 +439,7 @@ export default function WholesalerMarketplaceWeb({
                     <SearchBar
                         value={search}
                         onChangeText={setSearch}
-                        placeholder={t('Search products, SKU, category…')}
+                        placeholder={t('Product, SKU or category')}
                         size="sm"
                         style={{ minWidth: 200, marginRight: 10, marginBottom: 6 }}
                     />
@@ -668,7 +668,7 @@ export default function WholesalerMarketplaceWeb({
                     style={{
                         paddingHorizontal: MAIN_PADDING,
                         paddingVertical: 8,
-                        flexDirection: 'row',
+                        flexDirection: 'row', gap: 12,
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         borderBottomWidth: 1,
@@ -676,7 +676,7 @@ export default function WholesalerMarketplaceWeb({
                     }}
                 >
                     <Text
-                        style={{
+                        style={{ flexShrink: 1,
                             fontFamily: theme.font.regular,
                             fontSize: theme.fontSize.xs,
                             color: theme.textDark,

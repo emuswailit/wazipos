@@ -1280,12 +1280,12 @@ export default function RetailerShopFrontWeb({
                                 />
                             </View>
                             <View
-                                className="flex-row items-center justify-between px-5 py-3.5 border-b"
+                                className="flex-row items-center justify-between gap-3 px-5 py-3.5 border-b"
                                 style={{ borderBottomColor: borderColor }}
                             >
                                 <Text
                                     className="text-lg font-bold"
-                                    style={{
+                                    style={{ flexShrink: 1,
                                         fontFamily: theme.font.bold,
                                         color: theme.text,
                                     }}

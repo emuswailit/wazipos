@@ -240,11 +240,11 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
             {Platform.OS === "web" && onCloseSidebarTrigger && (
                 <View
                     style={{ borderBottomColor: dividerColor }}
-                    className="flex-row justify-between items-center pb-3 border-b mb-2 px-1"
+                    className="flex-row justify-between gap-3 items-center pb-3 border-b mb-2 px-1"
                 >
                     <Text
                         className="tracking-widest text-[10px]"
-                        style={{ fontFamily: theme.font.bold, color: headerLabelColor }}
+                        style={{ flexShrink: 1, fontFamily: theme.font.bold, color: headerLabelColor }}
                     >
                         {t("Navigation Menu")}
                     </Text>
@@ -342,7 +342,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                                 accessibilityState={{ selected: parentIsActive, expanded: isMenuOpen }}
                                 onPress={() => handleMenuClick(link)}
                                 style={{ backgroundColor: parentIsActive ? activeBg : "transparent" }}
-                                className="flex-row items-center justify-between py-2.5 px-2 rounded-lg web:hover:bg-slate-500/5"
+                                className="flex-row items-center justify-between gap-3 py-2.5 px-2 rounded-lg web:hover:bg-slate-500/5"
                             >
                                 <View className="flex-row items-center gap-3 flex-1 min-w-0">
                                     <IconSlot item={link} color={parentColor} />

@@ -47,7 +47,7 @@ export default function Crew() {
         <View style={{ gap: 12 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <SearchField value={q} onChangeText={setQ} placeholder={tx('Search name, phone or job')} variant="mobile" />
+                    <SearchField value={q} onChangeText={setQ} placeholder={tx('Name, phone or job')} variant="mobile" />
                 </View>
                 <SheetButton label={tx('Add a person')} icon="person-add-outline" onPress={() => router.push('/addStaff' as any)} />
             </View>

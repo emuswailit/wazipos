@@ -713,16 +713,43 @@ def record_route(reference, route, account_to, entity=None, order=None, amount=N
                 amt = Decimal(str(amount)).quantize(Decimal("0.01"))
             except (InvalidOperation, TypeError, ValueError):
                 amt = None
-        row, _ = PayInRoutes.objects.update_or_create(reference=str(reference)[:64], defaults={
+        defaults = {
             "route": route, "channel": channel, "entity": entity, "user": user,
             "order_kind": order_kind or order_kind_of(order), "order_id": str(order_id or getattr(order, "pk", "") or "")[:64],
             "payer_phone": str(payer or "")[:20] or None, "origin_account": str(origin or "")[:64],
             "account_to": str(account_to)[:64], "amount": amt,
-        })
+        }
+        if str(channel).upper() == "PAYBILL":
+            # Recorded from the paybill confirmation itself: the money is already in.
+            defaults.update(status="DONE", settled_at=timezone.now())
+        row, _ = PayInRoutes.objects.update_or_create(reference=str(reference)[:64], defaults=defaults)
         return row
     except Exception as e:  # noqa: BLE001
         log.warning("Pay-in route %s not recorded: %s", reference, e)
         return None
+
+
+PAID_STATES = {"SUCCESS", "SUCCESSFUL", "COMPLETED", "COMPLETE", "PAID", "SETTLED"}
+FAILED_STATES = {"FAILED", "FAILURE", "CANCELLED", "CANCELED", "REJECTED", "EXPIRED", "REVERSED"}
+
+
+def settle_pay_in(reference, jambopay_status):
+    """
+    JamboPay reported a final state for pay-in `reference` (called by
+    intergrations/jambopay/client.transaction_status): mark its PayInRoutes row DONE / FAILED.
+    One UPDATE; rows already settled are left alone. Never raises.
+    """
+    status = str(jambopay_status or "").upper()
+    new = "DONE" if status in PAID_STATES else "FAILED" if status in FAILED_STATES else None
+    if not new or not reference:
+        return 0
+    try:
+        from payments.models import PayInRoutes
+
+        return PayInRoutes.objects.filter(reference=str(reference)[:64], status="PENDING").update(status=new, settled_at=timezone.now())
+    except Exception as e:  # noqa: BLE001
+        log.warning("Pay-in %s not settled: %s", reference, e)
+        return 0
 
 
 def collection_target(entity, reference=None, order=None, amount=None, payer=None, origin="", channel="STK"):
@@ -1427,6 +1454,8 @@ ACTIONS = {
     "RequestCollectionWalletPayout", "ApproveCollectionWalletPayout", "RejectCollectionWalletPayout",
     "CancelCollectionWalletPayout", "SendCollectionWalletPayoutOtp", "AuthorizeCollectionWalletPayout",
     "RefreshCollectionWalletPayout", "ReleaseCollectionWalletPayoutWithPin",
+    # Reports (payments/utils/business_wallet_summary.py).
+    "GetCollectionWalletSummary", "GetCollectionWalletActivity",
 }
 
 
@@ -1441,6 +1470,15 @@ def handle(action, data, user):
         if not entity:
             raise EntityWalletError("Sign in to a business first")
         return "Collection wallet", status_for(entity, user), "collection_wallet"
+    if action in ("GetCollectionWalletSummary", "GetCollectionWalletActivity"):
+        from payments.utils import business_wallet_summary as bws
+
+        try:
+            if action == "GetCollectionWalletSummary":
+                return "Business wallet summary", bws.summary(user, data), "summary"
+            return "Business wallet activity", bws.activity(user, data), "activity"
+        except bws.BusinessWalletSummaryError as e:
+            raise EntityWalletError(str(e))
     if action == "OpenMyCollectionWallet":
         return "Collection wallet", open_for_user(data, user), "collection_wallet"
     if action == "SetCollectionWalletRoles":

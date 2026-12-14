@@ -10,7 +10,7 @@ export const rolesConfig: AdminListConfig<RoleItem> = {
     title: 'Roles',
     noun: ['role', 'roles'],
     icon: 'shield-checkmark-outline',
-    searchPlaceholder: 'Search roles or clusters…',
+    searchPlaceholder: 'Role or cluster',
     addLabel: 'Add role',
     emptyMessage: 'Add roles that decide what staff can see and do.',
     keyOf: (r, i) => `${r.id || 'role'}-${i}`,

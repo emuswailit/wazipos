@@ -49,7 +49,7 @@ export function EmployeePicker({
     if (selectedEmployee) {
         return (
             <View
-                className="flex-row items-center justify-between p-3.5 rounded-xl border"
+                className="flex-row items-center justify-between gap-3 p-3.5 rounded-xl border"
                 style={{
                     borderColor: theme.primary,
                     backgroundColor: `${theme.primary}15`,

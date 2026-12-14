@@ -71,7 +71,7 @@ export function OrdersDesk() {
             ) : (
                 <>
                     {!list ? <Loading /> : null}
-                    {inView.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search patient, reference, department…')} /> : null}
+                    {inView.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Patient or reference')} /> : null}
                     {inView.length && q.trim() && !shown.length ? <Empty icon="search-outline" title={t('No orders match “{q}”', { q: q.trim() })} /> : null}
                     {list && !inView.length ? <Empty icon={ORDER_META[kind].icon as IconName} title={view === 'DONE' ? t('Nothing done yet') : t('No open orders')} text={t('Orders made from patient files and wards land here.')} /> : null}
                     {shown.length ? (

@@ -39,7 +39,7 @@ export function makeForecastsConfig(inBasket: (f: RetailerForecastNormalized) =>
         title: tx('Forecasts'),
         noun: ['product', 'products'],
         icon: 'trending-up-outline',
-        searchPlaceholder: tx('Search product or wholesaler…'),
+        searchPlaceholder: tx('Product or wholesaler'),
         emptyTitle: tx('No forecasts yet'),
         emptyMessage: tx('Forecasts appear once there is enough sales history to predict demand.'),
         keyOf: (f, i) => `${f.remote_id || 'forecast'}-${i}`,

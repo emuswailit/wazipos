@@ -60,7 +60,7 @@ export default function RestaurantsHome({ kind = 'restaurant' }: { kind?: Dining
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View className="px-4 pt-4" style={{ gap: 12, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
-                <View className="flex-row items-end justify-between" style={{ gap: 8 }}>
+                <View className="flex-row items-end justify-between gap-3" style={{ gap: 8 }}>
                     <View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>{isHotelTab ? tx('Hotels') : tx('Restaurants')}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>

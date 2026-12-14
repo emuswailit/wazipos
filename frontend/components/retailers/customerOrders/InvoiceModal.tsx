@@ -270,8 +270,8 @@ function Totals({ order, amount }: { order: CustomerOrder; amount: number }) {
         <View style={{ borderRadius: 16, padding: 14, gap: 6, backgroundColor: chipBg }}>
             {discount > 0 ? <TotalRow label={t('Discount')} value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
             {shipping > 0 ? <TotalRow label={t('Shipping')} value={`KES ${formatKES(shipping)}`} /> : null}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: discount > 0 || shipping > 0 ? 8 : 0, borderTopWidth: discount > 0 || shipping > 0 ? 1 : 0, borderTopColor: divider }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Total due')}</Text>
+            <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', paddingTop: discount > 0 || shipping > 0 ? 8 : 0, borderTopWidth: discount > 0 || shipping > 0 ? 1 : 0, borderTopColor: divider }}>
+                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Total due')}</Text>
                 <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 16 }}>{t('KES {amount}', { amount: formatKES(amount) })}</Text>
             </View>
         </View>
@@ -281,8 +281,8 @@ function Totals({ order, amount }: { order: CustomerOrder; amount: number }) {
 function TotalRow({ label, value, color }: { label: string; value: string; color?: string }) {
     const { theme } = useListTokens();
     return (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+        <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
             <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
         </View>
     );

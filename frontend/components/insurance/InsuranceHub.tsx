@@ -164,7 +164,7 @@ export default function InsuranceHub() {
                                                 <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: theme.font.medium, fontSize: 13 }}>{p.tagline}</Text>
                                             </View>
                                             <View style={{ padding: 16, gap: 12 }}>
-                                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                                                <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'flex-end' }}>
                                                     <View>
                                                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 11 }}>{tx('FROM')}</Text>
                                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>

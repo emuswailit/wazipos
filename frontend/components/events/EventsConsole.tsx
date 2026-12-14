@@ -440,7 +440,7 @@ function EventScreen({ id, onBack }: { id: string; onBack: () => void }) {
             {stipend ? <WalletStrip wallet={data.wallet} owed={owed} waiting={ev.stipends_waiting} isAdmin={data.is_admin} retrying={retrying} onRetry={retry} /> : null}
 
             <Section title={tx('Participants')} hint={tx("{length} shown", { length: data.participants.length })}>
-                <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search by name, ID or phone')} grow={false} />
+                <SearchBar value={q} onChangeText={setQ} placeholder={tx('Name, ID or phone')} grow={false} />
                 <Tabs
                     value={state}
                     onChange={setState}

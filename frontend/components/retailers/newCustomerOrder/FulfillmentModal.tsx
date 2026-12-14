@@ -110,8 +110,8 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
 
             <View style={{ gap: 14 }} className="w-full">
                 <View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                        <Text style={{ fontFamily: theme.font.bold, fontSize: 11, color: theme.textMuted, letterSpacing: 0.8 }}>{t('PAYMENT METHOD')}</Text>
+                    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: 11, color: theme.textMuted, letterSpacing: 0.8 }}>{t('PAYMENT METHOD')}</Text>
                         {isPaymentSyncing ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                     </View>
                     <PaymentMethodCards
@@ -184,27 +184,27 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
                 )}
 
                 <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 14, gap: 6 }}>
-                    <View className="flex-row justify-between items-center">
-                        <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{t('Subtotal')}</Text>
+                    <View className="flex-row justify-between gap-3 items-center">
+                        <Text style={{ flexShrink: 1, fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{t('Subtotal')}</Text>
                         <Text style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: theme.text }}>{t('KES {money}', { money: money(totals.subtotal + totals.totalDiscount) })}</Text>
                     </View>
                     {totals.totalDiscount > 0 ? (
-                        <View className="flex-row justify-between items-center">
-                            <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{t('Discount')}</Text>
+                        <View className="flex-row justify-between gap-3 items-center">
+                            <Text style={{ flexShrink: 1, fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{t('Discount')}</Text>
                             <Text style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: theme.danger }}>{t('− KES {totalDiscount}', { totalDiscount: money(totals.totalDiscount) })}</Text>
                         </View>
                     ) : null}
                     {delivery.method === 'DELIVERY' && (
-                        <View className="flex-row justify-between items-center">
-                            <Text style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{t('Delivery')}</Text>
+                        <View className="flex-row justify-between gap-3 items-center">
+                            <Text style={{ flexShrink: 1, fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.textMuted }}>{t('Delivery')}</Text>
                             <Text style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: delivery.option ? theme.text : theme.warning }}>
                                 {delivery.option ? t('KES {shippingCost}', { shippingCost: money(totals.shippingCost) }) : t('Choose an option')}
                             </Text>
                         </View>
                     )}
                     <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 4 }} />
-                    <View className="flex-row justify-between items-end">
-                        <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>{t('Total')}</Text>
+                    <View className="flex-row justify-between gap-3 items-end">
+                        <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>{t('Total')}</Text>
                         <Text style={{ fontFamily: theme.font.bold, fontSize: 22, color: theme.text, letterSpacing: -0.3 }}>
                             <Text style={{ fontSize: 13, color: theme.textMuted }}>{t('KES')} </Text>{money(totals.total)}
                         </Text>
@@ -244,8 +244,8 @@ export const FulfillmentModal: React.FC<FulfillmentModalProps> = ({
                                 <View className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full" />
                             </View>
 
-                            <View className="flex-row justify-between items-center mb-4">
-                                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: theme.text }}>
+                            <View className="flex-row justify-between gap-3 items-center mb-4">
+                                <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: theme.text }}>
                                     {t('Review & pay')}
                                 </Text>
                                 <TouchableOpacity onPress={onClose}>

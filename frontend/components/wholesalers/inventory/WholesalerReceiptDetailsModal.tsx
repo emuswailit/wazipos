@@ -147,7 +147,7 @@ export function WholesalerReceiptDetailsModal({
                         {/* ---------------- Batches ---------------- */}
                         {hasBatches ? (
                             <>
-                                <View className="flex-row items-center justify-between mb-2">
+                                <View className="flex-row items-center justify-between gap-3 mb-2">
                                     <SectionTitle
                                         label={tx('Batches ({count})', { count: batches.length })}
                                         inline
@@ -238,7 +238,7 @@ export function WholesalerReceiptDetailsModal({
                                             borderColor,
                                         }}
                                     >
-                                        <View className="flex-row justify-between items-center mb-1.5">
+                                        <View className="flex-row justify-between gap-3 items-center mb-1.5">
                                             <Text
                                                 style={{
                                                     color: theme.text,
@@ -296,7 +296,7 @@ export function WholesalerReceiptDetailsModal({
                                             t.tier_id ??
                                             `${receipt.id}-t-${idx}`
                                         }
-                                        className="rounded-xl border p-3 mb-2 flex-row items-center justify-between"
+                                        className="rounded-xl border p-3 mb-2 flex-row items-center justify-between gap-3"
                                         style={{
                                             backgroundColor: subBg,
                                             borderColor,

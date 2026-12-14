@@ -229,7 +229,7 @@ export default function JobsBoard() {
 
                 {tab !== 'applications' ? (
                     <View style={{ gap: 10, marginBottom: 14 }}>
-                        <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search role, business, town…')} />
+                        <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Role, business or town')} />
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                             {TYPES.map((t) => {
                                 const on = type === t;

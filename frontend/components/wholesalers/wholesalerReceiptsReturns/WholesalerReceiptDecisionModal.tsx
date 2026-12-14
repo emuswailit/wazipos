@@ -203,7 +203,7 @@ export function WholesalerReceiptReturnDecisionModal({
                     >
                         {/* Header */}
                         <View
-                            className="px-5 py-3.5 border-b flex-row justify-between items-center"
+                            className="px-5 py-3.5 border-b flex-row justify-between gap-3 items-center"
                             style={{
                                 backgroundColor: subBg,
                                 borderBottomColor: borderColor,

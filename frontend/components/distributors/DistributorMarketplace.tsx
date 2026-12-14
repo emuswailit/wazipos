@@ -65,8 +65,8 @@ export default function DistributorMarketplace() {
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Order stock remotely, pay by mobile money, collect with your pickup code.')}</Text>
                 </View>
                 <SegmentedControl<Mode> value={mode} onChange={setMode} options={[{ key: 'ALL', label: tx('All distributors') }, { key: 'ADJACENT', label: tx('Near me (50 km)') }]} />
-                <SearchField variant="mobile" value={search} onChangeText={setSearch} placeholder={tx('Distributor name or town…')} />
-                <SearchField variant="mobile" value={product} onChangeText={setProduct} placeholder={tx('Who stocks… (product or barcode)')} />
+                <SearchField variant="mobile" value={search} onChangeText={setSearch} placeholder={tx('Distributor or town')} />
+                <SearchField variant="mobile" value={product} onChangeText={setProduct} placeholder={tx('Product or barcode')} />
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <InlineNotice tone="danger" message={error} /> : null}
                 {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 20 }}>{tx('No distributors found.')}</Text> : null}

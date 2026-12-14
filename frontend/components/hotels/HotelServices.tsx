@@ -52,8 +52,8 @@ export default function HotelServices() {
     return (
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 860, width: '100%', alignSelf: 'center' }}>
-                <View className="flex-row items-center justify-between">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Services')}</Text>
+                <View className="flex-row items-center justify-between gap-3">
+                    <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Services')}</Text>
                     <SheetButton label={tx('Add service')} icon="add" onPress={() => setEdit({ unit_label: 'each', is_available: true })} />
                 </View>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>

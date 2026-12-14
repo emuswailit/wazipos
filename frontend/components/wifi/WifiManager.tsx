@@ -152,7 +152,7 @@ const paymentsConfig: AdminListConfig<WifiPayment> = {
     title: 'Payments',
     noun: ['payment', 'payments'],
     icon: 'wallet-outline',
-    searchPlaceholder: 'Search package, account, mobile money code…',
+    searchPlaceholder: 'Package or account',
     emptyMessage: 'Customers’ package payments appear here.',
     keyOf: (p) => p.id,
     titleOf: (p) => p.tariff_title || 'Package',

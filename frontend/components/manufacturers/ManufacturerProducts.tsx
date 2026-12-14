@@ -44,7 +44,7 @@ export const productsConfig: AdminListConfig<ManufacturerProduct> = {
     title: 'Products',
     noun: ['product', 'products'],
     icon: 'pricetags-outline',
-    searchPlaceholder: 'Search name, barcode or packaging…',
+    searchPlaceholder: 'Name or barcode',
     addLabel: 'New product',
     emptyMessage: 'Add the products you make. Every business on WaziPOS stocks them from your master.',
     keyOf: (p) => p.id,

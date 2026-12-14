@@ -11,7 +11,7 @@ export const drugClassesConfig: AdminListConfig<DrugClassItem> = {
     title: 'Drug classes',
     noun: ['class', 'classes'],
     icon: 'layers-outline',
-    searchPlaceholder: 'Search classes or categories…',
+    searchPlaceholder: 'Class or category',
     addLabel: 'Add class',
     emptyMessage: 'Add pharmacological classes, e.g. Beta blockers, Penicillins.',
     keyOf: (c, i) => `${c.id || 'class'}-${i}`,

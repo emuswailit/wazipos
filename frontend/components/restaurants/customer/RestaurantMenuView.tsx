@@ -141,8 +141,8 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>{i.title}</Text>
                                     {i.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>{i.description}</Text> : null}
                                     {i.preparation_minutes ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('~{preparation_minutes} min', { preparation_minutes: i.preparation_minutes })}</Text> : null}
-                                    <View className="flex-row items-center justify-between mt-1">
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{kes(i.price)}</Text>
+                                    <View className="flex-row items-center justify-between gap-3 mt-1">
+                                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{kes(i.price)}</Text>
                                         {qty ? (
                                             <Stepper small value={qty} onChange={(n) => setQty(i.id, n)} />
                                         ) : (
@@ -163,7 +163,7 @@ export function RestaurantMenuView({ restaurant, onBack, onPlaced, onRooms }: { 
                 <View className="absolute left-0 right-0 px-4" style={{ bottom: 16 }}>
                     <Pressable
                         onPress={() => setCheckout('PICKUP')}
-                        className="flex-row items-center justify-between rounded-2xl px-4 h-14 self-center w-full"
+                        className="flex-row items-center justify-between gap-3 rounded-2xl px-4 h-14 self-center w-full"
                         style={{ maxWidth: 720, backgroundColor: theme.primary, ...cardShadow }}
                     >
                         <View className="flex-row items-center" style={{ gap: 8 }}>

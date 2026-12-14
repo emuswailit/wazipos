@@ -121,8 +121,8 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
 
                 {/* Progress */}
                 <PosCard style={{ gap: 8 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('{doneCount} of {count} done', { doneCount, count: state.steps.length })}</Text>
+                    <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('{doneCount} of {count} done', { doneCount, count: state.steps.length })}</Text>
                         {status === 'PENDING' ? <StatusPill tone="info" label={tx('Awaiting approval')} /> : status === 'REJECTED' ? <StatusPill tone="danger" label={tx('Changes needed')} /> : status === 'APPROVED' ? <StatusPill tone="success" label={tx('Approved')} /> : <StatusPill tone="warning" label={tx('Setting up')} />}
                     </View>
                     <View style={{ height: 8, borderRadius: 8, backgroundColor: theme.surfaceAlt, overflow: 'hidden' }}>

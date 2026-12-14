@@ -365,8 +365,8 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                     )}
                 </Pressable>
 
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4 }}>
+                <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4 }}>
                         {tx('Medicines ({count})', { count: items.length })}
                     </Text>
                     {loadingItems ? <ActivityIndicator size="small" color={theme.primary} /> : null}

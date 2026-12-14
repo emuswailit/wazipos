@@ -97,7 +97,7 @@ const config: AdminListConfig<MovementRow> = {
     title: 'Product movement',
     noun: ['movement', 'movements'],
     icon: 'swap-vertical-outline',
-    searchPlaceholder: 'Search reference, batch or note…',
+    searchPlaceholder: 'Reference or batch',
     emptyMessage: 'No stock movements in this period.',
     keyOf: (m, i) => `${m.source_type}-${m.source_id}-${m.receipt_id}-${i}`,
     titleOf: (m) => typeOf(m.type).label,

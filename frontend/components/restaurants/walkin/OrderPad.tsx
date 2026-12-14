@@ -223,8 +223,8 @@ export default function OrderPad({
                                               <View style={{ flex: 1, gap: 3 }}>
                                                   <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={2}>{nice(i.title)}</Text>
                                                   {i.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>{i.description}</Text> : null}
-                                                  <View className="flex-row items-center justify-between" style={{ marginTop: 'auto', paddingTop: 4 }}>
-                                                      <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(i.price)}</Text>
+                                                  <View className="flex-row items-center justify-between gap-3" style={{ marginTop: 'auto', paddingTop: 4 }}>
+                                                      <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(i.price)}</Text>
                                                       <Stepper value={cart[`f:${i.id}`] ?? 0} onChange={(n) => set(`f:${i.id}`, n)} max={max} />
                                                   </View>
                                               </View>
@@ -250,15 +250,15 @@ export default function OrderPad({
                                                       <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{volume_ml} ml', { volume_ml: d.volume_ml })}</Text>
                                                   </View>
                                               </View>
-                                              <View className="flex-row items-center justify-between">
-                                                  <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                              <View className="flex-row items-center justify-between gap-3">
+                                                  <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
                                                       {tx('Bottle ·')} <Text style={{ fontFamily: theme.font.bold }}>{kes(d.bottle_price)}</Text>
                                                   </Text>
                                                   <Stepper value={cart[`b:${d.id}`] ?? 0} onChange={(n) => set(`b:${d.id}`, n)} max={max} disabled={!d.bottle_available} />
                                               </View>
                                               {d.sells_tots ? (
-                                                  <View className="flex-row items-center justify-between">
-                                                      <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                                  <View className="flex-row items-center justify-between gap-3">
+                                                      <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
                                                           {tx('Tot')}{d.tot_ml ? tx(' ({tot_ml} ml)', { tot_ml: d.tot_ml }) : ''} · <Text style={{ fontFamily: theme.font.bold }}>{kes(d.tot_price)}</Text>
                                                       </Text>
                                                       <Stepper value={cart[`t:${d.id}`] ?? 0} onChange={(n) => set(`t:${d.id}`, n)} max={max} disabled={!d.tot_available} />

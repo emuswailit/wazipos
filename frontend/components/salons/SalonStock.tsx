@@ -51,8 +51,8 @@ export default function SalonStock() {
     return (
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
-                <View className="flex-row items-center justify-between">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Consumables')}</Text>
+                <View className="flex-row items-center justify-between gap-3">
+                    <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Consumables')}</Text>
                     <SheetButton label={tx('Add item')} icon="add" onPress={() => setEdit('new')} />
                 </View>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>

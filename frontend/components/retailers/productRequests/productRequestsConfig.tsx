@@ -66,7 +66,7 @@ export const productRequestsConfig: AdminListConfig<ProductRequestSummary> = {
     title: 'Product requests',
     noun: ['request', 'requests'],
     icon: 'search-circle-outline',
-    searchPlaceholder: 'Search request, product, wholesaler…',
+    searchPlaceholder: 'Request or product',
     addLabel: 'New request',
     emptyTitle: 'No product requests',
     emptyMessage: "Ask wholesalers for products you can't find in the marketplace. Their offers show up here.",

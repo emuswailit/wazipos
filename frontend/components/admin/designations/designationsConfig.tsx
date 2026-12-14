@@ -12,7 +12,7 @@ export const designationsConfig: AdminListConfig<DesignationItem> = {
     title: 'Designations',
     noun: ['designation', 'designations'],
     icon: 'id-card-outline',
-    searchPlaceholder: 'Search designations or cadres…',
+    searchPlaceholder: 'Position or cadre',
     addLabel: 'Add designation',
     emptyMessage: 'Add job positions under each cadre, with how many slots are open.',
     keyOf: (d, i) => `${d.id || 'designation'}-${i}`,

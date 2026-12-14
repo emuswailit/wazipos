@@ -118,7 +118,7 @@ function InputSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
     return (
         <AdminFormSheet visible onClose={onClose} title={t('Add input')} icon="cube-outline" submitting={s.saving} error={s.error} onSubmit={save}>
             <FormSection title={t('From the catalogue')} hint={t('Pick the product so its drug withdrawal days and agrovet prices follow.')}>
-                <SearchField value={q} onChangeText={setQ} placeholder={t('Search: DAP, dairy meal, Newcastle vaccine…')} variant="mobile" />
+                <SearchField value={q} onChangeText={setQ} placeholder={t('Feed, seed or vaccine')} variant="mobile" />
                 <PickList
                     label={t('Products')}
                     options={found.map((p) => ({ id: p.id, title: p.title, sub: p.category ?? undefined }))}
@@ -272,7 +272,7 @@ function Agrovets() {
                 </Card>
             ) : null}
             <Card title={t('Agrovets near the farm')} sub={t('Search a product to see who stocks it and the price.')}>
-                <SearchField value={q} onChangeText={setQ} placeholder={t('DAP, dairy meal, Gumboro vaccine, knapsack…')} variant="mobile" />
+                <SearchField value={q} onChangeText={setQ} placeholder={t('Feed, seed or vaccine')} variant="mobile" />
                 <Status error={near.error} loading={near.loading} />
                 {near.data?.note ? <Muted>{near.data.note}</Muted> : null}
                 {(near.data?.agrovets ?? []).map((a) => (

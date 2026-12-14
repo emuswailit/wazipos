@@ -35,7 +35,7 @@ export function BarTabs({ bar, onAddRound }: { bar: BarData; onAddRound: (t: Bar
                 {bar.tabs.length === 0 ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>{tx('No open tabs. Open one from Sell.')}</Text>
                 ) : null}
-                {bar.tabs.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search name, table, phone, reference…')} /> : null}
+                {bar.tabs.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Name, table or phone')} /> : null}
                 {bar.tabs.length && q.trim() && !shown.length ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 16 }}>{tx('No tabs match “{q}”.', { q: q.trim() })}</Text>
                 ) : null}
@@ -150,8 +150,8 @@ function TabSheet({ tab, bar, onClose, onAddRound }: { tab: BarTab; bar: BarData
                             ) : null}
                         </View>
                     ))}
-                    <View className="flex-row justify-between mt-2">
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Total')}</Text>
+                    <View className="flex-row justify-between gap-3 mt-2">
+                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Total')}</Text>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{kes(tab.total)}</Text>
                     </View>
                     {Number(tab.paid) > 0 ? <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Paid {paid}', { paid: kes(tab.paid) })}{due > 0 ? tx(' · due {due}', { due: kes(due) }) : ''}</Text> : null}

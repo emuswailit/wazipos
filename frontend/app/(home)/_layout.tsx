@@ -79,7 +79,7 @@ function HomeWebLayoutContainer() {
                             <View className="gap-y-4 border-t border-white/10 pt-4">
                                 <TouchableOpacity
                                     onPress={() => setIsDarkMode(!isDarkMode)}
-                                    className="w-full py-2.5 px-4 rounded-xl bg-white/10 border border-white/10 flex-row justify-between items-center"
+                                    className="w-full py-2.5 px-4 rounded-xl bg-white/10 border border-white/10 flex-row justify-between gap-3 items-center"
                                 >
                                     <Text className="text-xs font-bold text-white tracking-wide">
                                         {isDarkMode ? t('☀️ Light Mode') : t('🌙 Dark Mode')}

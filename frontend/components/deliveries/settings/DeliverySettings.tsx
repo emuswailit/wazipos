@@ -70,7 +70,7 @@ const agentsConfig: AdminListConfig<DeliveryAgent> = {
     title: 'Delivery persons',
     noun: ['delivery person', 'delivery persons'],
     icon: 'bicycle-outline',
-    searchPlaceholder: 'Search name, phone, vehicle…',
+    searchPlaceholder: 'Name, phone or vehicle',
     addLabel: 'Add delivery person',
     emptyMessage: 'Add the staff who deliver orders, with how they travel.',
     keyOf: (a, i) => `${a.id}-${i}`,

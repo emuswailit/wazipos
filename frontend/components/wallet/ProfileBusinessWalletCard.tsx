@@ -17,7 +17,7 @@ import walletApi, { errorOf, isOk, type BusinessPayout, type BusinessWallet, typ
 import { useAlert } from '@/components/common/AlertProvider';
 import { Pressable } from '@/components/common/StablePressable';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
@@ -122,6 +122,23 @@ export default function ProfileBusinessWalletCard({ theme, render }: { theme: an
         </View>
     );
     return <>{render(body)}</>;
+}
+
+/** Opens the business wallet reports (components/wallet/BusinessWalletOverview). */
+function ReportsLink({ theme: t }: { theme: any }) {
+    const router = useRouter();
+    return (
+        <Pressable
+            onPress={() => router.push('/businessWallet/overview' as any)}
+            accessibilityRole="button"
+            className="flex-row items-center rounded-xl px-3 h-10"
+            style={{ gap: 8, backgroundColor: `${t.primary}12` }}
+        >
+            <Ionicons name="bar-chart-outline" size={16} color={t.primary} />
+            <Text style={{ flex: 1, color: t.primary, fontFamily: t.font.semibold, fontSize: 13 }}>{tx('Reports and activity')}</Text>
+            <Ionicons name="chevron-forward" size={15} color={t.primary} />
+        </Pressable>
+    );
 }
 
 function Chip({ theme: t, active, text, onPress }: { theme: any; active: boolean; text: string; onPress: () => void }) {
@@ -271,6 +288,7 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                 </View>
                 {data.balance != null ? <Text style={{ color: t.text, fontFamily: t.font.bold, fontSize: 15 }}>{tx('KES {balance}', { balance: Number(data.balance).toLocaleString() })}</Text> : null}
             </View>
+            <ReportsLink theme={t} />
 
             <View style={{ gap: 6 }}>
                 {label('Roles')}

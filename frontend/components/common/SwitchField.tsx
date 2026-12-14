@@ -170,7 +170,7 @@ export function SwitchField({
         <View className="mb-3" style={style}>
             <View
                 className={`rounded-xl border px-3 py-3 ${row
-                        ? 'flex-row items-center justify-between'
+                        ? 'flex-row items-center justify-between gap-3'
                         : 'flex-col'
                     }`}
                 style={{ backgroundColor: subBg, borderColor }}

@@ -53,8 +53,8 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
 
     if (!bill) return null;
     const row = (label: string, value: string, bold = false) => (
-        <View className="flex-row justify-between" style={{ gap: 12 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+        <View className="flex-row justify-between gap-3" style={{ gap: 12 }}>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
             <Text style={{ color: theme.text, fontFamily: bold ? theme.font.bold : theme.font.semibold, fontSize: bold ? 14.5 : 13 }}>{value}</Text>
         </View>
     );

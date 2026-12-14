@@ -66,7 +66,7 @@ function MembersBody({ state, canEdit }: { state: ChurchAdminState; canEdit: boo
             >
                 <ChurchSwitcher state={state} />
                 <PosHeader icon={Users} title={tx('Members')} subtitle={tx('{count} shown · {sourceLabel}', { count: rows.length, sourceLabel: list.sourceLabel })} />
-                <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search by name, phone or family')} grow={false} />
+                <SearchBar value={q} onChangeText={setQ} placeholder={tx('Name, phone or family')} grow={false} />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     <View style={{ flexGrow: 1, minWidth: 160 }}>
                         <SelectDropdown

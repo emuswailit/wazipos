@@ -67,7 +67,7 @@ function Body({ state, canManage }: { state: DenominationState; canManage: boole
                 {!canManage ? <InlineNotice tone="info" message={tx('Regions and their admins are set by head office.')} /> : null}
                 {list.items.length > 1 ? (
                     <>
-                        <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search regions or their admins')} grow={false} />
+                        <SearchBar value={q} onChangeText={setQ} placeholder={tx('Region or admin')} grow={false} />
                         <Segmented
                             options={[
                                 ['ACTIVE', 'Active'],

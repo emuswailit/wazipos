@@ -189,8 +189,8 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
 
             {/* Items */}
             <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 8 }} showsVerticalScrollIndicator={false}>
-                <View className="flex-row items-center justify-between mb-1">
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('{count} ITEM{value}', { count: items.length, value: items.length === 1 ? '' : 'S' })}
+                <View className="flex-row items-center justify-between gap-3 mb-1">
+                    <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('{count} ITEM{value}', { count: items.length, value: items.length === 1 ? '' : 'S' })}
                     </Text>
                     {(isWholesaler ? order.owner_title : order.retailer_title) ? (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
@@ -242,8 +242,8 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                 <Row label={t('Items')} value={`KES ${formatKES(gross || num(order.final_price_total))}`} />
                 {discount > 0 ? <Row label={t('Discounts')} value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
                 {shipping > 0 ? <Row label={t('Shipping')} value={`KES ${formatKES(shipping)}`} /> : null}
-                <View className="flex-row items-end justify-between pt-2 mt-1" style={{ borderTopWidth: 1, borderTopColor: divider }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('TOTAL')}</Text>
+                <View className="flex-row items-end justify-between gap-3 pt-2 mt-1" style={{ borderTopWidth: 1, borderTopColor: divider }}>
+                    <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('TOTAL')}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('KES {total}', { total: formatKES(total) })}</Text>
                 </View>
                 {!canPay && status === 'CANCELLED' && !paid ? (
@@ -366,8 +366,8 @@ function LineItem({ item }: { item: RetailerOrderItem }) {
 function Row({ label, value, color, bold }: { label: string; value: string; color?: string; bold?: boolean }) {
     const { theme } = useListTokens();
     return (
-        <View className="flex-row justify-between">
-            <Text style={{ color: theme.textDark, fontFamily: bold ? theme.font.bold : theme.font.medium, fontSize: 13 }}>{label}</Text>
+        <View className="flex-row justify-between gap-3">
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: bold ? theme.font.bold : theme.font.medium, fontSize: 13 }}>{label}</Text>
             <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
         </View>
     );

@@ -181,8 +181,8 @@ function Overview({ s, onBuy }: { s: BillingStatus; onBuy: () => void }) {
             <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14 }}>
                 {/* Balance */}
                 <View style={{ flex: 1.1, borderRadius: 22, padding: 20, backgroundColor: theme.navy, gap: 10, overflow: 'hidden' }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.8 }}>{tx('TOKEN BALANCE')}</Text>
+                    <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.8 }}>{tx('TOKEN BALANCE')}</Text>
                         <StatusPill tone={info.tone} label={info.label} />
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
@@ -209,8 +209,8 @@ function Overview({ s, onBuy }: { s: BillingStatus; onBuy: () => void }) {
                         <Stat label={tx('Month estimate')} value={tokensText(s.month.projected)} />
                     </View>
                     <View style={{ gap: 6 }}>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Monthly ceiling')}</Text>
+                        <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+                            <Text style={{ flexShrink: 1, color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Monthly ceiling')}</Text>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('{charged} / {cap} tokens', { charged: fmt(s.month.charged), cap: fmt(s.month.cap) })}</Text>
                         </View>
                         <View style={{ height: 8, borderRadius: 8, backgroundColor: theme.surfaceAlt, overflow: 'hidden' }}>
@@ -757,7 +757,7 @@ function AdminTokenPayments() {
                     <Stat label={tx('Failed / cancelled')} value={fmt(t.failed_count)} />
                 </View>
             ) : null}
-            <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search business, reference, payer phone or name')} grow={false} />
+            <SearchBar value={q} onChangeText={setQ} placeholder={tx('Business, ref or payer')} grow={false} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {STATUS_FILTERS.map(([v, label]) => (
                     <Pressable key={`s-${v}`} onPress={() => setStatus(v)} style={chip(status === v)} accessibilityRole="button" accessibilityState={{ selected: status === v }}>

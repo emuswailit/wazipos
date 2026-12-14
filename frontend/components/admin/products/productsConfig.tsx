@@ -32,7 +32,7 @@ export const productsConfig: AdminListConfig<ProductItem> = {
     title: 'Products',
     noun: ['product', 'products'],
     icon: 'cube-outline',
-    searchPlaceholder: 'Search brand, preparation, barcode…',
+    searchPlaceholder: 'Brand or barcode',
     addLabel: 'Add product',
     emptyMessage: 'Register branded products so stores can stock and sell them.',
     keyOf: (p, i) => `${p.id || 'product'}-${i}`,

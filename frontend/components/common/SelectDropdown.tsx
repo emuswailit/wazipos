@@ -254,7 +254,7 @@ export function SelectDropdown({
                 <Pressable
                     ref={triggerRef as any}
                     onPress={toggle}
-                    className="w-full flex-row justify-between items-center"
+                    className="w-full flex-row justify-between gap-3 items-center"
                     style={{
                         backgroundColor: inputBg,
                         borderColor,
@@ -317,7 +317,7 @@ function OptionRow({ option, active, disabledRow, hoverBg, dividerColor, opaqueB
             onPressOut={() => setPressed(false)}
             onHoverIn={Platform.OS === 'web' ? () => setHovered(true) : undefined}
             onHoverOut={Platform.OS === 'web' ? () => setHovered(false) : undefined}
-            className="w-full px-3 py-2 border-b flex-row items-center justify-between"
+            className="w-full px-3 py-2 border-b flex-row items-center justify-between gap-3"
             style={{ borderBottomColor: dividerColor, backgroundColor: rowBg, opacity: disabledRow ? 0.5 : 1 }}
         >
             <View className="flex-1 min-w-0">

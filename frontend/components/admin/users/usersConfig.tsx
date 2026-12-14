@@ -53,7 +53,7 @@ export const usersConfig: AdminListConfig<AdminUser> = {
     title: 'Users',
     noun: ['user', 'users'],
     icon: 'people-outline',
-    searchPlaceholder: 'Search name, phone, email, ID or entity…',
+    searchPlaceholder: 'Name, phone or email',
     addLabel: 'Add user',
     emptyMessage: 'Add people who use WaziPOS. They get an SMS code to consent to calls and messages.',
     keyOf: (u, i) => `${u.id || 'user'}-${i}`,

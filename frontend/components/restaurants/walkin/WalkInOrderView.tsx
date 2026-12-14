@@ -96,8 +96,8 @@ export default function WalkInOrderView({
                         <AdminBadgePill badge={{ label: STATUS_META[food.status]?.label ?? food.status, tone: STATUS_META[food.status]?.tone ?? 'neutral' }} />
                     </View>
                     <View style={{ gap: 6 }}>{food.items.map((i, n) => line(`f${n}`, i.title, i.quantity, i.line_total))}</View>
-                    <View className="flex-row items-center justify-between" style={{ borderTopWidth: 1, borderColor: border, paddingTop: 10 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(food.total)}</Text>
+                    <View className="flex-row items-center justify-between gap-3" style={{ borderTopWidth: 1, borderColor: border, paddingTop: 10 }}>
+                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(food.total)}</Text>
                         {food.status === 'CANCELLED' ? null : paidPill(foodDue <= 0)}
                     </View>
                     <BillTaxNote tax={(food as any).tax} />
@@ -115,8 +115,8 @@ export default function WalkInOrderView({
                         {tab.status === 'CANCELLED' ? <AdminBadgePill badge={{ label: t('Cancelled'), tone: 'danger' }} /> : null}
                     </View>
                     <View style={{ gap: 6 }}>{tab.items.map((i) => line(i.id, i.title, i.quantity, i.line_total))}</View>
-                    <View className="flex-row items-center justify-between" style={{ borderTopWidth: 1, borderColor: border, paddingTop: 10 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(tab.total)}</Text>
+                    <View className="flex-row items-center justify-between gap-3" style={{ borderTopWidth: 1, borderColor: border, paddingTop: 10 }}>
+                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(tab.total)}</Text>
                         {tab.status === 'CANCELLED' ? null : paidPill(tabDue <= 0)}
                     </View>
                     <BillTaxNote tax={(tab as any).tax} />

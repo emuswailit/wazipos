@@ -58,7 +58,7 @@ export const retailerOrdersConfig: AdminListConfig<RetailerOrder> = {
     title: 'Retailer orders',
     noun: ['order', 'orders'],
     icon: 'receipt-outline',
-    searchPlaceholder: 'Search reference, retailer, payment…',
+    searchPlaceholder: 'Reference or retailer',
     emptyTitle: 'No retailer orders yet',
     emptyMessage: 'Orders retailers send you from their indents appear here.',
     keyOf: (o, i) => `${o.remote_id || o.draft_id || 'order'}-${i}`,

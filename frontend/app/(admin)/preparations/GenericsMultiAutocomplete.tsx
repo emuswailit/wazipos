@@ -110,8 +110,8 @@ export default function GenericsMultiAutocomplete({
                     style={{ backgroundColor: isDarkMode ? "#0f172a" : "#ffffff", borderColor: theme.primary, zIndex: 9999 }}
                     className="absolute top-full mt-1 left-0 right-0 border rounded-xl shadow-lg max-h-[160px] overflow-hidden bg-white dark:bg-slate-900"
                 >
-                    <View className="p-2 border-b border-slate-700/5 flex-row justify-between items-center bg-slate-50 dark:bg-slate-800/50">
-                        <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider pl-2">{t('Available Ingredients')}</Text>
+                    <View className="p-2 border-b border-slate-700/5 flex-row justify-between gap-3 items-center bg-slate-50 dark:bg-slate-800/50">
+                        <Text style={{ flexShrink: 1, color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider pl-2">{t('Available Ingredients')}</Text>
                         <Pressable onPress={() => setOpen(false)}>
                             <Text style={{ color: theme.primary }} className="text-xs font-black px-2">{t('Done ✕')}</Text>
                         </Pressable>
@@ -130,7 +130,7 @@ export default function GenericsMultiAutocomplete({
                                         key={item.id}
                                         onPress={() => isChecked ? handleRemoveItem(item.id) : handleAddItem(item.id)}
                                         style={({ pressed }) => ({ backgroundColor: pressed ? (isDarkMode ? "#1e293b" : "#f1f5f9") : "transparent" })}
-                                        className={`px-4 py-3 border-b border-slate-700/5 flex-row justify-between items-center ${isChecked ? "bg-slate-500/5" : ""}`}
+                                        className={`px-4 py-3 border-b border-slate-700/5 flex-row justify-between gap-3 items-center ${isChecked ? "bg-slate-500/5" : ""}`}
                                     >
                                         <Text style={{ color: isChecked ? theme.primary : theme.text }} className={`text-xs ${isChecked ? "font-black" : "font-medium"}`}>{item.title}</Text>
                                         {isChecked && <Text style={{ color: theme.primary }} className="text-xs font-black">{t('✓ Selected')}</Text>}

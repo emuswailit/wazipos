@@ -71,7 +71,7 @@ const config: AdminListConfig<CustomerOrderPaymentItem> = {
     title: 'Payments',
     noun: ['payment', 'payments'],
     icon: 'wallet-outline',
-    searchPlaceholder: 'Search order, customer, phone, mobile money code…',
+    searchPlaceholder: 'Order, customer or code',
     emptyTitle: 'No payments yet',
     emptyMessage: 'Payments on customer orders appear here as they come in.',
     keyOf: (p, i) => String(p.id || p.reference_number || i),
@@ -193,8 +193,8 @@ function PaymentSheet({ payment, onClose }: { payment: CustomerOrderPaymentItem 
     const g = statusGroup(payment.status);
     const row = (label: string, value?: string | number | null) =>
         value !== null && value !== undefined && value !== '' ? (
-            <View key={label} className="flex-row justify-between py-2" style={{ gap: 12, borderBottomWidth: 1, borderColor: border }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+            <View key={label} className="flex-row justify-between gap-3 py-2" style={{ gap: 12, borderBottomWidth: 1, borderColor: border }}>
+                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
                 <Text selectable className="flex-1 text-right" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{String(value)}</Text>
             </View>
         ) : null;

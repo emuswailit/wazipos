@@ -728,6 +728,18 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.violet,
             },
             {
+                // The main tenant's own JamboPay profile (GET /wallet/profile). System super user only
+                // (backend payments/utils/jambopay_tenant_profile.py).
+                id: 134,
+                title: 'JamboPay profile',
+                route: '/jambopayProfile?tab=jambopayProfile',
+                allowedRoles: ['Admin'],
+                superuserOnly: true,
+                showInSidebar: true,
+                icon: 'ShieldCheck',
+                tint: TINTS.violet,
+            },
+            {
                 // People on WaziPOS: create / edit, ID or passport, entity, SMS & call consent.
                 id: 22,
                 title: 'Users',

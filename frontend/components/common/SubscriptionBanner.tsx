@@ -186,7 +186,7 @@ export function SubscriptionBanner() {
             {isMobile && (
                 <Pressable
                     onPress={() => setIsBottomSheetOpen(true)}
-                    className="w-full border-b px-4 py-2.5 flex-row items-center justify-between"
+                    className="w-full border-b px-4 py-2.5 flex-row items-center justify-between gap-3"
                     style={{ backgroundColor: statusBg, borderBottomColor: statusBorder }}
                 >
                     <View className="flex-row items-center gap-2">
@@ -257,4 +257,4 @@ const styles = StyleSheet.create({
         borderBottomLeftRadius: 0,
         borderBottomRightRadius: 0,
     },
-});
+});

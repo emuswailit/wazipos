@@ -35,7 +35,7 @@ export const purchasesReturnsConfig: AdminListConfig<PurchasesReturn> = {
     title: 'Purchases returns',
     noun: ['return', 'returns'],
     icon: 'return-down-back-outline',
-    searchPlaceholder: 'Search product, wholesaler, reason…',
+    searchPlaceholder: 'Product or wholesaler',
     addLabel: 'New return',
     emptyMessage: 'Send stock back to a wholesaler from Stock adjustments: decrease the item and pick “Wholesaler return”.',
     keyOf: (r, i) => `${r.id || 'return'}-${i}`,

@@ -277,7 +277,7 @@ export default function RegisterScreen() {
                                         {/* Optional details */}
                                         <Pressable
                                             onPress={() => setMoreOpen((o) => !o)}
-                                            className="flex-row items-center justify-between rounded-xl px-3 h-11"
+                                            className="flex-row items-center justify-between gap-3 rounded-xl px-3 h-11"
                                             style={{ borderWidth: 1, borderColor: theme.border }}
                                         >
                                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('More details (optional)')}</Text>

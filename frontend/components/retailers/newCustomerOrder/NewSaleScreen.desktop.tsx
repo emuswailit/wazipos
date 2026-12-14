@@ -385,7 +385,7 @@ export default function NewSaleScreenDesktop() {
                                         {p.variant_label ? <Text style={{ color: theme.textMuted }}> · {p.variant_label}</Text> : null}
                                     </Text>
                                     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6 }}>
-                                        <Text style={{ fontFamily: theme.font.bold, fontSize: 17, color: theme.text, letterSpacing: -0.3 }}>{kes(p.unit_selling_price)}</Text>
+                                        <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: 17, color: theme.text, letterSpacing: -0.3 }}>{kes(p.unit_selling_price)}</Text>
                                         <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 11.5, color: out ? theme.danger : stock <= 5 ? theme.warningDark : theme.textMuted, flexShrink: 1 }}>
                                             {out ? tx('Out') : tx('{stock} left', { stock })}
                                         </Text>
@@ -479,21 +479,21 @@ export default function NewSaleScreenDesktop() {
                     ) : null}
                     <View style={{ gap: 4 }}>
                         {Number(totals?.totalDiscount) > 0 ? (
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                                <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>{tx('Discount')}</Text>
+                            <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+                                <Text style={{ flexShrink: 1, fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>{tx('Discount')}</Text>
                                 <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.danger }}>−{kes(totals.totalDiscount)}</Text>
                             </View>
                         ) : null}
                         {delivery?.method === 'DELIVERY' ? (
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                                <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>{tx('Delivery')}</Text>
+                            <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+                                <Text style={{ flexShrink: 1, fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>{tx('Delivery')}</Text>
                                 <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: delivery.option ? theme.text : theme.warningDark }}>
                                     {delivery.option ? kes(totals.shippingCost) : tx('Choose an option')}
                                 </Text>
                             </View>
                         ) : null}
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 16, color: theme.text }}>{tx('Total')}</Text>
+                        <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                            <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: 16, color: theme.text }}>{tx('Total')}</Text>
                             <Text style={{ fontFamily: theme.font.bold, fontSize: 36, color: theme.text, letterSpacing: -1 }}>
                                 <Text style={{ fontSize: 16, color: theme.textMuted }}>{tx('KES')} </Text>{kes(total)}
                             </Text>

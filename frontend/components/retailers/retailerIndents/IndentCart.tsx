@@ -300,8 +300,8 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
             {notice ? <Notice tone="success" text={notice} /> : null}
             {hasBudgetSet(indent) ? (
                 <View style={{ gap: 4 }}>
-                    <View className="flex-row justify-between">
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Budget {budget_amount}', { budget_amount: formatKES(indent.budget_amount) })}</Text>
+                    <View className="flex-row justify-between gap-3">
+                        <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Budget {budget_amount}', { budget_amount: formatKES(indent.budget_amount) })}</Text>
                         <Text style={{ color: over ? '#f43f5e' : theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{(pct ?? 0).toFixed(0)}%</Text>
                     </View>
                     <View className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: divider }}>
@@ -309,7 +309,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                     </View>
                 </View>
             ) : null}
-            <View className="flex-row items-end justify-between">
+            <View className="flex-row items-end justify-between gap-3">
                 <View>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('TOTAL')}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{formatKES(total)}</Text>

@@ -145,8 +145,8 @@ function Overview({ data, onOpenPlan, onTab }: { data: Console; onOpenPlan: (id:
                             const share = Number(data.collected_this_month) ? Number(v) / Number(data.collected_this_month) : 0;
                             return (
                                 <View key={k} style={{ gap: 6 }}>
-                                    <View className="flex-row justify-between">
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{meta.label}</Text>
+                                    <View className="flex-row justify-between gap-3">
+                                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{meta.label}</Text>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{money(v)}</Text>
                                     </View>
                                     <Progress value={share} />

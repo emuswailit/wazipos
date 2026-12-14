@@ -239,8 +239,8 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                                 <DateField label={t('Date')} value={date} onChangeText={setDate} />
                                 <CustomTextField label={t('Time')} value={time} onChangeText={setTime} placeholder="19:30" keyboardType="numbers-and-punctuation" />
                             </FormRow>
-                            <View className="flex-row items-center justify-between">
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('People')}</Text>
+                            <View className="flex-row items-center justify-between gap-3">
+                                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('People')}</Text>
                                 <Stepper value={party} onChange={(n) => setParty(Math.max(1, Math.min(50, n)))} />
                             </View>
                         </View>
@@ -296,8 +296,8 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
     const { theme } = useListTokens();
     return (
-        <View className="flex-row justify-between">
-            <Text style={{ color: strong ? theme.text : theme.textDark, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: strong ? 15 : 13 }}>{label}</Text>
+        <View className="flex-row justify-between gap-3">
+            <Text style={{ flexShrink: 1, color: strong ? theme.text : theme.textDark, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: strong ? 15 : 13 }}>{label}</Text>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: strong ? 15 : 13 }}>{value}</Text>
         </View>
     );

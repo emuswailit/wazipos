@@ -659,8 +659,8 @@ export function CreateRequestModal({
                     const wholesalerError = t.wholesalers && errs.wholesalers ? errs.wholesalers : undefined;
                     return (
                         <View key={idx} style={{ borderRadius: 18, padding: 14, gap: 12, backgroundColor: chipBg, zIndex: lines.length - idx }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('Product {value}', { value: idx + 1 })}</Text>
+                            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+                                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('Product {value}', { value: idx + 1 })}</Text>
                                 <Pressable
                                     onPress={() => removeLine(idx)}
                                     disabled={isSubmitting}

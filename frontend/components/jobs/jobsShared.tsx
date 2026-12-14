@@ -135,8 +135,8 @@ export function JobCardView({ job, onPress, saved, onToggleSave }: { job: JobCar
                 ) : null}
             </View>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: 1, borderColor: theme.border }}>
-                <Text style={{ color: urgent ? theme.warning : theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12 }}>{closing}</Text>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: 1, borderColor: theme.border }}>
+                <Text style={{ flexShrink: 1, color: urgent ? theme.warning : theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12 }}>{closing}</Text>
                 {job.applied ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                         <CheckCircle2 size={14} color={theme.success} strokeWidth={2.4} />

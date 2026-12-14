@@ -187,8 +187,8 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
 
                     <CustomTextField label={tx('How should it be prepared?')} value={instructions} onChangeText={setInstructions} placeholder={tx('e.g. Slow-cook the chicken with tomatoes and dhania, mild spice, serve with rice.')} multiline maxLength={1000} />
 
-                    <View className="flex-row items-center justify-between">
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Servings')}</Text>
+                    <View className="flex-row items-center justify-between gap-3">
+                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Servings')}</Text>
                         <Stepper value={servings} onChange={(n) => setServings(Math.max(1, Math.min(100, n)))} />
                     </View>
 
@@ -204,8 +204,8 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                                 <DateField label={tx('Date')} value={date} onChangeText={setDate} />
                                 <CustomTextField label={tx('Time')} value={time} onChangeText={setTime} placeholder="19:30" />
                             </FormRow>
-                            <View className="flex-row items-center justify-between">
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('People at the table')}</Text>
+                            <View className="flex-row items-center justify-between gap-3">
+                                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('People at the table')}</Text>
                                 <Stepper value={party} onChange={(n) => setParty(Math.max(1, Math.min(50, n)))} />
                             </View>
                         </View>

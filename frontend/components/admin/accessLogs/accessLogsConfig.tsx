@@ -57,7 +57,7 @@ export const accessLogsConfig: AdminListConfig<AccessLog> = {
     title: 'Access logs',
     noun: ['request', 'requests'],
     icon: 'pulse-outline',
-    searchPlaceholder: 'Search IP, user, business, app, action, endpoint or screen…',
+    searchPlaceholder: 'User, IP or action',
     emptyTitle: 'No requests',
     emptyMessage: 'Nothing matches these filters. Requests to the API show here as they happen.',
     keyOf: (l) => String(l.id),

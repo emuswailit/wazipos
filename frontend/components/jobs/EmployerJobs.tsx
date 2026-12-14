@@ -164,7 +164,7 @@ export default function EmployerJobs() {
                     </View>
                 ) : null}
 
-                {adverts.items.length ? <View style={{ marginBottom: 10 }}><SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search adverts by title, role, place…')} /></View> : null}
+                {adverts.items.length ? <View style={{ marginBottom: 10 }}><SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Title, role or place')} /></View> : null}
                 {adverts.items.length && q.trim() && !shownAdverts.length ? (
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, textAlign: 'center', marginVertical: 16 }}>{t('No adverts match “{q}”.', { q: q.trim() })}</Text>
                 ) : null}

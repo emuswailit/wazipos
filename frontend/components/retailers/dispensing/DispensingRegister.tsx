@@ -65,7 +65,7 @@ export default function DispensingRegister() {
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {tx('Prescription-only and controlled items sold at the counter — recorded automatically at each sale.')}
             </Text>
-            <SearchField value={q} onChangeText={setQ} placeholder={tx('Search item, buyer, ID, prescriber, prescription…')} />
+            <SearchField value={q} onChangeText={setQ} placeholder={tx('Item, buyer or prescriber')} />
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                 <Chip label={tx('All')} active={!cls} onPress={() => setCls('')} />
                 <Chip label={tx('Prescription only')} active={cls === 'POM'} onPress={() => setCls('POM')} />

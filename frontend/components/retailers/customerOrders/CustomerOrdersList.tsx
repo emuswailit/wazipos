@@ -57,7 +57,7 @@ function buildConfig(onRetryUpload: () => void, isUploading: boolean): AdminList
         title: tx('Customer orders'),
         noun: ['order', 'orders'],
         icon: 'receipt-outline',
-        searchPlaceholder: tx('Search order, customer, phone…'),
+        searchPlaceholder: tx('Order, customer or phone'),
         emptyTitle: tx('No orders yet'),
         emptyMessage: tx('Sales from New Customer Order and orders customers place online appear here.'),
         keyOf: (o, i) => String((o as any).remote_id || (o as any).id || (o as any).draft_id || i),

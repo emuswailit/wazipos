@@ -58,7 +58,7 @@ const config: AdminListConfig<PrescriptionNormalized> = {
     title: 'My prescriptions',
     noun: ['prescription', 'prescriptions'],
     icon: 'document-text-outline',
-    searchPlaceholder: 'Search patient or pharmacy…',
+    searchPlaceholder: 'Patient or pharmacy',
     addLabel: 'Add prescription',
     emptyMessage: 'Snap a prescription: we read it, and pharmacies near you send quotations.',
     keyOf: (p) => String(p.id),

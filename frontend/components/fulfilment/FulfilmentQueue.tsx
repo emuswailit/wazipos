@@ -140,7 +140,7 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View className="px-4 pt-4 pb-2" style={{ gap: 10 }}>
-                <View className="flex-row flex-wrap items-center justify-between" style={{ gap: 8 }}>
+                <View className="flex-row flex-wrap items-center justify-between gap-3" style={{ gap: 8 }}>
                     <View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('Fulfilment')}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
@@ -157,7 +157,7 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
                         </Pressable>
                     </View>
                 </View>
-                <SearchField value={search} onChangeText={setSearch} placeholder={t('Search reference, buyer, phone…')} />
+                <SearchField value={search} onChangeText={setSearch} placeholder={t('Reference, buyer or phone')} />
                 <FilterChips<Filter>
                     value={filter}
                     onChange={setFilter}

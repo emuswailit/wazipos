@@ -177,7 +177,7 @@ function AssignmentStock({ assignment: a, onAccessLost }: { assignment: Onboarde
 
     return (
         <View style={{ gap: 10, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
-            <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
+            <View className="flex-row items-center justify-between gap-3" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{a.entity_title}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>

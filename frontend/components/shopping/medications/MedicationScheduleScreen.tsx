@@ -177,7 +177,7 @@ export default function MedicationScheduleScreen() {
     return (
         <View className="flex-1 w-full" style={{ backgroundColor: theme.background }}>
             <View className="px-4 pt-3 pb-3 border-b" style={{ backgroundColor: theme.panel, borderBottomColor: theme.border }}>
-                <View className="flex-row items-center justify-between">
+                <View className="flex-row items-center justify-between gap-3">
                     <View className="flex-1 pr-3">
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.lg }}>{tx('My medicines')}</Text>
                         <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>

@@ -47,7 +47,7 @@ const config: AdminListConfig<ProductRequestSummary> = {
     title: 'Product requests',
     noun: ['request', 'requests'],
     icon: 'search-outline',
-    searchPlaceholder: 'Search retailer, product, reference…',
+    searchPlaceholder: 'Retailer or product',
     emptyTitle: 'No product requests',
     emptyMessage: 'When retailers ask for products they can’t find, the requests appear here for you to offer on.',
     keyOf: (r, i) => String(r.remote_id || r.draft_id || r.request_number || i),

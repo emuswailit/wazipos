@@ -30,7 +30,7 @@ export const stockConfig: AdminListConfig<DistributorLot> = {
     title: 'Stock',
     noun: ['lot', 'lots'],
     icon: 'cube-outline',
-    searchPlaceholder: 'Search product, barcode or batch…',
+    searchPlaceholder: 'Product, barcode or batch',
     addLabel: 'Receive stock',
     emptyMessage: 'Receive the stock you sell to wholesalers.',
     keyOf: (l) => l.id,

@@ -10,7 +10,7 @@ export const cadresConfig: AdminListConfig<CadreItem> = {
     title: 'Cadres',
     noun: ['cadre', 'cadres'],
     icon: 'ribbon-outline',
-    searchPlaceholder: 'Search cadres or clusters…',
+    searchPlaceholder: 'Cadre or cluster',
     addLabel: 'Add cadre',
     emptyMessage: 'Add staff grades within each cluster, e.g. Pharmacist, Accountant.',
     keyOf: (c, i) => `${c.id || 'cadre'}-${i}`,

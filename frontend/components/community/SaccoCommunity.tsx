@@ -192,7 +192,7 @@ function FindSaccos({ onOpen }: { onOpen: (id: string) => void }) {
 
     return (
         <>
-            <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search saccos by name or town')} grow={false} />
+            <SearchBar value={q} onChangeText={setQ} placeholder={tx('Sacco or town')} grow={false} />
             {!list ? <Loading /> : null}
             {list && !list.length ? <Empty icon="search-outline" title={tx('No saccos found')} text={tx('Try another name, or ask your sacco to join WaziPOS.')} /> : null}
             {list && list.length ? (
@@ -424,8 +424,8 @@ function PlanCard({
 
             {plan.enrolled && c ? (
                 <View style={{ gap: 6 }}>
-                    <View className="flex-row justify-between">
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Cycle {number} · due {day}', { number: c.number, day: day(c.due_on) })}</Text>
+                    <View className="flex-row justify-between gap-3">
+                        <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Cycle {number} · due {day}', { number: c.number, day: day(c.due_on) })}</Text>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>
                             {money(c.my_paid)} / {money(per)}
                         </Text>

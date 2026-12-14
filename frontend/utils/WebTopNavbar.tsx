@@ -1,9 +1,22 @@
 // utils/WebTopNavbar.tsx
 
-import { t } from '@/utils/i18n';
+import { t, tr } from '@/utils/i18n';
 import { useAuth } from "@/context/AuthContext";
+import walletApi, { isOk } from "@/api/walletApi";
+import { isSuperUser } from "@/utils/platformAdmin";
 import { useRouter } from "expo-router";
+import { Building2, ChevronDown, ChevronRight, LogOut, Menu, ShieldCheck, UserRound, Wallet, X } from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Text, TouchableOpacity, View } from "react-native";
+
+/** "1234.5" -> "KES 1,234.50" */
+function money(amount: string | null | undefined, currency?: string | null): string {
+    const n = Number(amount);
+    if (amount == null || amount === '' || !Number.isFinite(n)) return '—';
+    return `${currency || 'KES'} ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+const humanize = (v?: string | null) => String(v || '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').trim();
 
 interface WebTopNavbarProps {
     isDarkMode: boolean;
@@ -32,8 +45,70 @@ export default function WebTopNavbar({
     themePrimaryColor,
     onLogoutTrigger,
 }: WebTopNavbarProps) {
-    const { theme } = useAuth();
+    const { theme, user } = useAuth();
     const router = useRouter();
+    const mutedText = isDarkMode ? "#94a3b8" : "#64748b";
+    const softBg = isDarkMode ? "#0f172a" : "#f8fafc";
+
+    // The business this session works in and the roles it holds there (core/access.py: only these count).
+    const entityId = String(user?.entity_id || user?.entity || '');
+    const entityTitle: string = user?.entity_title || '';
+    const entityType: string = user?.entity_type || '';
+    const superUser = isSuperUser(user);
+    const currentRoles = useMemo(() => {
+        const all: any[] = Array.isArray(user?.roles) ? user.roles : [];
+        const here = entityId ? all.filter((r) => String(r?.entity) === entityId) : all;
+        const seen = new Set<string>();
+        return here
+            .map((r) => String(r?.title || humanize(r?.value)))
+            .filter((x) => x && !seen.has(x) && (seen.add(x), true));
+    }, [user?.roles, entityId]);
+
+    // Personal wallet balance, fetched each time the menu opens (JamboPay is asked live).
+    const [wallet, setWallet] = useState<{ loading: boolean; has: boolean; balance: string | null; currency?: string | null }>({ loading: false, has: false, balance: null });
+    useEffect(() => {
+        if (!dropdownOpen) return;
+        let alive = true;
+        setWallet((w) => ({ ...w, loading: true })); // keep the last balance shown meanwhile
+        walletApi.get()
+            .then((res: any) => {
+                if (!alive) return;
+                const data = isOk(res) ? res.data.wallet : null;
+                const w = data?.wallet;
+                setWallet({ loading: false, has: !!w && w.status === 'ACTIVE', balance: data?.balance ?? null, currency: w?.currency });
+            })
+            .catch(() => alive && setWallet({ loading: false, has: false, balance: null }));
+        return () => {
+            alive = false;
+        };
+    }, [dropdownOpen]);
+
+    // Close on a click anywhere outside the menu (and its button), or on Escape.
+    const menuRef = useRef<View>(null);
+    useEffect(() => {
+        if (!dropdownOpen || Platform.OS !== 'web' || typeof document === 'undefined') return;
+        const onDown = (e: Event) => {
+            const box = menuRef.current as unknown as HTMLElement | null;
+            if (box && e.target instanceof Node && box.contains(e.target)) return;
+            setDropdownOpen(false);
+        };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setDropdownOpen(false);
+        };
+        document.addEventListener('mousedown', onDown, true);
+        document.addEventListener('touchstart', onDown, true);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('mousedown', onDown, true);
+            document.removeEventListener('touchstart', onDown, true);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [dropdownOpen, setDropdownOpen]);
+
+    const go = (path: string) => {
+        setDropdownOpen(false);
+        router.push(path as any);
+    };
     const cardSurfaceBg = isDarkMode ? "#1e293b" : "#ffffff";
     const masterTextColor = isDarkMode ? "#f8fafc" : "#0f172a";
     const subtleBorderColor = isDarkMode ? "#334155" : "#e2e8f0";
@@ -41,7 +116,7 @@ export default function WebTopNavbar({
     return (
         <View
             style={{ backgroundColor: cardSurfaceBg }}
-            className="h-16 w-full px-6 flex-row justify-between items-center shadow-sm relative z-50"
+            className="h-16 w-full px-6 flex-row justify-between gap-3 items-center shadow-sm relative z-50"
         >
             <View className="flex-row items-center gap-x-4">
                 <TouchableOpacity
@@ -49,19 +124,12 @@ export default function WebTopNavbar({
                         if (Platform.OS === "web") e.stopPropagation();
                         setSidebarOpen(!sidebarOpen);
                     }}
+                    accessibilityRole="button"
+                    accessibilityLabel={sidebarOpen ? t('Close menu') : t('Open menu')}
                     style={{ borderColor: subtleBorderColor }}
-                    className="p-2 rounded-xl border bg-slate-50/5 active:bg-slate-50/10"
+                    className="w-10 h-10 rounded-xl border items-center justify-center web:hover:opacity-80"
                 >
-                    <Text
-                        style={{
-                            color: masterTextColor,
-                            fontFamily: theme.font.bold,
-                            fontSize: theme.fontSize.sm,
-                        }}
-                        className="tracking-tight px-1"
-                    >
-                        {sidebarOpen ? t('✕ Close') : t('☰ Menu')}
-                    </Text>
+                    {sidebarOpen ? <X size={18} color={masterTextColor} strokeWidth={2.2} /> : <Menu size={18} color={masterTextColor} strokeWidth={2.2} />}
                 </TouchableOpacity>
                 <View className="flex-row items-center gap-x-2 hidden sm:flex">
                     <Text
@@ -81,11 +149,11 @@ export default function WebTopNavbar({
                         }}
                         className="tracking-tight"
                     >
-                        {userCompany}
+                        {entityTitle || userCompany}
                     </Text>
                 </View>
             </View>
-            <View className="relative">
+            <View ref={menuRef} className="relative">
                 <TouchableOpacity
                     activeOpacity={1}
                     onPress={(e) => {
@@ -134,15 +202,9 @@ export default function WebTopNavbar({
                             {userEmail}
                         </Text>
                     </View>
-                    <Text
-                        style={{
-                            fontFamily: theme.font.bold,
-                            fontSize: theme.fontSize.xs,
-                        }}
-                        className="text-slate-400 ml-1"
-                    >
-                        {dropdownOpen ? "▲" : "▼"}
-                    </Text>
+                    <View style={{ transform: [{ rotate: dropdownOpen ? '180deg' : '0deg' }] }}>
+                        <ChevronDown size={16} color={mutedText} />
+                    </View>
                 </TouchableOpacity>
                 {dropdownOpen && (
                     <TouchableOpacity
@@ -154,72 +216,102 @@ export default function WebTopNavbar({
                             backgroundColor: cardSurfaceBg,
                             borderColor: subtleBorderColor,
                         }}
-                        className="absolute right-0 top-12 w-64 border rounded-xl shadow-2xl p-4 z-50 gap-y-3"
+                        className="absolute right-0 top-14 w-80 border rounded-2xl shadow-2xl p-2 z-50"
                     >
-                        <View className="pb-3 border-b border-slate-700/50">
-                            <Text
-                                style={{
-                                    fontFamily: theme.font.bold,
-                                    fontSize: theme.fontSize.xs,
-                                }}
-                                className="text-slate-400 uppercase tracking-wider"
-                            >
-                                {t("Session Profile")}
-                            </Text>
-                            <Text
-                                style={{
-                                    color: masterTextColor,
-                                    fontFamily: theme.font.bold,
-                                    fontSize: theme.fontSize.sm,
-                                }}
-                                className="mt-1 truncate"
-                            >
-                                {userFullName}
-                            </Text>
-                            <Text
-                                style={{
-                                    fontFamily: theme.font.regular,
-                                    fontSize: theme.fontSize.xs,
-                                }}
-                                className="text-slate-400 truncate mt-0.5"
-                            >
-                                {userEmail}
-                            </Text>
-                        </View>
-                        <View className="gap-y-1 py-1">
-                            <TouchableOpacity
-                                onPress={() => {
-                                    router.push("/(tabs)/profile");
-                                    setDropdownOpen(false);
-                                }}
-                                className="w-full py-2 px-3 rounded-lg items-start"
-                            >
-                                <Text
-                                    style={{
-                                        color: themePrimaryColor,
-                                        fontFamily: theme.font.bold,
-                                        fontSize: theme.fontSize.xs,
-                                    }}
-                                >
-                                    {t("View Full Profile")}
+                        {/* Who */}
+                        <View className="flex-row items-center gap-3 px-3 pt-3 pb-3">
+                            <View style={{ backgroundColor: themePrimaryColor }} className="w-10 h-10 rounded-full items-center justify-center">
+                                <Text style={{ fontFamily: theme.font.bold, fontSize: 15 }} className="text-white uppercase">
+                                    {userFullName.charAt(0)}
                                 </Text>
+                            </View>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                                <Text numberOfLines={1} style={{ color: masterTextColor, fontFamily: theme.font.bold, fontSize: 14 }}>
+                                    {userFullName}
+                                </Text>
+                                <Text numberOfLines={1} style={{ color: mutedText, fontFamily: theme.font.regular, fontSize: 12, marginTop: 1 }}>
+                                    {userEmail}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {/* Where and as what */}
+                        <View style={{ backgroundColor: softBg, borderColor: subtleBorderColor }} className="mx-1 rounded-xl border px-3 py-3 gap-2.5">
+                            <View className="flex-row items-center gap-2.5">
+                                <Building2 size={16} color={themePrimaryColor} />
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                    <Text numberOfLines={1} style={{ color: masterTextColor, fontFamily: theme.font.semibold, fontSize: 13 }}>
+                                        {entityTitle || t('No business yet')}
+                                    </Text>
+                                    <Text numberOfLines={1} style={{ color: mutedText, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                                        {entityTitle ? tr(humanize(entityType)) || t('Current business') : t('Shopping account')}
+                                    </Text>
+                                </View>
+                            </View>
+                            {superUser || currentRoles.length ? (
+                                <View className="flex-row flex-wrap gap-1.5">
+                                    {superUser ? (
+                                        <View style={{ backgroundColor: '#8b5cf61f' }} className="flex-row items-center gap-1 rounded-full px-2 py-0.5">
+                                            <ShieldCheck size={11} color="#8b5cf6" />
+                                            <Text style={{ color: '#8b5cf6', fontFamily: theme.font.semibold, fontSize: 11 }}>{t('System admin')}</Text>
+                                        </View>
+                                    ) : null}
+                                    {currentRoles.slice(0, 3).map((r) => (
+                                        <View key={r} style={{ backgroundColor: `${themePrimaryColor}1a` }} className="rounded-full px-2 py-0.5">
+                                            <Text numberOfLines={1} style={{ color: themePrimaryColor, fontFamily: theme.font.semibold, fontSize: 11 }}>{tr(r)}</Text>
+                                        </View>
+                                    ))}
+                                    {currentRoles.length > 3 ? (
+                                        <Text style={{ color: mutedText, fontFamily: theme.font.medium, fontSize: 11, alignSelf: 'center' }}>
+                                            {t('+{n} more', { n: currentRoles.length - 3 })}
+                                        </Text>
+                                    ) : null}
+                                </View>
+                            ) : null}
+                        </View>
+
+                        {/* Wallet: only for people who have one */}
+                        {wallet.has ? (
+                            <TouchableOpacity
+                                onPress={() => go('/myWallet')}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('My wallet')}
+                                className="mx-1 mt-2 flex-row items-center gap-2.5 rounded-xl px-3 h-12 web:hover:opacity-80"
+                                style={{ backgroundColor: softBg }}
+                            >
+                                <Wallet size={16} color="#10b981" />
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                    <Text numberOfLines={1} style={{ color: mutedText, fontFamily: theme.font.medium, fontSize: 11 }}>
+                                        {t('Wallet balance')}
+                                    </Text>
+                                    <Text numberOfLines={1} style={{ color: masterTextColor, fontFamily: theme.font.bold, fontSize: 14 }}>
+                                        {money(wallet.balance, wallet.currency)}
+                                    </Text>
+                                </View>
+                                <ChevronRight size={14} color={mutedText} />
+                            </TouchableOpacity>
+                        ) : null}
+
+                        {/* Actions */}
+                        <View style={{ borderTopColor: subtleBorderColor }} className="mt-2 pt-1.5 border-t">
+                            <TouchableOpacity
+                                onPress={() => go('/(tabs)/profile')}
+                                accessibilityRole="button"
+                                className="flex-row items-center gap-2.5 rounded-lg px-3 h-10 web:hover:opacity-70"
+                            >
+                                <UserRound size={16} color={masterTextColor} />
+                                <Text style={{ color: masterTextColor, fontFamily: theme.font.medium, fontSize: 13 }}>{t('View Full Profile')}</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                                 onPress={() => {
-                                    onLogoutTrigger();
                                     setDropdownOpen(false);
+                                    onLogoutTrigger();
                                 }}
-                                className="w-full py-2 px-3 rounded-lg bg-red-500/10 items-start mt-2"
+                                accessibilityRole="button"
+                                className="flex-row items-center gap-2.5 rounded-lg px-3 h-10 web:hover:opacity-70"
                             >
-                                <Text
-                                    style={{
-                                        fontFamily: theme.font.bold,
-                                        fontSize: theme.fontSize.xs,
-                                    }}
-                                    className="text-red-500"
-                                >
-                                    {t("Sign Out of wazipos")}
-                                </Text>
+                                <LogOut size={16} color="#f43f5e" />
+                                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13 }}>{t('Sign Out')}</Text>
                             </TouchableOpacity>
                         </View>
                     </TouchableOpacity>

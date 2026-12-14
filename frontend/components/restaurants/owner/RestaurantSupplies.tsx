@@ -87,7 +87,7 @@ export default function RestaurantSupplies() {
                 contentContainerStyle={{ padding: 12, gap: 10, maxWidth: 1000, width: '100%', alignSelf: 'center' }}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={theme.primary} />}
             >
-                <View className="flex-row items-center justify-between">
+                <View className="flex-row items-center justify-between gap-3">
                     <View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Supplies')}</Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} items · {worth} at cost', { count: items.length, worth: kes(worth) })}{isOnline ? '' : tx(' · offline')}
@@ -346,7 +346,7 @@ function ReceiveSheet({ items, write, onSaved, onClose, online }: { items: Suppl
                     </View>
                 ) : (
                     <View style={{ gap: 6 }}>
-                        <SearchField value={search} onChangeText={setSearch} placeholder={tx('Search your stock or the product catalogue…')} variant="mobile" />
+                        <SearchField value={search} onChangeText={setSearch} placeholder={tx('Stock or catalogue')} variant="mobile" />
                         {local.map((i) => chip(`${i.title} · ${num(i.quantity)} ${i.unit}`, () => { setExisting(i); setSearch(''); }, 'cube-outline', `l-${i.id}`))}
                         {(results ?? []).slice(0, 6).map((p) => chip(p.title, () => { setProduct(p); setSearch(''); }, 'pricetag-outline', `p-${p.id}`))}
                         <CustomTextField label={tx('…or type a name')} value={title} onChangeText={setTitle} placeholder={tx('e.g. Cooking gas 13 kg, Jik 750 ml, Rice 25 kg')} />

@@ -881,13 +881,13 @@ export default function IndentCartPanel({
 
                 <View
                     style={{
-                        flexDirection: 'row',
+                        flexDirection: 'row', gap: 12,
                         alignItems: 'baseline',
                         justifyContent: 'space-between',
                     }}
                 >
                     <Text
-                        style={{
+                        style={{ flexShrink: 1,
                             fontFamily: theme.font.bold,
                             fontSize: 11,
                             letterSpacing: 0.6,

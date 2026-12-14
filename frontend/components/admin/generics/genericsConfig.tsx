@@ -20,7 +20,7 @@ export const genericsConfig: AdminListConfig<GenericItem> = {
     title: 'Generics',
     noun: ['generic', 'generics'],
     icon: 'beaker-outline',
-    searchPlaceholder: 'Search generics, synonyms, classes…',
+    searchPlaceholder: 'Generic or class',
     addLabel: 'Add generic',
     emptyMessage: 'Add active ingredients, e.g. Amoxicillin, Paracetamol.',
     keyOf: (g, i) => `${g.id || 'generic'}-${i}`,

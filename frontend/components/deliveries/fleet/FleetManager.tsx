@@ -46,7 +46,7 @@ const vehiclesConfig: AdminListConfig<FleetVehicle> = {
     title: 'Fleet',
     noun: ['vehicle', 'vehicles'],
     icon: 'car-outline',
-    searchPlaceholder: 'Search registration or model…',
+    searchPlaceholder: 'Registration or model',
     addLabel: 'Add vehicle',
     emptyMessage: 'Add your own delivery vehicles to send deliveries with them — to buyers or to a courier office.',
     keyOf: (v) => v.id,

@@ -51,7 +51,7 @@ export default function SkuList() {
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {tx('Each item is one row however many deliveries it came in. Its price is the price of all its stock; sales and orders take the stock that expires first.')}
                 </Text>
-                <SearchField value={q} onChangeText={setQ} placeholder={tx('Search name, code, size, colour or barcode…')} />
+                <SearchField value={q} onChangeText={setQ} placeholder={tx('Name, code or barcode')} />
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     <Chip label={tx('All')} active={!scope} onPress={() => setScope('')} />
                     <Chip label={tx('In stock')} active={scope === 'IN_STOCK'} onPress={() => setScope('IN_STOCK')} />

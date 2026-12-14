@@ -641,7 +641,7 @@ function Inner({
                                     rowPressInFlightRef.current = true;
                                 }}
                                 onPress={() => handleSelect(item)}
-                                className="px-3 py-2.5 border-b flex-row items-center justify-between"
+                                className="px-3 py-2.5 border-b flex-row items-center justify-between gap-3"
                                 style={{
                                     borderBottomColor: dropdownBorder,
                                     backgroundColor: active

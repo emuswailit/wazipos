@@ -5,7 +5,8 @@
 
 import { Delete, X } from 'lucide-react-native';
 import React from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable } from '@/components/common/StablePressable';
 
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/utils/i18n';

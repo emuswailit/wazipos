@@ -28,16 +28,11 @@ import { acceptedIdOptions } from '@/utils/idPolicy';
 import { PhoneChooser } from '@/components/account/PhoneNumbers';
 import type { MyPhones } from '@/api/verifyApi';
 import { t as tt } from '@/utils/i18n';
+import { useIsWide } from '@/components/common/listScreen';
+import { Activity, InOutChart, MonthCompare, SourceBreakdown, Upcoming, WaitingStrip, useWalletSummary } from './WalletOverview';
 
 const money = (v: string | number | null | undefined) =>
     v === null || v === undefined || v === '' ? '—' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
-
-const STATUS_META: Record<WalletTransaction['status'], { label: string; color: string }> = {
-    AWAITING_PIN: { label: 'Needs your OTP', color: '#f59e0b' },
-    PENDING: { label: 'Pending', color: '#0ea5e9' },
-    SUCCESS: { label: 'Done', color: '#10b981' },
-    FAILED: { label: 'Failed', color: '#f43f5e' },
-};
 
 export default function MyWallet() {
     const t = useListTokens();
@@ -48,20 +43,26 @@ export default function MyWallet() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    const wide = useIsWide();
+    const overview = useWalletSummary();
+    const [reloadKey, setReloadKey] = useState(0);
+
     const load = useCallback(async () => {
         setLoading(true);
+        setReloadKey((k) => k + 1);
         try {
             const res: any = await walletApi.get();
             if (isOk(res)) {
                 setData(res.data.wallet);
                 setError(null);
+                if (res.data.wallet?.wallet?.status === 'ACTIVE') void overview.load();
             } else setError(errorOf(res, tt("Could not load your wallet.")));
         } catch (e: any) {
             setError(e?.message || tt('Could not reach the server.'));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [overview.load]);
 
     useFocusEffect(
         useCallback(() => {
@@ -75,7 +76,7 @@ export default function MyWallet() {
     return (
         <ScrollView
             style={{ flex: 1, backgroundColor: theme.background }}
-            contentContainerStyle={{ padding: 16, gap: 16, maxWidth: 760, width: '100%', alignSelf: 'center', paddingBottom: 48 }}
+            contentContainerStyle={{ padding: 16, gap: 16, maxWidth: 1040, width: '100%', alignSelf: 'center', paddingBottom: 48 }}
             refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={load} />}
         >
             <View style={{ gap: 4 }}>
@@ -101,8 +102,26 @@ export default function MyWallet() {
             {data && active ? (
                 <>
                     <BalanceCard data={data} onRefresh={load} refreshing={loading} />
+                    {overview.summary ? <WaitingStrip summary={overview.summary} /> : null}
+                    {overview.error ? <Banner text={overview.error} tone="error" /> : null}
                     <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : 'TOPUP'} />
-                    <History items={data.transactions} onChanged={load} />
+                    {overview.summary ? (
+                        <>
+                            <Upcoming summary={overview.summary} />
+                            <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, alignItems: wide ? 'stretch' : undefined }}>
+                                <View style={wide ? { flex: 1, minWidth: 0 } : undefined}>
+                                    <MonthCompare summary={overview.summary} />
+                                </View>
+                                <View style={wide ? { flex: 1, minWidth: 0 } : undefined}>
+                                    <InOutChart summary={overview.summary} />
+                                </View>
+                            </View>
+                            <SourceBreakdown summary={overview.summary} />
+                        </>
+                    ) : overview.loading ? (
+                        <ActivityIndicator color={theme.primary} />
+                    ) : null}
+                    <Activity summary={overview.summary} reloadKey={reloadKey} onChanged={load} />
                 </>
             ) : null}
         </ScrollView>
@@ -310,8 +329,8 @@ function BalanceCard({ data, onRefresh, refreshing }: { data: MyWalletData; onRe
 
     return (
         <View className="rounded-2xl p-5" style={{ backgroundColor: theme.primary, gap: 10 }}>
-            <View className="flex-row items-center justify-between">
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5 }}>{tt('Available balance')}</Text>
+            <View className="flex-row items-center justify-between gap-3">
+                <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5 }}>{tt('Available balance')}</Text>
                 <Pressable onPress={onRefresh} hitSlop={8} disabled={refreshing}>
                     {refreshing ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="refresh" size={18} color="#fff" />}
                 </Pressable>
@@ -597,53 +616,6 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                 loadingLabel={mode === 'TOPUP' ? tt('Sending request…') : tt('Preparing…')}
                 onPress={submit}
             />
-        </Card>
-    );
-}
-
-/* ------------------------------------------------------------------ history */
-
-function History({ items, onChanged }: { items: WalletTransaction[]; onChanged: () => void }) {
-    const t = useListTokens();
-    const { theme } = t;
-    return (
-        <Card title={tt('History')} icon="time-outline">
-            {items.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tt('Nothing yet. Load your wallet to get started.')}</Text>
-            ) : (
-                items.map((tx, i) => {
-                    const meta = STATUS_META[tx.status];
-                    const inbound = tx.kind === 'TOPUP';
-                    return (
-                        <Pressable
-                            key={tx.id}
-                            onPress={tx.status === 'PENDING' ? () => void walletApi.refresh(tx.id).then(onChanged) : undefined}
-                            className="flex-row items-center"
-                            style={{ gap: 12, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderColor: t.divider }}
-                        >
-                            <View className="w-9 h-9 rounded-full items-center justify-center" style={{ backgroundColor: `${inbound ? '#10b981' : '#8b5cf6'}18` }}>
-                                <Ionicons name={inbound ? 'arrow-down' : 'arrow-up'} size={16} color={inbound ? '#10b981' : '#8b5cf6'} />
-                            </View>
-                            <View style={{ flex: 1, minWidth: 0 }}>
-                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
-                                    {inbound ? tt('Loaded from {value}', { value: tx.phone ?? tt('mobile money') }) : tt('Paid to {value}', { value: tx.destination_name || tx.destination_number })}
-                                </Text>
-                                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
-                                    {new Date(tx.created).toLocaleString()} · {tx.reference_number}
-                                    {tx.status === 'FAILED' && tx.note ? ` · ${tx.note}` : ''}
-                                </Text>
-                            </View>
-                            <View style={{ alignItems: 'flex-end' }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
-                                    {inbound ? '+' : '−'}
-                                    {money(tx.amount)}
-                                </Text>
-                                <Text style={{ color: meta.color, fontFamily: theme.font.medium, fontSize: 11 }}>{meta.label}</Text>
-                            </View>
-                        </Pressable>
-                    );
-                })
-            )}
         </Card>
     );
 }

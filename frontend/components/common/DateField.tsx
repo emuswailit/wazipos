@@ -514,7 +514,7 @@ export function DateField({
                             }}
                         >
                             <View
-                                className="flex-row items-center justify-between px-4 py-3.5 border-b"
+                                className="flex-row items-center justify-between gap-3 px-4 py-3.5 border-b"
                                 style={{ borderBottomColor: baseBorder }}
                             >
                                 <Pressable

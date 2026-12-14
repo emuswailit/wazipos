@@ -150,7 +150,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
             className="p-3 flex-col lg:flex-row lg:items-center gap-3 relative"
         >
             {/* 1. Line number + remove (remove sits on the right on phones) */}
-            <View className="flex-row lg:flex-col items-center justify-between w-full lg:w-auto" style={{ gap: 6 }}>
+            <View className="flex-row lg:flex-col items-center justify-between gap-3 w-full lg:w-auto" style={{ gap: 6 }}>
                 <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: theme.primary }}>{index + 1}</Text>
                 </View>

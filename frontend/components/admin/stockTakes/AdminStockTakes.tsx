@@ -70,7 +70,7 @@ export default function AdminStockTakes() {
         title: tx('Stocktaker dues'),
         noun: ['due', 'dues'],
         icon: 'wallet-outline',
-        searchPlaceholder: tx('Search stocktaker or business…'),
+        searchPlaceholder: tx('Stocktaker or business'),
         emptyMessage: tx('Dues appear when a stock take is submitted: days worked × the daily rate.'),
         keyOf: (d) => d.id,
         titleOf: (d) => d.name,

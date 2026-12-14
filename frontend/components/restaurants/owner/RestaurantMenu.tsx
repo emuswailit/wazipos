@@ -26,7 +26,7 @@ const config: AdminListConfig<MenuItem> = {
     title: 'Menu',
     noun: ['dish', 'dishes'],
     icon: 'fast-food-outline',
-    searchPlaceholder: 'Search dishes or sections…',
+    searchPlaceholder: 'Dish or section',
     addLabel: 'Add dish',
     emptyMessage: 'Add your dishes with prices so customers can order and book.',
     keyOf: (i) => i.id,

@@ -3,7 +3,9 @@
 // The one search bar for the whole app (web + native). Soft filled pill that
 // lights up on focus, sized from the screen (see controlSizes), clear button,
 // optional trailing slot (scanner, filter count...). Text never clips on
-// Android: the input has no vertical/font padding and is centred.
+// Android: the input has no vertical/font padding and is centred. Hints stay on
+// one line: keep them brief, two or three key terms without "Search"
+// (e.g. "Name, town or phone"); the magnifier already says what the box is for.
 
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -80,7 +82,9 @@ export const SearchBar = forwardRef<TextInput, SearchBarProps>(function SearchBa
                 autoCorrect={false}
                 autoCapitalize="none"
                 returnKeyType="search"
-                numberOfLines={1}
+                // Strictly one line: on Android numberOfLines lets a long hint wrap onto a
+                // second line inside the pill; single-line inputs cut it off with "…" instead.
+                multiline={false}
                 maxFontSizeMultiplier={1.3}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}

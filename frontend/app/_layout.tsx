@@ -49,7 +49,7 @@ import { Stack, useGlobalSearchParams, usePathname, useRouter, useSegments } fro
 import { canOpen } from '@/utils/routeAccess';
 import { loadLocale, t } from '@/utils/i18n';
 import * as SplashScreen from 'expo-splash-screen';
-import { ShoppingBag, Store, User } from 'lucide-react-native';
+import { LogOut, Menu, Moon, ShoppingBag, Store, Sun, User } from 'lucide-react-native';
 import WaziposWordmark from '@/components/common/WaziposWordmark';
 import React, { useEffect, useState } from 'react';
 import {
@@ -366,50 +366,35 @@ function GlobalAppShellLayout() {
 
               <View
                 style={{ borderTopColor: structuralBorderColor }}
-                className="pt-4 pb-3 border-t w-full gap-y-3"
+                className="pt-3 pb-3 border-t w-full flex-row items-center gap-2"
               >
                 <TouchableOpacity
-                  activeOpacity={0.8}
+                  activeOpacity={0.7}
                   onPress={toggleTheme}
-                  style={{
-                    backgroundColor: theme.background,
-                    borderColor: accentBorderColor,
-                  }}
-                  className="w-full py-2.5 px-4 rounded-xl items-center justify-center border web:hover:opacity-80 transition-all"
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: isDarkMode }}
+                  accessibilityLabel={t('Dark Mode')}
+                  className="flex-1 flex-row items-center gap-2.5 h-10 px-3 rounded-xl web:hover:opacity-70"
                 >
+                  {isDarkMode ? <Sun size={17} color={customTextColor} strokeWidth={2} /> : <Moon size={17} color={customTextColor} strokeWidth={2} />}
                   <Text
-                    style={{
-                      color: customTextColor,
-                      fontFamily: theme.font.bold,
-                    }}
-                    className="text-xs text-center"
+                    numberOfLines={1}
+                    style={{ flexShrink: 1, color: customTextColor, fontFamily: theme.font.medium, fontSize: 13 }}
                   >
-                    {isDarkMode ? `☀️ ${t('Light Mode')}` : `🌙 ${t('Dark Mode')}`}
+                    {isDarkMode ? t('Light Mode') : t('Dark Mode')}
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  activeOpacity={0.8}
+                  activeOpacity={0.7}
                   onPress={logout}
-                  style={{
-                    backgroundColor: isDarkMode
-                      ? 'rgba(244,63,94,0.15)'
-                      : 'rgba(244,63,94,0.10)',
-                    borderColor: isDarkMode
-                      ? 'rgba(244,63,94,0.4)'
-                      : 'rgba(244,63,94,0.25)',
-                  }}
-                  className="w-full py-2.5 px-4 rounded-xl items-center justify-center border web:hover:opacity-80 transition-all"
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Sign Out')}
+                  {...(Platform.OS === 'web' ? ({ title: t('Sign Out') } as any) : {})}
+                  style={{ backgroundColor: isDarkMode ? 'rgba(244,63,94,0.15)' : 'rgba(244,63,94,0.08)' }}
+                  className="w-10 h-10 rounded-xl items-center justify-center web:hover:opacity-80"
                 >
-                  <Text
-                    style={{
-                      color: '#f43f5e',
-                      fontFamily: theme.font.bold,
-                    }}
-                    className="text-xs text-center uppercase tracking-widest"
-                  >
-                    {t('Sign Out')}
-                  </Text>
+                  <LogOut size={17} color="#f43f5e" strokeWidth={2.2} />
                 </TouchableOpacity>
               </View>
     </>
@@ -525,7 +510,7 @@ function GlobalAppShellLayout() {
                 backgroundColor: theme.panel,
                 borderBottomColor: theme.background,
               }}
-              className="h-14 w-full border-b px-4 flex-row justify-between items-center shadow-xs"
+              className="h-14 w-full border-b px-4 flex-row justify-between gap-3 items-center shadow-xs"
             >
               <TouchableOpacity
                 onPress={() => setSidebarOpen((open) => !open)}
@@ -533,23 +518,18 @@ function GlobalAppShellLayout() {
                 accessibilityRole="button"
                 accessibilityLabel={t('Toggle menu')}
                 style={{ backgroundColor: theme.background }}
-                className="p-2 rounded-xl"
+                className="w-10 h-10 rounded-xl items-center justify-center"
               >
-                <Text
-                  style={{ color: customTextColor }}
-                  className="font-extrabold text-xs"
-                >
-                  ☰ {t('Menu')}
-                </Text>
+                <Menu size={20} color={customTextColor} strokeWidth={2.2} />
               </TouchableOpacity>
               <WaziposWordmark size={19} />
               <View
                 style={{ backgroundColor: theme.background }}
-                className="w-8 h-8 rounded-full items-center justify-center"
+                className="w-10 h-10 rounded-full items-center justify-center"
               >
                 <Text
                   style={{ color: theme.primary }}
-                  className="font-bold text-xs uppercase"
+                  className="font-bold text-sm uppercase"
                 >
                   {user?.name?.charAt(0) || 'W'}
                 </Text>

@@ -157,7 +157,7 @@ export default function RoomBooker({
 
                 {loading && !data ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
                 {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
-                {fitting.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search rooms (type, view, Wi-Fi…)')} /> : null}
+                {fitting.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Room type or feature')} /> : null}
                 {fitting.length && !rooms.length ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 12 }}>{t('No rooms match “{q}”.', { q: q.trim() })}</Text>
                 ) : null}

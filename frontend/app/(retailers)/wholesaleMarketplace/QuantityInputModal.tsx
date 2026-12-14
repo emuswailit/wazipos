@@ -313,7 +313,7 @@ export default function QuantityInputModal({
                     {/* ── Header ─────────────────────────── */}
                     <View
                         style={{
-                            flexDirection: 'row',
+                            flexDirection: 'row', gap: 12,
                             alignItems: 'center',
                             justifyContent: 'space-between',
                             padding: 16,
@@ -454,14 +454,14 @@ export default function QuantityInputModal({
                     >
                         <View
                             style={{
-                                flexDirection: 'row',
+                                flexDirection: 'row', gap: 12,
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
                                 marginBottom: 8,
                             }}
                         >
                             <Text
-                                style={{
+                                style={{ flexShrink: 1,
                                     fontFamily: theme.font.bold,
                                     fontSize: 10,
                                     letterSpacing: 0.6,

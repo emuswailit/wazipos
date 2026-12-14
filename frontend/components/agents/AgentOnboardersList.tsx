@@ -38,7 +38,7 @@ const config: AdminListConfig<Onboarder> = {
     title: 'My onboarders',
     noun: ['onboarder', 'onboarders'],
     icon: 'people-outline',
-    searchPlaceholder: 'Search name, phone or email…',
+    searchPlaceholder: 'Name, phone or email',
     addLabel: 'Add onboarder',
     emptyTitle: 'No onboarders yet',
     emptyMessage: 'Add people who help shops onboard — e.g. counting stock for their first inventory. They must be your users with phone, email and ID on file.',

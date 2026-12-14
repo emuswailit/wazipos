@@ -109,7 +109,7 @@ export const indentsConfig: AdminListConfig<RetailerIndent> = {
     title: 'Indents',
     noun: ['indent', 'indents'],
     icon: 'document-text-outline',
-    searchPlaceholder: 'Search indent, branch, product, wholesaler…',
+    searchPlaceholder: 'Indent, product or branch',
     emptyTitle: 'No indents yet',
     emptyMessage: 'Indents are created when you add wholesaler offers from the marketplace or from stock-outs.',
     keyOf: (i, idx) => `${indentKey(i) || 'indent'}-${idx}`,

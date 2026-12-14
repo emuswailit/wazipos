@@ -171,8 +171,8 @@ function DailyBars({ rows }: { rows: RetailerForecastDailyRow[] }) {
                     </View>
                 );
             })}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
+                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>
                     {t('Units per day · band shows P10–P90{value}', { value: shown[0]?.model_name ? ` · ${shown[0].model_name}` : '' })}
                 </Text>
                 {rows.length > 7 ? (

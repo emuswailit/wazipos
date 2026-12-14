@@ -13,7 +13,7 @@ export const frequenciesConfig: AdminListConfig<FrequencyItem> = {
     title: 'Frequencies',
     noun: ['frequency', 'frequencies'],
     icon: 'time-outline',
-    searchPlaceholder: 'Search frequencies, codes, Latin…',
+    searchPlaceholder: 'Frequency or code',
     addLabel: 'Add frequency',
     emptyMessage: 'Add dosing intervals, e.g. Twice daily (BD), Three times daily (TDS).',
     keyOf: (f, i) => `${f.id || 'frequency'}-${i}`,

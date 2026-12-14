@@ -117,7 +117,7 @@ function Body({ state, home }: { state: DenominationState; home: DenominationHom
                 />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                     <View style={{ flexGrow: 2, minWidth: 220 }}>
-                        <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search by parish, town or admin')} grow={false} />
+                        <SearchBar value={q} onChangeText={setQ} placeholder={tx('Parish or town')} grow={false} />
                     </View>
                     {regionOptions.length > 2 || home.level === 'DENOMINATION' ? (
                         <View style={{ flexGrow: 1, minWidth: 180 }}>

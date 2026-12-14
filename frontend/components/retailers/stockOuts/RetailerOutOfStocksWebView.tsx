@@ -365,7 +365,7 @@ export function RetailerOutOfStocksWebView({
                 >
                     {/* Toolbar */}
                     <View className="flex-row flex-wrap items-center gap-3 px-4 py-3 border-b" style={{ borderBottomColor: borderColor }}>
-                        <SearchBar value={query} onChangeText={setQuery} placeholder={t('Search product, customer, wholesaler…')} size="sm" maxWidth={360} style={{ minWidth: 220 }} />
+                        <SearchBar value={query} onChangeText={setQuery} placeholder={t('Product or customer')} size="sm" maxWidth={360} style={{ minWidth: 220 }} />
 
                         <StockOutFilterChips value={activeFilter} onChange={setActiveFilter} counts={counts.byFilter} />
 

@@ -473,8 +473,8 @@ export function SubscriptionFormModal({ visible, onClose, onSuccess }: Props) {
 
                                     {/* Total */}
                                     {totalAmount !== null && (
-                                        <View className="mt-4 p-3 rounded-xl flex-row items-center justify-between" style={{ backgroundColor: theme.colors.surfaceAlt }}>
-                                            <Text className="text-[13px]" style={{ fontFamily: theme.font.medium, color: theme.colors.textMuted }}>
+                                        <View className="mt-4 p-3 rounded-xl flex-row items-center justify-between gap-3" style={{ backgroundColor: theme.colors.surfaceAlt }}>
+                                            <Text className="text-[13px]" style={{ flexShrink: 1, fontFamily: theme.font.medium, color: theme.colors.textMuted }}>
                                                 {t('KES {monthlyFee} × {months}', { monthlyFee: monthlyFee.toLocaleString(), months })}
                                             </Text>
                                             <Text className="text-base font-bold" style={{ fontFamily: theme.font.bold, color: theme.colors.text }}>

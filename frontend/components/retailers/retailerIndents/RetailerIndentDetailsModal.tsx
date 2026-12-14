@@ -261,8 +261,8 @@ function BudgetBlock({ indent, pct }: { indent: RetailerIndent; pct: number | nu
     const enforced = toBool(indent.budget_enforced);
     return (
         <View style={{ borderRadius: 16, padding: 14, gap: 8, backgroundColor: chipBg }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
+            <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                     {formatKES(indent.total_cost)} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('of {budget_amount}', { budget_amount: formatKES(indent.budget_amount) })}</Text>
                 </Text>
                 <Text style={{ color: over ? '#f43f5e' : theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{(pct ?? 0).toFixed(0)}%</Text>

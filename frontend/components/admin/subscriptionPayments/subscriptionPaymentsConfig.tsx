@@ -25,7 +25,7 @@ export const subscriptionPaymentsConfig: AdminListConfig<SubscriptionPaymentNorm
     title: 'Subscription payments',
     noun: ['payment', 'payments'],
     icon: 'receipt-outline',
-    searchPlaceholder: 'Search reference or status…',
+    searchPlaceholder: 'Reference or status',
     emptyMessage: 'Payments appear here after a subscription renewal is charged.',
     keyOf: (p, i) => `${p.id || 'payment'}-${i}`,
     titleOf: (p) => textOr(p.reference_number, 'Payment'),

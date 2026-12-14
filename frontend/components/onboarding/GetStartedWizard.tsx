@@ -371,7 +371,7 @@ function PhoneStep({ verification, onDone }: { verification: MyVerification; onD
                     />
                     {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
                     <PrimaryCTA label={tx('Confirm phone')} icon={Check} onPress={() => void confirm()} loading={busy === 'confirm'} disabled={!!busy || code.length !== 6} />
-                    <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center justify-between gap-3">
                         <TextLink
                             label={busy === 'send' ? tx('Sending…') : cooldown.left ? tx('Send a new code in {left}s', { left: cooldown.left }) : tx('Send a new code')}
                             onPress={() => void send()}
@@ -595,7 +595,7 @@ export function CollectionStep({
                             })
                         }
                     />
-                    <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center justify-between gap-3">
                         <TextLink
                             label={busy === 'resend' ? tx('Sending…') : cooldown.left ? tx('New code in {left}s', { left: cooldown.left }) : tx('Send a new code')}
                             disabled={!!busy || !!cooldown.left}
@@ -611,7 +611,7 @@ export function CollectionStep({
                 </>
             )}
             {stage === 'details' ? (
-                <View className="flex-row items-center justify-between">
+                <View className="flex-row items-center justify-between gap-3">
                     <TextLink label={tx('← Back')} muted onPress={() => setWants(null)} disabled={!!busy} />
                     <TextLink label={tx('Not now')} muted onPress={() => onDone(false)} disabled={!!busy} />
                 </View>

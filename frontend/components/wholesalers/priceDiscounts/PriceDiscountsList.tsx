@@ -29,7 +29,7 @@ const config: AdminListConfig<PriceDiscount> = {
     title: 'Price discounts',
     noun: ['discount', 'discounts'],
     icon: 'pricetag-outline',
-    searchPlaceholder: 'Search product or discount…',
+    searchPlaceholder: 'Product or discount',
     addLabel: 'New discount',
     emptyTitle: 'No price discounts',
     emptyMessage: 'Put a stock item on offer: a percentage off for the dates you choose.',

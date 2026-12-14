@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
-
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t, tr } from '@/utils/i18n';
 // 1. TYPINGS & INTERFACES
@@ -43,7 +44,7 @@ export default function ClientOrdersScreen() {
 
             {/* HEADER SECTION */}
             <View className="flex-row justify-between items-center mb-5 flex-wrap gap-2">
-                <Text className="text-2xl font-extrabold text-white tracking-wide">{t('Client Orders Ledger')}</Text>
+                <Text className="shrink text-2xl font-extrabold text-white tracking-wide">{t('Client Orders Ledger')}</Text>
                 {tab && (
                     <View className="bg-white/10 py-1 px-2 rounded-md">
                         <Text className="text-slate-400 text-xs font-bold">{t('Active Tab: {tab}', { tab: tab.toUpperCase() })}</Text>
@@ -98,8 +99,8 @@ export default function ClientOrdersScreen() {
                             <TouchableOpacity key={order.id} activeOpacity={0.8} className="bg-slate-800 rounded-xl p-4 border border-slate-700">
 
                                 {/* CARD TOP BANNER */}
-                                <View className="flex-row justify-between items-center mb-2.5">
-                                    <Text className="text-white font-black text-base">{order.id}</Text>
+                                <View className="flex-row justify-between gap-3 items-center mb-2.5">
+                                    <Text className="shrink text-white font-black text-base">{order.id}</Text>
                                     <View className={`py-1 px-2.5 rounded-full ${badge.bg}`}>
                                         <Text className={`text-xs font-bold ${badge.text}`}>{tr(order.status)}</Text>
                                     </View>
@@ -109,7 +110,7 @@ export default function ClientOrdersScreen() {
                                 <Text className="text-slate-200 text-base font-semibold mb-3.5" numberOfLines={1}>{tr(order.client)}</Text>
 
                                 {/* CARD ACCOUNTING BREAKDOWN FOOTER */}
-                                <View className="flex-row justify-between items-center border-t border-white/5 pt-2.5">
+                                <View className="flex-row justify-between gap-3 items-center border-t border-white/5 pt-2.5">
                                     <View>
                                         <Text className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-0.5">{t('Qty')}</Text>
                                         <Text className="text-white text-sm font-medium">{t('{itemsCount} items', { itemsCount: order.itemsCount })}</Text>

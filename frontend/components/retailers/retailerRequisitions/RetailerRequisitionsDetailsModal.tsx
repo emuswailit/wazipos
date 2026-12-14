@@ -121,8 +121,8 @@ function Totals({ order }: { order: RetailerOrder }) {
             <TotalRow label={t('Items')} value={`KES ${formatKES(order.order_gross_price_total)}`} />
             {discount > 0 ? <TotalRow label={t('Discounts')} value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
             {shipping > 0 ? <TotalRow label={t('Shipping')} value={`KES ${formatKES(shipping)}`} /> : null}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8, marginTop: 2, borderTopWidth: 1, borderTopColor: divider }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Total')}</Text>
+            <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', paddingTop: 8, marginTop: 2, borderTopWidth: 1, borderTopColor: divider }}>
+                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Total')}</Text>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{t('KES {final_price_total}', { final_price_total: formatKES(order.final_price_total) })}</Text>
             </View>
         </View>
@@ -132,8 +132,8 @@ function Totals({ order }: { order: RetailerOrder }) {
 function TotalRow({ label, value, color }: { label: string; value: string; color?: string }) {
     const { theme } = useListTokens();
     return (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+        <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
             <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
         </View>
     );

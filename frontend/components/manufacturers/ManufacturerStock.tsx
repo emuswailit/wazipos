@@ -30,7 +30,7 @@ export const stockConfig: AdminListConfig<ManufacturerLot> = {
     title: 'Batches',
     noun: ['batch', 'batches'],
     icon: 'cube-outline',
-    searchPlaceholder: 'Search product, barcode or batch…',
+    searchPlaceholder: 'Product, barcode or batch',
     addLabel: 'New batch',
     emptyMessage: 'Record each production batch of your products to sell it to distributors.',
     keyOf: (l) => l.id,

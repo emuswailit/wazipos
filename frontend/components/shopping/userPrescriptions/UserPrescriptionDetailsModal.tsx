@@ -502,7 +502,7 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                         className="w-full h-full md:h-[90%] md:max-w-[1200px] md:rounded-2xl border-0 md:border overflow-hidden flex-col"
                         style={{ backgroundColor: theme.panel, borderColor: theme.border }}
                     >
-                        <View className="flex-row items-center justify-between p-4 border-b z-10" style={{ borderBottomColor: theme.border, backgroundColor: theme.panel }}>
+                        <View className="flex-row items-center justify-between gap-3 p-4 border-b z-10" style={{ borderBottomColor: theme.border, backgroundColor: theme.panel }}>
                             <View className="flex-1">
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.lg }} numberOfLines={1}>
                                     {t('Prescription')}

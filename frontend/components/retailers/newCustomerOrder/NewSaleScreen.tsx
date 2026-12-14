@@ -100,7 +100,7 @@ export default function CreateOrderScreen() {
                         {!isOnline ? (
                             <OfflineNotice message={tx('Sales are saved on this device (stock is taken off locally) and sent to the server as soon as the connection is back.')} />
                         ) : null}
-                        <View className="w-full flex-row justify-between items-center mb-4 relative z-40" style={{ gap: 12 }}>
+                        <View className="w-full flex-row justify-between gap-3 items-center mb-4 relative z-40" style={{ gap: 12 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
                                 <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                                     <ShoppingBag size={20} color={theme.primary} strokeWidth={2.2} />
@@ -174,7 +174,7 @@ export default function CreateOrderScreen() {
                             shadowColor: '#0b1733', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 12,
                         }}
                     >
-                        <View className="flex-row items-center justify-between">
+                        <View className="flex-row items-center justify-between gap-3">
                             <View className="flex-col flex-1 mr-3">
                                 <Text style={{ fontFamily: theme.font.semibold, fontSize: 11, color: theme.textMuted }}>
                                     {itemCount} {itemCount === 1 ? tx('item') : tx('items')} {tx('· Total')}

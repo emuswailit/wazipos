@@ -216,7 +216,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
 
                     <View className="w-full max-w-[600px] max-h-[90%] rounded-2xl border overflow-hidden" style={{ backgroundColor: theme.panel, borderColor: theme.border }}>
                         {/* Header */}
-                        <View className="flex-row items-center justify-between p-4 border-b" style={{ borderBottomColor: theme.border }}>
+                        <View className="flex-row items-center justify-between gap-3 p-4 border-b" style={{ borderBottomColor: theme.border }}>
                             <View className="flex-1">
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.lg }}>{t('New Prescription')}</Text>
                                 <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: theme.fontSize.xs }}>{t('Scan it and a Pharmacist or Pharmaceutical Technologist will check what the AI reads.')}</Text>

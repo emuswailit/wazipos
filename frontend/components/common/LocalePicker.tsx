@@ -12,7 +12,8 @@ import { useAuth } from '@/context/AuthContext';
 import { COUNTRIES, useT, t as tx } from '@/utils/i18n';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable } from './StablePressable';
 
 interface Option {
     key: string;

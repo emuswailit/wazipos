@@ -83,8 +83,8 @@ export default function SalonAppointments() {
     return (
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 1000, width: '100%', alignSelf: 'center' }}>
-                <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Appointments')}</Text>
+                <View className="flex-row items-center justify-between gap-3" style={{ gap: 8 }}>
+                    <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Appointments')}</Text>
                     <SheetButton label={tx('Book a client')} icon="add" onPress={() => setBooking(true)} />
                 </View>
                 {summary ? (
@@ -108,7 +108,7 @@ export default function SalonAppointments() {
                     ]}
                 />
                 {scope === 'day' ? (
-                    <View className="flex-row items-center justify-between" style={{ padding: 8, borderRadius: 14, borderWidth: 1, borderColor: border }}>
+                    <View className="flex-row items-center justify-between gap-3" style={{ padding: 8, borderRadius: 14, borderWidth: 1, borderColor: border }}>
                         <Pressable onPress={() => setDay(shift(day, -1))} hitSlop={8}>
                             <Ionicons name="chevron-back" size={20} color={theme.text} />
                         </Pressable>
@@ -123,7 +123,7 @@ export default function SalonAppointments() {
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
                 {!loading && !rows.length && !error ? <Notice text={scope === 'day' ? tx('Nothing booked this day.') : tx('Nothing here.')} tone="info" /> : null}
-                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search client, phone, service, reference…')} /> : null}
+                {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Client, phone or service')} /> : null}
                 {q.trim() && !shown.length ? <Notice text={tx('No bookings match “{q}”.', { q: q.trim() })} tone="info" /> : null}
                 {shown.map((a) => (
                     <Pressable key={a.id} onPress={() => setOpenId(a.id)} style={[{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, cardShadow]}>
@@ -133,7 +133,7 @@ export default function SalonAppointments() {
                             {scope !== 'day' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{dayLabel(a.starts_at)}</Text> : null}
                         </View>
                         <View style={{ flex: 1, gap: 3 }}>
-                            <View className="flex-row items-center justify-between" style={{ gap: 6 }}>
+                            <View className="flex-row items-center justify-between gap-3" style={{ gap: 6 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{a.customer_name}</Text>
                                 <AdminBadgePill badge={{ label: APPOINTMENT_META[a.status]?.label ?? a.status, tone: APPOINTMENT_META[a.status]?.tone ?? 'neutral' }} />
                             </View>

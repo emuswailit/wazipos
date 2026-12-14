@@ -261,7 +261,7 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
                         <View style={{ gap: 14 }}>
                             {!drink ? (
                                 <View style={{ gap: 6 }}>
-                                    <SearchField value={search} onChangeText={setSearch} placeholder={tx('Find in the product catalogue (online)…')} variant="mobile" />
+                                    <SearchField value={search} onChangeText={setSearch} placeholder={tx('Product catalogue')} variant="mobile" />
                                     {results === null && search.trim().length >= 2 && bar.isOnline ? <ActivityIndicator color={theme.primary} /> : null}
                                     {(results ?? []).slice(0, 8).map((p) => (
                                         <Pressable

@@ -45,7 +45,7 @@ const config: AdminListConfig<ShoppingPlan> = {
     title: 'My Plans',
     noun: ['plan', 'plans'],
     icon: 'calendar-outline',
-    searchPlaceholder: 'Search plans, shops or people…',
+    searchPlaceholder: 'Plan, shop or person',
     addLabel: 'Add new plan',
     emptyTitle: 'Plan before you pay',
     emptyMessage: 'Make a list at a real shop with real prices — back to school, monthly groceries — set a budget, and pay by mobile money when you’re ready.',

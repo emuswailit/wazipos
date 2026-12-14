@@ -71,7 +71,7 @@ function FamiliesBody({ state, canEdit, canView }: { state: ChurchAdminState; ca
             >
                 <ChurchSwitcher state={state} />
                 <PosHeader icon={HouseHeart} title={tx('Families')} subtitle={tx('{count} {value} families · {sourceLabel}', { count: list.items.length, value: status === 'ALL' ? '' : status.toLowerCase(), sourceLabel: list.sourceLabel })} right={canEdit ? <SoftButton label={tx('New family')} icon={Plus} tone="navy" onPress={() => setAdding(true)} /> : null} />
-                <SearchBar value={q} onChangeText={setQ} placeholder={tx('Search by family name, number, head, area or phone')} grow={false} />
+                <SearchBar value={q} onChangeText={setQ} placeholder={tx('Family, head or phone')} grow={false} />
                 <Segmented<StatusFilter>
                     options={[
                         ['ACTIVE', 'Active'],

@@ -79,7 +79,7 @@ export function RetailerOrderDetailsModal({
                      * Header
                      * ============================================ */}
                     <View
-                        className="flex-row items-center justify-between p-4 border-b"
+                        className="flex-row items-center justify-between gap-3 p-4 border-b"
                         style={{ borderBottomColor: dividerColor }}
                     >
                         <View className="flex-1 min-w-0 pr-3">
@@ -300,7 +300,7 @@ export function RetailerOrderDetailsModal({
                         </View>
 
                         {/* -------- Items -------- */}
-                        <View className="flex-row items-center justify-between mb-2">
+                        <View className="flex-row items-center justify-between gap-3 mb-2">
                             <SectionTitle
                                 label={t('Items ({count})', { count: items.length })}
                                 inline
@@ -625,10 +625,10 @@ function KeyValue({
 }) {
     const { theme } = useAuth();
     return (
-        <View className="flex-row items-center justify-between mb-1">
+        <View className="flex-row items-center justify-between gap-3 mb-1">
             <Text
                 className="uppercase tracking-wide"
-                style={{
+                style={{ flexShrink: 1,
                     color: theme.textDark,
                     fontFamily: theme.font.bold,
                     fontSize: 10,

@@ -48,7 +48,7 @@ const config: AdminListConfig<WholesalerReturnRecord> = {
     title: 'Receipts & returns',
     noun: ['return', 'returns'],
     icon: 'return-down-back-outline',
-    searchPlaceholder: 'Search product, reason, reference…',
+    searchPlaceholder: 'Product or reason',
     emptyTitle: 'No returns',
     emptyMessage: 'Stock retailers send back appears here for you to accept or reject.',
     keyOf: (r) => r.id,

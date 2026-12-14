@@ -5,7 +5,8 @@ import { useListTokens, webPointer } from '@/components/common/listScreen';
 import { openLocationSettings, type LocationResult } from '@/utils/deviceLocation';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from './StablePressable';
 import { t } from '@/utils/i18n';
 
 type Failure = Extract<LocationResult, { ok: false }>;

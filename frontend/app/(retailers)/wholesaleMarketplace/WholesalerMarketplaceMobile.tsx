@@ -942,7 +942,7 @@ export default function WholesalerMarketplaceMobile({
 
                         <View
                             style={{
-                                flexDirection: 'row',
+                                flexDirection: 'row', gap: 12,
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
                                 paddingHorizontal: 16,
@@ -952,7 +952,7 @@ export default function WholesalerMarketplaceMobile({
                             }}
                         >
                             <Text
-                                style={{
+                                style={{ flexShrink: 1,
                                     fontFamily: theme.font.bold,
                                     fontSize:
                                         theme.fontSize.base,

@@ -141,7 +141,7 @@ export function RequestWholesalerPickerModal({
                         if (ids.length) setError(null);
                     }}
                     placeholder={t('Select wholesalers…')}
-                    searchPlaceholder={t('Search wholesalers by name, town, or phone…')}
+                    searchPlaceholder={t('Wholesaler, town or phone')}
                     required
                     disabled={isSubmitting}
                     emptyText={t('No wholesalers available')}

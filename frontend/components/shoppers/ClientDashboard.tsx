@@ -335,7 +335,7 @@ const StatCard: React.FC<{
 
                 {spend !== undefined && (
                     <View
-                        className="mt-3 pt-3 flex-row items-center justify-between"
+                        className="mt-3 pt-3 flex-row items-center justify-between gap-3"
                         style={{
                             borderTopWidth: 1,
                             borderTopColor: theme.colors.border,

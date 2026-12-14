@@ -62,7 +62,7 @@ function buildConfig(compact: boolean): AdminListConfig<RetailerOrder> {
         title: tx('Requisitions'),
         noun: ['requisition', 'requisitions'],
         icon: 'cart-outline',
-        searchPlaceholder: tx('Search reference, wholesaler, product…'),
+        searchPlaceholder: tx('Reference or product'),
         emptyTitle: tx('No requisitions yet'),
         emptyMessage: tx('Orders you place with wholesalers appear here with their payment and delivery.'),
         keyOf: (o, i) => String(o.remote_id || o.draft_id || i),

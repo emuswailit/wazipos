@@ -20,7 +20,8 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import RoomBooker from './RoomBooker';
 import StayBill from './StayBill';
 import { RoomPayment } from './RoomPayment';
-
+
+
 import { useListVariant } from '@/components/common/listScreen/tokens';
 import { t as tx } from '@/utils/i18n';
 type Filter = 'ALL' | 'ARRIVING' | 'NEW' | 'IN_HOUSE' | 'LEAVING' | 'DONE';
@@ -32,7 +33,7 @@ const config: AdminListConfig<RoomBooking> = {
     title: 'Stays',
     noun: ['stay', 'stays'],
     icon: 'bed-outline',
-    searchPlaceholder: 'Search guest, phone, room, reference…',
+    searchPlaceholder: 'Guest, phone or room',
     addLabel: 'New booking',
     emptyTitle: 'No stays here',
     emptyMessage: 'Bookings from guests and the ones you take at the desk appear here.',
@@ -241,8 +242,8 @@ function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBookin
         <SheetButton key={status} label={label} icon={icon} variant={variant} loading={busy === status} disabled={disabled || (!!busy && busy !== status)} onPress={() => void act(status, () => hotelApi.updateBooking(booking.id, status))} />
     );
     const row = (label: string, value: string) => (
-        <View className="flex-row justify-between" style={{ gap: 12 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+        <View className="flex-row justify-between gap-3" style={{ gap: 12 }}>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
             <Text className="flex-1 text-right" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
         </View>
     );

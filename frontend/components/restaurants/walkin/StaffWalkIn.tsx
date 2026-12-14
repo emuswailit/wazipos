@@ -93,7 +93,7 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
     const waiting = payment?.status === 'PENDING';
     return (
         <View style={{ gap: 14, padding: 18, borderRadius: 20, backgroundColor: theme.panel, borderWidth: 1, borderColor: border, ...liftShadow }}>
-            <View className="flex-row items-end justify-between">
+            <View className="flex-row items-end justify-between gap-3">
                 <View>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>{tx('AMOUNT DUE')}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 28, letterSpacing: -0.5, marginTop: 2 }}>{kes(due)}</Text>

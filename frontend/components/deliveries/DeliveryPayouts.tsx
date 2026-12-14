@@ -132,7 +132,7 @@ export default function DeliveryPayouts() {
                     </Text>
                 ) : null}
 
-                {groups.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Search rider, courier, account…')} /> : null}
+                {groups.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Rider or courier')} /> : null}
                 {groups.length && q.trim() && !groups.some((g) => matchesQuery(q, [g.payee, g.account?.number])) ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>{t('No one matches “{q}”.', { q: q.trim() })}</Text>
                 ) : null}

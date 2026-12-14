@@ -464,7 +464,7 @@ export function EntitiesMultiselectPicker({
 
                     {/* Footer */}
                     <View
-                        className="p-3 border-t flex-row items-center justify-between"
+                        className="p-3 border-t flex-row items-center justify-between gap-3"
                         style={{ borderTopColor: borderColor }}
                     >
                         <View className="flex-row items-center gap-3">
@@ -708,7 +708,7 @@ export function EntitiesMultiselectPicker({
                         {listBody}
 
                         <View
-                            className="p-3 border-t flex-row items-center justify-between"
+                            className="p-3 border-t flex-row items-center justify-between gap-3"
                             style={{ borderTopColor: borderColor }}
                         >
                             <View className="flex-row items-center gap-3">

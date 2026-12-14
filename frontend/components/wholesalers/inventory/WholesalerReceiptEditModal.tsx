@@ -756,7 +756,7 @@ export function WholesalerReceiptEditModal({
                             >
                                 {/* -------- Header -------- */}
                                 <View
-                                    className="flex-row items-center justify-between border-b"
+                                    className="flex-row items-center justify-between gap-3 border-b"
                                     style={{
                                         borderBottomColor:
                                             dividerColor,
@@ -998,7 +998,7 @@ export function WholesalerReceiptEditModal({
                                         values.unit_buying_price <=
                                         values.final_unit_selling_price ? (
                                         <View
-                                            className="rounded-xl px-3 py-2 flex-row items-center justify-between"
+                                            className="rounded-xl px-3 py-2 flex-row items-center justify-between gap-3"
                                             style={{
                                                 backgroundColor: subBg,
                                                 marginBottom: 8,
@@ -1006,7 +1006,7 @@ export function WholesalerReceiptEditModal({
                                         >
                                             <Text
                                                 className="uppercase tracking-widest"
-                                                style={{
+                                                style={{ flexShrink: 1,
                                                     color: theme.textDark,
                                                     fontFamily:
                                                         theme.font.bold,

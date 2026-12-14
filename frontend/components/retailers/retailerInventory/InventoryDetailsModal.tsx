@@ -98,8 +98,8 @@ export function InventoryDetailsModal({ item, onClose, onEdit }: InventoryDetail
 function PriceBlock({ buying, selling, final, stockValue }: { buying: string; selling: string; final: string | null; stockValue: string }) {
     const { theme, chipBg, divider } = useListTokens();
     const Row = ({ label, value, color, strike }: { label: string; value: string; color?: string; strike?: boolean }) => (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+        <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
             <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13, textDecorationLine: strike ? 'line-through' : 'none' }}>{value}</Text>
         </View>
     );
@@ -108,8 +108,8 @@ function PriceBlock({ buying, selling, final, stockValue }: { buying: string; se
             <Row label={t('Buying price (per unit)')} value={buying} />
             <Row label={t('Selling price (per unit)')} value={selling} strike={!!final} color={final ? theme.textDark : undefined} />
             {final ? <Row label={t('Discounted price')} value={final} color="#10b981" /> : null}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8, marginTop: 2, borderTopWidth: 1, borderTopColor: divider }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Stock value')}</Text>
+            <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', paddingTop: 8, marginTop: 2, borderTopWidth: 1, borderTopColor: divider }}>
+                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Stock value')}</Text>
                 <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 16 }}>{stockValue}</Text>
             </View>
         </View>

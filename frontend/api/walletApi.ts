@@ -23,7 +23,7 @@ export type WalletTxStatus = 'AWAITING_PIN' | 'PENDING' | 'SUCCESS' | 'FAILED';
 
 export interface WalletTransaction {
     id: string;
-    kind: 'TOPUP' | 'PAYOUT';
+    kind: 'TOPUP' | 'PAYOUT' | 'PURCHASE';
     amount: string;
     status: WalletTxStatus;
     reference_number: string;
@@ -95,8 +95,98 @@ export const needsReopen = (res: any) => Array.isArray(res?.data?.errors) && res
 
 export const pinNotSet = (res: any) => Array.isArray(res?.data?.errors) && res.data.errors.includes('PIN_NOT_SET');
 
+/* ---------------------------------------------------------------- overview + activity
+ * backend payments/utils/wallet_summary.py. Amounts are strings (KES). */
+
+export type WalletEntryStatus = 'DONE' | 'PENDING' | 'NEEDS_OTP' | 'FAILED';
+export type WalletSource =
+    | 'TOPUP' | 'DELIVERY' | 'COMMISSION' | 'STOCKTAKE' | 'FARES' | 'EARNINGS'
+    | 'PURCHASE' | 'WITHDRAWAL' | 'TRANSFER' | 'COMMUNITY' | 'DONATION'
+    // business collection wallets (backend payments/utils/business_wallet_summary.py)
+    | 'SALES' | 'ORDERS' | 'LENDING' | 'PAYOUT';
+
+export interface WalletEntry {
+    id: string;
+    /** A personal wallet transaction's id (refresh / cancel apply); null otherwise. */
+    transaction: string | null;
+    /** WALLET / LEDGER: personal wallet. PAYIN / LEDGER / PAYOUT / PURCHASE: business wallet. */
+    kind: 'WALLET' | 'LEDGER' | 'PAYIN' | 'PAYOUT' | 'PURCHASE';
+    source: WalletSource;
+    source_label: string;
+    direction: 'IN' | 'OUT';
+    amount: string;
+    status: WalletEntryStatus;
+    title: string;
+    reference: string;
+    note: string | null;
+    at: string;
+}
+
+export interface WalletSourceAmount { source: WalletSource; label: string; amount: string }
+
+export interface WalletUpcoming {
+    kind: 'CREDIT' | 'COMMUNITY';
+    title: string;
+    detail: string;
+    amount: string;
+    due_on: string;
+    overdue: boolean;
+    /** Community: the payment is prepared from the wallet on the due date. */
+    auto: boolean;
+    link: string;
+}
+
+export interface WalletSummary {
+    /** Business wallet summaries only. */
+    entity?: { id: string; title: string };
+    wallet: { account_number: string | null; currency: string; status: WalletStatus };
+    balance: string | null;
+    this_month: { month: string; in: string; out: string };
+    last_month: { month: string; in: string; out: string };
+    months: { month: string; in: string; out: string }[];
+    sources: {
+        in: { this: WalletSourceAmount[]; last: WalletSourceAmount[] };
+        out: { this: WalletSourceAmount[]; last: WalletSourceAmount[] };
+    };
+    pending: {
+        out: { amount: string; count: number; needs_otp: number };
+        in: { amount: string; count: number };
+        /** Held in escrow until the work is done (e.g. a delivery). */
+        held: string;
+    };
+    upcoming: WalletUpcoming[];
+    sources_all: { source: WalletSource; label: string; direction: 'IN' | 'OUT' }[];
+}
+
+export interface WalletActivityQuery {
+    direction?: 'IN' | 'OUT' | '';
+    source?: WalletSource | '';
+    status?: WalletEntryStatus | '';
+    from?: string;
+    to?: string;
+    page?: number;
+    page_size?: number;
+}
+
+export interface WalletActivity {
+    items: WalletEntry[];
+    page: number;
+    page_size: number;
+    total: number;
+    /** Completed only, across every page of the filter. */
+    totals: { in: string; out: string; net: string };
+}
+
 export default {
     get: (token?: string) => call('GetMyWallet', {}, token),
+    /** res.data.summary: WalletSummary */
+    summary: () => call('GetMyWalletSummary'),
+    /** res.data.activity: WalletActivity */
+    activity: (q: WalletActivityQuery = {}) => call('GetMyWalletActivity', q as Record<string, unknown>),
+    /** The current business's collection wallet: res.data.summary (WalletSummary) / res.data.activity (WalletActivity).
+     *  Owner, makers, checkers, the business administrator and WaziPOS staff only. */
+    businessSummary: () => call('GetCollectionWalletSummary'),
+    businessActivity: (q: WalletActivityQuery = {}) => call('GetCollectionWalletActivity', q as Record<string, unknown>),
     open: (input: OpenWalletInput = {}, token?: string) => call('OpenMyWallet', input, token),
     /** A wallet JamboPay won't pay out of gets a new account on the same number. */
     reopen: () => call('ReopenMyWallet'),

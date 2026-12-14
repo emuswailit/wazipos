@@ -49,7 +49,7 @@ export const payoutAccountsConfig: AdminListConfig<PayoutAccount> = {
     title: 'Payout accounts',
     noun: ['payout account', 'payout accounts'],
     icon: 'wallet-outline',
-    searchPlaceholder: 'Search entity, account name or number…',
+    searchPlaceholder: 'Business or account',
     addLabel: 'Add payout account',
     emptyMessage: 'Add the bank, paybill, till or mobile account each entity is paid out to.',
     keyOf: (a, i) => `${a.id || 'payout'}-${i}`,

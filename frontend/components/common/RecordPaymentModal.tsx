@@ -286,7 +286,7 @@ export default function RecordPaymentModal({
                     }}
                 >
                     {/* 🟢 Header (Fixed) */}
-                    <View className="flex-row items-center justify-between p-4 sm:p-5 border-b flex-shrink-0" style={{ borderBottomColor: borderColor }}>
+                    <View className="flex-row items-center justify-between gap-3 p-4 sm:p-5 border-b flex-shrink-0" style={{ borderBottomColor: borderColor }}>
                         <View className="flex-1 mr-4 min-w-0">
                             <Text className="text-base sm:text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
                                 {t('Record payment')}
@@ -340,7 +340,7 @@ export default function RecordPaymentModal({
                                 <Text className="mt-4 text-base sm:text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
                                     {t('Payment Failed')}
                                 </Text>
-                                <View className="mt-4 p-4 rounded-xl w-full border flex-row justify-between items-center" style={{ backgroundColor: inputBg, borderColor: borderColor }}>
+                                <View className="mt-4 p-4 rounded-xl w-full border flex-row justify-between gap-3 items-center" style={{ backgroundColor: inputBg, borderColor: borderColor }}>
                                     <View>
                                         <Text className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ fontFamily: theme.font.bold, color: theme.textDark }}>
                                             {t('Status')}
@@ -373,7 +373,7 @@ export default function RecordPaymentModal({
                                 <Text className="mt-4 text-base sm:text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
                                     {t('Request Timed Out')}
                                 </Text>
-                                <View className="mt-4 p-4 rounded-xl w-full border flex-row justify-between items-center" style={{ backgroundColor: inputBg, borderColor: borderColor }}>
+                                <View className="mt-4 p-4 rounded-xl w-full border flex-row justify-between gap-3 items-center" style={{ backgroundColor: inputBg, borderColor: borderColor }}>
                                     <View>
                                         <Text className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ fontFamily: theme.font.bold, color: theme.textDark }}>
                                             {t('Status')}
@@ -466,7 +466,7 @@ export default function RecordPaymentModal({
                                                     key={m.id}
                                                     disabled={loading}
                                                     onPress={() => setSelectedMethod(m)}
-                                                    className="py-3 px-3 rounded-xl border mb-2 flex-row items-center justify-between"
+                                                    className="py-3 px-3 rounded-xl border mb-2 flex-row items-center justify-between gap-3"
                                                     style={{ borderColor: active ? theme.primary : borderColor, backgroundColor: active ? `${theme.primary}10` : 'transparent', opacity: loading ? 0.6 : 1 }}
                                                 >
                                                     <Text style={{ color: theme.text, fontFamily: active ? theme.font.bold : theme.font.medium, fontSize: theme.fontSize.sm, flex: 1, minWidth: 0 }} numberOfLines={1}>
