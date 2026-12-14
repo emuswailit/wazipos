@@ -180,8 +180,18 @@ def manage_my_pin(user, data):
     action = str((data or {}).get("action") or "").strip()
     if action not in MY_PIN_ACTIONS:
         raise PinError([f"Unknown action. Use one of: {', '.join(sorted(MY_PIN_ACTIONS))}"])
-    phone = my_wallet_phone(user)
-    who = f"{getattr(user, 'email', None) or user.pk} (own wallet)"
+    return own_phone_pin(user, my_wallet_phone(user), action, data, "own wallet")
+
+
+def own_phone_pin(user, phone, action, data, what):
+    """
+    The PIN of a JamboPay profile on one of the user's OWN phones. Callers must have proved the
+    phone is the user's (account phone or an SMS-confirmed additional phone); `action` is one of
+    MY_PIN_ACTIONS. Changing still needs the current PIN first.
+    """
+    if action not in MY_PIN_ACTIONS:
+        raise PinError([f"Unknown action. Use one of: {', '.join(sorted(MY_PIN_ACTIONS))}"])
+    who = f"{getattr(user, 'email', None) or user.pk} ({what})"
     if action == "CheckMyWalletPin":
         return _pin_call("CheckWalletPin", phone, None, who)
     if action == "SetMyWalletPin":

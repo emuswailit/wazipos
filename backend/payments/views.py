@@ -966,6 +966,7 @@ WALLET_ACTIONS = {
 # Opening (administrator's IPRS-verified ID + mobile-money number), maker / checker, and
 # payouts released by the administrator with a JamboPay OTP.
 from payments.utils.entity_wallets import ACTIONS as ENTITY_WALLET_ACTIONS  # noqa: E402
+from payments.utils.my_jambopay_account import ACTIONS as MY_JP_ACCOUNT_ACTIONS  # noqa: E402
 
 
 @api_view(["POST"])
@@ -1086,6 +1087,18 @@ def accountPaymentsAPIView(request):
         except PinError as e:
             return custom_errors_response(1, e.errors[0] if e.errors else "Not done", e.errors)
         return custom_success_message(0, message, result, "wallet_pin")
+    elif request.data["action"] in MY_JP_ACCOUNT_ACTIONS:
+        # One JamboPay account on the caller's own confirmed phones (payments/utils/my_jambopay_account.py).
+        from payments.utils import my_jambopay_account
+
+        try:
+            message, payload, key = my_jambopay_account.handle(request.user, request.data)
+        except my_jambopay_account.AccountError as e:
+            return custom_errors_response(1, str(e), e.errors)
+        except Exception as e:  # noqa: BLE001 — never log the answer (personal details)
+            create_log("error", f"{request.data['action']} failed: {type(e).__name__}")
+            return custom_errors_response(1, "Your JamboPay account could not be reached just now", ["Try again shortly."])
+        return custom_success_message(0, message, payload, key)
     elif request.data["action"] in WALLET_ACTIONS:
         # The caller's own JamboPay wallet (payments/utils/user_wallets.py). Open to every user.
         from payments.utils import user_wallets

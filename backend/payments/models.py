@@ -1432,6 +1432,44 @@ class UserWalletTransactions(models.Model):
 
 
 
+class JambopayAccountPayouts(models.Model):
+    """
+    Payouts a person starts from a JamboPay account on one of their OWN confirmed phones that
+    WaziPOS doesn't otherwise manage (Profile -> My JamboPay accounts -> account page;
+    payments/utils/my_jambopay_account.py). Their WaziPOS wallet keeps using
+    UserWalletTransactions; business collection wallets keep their maker / checker flow.
+    JamboPay SMSes the holder an OTP that releases each payout.
+    """
+
+    class Status(models.TextChoices):
+        AWAITING_OTP = "AWAITING_OTP", _("Awaiting OTP")
+        PENDING = "PENDING", _("Pending")
+        SUCCESS = "SUCCESS", _("Success")
+        FAILED = "FAILED", _("Failed")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(Users, related_name="jambopay_account_payouts", on_delete=models.CASCADE)
+    account_number = models.CharField(max_length=64, db_index=True)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.AWAITING_OTP)
+    reference_number = models.CharField(max_length=64, unique=True)
+    psp_reference = models.CharField(max_length=120, null=True, blank=True)
+    destination_type = models.CharField(max_length=20)  # MOBILE / TILL / PAYBILL / BANK / WALLET
+    destination_number = models.CharField(max_length=140)
+    destination_ref = models.CharField(max_length=140, null=True, blank=True)
+    destination_name = models.CharField(max_length=140, null=True, blank=True)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "JamboPay Account Payouts"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.account_number} {self.amount} ({self.status}) {self.reference_number}"
+
+
 class PayInRoutes(models.Model):
     """
     Every customer pay-in to a business or a person, and where it was sent (user rule, 2026-12-12):

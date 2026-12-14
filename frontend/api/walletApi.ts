@@ -223,10 +223,60 @@ export interface MyJambopayAccounts {
     cached: boolean;
 }
 
+/** One entry of an account's recent activity (what WaziPOS recorded; JamboPay has no statement API). */
+export interface AccountActivity {
+    id: string;
+    /** WALLET: the WaziPOS wallet ledger · ACCOUNT: a payout started on the account page ·
+     *  COLLECTION: a business-wallet payout · PAYIN: a pay-in WaziPOS routed here. */
+    source: 'WALLET' | 'ACCOUNT' | 'COLLECTION' | 'PAYIN';
+    direction: 'IN' | 'OUT';
+    kind: string;
+    amount: string | null;
+    status: string;
+    counterparty: string | null;
+    destination_type?: string | null;
+    destination_number?: string | null;
+    destination_ref?: string | null;
+    destination_name?: string | null;
+    reference: string | null;
+    note: string | null;
+    created: string;
+}
+export interface MyJambopayAccountDetails {
+    account: MyJambopayAccount;
+    phone: string;
+    phone_label: string | null;
+    holder: MyJambopayAccounts['phones'][number]['holder'];
+    /** WALLET: their WaziPOS wallet · FREE: unused by WaziPOS · MANAGED: payouts happen where WaziPOS manages it. */
+    role: 'WALLET' | 'FREE' | 'MANAGED';
+    role_label: string | null;
+    can_pay_out: boolean;
+    balance: { account_number: string; available: string | null; current: string | null; book: string | null; currency: string; checked_at: string } | null;
+    balance_error: string | null;
+    /** The JamboPay profile (phone) has a wallet PIN; null when JamboPay didn't say. */
+    has_pin: boolean | null;
+    activity: AccountActivity[];
+    checked_at: string;
+}
+export type AccountPinAction = 'Check' | 'Set' | 'Change';
+
 export default {
     get: (token?: string) => call('GetMyWallet', {}, token),
     /** Every JamboPay account on my own confirmed phones. res.data.jambopay_accounts: MyJambopayAccounts. */
     jambopayAccounts: () => call('GetMyJambopayAccounts'),
+    /** One of my JamboPay accounts (ownership checked on the server). res.data.account: MyJambopayAccountDetails. */
+    jambopayAccount: (account_number: string) => call('GetMyJambopayAccount', { account_number }),
+    /** res.data.transaction: AccountActivity (status AWAITING_OTP: JamboPay SMSed the holder an OTP). */
+    accountPayout: (account_number: string, amount: number, destination: PayoutDestination) =>
+        // The paying account goes as from_account: the destination has its own account_number.
+        call('StartMyJambopayAccountPayout', { ...destination, amount, from_account: account_number }),
+    accountAuthorize: (tx: AccountActivity, otp: string) => call('AuthorizeMyJambopayAccountPayout', { transaction: tx.id, source: tx.source, otp }),
+    accountResendOtp: (tx: AccountActivity) => call('ResendMyJambopayAccountPayoutOtp', { transaction: tx.id, source: tx.source }),
+    accountCancel: (tx: AccountActivity) => call('CancelMyJambopayAccountPayout', { transaction: tx.id, source: tx.source }),
+    accountRefresh: (tx: AccountActivity) => call('RefreshMyJambopayAccountPayout', { transaction: tx.id, source: tx.source }),
+    /** The PIN of the JamboPay profile the account is on (one PIN per phone). PINs go to JamboPay only. */
+    accountPin: (account_number: string, pin_action: AccountPinAction, pin?: string, current_pin?: string) =>
+        call('MyJambopayAccountPin', { account_number, pin_action, ...(pin ? { pin } : {}), ...(current_pin ? { current_pin } : {}) }),
     /** res.data.summary: WalletSummary */
     summary: () => call('GetMyWalletSummary'),
     /** res.data.activity: WalletActivity */

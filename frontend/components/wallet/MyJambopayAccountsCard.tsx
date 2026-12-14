@@ -6,10 +6,12 @@
 // app never sends one. The ID number arrives masked and only the year of birth is given.
 // Answers are kept 60 s on the server, so refreshing more often shows the same reading.
 // Accounts WaziPOS ties to this person (their wallet, a collection wallet they hold) are named;
-// accounts opened through another JamboPay partner are marked so.
+// accounts opened through another JamboPay partner are marked so. Tapping an account opens its
+// page (/jambopayAccount/<number>: payouts, PIN, recent activity).
 
 import walletApi, { errorOf, isOk, type MyJambopayAccounts } from '@/api/walletApi';
 import { useListTokens } from '@/components/common/listScreen';
+import { useRouter } from 'expo-router';
 import { kes } from '@/components/wallet/WalletOverview';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -25,6 +27,7 @@ export default function MyJambopayAccountsCard() {
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [open, setOpen] = useState<Record<string, boolean>>({});
+    const router = useRouter();
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -151,7 +154,15 @@ export default function MyJambopayAccountsCard() {
                         ) : null}
 
                         {p.accounts.map((a, i) => (
-                            <View key={a.account_number || i} style={{ gap: 6, paddingTop: i ? 10 : 0, borderTopWidth: i ? 1 : 0, borderColor: tk.divider }}>
+                            <Pressable
+                                key={a.account_number || i}
+                                onPress={() => router.push(`/jambopayAccount/${a.account_number}` as any)}
+                                disabled={!a.account_number}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('Open {name}', { name: a.name || a.account_number })}
+                                className="web:hover:opacity-80"
+                                style={{ gap: 6, paddingTop: i ? 10 : 0, borderTopWidth: i ? 1 : 0, borderColor: tk.divider }}
+                            >
                                 <View className="flex-row items-center" style={{ gap: 10 }}>
                                     <View style={{ flex: 1, minWidth: 0 }}>
                                         <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
@@ -167,6 +178,7 @@ export default function MyJambopayAccountsCard() {
                                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('Book {amount}', { amount: kes(a.book_balance) })}</Text>
                                         ) : null}
                                     </View>
+                                    <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                                 </View>
                                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                                     {a.in_wazipos ? <Pill text={t('In WaziPOS')} color="#10b981" /> : null}
@@ -176,7 +188,7 @@ export default function MyJambopayAccountsCard() {
                                     {!a.is_active ? <Pill text={t('Inactive')} color="#f43f5e" /> : null}
                                     {a.is_default ? <Pill text={t('Default')} color={theme.primary} /> : null}
                                 </View>
-                            </View>
+                            </Pressable>
                         ))}
                     </View>
                 );
