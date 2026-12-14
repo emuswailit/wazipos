@@ -165,6 +165,47 @@ def wallet_missing(user):
     return missing
 
 
+KYC_LABELS = {"first_name": "first name", "last_name": "last name", "phone": "phone number", "identifier_type": "ID type",
+              "identifier_number": "ID number", "date_of_birth": "date of birth", "gender": "gender",
+              "iprs": "national ID verified with IPRS"}
+
+
+def save_kyc(data, user):
+    """Save the KYC details the sign-up form left out (ID type/number, date of birth, gender) from `data`."""
+    changed = []
+    id_type = str(data.get("identifier_type") or "").strip()
+    if id_type:
+        from authentication.utils.iprs import NATIONAL_ID_ONLY, accepted_id_types
+
+        if id_type not in accepted_id_types():
+            raise WalletError(NATIONAL_ID_ONLY if id_type == "Passport" else "ID type must be a national ID")
+        user.identifier_type = id_type
+        changed.append("identifier_type")
+    for field in ("identifier_number", "gender"):
+        value = str(data.get(field) or "").strip()
+        if value:
+            setattr(user, field, value)
+            changed.append(field)
+    dob = str(data.get("date_of_birth") or "").strip()
+    if dob:
+        try:
+            user.date_of_birth = timezone.datetime.strptime(dob[:10], "%Y-%m-%d").date()
+        except ValueError:
+            raise WalletError("Date of birth must be YYYY-MM-DD")
+        changed.append("date_of_birth")
+    if changed:
+        user.save(update_fields=changed)
+
+
+def require_kyc(user, purpose, skip_phone=False):
+    """Refuse, in plain words, when the person's KYC is still incomplete."""
+    missing = [m for m in wallet_missing(user) if not (skip_phone and m == "phone")]
+    if "iprs" in missing:
+        raise WalletError(f"Verify your phone and national ID (IPRS) before you {purpose}", ["IDENTITY_REQUIRED"])
+    if missing:
+        raise WalletError("Add your " + ", ".join(KYC_LABELS[m] for m in missing) + f" to {purpose}")
+
+
 def _chosen_phone(data, user):
     """
     The number to open the wallet on: "primary" / empty = the account phone, or the
@@ -195,40 +236,9 @@ def open_wallet(data, user):
     if wallet and wallet.status == UserWallets.Status.SUSPENDED:
         raise WalletError("Your wallet was suspended. Contact WaziPOS support.")
 
-    # Fill in what the sign-up form left out.
-    changed = []
-    id_type = str(data.get("identifier_type") or "").strip()
-    if id_type:
-        from authentication.utils.iprs import NATIONAL_ID_ONLY, accepted_id_types
-
-        if id_type not in accepted_id_types():
-            raise WalletError(NATIONAL_ID_ONLY if id_type == "Passport" else "ID type must be a national ID")
-        user.identifier_type = id_type
-        changed.append("identifier_type")
-    for field in ("identifier_number", "gender"):
-        value = str(data.get(field) or "").strip()
-        if value:
-            setattr(user, field, value)
-            changed.append(field)
-    dob = str(data.get("date_of_birth") or "").strip()
-    if dob:
-        try:
-            user.date_of_birth = timezone.datetime.strptime(dob[:10], "%Y-%m-%d").date()
-        except ValueError:
-            raise WalletError("Date of birth must be YYYY-MM-DD")
-        changed.append("date_of_birth")
-    if changed:
-        user.save(update_fields=changed)
+    save_kyc(data, user)
     extra_msisdn = _chosen_phone(data, user)
-
-    labels = {"first_name": "first name", "last_name": "last name", "phone": "phone number", "identifier_type": "ID type",
-              "identifier_number": "ID number", "date_of_birth": "date of birth", "gender": "gender",
-              "iprs": "national ID verified with IPRS"}
-    missing = [m for m in wallet_missing(user) if not (extra_msisdn and m == "phone")]
-    if "iprs" in missing:
-        raise WalletError("Verify your phone and national ID (IPRS) before opening a wallet", ["IDENTITY_REQUIRED"])
-    if missing:
-        raise WalletError("Add your " + ", ".join(labels[m] for m in missing) + " to open a wallet")
+    require_kyc(user, "open a wallet", skip_phone=bool(extra_msisdn))
     if not extra_msisdn and not getattr(user, "phone_verified_at", None):
         raise WalletError("Confirm your phone number first: the wallet is opened on it")
     telco, msisdn = _msisdn(extra_msisdn or user.phone)
@@ -406,6 +416,9 @@ def reopen_wallet(data, user):
         raise WalletError("Your wallet doesn't need reopening")
     old = wallet.account_number
     phone = wallet.phone or user.phone
+    # A new JamboPay account needs full KYC; details missing since sign-up are sent with the request.
+    save_kyc(data, user)
+    require_kyc(user, "reopen your wallet", skip_phone=bool(wallet.phone and wallet.phone != user.phone))
     try:
         msisdn, profile_id, accounts = ensure_profile(user, msisdn=phone) if wallet.phone and wallet.phone != user.phone else ensure_profile(user)
         number = open_account(msisdn, f"{user.first_name} {user.last_name}".strip(), "WaziPOS wallet", accounts, reuse=False)

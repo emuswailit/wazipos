@@ -296,7 +296,8 @@ export default {
     businessActivity: (q: WalletActivityQuery = {}) => call('GetCollectionWalletActivity', q as Record<string, unknown>),
     open: (input: OpenWalletInput = {}, token?: string) => call('OpenMyWallet', input, token),
     /** A wallet JamboPay won't pay out of gets a new account on the same number. */
-    reopen: () => call('ReopenMyWallet'),
+    /** Reopen a REOPEN wallet; KYC details missing since sign-up (ID, date of birth, gender) go with it. */
+    reopen: (details: Record<string, string> = {}) => call('ReopenMyWallet', details),
     topUp: (amount: number, phone?: string) => call('TopUpMyWallet', { amount, ...(phone ? { phone } : {}) }),
     requestPayout: (amount: number, destination: PayoutDestination) => call('RequestWalletPayout', { amount, ...destination }),
     /** Release a payout with the OTP JamboPay SMSed the owner (no PINs). */

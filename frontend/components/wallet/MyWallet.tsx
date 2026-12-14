@@ -130,9 +130,10 @@ export default function MyWallet() {
 
 function ReopenWallet({ data, onDone }: { data: MyWalletData; onDone: (d: MyWalletData) => void }) {
     const { theme } = useListTokens();
-    const [busy, setBusy] = useState(false);
     const [err, setErr] = useState<string | null>(null);
     const r = data.reopen;
+    // A new JamboPay account needs full KYC: ask here for what sign-up left out.
+    const missing = (data.missing || []).filter((m) => ['identifier_type', 'identifier_number', 'date_of_birth', 'gender'].includes(m));
     return (
         <Card title={tt('Reopen your wallet (optional)')} icon="refresh-circle-outline">
             <Banner text={r?.message || tt('You can still pay out. If JamboPay keeps refusing, reopen your wallet to get a new one you fully control.')} tone="info" />
@@ -141,26 +142,73 @@ function ReopenWallet({ data, onDone }: { data: MyWalletData; onDone: (d: MyWall
                     {tt('If you reopen, money left in {old_account} stays there until WaziPOS support asks JamboPay to move it; new payments go to your new wallet.', { old_account: r.old_account })}
                 </Text>
             ) : null}
-            {err ? <Banner text={err} tone="error" /> : null}
-            <Pressable
-                disabled={busy}
-                onPress={async () => {
-                    setBusy(true);
+            <Formik
+                initialValues={{ identifier_type: '' as '' | 'NationalId' | 'Passport', identifier_number: '', date_of_birth: '', gender: '' }}
+                validationSchema={openSchema(missing)}
+                onSubmit={async (v) => {
                     setErr(null);
                     try {
-                        const res: any = await walletApi.reopen();
+                        const details = Object.fromEntries(Object.entries(v).filter(([, x]) => !!x)) as Record<string, string>;
+                        const res: any = await walletApi.reopen(details);
                         if (isOk(res)) onDone(res.data.wallet);
-                        else setErr(errorOf(res, tt("The wallet could not be reopened.")));
+                        else setErr(errorOf(res, tt('The wallet could not be reopened.')));
                     } catch (e: any) {
                         setErr(e?.message || tt('Could not reach the server.'));
-                    } finally {
-                        setBusy(false);
                     }
                 }}
-                style={{ alignSelf: 'flex-start', paddingHorizontal: 16, height: 40, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderColor: theme.primary, opacity: busy ? 0.6 : 1 }}
             >
-                {busy ? <ActivityIndicator color={theme.primary} /> : <Text style={{ color: theme.primary, fontFamily: theme.font.semibold }}>{tt('Reopen wallet')}</Text>}
-            </Pressable>
+                {(f) => (
+                    <View style={{ gap: 12 }}>
+                        {missing.length ? (
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5, lineHeight: 18 }}>
+                                {tt('JamboPay needs these details to open your new wallet:')}
+                            </Text>
+                        ) : null}
+                        {missing.includes('identifier_type') ? (
+                            <ChoiceChips<'' | 'NationalId' | 'Passport'>
+                                label={tt('Identity document')}
+                                required
+                                options={acceptedIdOptions<{ value: '' | 'NationalId' | 'Passport'; label: string; icon: any }>([
+                                    { value: 'NationalId', label: tt('National ID'), icon: 'id-card-outline' },
+                                    { value: 'Passport', label: tt('Passport'), icon: 'airplane-outline' },
+                                ])}
+                                value={f.values.identifier_type}
+                                onChange={(x) => f.setFieldValue('identifier_type', x)}
+                                error={f.submitCount ? (f.errors.identifier_type as string | undefined) : undefined}
+                            />
+                        ) : null}
+                        {missing.includes('identifier_number') || missing.includes('date_of_birth') ? (
+                            <FormRow>
+                                {missing.includes('identifier_number') ? (
+                                    <CustomTextField name="identifier_number" label={f.values.identifier_type === 'Passport' ? tt('Passport number') : tt('ID number')} required autoCapitalize="characters" />
+                                ) : null}
+                                {missing.includes('date_of_birth') ? <DateField name="date_of_birth" label={tt('Date of birth')} /> : null}
+                            </FormRow>
+                        ) : null}
+                        {missing.includes('gender') ? (
+                            <ChoiceChips<string>
+                                label={tt('Gender')}
+                                required
+                                options={[
+                                    { value: 'Female', label: tt('Female') },
+                                    { value: 'Male', label: tt('Male') },
+                                ]}
+                                value={f.values.gender}
+                                onChange={(g) => f.setFieldValue('gender', g)}
+                                error={f.submitCount ? (f.errors.gender as string | undefined) : undefined}
+                            />
+                        ) : null}
+                        {err ? <Banner text={err} tone="error" /> : null}
+                        <Pressable
+                            disabled={f.isSubmitting}
+                            onPress={() => f.handleSubmit()}
+                            style={{ alignSelf: 'flex-start', paddingHorizontal: 16, height: 40, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderColor: theme.primary, opacity: f.isSubmitting ? 0.6 : 1 }}
+                        >
+                            {f.isSubmitting ? <ActivityIndicator color={theme.primary} /> : <Text style={{ color: theme.primary, fontFamily: theme.font.semibold }}>{tt('Reopen wallet')}</Text>}
+                        </Pressable>
+                    </View>
+                )}
+            </Formik>
         </Card>
     );
 }

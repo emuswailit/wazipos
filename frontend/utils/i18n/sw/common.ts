@@ -1014,6 +1014,7 @@ const SW: Record<string, string> = {
     "Your phone number is all it takes.": "Namba yako ya simu inatosha.",
     "or to sell?": "au kuuza?",
     "there’s a place for it.": "kuna nafasi yake hapa.",
+    "JamboPay needs these details to open your new wallet:": "JamboPay inahitaji maelezo haya kufungua pochi yako mpya:",
 };
 
 export default SW;
