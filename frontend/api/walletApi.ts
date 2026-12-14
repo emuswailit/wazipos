@@ -177,8 +177,56 @@ export interface WalletActivity {
     totals: { in: string; out: string; net: string };
 }
 
+/** One JamboPay account on one of the person's own confirmed phones. */
+export interface MyJambopayAccount {
+    account_number: string;
+    name: string | null;
+    description: string | null;
+    account_type: string | null;
+    currency: string;
+    current_balance: string;
+    book_balance: string;
+    is_active: boolean;
+    is_default: boolean;
+    created: string | null;
+    /** What WaziPOS ties it to for this person (their wallet, a collection wallet they hold), else null. */
+    in_wazipos: string | null;
+    /** WAZIPOS: opened under WaziPOS; OTHER: under another JamboPay partner; null: unknown. */
+    opened_through: 'WAZIPOS' | 'OTHER' | null;
+    partner: string | null;
+}
+export interface MyJambopayAccounts {
+    phones: {
+        phone: string;
+        label: string;
+        /** ID masked to its last 3 digits, birth year only. */
+        holder: {
+            first_name: string | null;
+            last_name: string | null;
+            identity_type: string | null;
+            identity_number_masked: string | null;
+            birth_year: string | null;
+            email: string | null;
+            county: string | null;
+            is_active: boolean | null;
+        } | null;
+        accounts: MyJambopayAccount[];
+        error: string | null;
+    }[];
+    count: number;
+    total_balance: string;
+    /** The account phone isn't confirmed yet, so it isn't looked up. */
+    phone_unconfirmed: boolean;
+    checked_at: string;
+    /** Seconds until a refresh asks JamboPay again (answers are kept 60 s). */
+    next_check_in: number;
+    cached: boolean;
+}
+
 export default {
     get: (token?: string) => call('GetMyWallet', {}, token),
+    /** Every JamboPay account on my own confirmed phones. res.data.jambopay_accounts: MyJambopayAccounts. */
+    jambopayAccounts: () => call('GetMyJambopayAccounts'),
     /** res.data.summary: WalletSummary */
     summary: () => call('GetMyWalletSummary'),
     /** res.data.activity: WalletActivity */

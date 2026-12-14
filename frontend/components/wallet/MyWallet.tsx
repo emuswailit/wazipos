@@ -70,8 +70,9 @@ export default function MyWallet() {
         }, [load]),
     );
 
-    const active = data?.wallet?.status === 'ACTIVE';
     const reopen = data?.wallet?.status === 'REOPEN';
+    // A wallet flagged for reopening still works: payouts are tried, reopening is optional.
+    const active = data?.wallet?.status === 'ACTIVE' || reopen;
 
     return (
         <ScrollView
@@ -89,9 +90,7 @@ export default function MyWallet() {
             {error ? <Banner text={error} tone="error" /> : null}
             {!data && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
 
-            {data && reopen ? (
-                <ReopenWallet data={data} onDone={setData} />
-            ) : data && !active && data.identity_required && data.wallet?.status !== 'SUSPENDED' ? (
+            {data && !active && data.identity_required && data.wallet?.status !== 'SUSPENDED' ? (
                 // Signed up with Google / Facebook: phone + national ID (IPRS) first.
                 <Card title={tt('Open your wallet')} icon="wallet-outline">
                     <IdentityVerify purpose="to open a wallet in your name" continueLabel={tt('Continue to my wallet')} onVerified={() => void load()} />
@@ -102,6 +101,7 @@ export default function MyWallet() {
             {data && active ? (
                 <>
                     <BalanceCard data={data} onRefresh={load} refreshing={loading} />
+                    {reopen ? <ReopenWallet data={data} onDone={setData} /> : null}
                     {overview.summary ? <WaitingStrip summary={overview.summary} /> : null}
                     {overview.error ? <Banner text={overview.error} tone="error" /> : null}
                     <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : 'TOPUP'} />
@@ -134,11 +134,11 @@ function ReopenWallet({ data, onDone }: { data: MyWalletData; onDone: (d: MyWall
     const [err, setErr] = useState<string | null>(null);
     const r = data.reopen;
     return (
-        <Card title={tt('Reopen your wallet')} icon="refresh-circle-outline">
-            <Banner text={r?.message || tt('JamboPay won\'t pay out of this wallet. Reopen it to get a new one you fully control.')} tone="error" />
+        <Card title={tt('Reopen your wallet (optional)')} icon="refresh-circle-outline">
+            <Banner text={r?.message || tt('You can still pay out. If JamboPay keeps refusing, reopen your wallet to get a new one you fully control.')} tone="info" />
             {r?.old_account ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                    {tt('Old wallet {old_account}{value}. WaziPOS support will ask JamboPay to move it; new payments go to your new wallet.', { old_account: r.old_account, value: r.old_balance != null ? ` still holds ${money(r.old_balance)}` : '' })}
+                    {tt('If you reopen, money left in {old_account} stays there until WaziPOS support asks JamboPay to move it; new payments go to your new wallet.', { old_account: r.old_account })}
                 </Text>
             ) : null}
             {err ? <Banner text={err} tone="error" /> : null}
@@ -157,9 +157,9 @@ function ReopenWallet({ data, onDone }: { data: MyWalletData; onDone: (d: MyWall
                         setBusy(false);
                     }
                 }}
-                style={{ alignSelf: 'flex-start', paddingHorizontal: 16, height: 40, borderRadius: 10, justifyContent: 'center', backgroundColor: theme.primary, opacity: busy ? 0.6 : 1 }}
+                style={{ alignSelf: 'flex-start', paddingHorizontal: 16, height: 40, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderColor: theme.primary, opacity: busy ? 0.6 : 1 }}
             >
-                {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.semibold }}>{tt('Reopen wallet')}</Text>}
+                {busy ? <ActivityIndicator color={theme.primary} /> : <Text style={{ color: theme.primary, fontFamily: theme.font.semibold }}>{tt('Reopen wallet')}</Text>}
             </Pressable>
         </Card>
     );
@@ -455,7 +455,7 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                 else if (dest === 'WALLET') d = { account_type: 'WALLET', account_number: number.trim() };
                 else d = { account_type: 'PAYBILL', business_number: paybill.trim(), account_number: number.trim() };
                 const res: any = await walletApi.requestPayout(amountNum, d);
-                if (needsReopen(res)) return void onChanged();
+                if (needsReopen(res)) onChanged(); // older servers: refresh to show the reopen option
                 if (!isOk(res)) return setErr(errorOf(res, tt("The payout could not be started.")));
                 // JamboPay SMSed an OTP to the owner: it releases the payout.
                 setAwaiting(res.data.transaction);

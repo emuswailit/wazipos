@@ -11,6 +11,7 @@ import DeleteAccountCard from '@/components/account/DeleteAccountCard';
 import DemoModeCard from '@/components/account/DemoModeCard';
 import ShopStatusCard from '@/components/account/ShopStatusCard';
 import SessionsCard from '@/components/account/SessionsCard';
+import MyJambopayAccountsCard from '@/components/wallet/MyJambopayAccountsCard';
 import TeamPresenceCard from '@/components/account/TeamPresenceCard';
 import MenuSectionsCard from '@/components/common/MenuSectionsCard';
 import LocalePickers from '@/components/common/LocalePicker';
@@ -454,6 +455,9 @@ export default function ProfileScreen() {
             ) : null}
             <Section title={t('Phone numbers')} subtitle={t('Account phone + additional numbers')} theme={theme} colors={colors}>
                 <PhoneNumbersCard />
+            </Section>
+            <Section title={t('My JamboPay accounts')} subtitle={t('On your confirmed phone numbers')} theme={theme} colors={colors}>
+                <MyJambopayAccountsCard />
             </Section>
             {entityRows.length > 0 ? (
                 <Section title={t('Current business')} theme={theme} colors={colors}>

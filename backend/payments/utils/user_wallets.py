@@ -137,9 +137,14 @@ def _legacy_wallet_account(user):
     return qs.order_by("-created").first() if hasattr(UserAccounts, "created") else qs.first()
 
 
+# A wallet flagged REOPEN still works (2026-12-14): payouts are tried and JamboPay's own answer is
+# shown; reopening is offered, never required.
+USABLE = (UserWallets.Status.ACTIVE, UserWallets.Status.REOPEN)
+
+
 def active_wallet(user):
     wallet = wallet_of(user)
-    if not wallet or wallet.status != UserWallets.Status.ACTIVE or not wallet.account_number:
+    if not wallet or wallet.status not in USABLE or not wallet.account_number:
         raise WalletError("Open your WaziPOS wallet first")
     return wallet
 
@@ -184,7 +189,7 @@ def open_wallet(data, user):
     of the account phone (see _chosen_phone).
     """
     wallet = UserWallets.objects.filter(user=user).first()
-    if wallet and wallet.status == UserWallets.Status.ACTIVE and wallet.account_number:
+    if wallet and wallet.status in USABLE and wallet.account_number:
         return wallet
     if wallet and wallet.status == UserWallets.Status.SUSPENDED:
         raise WalletError("Your wallet was suspended. Contact WaziPOS support.")
@@ -366,10 +371,11 @@ def open_account(msisdn, name, description, accounts=None, account_type="Individ
 # ---------------------------------------------------------------- wallets JamboPay won't pay out of
 
 REOPEN_MESSAGE = (
-    "This wallet was opened under an older WaziPOS JamboPay setup, so JamboPay won't pay out of it. "
-    "Reopen your wallet (My Wallet → Reopen wallet) to get a new one that you fully control."
+    "This wallet was opened under an older WaziPOS JamboPay setup and JamboPay has refused a payout from it before. "
+    "You can still pay out; if JamboPay keeps refusing, reopen it to get a new wallet that you fully control."
 )
 REOPEN_CODE = "WALLET_REOPEN"
+REOPEN_HINT = "If JamboPay keeps refusing, reopen your wallet (My Wallet → Reopen wallet) to get a new one."
 
 
 def source_refused(errors):
@@ -611,8 +617,8 @@ def start_payout(user, amount, kind, number, ref, name, narration="WaziPOS walle
         psp_ref = send_from_account(wallet.account_number, amount, kind, number, ref, reference, narration, name=name)
     except WalletError as e:
         if source_refused(e.errors):
-            flag_reopen(wallet, e.errors)
-            raise WalletError(REOPEN_MESSAGE, [REOPEN_MESSAGE, REOPEN_CODE])
+            flag_reopen(wallet, e.errors)  # marks it; reopening stays optional
+            raise WalletError("JamboPay refused the payout", [*e.errors, REOPEN_HINT])
         raise WalletError("Payout not started", e.errors)
     return UserWalletTransactions.objects.create(
         wallet=wallet, kind=UserWalletTransactions.Kind.PAYOUT, amount=amount,
@@ -656,7 +662,7 @@ def resend_payout_otp(data, user):
     except WalletError as e:
         if source_refused(e.errors):
             flag_reopen(tx.wallet, e.errors)
-            raise WalletError(REOPEN_MESSAGE, [REOPEN_MESSAGE, REOPEN_CODE])
+            raise WalletError("JamboPay refused the payout", [*e.errors, REOPEN_HINT])
         raise WalletError("OTP not sent", e.errors)
     tx.reference_number, tx.psp_reference, tx.note = reference, psp_ref[:120], OTP_NOTE
     tx.save(update_fields=["reference_number", "psp_reference", "note", "updated"])
@@ -792,13 +798,7 @@ def my_wallet(user, with_balance=True):
         "note": wallet.note, "currency": wallet.currency, "created": wallet.created.isoformat(),
         "phone": wallet.phone or user.phone,
     }
-    if wallet.status == UserWallets.Status.REOPEN:
-        bal = balance(wallet)["available"] if with_balance else None
-        out["reopen"] = {"message": REOPEN_MESSAGE, "old_account": wallet.account_number,
-                         "old_balance": str(bal) if bal is not None else None}
-        out["transactions"] = [transaction_json(t) for t in wallet.transactions.all()[:50]]
-        return out
-    if wallet.status != UserWallets.Status.ACTIVE:
+    if wallet.status not in USABLE:
         return out
     txs = list(wallet.transactions.all()[:50])
     for tx in [t for t in txs if t.status == UserWalletTransactions.Status.PENDING][:5]:
@@ -810,6 +810,10 @@ def my_wallet(user, with_balance=True):
     out["uses_as_payout_account"] = UserPayoutAccounts.objects.filter(
         user=user, account_type="WALLET", account_number=wallet.account_number, is_active="true",
     ).exists()
+    if wallet.status == UserWallets.Status.REOPEN:
+        # Optional: the wallet keeps working; reopening is offered in case JamboPay keeps refusing.
+        out["reopen"] = {"message": REOPEN_MESSAGE, "old_account": wallet.account_number,
+                         "old_balance": out.get("balance"), "optional": True}
     return out
 
 

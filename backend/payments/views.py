@@ -959,6 +959,8 @@ WALLET_ACTIONS = {
     "AuthorizeWalletPayout", "CancelWalletPayout", "RefreshWalletTransaction", "ResendWalletPayoutOtp",
     # My Wallet overview + full activity (payments/utils/wallet_summary.py).
     "GetMyWalletSummary", "GetMyWalletActivity",
+    # Every JamboPay account on the caller's own confirmed phones (payments/utils/my_jambopay_accounts.py).
+    "GetMyJambopayAccounts",
 }
 # The signed-in business's own collection wallet (payments/utils/entity_wallets.py).
 # Opening (administrator's IPRS-verified ID + mobile-money number), maker / checker, and
@@ -1092,6 +1094,16 @@ def accountPaymentsAPIView(request):
             action = request.data["action"]
             if action == "GetMyWallet":
                 return custom_success_message(0, "Wallet", user_wallets.my_wallet(request.user), "wallet")
+            if action == "GetMyJambopayAccounts":
+                # Never a phone from the request: only the caller's own confirmed numbers.
+                from payments.utils.my_jambopay_accounts import my_jambopay_accounts
+
+                try:
+                    data = my_jambopay_accounts(request.user)
+                except Exception as e:  # noqa: BLE001 — never log the answer (personal details)
+                    create_log("error", f"GetMyJambopayAccounts failed: {type(e).__name__}")
+                    return custom_errors_response(1, "Your JamboPay accounts could not be read just now", ["Try again shortly."])
+                return custom_success_message(0, "Your JamboPay accounts", data, "jambopay_accounts")
             if action in ("GetMyWalletSummary", "GetMyWalletActivity"):
                 from payments.utils import wallet_summary
 
