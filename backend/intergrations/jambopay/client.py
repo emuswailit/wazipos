@@ -2,14 +2,18 @@
 #
 # Every token, checkout, status, wallet, payout, PIN and IPRS call goes through here so that
 # gunicorn, Daphne and every Celery worker share, through Redis:
-#   * one bearer token, replaced ONLY once it has expired: at its own expiry (JWT "exp", else
-#     JamboPay's expires_in) or when JamboPay rejects that very token with a 401;
-#   * one rate limit (JAMBOPAY_MAX_RPS requests per second for the whole platform);
+#   * one bearer token, replaced ONLY once it has truly expired: at its own expiry (JWT "exp",
+#     else JamboPay's expires_in). A 401 retires the token only when its expiry is unknown or has
+#     passed (a 401 for a permission problem never costs a sign-in), and only one process at a
+#     time signs in (a Redis lock): the others wait for its token;
+#   * one rate limit (JAMBOPAY_MAX_RPS requests per second for the whole platform, default 2);
 #   * one cool-down: when Cloudflare / JamboPay rate-limits us (HTTP 429, "Error 1015"),
 #     NO request leaves the server until the cool-down ends (60s, doubling to 15 min), so
 #     the ban is not extended by our own retries;
 #   * one transaction-status cache (transaction_status): many pollers of the same payment
-#     (websockets, Celery reconcilers) cost a single JamboPay call.
+#     (websockets, Celery reconcilers) cost a single JamboPay call, one check at a time per
+#     payment, spaced out the longer it stays pending; JamboPay's callback triggers one check
+#     that settles it for every poller.
 #
 # get/post/patch/put/request take the same arguments as `requests` and return a
 # requests.Response. When a call is refused locally (cooling down, rate limit, no token)
@@ -54,6 +58,8 @@ def _signin_fail_key():
 
 
 _TOKEN_UNKNOWN_TTL = 24 * 3600  # expiry unknown: keep the token until JamboPay rejects it (401)
+_SIGNIN_LOCK_TTL = 20           # one process signs in at a time; the others wait for its token
+_UNKNOWN_401_GAP = 600          # expiry unknown: a 401 may retire the token at most this often
 _SIGNIN_BACKOFF = 30           # after a failed sign-in, don't try again for this long
 _BLOCK_MIN, _BLOCK_MAX = 60, 15 * 60
 _DEFAULT_TIMEOUT = 20
@@ -332,7 +338,7 @@ def _take_slot(wait_up_to):
     r = _redis()
     if r is None:
         return True
-    limit = config("JAMBOPAY_MAX_RPS", default=4, cast=int)
+    limit = config("JAMBOPAY_MAX_RPS", default=2, cast=int)
     deadline = time.time() + wait_up_to
     while True:
         second = int(time.time())
@@ -395,6 +401,30 @@ def _cached_token():
 _DELETE_IF_SAME = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end"
 
 
+def token_truly_expired(token):
+    """
+    After a 401: is `token` really expired? Yes when its own expiry has passed (JWT "exp" /
+    expires_in). When the expiry is unknown, a 401 may retire it at most once per
+    _UNKNOWN_401_GAP (shared), so 401s for other reasons never cause a stream of sign-ins.
+    """
+    exp = _token_expiry(token, None) if token else None
+    if exp is None:
+        raw = _rget(_expiry_key())
+        try:
+            exp = float(raw) if raw else _local.get("expires_at")
+        except (TypeError, ValueError):
+            exp = None
+    if exp is not None:
+        return exp <= time.time() + 5
+    r = _redis()
+    if r is None:
+        return True
+    try:
+        return bool(r.set(f"{_PREFIX}unknown_401:{credentials_fingerprint()}", 1, nx=True, ex=_UNKNOWN_401_GAP))
+    except Exception:
+        return True
+
+
 def invalidate_token(rejected_token):
     """
     JamboPay answered 401 to `rejected_token`: that token is expired (or revoked).
@@ -413,10 +443,31 @@ def invalidate_token(rejected_token):
             pass
 
 
+def _signin_lock_key():
+    return f"{_PREFIX}signin_lock:{credentials_fingerprint()}"
+
+
+def _expiry_key():
+    return f"{_PREFIX}token_exp:{credentials_fingerprint()}"
+
+
+def _wait_for_other_signin():
+    """Another process holds the sign-in lock: wait (up to the lock's life) for its token."""
+    deadline = time.time() + _SIGNIN_LOCK_TTL
+    while time.time() < deadline:
+        time.sleep(0.25)
+        token = _cached_token()
+        if token:
+            return token
+        if not _rget(_signin_lock_key()):
+            return None  # it gave up (failed sign-in): don't pile on
+    return None
+
+
 def get_token():
     """
     Returns (error, token). Uses the cached token until it has expired; signs in to JamboPay
-    only when there is no unexpired token (never early).
+    only when there is no unexpired token (never early), and only one process at a time.
     """
     token = _cached_token()
     if token:
@@ -425,64 +476,89 @@ def get_token():
         token = _cached_token()  # another thread may have just signed in
         if token:
             return None, token
-        wait = blocked_for()
-        if wait:
-            _log("warning", f"no token: cooling down ({wait}s left)", key="token-cooldown", every=30)
-            return PAYMENTS_UNAVAILABLE, None
-        if _local["signin_failed_until"] > time.time() or _rget(_signin_fail_key()):
-            _log("warning", "no token: last sign-in failed moments ago", key="token-backoff", every=30)
-            return PAYMENTS_UNAVAILABLE, None
-        if not _take_slot(wait_up_to=5):
-            _log("warning", "no token: rate limit slot not available", key="token-busy", every=30)
-            return PAYMENTS_BUSY, None
-        try:
-            res = requests.post(
-                config("JAMBOPAY_AUTH_URL1"),
-                data={
-                    "client_id": config("JAMBOPAY_CLIENT_ID"),
-                    "client_secret": config("JAMBOPAY_CLIENT_SECRET"),
-                    "grant_type": config("JAMBOPA_GRANT_TYPE"),
-                },
-                headers={"Content-Type": "application/x-www-form-urlencoded"},
-                timeout=_DEFAULT_TIMEOUT,
-            )
-            if _is_rate_limited(res):
-                _start_cooldown(res.headers.get("Retry-After"), "sign-in")
-                return PAYMENTS_UNAVAILABLE, None
-            try:
-                body = res.json() or {}
-            except ValueError:
-                body = {}
-            token = body.get("access_token") if isinstance(body, dict) else None
-            problem = None if token else f"sign-in HTTP {res.status_code}, no token: {(res.text or '')[:300]}"
-            if res.status_code in _UNREACHABLE_STATUSES:
-                _unreachable(f"sign-in HTTP {res.status_code}")
-            else:
-                _reachable()
-        except Exception as e:
-            token, body = None, {}
-            problem = f"sign-in failed ({type(e).__name__}): {e}"
-            if isinstance(e, (requests.ConnectionError, requests.Timeout)):
-                _unreachable(type(e).__name__)
-        if not token:
-            _log("error", problem)
-            _local["signin_failed_until"] = time.time() + _SIGNIN_BACKOFF
-            _rset(_signin_fail_key(), 1, _SIGNIN_BACKOFF)
-            return PAYMENTS_UNAVAILABLE, None
-        expires_at = _token_expiry(token, body.get("expires_in"))
-        life = (expires_at - time.time()) if expires_at else _TOKEN_UNKNOWN_TTL
-        if life <= 0:
-            _log("error", "sign-in returned an already-expired token")
-            return PAYMENTS_UNAVAILABLE, None
-        _local["token"], _local["token_until"], _local["fp"] = token, time.time() + life, credentials_fingerprint()
         r = _redis()
         if r is not None:
             try:
-                r.set(_token_key(), token, px=max(1, int(life * 1000)))
+                got = bool(r.set(_signin_lock_key(), 1, nx=True, ex=_SIGNIN_LOCK_TTL))
             except Exception:
-                pass
-        _log("info", f"new token, valid for {int(life)}s")
-        return None, token
+                got = True
+            if not got:
+                token = _wait_for_other_signin()
+                if token:
+                    return None, token
+                return PAYMENTS_BUSY, None
+        try:
+            return _sign_in()
+        finally:
+            _rdel(_signin_lock_key())
+
+
+def _sign_in():
+    """One sign-in to JamboPay (caller holds the locks). Returns (error, token)."""
+    wait = blocked_for()
+    if wait:
+        _log("warning", f"no token: cooling down ({wait}s left)", key="token-cooldown", every=30)
+        return PAYMENTS_UNAVAILABLE, None
+    if _local["signin_failed_until"] > time.time() or _rget(_signin_fail_key()):
+        _log("warning", "no token: last sign-in failed moments ago", key="token-backoff", every=30)
+        return PAYMENTS_UNAVAILABLE, None
+    if not _take_slot(wait_up_to=5):
+        _log("warning", "no token: rate limit slot not available", key="token-busy", every=30)
+        return PAYMENTS_BUSY, None
+    try:
+        res = requests.post(
+            config("JAMBOPAY_AUTH_URL1"),
+            data={
+                "client_id": config("JAMBOPAY_CLIENT_ID"),
+                "client_secret": config("JAMBOPAY_CLIENT_SECRET"),
+                "grant_type": config("JAMBOPA_GRANT_TYPE"),
+            },
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            timeout=_DEFAULT_TIMEOUT,
+        )
+        if _is_rate_limited(res):
+            _start_cooldown(res.headers.get("Retry-After"), "sign-in")
+            return PAYMENTS_UNAVAILABLE, None
+        try:
+            body = res.json() or {}
+        except ValueError:
+            body = {}
+        token = body.get("access_token") if isinstance(body, dict) else None
+        problem = None if token else f"sign-in HTTP {res.status_code}, no token: {(res.text or '')[:300]}"
+        if res.status_code in _UNREACHABLE_STATUSES:
+            _unreachable(f"sign-in HTTP {res.status_code}")
+        else:
+            _reachable()
+    except Exception as e:
+        token, body = None, {}
+        problem = f"sign-in failed ({type(e).__name__}): {e}"
+        if isinstance(e, (requests.ConnectionError, requests.Timeout)):
+            _unreachable(type(e).__name__)
+    if not token:
+        _log("error", problem)
+        _local["signin_failed_until"] = time.time() + _SIGNIN_BACKOFF
+        _rset(_signin_fail_key(), 1, _SIGNIN_BACKOFF)
+        return PAYMENTS_UNAVAILABLE, None
+    expires_at = _token_expiry(token, body.get("expires_in"))
+    life = (expires_at - time.time()) if expires_at else _TOKEN_UNKNOWN_TTL
+    if life <= 0:
+        _log("error", "sign-in returned an already-expired token")
+        return PAYMENTS_UNAVAILABLE, None
+    _local["token"], _local["token_until"], _local["fp"] = token, time.time() + life, credentials_fingerprint()
+    r = _redis()
+    if r is not None:
+        try:
+            r.set(_token_key(), token, px=max(1, int(life * 1000)))
+            # Known expiry (JWT exp / expires_in), so a 401 before it is not taken as "expired".
+            if expires_at:
+                r.set(_expiry_key(), str(expires_at), px=max(1, int(life * 1000)))
+            else:
+                r.delete(_expiry_key())
+        except Exception:
+            pass
+    _local["expires_at"] = expires_at
+    _log("info", f"new token, valid for {int(life)}s")
+    return None, token
 
 
 # ------------------------------------------------------------------ requests
@@ -534,7 +610,7 @@ def request(method, url, *, auth=True, wait_up_to=None, **kwargs):
         return _fake_response(503, PAYMENTS_UNAVAILABLE, url)
     # Reads may queue briefly; money-moving calls wait a little longer for a slot.
     if not _take_slot(wait_up_to if wait_up_to is not None else (3 if method == "GET" else 8)):
-        _log("warning", f"{method} {path} not sent: over the {config('JAMBOPAY_MAX_RPS', default=4, cast=int)}/s limit", key=f"busy:{method}:{path}", every=30)
+        _log("warning", f"{method} {path} not sent: over the {config('JAMBOPAY_MAX_RPS', default=2, cast=int)}/s limit", key=f"busy:{method}:{path}", every=30)
         return _fake_response(429, PAYMENTS_BUSY, url)
 
     for attempt in (0, 1):
@@ -559,8 +635,13 @@ def request(method, url, *, auth=True, wait_up_to=None, **kwargs):
             _start_cooldown(res.headers.get("Retry-After"), f"{method} {path}")
             return _fake_response(429, PAYMENTS_UNAVAILABLE, url)
         if res.status_code == 401 and auth and not attempt:
-            _log("warning", f"{method} {path} -> 401: token rejected, signing in again")
-            invalidate_token(token)  # JamboPay says this token has expired
+            if not token_truly_expired(token):
+                # The token is still within its life: this 401 is about the call (e.g. not allowed
+                # for that account), not the token. No new sign-in.
+                _log("warning", f"{method} {path} -> 401 with an unexpired token: not signing in again ({(res.text or '')[:200]})")
+                return res
+            _log("warning", f"{method} {path} -> 401: token expired, signing in again")
+            invalidate_token(token)
             continue
         if res.status_code >= 400:
             _log("error", f"{method} {path} -> HTTP {res.status_code}: {(res.text or '')[:300]}")
@@ -590,18 +671,47 @@ def patch(url, **kwargs):
 
 # ------------------------------------------------------------------ transaction status (cached)
 
-def transaction_status(order_id, max_age=15):
+def _pending_gap(order_id):
+    """
+    Least seconds between two JamboPay checks of a still-pending payment, growing with its age
+    (most mobile-money payments end within a minute; JamboPay's callback settles the rest):
+    5 s for the first minute, then 15 s, 30 s after 3 min, 60 s after 10 min, 5 min after 30 min.
+    """
+    key = f"{_PREFIX}tx_first:{order_id}"
+    first = _rget(key)
+    now = time.time()
+    if not first:
+        r = _redis()
+        if r is not None:
+            try:
+                r.set(key, now, nx=True, ex=24 * 3600)
+            except Exception:
+                pass
+        return 5
+    try:
+        age = now - float(first)
+    except ValueError:
+        return 5
+    for limit, gap in ((60, 5), (180, 15), (600, 30), (1800, 60)):
+        if age < limit:
+            return gap
+    return 300
+
+
+def transaction_status(order_id, max_age=15, force=False):
     """
     JamboPay's current state of payment `order_id` as a dict with "status" upper-cased, or None.
-    Answers younger than `max_age` seconds are served from Redis, so every websocket and
-    Celery reconciler following the same payment shares one JamboPay call. Final states
-    (anything but PENDING) are cached for 10 minutes.
+    Answers younger than `max_age` seconds (and the pending spacing, _pending_gap) are served
+    from Redis, so every websocket and Celery reconciler following the same payment shares one
+    JamboPay call; only one check per payment runs at a time. Final states (anything but
+    PENDING) are cached for 10 minutes. `force`: JamboPay's callback asks for one check now.
     """
     order_id = str(order_id or "").strip()
     if not order_id:
         return None
     key = _STATUS_KEY + order_id
     cached = _rget(key)
+    stale = None
     if cached:
         try:
             data = _json.loads(cached)
@@ -609,10 +719,29 @@ def transaction_status(order_id, max_age=15):
             if data.get("status") not in ("", "PENDING"):
                 _settle(order_id, data.get("status"))
                 return data
-            if time.time() - at <= max_age:
+            stale = data
+            if not force and time.time() - at <= max(max_age, _pending_gap(order_id)):
                 return data
         except (ValueError, TypeError):
             pass
+    elif not force:
+        _pending_gap(order_id)  # first sight of this payment: start its clock
+    # One check per payment at a time: the others get the last answer.
+    r = _redis()
+    lock = f"{_PREFIX}tx_lock:{order_id}"
+    if r is not None:
+        try:
+            if not r.set(lock, 1, nx=True, ex=15):
+                return stale
+        except Exception:
+            pass
+    try:
+        return _check_status(order_id, key, max_age)
+    finally:
+        _rdel(lock)
+
+
+def _check_status(order_id, key, max_age):
     try:
         res = get(f"/wallet/transaction/{order_id}")
         if res.status_code != 200:
@@ -625,7 +754,9 @@ def transaction_status(order_id, max_age=15):
         return None
     data["status"] = str(data.get("status", "")).upper()
     final = data["status"] not in ("", "PENDING")
-    _rset(key, _json.dumps({**data, "_at": time.time()}, default=str), _FINAL_STATUS_TTL if final else max(1, max_age))
+    # Pending answers are kept longer than max_age: their "_at" decides freshness, and the last
+    # answer is what concurrent pollers get while one check is running.
+    _rset(key, _json.dumps({**data, "_at": time.time()}, default=str), _FINAL_STATUS_TTL if final else 1800)
     if final:
         _settle(order_id, data["status"])
     return data

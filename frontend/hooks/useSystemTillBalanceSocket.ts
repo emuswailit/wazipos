@@ -3,7 +3,7 @@
 // ws/payments/system-till-balance/?token=<jwt> (backend payments/consumers.SystemTillBalanceConsumer):
 // the WaziPOS system till's balance (WAZIPOS_SYSTEM_TILL — every pay-in lands there, every payout
 // leaves from it), for the system super user. A reading arrives as soon as the socket connects,
-// then every 2 minutes; refresh() asks for one now (once per 30 s).
+// then every 5 minutes; refresh() asks for one now (once per 30 s).
 //
 // Reconnects with backoff; stops on 4001-4003 (sign-in) and 4403 (not the super user).
 

@@ -196,13 +196,12 @@ class SubscriptionPaymentConsumer(AsyncJsonWebsocketConsumer):
             if payment.status == "PENDING":
                 try:
                     # 1. Authenticate with JamboPay
-                    _auth_error, token = get_jambopay_token()
+                    # No separate token fetch: status_response uses the shared one (client.get_token).
+                    token = True
                     
                     if token:
                         # 2. Check the transaction status
                         order_id = payment.reference_number
-                        transaction_url = config("JAMBOPAY_BASE_URL") + f"/wallet/transaction/{order_id}"
-                        poll_headers = {"Authorization": f"Bearer {token}", "Accept": "*/*"}
                         
                         tx_result = jambopay.status_response(order_id, max_age=10)
                         

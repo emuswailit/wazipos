@@ -724,16 +724,8 @@ def poll_external_transaction_status(payment, token):
     while attempt < max_attempts:
         attempt += 1
         try:
-            headers = {
-                "Authorization": "Bearer " + (token or ""),
-            }
-            
-            result = jambopay.get(
-                config(f"JAMBOPAY_BASE_URL")
-                + f"/wallet/transaction/{payment.pay_out_reference_number}",
-                headers=headers,
-                timeout=5
-            )
+            # The shared, cached status check (spaced while pending; one call however many ask).
+            result = jambopay.status_response(payment.pay_out_reference_number, max_age=delay_seconds)
             result_json = result.json()
             create_log("info",f"Polling result {attempt}: {result_json}")
             if result_json and "status" in result_json and result_json["status"] == "SUCCESS":

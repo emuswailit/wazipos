@@ -38,8 +38,10 @@ def _fetch_token():
     if not token:
         return ["SMS provider did not return an access token"], None
 
+    # Kept for its whole life (no early renewal): a new token only once this one has expired,
+    # or when the SMS provider rejects it (send_sms retries once with force_refresh).
     try:
-        ttl = int(body.get("expires_in") or _DEFAULT_TOKEN_TTL_SECONDS) - 60
+        ttl = int(body.get("expires_in") or _DEFAULT_TOKEN_TTL_SECONDS)
     except (TypeError, ValueError):
         ttl = _DEFAULT_TOKEN_TTL_SECONDS
     cache.set(_TOKEN_CACHE_KEY, token, max(ttl, 30))

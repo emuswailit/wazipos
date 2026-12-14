@@ -615,19 +615,16 @@ class CustomerOrderPaymentConsumer(AsyncJsonWebsocketConsumer):
         reference_number_str = customer_order.reference_number
 
         # Poll JamboPay if PENDING OR if we are missing a description
-        should_poll = payment.status == "PENDING" or not payment.description
+        should_poll = payment.status == "PENDING"  # a final payment is never asked about again
 
         if should_poll:
             try:
-                _auth_error, token = get_jambopay_token()
+                # No separate token fetch: status_response uses the shared one (client.get_token).
+                token = True
                 
                 if not token:
                     create_log("error", "❌ Failed to authenticate with JamboPay.")
                 else:
-                    transaction_url = config("JAMBOPAY_BASE_URL") + f"/wallet/transaction/{reference_number_str}"
-                    poll_headers = {"Authorization": f"Bearer {token}", "Accept": "*/*"}
-                    
-                    create_log("info", f"🌐 Calling JamboPay API: {transaction_url}")
                     tx_result = jambopay.status_response(reference_number_str, max_age=10)
                     
                     if tx_result:
@@ -1266,19 +1263,16 @@ class CustomerOrderPaymentConsumer(AsyncJsonWebsocketConsumer):
         reference_number_str = customer_order.reference_number
 
         # 🟢 4. Poll JamboPay if PENDING OR if we are missing a description
-        should_poll = payment.status == "PENDING" or not payment.description
+        should_poll = payment.status == "PENDING"  # a final payment is never asked about again
 
         if should_poll:
             try:
-                _auth_error, token = get_jambopay_token()
+                # No separate token fetch: status_response uses the shared one (client.get_token).
+                token = True
                 
                 if not token:
                     create_log("error", "❌ Failed to authenticate with JamboPay.")
                 else:
-                    transaction_url = config("JAMBOPAY_BASE_URL") + f"/wallet/transaction/{reference_number_str}"
-                    poll_headers = {"Authorization": f"Bearer {token}", "Accept": "*/*"}
-                    
-                    create_log("info", f"🌐 Calling JamboPay API: {transaction_url}")
                     tx_result = jambopay.status_response(reference_number_str, max_age=10)
                     
                     if tx_result:

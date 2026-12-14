@@ -532,7 +532,7 @@ const SW: Record<string, string> = {
     "Acc {account_number}{value}{value2}": "Akaunti {account_number}{value}{value2}",
     " · opened {created}": " · ilifunguliwa {created}",
     "WAZIPOS SYSTEM TILL": "TILL YA MFUMO WA WAZIPOS",
-    "Live · every 2 minutes": "Moja kwa moja · kila dakika 2",
+    "Live · every 5 minutes": "Moja kwa moja · kila dakika 5",
     "Till {account_number}": "Till {account_number}",
     "· every pay-in lands here and every payout leaves from it": "· kila malipo yanayoingia yanafika hapa na kila malipo yanayotoka yanatoka hapa",
     " · checked {checked_at}": " · ilikaguliwa {checked_at}",

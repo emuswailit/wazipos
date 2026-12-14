@@ -67,23 +67,12 @@ def check_pending_subscription_payments():
         create_log("info", "No pending payments to check.")
         return
 
-    # 2. Authenticate with JamboPay (Once per task run)
-    auth_error, token = get_jambopay_token()
-    if auth_error:
-        create_log("error", f"JamboPay Auth failed in background task: {auth_error}")
-        return
-
-    if not token:
-        create_log("error", "JamboPay Token not generated in background task.")
-        return
+    # 2. No token fetched here: status_response uses the client's one shared token.
 
     # 3. Check each pending payment
     for payment in pending_payments:
         try:
             order_id = payment.reference_number
-            transaction_url = config("JAMBOPAY_BASE_URL") + f"/wallet/transaction/{order_id}"
-            poll_headers = {"Authorization": f"Bearer {token}", "Accept": "*/*"}
-            
             tx_result = jambopay.status_response(order_id, max_age=30)
             
             if tx_result.status_code == 200:

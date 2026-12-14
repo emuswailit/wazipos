@@ -882,13 +882,8 @@ def payout_commission(amount,account_from,user,pin):
 def jambopay_check_wallet_payment_status(psp_reference_number):
     errors = []
     description = "NA"
-    headers = {
-        "Authorization": "Bearer " + (token or ""),
-    }
-    result = jambopay.get(
-        config(f"JAMBOPAY_BASE_URL") + f"/wallet/transaction/{psp_reference_number}",
-        headers=headers,
-    )
+    # The shared, cached status check (one JamboPay call however many ask; spaced while pending).
+    result = jambopay.status_response(psp_reference_number)
     result_json = _safe_json(result)
 
       

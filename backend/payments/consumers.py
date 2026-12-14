@@ -2,7 +2,7 @@
 #
 # ws/payments/jambopay-accounts/?token=<jwt> — every JamboPay wallet account and its balance,
 # live, for the system super user only (Users.is_superuser). On connect: the last stored
-# report at once, then a fresh one built immediately; after that a new report every
+# report at once (rebuilt only when older than 5 minutes); after that a new report every
 # 5 minutes while the screen is open; see payments/utils/jambopay_accounts_live.py.
 #
 # Client -> server:  {"type": "ping"}     keep-alive (also keeps the 5-minute runs going)
@@ -61,22 +61,16 @@ class JambopayAccountsConsumer(AsyncJsonWebsocketConsumer):
         await self.channel_layer.group_add(live.GROUP, self.channel_name)
         await self.accept()
 
-        # The screen opened: run payouts from the system till now (at most once a minute), as
-        # well as on the 2-minute payout schedule.
-        try:
-            from payments.utils.till_payouts_admin import run_on_screen_open
-
-            await database_sync_to_async(run_on_screen_open)()
-        except Exception:
-            log.exception("JamboPay screen: payout run on open not started")
-
+        # Opening the screen no longer starts a payout run: the 2-minute payout schedule (and
+        # "Pay out now") is the only trigger, so a screen open costs JamboPay nothing extra.
         await database_sync_to_async(live.mark_watching)()
-        # Instantly: the last stored report (if any), then a fresh one built now.
+        # Instantly: the last stored report. A new one is built only when it is older than the
+        # 5-minute interval (the Celery run keeps it current while a screen is open).
         snapshot = await database_sync_to_async(live.latest_snapshot)()
         if snapshot:
             await self.send_json(snapshot)
-        if live.snapshot_is_fresh(snapshot):
-            return  # built seconds ago (e.g. a quick reconnect): what was just sent is current
+        if not live.snapshot_is_stale(snapshot):
+            return
         await self.send_json({"event": "jambopay.refreshing"})
         _start_run_now()
 
@@ -103,7 +97,7 @@ class JambopayAccountsConsumer(AsyncJsonWebsocketConsumer):
 
 # ws/payments/system-till-balance/?token=<jwt> — the WaziPOS system till's balance
 # (WAZIPOS_SYSTEM_TILL), system super user only: a reading at once on connect, then every
-# 2 minutes while open (payments/utils/system_till_live.py).
+# 5 minutes while open (payments/utils/system_till_live.py).
 #
 # Client -> server:  {"type": "ping"} · {"type": "refresh"} (a fresh reading; once per 30 s)
 # Server -> client:  {"event": "till.balance", "account_number", "balance", "currency",
@@ -144,7 +138,7 @@ class SystemTillBalanceConsumer(AsyncJsonWebsocketConsumer):
         from payments.utils.system_till_live import INTERVAL
 
         try:
-            await self._push(max_age=10)  # at once: a reading under 10 s old, else a fresh one
+            await self._push(max_age=60)  # at once: a reading under a minute old, else a fresh one
             while True:
                 await asyncio.sleep(INTERVAL)
                 await self._push(max_age=INTERVAL - 10)
@@ -209,7 +203,7 @@ class JambopayTenantAccountsConsumer(AsyncJsonWebsocketConsumer):
         from payments.utils.jambopay_tenant_live import INTERVAL
 
         try:
-            await self._push(max_age=60)  # at once: a report under a minute old, else a fresh one
+            await self._push(max_age=INTERVAL - 10)  # at once: the shared report unless it is older than the interval
             while True:
                 await asyncio.sleep(INTERVAL)
                 await self._push(max_age=INTERVAL - 10)

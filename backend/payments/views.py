@@ -1803,15 +1803,39 @@ class EntitySubscriptionsUpdateAPIView(generics.RetrieveUpdateAPIView):
 def jambopayCallbackAPIView(request):
     """
     POST /api/v1/payments/jambopay/callback — JamboPay's payment / payout results.
-    Only acknowledged and logged (reference and status, no phone numbers): every
-    payment's status is confirmed by asking JamboPay directly (polling), so a forged
-    callback can't mark anything paid.
+    Logged (reference and status, no phone numbers) and used as a trigger: ONE status check
+    is asked of JamboPay (transaction_status(force=True), on a background thread), whose
+    answer every socket and reconciler then reads from the shared cache instead of polling.
+    The callback itself is never trusted: a forged one costs at most one check per order per
+    30 seconds and marks nothing paid.
     """
     data = request.data if hasattr(request, "data") else {}
     try:
-        ref = data.get("orderId") or data.get("ref") or data.get("reference")
+        ref = str(data.get("orderId") or data.get("ref") or data.get("reference") or "").strip()[:64]
         status_ = data.get("status")
         create_log("info", f"JamboPay callback: ref={ref} status={status_}")
+        if ref:
+            from intergrations.jambopay import client as jambopay_client
+
+            r = jambopay_client._redis()
+            fresh = True
+            if r is not None:
+                try:
+                    fresh = bool(r.set(f"wazipos:jambopay:callback:{ref}", 1, nx=True, ex=30))
+                except Exception:
+                    fresh = True
+            if fresh:
+                import threading
+
+                def check(order_id=ref):
+                    from django.db import connection
+
+                    try:
+                        jambopay_client.transaction_status(order_id, force=True)
+                    finally:
+                        connection.close()  # this thread's own database connection
+
+                threading.Thread(target=check, name="jambopay-callback-check", daemon=True).start()
     except Exception:
         pass
     return JsonResponse({"received": True})

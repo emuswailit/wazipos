@@ -11,7 +11,7 @@
 //
 // The WaziPOS system till (WAZIPOS_SYSTEM_TILL: every pay-in lands there, every payout leaves
 // from it) has its own panel at the top, separate from the account list: its balance arrives
-// over its own socket (hooks/useSystemTillBalanceSocket) on connect and every 2 minutes.
+// over its own socket (hooks/useSystemTillBalanceSocket) on connect and every 5 minutes.
 
 import { SearchBar } from '@/components/common/SearchBar';
 import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type JambopayReport } from '@/api/jambopayAccountsApi';
@@ -346,7 +346,7 @@ function SystemTillPanel({ till, live, checking, notice }: { till: TillBalance |
                 <Text style={{ color: tint, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6 }}>{tx('WAZIPOS SYSTEM TILL')}</Text>
                 <View style={{ flex: 1 }} />
                 <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: live ? GREEN : AMBER }} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{live ? tx('Live · every 2 minutes') : tx('Connecting…')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{live ? tx('Live · every 5 minutes') : tx('Connecting…')}</Text>
             </View>
             <View className="flex-row items-end flex-wrap gap-x-3 gap-y-1">
                 {till?.balance != null ? (

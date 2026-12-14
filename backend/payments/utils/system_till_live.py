@@ -3,7 +3,7 @@
 # The WaziPOS system till's balance (WAZIPOS_SYSTEM_TILL via payments/utils/collection.py —
 # every pay-in lands there and every payout leaves from it), for the system super user's
 # JamboPay screen over ws/payments/system-till-balance/ (payments/consumers.SystemTillBalanceConsumer):
-# a reading as soon as the screen connects, then every 2 minutes while it stays open.
+# a reading as soon as the screen connects (reused when under a minute old), then every 5 minutes.
 #
 # Readings are shared through Redis for a short while, so several open screens (or a quick
 # reconnect) cost one JamboPay call, not one each. Only while a screen is open is JamboPay asked.
@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from intergrations.jambopay import client as jambopay
 
-INTERVAL = 120        # seconds between readings pushed to an open screen
+INTERVAL = 300        # seconds between readings pushed to an open screen (was 2 min: one call per 5 min is enough)
 _CACHE_BASE = "wazipos:system-till:balance"
 _LOCK_KEY = "wazipos:system-till:reading"
 
