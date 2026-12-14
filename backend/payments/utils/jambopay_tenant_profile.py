@@ -285,11 +285,13 @@ def live_balance(account_no):
         status, body = _jambopay("POST", "/wallet/balance", json_body={"accountNo": number})
     except WalletError as e:
         return [str(e)], None
-    if status != 200 or not isinstance(body, dict):
+    if not 200 <= int(status or 0) < 300 or not isinstance(body, dict):  # JamboPay answers 201 here
         message = body.get("message") if isinstance(body, dict) else None
         if isinstance(message, list):
             message = "; ".join(str(m) for m in message)
         return [message or f"JamboPay answered {status}"], None
+    if isinstance(body.get("data"), dict):
+        body = {**body, **body["data"]}
 
     def pick(*keys):
         for key in keys:
