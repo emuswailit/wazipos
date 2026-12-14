@@ -40,9 +40,10 @@ FAILED = {"FAILED", "FAILURE", "CANCELLED", "CANCELED", "REJECTED", "EXPIRED", "
 
 
 class WalletError(Exception):
-    def __init__(self, message, errors=None):
+    def __init__(self, message, errors=None, raw=None):
         super().__init__(message)
         self.errors = errors or [message]
+        self.raw = raw  # JamboPay's exact reply, when there was one (payout_core.raw_reply)
 
 
 # ---------------------------------------------------------------- JamboPay calls
@@ -457,7 +458,7 @@ def send_from_account(account_from, amount, kind, number, ref, reference, narrat
     try:
         return payout_core.create(account_from, amount, kind, number, ref, reference, narration, name=name)
     except payout_core.PayoutError as e:
-        raise WalletError(str(e), e.errors)
+        raise WalletError(str(e), e.errors, raw=e.raw)
     except payout_core.PayoutUnreachable:
         raise WalletError("Could not reach JamboPay. Try again shortly.")
 
@@ -472,7 +473,7 @@ def authorize_send(kind, psp_reference, otp):
     try:
         return payout_core.authorize(psp_reference, otp, kind=kind, verification="OTP")
     except payout_core.PayoutError as e:
-        raise WalletError(str(e), e.errors)
+        raise WalletError(str(e), e.errors, raw=e.raw)
     except payout_core.PayoutUnreachable:
         raise WalletError("Could not reach JamboPay. Try again shortly.")
 
@@ -618,8 +619,8 @@ def start_payout(user, amount, kind, number, ref, name, narration="WaziPOS walle
     except WalletError as e:
         if source_refused(e.errors):
             flag_reopen(wallet, e.errors)  # marks it; reopening stays optional
-            raise WalletError("JamboPay refused the payout", [*e.errors, REOPEN_HINT])
-        raise WalletError("Payout not started", e.errors)
+            raise WalletError("JamboPay refused the payout", [*e.errors, REOPEN_HINT], raw=e.raw)
+        raise WalletError("Payout not started", e.errors, raw=e.raw)
     return UserWalletTransactions.objects.create(
         wallet=wallet, kind=UserWalletTransactions.Kind.PAYOUT, amount=amount,
         status=UserWalletTransactions.Status.AWAITING_PIN, reference_number=reference,
@@ -636,7 +637,7 @@ def authorize_payout(data, user):
     try:
         authorize_send(tx.destination_type, tx.psp_reference, otp_value(data))
     except WalletError as e:
-        raise WalletError("Payout not authorised", e.errors)
+        raise WalletError("Payout not authorised", e.errors, raw=e.raw)
     tx.status = UserWalletTransactions.Status.PENDING
     tx.note = "Sent — waiting for confirmation"
     tx.save(update_fields=["status", "note", "updated"])
@@ -662,8 +663,8 @@ def resend_payout_otp(data, user):
     except WalletError as e:
         if source_refused(e.errors):
             flag_reopen(tx.wallet, e.errors)
-            raise WalletError("JamboPay refused the payout", [*e.errors, REOPEN_HINT])
-        raise WalletError("OTP not sent", e.errors)
+            raise WalletError("JamboPay refused the payout", [*e.errors, REOPEN_HINT], raw=e.raw)
+        raise WalletError("OTP not sent", e.errors, raw=e.raw)
     tx.reference_number, tx.psp_reference, tx.note = reference, psp_ref[:120], OTP_NOTE
     tx.save(update_fields=["reference_number", "psp_reference", "note", "updated"])
     return tx

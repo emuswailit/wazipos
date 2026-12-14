@@ -41,9 +41,10 @@ WALLET, FREE, MANAGED = "WALLET", "FREE", "MANAGED"
 
 
 class AccountError(Exception):
-    def __init__(self, message, errors=None):
+    def __init__(self, message, errors=None, raw=None):
         super().__init__(message)
         self.errors = errors or [message]
+        self.raw = raw  # JamboPay's exact reply (payout_core.raw_reply), shown on the account page
 
 
 # ---------------------------------------------------------------- ownership
@@ -243,7 +244,7 @@ def start_payout(user, data):
     try:
         psp_ref = user_wallets.send_from_account(number, amount, kind, dest, ref, reference, "WaziPOS payout", name=name)
     except user_wallets.WalletError as e:
-        raise AccountError("Payout not started", e.errors)
+        raise AccountError("Payout not started", e.errors, raw=e.raw)
     row = JambopayAccountPayouts.objects.create(
         user=user, account_number=number, amount=amount, reference_number=reference,
         psp_reference=psp_ref[:120], destination_type=kind, destination_number=dest,
@@ -270,7 +271,7 @@ def _wallet_call(fn, user, data):
     try:
         return _wallet_tx_json(fn(data, user))
     except user_wallets.WalletError as e:
-        raise AccountError(str(e), e.errors)
+        raise AccountError(str(e), e.errors, raw=getattr(e, "raw", None))
 
 
 def authorize(user, data):
@@ -287,7 +288,7 @@ def authorize(user, data):
     try:
         user_wallets.authorize_send(row.destination_type, row.psp_reference, user_wallets.otp_value(data))
     except user_wallets.WalletError as e:
-        raise AccountError("Payout not authorised", e.errors)
+        raise AccountError("Payout not authorised", e.errors, raw=e.raw)
     row.status, row.note = JambopayAccountPayouts.Status.PENDING, "Sent — waiting for confirmation"
     row.save(update_fields=["status", "note", "updated"])
     return _payout_json(row)
@@ -310,7 +311,7 @@ def resend(user, data):
         psp_ref = user_wallets.send_from_account(row.account_number, row.amount, row.destination_type, row.destination_number,
                                                  row.destination_ref, reference, "WaziPOS payout", name=row.destination_name)
     except user_wallets.WalletError as e:
-        raise AccountError("OTP not sent", e.errors)
+        raise AccountError("OTP not sent", e.errors, raw=e.raw)
     row.reference_number, row.psp_reference, row.note = reference, psp_ref[:120], user_wallets.OTP_NOTE
     row.save(update_fields=["reference_number", "psp_reference", "note", "updated"])
     return _payout_json(row)

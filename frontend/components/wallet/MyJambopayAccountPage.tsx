@@ -12,7 +12,7 @@
 // API, so "Recent activity" is what WaziPOS recorded for the account.
 
 import payoutAccountsApi, { type PayoutAccount } from '@/api/payoutAccountsApi';
-import walletApi, { errorOf, isOk, type AccountActivity, type MyJambopayAccountDetails, type PayoutDestination } from '@/api/walletApi';
+import walletApi, { errorOf, isOk, jambopayRaw, type AccountActivity, type MyJambopayAccountDetails, type PayoutDestination } from '@/api/walletApi';
 import entitiesApi from '@/api/entitiesApi';
 import { destinationOf } from '@/components/admin/payoutAccounts/payoutAccountsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -23,7 +23,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { t } from '@/utils/i18n';
 
 const when = (v: string | null | undefined) => {
@@ -247,6 +247,12 @@ function PayoutCard({
     const [otp, setOtp] = useState('');
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState<string | null>(null);
+    /** JamboPay's exact reply to the last refused step, shown as it came. */
+    const [raw, setRaw] = useState<string | null>(null);
+    const fail = (res: any, fallback: string) => {
+        setErr(errorOf(res, fallback));
+        setRaw(jambopayRaw(res));
+    };
     const poll = useRef<ReturnType<typeof setInterval> | null>(null);
 
     useEffect(() => {
@@ -291,6 +297,7 @@ function PayoutCard({
 
     const submit = async () => {
         setErr(null);
+        setRaw(null);
         const amountNum = Number(amount);
         if (!amountNum || amountNum < 10) return setErr(t('Enter an amount of at least KES 10.'));
         let d: PayoutDestination;
@@ -310,7 +317,7 @@ function PayoutCard({
         setBusy(true);
         try {
             const res: any = await walletApi.accountPayout(data.account.account_number, amountNum, d);
-            if (!isOk(res)) return setErr(errorOf(res, t('The payout could not be started.')));
+            if (!isOk(res)) return fail(res, t('The payout could not be started.'));
             setAwaiting(res.data.transaction);
         } catch (e: any) {
             setErr(e?.message || t('Could not reach the server.'));
@@ -322,10 +329,11 @@ function PayoutCard({
     const authorize = async () => {
         if (!awaiting) return;
         setErr(null);
+        setRaw(null);
         setBusy(true);
         try {
             const res: any = await walletApi.accountAuthorize(awaiting, otp.trim());
-            if (!isOk(res)) return setErr(errorOf(res, t('The payout was not authorised.')));
+            if (!isOk(res)) return fail(res, t('The payout was not authorised.'));
             setAwaiting(null);
             setAmount('');
             setNumber('');
@@ -341,10 +349,11 @@ function PayoutCard({
     const resend = async () => {
         if (!awaiting) return;
         setErr(null);
+        setRaw(null);
         setBusy(true);
         try {
             const res: any = await walletApi.accountResendOtp(awaiting);
-            if (!isOk(res)) return setErr(errorOf(res, t('A new OTP could not be sent.')));
+            if (!isOk(res)) return fail(res, t('A new OTP could not be sent.'));
             setAwaiting(res.data.transaction);
             alert(t('OTP sent'), t('Check your phone for the new OTP.'), undefined, 'success');
         } finally {
@@ -371,6 +380,7 @@ function PayoutCard({
                 </Text>
                 <CustomTextField label="OTP" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={8} />
                 {err ? <Note text={err} tone="error" /> : null}
+                {raw ? <RawReply text={raw} /> : null}
                 <FormRow>
                     <SheetButton label={t('Cancel')} variant="secondary" onPress={cancel} grow />
                     <SheetButton label={t('New OTP')} variant="secondary" onPress={resend} grow />
@@ -447,11 +457,26 @@ function PayoutCard({
                 </>
             )}
             {err ? <Note text={err} tone="error" /> : null}
+            {raw ? <RawReply text={raw} /> : null}
             <SheetButton label={t('Continue')} icon="arrow-forward" loading={busy} loadingLabel={t('Preparing…')} onPress={submit} />
             <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
                 {t('JamboPay will SMS an OTP to {phone}; it releases the payout.', { phone: pretty(data.phone) })}
             </Text>
         </Card>
+    );
+}
+
+/** JamboPay's reply exactly as it came, so the person (or support) can see what JamboPay said. */
+function RawReply({ text }: { text: string }) {
+    const tk = useListTokens();
+    const { theme } = tk;
+    return (
+        <View className="rounded-xl p-3" style={{ gap: 4, backgroundColor: tk.chipBg, borderWidth: 1, borderColor: tk.cardBorder }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11.5 }}>{t("JamboPay's reply")}</Text>
+            <Text selectable style={{ color: theme.text, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined, fontSize: 11.5, lineHeight: 16 }}>
+                {text}
+            </Text>
+        </View>
     );
 }
 

@@ -85,8 +85,15 @@ export const isOk = (res: any) => !!res?.ok && String(res?.data?.response_code) 
 const ERROR_CODES = new Set(['PIN_NOT_SET', 'WALLET_REOPEN']);
 
 export const errorOf = (res: any, fallback: string) => {
-    const e = (Array.isArray(res?.data?.errors) ? res.data.errors : []).filter((x: any) => !ERROR_CODES.has(String(x)));
+    const e = (Array.isArray(res?.data?.errors) ? res.data.errors : []).filter((x: any) => !ERROR_CODES.has(String(x)) && !String(x).startsWith(RAW_MARK));
     return (e.length ? e.join(' ') : null) || res?.data?.response_message || res?.problem || fallback;
+};
+
+const RAW_MARK = 'JAMBOPAY_RAW:';
+/** JamboPay's exact reply to a refused payout (HTTP status, endpoint, body), when the server passed it on. */
+export const jambopayRaw = (res: any): string | null => {
+    const hit = (Array.isArray(res?.data?.errors) ? res.data.errors : []).find((x: any) => String(x).startsWith(RAW_MARK));
+    return hit ? String(hit).slice(RAW_MARK.length) : null;
 };
 
 /** The payout was refused because the wallet has no PIN yet (backend payments/utils/payout_core.PinNotSet). */

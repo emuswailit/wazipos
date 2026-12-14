@@ -1094,7 +1094,8 @@ def accountPaymentsAPIView(request):
         try:
             message, payload, key = my_jambopay_account.handle(request.user, request.data)
         except my_jambopay_account.AccountError as e:
-            return custom_errors_response(1, str(e), e.errors)
+            # JamboPay's exact reply goes last, marked, so the account page can show it as it came.
+            return custom_errors_response(1, str(e), [*e.errors, *([f"JAMBOPAY_RAW:{e.raw}"] if e.raw else [])])
         except Exception as e:  # noqa: BLE001 — never log the answer (personal details)
             log_text = f"{request.data['action']} failed: {type(e).__name__}: {str(e)[:200]}"
             create_log("error", log_text)

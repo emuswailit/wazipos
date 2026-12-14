@@ -48,10 +48,12 @@ PIN_NOT_SET = "PIN_NOT_SET"  # error code the apps use to offer "Set your PIN"
 class PayoutError(Exception):
     """JamboPay refused (nothing was moved). `code` is set for errors the apps act on."""
 
-    def __init__(self, message, errors=None, code=None):
+    def __init__(self, message, errors=None, code=None, raw=None):
         super().__init__(message)
         self.errors = errors or [message]
         self.code = code
+        # JamboPay's reply exactly as it came (HTTP status, endpoint, body), for screens that show it.
+        self.raw = raw
 
 
 class PayoutUnreachable(Exception):
@@ -84,6 +86,15 @@ def _call(path, body):
     except ValueError:
         data = {"message": (res.text or "")[:200]}
     return res.status_code, data if isinstance(data, dict) else {"message": str(data)[:200]}
+
+
+def raw_reply(method, path, status, body):
+    """JamboPay's reply as one line: HTTP status, endpoint and the body exactly as sent (trimmed)."""
+    try:
+        text = json.dumps(body, ensure_ascii=False, default=str)
+    except Exception:  # noqa: BLE001
+        text = str(body)
+    return f"HTTP {status} from {method} {path}: {text[:800]}"
 
 
 def reasons(body, fallback):
@@ -228,7 +239,7 @@ def create(account_from, amount, kind, number, ref, reference, narration, name=N
         }
     status, data = _call(path, body)
     if not data.get("ref"):
-        raise PayoutError("Not started", reasons(data, "JamboPay did not accept the payout"))
+        raise PayoutError("Not started", reasons(data, "JamboPay did not accept the payout"), raw=raw_reply("POST", path, status, data))
     return str(data["ref"])
 
 
@@ -256,7 +267,7 @@ def authorize(ref, pin=None, account_from=None, kind=None, verification=None):
     body = {"otp": otp, "ref": str(ref)} if path == PAYOUT_AUTHORIZE_PATH else {"otp": otp, "ref": str(ref), "verificationType": "OTP"}
     status, data = _call(path, body)
     if status >= 400 or ("statusCode" in data) or (data.get("message") and not data.get("ref") and not data.get("status")):
-        raise PayoutError("Not authorised", reasons(data, "Wrong or expired OTP, or JamboPay refused it"))
+        raise PayoutError("Not authorised", reasons(data, "Wrong or expired OTP, or JamboPay refused it"), raw=raw_reply("POST", path, status, data))
     return data
 
 
