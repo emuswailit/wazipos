@@ -1,6 +1,9 @@
 // app/welcome/index.tsx
 //
-// The WaziPOS landing page. Leads with what matters most to a new owner: any
+// The WaziPOS landing page. Opens as a short story — buy it, sell it, get paid — with two
+// doors ("I want to shop" / "I want to sell"), the two paths in four steps each, every kind of
+// business that can list and what it can do (LISTABLE), and the free personal wallet (top up,
+// spend, pay out). Then what matters most to a new owner: any
 // business online in a day (easy onboarding, offline shop -> e-commerce), running
 // it remotely alongside a full-time job, retailers shopping for better suppliers
 // and deals, and inventory intelligence (expiries, profitable lines, non-moving
@@ -72,6 +75,62 @@ function JamboPayBadge({ size = 'md' }: { size?: 'md' | 'lg' }) {
 }
 
 /* ------------------------------------------------------------------ content */
+
+/** The two stories a visitor can live on WaziPOS: shopping or selling. */
+const STORY_PATHS: { key: 'shop' | 'sell'; icon: IconName; title: string; hook: string; colors: [string, string]; steps: { icon: IconName; t: string; s: string }[]; cta: string }[] = [
+    {
+        key: 'shop', icon: 'bag-handle', title: 'I want to shop', colors: ['#2a6ff3', '#22b8f0'],
+        hook: 'Everything near you, in your pocket.',
+        steps: [
+            { icon: 'person-add-outline', t: 'Sign up free', s: 'Your phone number is all it takes.' },
+            { icon: 'location-outline', t: 'See what’s near you', s: 'Shops, pharmacies, food, hotels and salons — with live prices.' },
+            { icon: 'phone-portrait-outline', t: 'Pay your way', s: 'M-Pesa, Airtel Money or your WaziPOS wallet. Your money is held safely until you get your order.' },
+            { icon: 'bicycle-outline', t: 'Pick up or get it delivered', s: 'Track the rider live and confirm with a code.' },
+        ],
+        cta: 'Start shopping',
+    },
+    {
+        key: 'sell', icon: 'storefront', title: 'I want to sell', colors: ['#7c3aed', '#2a6ff3'],
+        hook: 'Your business online today — and paid on time.',
+        steps: [
+            { icon: 'business-outline', t: 'List your business', s: 'Pick your type, add your location — online the same day.' },
+            { icon: 'pricetags-outline', t: 'Add what you sell', s: 'Products, menus, rooms or services, with your own prices.' },
+            { icon: 'receipt-outline', t: 'Sell at the counter and online', s: 'One stock list: what you sell in the shop is what buyers nearby can order.' },
+            { icon: 'wallet-outline', t: 'Get paid securely', s: 'Mobile money lands in your collection wallet, ready to pay out.' },
+        ],
+        cta: 'List my business',
+    },
+];
+
+/** Every kind of business that can list on WaziPOS, and what it can do there. */
+const LISTABLE: { icon: IconName; title: string; examples: string; can: string; color: string }[] = [
+    { icon: 'storefront', title: 'Shops & supermarkets', examples: 'Dukas, minimarts, groceries, boutiques', can: 'Sell at the counter and online, track stock and expiry, restock from wholesalers.', color: '#2a6ff3' },
+    { icon: 'medkit', title: 'Pharmacies', examples: 'Retail pharmacies & chemists', can: 'Turn prescriptions into quotes, dispense and sell, reorder from pharma wholesalers.', color: '#0ea5e9' },
+    { icon: 'leaf', title: 'Agrovets', examples: 'Farm inputs & vet supplies', can: 'Sell seeds, feeds and vet products, keep a dispensing register, restock from suppliers.', color: '#16a34a' },
+    { icon: 'cube', title: 'Wholesalers', examples: 'General, pharma & agrovet', can: 'Take orders from retailers, run campaigns and discounts, get paid when goods leave.', color: '#f59e0b' },
+    { icon: 'business', title: 'Distributors', examples: 'Regional distributors', can: 'Buy from manufacturers and supply wholesalers, all from one screen.', color: '#ea580c' },
+    { icon: 'construct', title: 'Manufacturers', examples: 'FMCG, pharma, agro', can: 'Own your product master and batches, sell to distributors and see how far products reach.', color: '#64748b' },
+    { icon: 'restaurant', title: 'Restaurants & bars', examples: 'Cafés, eateries, pubs', can: 'Menus, table and takeaway orders, kitchen and bar stock, food delivery.', color: '#ef4444' },
+    { icon: 'bed', title: 'Hotels', examples: 'Hotels, lodges, guest houses', can: 'Rooms and bookings plus food and drinks, all on one bill paid once.', color: '#8b5cf6' },
+    { icon: 'cut', title: 'Salons & barbershops', examples: 'Hair, beauty, grooming', can: 'Timed services and booking slots, products used, one invoice per visit.', color: '#ec4899' },
+    { icon: 'flower', title: 'Farms', examples: 'Dairy, poultry, crops', can: 'Track projects, costs and profit; sell produce through your own shop.', color: '#65a30d' },
+    { icon: 'bus', title: 'Transport & boda saccos', examples: 'Saccos, bus companies, boda groups', can: 'Sell tickets and fares by mobile money straight into each vehicle’s wallet; riders deliver orders.', color: '#0891b2' },
+    { icon: 'bicycle', title: 'Couriers & delivery', examples: 'Riders, courier companies', can: 'Get delivery jobs offered nearby, quote once and be paid on delivery or receipt.', color: '#2563eb' },
+    { icon: 'calendar', title: 'Event organisers', examples: 'Trainings, conferences', can: 'Register participants, check them in and out with QR codes, pay stipends.', color: '#d946ef' },
+    { icon: 'heart', title: 'Charities', examples: 'Foundations, community causes', can: 'Run fundraising campaigns and receive donations straight to your own wallet.', color: '#e11d48' },
+    { icon: 'people', title: 'Saccos & groups', examples: 'Savings & welfare groups', can: 'Collect member contributions from their wallets on a schedule you set.', color: '#0d9488' },
+    { icon: 'wifi', title: 'WiFi hotspots', examples: 'Internet providers', can: 'Sell internet time by mobile money; customers connect after paying.', color: '#4f46e5' },
+];
+
+/** What the free personal wallet does for anyone signed in. */
+const WALLET_BENEFITS: { icon: IconName; t: string; s: string; color: string }[] = [
+    { icon: 'add-circle', t: 'Top up in seconds', s: 'Load it from M-Pesa or Airtel Money with one prompt on your phone.', color: '#10b981' },
+    { icon: 'cart', t: 'Spend it anywhere on WaziPOS', s: 'Pay shops, restaurants, hotels, fares, WiFi and group contributions straight from your balance.', color: '#2a6ff3' },
+    { icon: 'arrow-up-circle', t: 'Pay out whenever you like', s: 'Send to M-Pesa, Airtel Money, a bank, a till or a paybill.', color: '#8b5cf6' },
+    { icon: 'lock-closed', t: 'Safe by design', s: 'Every payout is confirmed with a code sent to your phone. Held at JamboPay.', color: '#f59e0b' },
+    { icon: 'stats-chart', t: 'See where it goes', s: 'Money in and out, month against month, and payments still pending.', color: '#0ea5e9' },
+    { icon: 'cash', t: 'Get paid into it', s: 'Use it to receive your earnings — deliveries, commissions, stipends and more.', color: '#16a34a' },
+];
 
 const CHAIN: { icon: IconName; title: string; text: string }[] = [
     { icon: 'construct', title: 'Manufacturers', text: 'Own the product master, batches & expiry' },
@@ -571,11 +630,14 @@ export default function WelcomeScreen() {
     const current = STAKEHOLDERS.find((s) => s.key === active) ?? STAKEHOLDERS[0];
     // `top` items appear in the sticky bar; the footer lists them all.
     const NAV: { key: string; label: string; top?: boolean }[] = [
+        { key: 'story', label: tx('Shop or sell'), top: true },
+        { key: 'listable', label: tx('Who can list'), top: true },
         { key: 'clients', label: tx('Shop'), top: true },
-        { key: 'everything', label: tx('Everything'), top: true },
-        { key: 'online', label: tx('Get online'), top: true },
-        { key: 'remote', label: tx('Side hustle'), top: true },
-        { key: 'suppliers', label: tx('Suppliers'), top: true },
+        { key: 'wallet', label: tx('Wallet'), top: true },
+        { key: 'everything', label: tx('Everything') },
+        { key: 'online', label: tx('Get online') },
+        { key: 'remote', label: tx('Side hustle') },
+        { key: 'suppliers', label: tx('Suppliers') },
         { key: 'inventory', label: tx('Inventory') },
         { key: 'delivery', label: tx('Delivery'), top: true },
         { key: 'chain', label: tx('Supply chain') },
@@ -638,14 +700,14 @@ export default function WelcomeScreen() {
                         <View style={{ flex: wide ? 1.05 : undefined, gap: 22, alignItems: wide ? 'flex-start' : 'center' }}>
                             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: `${G1}33` }, glass(isDarkMode)]}>
                                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.success }} />
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Shop near you — or put your business online in a day')}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('One app · shop, sell and get paid')}</Text>
                             </View>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 60 : 38, lineHeight: wide ? 64 : 43, letterSpacing: wide ? -2 : -1.2, textAlign: wide ? 'left' : 'center' }}>
-                                {tx('Your business,')}
-                                <Text style={gradientText(theme.primary)}>{tx('online and in your pocket')}</Text>{tx('— even with a full-time job.')}
+                                {tx('Buy it. Sell it.')}
+                                <Text style={gradientText(theme.primary)}> {tx('Get paid.')}</Text>
                             </Text>
                             <Text style={[muted, { fontSize: 17.5, lineHeight: 28, maxWidth: 590, textAlign: wide ? 'left' : 'center' }]}>
-                                {tx('Sign up free and your shop, pharmacy, wholesale, restaurant or hotel becomes an online store the same day. Watch every sale, shift and shilling from your phone, catch expiries and dead stock early, shop for better suppliers and deals, get paid securely by mobile money through JamboPay and deliver anywhere — from the manufacturer to your client, and everyone in between.')}
+                                {tx('Mama Njeri sells sugar from her duka. Brian orders lunch from his office. Wanjiru’s pharmacy restocks from a wholesaler across town. Same app, same wallet, same safe mobile money. Shop what’s near you, or list your business and sell to everyone nearby — online the same day, and paid on time.')}
                             </Text>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: wide ? 'flex-start' : 'center' }}>
                                 {isAuthed ? (
@@ -655,8 +717,8 @@ export default function WelcomeScreen() {
                                     </>
                                 ) : (
                                     <>
-                                        <PrimaryButton label={tx('Grow your business')} onPress={() => register('retailer')} />
-                                        <PrimaryButton label={tx('Shop near you')} icon="bag-handle" onPress={shop} />
+                                        <PrimaryButton label={tx('I want to shop')} icon="bag-handle" onPress={shop} />
+                                        <GhostButton label={tx('I want to sell')} icon="storefront-outline" onPress={() => register('retailer')} />
                                     </>
                                 )}
                             </View>
@@ -728,6 +790,79 @@ export default function WelcomeScreen() {
                     </View>
                 </View>
 
+                {/* ================= the story: shop or sell */}
+                <View {...anchor('story')} style={[section, { paddingTop: wide ? 30 : 10, paddingBottom: wide ? 70 : 44 }]}>
+                    <Title eyebrow={tx('Two ways to use WaziPOS')} title={tx('Are you here to shop')} accent={tx('or to sell?')} sub={tx('Pick your story. Most people do both — buy from the shop next door today, list their own business tomorrow.')} />
+                    <View style={{ flexDirection: wide ? 'row' : 'column', gap: 18 }}>
+                        {STORY_PATHS.map((p) => (
+                            <View key={p.key} style={[{ flex: wide ? 1 : undefined, padding: wide ? 28 : 20, gap: 18, borderRadius: 28, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.07)]}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                                    <View style={[{ width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, gradient(p.colors[0], p.colors[1])]}>
+                                        <Ionicons name={p.icon} size={26} color="#fff" />
+                                    </View>
+                                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22, letterSpacing: -0.5 }}>{tx(p.title)}</Text>
+                                        <Text style={[muted, { fontSize: 14 }]}>{tx(p.hook)}</Text>
+                                    </View>
+                                </View>
+                                <View style={{ gap: 14 }}>
+                                    {p.steps.map((st, i) => (
+                                        <View key={st.t} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+                                            <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: `${p.colors[0]}1a` }}>
+                                                <Text style={{ color: p.colors[0], fontFamily: theme.font.bold, fontSize: 13 }}>{i + 1}</Text>
+                                            </View>
+                                            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                                    <Ionicons name={st.icon} size={15} color={p.colors[0]} />
+                                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx(st.t)}</Text>
+                                                </View>
+                                                <Text style={[muted, { fontSize: 13.5, lineHeight: 20 }]}>{tx(st.s)}</Text>
+                                            </View>
+                                        </View>
+                                    ))}
+                                </View>
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 'auto' as any }}>
+                                    <PrimaryButton
+                                        label={isAuthed && p.key === 'shop' ? tx('Shop near you') : tx(p.cta)}
+                                        icon={p.key === 'shop' ? 'bag-handle' : 'arrow-forward'}
+                                        onPress={p.key === 'shop' ? shop : () => (isAuthed ? dashboard() : register('retailer'))}
+                                    />
+                                    {p.key === 'sell' ? <GhostButton label={tx('Who can list?')} icon="list-outline" onPress={() => goTo('listable')} /> : null}
+                                </View>
+                            </View>
+                        ))}
+                    </View>
+                </View>
+
+                {/* ================= who can list, and what each can do */}
+                <View {...anchor('listable')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
+                    <View style={section}>
+                        <Title eyebrow={tx('Who can list on WaziPOS')} title={tx('Whatever you run,')} accent={tx('there’s a place for it.')} sub={tx('Each kind of business gets the tools it needs — and buyers find all of them in one search.')} />
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                            {LISTABLE.map((e) => (
+                                <View key={e.title} style={[{ flexGrow: 1, flexBasis: wide ? 260 : mid ? 280 : 300, padding: 18, gap: 10, borderRadius: 22, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.04)]}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                                        <View style={{ width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: `${e.color}1f` }}>
+                                            <Ionicons name={e.icon} size={20} color={e.color} />
+                                        </View>
+                                        <View style={{ flex: 1, minWidth: 0 }}>
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx(e.title)}</Text>
+                                            <Text numberOfLines={1} style={[muted, { fontSize: 12 }]}>{tx(e.examples)}</Text>
+                                        </View>
+                                    </View>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 20 }}>{tx(e.can)}</Text>
+                                </View>
+                            ))}
+                        </View>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 26 }}>
+                            <PrimaryButton label={isAuthed ? tx('Go to your dashboard') : tx('List my business')} icon="storefront" onPress={() => (isAuthed ? dashboard() : register('retailer'))} />
+                        </View>
+                        <Text style={[muted, { fontSize: 12.5, textAlign: 'center', marginTop: 14 }]}>
+                            {tx('Not sure which fits? A WaziPOS agent in your town can set you up.')}
+                        </Text>
+                    </View>
+                </View>
+
                 {/* ================= clients */}
                 <View {...anchor('clients')} style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 90 : 56 }}>
                     <View style={section}>
@@ -747,6 +882,54 @@ export default function WelcomeScreen() {
                         </View>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 26 }}>
                             <PrimaryButton label={isAuthed ? tx('Shop near you') : tx('Start shopping')} icon="bag-handle" onPress={shop} />
+                        </View>
+                    </View>
+                </View>
+
+                {/* ================= the personal wallet */}
+                <View {...anchor('wallet')} style={[section, { paddingTop: wide ? 80 : 50, paddingBottom: wide ? 40 : 20 }]}>
+                    <View style={[{ borderRadius: 32, padding: wide ? 40 : 22, gap: 26, overflow: 'hidden' }, gradient(NAVY, '#13306b', 135), shadow(0.2)]}>
+                        <View style={[{ position: 'absolute', width: 360, height: 360, borderRadius: 180, top: -160, right: -120, opacity: 0.35 }, gradient(G1, G2)]} />
+                        <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 40 : 20, alignItems: wide ? 'center' : 'stretch' }}>
+                            <View style={{ flex: wide ? 1 : undefined, gap: 6 }}>
+                                <Title dark center={false} eyebrow={tx('Your own wallet')} title={tx('Top up once.')} accent={tx('Spend everywhere.')} sub={tx('Every member gets a free personal wallet at JamboPay — no business needed. Load it, pay with it, cash out of it.')} />
+                            </View>
+                            <View style={[{ alignSelf: wide ? 'center' : 'stretch', minWidth: wide ? 300 : undefined, padding: 22, borderRadius: 24, gap: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }, glass(true)]}>
+                                <Text style={{ color: '#b7c4e4', fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Wallet balance')}</Text>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 34, letterSpacing: -1 }}>KES 2,450</Text>
+                                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                                    {[
+                                        { icon: 'add' as IconName, t: tx('Top up') },
+                                        { icon: 'cart-outline' as IconName, t: tx('Pay') },
+                                        { icon: 'arrow-up' as IconName, t: tx('Pay out') },
+                                    ].map((a) => (
+                                        <View key={a.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                                            <Ionicons name={a.icon} size={14} color="#fff" />
+                                            <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 12.5 }}>{a.t}</Text>
+                                        </View>
+                                    ))}
+                                </View>
+                            </View>
+                        </View>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                            {WALLET_BENEFITS.map((w) => (
+                                <View key={w.t} style={{ flexGrow: 1, flexBasis: wide ? 300 : 260, padding: 16, gap: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.05)' }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                        <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${w.color}33` }}>
+                                            <Ionicons name={w.icon} size={18} color={w.color} />
+                                        </View>
+                                        <Text style={{ flex: 1, color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{tx(w.t)}</Text>
+                                    </View>
+                                    <Text style={{ color: '#b7c4e4', fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 20 }}>{tx(w.s)}</Text>
+                                </View>
+                            ))}
+                        </View>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+                            <PrimaryButton label={isAuthed ? tx('Open my wallet') : tx('Get my free wallet')} icon="wallet" light onPress={() => (isAuthed ? router.push('/myWallet' as any) : register('customer'))} />
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <Text style={{ color: '#b7c4e4', fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Held at')}</Text>
+                                <JamboPayBadge />
+                            </View>
                         </View>
                     </View>
                 </View>
