@@ -85,7 +85,7 @@ export default function SessionsCard({ style }: { style?: object }) {
                 <Ionicons name={ICONS[s.source] ?? 'phone-portrait-outline'} size={18} color={s.is_active ? (s.is_current ? '#10b981' : '#ef4444') : theme.textDark} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
+                <Text numberOfLines={2} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                     {s.device}
                     {s.is_current ? <Text style={{ color: '#10b981' }}>  {t('· This device')}</Text> : null}
                 </Text>
@@ -107,7 +107,7 @@ export default function SessionsCard({ style }: { style?: object }) {
         <View style={[{ marginTop: 16, padding: 16, borderRadius: 16, borderWidth: 1, gap: 14, borderColor: cardBorder, backgroundColor: theme.panel }, style]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Ionicons name="shield-checkmark-outline" size={20} color={theme.primary} />
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{t('Devices & sign-ins')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{t('{one_device_rule} We email you whenever that happens.', { one_device_rule: data.one_device_rule })}
                     </Text>
@@ -117,7 +117,7 @@ export default function SessionsCard({ style }: { style?: object }) {
             {data.active.map((s) =>
                 line(
                     s,
-                    <Button variant={s.is_current ? 'outline' : 'danger'} size="sm" loading={busy === s.id} onPress={() => void signOut(s)}>
+                    <Button variant={s.is_current ? 'outline' : 'danger'} size="sm" fullWidth={false} loading={busy === s.id} onPress={() => void signOut(s)}>
                         {t('Sign out')}
                     </Button>
                 )
