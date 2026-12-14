@@ -1415,6 +1415,19 @@ def adminsPaymentsAPIView(request):
         if report is None:
             return custom_errors_response(1, "JamboPay account not retrieved", errors)
         return custom_success_message(0, "JamboPay account retrieved", report, "account_details")
+    elif request.data["action"] == "SuperuserCheckJambopayBalance":
+        if not request.user.is_superuser:
+            return custom_errors_response(1, "Not allowed", ["Only the system super admin can check JamboPay balances"])
+        from payments.utils.jambopay_tenant_profile import live_balance
+
+        try:
+            errors, balance = live_balance(request.data.get("account_number"))
+        except Exception as e:  # noqa: BLE001
+            create_log("error", f"SuperuserCheckJambopayBalance failed: {type(e).__name__}")
+            return custom_errors_response(1, "Balance not retrieved", [f"{type(e).__name__}: {str(e)[:300]}"])
+        if balance is None:
+            return custom_errors_response(1, "Balance not retrieved", errors)
+        return custom_success_message(0, "Balance retrieved", balance, "balance")
     elif request.data["action"] == "CheckJambopayProfileExistsByPhone":
         # exists = payment_utils.check_jambopay_profile_exists_by_phone( request.data)
         exists = check_user_jambopay_profile_by_phone(request.data["phone"])

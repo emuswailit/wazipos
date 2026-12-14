@@ -6,11 +6,12 @@
 // the year of birth is given, as on the JamboPay accounts screen. Below it, every account under
 // the tenant (GET /wallet/accounts/tenant/{jpAuthId}; the server takes jpAuthId from the profile),
 // pushed over ws/payments/jambopay-tenant-accounts/ on open and every 5 minutes (REST as fallback).
-// Tapping an account shows its holder and every account on that number (GET /wallet/account?phoneNumber=…).
+// Tapping an account shows its holder and every account on that number (GET /wallet/account?phoneNumber=…),
+// each with a "Check balance live" button (POST /wallet/balance, asked now, never cached).
 
 const kes = (v: string | number) => `KES ${Number(v || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
 
-import jambopayAccountsApi, { errorOf, isOk, type JambopayAccountDetails, type JambopayTenantAccounts, type JambopayTenantProfile as Profile } from '@/api/jambopayAccountsApi';
+import jambopayAccountsApi, { errorOf, isOk, type JambopayAccountDetails, type JambopayLiveBalance, type JambopayTenantAccounts, type JambopayTenantProfile as Profile } from '@/api/jambopayAccountsApi';
 import { useJambopayTenantAccountsSocket } from '@/hooks/useJambopayTenantAccountsSocket';
 import { FilterChips, SearchField, StatChip, useIsWide, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -508,6 +509,7 @@ function AccountDetailsModal({ account, onClose }: { account: TenantAccount | nu
                                             <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>
                                                 {[d.created ? t('Opened {time}', { time: when(d.created) }) : null, d.modified ? t('changed {time}', { time: when(d.modified) }) : null].filter(Boolean).join(' · ')}
                                             </Text>
+                                            <LiveBalance accountNumber={d.account_number} />
                                         </View>
                                     );
                                 })}
@@ -520,6 +522,70 @@ function AccountDetailsModal({ account, onClose }: { account: TenantAccount | nu
                 </Pressable>
             </Pressable>
         </Modal>
+    );
+}
+
+/** "Check balance live": asks JamboPay for one account's balance now (never cached). */
+function LiveBalance({ accountNumber }: { accountNumber: string }) {
+    const tk = useListTokens();
+    const { theme } = tk;
+    const [balance, setBalance] = useState<JambopayLiveBalance | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
+
+    const check = async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const res: any = await jambopayAccountsApi.checkBalance(accountNumber);
+            if (isOk(res)) setBalance(res.data.balance);
+            else setError(errorOf(res, t('Could not check the balance.')));
+        } catch (e: any) {
+            setError(e?.message || t('Could not reach the server.'));
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const at = balance ? new Date(balance.checked_at) : null;
+    const figures: [string, string | null][] = balance
+        ? [
+              [t('Available'), balance.available],
+              [t('Current'), balance.current !== balance.available ? balance.current : null],
+              [t('Book balance'), balance.book !== balance.available && balance.book !== balance.current ? balance.book : null],
+          ]
+        : [];
+
+    return (
+        <View className="flex-row items-center flex-wrap" style={{ gap: 8, paddingTop: 2 }}>
+            <Pressable
+                onPress={() => void check()}
+                disabled={loading || !accountNumber}
+                accessibilityRole="button"
+                accessibilityLabel={t('Check balance live')}
+                className="flex-row items-center rounded-full px-3 py-1.5 web:hover:opacity-80"
+                style={{ gap: 6, backgroundColor: `${theme.primary}14`, opacity: loading ? 0.6 : 1 }}
+            >
+                {loading ? <ActivityIndicator size="small" color={theme.primary} /> : <Ionicons name="pulse" size={14} color={theme.primary} />}
+                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>
+                    {balance ? t('Check again') : t('Check balance live')}
+                </Text>
+            </Pressable>
+            {balance ? (
+                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>
+                    {figures
+                        .filter(([, v]) => v !== null)
+                        .map(([label, v]) => `${label} ${kes(v as string)}`)
+                        .join(' · ')}
+                    {at && !Number.isNaN(at.getTime()) ? (
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.regular }}>
+                            {` · ${at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
+                        </Text>
+                    ) : null}
+                </Text>
+            ) : null}
+            {error ? <Text style={{ flexShrink: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+        </View>
     );
 }
 

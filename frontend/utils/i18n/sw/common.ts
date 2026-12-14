@@ -868,6 +868,8 @@ const SW: Record<string, string> = {
     'This account': 'Akaunti hii',
     'Opened {time}': 'Ilifunguliwa {time}',
     'changed {time}': 'ilibadilishwa {time}',
+    'Could not check the balance.': 'Imeshindwa kuangalia salio.',
+    'Check balance live': 'Angalia salio sasa',
 };
 
 export default SW;

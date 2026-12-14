@@ -70,6 +70,15 @@ export interface JambopayTenantAccounts {
     /** Paging problems (the list may be incomplete). */
     notes: string[];
 }
+/** POST /wallet/balance for one account, never cached. A figure JamboPay didn't send is null. */
+export interface JambopayLiveBalance {
+    account_number: string;
+    available: string | null;
+    current: string | null;
+    book: string | null;
+    currency: string;
+    checked_at: string;
+}
 /** GET /wallet/account?phoneNumber=… — every account on one number and its holder (ID masked, birth year only). */
 export interface JambopayAccountDetails {
     phone: string;
@@ -226,6 +235,8 @@ export default {
     /** System super admin: every account under the tenant. res.data.tenant_accounts: JambopayTenantAccounts. */
     getTenantAccounts: () => client.post('/payments/admin', { action: 'SuperuserGetJambopayTenantAccounts' }, { timeout: 120000 }),
     /** System super admin: GET /wallet/account?phoneNumber=… res.data.account_details: JambopayAccountDetails. */
+    /** System super admin: one account's balance asked of JamboPay now. res.data.balance: JambopayLiveBalance. */
+    checkBalance: (account_number: string) => client.post('/payments/admin', { action: 'SuperuserCheckJambopayBalance', account_number }, { timeout: 60000 }),
     getAccountByPhone: (phone: string) => client.post('/payments/admin', { action: 'SuperuserGetJambopayAccountByPhone', phone }, { timeout: 60000 }),
     /** The PIN is sent to JamboPay through our server and never stored or returned. */
     walletPin: (action: WalletPinAction, phone_number: string, pin?: string) =>

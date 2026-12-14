@@ -263,3 +263,48 @@ def accounts_by_phone(phone):
             "linked_to": links.get(acc, []),
         })
     return [], {"phone": number, "holder": holder, "accounts": accounts}
+
+
+# ---------------------------------------------------------------- one account's live balance
+
+def live_balance(account_no):
+    """
+    (errors, balance) for one account, asked of JamboPay now (POST /wallet/balance), never cached:
+    {"account_number", "available", "current", "book", "currency", "checked_at"}; a figure JamboPay
+    didn't send is None.
+    """
+    from django.utils import timezone
+
+    from payments.utils.jambopay_accounts import _dec
+    from payments.utils.user_wallets import WalletError, _jambopay
+
+    number = "".join(ch for ch in str(account_no or "") if ch.isdigit())
+    if not number:
+        return ["Give an account number"], None
+    try:
+        status, body = _jambopay("POST", "/wallet/balance", json_body={"accountNo": number})
+    except WalletError as e:
+        return [str(e)], None
+    if status != 200 or not isinstance(body, dict):
+        message = body.get("message") if isinstance(body, dict) else None
+        if isinstance(message, list):
+            message = "; ".join(str(m) for m in message)
+        return [message or f"JamboPay answered {status}"], None
+
+    def pick(*keys):
+        for key in keys:
+            if body.get(key) is not None:
+                return str(_dec(body[key]))
+        return None
+
+    balance = {
+        "account_number": number,
+        "available": pick("availableBalance", "available", "balance"),
+        "current": pick("currentBalance"),
+        "book": pick("bookBalance"),
+        "currency": body.get("currency") or "KES",
+        "checked_at": timezone.localtime().isoformat(),
+    }
+    if not any(balance[k] for k in ("available", "current", "book")):
+        return ["JamboPay didn't return a balance for this account"], None
+    return [], balance
