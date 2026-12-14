@@ -918,6 +918,7 @@ const SW: Record<string, string> = {
     '{amount} paid out.': '{amount} zimelipwa.',
     '{amount} to {value}. Enter the OTP JamboPay sent by SMS to {phone} to send it.': '{amount} kwa {value}. Weka OTP ambayo JamboPay ilituma kwa SMS kwa {phone} ili kutuma.',
     'Used by WaziPOS elsewhere': 'Inatumiwa na WaziPOS kwingine',
+    'Some history could not be read just now. Pull to refresh later.': 'Baadhi ya historia haikuweza kusomwa sasa. Vuta kuonyesha upya baadaye.',
 };
 
 export default SW;

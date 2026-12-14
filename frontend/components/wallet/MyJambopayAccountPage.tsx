@@ -558,6 +558,7 @@ function ActivityCard({ data, onResume }: { data: MyJambopayAccountDetails; onRe
                 value={dir}
                 onChange={setDir}
             />
+            {data.activity_unread?.length ? <Note text={t('Some history could not be read just now. Pull to refresh later.')} tone="error" /> : null}
             {rows.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Nothing recorded for this account yet.')}</Text>
             ) : null}

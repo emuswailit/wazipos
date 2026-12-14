@@ -256,6 +256,8 @@ export interface MyJambopayAccountDetails {
     /** The JamboPay profile (phone) has a wallet PIN; null when JamboPay didn't say. */
     has_pin: boolean | null;
     activity: AccountActivity[];
+    /** History sources the server couldn't read just now (the rest of the page still works). */
+    activity_unread?: string[];
     checked_at: string;
 }
 export type AccountPinAction = 'Check' | 'Set' | 'Change';

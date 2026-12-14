@@ -22,6 +22,7 @@
 #
 # Called by payments/views (MY_JP_ACCOUNT_ACTIONS).
 
+from django.db import transaction
 from django.utils import timezone
 
 from utils.logging import create_log
@@ -159,13 +160,23 @@ def details(user, data):
     number = acc["account_number"]
     role, label = _role(user, number)
 
-    activity = _pay_ins(number)
+    # Each source on its own savepoint: one unreadable table (e.g. a migration not yet run) never
+    # hides the balance, payouts or PIN.
+    sources = [("pay-ins", lambda: _pay_ins(number))]
     if role == WALLET:
-        activity += _wallet_entries(user, number)
+        sources.append(("wallet ledger", lambda: _wallet_entries(user, number)))
     elif role == FREE:
-        activity += _free_payouts(user, number)
+        sources.append(("payouts", lambda: _free_payouts(user, number)))
     else:
-        activity += _collection_payouts(user, number)
+        sources.append(("business payouts", lambda: _collection_payouts(user, number)))
+    activity, unread = [], []
+    for name, read in sources:
+        try:
+            with transaction.atomic():
+                activity += read()
+        except Exception as e:  # noqa: BLE001
+            create_log("error", f"JamboPay account page: {name} for user {user.pk} unreadable ({type(e).__name__}: {str(e)[:160]})")
+            unread.append(name)
     seen, merged = set(), []
     for e in sorted(activity, key=lambda e: e["created"], reverse=True):
         key = e.get("reference") or e["id"]
@@ -191,6 +202,7 @@ def details(user, data):
         "balance_error": errors[0] if balance is None and errors else None,
         "has_pin": has_pin,
         "activity": merged[:40],
+        "activity_unread": unread,
         "checked_at": timezone.localtime().isoformat(),
     }
 

@@ -1096,8 +1096,11 @@ def accountPaymentsAPIView(request):
         except my_jambopay_account.AccountError as e:
             return custom_errors_response(1, str(e), e.errors)
         except Exception as e:  # noqa: BLE001 — never log the answer (personal details)
-            create_log("error", f"{request.data['action']} failed: {type(e).__name__}")
-            return custom_errors_response(1, "Your JamboPay account could not be reached just now", ["Try again shortly."])
+            log_text = f"{request.data['action']} failed: {type(e).__name__}: {str(e)[:200]}"
+            create_log("error", log_text)
+            return custom_errors_response(
+                1, "Your JamboPay account could not be opened just now", [f"Something went wrong on our side ({type(e).__name__}). Try again shortly."]
+            )
         return custom_success_message(0, message, payload, key)
     elif request.data["action"] in WALLET_ACTIONS:
         # The caller's own JamboPay wallet (payments/utils/user_wallets.py). Open to every user.
