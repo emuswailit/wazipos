@@ -30,9 +30,10 @@ class Command(BaseCommand):
         qn = connection.ops.quote_name
         with connection.cursor() as c:
             tables = set(connection.introspection.table_names(c))
-        if target_table not in tables:
-            self.stdout.write(f"{target_table} doesn't exist yet: nothing to check.")
-            return
+        # Not created yet (the merge's migration creates it): every link left points at an old wallet.
+        exists = target_table in tables
+        if not exists:
+            self.stdout.write(f"{target_table} doesn't exist yet: every existing wallet link is to an old wallet.")
 
         found = 0
         with transaction.atomic():
@@ -45,8 +46,9 @@ class Command(BaseCommand):
                 for f in model._meta.concrete_fields:
                     if not f.is_relation or f.related_model is not target or f.column not in columns:
                         continue
-                    cond = (f"{qn(f.column)} IS NOT NULL AND {qn(f.column)} "
-                            f"NOT IN (SELECT {qn(target._meta.pk.column)} FROM {qn(target_table)})")
+                    cond = f"{qn(f.column)} IS NOT NULL"
+                    if exists:
+                        cond += f" AND {qn(f.column)} NOT IN (SELECT {qn(target._meta.pk.column)} FROM {qn(target_table)})"
                     stale = f"FROM {qn(table)} WHERE {cond}"
                     with connection.cursor() as c:
                         c.execute(f"SELECT COUNT(*) {stale}")
@@ -54,11 +56,15 @@ class Command(BaseCommand):
                     if not n:
                         continue
                     found += n
-                    what = "set to NULL" if f.null else "deleted"
+                    with connection.cursor() as c:
+                        db_nullable = next((col.null_ok for col in connection.introspection.get_table_description(c, table) if col.name == f.column), False)
+                    # NULL only where both the new field and today's column allow it; else the row goes.
+                    nullable = f.null and db_nullable
+                    what = "set to NULL" if nullable else "deleted"
                     self.stdout.write(f"{table}.{f.column}: {n} row(s) point at a missing wallet -> {what}")
                     if opts["apply"]:
                         with connection.cursor() as c:
-                            if f.null:
+                            if nullable:
                                 c.execute(f"UPDATE {qn(table)} SET {qn(f.column)} = NULL WHERE {cond}")
                             else:
                                 c.execute(f"DELETE {stale}")
