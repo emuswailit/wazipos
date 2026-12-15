@@ -12,7 +12,7 @@ import { t } from '@/utils/i18n';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
-function toBase64(buf: ArrayBuffer): string {
+export function toBase64(buf: ArrayBuffer): string {
     const bytes = new Uint8Array(buf);
     let out = '';
     for (let i = 0; i < bytes.length; i += 3) {

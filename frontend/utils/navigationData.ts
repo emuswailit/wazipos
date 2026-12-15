@@ -1410,6 +1410,18 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         tint: TINTS.violet,
     },
     {
+        // Everyone: the WaziPOS AI console — ask anything, attach files, web search, code, charts and
+        // documents; paid per answer from their own tokens (or a business's, for its admins)
+        // (components/aiConsole, backend aiconsole/).
+        id: 135,
+        title: 'AI console',
+        route: '/aiConsole',
+        allowedRoles: ['Anyone'],
+        showInSidebar: true,
+        icon: 'Bot',
+        tint: TINTS.violet,
+    },
+    {
         // Everyone: messages from businesses they follow (and where they work), and who they follow
         // with how each may reach them (components/broadcasts/MessagesHub).
         id: 38,

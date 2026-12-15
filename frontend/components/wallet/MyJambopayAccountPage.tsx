@@ -19,6 +19,7 @@ import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { ChoiceChips, FilterChips, FormRow, SheetButton, useIsWide, useListTokens } from '@/components/common/listScreen';
 import { kes } from '@/components/wallet/WalletOverview';
+import { QuickAmounts } from '@/components/wallet/MyWallet';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -111,6 +112,7 @@ export default function MyJambopayAccountPage() {
                     <BalanceCard data={data} onRefresh={load} refreshing={loading} />
                     <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
                         <View style={wide ? { flex: 3, minWidth: 0, gap: 16 } : { gap: 16 }}>
+                            <TopUpCard data={data} onChanged={load} />
                             {data.can_pay_out ? (
                                 <PayoutCard data={data} awaiting={awaiting} setAwaiting={setAwaiting} onChanged={load} />
                             ) : (
@@ -137,6 +139,57 @@ export default function MyJambopayAccountPage() {
 }
 
 /* ------------------------------------------------------------------ pieces */
+
+/** Load the account by mobile money from any number: tap an amount, enter the PIN on the phone. */
+function TopUpCard({ data, onChanged }: { data: MyJambopayAccountDetails; onChanged: () => void }) {
+    const { theme, border } = useListTokens();
+    const { user } = useAuth() as any;
+    const [amount, setAmount] = useState('');
+    const [phone, setPhone] = useState<string>(user?.phone || '');
+    const [busy, setBusy] = useState(false);
+    const [msg, setMsg] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
+    const later = useRef<ReturnType<typeof setTimeout> | null>(null);
+    useEffect(() => () => void (later.current && clearTimeout(later.current)), []);
+    const n = Number(amount);
+    const submit = async () => {
+        setMsg(null);
+        if (!n || n < 10) return setMsg({ text: t('Enter an amount of at least KES 10.'), tone: 'error' });
+        setBusy(true);
+        try {
+            const res: any = await walletApi.accountTopUp(String(data.account.account_number), n, phone.replace(/\s+/g, ''));
+            if (!isOk(res)) return setMsg({ text: errorOf(res, t('The top-up could not be started.')), tone: 'error' });
+            setMsg({ text: res.data.transaction?.note || t('Check your phone and enter your mobile money PIN.'), tone: 'success' });
+            setAmount('');
+            later.current = setTimeout(onChanged, 25000); // the balance and activity after the PIN
+        } catch (e: any) {
+            setMsg({ text: e?.message || t('Could not reach the server.'), tone: 'error' });
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <Card title={t('Top up')} icon="arrow-down-circle-outline">
+            <QuickAmounts value={amount} onPick={setAmount} />
+            <FormRow>
+                <CustomTextField label={t('Amount (KES)')} value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" placeholder="e.g. 500" />
+                <CustomTextField label={t('Pay from (any M-Pesa or Airtel Money number)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
+            </FormRow>
+            {msg ? <Note text={msg.text} tone={msg.tone} /> : null}
+            <View style={{ borderTopWidth: 0, borderColor: border }}>
+                <SheetButton
+                    label={n >= 10 ? t('Load KES {amount}', { amount: n.toLocaleString() }) : t('Load account')}
+                    icon="arrow-down-circle-outline"
+                    loading={busy}
+                    loadingLabel={t('Sending request…')}
+                    onPress={submit}
+                />
+            </View>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                {t('A prompt pops up on that phone; once the PIN is entered the money lands here in seconds.')}
+            </Text>
+        </Card>
+    );
+}
 
 function Card({ children, title, icon, right }: { children: React.ReactNode; title?: string; icon?: any; right?: React.ReactNode }) {
     const tk = useListTokens();

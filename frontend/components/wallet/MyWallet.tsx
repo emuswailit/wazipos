@@ -101,10 +101,11 @@ export default function MyWallet() {
             {data && active ? (
                 <>
                     <BalanceCard data={data} onRefresh={load} refreshing={loading} />
+                    {/* Top-up first: a tap on an amount, then the M-Pesa / Airtel PIN on the phone. */}
+                    <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : 'TOPUP'} />
                     {reopen ? <ReopenWallet data={data} onDone={setData} /> : null}
                     {overview.summary ? <WaitingStrip summary={overview.summary} /> : null}
                     {overview.error ? <Banner text={overview.error} tone="error" /> : null}
-                    <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : 'TOPUP'} />
                     {overview.summary ? (
                         <>
                             <Upcoming summary={overview.summary} />
@@ -401,6 +402,31 @@ function BalanceCard({ data, onRefresh, refreshing }: { data: MyWalletData; onRe
 
 /* ------------------------------------------------------------------ load / pay out */
 
+const QUICK_TOPUPS = [100, 200, 500, 1000, 2000, 5000];
+
+/** One-tap top-up amounts. */
+export function QuickAmounts({ value, onPick, amounts = QUICK_TOPUPS }: { value: string; onPick: (v: string) => void; amounts?: number[] }) {
+    const { theme, border } = useListTokens();
+    return (
+        <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+            {amounts.map((v) => {
+                const on = value === String(v);
+                return (
+                    <Pressable
+                        key={v}
+                        onPress={() => onPick(String(v))}
+                        accessibilityRole="button"
+                        accessibilityLabel={tt('Load KES {amount}', { amount: v.toLocaleString() })}
+                        style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5, borderColor: on ? '#10b981' : border, backgroundColor: on ? '#10b9811f' : 'transparent' }}
+                    >
+                        <Text style={{ color: on ? '#059669' : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{`KES ${v.toLocaleString()}`}</Text>
+                    </Pressable>
+                );
+            })}
+        </View>
+    );
+}
+
 type DestKind = 'MPESA' | 'AIRTEL' | 'BANK' | 'TILL' | 'PAYBILL' | 'WALLET' | 'SAVED';
 
 interface Bank {
@@ -585,9 +611,20 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                     setErr(null);
                 }}
             />
+            {mode === 'TOPUP' ? <QuickAmounts value={amount} onPick={setAmount} /> : null}
             <CustomTextField label={tt('Amount (KES)')} value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" placeholder="e.g. 500" />
             {mode === 'TOPUP' ? (
-                <CustomTextField label={tt('Pay from (M-Pesa or Airtel Money)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
+                <>
+                    <CustomTextField label={tt('Pay from (any M-Pesa or Airtel Money number)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
+                    {user?.phone && phone.replace(/\s+/g, '') !== String(user.phone) ? (
+                        <Pressable onPress={() => setPhone(String(user.phone))} className="self-start" hitSlop={6}>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>{tt('Use my number ({phone})', { phone: user.phone })}</Text>
+                        </Pressable>
+                    ) : null}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                        {tt('A prompt pops up on that phone: enter the M-Pesa or Airtel Money PIN and the money lands in your wallet in seconds. Anyone can load it for you.')}
+                    </Text>
+                </>
             ) : (
                 <>
                     <ChoiceChips<DestKind>
@@ -658,7 +695,7 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
             )}
             {err ? <Banner text={err} tone="error" /> : null}
             <SheetButton
-                label={mode === 'TOPUP' ? tt('Load wallet') : tt('Continue')}
+                label={mode === 'TOPUP' ? (amountNum >= 10 ? tt('Load KES {amount}', { amount: amountNum.toLocaleString() }) : tt('Load wallet')) : tt('Continue')}
                 icon={mode === 'TOPUP' ? 'arrow-down-circle-outline' : 'arrow-forward'}
                 loading={busy}
                 loadingLabel={mode === 'TOPUP' ? tt('Sending request…') : tt('Preparing…')}

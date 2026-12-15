@@ -3,7 +3,9 @@
 // The WaziPOS landing page. Opens as a short story — buy it, sell it, get paid — with two
 // doors ("I want to shop" / "I want to sell"), the two paths in four steps each, every kind of
 // business that can list and what it can do (LISTABLE), and the free personal wallet (top up,
-// spend, pay out). Then what matters most to a new owner: any
+// spend, pay out), Kenya's first pay-per-answer AI console for everyone (ribbon atop the hero +
+// its own bold section right after it), pricing stated boldly (tokens per sale, free month, offline at no extra
+// cost, ceilings) and WaziPOS AI for owners. Then what matters most to a new owner: any
 // business online in a day (easy onboarding, offline shop -> e-commerce), running
 // it remotely alongside a full-time job, retailers shopping for better suppliers
 // and deals, and inventory intelligence (expiries, profitable lines, non-moving
@@ -77,6 +79,35 @@ function JamboPayBadge({ size = 'md' }: { size?: 'md' | 'lg' }) {
 /* ------------------------------------------------------------------ content */
 
 /** The two stories a visitor can live on WaziPOS: shopping or selling. */
+// Pricing, stated boldly. Figures mirror backend billing/pricing.py (1 token = KES 1; a shop sale
+// is 0.4% of its value, 1 token min, 40 max; 20% / 40% volume discounts past 500 / 2,000 orders;
+// a shop's monthly ceiling is 3,000 tokens; packs from KES 20, Tajiri KES 10,000 + 1,500 bonus).
+const PRICE_EXAMPLES: { sale: string; tokens: string }[] = [
+    { sale: 'KES 80 sale', tokens: '1 token' },
+    { sale: 'KES 500 sale', tokens: '2 tokens' },
+    { sale: 'KES 5,000 sale', tokens: '20 tokens' },
+    { sale: 'KES 10,000+ sale', tokens: '40 tokens, max' },
+];
+const PRICE_POINTS: { icon: IconName; t: string; s: string; color: string }[] = [
+    { icon: 'gift', t: 'Your first month is free', s: 'From the day we approve your business. You see exactly what each sale would have cost, so your first bill is never a surprise.', color: '#22c55e' },
+    { icon: 'cloud-offline', t: 'Offline mode costs nothing extra', s: 'Network down? Keep selling for cash on the device for up to a day. No data bundle needed; sales sync the moment you’re back.', color: '#22b8f0' },
+    { icon: 'trending-down', t: 'The busier you are, the less you pay', s: '20% off every order past 500 a month, 40% off past 2,000.', color: '#a78bfa' },
+    { icon: 'shield-checkmark', t: 'A ceiling you can’t pass', s: 'A shop never pays more than KES 3,000 in a month. Past the ceiling, every sale is free until the month ends.', color: '#f59e0b' },
+    { icon: 'phone-portrait', t: 'Top up from KES 20', s: 'Buy tokens by M-Pesa or Airtel Money. Bigger packs carry bonus tokens: KES 10,000 buys 11,500.', color: '#2a6ff3' },
+    { icon: 'happy', t: 'Shoppers pay nothing', s: 'Browsing, ordering and opening a wallet are free. Only the business that sells uses tokens.', color: '#ec4899' },
+];
+
+// WaziPOS AI for owners (backend assistant/, analytics forecast v2 + AI analyst, daily check,
+// AI prescription digitization). Read-only on the business's own data; owners approve every change.
+const AI_TOOLS: { icon: IconName; t: string; s: string; color: string }[] = [
+    { icon: 'chatbubbles', t: 'Ask your business anything', s: '“Which lines made me the most profit this month?” Answers come from your own sales, stock and payments, in plain English or Swahili.', color: '#a78bfa' },
+    { icon: 'trending-up', t: 'Know what to restock, before you run out', s: 'Demand forecasts for every product that learn your paydays and public holidays, with suggested orders you approve.', color: '#22b8f0' },
+    { icon: 'cash', t: 'See where the profit is, and where it’s leaking', s: 'Margins, profit at risk from stock-outs, slow movers and stock close to expiry, on one screen.', color: '#22c55e' },
+    { icon: 'alarm', t: 'A morning check while you sleep', s: 'Opt in and get a 6:30 a.m. list of what’s due, overdue or not yet recorded. Urgent items come by SMS.', color: '#f59e0b' },
+    { icon: 'document-text', t: 'Prescriptions read for you', s: 'Pharmacies snap a prescription; AI drafts it and the pharmacist checks it before any quote goes out.', color: '#ec4899' },
+    { icon: 'lock-closed', t: 'Your data, your decision', s: 'The AI sees only your own business and can’t change anything. Every suggestion waits for your OK.', color: '#2a6ff3' },
+];
+
 const STORY_PATHS: { key: 'shop' | 'sell'; icon: IconName; title: string; hook: string; colors: [string, string]; steps: { icon: IconName; t: string; s: string }[]; cta: string }[] = [
     {
         key: 'shop', icon: 'bag-handle', title: 'I want to shop', colors: ['#2a6ff3', '#22b8f0'],
@@ -630,16 +661,19 @@ export default function WelcomeScreen() {
     const current = STAKEHOLDERS.find((s) => s.key === active) ?? STAKEHOLDERS[0];
     // `top` items appear in the sticky bar; the footer lists them all.
     const NAV: { key: string; label: string; top?: boolean }[] = [
+        { key: 'aiconsole', label: tx('AI console'), top: true },
         { key: 'story', label: tx('Shop or sell'), top: true },
         { key: 'listable', label: tx('Who can list'), top: true },
-        { key: 'clients', label: tx('Shop'), top: true },
+        { key: 'clients', label: tx('Shop') },
         { key: 'wallet', label: tx('Wallet'), top: true },
+        { key: 'pricing', label: tx('Pricing'), top: true },
+        { key: 'ai', label: tx('AI for business') },
         { key: 'everything', label: tx('Everything') },
         { key: 'online', label: tx('Get online') },
         { key: 'remote', label: tx('Side hustle') },
         { key: 'suppliers', label: tx('Suppliers') },
         { key: 'inventory', label: tx('Inventory') },
-        { key: 'delivery', label: tx('Delivery'), top: true },
+        { key: 'delivery', label: tx('Delivery') },
         { key: 'chain', label: tx('Supply chain') },
         { key: 'industries', label: tx('Industries') },
         { key: 'stakeholders', label: tx('For businesses') },
@@ -698,6 +732,14 @@ export default function WelcomeScreen() {
                     <View style={[{ position: 'absolute', width: 420, height: 420, borderRadius: 210, bottom: -220, left: -160, opacity: isDarkMode ? 0.18 : 0.1 }, gradient(G2, '#8b5cf6')]} />
                     <View style={[section, { flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 48 : 30, paddingTop: wide ? 64 : 30, paddingBottom: wide ? 80 : 44 }]}>
                         <View style={{ flex: wide ? 1.05 : undefined, gap: 22, alignItems: wide ? 'flex-start' : 'center' }}>
+                            {/* Kenya's first: the AI console, shouted from the top */}
+                            <Pressable onPress={() => goTo('aiconsole')} accessibilityRole="button" accessibilityLabel={tx('See WaziPOS AI')} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 14, paddingVertical: 6, borderRadius: 999, maxWidth: '100%' }, gradient('#1e0b4b', '#6d28d9'), shadow(0.2)]}>
+                                <View style={[{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }, gradient('#facc15', '#f59e0b')]}>
+                                    <Text style={{ color: '#1e0b4b', fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.6 }}>{tx('🇰🇪 KENYA’S FIRST')}</Text>
+                                </View>
+                                <Text style={{ flexShrink: 1, color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('World-class AI, paid per answer with M-Pesa')}</Text>
+                                <Ionicons name="arrow-forward" size={15} color="#facc15" />
+                            </Pressable>
                             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: `${G1}33` }, glass(isDarkMode)]}>
                                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.success }} />
                                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('One app · shop, sell and get paid')}</Text>
@@ -722,6 +764,20 @@ export default function WelcomeScreen() {
                                     </>
                                 )}
                             </View>
+                            {/* pricing, boldly, right under the doors */}
+                            <Pressable onPress={() => goTo('pricing')} accessibilityRole="button" accessibilityLabel={tx('See pricing')} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, maxWidth: 590 }}>
+                                {[
+                                    { icon: 'close-circle' as IconName, t: tx('No monthly fee') },
+                                    { icon: 'gift' as IconName, t: tx('First month free') },
+                                    { icon: 'flash' as IconName, t: tx('Pay per sale, from KES 1') },
+                                    { icon: 'cloud-offline' as IconName, t: tx('Offline at no extra cost') },
+                                ].map((x) => (
+                                    <View key={x.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: '#22c55e1f', borderWidth: 1, borderColor: '#22c55e55' }}>
+                                        <Ionicons name={x.icon} size={14} color="#16a34a" />
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{x.t}</Text>
+                                    </View>
+                                ))}
+                            </Pressable>
                             {/* shoppers: say it plainly, right in the hero */}
                             <Pressable onPress={shop} accessibilityRole="button" accessibilityLabel={tx('Start shopping near you')} style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, borderWidth: 1.5, borderColor: '#2a6ff355', maxWidth: 590, width: '100%' }, glass(isDarkMode), shadow(0.06)]}>
                                 <View style={[{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }, gradient('#2a6ff3', '#22b8f0')]}>
@@ -787,6 +843,97 @@ export default function WelcomeScreen() {
                                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{c.t}</Text>
                             </View>
                         ))}
+                    </View>
+                </View>
+
+                {/* ================= KENYA'S FIRST: the WaziPOS AI console (aiconsole), for everyone */}
+                <View {...anchor('aiconsole')} style={[section, { paddingTop: wide ? 10 : 4, paddingBottom: wide ? 70 : 44 }]}>
+                    <View style={[{ borderRadius: 36, overflow: 'hidden', padding: wide ? 44 : 22, gap: wide ? 30 : 22, borderWidth: 2, borderColor: '#facc15' }, gradient('#1e0b4b', '#4c1d95', 135), shadow(0.3)]}>
+                        <View style={[{ position: 'absolute', width: 520, height: 520, borderRadius: 260, top: -240, right: -180, opacity: 0.45 }, gradient('#a78bfa', '#22b8f0')]} />
+                        <View style={[{ position: 'absolute', width: 360, height: 360, borderRadius: 180, bottom: -200, left: -120, opacity: 0.3 }, gradient('#facc15', '#f97316')]} />
+                        <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 40 : 24, alignItems: wide ? 'center' : 'stretch' }}>
+                            <View style={{ flex: wide ? 1.1 : undefined, gap: 16 }}>
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 }, gradient('#facc15', '#f59e0b')]}>
+                                        <Text style={{ fontSize: 14 }}>🇰🇪</Text>
+                                        <Text style={{ color: '#1e0b4b', fontFamily: theme.font.bold, fontSize: 13, letterSpacing: 0.8 }}>{tx('KENYA’S FIRST')}</Text>
+                                    </View>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
+                                        <Ionicons name="sparkles" size={14} color="#facc15" />
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{tx('NEW · WAZIPOS AI CONSOLE')}</Text>
+                                    </View>
+                                </View>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: wide ? 50 : 32, lineHeight: wide ? 56 : 38, letterSpacing: wide ? -1.6 : -0.9 }}>
+                                    {tx('World-class AI.')} <Text style={gradientText('#facc15')}>{tx('Paid with M-Pesa.')}</Text>
+                                </Text>
+                                <Text style={{ color: '#e9e3ff', fontFamily: theme.font.bold, fontSize: wide ? 20 : 17, lineHeight: wide ? 28 : 24 }}>
+                                    {tx('No subscription. No dollar card. No monthly bill. Pay per answer, in shillings — from M-Pesa, Airtel Money or your WaziPOS wallet.')}
+                                </Text>
+                                <Text style={{ color: '#cfc6f5', fontFamily: theme.font.medium, fontSize: 15, lineHeight: 23 }}>
+                                    {tx('The same kind of AI the world’s biggest companies use, now open to every Kenyan with a phone: the student, the mama mboga, the job seeker, the duka owner. Ask anything, send it your files, and get real work done.')}
+                                </Text>
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                    {[
+                                        { icon: 'chatbubbles' as IconName, t: tx('Ask anything, in English or Swahili') },
+                                        { icon: 'document-attach' as IconName, t: tx('Reads your PDFs, photos, Excel & Word') },
+                                        { icon: 'globe' as IconName, t: tx('Searches the web for today’s facts') },
+                                        { icon: 'bar-chart' as IconName, t: tx('Builds spreadsheets & charts') },
+                                        { icon: 'create' as IconName, t: tx('Writes CVs, letters, proposals') },
+                                        { icon: 'school' as IconName, t: tx('Tutors and explains step by step') },
+                                    ].map((x) => (
+                                        <View key={x.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
+                                            <Ionicons name={x.icon} size={15} color="#facc15" />
+                                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{x.t}</Text>
+                                        </View>
+                                    ))}
+                                </View>
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginTop: 6 }}>
+                                    <Pressable
+                                        onPress={() => (isAuthed ? router.push('/aiConsole' as any) : register('customer'))}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={tx('Try WaziPOS AI now')}
+                                        style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 26, height: 56, borderRadius: 16 }, gradient('#facc15', '#f59e0b'), shadow(0.3)]}
+                                    >
+                                        <Ionicons name="sparkles" size={20} color="#1e0b4b" />
+                                        <Text style={{ color: '#1e0b4b', fontFamily: theme.font.bold, fontSize: 17 }}>{isAuthed ? tx('Open WaziPOS AI') : tx('Try WaziPOS AI now')}</Text>
+                                    </Pressable>
+                                    <Text style={{ color: '#e9e3ff', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Top up from KES 20 · answers from a few cents')}</Text>
+                                </View>
+                            </View>
+                            {/* a peek at the console */}
+                            <View style={[{ flex: wide ? 0.9 : undefined, borderRadius: 24, padding: 16, gap: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }, glass(true)]}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#f87171' }} />
+                                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#facc15' }} />
+                                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#4ade80' }} />
+                                    <Text style={{ flex: 1, textAlign: 'right', color: '#cfc6f5', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('WaziPOS AI · 1 token = KES 1')}</Text>
+                                </View>
+                                <View style={{ alignSelf: 'flex-end', maxWidth: '90%', gap: 6, alignItems: 'flex-end' }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                                        <Ionicons name="document-outline" size={12} color="#fff" />
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 11 }}>sales-november.xlsx</Text>
+                                    </View>
+                                    <View style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, borderBottomRightRadius: 4, backgroundColor: '#7c3aed' }}>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>{tx('Which week was best, and draw me a chart?')}</Text>
+                                    </View>
+                                </View>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <Ionicons name="construct-outline" size={13} color="#cfc6f5" />
+                                    <Text style={{ color: '#cfc6f5', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Ran code on your spreadsheet')}</Text>
+                                </View>
+                                <View style={{ alignSelf: 'flex-start', maxWidth: '94%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, borderBottomLeftRadius: 4, backgroundColor: 'rgba(255,255,255,0.1)', gap: 10 }}>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.regular, fontSize: 14, lineHeight: 21 }}>
+                                        {tx('Week 4 was your best: KES 182,400, up 23% on week 1 — payday weekend. Here is the chart.')}
+                                    </Text>
+                                    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 70, paddingHorizontal: 4 }}>
+                                        {[0.48, 0.62, 0.55, 1].map((h, i) => (
+                                            <View key={i} style={[{ flex: 1, height: `${h * 100}%` as any, borderRadius: 6 }, i === 3 ? gradient('#facc15', '#f59e0b') : { backgroundColor: 'rgba(167,139,250,0.7)' }]} />
+                                        ))}
+                                    </View>
+                                </View>
+                                <Text style={{ color: '#cfc6f5', fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Standard · 6.40 tokens · paid from M-Pesa top-up')}</Text>
+                            </View>
+                        </View>
                     </View>
                 </View>
 
@@ -931,6 +1078,86 @@ export default function WelcomeScreen() {
                                 <JamboPayBadge />
                             </View>
                         </View>
+                    </View>
+                </View>
+
+                {/* ================= pricing: bold and simple */}
+                <View {...anchor('pricing')} style={[section, { paddingTop: wide ? 80 : 50, paddingBottom: wide ? 40 : 20 }]}>
+                    <Title eyebrow={tx('Pricing')} title={tx('No monthly fee. No contract.')} accent={tx('Pay only when you sell.')} sub={tx('WaziPOS runs on tokens: 1 token = KES 1, used only when a customer pays you. No sales, no charge.')} />
+                    <View style={{ flexDirection: wide ? 'row' : 'column', gap: 18, alignItems: 'stretch' }}>
+                        <View style={[{ flex: wide ? 0.9 : undefined, padding: wide ? 30 : 22, gap: 16, borderRadius: 28, overflow: 'hidden' }, gradient('#2a6ff3', '#22b8f0', 135), shadow(0.18)]}>
+                            <Text style={{ color: '#e6f0ff', fontFamily: theme.font.semibold, fontSize: 13, letterSpacing: 0.6 }}>{tx('WHAT A SHOP SALE COSTS')}</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: wide ? 46 : 36, letterSpacing: -1.2, lineHeight: wide ? 50 : 40 }}>{tx('From KES 1')}</Text>
+                            <Text style={{ color: '#e6f0ff', fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>{tx('0.4% of the sale. Never less than 1 token, never more than 40.')}</Text>
+                            <View style={{ gap: 8, marginTop: 4 }}>
+                                {PRICE_EXAMPLES.map((x) => (
+                                    <View key={x.sale} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)' }}>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 14 }}>{tx(x.sale)}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{tx(x.tokens)}</Text>
+                                    </View>
+                                ))}
+                            </View>
+                            <Text style={{ color: '#e6f0ff', fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>
+                                {tx('Restaurants, hotels, salons, transport and suppliers have their own small rates, all shown in the app before you pay.')}
+                            </Text>
+                        </View>
+                        <View style={{ flex: wide ? 1.1 : undefined, flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                            {PRICE_POINTS.map((x) => (
+                                <View key={x.t} style={[{ flexGrow: 1, flexBasis: 260, padding: 16, gap: 8, borderRadius: 22, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, shadow(0.04)]}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                        <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${x.color}1f` }}>
+                                            <Ionicons name={x.icon} size={18} color={x.color} />
+                                        </View>
+                                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx(x.t)}</Text>
+                                    </View>
+                                    <Text style={[muted, { fontSize: 13.5, lineHeight: 20 }]}>{tx(x.s)}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 26 }}>
+                        <PrimaryButton label={isAuthed ? tx('Go to your dashboard') : tx('Start free for a month')} icon="rocket" onPress={() => (isAuthed ? dashboard() : register('retailer'))} />
+                    </View>
+                </View>
+
+                {/* ================= AI for owners */}
+                <View {...anchor('ai')} style={[{ paddingVertical: wide ? 90 : 56, marginTop: wide ? 50 : 30, overflow: 'hidden' }, gradient('#0b1733', '#2e1065', 150)]}>
+                    <View style={[{ position: 'absolute', width: 480, height: 480, borderRadius: 240, top: -200, left: -160, opacity: 0.28 }, gradient('#a78bfa', '#22b8f0')]} />
+                    <View style={section}>
+                        <Title dark eyebrow={tx('WaziPOS AI')} title={tx('The latest AI,')} accent={tx('working on your own numbers.')} sub={tx('Big companies pay analysts to read their data. Now any duka, chemist or kibanda can ask the same questions and get answers built on its own sales, stock and payments.')} />
+                        <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 36 : 22, alignItems: wide ? 'flex-start' : 'stretch' }}>
+                            <View style={[{ flex: wide ? 0.8 : undefined, padding: 20, gap: 12, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }, glass(true)]}>
+                                <Text style={{ color: '#b7c4e4', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('For example')}</Text>
+                                <View style={{ alignSelf: 'flex-end', maxWidth: '88%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, borderBottomRightRadius: 4, backgroundColor: '#2a6ff3' }}>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>{tx('What should I restock before Friday?')}</Text>
+                                </View>
+                                <View style={{ alignSelf: 'flex-start', maxWidth: '92%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, borderBottomLeftRadius: 4, backgroundColor: 'rgba(255,255,255,0.1)' }}>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.regular, fontSize: 14, lineHeight: 21 }}>
+                                        {tx('Sugar 2 kg and cooking oil 1 L sell out around payday: order 40 and 24 now. Your paracetamol batch expires in 18 days, so put it on offer this week.')}
+                                    </Text>
+                                </View>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <Ionicons name="checkmark-circle" size={15} color="#7cf0b0" />
+                                    <Text style={{ flex: 1, color: '#b7c4e4', fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Nothing is ordered until you approve it.')}</Text>
+                                </View>
+                            </View>
+                            <View style={{ flex: wide ? 1.2 : undefined, flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                                {AI_TOOLS.map((x) => (
+                                    <View key={x.t} style={{ flexGrow: 1, flexBasis: wide ? 280 : 260, padding: 16, gap: 8, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.05)' }}>
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                            <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${x.color}33` }}>
+                                                <Ionicons name={x.icon} size={18} color={x.color} />
+                                            </View>
+                                            <Text style={{ flex: 1, color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{tx(x.t)}</Text>
+                                        </View>
+                                        <Text style={{ color: '#b7c4e4', fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 20 }}>{tx(x.s)}</Text>
+                                    </View>
+                                ))}
+                            </View>
+                        </View>
+                        <Text style={{ color: '#b7c4e4', fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', marginTop: 26 }}>
+                            {tx('Pay per answer in tokens. Pick Standard for deeper answers or Economy for quick ones. Your free month includes free questions.')}
+                        </Text>
                     </View>
                 </View>
 

@@ -121,6 +121,8 @@ INSTALLED_APPS = [
     "farms",
     # WaziPOS AI: business admins ask Claude about their own business, paid in WaziPOS tokens (assistant/)
     "assistant",
+    # WaziPOS AI console: Claude for every user (files, web, code), paid in personal or business tokens (aiconsole/)
+    "aiconsole",
     # Broadcasts: businesses message staff and followers (app / SMS / email, scheduled), inbox, consent (broadcasts/models.py)
     "broadcasts",
     "onboarding",

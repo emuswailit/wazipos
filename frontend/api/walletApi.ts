@@ -283,6 +283,8 @@ export default {
     accountResendOtp: (tx: AccountActivity) => call('ResendMyJambopayAccountPayoutOtp', { transaction: tx.id, source: tx.source }),
     accountCancel: (tx: AccountActivity) => call('CancelMyJambopayAccountPayout', { transaction: tx.id, source: tx.source }),
     accountRefresh: (tx: AccountActivity) => call('RefreshMyJambopayAccountPayout', { transaction: tx.id, source: tx.source }),
+    /** Mobile money prompt to ANY Safaricom / Airtel number, paid straight into this account. res.data.transaction */
+    accountTopUp: (account_number: string, amount: number, phone: string) => call('TopUpMyJambopayAccount', { account_number, amount, phone }),
     /** The PIN of the JamboPay profile the account is on (one PIN per phone). PINs go to JamboPay only. */
     accountPin: (account_number: string, pin_action: AccountPinAction, pin?: string, current_pin?: string) =>
         call('MyJambopayAccountPin', { account_number, pin_action, ...(pin ? { pin } : {}), ...(current_pin ? { current_pin } : {}) }),

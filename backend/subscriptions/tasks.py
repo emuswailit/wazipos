@@ -129,6 +129,12 @@ def create_subscription_from_payment(payment: SubscriptionPayment):
 
         mark_paid(payment)
         return
+    if getattr(payment, "purpose", "SUBSCRIPTION") == "USER_TOKENS":
+        # A person's own WaziPOS AI tokens (aiconsole): credit them; no agent commission.
+        from aiconsole.services import credit_user_topup
+
+        credit_user_topup(payment)
+        return
     if getattr(payment, "purpose", "SUBSCRIPTION") == "TOKENS":
         # A WaziPOS token top-up (billing): credit the wallet + agent commission.
         from billing.services import credit_topup

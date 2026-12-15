@@ -35,6 +35,7 @@ ACTIONS = {
     "CancelMyJambopayAccountPayout",
     "RefreshMyJambopayAccountPayout",
     "MyJambopayAccountPin",
+    "TopUpMyJambopayAccount",
 }
 
 WALLET, FREE, MANAGED = "WALLET", "FREE", "MANAGED"
@@ -372,6 +373,38 @@ def pin(user, data):
 
 # ---------------------------------------------------------------- dispatch
 
+def top_up(user, data):
+    """
+    TopUpMyJambopayAccount {account_number, amount, phone?}: a mobile money prompt to ANY Safaricom /
+    Airtel number, paid straight into one of the person's own accounts (money in only, so any role).
+    The WaziPOS wallet uses its own top-up (UserWalletTransactions); others are recorded as a pay-in.
+    """
+    from payments.utils import user_wallets
+    from payments.utils.entity_wallets import record_route
+    from payments.utils.system_till import push_to_account
+
+    _phone, acc = _own(user, (data or {}).get("account_number"))
+    number = str(acc.get("account_number"))
+    role, _label = _role(user, number)
+    phone = str((data or {}).get("phone") or getattr(user, "phone", "") or "").strip()
+    if role == WALLET:
+        return _wallet_call(user_wallets.top_up, user, {"amount": (data or {}).get("amount"), "phone": phone})
+    try:
+        amount = user_wallets._amount((data or {}).get("amount"), user_wallets.MIN_TOPUP, user_wallets.MAX_TOPUP)
+    except user_wallets.WalletError as e:
+        raise AccountError(str(e), e.errors)
+    telco, msisdn = user_wallets._msisdn(phone)
+    if not telco:
+        raise AccountError("Pay from a Safaricom or Airtel number")
+    reference = user_wallets._reference("WZAT")
+    errors, result, _ = push_to_account(number, reference, amount, msisdn, "WALLET TOPUP")
+    if errors:
+        raise AccountError("Top-up not started", errors)
+    record_route(reference, "USER_WALLET", number, amount=amount, payer=msisdn, user=user, order_kind="top_up")
+    return {"id": reference, "kind": "TOPUP", "amount": str(amount), "status": "PENDING", "reference_number": reference,
+            "phone": msisdn, "note": f"Check {msisdn} and enter your {'M-Pesa' if telco == 'MPESA' else 'Airtel Money'} PIN"}
+
+
 def handle(user, data):
     """(message, payload, key) for one action, or raises AccountError / PinError."""
     from payments.utils.wallet_pin_admin import PinError
@@ -391,6 +424,7 @@ def handle(user, data):
         "ResendMyJambopayAccountPayoutOtp": resend,
         "CancelMyJambopayAccountPayout": cancel,
         "RefreshMyJambopayAccountPayout": refresh,
+        "TopUpMyJambopayAccount": top_up,
     }.get(action)
     if fn is None:
         raise AccountError("Unknown action")
