@@ -9,8 +9,8 @@ import { ApiResponse } from 'apisauce';
 import client from './client';
 
 /** EXEMPT = a kind of business WaziPOS does not bill (Publisher). */
-export type BillingMode = 'SETUP' | 'TRIAL' | 'LEGACY' | 'TOKENS' | 'EXEMPT';
-export type LedgerKind = 'TOPUP' | 'BONUS' | 'USAGE' | 'TRIAL' | 'COVERED' | 'ADJUST' | 'SERVICE';
+export type BillingMode = 'SETUP' | 'LEGACY' | 'TOKENS' | 'EXEMPT';
+export type LedgerKind = 'TOPUP' | 'BONUS' | 'WELCOME' | 'WELCOME_EXPIRED' | 'USAGE' | 'COVERED' | 'ADJUST' | 'SERVICE';
 
 export interface LedgerEntry {
     id: string;
@@ -38,7 +38,9 @@ export interface TokenPack {
 
 export interface BillingPricing {
     token_kes: string;
-    trial_days: number;
+    /** Free tokens on approval (the business type's monthly ceiling), valid welcome_days. */
+    welcome_days: number;
+    welcome_tokens: string;
     monthly_cap: string;
     overdraft: string;
     meters: { meter: string; label: string; rate_pct: string; min: string; max: string }[];
@@ -59,8 +61,10 @@ export interface BillingStatus {
     low_balance_at: string;
     is_low: boolean;
     has_topped_up: boolean;
-    trial_ends_at: string | null;
-    trial_days_left: number | null;
+    /** Welcome tokens not yet used, and when they expire (null once used up or expired). */
+    welcome_left: string;
+    welcome_expires_at: string | null;
+    welcome_days_left: number | null;
     legacy_until: string | null;
     runway_days: number | null;
     month: {
@@ -97,7 +101,7 @@ export interface WalletRow {
     town: string | null;
     balance: string;
     mode: BillingMode;
-    trial_ends_at: string | null;
+    welcome_expires_at: string | null;
     has_topped_up: boolean;
     month_orders: number;
     month_charged: string;

@@ -1126,8 +1126,6 @@ def update_sacco_product(data,user):
 def send_new_password(user):
     from core.utils import  generate_password
     generated_password = generate_password()
-    print("generated_password",generated_password.upper())
-    create_log("info",f"pw change : {user.phone} : {generated_password}")
     user.set_password(generated_password)
     user.save()
     message =f"Your Wazipos secret is {generated_password} .Keep it yor secret. Do NOT share with any person"

@@ -384,9 +384,11 @@ def notify_payout(row):
                      "Check your payout account details on WaziPOS; we will retry once they are correct."]
         sms = True
     elif status == OrderPayouts.Status.NO_ACCOUNT:
-        subject = f"Add a payout account to receive {money(row.amount)}"
+        subject = f"Open your WaziPOS wallet to receive {money(row.amount)}"
         lines = [f"{money(row.amount)} is waiting for you ({what}).",
-                 "Add your payout account on WaziPOS (Payout accounts) and it is paid automatically."]
+                 ("Open your business collection wallet on WaziPOS (Profile → Business wallet) and it is paid into it automatically."
+                  if row.payee_entity_id else
+                  "Open your WaziPOS wallet (Shopping → My Wallet) and it is paid into it automatically.")]
         sms = True
     else:
         return

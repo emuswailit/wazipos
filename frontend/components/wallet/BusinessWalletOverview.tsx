@@ -17,6 +17,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 import { t as tt } from '@/utils/i18n';
 
 import { Activity, InOutChart, MonthCompare, SourceBreakdown, Upcoming, WaitingStrip, kes, useWalletSummary } from './WalletOverview';
+import PayoutReminderCard from './PayoutReminderCard';
 
 export default function BusinessWalletOverview() {
     const t = useListTokens();
@@ -87,6 +88,7 @@ export default function BusinessWalletOverview() {
                         </View>
                     </View>
                     <WaitingStrip summary={s} business />
+                    <PayoutReminderCard scope="BUSINESS" />
                     <Upcoming summary={s} business />
                     <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16 }}>
                         <View style={wide ? { flex: 1, minWidth: 0 } : undefined}>

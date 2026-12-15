@@ -12,9 +12,10 @@
 #   * a monthly ceiling per kind of business: past it, orders are free for the
 #     rest of the month. Nobody pays more than a busy shop's fair monthly fee.
 #
-# The first month (from WaziPOS approving the business) is a free trial: orders
-# are recorded at 0 tokens with what they would have cost, so the owner sees
-# their real monthly bill before paying anything.
+# There is no free trial. On approval a business gets welcome tokens: enough for a
+# month at its monthly ceiling (welcome_tokens), valid for WELCOME_DAYS; whatever
+# is left then expires. Orders use them like bought tokens, so the owner sees the
+# real price of every order from day one.
 #
 # Everything here is deterministic and easy to explain on the billing screen.
 
@@ -23,7 +24,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.conf import settings
 
 TOKEN_KES = Decimal("1")  # price of one token
-TRIAL_DAYS = int(getattr(settings, "BILLING_TRIAL_DAYS", 30))
+WELCOME_DAYS = int(getattr(settings, "BILLING_WELCOME_DAYS", 30))
 # Orders may take the wallet slightly below zero, so a sale is never blocked at
 # the till; past this the business must top up (only after a first top-up).
 OVERDRAFT_TOKENS = Decimal(str(getattr(settings, "BILLING_OVERDRAFT_TOKENS", 50)))
@@ -92,7 +93,7 @@ DEFAULT_CAP = Decimal("3000")
 BILLING_EXEMPT = {"Publisher", "Church", "Charity"}
 
 # Paid services: a flat number of tokens per use, passed on at cost (WaziPOS pays the
-# provider). Charged in every billing mode (trial included), never discounted, and not
+# provider). Charged in every billing mode, never discounted, and not
 # part of the monthly ceiling. code -> (label, tokens).
 SERVICES = {
     "IPRS_CHECK": ("ID check (IPRS)", Decimal("50")),
@@ -175,6 +176,13 @@ def monthly_cap(entity_type: str) -> Decimal:
     return MONTHLY_CAP.get(entity_type or "", DEFAULT_CAP)
 
 
+def welcome_tokens(entity_type: str) -> Decimal:
+    """Free tokens a newly approved business gets: its monthly ceiling (what a busy business
+    of its kind pays at most in a month), unless BILLING_WELCOME_TOKENS fixes one amount."""
+    fixed = getattr(settings, "BILLING_WELCOME_TOKENS", None)
+    return q(Decimal(str(fixed))) if fixed not in (None, "") else monthly_cap(entity_type)
+
+
 def pack(code: str):
     for c, label, kes, bonus in PACKS:
         if c == code:
@@ -216,12 +224,13 @@ def catalogue(entity_type: str) -> dict:
     """The price list shown on the billing screen."""
     return {
         "token_kes": str(TOKEN_KES),
-        "trial_days": TRIAL_DAYS,
+        "welcome_days": WELCOME_DAYS,
+        "welcome_tokens": str(welcome_tokens(entity_type)),
         "monthly_cap": str(monthly_cap(entity_type)),
         "overdraft": str(OVERDRAFT_TOKENS),
         "meters": [
             {"meter": k, "label": v[0], "rate_pct": str((v[1] * 100).normalize()), "min": str(v[2]), "max": str(v[3])}
-            for k, v in METERS.items()
+            for k, v in METERS.items() if k in meter_for_entity_type(entity_type)
         ],
         "services": [
             {"code": k, "label": v[0], "tokens": str(v[1])}
@@ -239,19 +248,40 @@ def catalogue(entity_type: str) -> dict:
     }
 
 
+# What each kind of business is charged for (billing/signals.py meters its payments). The
+# billing screen lists only these, so a shop never sees hotel or transport prices.
+TYPE_METERS = {
+    "GeneralRetailer": ["RETAIL_SALE"],
+    "PharmaceuticalRetailer": ["RETAIL_SALE"],
+    "AgrovetRetailer": ["RETAIL_SALE"],
+    "Boutique": ["RETAIL_SALE"],
+    "Grocery": ["RETAIL_SALE"],
+    "Dispensary": ["RETAIL_SALE"],
+    "Farm": ["RETAIL_SALE"],
+    "Restaurant": ["FOOD_ORDER"],
+    "Bar": ["FOOD_ORDER"],
+    "Hotel": ["ROOM_STAY", "FOOD_ORDER"],
+    "Barbershop": ["SALON_SALE"],
+    "Salon": ["SALON_SALE"],
+    "Garage": ["SALON_SALE"],
+    "CarWash": ["SALON_SALE"],
+    "GeneralWholesaler": ["WHOLESALE_SALE", "RETAIL_SALE"],
+    "PharmaceuticalWholesaler": ["WHOLESALE_SALE", "RETAIL_SALE"],
+    "AgrovetWholesaler": ["WHOLESALE_SALE", "RETAIL_SALE"],
+    "GeneralDistributor": ["DISTRIBUTOR_SALE"],
+    "PharmaceuticalDistributor": ["DISTRIBUTOR_SALE"],
+    "AgrovetDistributor": ["DISTRIBUTOR_SALE"],
+    "GeneralManufacturer": ["MANUFACTURER_SALE"],
+    "PharmaceuticalManufacturer": ["MANUFACTURER_SALE"],
+    "AgrovetManufacturer": ["MANUFACTURER_SALE"],
+    "TransportCompany": ["TRANSPORT_TICKET", "TRANSPORT_BOOKING"],
+    "Sacco": ["TRANSPORT_TICKET", "TRANSPORT_BOOKING"],
+    "Hospital": ["HOSPITAL_SERVICE", "HOSPITAL_VISIT", "HOSPITAL_APPOINTMENT", "HOSPITAL_CONSULTATION", "HOSPITAL_ADMISSION", "HOSPITAL_VISITOR"],
+    "Clinic": ["HOSPITAL_SERVICE", "HOSPITAL_VISIT", "HOSPITAL_APPOINTMENT", "HOSPITAL_CONSULTATION", "HOSPITAL_ADMISSION", "HOSPITAL_VISITOR"],
+}
+
+
 def meter_for_entity_type(entity_type: str) -> list:
-    """Meters that apply to a kind of business (for the screen)."""
-    t = entity_type or ""
-    if t.endswith("Retailer"):
-        return ["RETAIL_SALE"]
-    if t == "Restaurant":
-        return ["FOOD_ORDER"]
-    if t == "Hotel":
-        return ["FOOD_ORDER", "ROOM_STAY"]
-    if t.endswith("Wholesaler"):
-        return ["WHOLESALE_SALE", "RETAIL_SALE"]
-    if t.endswith("Distributor"):
-        return ["DISTRIBUTOR_SALE"]
-    if t.endswith("Manufacturer"):
-        return ["MANUFACTURER_SALE"]
-    return list(METERS)
+    """Meters that apply to a kind of business (for the screen): only its own, never the whole
+    list. A kind not listed in TYPE_METERS is not charged per order."""
+    return list(TYPE_METERS.get(entity_type or "", []))

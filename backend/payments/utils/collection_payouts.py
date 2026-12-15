@@ -2,8 +2,9 @@
 #
 # Every pay-in lands in the WaziPOS collection account (payments/utils/collection.py).
 # This sweep turns what has been collected into payouts on the ledger
-# (payments.OrderPayouts), paid by JamboPay payout to the payee's verified payout
-# account (order_payouts.run_payouts). Nothing is transferred wallet to wallet.
+# (payments.OrderPayouts), paid by JamboPay payout (order_payouts.run_payouts) to the payee's
+# WaziPOS wallet only: the business's collection wallet or the person's own wallet (user rule,
+# 2026-12-15). Payout accounts are the owner's own business, from that wallet.
 #
 #   source                            payee (account)                       due when
 #   shop sale, no delivery            the shop (entity)                      paid; online pickup: collected
@@ -12,7 +13,7 @@
 #   hotel stay payment (whole bill)   the hotel (entity)                     paid
 #   booked-services bill payment      the barbershop / salon / garage / car wash  the visit is done
 #     (barbershop, salon, garage,     (entity), less the attending staff member's    (counter sales:
-#      car wash)                      commission -> their USER payout account        paid)
+#      car wash)                      commission -> their own WaziPOS wallet          paid)
 #   WiFi package                      the hotspot owner (entity), in full    confirmed (wifi/payments.py)
 #   rent                              the landlord / property (entity)       paid
 #   matatu / bus / shuttle fare       the vehicle's owner (administrator)    paid
@@ -33,7 +34,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from payments.models import OrderPayouts
-from payments.utils.order_payouts import OFFLINE_METHODS, _entity_account, _q, _user_account, release_vendor
+from payments.utils.order_payouts import OFFLINE_METHODS, _entity_wallet, _q, _user_wallet, release_vendor
 from utils.logging import create_log
 
 LOOKBACK_DAYS = 45
@@ -57,15 +58,13 @@ def _pay(kind, oid, reference, seller, *, gross, payee_entity=None, payee_user=N
     if gross <= 0:
         return None
     commission = _q(min(commission, gross))
-    entity_account = _entity_account(payee_entity) if payee_entity is not None else None
-    user_account = _user_account(payee_user) if payee_user is not None else None
+    wallet = _entity_wallet(payee_entity) if payee_entity is not None else _user_wallet(payee_user)
     return OrderPayouts.objects.create(
         payee_kind=payee_kind, order_kind=kind, order_id=str(oid), order_reference=str(reference or oid)[:64],
-        seller=seller, payee_entity=payee_entity, payee_user=payee_user,
-        entity_account=entity_account, user_account=user_account,
+        seller=seller, payee_entity=payee_entity, payee_user=payee_user, wallet_number=wallet,
         gross_amount=gross, commission_amount=commission, amount=_q(gross - commission),
-        status=OrderPayouts.Status.DUE if (entity_account or user_account) else OrderPayouts.Status.NO_ACCOUNT,
-        note=(note or "")[:300] if (entity_account or user_account) else "Waiting for a payout account",
+        status=OrderPayouts.Status.DUE if wallet else OrderPayouts.Status.NO_ACCOUNT,
+        note=(note or "")[:300] if wallet else "Waiting for the wallet to be opened",
         due_at=timezone.now(),
     )
 

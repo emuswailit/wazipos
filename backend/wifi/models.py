@@ -125,7 +125,7 @@ class WifiSubscriptionPayments(EntityRelatedModel):
         max_length=50, choices=TRUE_FALSE_OPTIONS, default="false"
     )
     account = models.ForeignKey(
-        "payments.UserAccounts",
+        "payments.JambopayAccounts",
         related_name="wifi_subscription_payment_account",
         on_delete=models.CASCADE,
         null=True,

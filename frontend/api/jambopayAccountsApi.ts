@@ -200,12 +200,28 @@ export interface TillSetupCheck {
 }
 
 /** The WaziPOS collection account (WAZIPOS_SYSTEM_TILL) linked to the platform business (payments/utils/wazipos_collection_link.py). */
+/** One of WaziPOS's own accounts: WALLET (token payments end here) or ESCROW (held payments). */
+export interface WaziposOwnAccount {
+    key: 'WALLET' | 'ESCROW';
+    title: string;
+    description: string;
+    /** WRONG_KIND: the number is recorded as another kind of account. */
+    status: 'LINKED' | 'MISSING' | 'WRONG_KIND';
+    account_number: string | null;
+    /** Named in backend/.env (else created in the app). */
+    from_env: boolean;
+    can_create: boolean;
+    message?: string;
+}
+
 export interface WaziposCollectionLink {
     status: 'LINKED' | 'MISSING' | 'NO_TILL' | 'NO_PLATFORM' | 'NO_OWNER';
+    /** The escrow account number (older apps). */
     till: string | null;
     entity: { id: string; title: string } | null;
     owner: { id: string; name: string } | null;
-    account: { id: string; account_number: string; account_name: string; account_type: string } | null;
+    account: { account_number: string; account_type: string } | null;
+    accounts: WaziposOwnAccount[];
     message: string;
     can_create: boolean;
 }
@@ -213,8 +229,9 @@ export interface WaziposCollectionLink {
 export default {
     /** Superuser: links the platform business's owner-held collection-account row for the till (auto). */
     getCollectionLink: () => client.post(ADMIN, { action: 'SuperuserGetWaziposCollectionLink' }),
-    /** Platform owner: record the till as the platform business's collection account, held by them. */
-    createCollectionAccount: (account_name?: string) => client.post(ADMIN, { action: 'SuperuserCreateWaziposCollectionAccount', ...(account_name ? { account_name } : {}) }),
+    /** Platform owner: open a missing WaziPOS account at JamboPay (on their phone), recorded on the platform business in their name. */
+    createCollectionAccount: (account?: 'WALLET' | 'ESCROW') =>
+        client.post(ADMIN, { action: 'SuperuserCreateWaziposCollectionAccount', ...(account ? { account } : {}) }, { timeout: 60000 }),
     /** status: 'OPEN' (due, being paid, failed, no account) | a single status. */
     /** Every pay-in and where it went (direct to a wallet, or escrow with each recipient's share). route: ALL | DIRECT | ESCROW | FALLBACK | USER_WALLET | WAZIPOS | DEMO. */
     getPayIns: (route = 'ALL', q = '') => client.post(ADMIN, { action: 'SuperuserGetPayIns', route, ...(q ? { q } : {}) }),

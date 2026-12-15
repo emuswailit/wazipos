@@ -14,6 +14,7 @@ import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { uploadPendingCustomerOrders, type UploadSummary } from '@/services/customerOrderUploader';
 import { uploadPendingWholesaleOrders } from '@/services/wholesaleOrderUploader';
 import { flushDiningOutbox } from '@/services/diningOutbox';
+import { reportUnsentWork } from '@/utils/unsentReporter';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const RETRY_INTERVAL_MS = 2 * 60 * 1000;
@@ -32,6 +33,8 @@ export function useOfflineOrderSync() {
             await uploadPendingWholesaleOrders().catch((e) => console.warn('[useOfflineOrderSync] wholesale upload failed:', e));
             // Restaurant bar & stock writes made offline.
             await flushDiningOutbox().catch((e) => console.warn('[useOfflineOrderSync] dining outbox failed:', e));
+            // What is still unsent after this pass: staff devices alert the business's admins.
+            await reportUnsentWork();
             if (mountedRef.current) setLastSummary(summary);
             if (__DEV__ && (summary.uploaded || summary.failed)) {
                 console.log('[useOfflineOrderSync]', summary);

@@ -8,7 +8,7 @@ from intergrations.jambopay import jambopay_wallet
 from . import models
 from datetime import datetime, timedelta
 from core.time_utils import it_is_route_peak
-from payments.models import UserAccounts
+from payments.models import JambopayAccounts
 from rest_framework_gis.serializers import GeoFeatureModelSerializer
 
 
@@ -244,8 +244,8 @@ class VehiclesSerializer(serializers.ModelSerializer):
     def get_collector_account_number(self, obj):
         account = None
         if obj.collector:
-            if UserAccounts.objects.filter(owner=obj.collector).exists():
-                account =UserAccounts.objects.filter(owner=obj.collector).first()
+            if JambopayAccounts.objects.filter(kind="PERSONAL", holder=obj.collector).exists():
+                account =JambopayAccounts.objects.filter(kind="PERSONAL", holder=obj.collector).first()
                 return account.account_number
         else:
             return None
@@ -582,37 +582,12 @@ class PassengersSerializer(serializers.ModelSerializer):
         read_only_fields = ("owner", "created", "updated", "entity", "id")
 
 class VehicleCollectionAccountSerializer(serializers.ModelSerializer):
-    # balance = serializers.SerializerMethodField(read_only=True)
-    
+    """A vehicle's till (JambopayAccounts kind VEHICLE)."""
+
     class Meta:
-        model = models.VehicleCollectionAccount
-        fields = (
-            "id",
-            "vehicle",
-            "psp",
-            "account_name",
-            "account_number",
-            "currency",
-            "owner",
-            "created",
-            "updated",
-        )
-        read_only_fields = ("owner", "created", "updated", "entity", "id")
-    # def get_balance(self, obj):
-    #     if obj.account_number:
-    #         print("ACC No", obj.account_number)
-    #         data =  {
-
-    #                 "accountNo":obj.account_number 
-    #                 }
-    #         errors, balance =jambopay_check_wallet_balance.check_wallet_balance(data)
-
-    #         if balance:
-    #             return balance
-    #         else:
-    #             return "--:--"
-    #     else:
-    #         return "--:--"
+        model = JambopayAccounts
+        fields = ("id", "kind", "entity", "vehicle", "holder", "account_name", "account_number", "currency", "status", "note", "created", "updated")
+        read_only_fields = fields
 
 
 class TicketPaymentSettlementSerializer(serializers.ModelSerializer):
@@ -995,19 +970,13 @@ class SaccoPersonnelSerializer(serializers.ModelSerializer):
     
 
 class SaccoPersonnelAccountsSerializer(serializers.ModelSerializer):
+    """A crew member's wallet (JambopayAccounts kind PERSONAL)."""
+
     class Meta:
-        model = models.SaccoPersonnelAccount
-        fields = (
-            "id",
-            "entity",
-            "sacco_personnel",
-            "psp",
-            "account_number",
-            "account_name",
-            "created",
-            "updated",
-        )
-        read_only_fields = ("owner", "created", "updated", "entity", "id")
+        model = JambopayAccounts
+        fields = ("id", "kind", "entity", "vehicle", "holder", "account_name", "account_number", "currency", "status", "note", "created", "updated")
+        read_only_fields = fields
+
 
 class SaccoSettlementAccountsSerializer(serializers.ModelSerializer):
     administrator_title = serializers.SerializerMethodField(read_only=True)

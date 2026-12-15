@@ -115,6 +115,9 @@ const SW: Record<string, string> = {
     "Only platform administrators can manage agents.": "Wasimamizi wa jukwaa pekee ndio wanaoweza kusimamia mawakala.",
     "This is for WaziPOS agents. Ask a super agent to add you, finish your checks in My network, then sign in again.": "Hii ni kwa mawakala wa WaziPOS. Mwombe wakala mkuu akuongeze, maliza ukaguzi wako katika Mtandao wangu, kisha uingie tena.",
     "This is for an agent's field assistants. Ask your agent to hire you, finish your checks in My network, then sign in again.": "Hii ni kwa wasaidizi wa uwanjani wa wakala. Mwombe wakala wako akuajiri, maliza ukaguzi wako katika Mtandao wangu, kisha uingie tena.",
+    "Welcome tokens": "Tokeni za kukaribisha",
+    "It starts with free welcome tokens (valid a month). Its owner opens it the next time they sign in.": "Inaanza na tokeni za kukaribisha bure (halali kwa mwezi mmoja). Mmiliki wake ataifungua atakapoingia tena.",
+    "The business gets free welcome tokens, valid a month; then it buys tokens.": "Biashara inapata tokeni za kukaribisha bure, halali kwa mwezi mmoja; kisha inanunua tokeni.",
 };
 
 export default SW;

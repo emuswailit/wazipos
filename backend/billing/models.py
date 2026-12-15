@@ -1,9 +1,11 @@
 # billing/models.py — WaziPOS Tokens (pay per use, replaces the monthly subscription).
 #
-#   TokenWallet  one per business: balance, trial end, alert state
-#   TokenLedger  every movement, signed: TOPUP / BONUS / USAGE / TRIAL (usage at 0
-#                during the free month) / COVERED (usage while an old paid
-#                subscription still runs, or past the monthly ceiling) / ADJUST.
+#   TokenWallet  one per business: balance, welcome tokens (how many, when they expire),
+#                alert state
+#   TokenLedger  every movement, signed: TOPUP / BONUS / WELCOME (free tokens on approval,
+#                valid WELCOME_DAYS) / WELCOME_EXPIRED (the unused rest taken back) / USAGE /
+#                COVERED (usage at 0: before approval, while an old paid subscription
+#                still runs, past the monthly ceiling, or a sale made offline) / ADJUST.
 #                `idem_key` is unique: an order payment or a top-up is counted once
 #                however many times its signal or reconciler fires.
 
@@ -18,13 +20,18 @@ class TokenWallet(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     entity = models.OneToOneField(Entities, related_name="token_wallet", on_delete=models.CASCADE)
     balance = models.DecimalField(max_digits=14, decimal_places=2, default=0)
-    trial_started_at = models.DateTimeField(null=True, blank=True)
-    trial_ends_at = models.DateTimeField(null=True, blank=True)
+    # Welcome tokens (billing.services.grant_welcome): given once on approval, counted as spent
+    # before bought tokens; whatever is left of them expires at welcome_expires_at
+    # (welcome_expired_at set once that is done).
+    welcome_granted_at = models.DateTimeField(null=True, blank=True)
+    welcome_expires_at = models.DateTimeField(null=True, blank=True)
+    welcome_tokens = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    welcome_expired_at = models.DateTimeField(null=True, blank=True)
     has_topped_up = models.BooleanField(default=False)
     low_balance_at = models.DecimalField(max_digits=10, decimal_places=2, default=100)
     last_low_alert_at = models.DateTimeField(null=True, blank=True)
     last_empty_alert_at = models.DateTimeField(null=True, blank=True)
-    trial_reminders = models.JSONField(default=list, blank=True)  # e.g. ["D5", "D1", "END"]
+    welcome_reminders = models.JSONField(default=list, blank=True)  # e.g. ["D5", "D1", "END"]
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -40,7 +47,8 @@ class TokenLedger(models.Model):
         TOPUP = "TOPUP", "Top-up"
         BONUS = "BONUS", "Bonus"
         USAGE = "USAGE", "Usage"
-        TRIAL = "TRIAL", "Free trial usage"
+        WELCOME = "WELCOME", "Welcome tokens"
+        WELCOME_EXPIRED = "WELCOME_EXPIRED", "Welcome tokens expired"
         COVERED = "COVERED", "Covered usage"
         ADJUST = "ADJUST", "Adjustment"
         # Flat pass-through costs (e.g. an IPRS ID check): billing.services.charge_service.

@@ -3,7 +3,7 @@
 //   Chats       your conversations with the assistant, plus the business's "Daily check" chat.
 //   Chat        ask about this business (sales, stock, money, customers, the farm…); the answer
 //               is worked out in the background, so the page polls until it arrives. Each answer
-//               is paid from the business's WaziPOS tokens (free questions in the free month).
+//               is paid from the business's WaziPOS tokens (welcome tokens pay for questions too).
 //   Standard /  Standard = better answers, Economy = much cheaper; chosen per question.
 //   Economy
 //   Daily check opt-in: each morning the assistant looks over the business and sends what is

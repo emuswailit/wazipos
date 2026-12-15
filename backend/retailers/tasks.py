@@ -410,7 +410,7 @@ def _legacy_settle_cashless_customer_order_payments():
         for ubop in unsettled:
             reference_number = generate_reference_number(
                 ubop.entity,
-                ubop.entity_collection_account.owner,
+                ubop.entity_collection_account.holder,
             )
             errors, result_json = process_collection_settlement(
                 ubop.amount,

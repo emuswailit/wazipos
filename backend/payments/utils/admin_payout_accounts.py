@@ -325,9 +325,9 @@ def save_user_payout_account(data, user):
     details.pop("is_verified", None)
     if str(details.get("account_type") or "").upper() == "WALLET":
         # A person's WALLET payout account is always their own WaziPOS wallet.
-        from payments.models import UserWallets
+        from payments.models import JambopayAccounts
 
-        wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+        wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, status=JambopayAccounts.Status.ACTIVE).exclude(account_number=None).first()
         if not wallet:
             return ["Open your WaziPOS wallet first (Shopping -> My Wallet)"], None
         details["account_number"] = wallet.account_number

@@ -694,7 +694,7 @@ def _wallet_summary(entity, ev):
     if w is None:
         return {"open": False, "available": None}
     avail = available_amount(w)
-    return {"open": True, "account_number": w.entity_account_number,
+    return {"open": True, "account_number": w.account_number,
             "available": str(avail) if avail is not None else None}
 
 
@@ -745,7 +745,7 @@ def _file_stipend(p, user=None):
         waiting = EventParticipant.objects.filter(event=ev, stipend_status=S.INSUFFICIENT_FUNDS).count()
         _tell_organisers(ev, f"{ev.title}: top up the wallet for stipends", [
             f"{waiting} stipend{'s' if waiting != 1 else ''} of KES {amount:,.0f} {'are' if waiting != 1 else 'is'} waiting: "
-            f"wallet {w.entity_account_number} has KES {max(available, 0):,.0f} free.",
+            f"wallet {w.account_number} has KES {max(available, 0):,.0f} free.",
             "Load the wallet, then use Retry stipends on the event.",
         ], "funds")
         return

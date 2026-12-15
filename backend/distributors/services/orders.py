@@ -187,6 +187,11 @@ def place_order(user, data, *, wholesaler=None, distributor=None):
         distributor = Entities.objects.filter(id=data.get("distributor") or None, entity_type__in=distributor_types_for(wholesaler)).first() if data.get("distributor") else None
         if not distributor:
             return ["Pick the distributor"], None
+    from payments.utils.entity_wallets import remote_order_errors
+
+    blocked = remote_order_errors(distributor, user)
+    if blocked:
+        return blocked, None
 
     # SKU lines: split across the distributor's lots, expiring first (products/skus.py).
     from products.skus import expand_order_data

@@ -5,7 +5,6 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from django.db import transaction
 from core.phone_number_utils import get_telco_by_phone_number
 from core.responses import custom_error_response, custom_json_response, custom_success_message,custom_errors_response
-from intergrations.jambopay.jambopay_get_profile_accounts import get_jambopay_main_profile
 from . import sacco_permissions
 from .utils  import sacco_utils
 from . import serializers,models
@@ -828,11 +827,6 @@ class SaccoUserRegisterView(CreateModelMixin, generics.GenericAPIView):
 
 
         if user_obj:
-            errors, profile = get_jambopay_main_profile(user_obj.phone)
-            if profile:
-                user_obj.is_jp_profile_updated = True
-                user_obj.save()
-
 
             print("Finally my user", user_obj)
             if models.Members.objects.filter(user=user_obj).exists():

@@ -454,6 +454,9 @@ export function AuthProvider({
             }
             // 2. Nothing is deleted on sign-out (utils/storageScope), but say what is still waiting.
             const pending = await guard.unsyncedSummary();
+            // The server keeps what this device holds, so the admins hear if a staff member
+            // signs out with work unsent (utils/unsentReporter).
+            await require('@/utils/unsentReporter').reportUnsentWork(true);
             if (pending.total > 0) {
                 const ok = await confirmAsync(
                     t("Some work has not been sent yet"),

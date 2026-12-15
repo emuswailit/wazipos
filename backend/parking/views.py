@@ -2,7 +2,7 @@
 from django.shortcuts import get_object_or_404
 from rest_framework.pagination import PageNumberPagination
 from rest_framework import exceptions, permissions, generics, status
-from intergrations.jambopay.jambopay_wallet import get_wallet_balance, check_user_jambopay_profile_by_phone
+from intergrations.jambopay.jambopay_wallet import get_wallet_balance
 from rest_framework.decorators import (
     api_view,
     permission_classes,

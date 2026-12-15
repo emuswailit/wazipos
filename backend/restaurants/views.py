@@ -1299,6 +1299,15 @@ def diningAPIView(request):
     ok = lambda msg, data, key: custom_success_message(0, msg, data, key)
     fail = lambda msg, errors: custom_errors_response(1, msg, errors)
 
+    # Writes made offline (services/diningOutbox): only from the business admin's device, and
+    # sent only while the business has tokens (billing.services.offline_problem).
+    if str(request.data.get("offline") or "").lower() in ("true", "1"):
+        from billing.services import offline_problem
+
+        problem = offline_problem(request.user, getattr(request.user, "entity", None))
+        if problem:
+            return fail("Not sent", [problem])
+
     # ---- customers
     if action == "GetRestaurants":
         return ok("Restaurants", d.list_restaurants(request.data, request.user), "restaurants")

@@ -378,7 +378,7 @@ CORS_ORIGIN_WHITELIST = ("http://localhost:3000",)
 # browsers would refuse every request at the CORS preflight.
 from corsheaders.defaults import default_headers  # noqa: E402
 
-CORS_ALLOW_HEADERS = (*default_headers, "x-client-source", "x-client-route")
+CORS_ALLOW_HEADERS = (*default_headers, "x-client-source", "x-client-route", "x-device-id")
 
 CELERY_BROKER_URL = 'redis://localhost:6379/0'
 CELERY_RESULT_BACKEND = "django-db"

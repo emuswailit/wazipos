@@ -305,8 +305,8 @@ def retry_all_failed(user, data):
 
 
 def _till_owners(till):
-    """People whose wallet records (UserAccounts / UserWallets) point at the till account."""
-    from payments.models import UserAccounts, UserWallets
+    """People whose wallet records (JambopayAccounts other than the escrow) point at the till account."""
+    from payments.models import JambopayAccounts
 
     def who(u):
         if u is None:
@@ -315,10 +315,9 @@ def _till_owners(till):
         return f"{name or getattr(u, 'email', None) or u.pk} ({getattr(u, 'phone', None) or 'no phone'})"
 
     found = []
-    for a in UserAccounts.objects.filter(account_number=till).select_related("owner")[:5]:
-        found.append(f"older wallet account owned by {who(a.owner)}")
-    for w in UserWallets.objects.filter(account_number=till).select_related("user")[:5]:
-        found.append(f"WaziPOS wallet of {who(w.user)}")
+    for w in (JambopayAccounts.objects.filter(account_number=till, kind__in=("PERSONAL", "BUSINESS", "VEHICLE"))
+              .select_related("holder")[:5]):
+        found.append(f"{w.get_kind_display()} wallet of {who(w.holder)}")
     return found
 
 

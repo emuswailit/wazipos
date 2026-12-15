@@ -4,14 +4,14 @@
 # accounts -> tap an account): its details and live balance, payouts, the PIN of its JamboPay
 # profile, and recent pay-ins and payouts.
 #
-# Ownership: every action takes an account number and checks it is among the accounts JamboPay
-# returns for the person's confirmed numbers (payments/utils/my_jambopay_accounts.py, 60 s cache).
-# The phone is never taken from the request.
+# Ownership: every action takes an account number and checks it is one of the person's accounts in
+# WaziPOS's own records (payments/utils/my_jambopay_accounts.my_rows); JamboPay is never asked to
+# list accounts. The phone is never taken from the request.
 #
 # What a person may do depends on what WaziPOS uses the account for:
 #   WALLET   their own WaziPOS wallet: payouts go through payments/utils/user_wallets (its ledger,
 #            UserWalletTransactions), exactly as on My Wallet.
-#   FREE     nothing in WaziPOS uses it: payouts here, recorded in JambopayAccountPayouts.
+#   FREE     (no longer reachable since 2026-12-15: only accounts WaziPOS knows are listed)
 #   MANAGED  WaziPOS uses it elsewhere (a business collection wallet with maker / checker, a charity
 #            or vehicle wallet, a platform account): no payouts here, so those rules can't be skipped.
 # Every payout is released with the OTP JamboPay SMSes to the holder (payout_core). No PINs are
@@ -51,40 +51,46 @@ class AccountError(Exception):
 # ---------------------------------------------------------------- ownership
 
 def _own(user, number):
-    """(phone entry, account) for one of the person's own accounts, or AccountError."""
-    from payments.utils.my_jambopay_accounts import my_jambopay_accounts
+    """
+    (phone entry, account) for one of the person's accounts AS WAZIPOS KNOWS THEM (their wallet,
+    vehicle tills they hold, collection accounts of businesses they own or administer), or
+    AccountError. JamboPay is never asked to list accounts (user rule, 2026-12-15).
+    """
+    from payments.utils.my_jambopay_accounts import account_json, my_rows
+    from payments.utils.user_wallets import _msisdn
 
     number = "".join(ch for ch in str(number or "") if ch.isdigit())
     if not number:
-        raise AccountError("Pick one of your JamboPay accounts")
-    data = my_jambopay_accounts(user)
-    for phone in data.get("phones") or []:
-        for acc in phone.get("accounts") or []:
-            if str(acc.get("account_number")) == number:
-                return phone, acc
-    raise AccountError("That account isn't on any of your confirmed phone numbers")
+        raise AccountError("Pick one of your accounts")
+    row = next((r for r in my_rows(user) if str(r.account_number or "") == number), None)
+    if row is None:
+        raise AccountError("That isn't one of your WaziPOS accounts")
+    info = account_json(row, user)
+    acc = {
+        "account_number": number, "name": info["title"], "description": info["kind_label"],
+        "account_type": info["kind_label"], "currency": row.currency or "KES", "current_balance": "0",
+        "book_balance": "0", "is_active": info["usable"], "is_default": False,
+        "created": row.created.isoformat() if row.created else None, "in_wazipos": info["kind_label"],
+        "opened_through": "WAZIPOS", "partner": None,
+    }
+    # The JamboPay profile (and its PIN) is the holder's phone: shown only to the holder.
+    phone = _msisdn(row.phone or getattr(row.holder, "phone", None))[1] if row.holder_id == user.pk else ""
+    entry = {"phone": phone or "", "label": None, "holder": None, "row": row}
+    return entry, acc
 
 
 def _role(user, number):
-    """(WALLET | FREE | MANAGED, label shown to the person)."""
-    from payments.models import UserWallets
-    from payments.utils.jambopay_accounts import _local_links
-    from payments.utils.my_jambopay_accounts import _mine
+    """(WALLET | MANAGED, label shown to the person). Only the person's own wallet pays out here."""
+    from payments.utils.my_jambopay_accounts import KIND_LABELS, my_rows
 
-    wallet = UserWallets.objects.filter(user=user, account_number=number).first()
-    if wallet is not None:
+    row = next((r for r in my_rows(user) if str(r.account_number or "") == str(number)), None)
+    if row is not None and row.kind == "PERSONAL":
         return WALLET, "Your WaziPOS wallet"
-    mine = _mine(user)
-    if number in mine:
-        return MANAGED, mine[number]
-    try:
-        links, _problems = _local_links()
-    except Exception:  # noqa: BLE001 — can't tell: be safe, no payouts here
-        return MANAGED, "WaziPOS couldn't check what this account is used for just now"
-    if links.get(number):
-        # Used by WaziPOS for someone or something else: never name it here.
-        return MANAGED, "Used by WaziPOS elsewhere"
-    return FREE, None
+    if row is not None and row.kind == "BUSINESS":
+        return MANAGED, f"Collection account of {row.entity.title}: pay out on Profile → Business wallet"
+    if row is not None and row.kind == "VEHICLE":
+        return MANAGED, "Vehicle till: pay out from the vehicle's page"
+    return MANAGED, KIND_LABELS.get(getattr(row, "kind", ""), "Managed by WaziPOS")
 
 
 # ---------------------------------------------------------------- details
@@ -93,7 +99,7 @@ def _wallet_entries(user, number):
     from payments.models import UserWalletTransactions
 
     out = []
-    rows = UserWalletTransactions.objects.filter(wallet__user=user, wallet__account_number=number)[:30]
+    rows = UserWalletTransactions.objects.filter(wallet__holder=user, wallet__account_number=number)[:30]
     for t in rows:
         out.append({
             "id": str(t.id), "source": "WALLET",
@@ -124,13 +130,11 @@ def _payout_json(p):
 
 
 def _collection_payouts(user, number):
-    from django.db.models import Q
-
     from payments.models import EntityWalletPayouts
 
     rows = (
-        EntityWalletPayouts.objects.filter(wallet__entity_account_number=number)
-        .filter(Q(wallet__administrator_id=user.pk) | Q(wallet__administrator__isnull=True, wallet__owner_id=user.pk))
+        EntityWalletPayouts.objects.filter(wallet__account_number=number)
+        .filter(wallet__holder=user)
         .order_by("-created")[:30]
     )
     return [{
@@ -189,7 +193,7 @@ def details(user, data):
 
     errors, balance = live_balance(number)
     try:
-        has_pin = pin_is_set(phone["phone"])
+        has_pin = pin_is_set(phone["phone"]) if phone.get("phone") else None
     except Exception:  # noqa: BLE001
         has_pin = None
     return {
@@ -365,6 +369,8 @@ def pin(user, data):
     from payments.utils.wallet_pin_admin import own_phone_pin
 
     phone, _acc = _own(user, (data or {}).get("account_number"))
+    if not phone.get("phone"):
+        raise AccountError("Only the account holder manages its JamboPay PIN")
     action = PIN_ACTIONS.get(str((data or {}).get("pin_action") or "").strip())
     if not action:
         raise AccountError("Pick Check, Set or Change")

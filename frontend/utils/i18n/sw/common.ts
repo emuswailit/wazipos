@@ -1160,6 +1160,13 @@ const SW: Record<string, string> = {
     "Keep {from}": "Baki na {from}",
     "Cancel question": "Ghairi swali",
     "{tokens} tokens for the work done before it stopped": "Tokeni {tokens} kwa kazi iliyofanyika kabla ya kusimama",
+    "Free welcome tokens": "Tokeni za kukaribisha bure",
+    "Offline sales are free": "Mauzo bila mtandao ni bure",
+    "Start with free tokens": "Anza na tokeni za bure",
+    "Pay per answer in tokens. Pick Standard for deeper answers or Economy for quick ones. Your welcome tokens pay for questions too.": "Lipia kila jibu kwa tokeni. Chagua Standard kwa majibu ya kina au Economy kwa majibu ya haraka. Tokeni zako za kukaribisha zinalipia maswali pia.",
+    "Free welcome tokens, then pay per order with WaziPOS Tokens — no monthly fee": "Tokeni za kukaribisha bure, kisha lipia kila oda kwa Tokeni za WaziPOS — hakuna ada ya kila mwezi",
+    "When we approve your business you get free tokens for up to a month of orders. Every sale shows its real price, so your first bill is never a surprise.": "Tukiidhinisha biashara yako unapata tokeni za bure za oda hadi mwezi mmoja. Kila mauzo yanaonyesha bei yake halisi, kwa hivyo bili yako ya kwanza haitakushangaza.",
+    "Network down? Keep selling for cash on the business admin’s device for up to a day. Offline sales use no tokens; they sync the moment you’re back.": "Mtandao umekatika? Endelea kuuza kwa pesa taslimu kwenye kifaa cha msimamizi wa biashara hadi siku moja. Mauzo bila mtandao hayatumii tokeni; yanatumwa mara mtandao unaporudi.",
 };
 
 export default SW;

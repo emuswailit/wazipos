@@ -1049,6 +1049,8 @@ class RetailerOrders(EntityRelatedModel):
         help_text="Indent this order was generated from, if any.",
     )
     draft_id = models.CharField(max_length=100, null=True, blank=True)
+    # Made offline on the business admin's device and sent later: free of tokens (billing/signals).
+    sold_offline = models.BooleanField(default=False)
     payment_method = models.ForeignKey(
         "payments.PaymentMethods",
         related_name="reatiler_order_payment_method",

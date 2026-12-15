@@ -917,6 +917,14 @@ const SW: Record<string, string> = {
     "SMS / call consent": "Idhini ya SMS / simu",
     "Joined via": "Alijiunga kupitia",
     "Joined": "Alijiunga",
+    "WaziPOS wallet": "Pochi ya WaziPOS",
+    "WaziPOS escrow": "Akaunti ya amana ya WaziPOS",
+    "Token payments end here; commissions and bonuses are paid from it.": "Malipo ya tokeni huishia hapa; kamisheni na bonasi hulipwa kutoka humo.",
+    "Holds customers' payments until each business or person is paid into their wallet.": "Huhifadhi malipo ya wateja hadi kila biashara au mtu alipwe kwenye pochi yake.",
+    "Set up WaziPOS's own accounts": "Weka akaunti za WaziPOS zenyewe",
+    "Payments can't be taken until both exist. Each is opened at JamboPay on your phone (payout OTPs come to it) and recorded on {name} in your name.": "Malipo hayawezi kupokelewa hadi zote mbili ziwepo. Kila moja inafunguliwa JamboPay kwenye simu yako (OTP za malipo zinakuja humo) na kurekodiwa kwa {name} kwa jina lako.",
+    "Only its owner ({owner}) can create it.": "Mmiliki wake pekee ({owner}) anaweza kuiunda.",
+    "Only its owner can create it.": "Mmiliki wake pekee anaweza kuiunda.",
 };
 
 export default SW;

@@ -38,6 +38,8 @@ app.conf.beat_schedule = {
     "assistant_daily_checks": {"task": "assistant.tasks.assistant_daily_checks", "schedule": crontab(hour=6, minute=30)},
     # JamboPay accounts screen (system super user): new balances every 5 minutes, only while it is open.
     "refresh_jambopay_accounts": {"task": "payments.tasks.refresh_jambopay_accounts", "schedule": 300.0},
+    # Optional payout reminders: wallet holders who asked to be reminded to pay out (08:00).
+    "send_payout_reminders": {"task": "payments.tasks.send_payout_reminders", "schedule": crontab(hour=8, minute=0)},
     # Charities: donations into charity wallets and payouts out of them followed to done / failed.
     "reconcile_charity_money": {"task": "charities.tasks.reconcile_charity_money", "schedule": 120.0},
     # Saccos: due contributions prepared for members on scheduled payments (07:00); pending payments followed.
@@ -47,6 +49,8 @@ app.conf.beat_schedule = {
     "reconcile_credit_payments": {"task": "credit.tasks.reconcile_credit_payments", "schedule": 60.0},
     "credit_daily": {"task": "credit.tasks.credit_daily", "schedule": crontab(hour=8, minute=0)},
     "billing_daily": {"task": "billing.tasks.billing_daily", "schedule": crontab(hour=9, minute=0)},
+    # Unsent work left on staff devices whose sign-in ended or lapsed: the admins are emailed.
+    "unsent_work_sweep": {"task": "authentication.tasks.unsent_work_sweep", "schedule": 900.0},
     # Agent network: activation, retention, usage share; closes the payout cycle when it's due.
     "network_daily": {"task": "network.tasks.network_daily", "schedule": crontab(hour=2, minute=30)},
     # Tax: an invoice for every paid sale (taxes/invoices.py); reminders, turnover and deadlines daily.

@@ -71,10 +71,10 @@ def blockers(user):
             "to close it first (email info@wazipos.co.ke)."
         )
     try:
-        from payments.models import UserWallets
+        from payments.models import JambopayAccounts
         from payments.utils.user_wallets import balance
 
-        wallet = UserWallets.objects.filter(user=user).exclude(account_number__isnull=True).exclude(account_number="").first()
+        wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=user).exclude(account_number__isnull=True).exclude(account_number="").first()
         if wallet is not None:
             available = balance(wallet).get("available")
             if available is None:

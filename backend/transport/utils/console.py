@@ -63,7 +63,7 @@ def overview(user):
             "payments": paid.count(),
             "pending": payments.filter(status="PENDING").count(),
         },
-        "sacco_wallet": {"account_number": sacco_wallet.entity_account_number, "account_name": sacco_wallet.entity_account_name} if sacco_wallet else None,
+        "sacco_wallet": {"account_number": sacco_wallet.account_number, "account_name": sacco_wallet.account_name} if sacco_wallet else None,
         "vehicles_without_wallet": sum(1 for v in vehicles.filter(is_active="true") if _wallet(v)["status"] in ("NONE", "FAILED")),
     }
 

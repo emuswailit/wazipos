@@ -301,10 +301,6 @@ export default function ProfileScreen() {
             rows.push({ key: 'sub', label: 'Monthly subscription', value: formatMoney(u.monthly_subscription), icon: Wallet });
         if (!isBlank(u.entity_registration_fee))
             rows.push({ key: 'reg', label: 'Registration fee', value: formatMoney(u.entity_registration_fee), icon: CreditCard });
-        if (!isBlank(u.entity_trial_done)) {
-            const done = isTrueFlag(u.entity_trial_done);
-            rows.push({ key: 'trial', label: 'Free trial', value: done ? 'Used' : 'Available', icon: done ? CheckCircle2 : CircleDashed, tone: done ? 'muted' : 'good' });
-        }
         if (!isBlank(u.documents_uploaded)) {
             const ok = isTrueFlag(u.documents_uploaded);
             rows.push({ key: 'docs', label: 'Business documents', value: ok ? 'Uploaded' : t("Not uploaded yet"), icon: FileText, tone: ok ? 'good' : 'warn' });
@@ -382,9 +378,6 @@ export default function ProfileScreen() {
             {!isBlank(u.monthly_subscription) ? (
                 <Stat label={t('Monthly plan')} value={formatMoney(u.monthly_subscription)} theme={theme} colors={colors} />
             ) : null}
-            {!isBlank(u.entity_trial_done) ? (
-                <Stat label={t('Free trial')} value={t(isTrueFlag(u.entity_trial_done) ? 'Used' : 'Available')} theme={theme} colors={colors} />
-            ) : null}
         </View>
     );
 
@@ -456,7 +449,7 @@ export default function ProfileScreen() {
             <Section title={t('Phone numbers')} subtitle={t('Account phone + additional numbers')} theme={theme} colors={colors}>
                 <PhoneNumbersCard />
             </Section>
-            <Section title={t('My JamboPay accounts')} subtitle={t('On your confirmed phone numbers')} theme={theme} colors={colors}>
+            <Section title={t('My accounts')} subtitle={t('Your wallet and the business accounts you manage on WaziPOS')} theme={theme} colors={colors}>
                 <MyJambopayAccountsCard />
             </Section>
             {entityRows.length > 0 ? (

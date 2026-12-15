@@ -1,7 +1,8 @@
 from datetime import datetime
 from rest_framework import exceptions
 from intergrations.jambopay.jambopay_create_whitelabel_account import create_white_label_account
-from payments.models import BranchCollectionAccount,PaymentServicesProvider, EntityPSPCollectionAccount, UserAccounts
+from payments.models import BranchCollectionAccount,PaymentServicesProvider, EntityPSPCollectionAccount, JambopayAccounts
+from payments.utils.user_wallets import record_wallet
 from payments.utils.payment_utils import create_user_account
 from retailers.models import  CustomerOrders,RetailerIndent
 from transport.models import Tickets, TicketPaymentSettlement, TransferBookings, JourneyBookings
@@ -1508,7 +1509,7 @@ def create_local_entity_by_agent(data, user):
                 errors, collection_account = create_user_account(data, employee.user)
                 # Send sms
                 if collection_account:
-                    message = f"Your account number {collection_account.entity_account_number} has been created at WaziPOS. Your can dial *615*50# on your phone number {collection_account.entity_account_phone} to set your pin"
+                    message = f"Your account number {collection_account.account_number} has been created at WaziPOS. Your can dial *615*50# on your phone number {collection_account.phone} to set your pin"
 
                     errors, sent = send_sms(created.owner.phone, message)
                     return [], created
@@ -2188,7 +2189,7 @@ def create_corporate_wallet(data, user):
        
     else:
         entity =authentication_models_validators.validate_entity(data["entity"])
-        if EntityPSPCollectionAccount.objects.filter(entity=entity).exists():
+        if JambopayAccounts.objects.filter(kind="BUSINESS", entity=entity, account_number__isnull=False, status__in=JambopayAccounts.USABLE).exists():
             errors.append("Entity already has a collection account")
             return errors, None
 
@@ -2215,16 +2216,10 @@ def create_corporate_wallet(data, user):
             errors, account =create_white_label_account(payload)
 
             if account:
-                created=EntityPSPCollectionAccount.objects.create(
-                    psp=default_psp,
-                    administrator= employee,
-                    account_number=account["accountNo"],
-                    account_name=account["name"],
-                    account_phone=account_phone,
-                    currency=account["currency"],
-                    entity=entity,
-                    owner=user
-                )
+                from payments.utils.entity_wallets import record_business_wallet
+
+                created = record_business_wallet(entity, entity.owner or user, account["accountNo"], account.get("name"),
+                                                 account_phone, account.get("currency") or "KES")
                 if created:
                     return [], created
                 else:
@@ -3616,19 +3611,10 @@ def create_user_account(user):
             if PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").exists():
                 psp=PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").first()
 
-                user_account = UserAccounts.objects.create(
-                    psp=psp,
-                    account_number=account["accountNo"],
-                    account_name=account["name"],
-                    account_phone=user.phone,
-                    account_type="WALLET",
-                    currency=account["currency"],
-                    entity=user.entity,
-                    owner=user
-                )
+                user_account = record_wallet(user, account["accountNo"], name=account["name"], phone=user.phone, currency=account["currency"])
                 if user_account:
                     print("fdfdfdf",user_account)
-                    message = f"Your wallet account number {user_account.account_number} has been created at JAMBOPAY. Your can dial *615*50# on your phone number {user_account.account_phone} to set your pin"
+                    message = f"Your wallet account number {user_account.account_number} has been created at JAMBOPAY. Your can dial *615*50# on your phone number {user_account.phone} to set your pin"
                  
                     errors, sent = send_sms(user.phone, message)
                     print("AT MESSAGE",errors)

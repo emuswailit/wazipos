@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from rest_framework import exceptions
 from authentication.utils.utils import generate_reference_number
-from payments.models import EntityPSPCollectionAccount,UserAccounts
+from payments.models import EntityPSPCollectionAccount,JambopayAccounts
 from employees.validators import employees_models_validators
 from authentication.models import Entities
 from authentication.validators import authentication_models_validators
@@ -85,20 +85,23 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
             return errors, retailer_order
 
     elif payment_method.title == "MOBILE MONEY":
-        payout_account = None
-        if PayoutAccounts.objects.filter(entity=retailer_order.wholesaler).exists():
-            payout_account = PayoutAccounts.objects.filter(entity=retailer_order.wholesaler).first()
-        else:
-            errors.append(f"{retailer_order.wholesaler.title} has no payout account")
-            return errors, retailer_order
+        # Payout accounts are optional (2026-12-15): the money lands in the wholesaler's collection account.
 
         payload = None
         telco, formatted_phone_number = get_telco_by_phone_number(mobile_money_phone)
         create_log("info", f"{formatted_phone_number} {telco}")
+        from payments.utils.entity_wallets import offline_only_message, takes_payments
+
+        if not takes_payments(retailer_order.wholesaler):  # no collection account: cash / credit only
+            errors.append(offline_only_message(retailer_order.wholesaler))
+            return errors, retailer_order
+        from payments.utils.entity_wallets import route_for
+
+        route, account_to = route_for(retailer_order.wholesaler, retailer_order)
         # Demo wholesalers: into the WaziPOS collection account; every pay-in logged to its order.
         from payments.utils.entity_wallets import pay_in_target
 
-        account_to = pay_in_target(retailer_order.wholesaler, reference_number, collection_account(), "FALLBACK",
+        account_to = pay_in_target(retailer_order.wholesaler, reference_number, account_to, route,
                                    amount=int(retailer_order.final_price_total + retailer_order.shipping_amount),
                                    payer=formatted_phone_number, order=retailer_order, order_kind="retailer", user=user)
         
@@ -196,33 +199,41 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
 
     elif payment_method.title == "JAMBOPAY WALLET":
         print("at Jambopay wallet", retailer_order.wholesaler)
-        if EntityPSPCollectionAccount.objects.filter(entity=retailer_order.wholesaler).exists():
-            wholesaler_collection_account = EntityPSPCollectionAccount.objects.filter(entity=retailer_order.wholesaler).first()
+        if JambopayAccounts.objects.filter(kind="BUSINESS", entity=retailer_order.wholesaler, status="ACTIVE").exists():
+            wholesaler_collection_account = JambopayAccounts.objects.filter(kind="BUSINESS", entity=retailer_order.wholesaler, status="ACTIVE").first()
         else:
             errors.append("Wholesaler has no collection account")
             return errors, retailer_order
 
         print("at Jambopay wallet", retailer_order.retailer)
-        if EntityPSPCollectionAccount.objects.filter(entity=retailer_order.retailer).exists():
-            retailer_collection_account = EntityPSPCollectionAccount.objects.filter(entity=retailer_order.retailer).first()
+        if JambopayAccounts.objects.filter(kind="BUSINESS", entity=retailer_order.retailer, status="ACTIVE").exists():
+            retailer_collection_account = JambopayAccounts.objects.filter(kind="BUSINESS", entity=retailer_order.retailer, status="ACTIVE").first()
         else:
             errors.append("No wallet for retailer")
             return errors, retailer_order
 
         if retailer_collection_account and wholesaler_collection_account:
+            from payments.utils.entity_wallets import offline_only_message, takes_payments
+
+            if not takes_payments(retailer_order.wholesaler):  # no collection account: cash / credit only
+                errors.append(offline_only_message(retailer_order.wholesaler))
+                return errors, retailer_order
+            from payments.utils.entity_wallets import route_for
+
+            route, account_to = route_for(retailer_order.wholesaler, retailer_order)
             data = {
                 "orderId": reference_number,
                 "amount": int(retailer_order.final_price_total),
                 "callBackUrl": jambopay_callback_url(),
                 "accountTo": __import__("payments.utils.entity_wallets", fromlist=["pay_in_target"]).pay_in_target(
-                    retailer_order.wholesaler, reference_number, collection_account(), "FALLBACK",
+                    retailer_order.wholesaler, reference_number, account_to, route,
                     amount=int(retailer_order.final_price_total), order=retailer_order, order_kind="retailer", user=user, channel="WALLET"),
                 "description": "Test_Wallet Checkout",
                 "modeOfPayment": "WALLET_AS_SERVICE",
                 "provider": "JAMBOPAY",
                 "data": {
                     "serviceType": "MERCHANTPAYMENT",
-                    "accountNo": retailer_collection_account.entity_account_number
+                    "accountNo": retailer_collection_account.account_number
                 }
             }
             print("data", data)
@@ -374,6 +385,10 @@ def create_draft_retailer_order(data, user):
             wholesaler_id)
         if order_terms == "":
             errors.append("Wholesaler ID cannot be empty")
+        # Online market: only wholesalers with an open collection account take remote orders.
+        from payments.utils.entity_wallets import remote_order_errors
+
+        errors.extend(remote_order_errors(wholesaler, user))
     except KeyError:
         errors.append("Wholesaler ID is required")
     
@@ -946,6 +961,16 @@ def create_retailer_order(data, user):
         
         return [], order
 
+    # Made offline (services/wholesaleOrderUploader): only from the business admin's device, sent
+    # only while the business has tokens; the sale itself is free (billing/signals).
+    sold_offline = str(order_details.get("offline") or "").lower() in ("true", "1")
+    if sold_offline:
+        from billing.services import offline_problem
+
+        problem = offline_problem(user, wholesaler_obj)
+        if problem:
+            return [problem], None
+
     # PRICING IS THE SERVER'S (the client's figures are not trusted).
     #   - buying retailers: the lot's price, or the wholesaler's active price
     #     offer when lower; no discount from the request;
@@ -1035,6 +1060,7 @@ def create_retailer_order(data, user):
         retailer=retailer_obj,
         order_terms=order_terms,
         draft_id=draft_id,
+        sold_offline=sold_offline,
         shipping_amount=shipping_amount,
         delivery_method=delivery_method,
         owner=user,
@@ -1516,11 +1542,11 @@ def process_retailer_order_payment(data, user):
 
 #     elif payment_method.title=="MOBILE MONEY":
        
-#         if not UserAccounts.objects.filter(owner = retailer_order.wholesaler.administrator).exists():
+#         if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=retailer_order.wholesaler.administrator).exists():
 #             errors.append("Entity admin has no collection account")
 #             return errors, None
 #         else:
-#             administrator_account =  UserAccounts.objects.filter(owner = retailer_order.wholesaler.administrator).first()
+#             administrator_account =  JambopayAccounts.objects.filter(kind="PERSONAL", holder=retailer_order.wholesaler.administrator).first()
 #             print("entity_collection_account",administrator_account)
       
 #             payload = None
@@ -1587,11 +1613,11 @@ def process_retailer_order_payment(data, user):
 #                 print("Hamnaa")
 #             return errors, None
 #     elif payment_method.title=="JAMBOPAY WALLET":
-#         if not UserAccounts.objects.filter(owner = user.entity.administrator).exists():
+#         if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=user.entity.administrator).exists():
 #             errors.append("Entity adminisrator has no collection account")
 #             return errors, None
 #         else:
-#             administrator_account =  UserAccounts.objects.filter(owner = user.entity.administrator).first()
+#             administrator_account =  JambopayAccounts.objects.filter(kind="PERSONAL", holder=user.entity.administrator).first()
 
 #         errors, wallet = get_account_by_phone(mobile_money_phone)
 #         if wallet:

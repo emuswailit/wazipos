@@ -8,7 +8,13 @@
 #     SignOutOtherDevices                -> {sessions, ended}
 #     Logout                             -> {ended}   (this device; the app calls it when signing out)
 #     GetTeamPresence                    -> {team: {counts, people[]}}  business admins: who is online,
-#                                           idle, working elsewhere or offline, and why
+#                                           idle, working elsewhere or offline, and why (+ unsent work)
+#     ReportUnsentWork    {items: [{key, label, count}]} -> {total, kept}  what this device holds
+#                                           unsent; staff devices alert the admins (utils/unsent_alerts.py)
+#     ApproveShopDevice   {session}      -> {team}  admins: the computer behind that desktop-app
+#                                           sign-in becomes the shop desktop (works offline, cash
+#                                           sales kept when tokens run out; billing.can_work_offline)
+#     RemoveShopDevice    {device}       -> {team}
 #
 #   GET/POST /api/v1/authentication/sessions/report?t=<signed>
 #     "This wasn't me" from the new-sign-in email. GET shows a confirmation page
@@ -53,6 +59,23 @@ def sessionsAPIView(request):
         if not sessions.can_see_team(user, entity):
             raise exceptions.PermissionDenied("Only the business's owner and admins can see who is signed in.")
         return custom_success_message(0, "Team presence", sessions.team_presence(entity), "team")
+
+    if action == "ReportUnsentWork":
+        from authentication.utils.unsent_alerts import record
+
+        return custom_success_message(0, "Noted", record(user, request, data), "data")
+
+    if action in ("ApproveShopDevice", "RemoveShopDevice"):
+        entity = getattr(user, "entity", None)
+        if action == "ApproveShopDevice":
+            errors, _d = sessions.approve_shop_device(user, entity, data.get("session"))
+            msg = "This desktop is now the shop desktop"
+        else:
+            errors = sessions.remove_shop_device(user, entity, data.get("device"))
+            msg = "Shop desktop removed"
+        if errors:
+            raise exceptions.ValidationError(errors)
+        return custom_success_message(0, msg, sessions.team_presence(entity), "team")
 
     if action == "Logout":
         return custom_success_message(0, "Signed out", {"ended": sessions.logout(user, request)}, "data")

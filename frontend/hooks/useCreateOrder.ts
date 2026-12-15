@@ -1,6 +1,6 @@
 // hooks/useCreateOrder.ts
 
-import { canWorkOffline } from '@/utils/offlineGuard';
+import { businessOutOfTokens, canWorkOffline } from '@/utils/offlineGuard';
 import { rungTerms } from '@/utils/units';
 import { groupBySku, splitAcrossLines } from '@/utils/skuGroups';
 import shopGuardApi from '@/api/shopGuardApi';
@@ -415,6 +415,22 @@ export function useCreateOrder() {
         const isMobileMoney = methodTitle === 'MOBILE MONEY';
         // Offline, only CASH sales are taken (saved on this device, synced when back online).
         const isOfflineAllowed = methodTitle === 'CASH';
+        // Out of WaziPOS tokens: staff devices stop; the admin's device and the shop desktop keep
+        // CASH sales on the device, sent (free) once tokens are bought (utils/offlineGuard).
+        const tokens = isOnline && !isRetryingPayment ? await businessOutOfTokens(user) : { out: false, reason: null };
+        const saveLocal = !isOnline || tokens.out;
+
+        if (tokens.out) {
+            const allowed = await canWorkOffline(user);
+            if (!allowed.ok) {
+                setErrorMessage(tokens.reason);
+                return;
+            }
+            if (regulatedItems.length || !isOfflineAllowed) {
+                setErrorMessage(t('This business is out of WaziPOS tokens: only CASH sales (no prescription-only or controlled items) can be kept on this device until tokens are bought.'));
+                return;
+            }
+        }
 
         if (regulatedItems.length && !isOnline) {
             setErrorMessage(t('Prescription-only and controlled items can\'t be sold offline — they go in the dispensing register. Connect and try again.'));
@@ -425,7 +441,8 @@ export function useCreateOrder() {
             setErrorMessage(t('You\'re offline: only CASH sales can be saved now. They sync automatically when the connection is back.'));
             return;
         }
-        // Offline only for businesses that keep stock, and for at most a day (utils/offlineGuard).
+        // Offline only on the admin's device or the shop desktop, for businesses that keep stock,
+        // and for at most a day (utils/offlineGuard).
         if (!isOnline) {
             const allowed = await canWorkOffline(user);
             if (!allowed.ok) {
@@ -456,6 +473,10 @@ export function useCreateOrder() {
                 setErrorMessage(t('Delivery needs an internet connection (it is priced by the server). Switch to pickup or reconnect.'));
                 return;
             }
+            if (saveLocal) {
+                setErrorMessage(t('Delivery waits until the business buys WaziPOS tokens. Switch to pickup.'));
+                return;
+            }
             if (!destination) {
                 setErrorMessage(t('Pin the customer\'s location for delivery.'));
                 return;
@@ -475,7 +496,7 @@ export function useCreateOrder() {
         try {
             const momoNumber = formatPhoneForJamboPay(paymentDetails?.mobileMoneyNumber || '');
 
-            if (!isOnline && isOfflineAllowed) {
+            if (saveLocal && isOfflineAllowed) {
                 const itemsToDeduct = processedLineItems
                     .filter(item => item.selectedProduct)
                     .flatMap((item: any) => toDeductions(item, retailerReceipts));
@@ -487,6 +508,8 @@ export function useCreateOrder() {
                 // Exactly what the online path sends, so the uploader can send it unchanged.
                 const uploadPayload = {
                     draft_id: draftId,
+                    // Made offline: free of tokens; the server takes it only from the business admin.
+                    offline: true,
                     customer_name: paymentDetails?.customerName || 'Walk-in Customer',
                     customer_phone: paymentDetails?.customerPhone || momoNumber || '',
                     credit_due_date: null, // offline sales are CASH only

@@ -4,7 +4,6 @@ from .. import models
 from employees.models import Employees
 from intergrations.jambopay import jambopay_wallet
 import json
-from payments.models import UserAccounts
 from utils.logging import create_log
 from payments.utils.jambopay_tariff import get_tariff
 
@@ -115,8 +114,7 @@ def change_user_account_pin(user, data):
 
 def _wallet_payout(data, user, channel):
     """Returns (errors, result) like the old functions."""
-    from payments.models import UserWallets
-    from payments.utils import payout_core, user_wallets
+    from payments.utils import user_wallets
 
     data = data or {}
     otp = user_wallets.otp_value(data)
@@ -166,28 +164,14 @@ def _wallet_payout(data, user, channel):
         kind = "PAYBILL"
 
     # The user's WaziPOS wallet: the normal two-step wallet payout (recorded in their history).
-    if UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).exists():
-        try:
-            tx = user_wallets.start_payout(user, amount, kind, number, ref, name, narration=narration)
-        except user_wallets.WalletError as e:
-            return list(e.errors) or [str(e)], None
-        return [], user_wallets.transaction_json(tx)  # AWAITING_PIN = awaiting the OTP
-
-    # An older wallet (UserAccounts) with no WaziPOS wallet yet: the same core, directly.
-    account = UserAccounts.objects.filter(owner=user).first()
-    if account is None or not account.account_number:
+    wallet = user_wallets.wallet_of(user)
+    if wallet is None or not wallet.account_number or wallet.status != wallet.Status.ACTIVE:
         return ["Open your WaziPOS wallet first"], None
     try:
-        reference = payout_core.new_order_id(getattr(user, "entity", None), user, fallback_prefix="WZUA")
-        psp_ref = payout_core.create(account.account_number, amount, kind, number, ref, reference, narration, name=name)
-    except payout_core.PayoutError as e:
+        tx = user_wallets.start_payout(user, amount, kind, number, ref, name, narration=narration)
+    except user_wallets.WalletError as e:
         return list(e.errors) or [str(e)], None
-    except payout_core.PayoutUnreachable:
-        return ["Could not reach JamboPay. Try again shortly."], None
-    user_wallets.park_send(psp_ref, user, {"what": "account_payout", "kind": kind, "reference": reference, "amount": str(amount)})
-    create_log("info", f"Wallet payout {reference}: KES {amount} {kind} from {account.account_number} by {user.pk} (awaiting OTP)")
-    return [], {"status": "AWAITING_OTP", "otp_ref": psp_ref, "reference_number": reference, "amount": amount,
-                "message": "Enter the OTP sent to your phone"}
+    return [], user_wallets.transaction_json(tx)  # AWAITING_PIN = awaiting the OTP
 
 
 def _user_pin_phone(user):

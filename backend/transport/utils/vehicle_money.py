@@ -54,12 +54,12 @@ def vehicle_wallet(vehicle, user):
 
     if rider_paid(vehicle):
         # A boda's money is in its rider's own wallet: only the rider uses it.
-        from payments.models import UserWallets
+        from payments.models import JambopayAccounts
 
         rider = rider_of(vehicle)
         if rider is None or rider.pk != user.pk:
             return None, f"{vehicle.registration}'s fares go to its rider's own wallet: only the rider can use it"
-        wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+        wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, status=JambopayAccounts.Status.ACTIVE).exclude(account_number=None).first()
         if not wallet:
             return None, "Open your WaziPOS wallet first"
         return wallet.account_number, None
@@ -234,7 +234,7 @@ def pay_vehicle_subscription(data, user):
 
     reference = new_order_id(vehicle.entity, user, fallback_prefix="WZVS")
     try:
-        psp_ref = uw.send_from_account(account_from, amount, "WALLET", sacco_wallet.entity_account_number, None, reference,
+        psp_ref = uw.send_from_account(account_from, amount, "WALLET", sacco_wallet.account_number, None, reference,
                                        f"{vehicle.registration} {subscription.title}"[:60])
     except uw.WalletError as e:
         return list(e.errors), None
@@ -254,11 +254,11 @@ def rider_dues(user):
     GetMyBodaDues: for each bike the rider rides, its sacco's subscriptions — what one
     period costs, how often, paid up to when, and whether one is due now.
     """
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
 
     today = timezone.localdate()
     bikes = models.Vehicles.objects.filter(vehicle_type="Bodaboda", is_active="true", driver__user=user).select_related("entity")
-    wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+    wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, status=JambopayAccounts.Status.ACTIVE).exclude(account_number=None).first()
     out = []
     for v in bikes:
         for sub in _subscriptions_for(v):

@@ -2088,6 +2088,13 @@ class Users(AbstractBaseUser, PermissionsMixin):
         decodeJTW["entity_registration_paid"] = f"{entity_registration_paid}"
         decodeJTW["entity_trial_done"] = f"{entity_trial_done}"
         decodeJTW["entity_title"] = f"{self.entity.title}"
+        # Only the business admin's device works offline (billing.services.can_work_offline).
+        try:
+            from billing.services import can_work_offline
+
+            decodeJTW["can_work_offline"] = "true" if can_work_offline(self, self.entity) else "false"
+        except Exception:
+            decodeJTW["can_work_offline"] = "false"
         # A demo business (core/demo.py): demo-only tools (e.g. approximate prices) show only here.
         decodeJTW["entity_is_demo"] = bool(getattr(self.entity, "is_demo", False))
         decodeJTW["monthly_subscription"] = f"{self.entity.monthly_subscription}"
@@ -3379,13 +3386,13 @@ class EntityOnboardings(models.Model):
     What an agent agreed with a business they registered:
     - the negotiated monthly subscription (also written to Entities.monthly_subscription;
       the agent's commission is their percentage of each payment of it),
-    - whether it starts on a one-month free trial or pays right away,
+    - whether it starts on welcome tokens (free, valid a month) or pays right away,
     - optional stock-take help to build the first inventory: how many people,
       what each is paid per day, for how many days, and which onboarders go.
     """
 
     class Start(models.TextChoices):
-        TRIAL = "TRIAL", _("One-month free trial")
+        WELCOME = "WELCOME", _("Welcome tokens (free, valid a month)")
         PAY_NOW = "PAY_NOW", _("Pays the subscription right away")
 
     class StockTakeStatus(models.TextChoices):
@@ -3398,7 +3405,7 @@ class EntityOnboardings(models.Model):
     entity = models.OneToOneField("Entities", related_name="onboarding", on_delete=models.CASCADE)
     agent = models.ForeignKey(Agents, related_name="onboardings", on_delete=models.PROTECT)
     monthly_subscription = models.DecimalField(max_digits=10, decimal_places=2)
-    subscription_start = models.CharField(max_length=10, choices=Start.choices, default=Start.TRIAL)
+    subscription_start = models.CharField(max_length=10, choices=Start.choices, default=Start.WELCOME)
     stock_take_help = models.BooleanField(default=False)
     stock_take_persons = models.PositiveSmallIntegerField(default=0)
     stock_take_daily_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="Paid per person per day")
@@ -3460,6 +3467,17 @@ class UserSessions(models.Model):
     end_reason = models.CharField(max_length=10, choices=EndReason.choices, blank=True, default="")
     ended_ip = models.GenericIPAddressField(null=True, blank=True)
     replaced_by = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="replaced")
+    # The WaziPOS desktop app's own id for the computer (X-Device-Id), the same whoever signs in:
+    # a business's admin may approve it as the shop desktop (ShopDevices).
+    device_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    # Work this device last reported as not yet sent (authentication/utils/unsent_alerts.py),
+    # the business it was for, and when its admins were told.
+    unsent_total = models.PositiveIntegerField(default=0)
+    unsent_items = models.JSONField(default=list, blank=True)
+    unsent_reported_at = models.DateTimeField(null=True, blank=True)
+    unsent_entity = models.ForeignKey("Entities", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    unsent_alerted_at = models.DateTimeField(null=True, blank=True)
+    unsent_gone_alerted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "Sign-in session"
@@ -3470,6 +3488,33 @@ class UserSessions(models.Model):
     @property
     def is_active(self):
         return self.ended_at is None
+
+
+class ShopDevices(models.Model):
+    """
+    A desktop the business's admin approved as its shop device (by the WaziPOS desktop app's
+    device id). Besides the admin's own device it is the only one that works offline, and with
+    no tokens it keeps taking cash sales on the device (sent once tokens are bought); every other
+    staff device works only online and only while the business has tokens
+    (billing.services.can_work_offline / sign_in_problem). Removing it sets revoked_at.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entity = models.ForeignKey("Entities", on_delete=models.CASCADE, related_name="shop_devices")
+    device_id = models.CharField(max_length=64, db_index=True)
+    label = models.CharField(max_length=120, blank=True, default="")
+    approved_by = models.ForeignKey("Users", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.ForeignKey("Users", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        verbose_name = "Shop desktop"
+        verbose_name_plural = "Shop desktops"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.entity_id} {self.label or self.device_id}"
 
     def __str__(self):
         return f"{self.user_id} on {self.device or self.source or 'unknown device'} ({'active' if self.is_active else self.end_reason})"

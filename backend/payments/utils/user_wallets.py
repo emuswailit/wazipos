@@ -1,6 +1,7 @@
 # payments/utils/user_wallets.py
 #
-# A person's own JamboPay wallet (payments.UserWallets): opened on request, at
+# A person's own JamboPay wallet (payments.JambopayAccounts kind PERSONAL — one active wallet per
+# person, crew members included): opened on request, at
 # sign-up or later, by ANY signed-in user, with or without a business. It is
 # theirs, separate from every entity payout account:
 #
@@ -27,7 +28,7 @@ from decouple import config
 from django.utils import timezone
 
 from core.phone_number_utils import get_telco_by_phone_number
-from payments.models import UserAccounts, UserPayoutAccounts, UserWallets, UserWalletTransactions
+from payments.models import JambopayAccounts, UserPayoutAccounts, UserWalletTransactions
 from utils.logging import create_log
 
 MIN_TOPUP = Decimal("10")
@@ -105,42 +106,77 @@ def _reference(prefix):
 # ---------------------------------------------------------------- opening
 
 def wallet_of(user):
+    """The person's wallet (JambopayAccounts kind PERSONAL, any status but DISCONNECTED), or None."""
+    return JambopayAccounts.personal(user) if getattr(user, "pk", None) else None
+
+
+def checkout_wallet(phone=None, user=None):
     """
-    The user's WaziPOS wallet. A user who only has an older wallet account (payments.UserAccounts,
-    type WALLET, the same JamboPay wallet) gets it adopted once as their WaziPOS wallet, so balance,
-    top-ups, payouts and PIN all work from one record. (Whatever .env says: an older wallet account that
-    is also WAZIPOS_SYSTEM_TILL is still its owner's wallet — "Check till setup" flags that case.)
+    (errors, account number) of the WaziPOS wallet a wallet checkout debits, from our own records
+    only (JamboPay is never asked which accounts a phone holds): the usable PERSONAL wallet opened
+    on `phone`, else, with no phone given, the payer's own. JamboPay still sends its one-time code
+    to the wallet's phone before any money moves.
     """
-    wallet = UserWallets.objects.filter(user=user).first()
-    if wallet is not None or not getattr(user, "pk", None):
-        return wallet
-    legacy = _legacy_wallet_account(user)
-    if legacy is None:
+    from authentication.pii import phone_hash
+
+    wallet = None
+    if phone:
+        _t, msisdn = _msisdn(phone)
+        h = phone_hash(msisdn or phone)
+        if h:
+            wallet = JambopayAccounts.objects.filter(kind="PERSONAL", phone_hash=h, status__in=JambopayAccounts.USABLE).exclude(account_number__isnull=True).exclude(account_number="").first()
+        if wallet is None:
+            return [f"No WaziPOS wallet is open on {phone}. Open one under Profile → My wallet, or pay by M-Pesa."], None
+    else:
+        wallet = wallet_of(user)
+        if wallet is None or wallet.status not in USABLE or not wallet.account_number:
+            return ["Open your WaziPOS wallet first (Profile → My wallet), or pay by M-Pesa."], None
+    return [], wallet.account_number
+
+
+def record_wallet(user, number, name=None, phone=None, currency="KES"):
+    """
+    A JamboPay wallet opened for the person elsewhere (sign-up, USSD, crew onboarding): recorded as
+    THEIR wallet (JambopayAccounts kind PERSONAL). One active wallet per person: if they already
+    have one with an account number, that one stays and is returned. Returns the row, or None.
+    """
+    number = str(number or "").strip()[:64]
+    if not user or not number:
         return None
-    from django.db import IntegrityError
-
-    try:
-        wallet, _created = UserWallets.objects.get_or_create(user=user, defaults={
-            "account_number": legacy.account_number,
-            "currency": getattr(legacy, "currency", None) or "KES",
-            "status": UserWallets.Status.ACTIVE,
-            "note": "Adopted from the older wallet account",
-        })
-        create_log("info", f"Wallet {legacy.account_number} adopted from the older wallet account of user {user.pk}")
+    other = JambopayAccounts.objects.filter(account_number=number).first()
+    if other is not None:
+        return other if other.kind == JambopayAccounts.Kind.PERSONAL and other.holder_id == user.pk else None
+    wallet = _new_wallet(user)
+    if wallet is None:
+        return None
+    if wallet.account_number and wallet.status in USABLE:
         return wallet
+    wallet.account_number = number
+    wallet.account_name = (name or f"{user.first_name} {user.last_name}".strip())[:256] or None
+    wallet.phone = phone or wallet.phone or user.phone
+    wallet.currency = (currency or "KES")[:8]
+    wallet.status = JambopayAccounts.Status.ACTIVE
+    wallet.note = None
+    wallet.save()
+    return wallet
+
+
+def _new_wallet(user):
+    """The person's wallet row, made (FAILED until JamboPay opens it) if they have none."""
+    from django.db import IntegrityError, transaction
+
+    wallet = wallet_of(user)
+    if wallet is not None:
+        return wallet
+    try:
+        with transaction.atomic():
+            return JambopayAccounts.objects.create(kind=JambopayAccounts.Kind.PERSONAL, holder=user,
+                                                   status=JambopayAccounts.Status.FAILED)
     except IntegrityError:
-        return UserWallets.objects.filter(user=user).first()
+        return wallet_of(user)
 
 
-def _legacy_wallet_account(user):
-    """The user's older JamboPay wallet account (UserAccounts, WALLET)."""
-    qs = UserAccounts.objects.filter(owner=user, account_type="WALLET").exclude(account_number="").exclude(account_number=None)
-    return qs.order_by("-created").first() if hasattr(UserAccounts, "created") else qs.first()
-
-
-# A wallet flagged REOPEN still works (2026-12-14): payouts are tried and JamboPay's own answer is
-# shown; reopening is offered, never required.
-USABLE = (UserWallets.Status.ACTIVE, UserWallets.Status.REOPEN)
+USABLE = JambopayAccounts.USABLE
 
 
 def active_wallet(user):
@@ -230,10 +266,10 @@ def open_wallet(data, user):
     `wallet_phone`: open it on one of the person's confirmed additional phones instead
     of the account phone (see _chosen_phone).
     """
-    wallet = UserWallets.objects.filter(user=user).first()
+    wallet = wallet_of(user)
     if wallet and wallet.status in USABLE and wallet.account_number:
         return wallet
-    if wallet and wallet.status == UserWallets.Status.SUSPENDED:
+    if wallet and wallet.status == JambopayAccounts.Status.SUSPENDED:
         raise WalletError("Your wallet was suspended. Contact WaziPOS support.")
 
     save_kyc(data, user)
@@ -247,11 +283,11 @@ def open_wallet(data, user):
 
     full_name = f"{user.first_name} {user.last_name}".strip()
     if wallet is None:
-        wallet, _ = UserWallets.objects.get_or_create(user=user, defaults={"status": UserWallets.Status.FAILED})
+        wallet = _new_wallet(user)
 
     # 1. A JamboPay profile on this phone (one person, one profile).
     try:
-        msisdn, profile_id, accounts = ensure_profile(user, msisdn=extra_msisdn) if extra_msisdn else ensure_profile(user)
+        msisdn, profile_id, profile_errors = ensure_profile(user, msisdn=extra_msisdn) if extra_msisdn else ensure_profile(user)
     except WalletError as e:
         wallet.note = "; ".join(e.errors)[:300]
         wallet.save(update_fields=["note", "updated"])
@@ -259,9 +295,9 @@ def open_wallet(data, user):
     if profile_id:
         wallet.profile_id = profile_id[:64]
 
-    # 2. The person's own WaziPOS wallet account (reuse one JamboPay already holds under their name).
+    # 2. The person's own WaziPOS wallet account: always a new one (JamboPay's listing is never read).
     try:
-        account_no = open_account(msisdn, full_name, "WaziPOS wallet", accounts)
+        account_no = open_account(msisdn, full_name, "WaziPOS wallet", profile_errors)
     except WalletError as e:
         wallet.note = "; ".join(e.errors)[:300]
         wallet.save(update_fields=["note", "profile_id", "updated"])
@@ -269,7 +305,7 @@ def open_wallet(data, user):
 
     wallet.account_number = account_no[:64]
     wallet.phone = msisdn
-    wallet.status = UserWallets.Status.ACTIVE
+    wallet.status = JambopayAccounts.Status.ACTIVE
     wallet.note = None
     wallet.save()
     user.is_jp_profile_updated = True
@@ -286,12 +322,29 @@ def open_wallet(data, user):
 
 # ---------------------------------------------------------------- JamboPay accounts (people and charities)
 
+def _profile_known(user, msisdn):
+    """
+    JamboPay already holds a profile on this number: WaziPOS opened a wallet on it before (any
+    kind, any status), or this is the person's own phone and their profile was set up. Read from
+    our own records only: JamboPay is never asked which accounts a phone holds.
+    """
+    from authentication.pii import phone_hash
+
+    h = phone_hash(msisdn)
+    if h and JambopayAccounts.objects.filter(phone_hash=h).exclude(account_number__isnull=True).exclude(account_number="").exists():
+        return True
+    _t, own = _msisdn(getattr(user, "phone", None))
+    return bool(getattr(user, "is_jp_profile_updated", False) and own and own == msisdn)
+
+
 def ensure_profile(user, msisdn=None):
     """
-    The user's JamboPay profile on their confirmed phone, created from their KYC if
-    missing. Returns (msisdn, new_profile_id | None, existing accounts listing).
-    `msisdn`: open / reuse the profile on this mobile-money number instead (a business
-    collection wallet's administrator, already verified with IPRS — entity_wallets.py).
+    The user's JamboPay profile on their confirmed phone, created from their KYC unless our own
+    records show it exists (_profile_known). Returns (msisdn, new_profile_id | None, profile_errors):
+    profile_errors is JamboPay's refusal of a new profile, kept for open_account, since a profile
+    opened outside WaziPOS makes JamboPay refuse a second one while accounts still open on it.
+    `msisdn`: use this mobile-money number instead (a business collection wallet's administrator,
+    already verified with IPRS — entity_wallets.py).
     """
     missing = [m for m in wallet_missing(user) if not (msisdn and m == "phone")]
     if missing:
@@ -306,9 +359,8 @@ def ensure_profile(user, msisdn=None):
         telco, msisdn = _msisdn(user.phone)
     if not msisdn:
         raise WalletError("The phone number is not a valid Kenyan number")
-    status, accounts = _jambopay("GET", "/wallet/account", params={"phoneNumber": msisdn})
-    if isinstance(accounts, dict) and "data" in accounts:
-        return msisdn, None, accounts
+    if _profile_known(user, msisdn):
+        return msisdn, None, []
     status, profile = _jambopay("POST", "/wallet/profile", form={
         "firstName": user.first_name,
         "lastName": user.last_name,
@@ -321,51 +373,20 @@ def ensure_profile(user, msisdn=None):
         "physicalAddress": "N/A",
         "email": user.email,
     })
-    if not (isinstance(profile, dict) and profile.get("id")):
-        raise WalletError("JamboPay did not accept the details", _messages(profile, "JamboPay did not accept the details"))
-    return msisdn, str(profile["id"]), {}
+    if isinstance(profile, dict) and profile.get("id"):
+        return msisdn, str(profile["id"]), []
+    return msisdn, None, _messages(profile, "JamboPay did not accept the details")
 
 
-def _whitelabel():
-    return str(config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT", default="") or "").strip()
-
-
-def _ours(acct):
+def open_account(msisdn, name, description, profile_errors=None, account_type="Individual"):
     """
-    The listed JamboPay account was opened under WaziPOS's current white-label account: one of its
-    fields (any key, one level deep) names WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT. Without that proof it
-    is never reused — an account opened under older credentials takes money in but JamboPay refuses
-    to pay out of it for us ("You are not allowed to transact from this account").
+    Open a NEW white-label JamboPay wallet account named `name` on this phone's profile and return
+    its number. Standard for everyone (people, businesses, charities, vehicles). Nothing is looked
+    up or reused: if JamboPay refuses the name, it is tried once more as "<name> - WaziPOS".
+    `profile_errors`: ensure_profile's refusal, reported if the account can't be opened either.
     """
-    wl = _whitelabel()
-    if not wl or not isinstance(acct, dict):
-        return False
-    for key, value in acct.items():
-        if key == "accountNo":
-            continue
-        values = value.values() if isinstance(value, dict) else [value]
-        if any(str(v or "").strip() == wl for v in values if not isinstance(v, (dict, list))):
-            return True
-    return False
-
-
-def open_account(msisdn, name, description, accounts=None, account_type="Individual", reuse=True):
-    """
-    A white-label JamboPay wallet account named `name` on this profile; returns its number. Standard
-    for everyone (people, businesses, charities, vehicles). An existing account of that name is reused
-    only when JamboPay's listing ties it to our white-label account (_ours) and `reuse`; otherwise a new
-    one is opened (if JamboPay refuses the name, once more as "<name> - WaziPOS").
-    """
-    listed = [a for a in ((accounts or {}).get("data") or []) if isinstance(a, dict)]
-    if reuse:
-        for acct in listed:
-            if str(acct.get("name") or "").strip().lower() == name.strip().lower() and acct.get("accountNo") and _ours(acct):
-                return str(acct["accountNo"])
-    taken = {str(a.get("name") or "").strip().lower() for a in listed}
-    names = [name] if name.strip().lower() not in taken else []
-    names.append(f"{name} - WaziPOS"[:120])
     created = None
-    for candidate in names:
+    for candidate in (name, f"{name} - WaziPOS"[:120]):
         status, created = _jambopay("POST", "/wallet/account", json_body={
             "currency": "KES",
             "phoneNumber": msisdn,
@@ -376,6 +397,8 @@ def open_account(msisdn, name, description, accounts=None, account_type="Individ
         })
         if isinstance(created, dict) and created.get("accountNo"):
             return str(created["accountNo"])
+    if profile_errors:
+        raise WalletError("JamboPay did not accept the details", list(profile_errors))
     raise WalletError("JamboPay did not open the account", _messages(created, "JamboPay did not open the account"))
 
 
@@ -397,12 +420,12 @@ def source_refused(errors):
 
 def flag_reopen(wallet, errors=None):
     """Mark the wallet as needing reopening (payouts into it then fall back to the payout account)."""
-    if wallet is None or wallet.status == UserWallets.Status.REOPEN:
+    if wallet is None or wallet.status == JambopayAccounts.Status.REOPEN:
         return
-    wallet.status = UserWallets.Status.REOPEN
+    wallet.status = JambopayAccounts.Status.REOPEN
     wallet.note = f"JamboPay refused a payout from {wallet.account_number}: needs reopening"[:300]
     wallet.save(update_fields=["status", "note", "updated"])
-    create_log("warning", f"Wallet {wallet.account_number} of user {wallet.user_id} flagged for reopening: {'; '.join(map(str, errors or []))[:200]}")
+    create_log("warning", f"Wallet {wallet.account_number} of user {wallet.holder_id} flagged for reopening: {'; '.join(map(str, errors or []))[:200]}")
 
 
 def reopen_wallet(data, user):
@@ -411,8 +434,8 @@ def reopen_wallet(data, user):
     account, on the same number. The user's WALLET payout accounts move to the new number. Money left
     in the old account can only be moved by JamboPay support (the old number is kept in the note).
     """
-    wallet = UserWallets.objects.filter(user=user).first()
-    if wallet is None or wallet.status != UserWallets.Status.REOPEN:
+    wallet = wallet_of(user)
+    if wallet is None or wallet.status != JambopayAccounts.Status.REOPEN:
         raise WalletError("Your wallet doesn't need reopening")
     old = wallet.account_number
     phone = wallet.phone or user.phone
@@ -420,8 +443,8 @@ def reopen_wallet(data, user):
     save_kyc(data, user)
     require_kyc(user, "reopen your wallet", skip_phone=bool(wallet.phone and wallet.phone != user.phone))
     try:
-        msisdn, profile_id, accounts = ensure_profile(user, msisdn=phone) if wallet.phone and wallet.phone != user.phone else ensure_profile(user)
-        number = open_account(msisdn, f"{user.first_name} {user.last_name}".strip(), "WaziPOS wallet", accounts, reuse=False)
+        msisdn, profile_id, profile_errors = ensure_profile(user, msisdn=phone) if wallet.phone and wallet.phone != user.phone else ensure_profile(user)
+        number = open_account(msisdn, f"{user.first_name} {user.last_name}".strip(), "WaziPOS wallet", profile_errors)
     except WalletError as e:
         wallet.note = f"Reopening failed: {'; '.join(e.errors)}"[:300]
         wallet.save(update_fields=["note", "updated"])
@@ -432,7 +455,7 @@ def reopen_wallet(data, user):
         wallet.profile_id = profile_id[:64]
     wallet.account_number = number[:64]
     wallet.phone = msisdn
-    wallet.status = UserWallets.Status.ACTIVE
+    wallet.status = JambopayAccounts.Status.ACTIVE
     wallet.note = f"Reopened; old account {old} (older JamboPay setup) — money left there needs JamboPay support"[:300]
     wallet.save()
     UserPayoutAccounts.objects.filter(user=user, account_type="WALLET", account_number=old).update(account_number=number)
@@ -736,7 +759,7 @@ def cancel_payout(data, user):
 # ---------------------------------------------------------------- status
 
 def _own_transaction(data, user):
-    tx = UserWalletTransactions.objects.select_related("wallet").filter(id=str(data.get("transaction") or ""), wallet__user=user).first()
+    tx = UserWalletTransactions.objects.select_related("wallet").filter(id=str(data.get("transaction") or ""), wallet__holder=user).first()
     if not tx:
         raise WalletError("Transaction does not exist")
     return tx
@@ -824,7 +847,7 @@ def my_wallet(user, with_balance=True):
     out["uses_as_payout_account"] = UserPayoutAccounts.objects.filter(
         user=user, account_type="WALLET", account_number=wallet.account_number, is_active="true",
     ).exists()
-    if wallet.status == UserWallets.Status.REOPEN:
+    if wallet.status == JambopayAccounts.Status.REOPEN:
         # Optional: the wallet keeps working; reopening is offered in case JamboPay keeps refusing.
         out["reopen"] = {"message": REOPEN_MESSAGE, "old_account": wallet.account_number,
                          "old_balance": out.get("balance"), "optional": True}
@@ -848,7 +871,7 @@ def record_wallet_purchase(payload, result):
         reference = str(payload.get("orderId") or "").strip()[:64]
         if not account or not reference:
             return None
-        wallet = UserWallets.objects.filter(account_number=account).first()
+        wallet = JambopayAccounts.objects.filter(kind=JambopayAccounts.Kind.PERSONAL, account_number=account).first()
         if not wallet:
             return None
         try:

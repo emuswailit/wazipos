@@ -18,11 +18,13 @@ class Command(BaseCommand):
         parser.add_argument("--intercity", action="store_true", help="Also open accounts for intercity vehicles without one")
 
     def handle(self, *args, **options):
+        from payments.models import JambopayAccounts
+
         opened = failed = skipped = 0
         qs = models.Vehicles.objects.filter(is_active="true").select_related("administrator__user", "owner")
         for vehicle in qs:
-            row = models.VehicleCollectionAccount.objects.filter(vehicle=vehicle).first()
-            if row and row.status == models.VehicleCollectionAccount.Status.ACTIVE and row.account_number:
+            row = JambopayAccounts.vehicle_till(vehicle)
+            if row and row.status == JambopayAccounts.Status.ACTIVE and row.account_number:
                 continue
             if vehicle.service_scope == models.ServiceScope.INTERCITY and not row and not options["intercity"]:
                 skipped += 1

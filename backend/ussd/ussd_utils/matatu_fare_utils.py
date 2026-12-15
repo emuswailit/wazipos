@@ -1,5 +1,5 @@
 from transport.models import Vehicles, Trip, Destinations
-from payments.models import PaymentMethods,UserAccounts
+from payments.models import PaymentMethods,JambopayAccounts
 from transport.transport_utils import create_batched_tickets
 
 def get_matatu_details_by_registration(splitted):
@@ -15,11 +15,11 @@ def get_matatu_details_by_till(splitted):
     till = splitted[1]
     formatted_till = till.replace(" ","").strip().upper()
     print("fortill", formatted_till)
-    if UserAccounts.objects.filter(account_number=formatted_till).exists():
-        account=UserAccounts.objects.filter(account_number=formatted_till).first()
+    if JambopayAccounts.objects.filter(account_number=formatted_till).exists():
+        account=JambopayAccounts.objects.filter(account_number=formatted_till).first()
         print("account", account)
-        if  Vehicles.objects.filter(collector=account.owner).exists():
-            vehicle=Vehicles.objects.filter(collector=account.owner).first()
+        if  Vehicles.objects.filter(collector=account.holder).exists():
+            vehicle=Vehicles.objects.filter(collector=account.holder).first()
         return vehicle, account
     else:
         return None, None

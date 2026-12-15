@@ -8,22 +8,22 @@ from payments.utils.collection import jambopay_callback_url  # JamboPay callback
 #   buyer pays once (goods + VAT + shipping) by mobile money into the WaziPOS till,
 #   held in escrow per payee until each earns it (payments/utils/escrow.py)
 #     -> VENDOR: the goods amount (what the till took less the order's shipping,
-#        less commission on B2B orders) to the seller's collection wallet (else its
-#        PayoutAccounts), due when
+#        less commission on B2B orders) to the seller's collection wallet, due when
 #        the goods are RELEASED to the delivery person (first leg picked up, or the
 #        courier's office receives them); pickup orders: when the buyer collects;
 #     -> DELIVERY_PERSON: each intracity leg's quote (what the buyer paid for it) to their
-#        own user wallet (else UserPayoutAccounts), due on delivery to the buyer or to the courier's
+#        own user wallet, due on delivery to the buyer or to the courier's
 #        dispatch office;
-#     -> COURIER: the long-haul leg's quote to the courier's collection wallet (else its
-#        PayoutAccounts), due when
+#     -> COURIER: the long-haul leg's quote to the courier's collection wallet, due when
 #        the goods are received at its dispatch office.
 #
 # Money the buyer paid the seller directly (cash, credit…) never reaches WaziPOS:
 # no vendor payout, and delivery payouts are SELLER_PAYS (the seller pays them).
 # DUE rows are paid by Celery (process_order_payouts) through JamboPay payouts;
-# a row whose payee has no payout account waits as NO_ACCOUNT and becomes DUE as
-# soon as one is added.
+# Held money is paid ONLY to WaziPOS wallets (user rule, 2026-12-15): the business's collection
+# wallet or the person's own wallet. Payout accounts are optional and only for the owner's own
+# withdrawals from that wallet (with optional payout reminders, payments/utils/payout_reminders.py).
+# A row whose payee has no open wallet waits as NO_ACCOUNT and becomes DUE once it is opened.
 
 import json
 import uuid
@@ -153,13 +153,21 @@ def _user_account(user):
 
 
 def _entity_wallet(entity):
-    """The business's own collection wallet number (vendors, intercity couriers), never the WaziPOS till itself."""
+    """
+    The business's own collection wallet number (vendors, intercity couriers), never the WaziPOS
+    till itself. WaziPOS's own business (type Default) is paid into its entity account, where
+    token payments terminate (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT).
+    """
     if not entity:
         return ""
+    from authentication.utils.platform_entity import is_platform_entity
+    from payments.utils.collection import revenue_account_or_none
     from payments.utils.entity_wallets import collection_wallet
 
-    wallet = collection_wallet(entity)
-    number = str(getattr(wallet, "entity_account_number", "") or "").strip()
+    if is_platform_entity(entity):
+        number = str(revenue_account_or_none() or "").strip()
+    else:
+        number = str(getattr(collection_wallet(entity), "account_number", "") or "").strip()
     return number if number and number != collection_account_or_none() else ""
 
 
@@ -167,24 +175,22 @@ def _user_wallet(user):
     """The person's own WaziPOS wallet number (intracity riders / drivers)."""
     if not user:
         return ""
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
     from payments.utils.user_wallets import wallet_of
 
     wallet = wallet_of(user)
-    number = str(getattr(wallet, "account_number", "") or "").strip() if wallet and wallet.status == UserWallets.Status.ACTIVE else ""
+    number = str(getattr(wallet, "account_number", "") or "").strip() if wallet and wallet.status == JambopayAccounts.Status.ACTIVE else ""
     return number if number and number != collection_account_or_none() else ""
 
 
 def entity_destination(entity):
-    """(wallet_number, payout_account): the collection wallet first, else the business's payout account."""
-    wallet = _entity_wallet(entity)
-    return (wallet, None) if wallet else ("", _entity_account(entity))
+    """(wallet_number, None): held money goes to the business's collection wallet only ("" while it has none)."""
+    return _entity_wallet(entity), None
 
 
 def user_destination(user):
-    """(wallet_number, payout_account): the person's own wallet first, else their payout account."""
-    wallet = _user_wallet(user)
-    return (wallet, None) if wallet else ("", _user_account(user))
+    """(wallet_number, None): held money goes to the person's own WaziPOS wallet only ("" while they have none)."""
+    return _user_wallet(user), None
 
 
 # ---------------------------------------------------------------- vendor
@@ -207,7 +213,7 @@ def release_vendor(kind, order, shipment=None, note=""):
     gross = _q(paid - min(paid, shipping))
     pct = Decimal(str(getattr(seller, "commission_percentage", 0) or 0)) if kind in ("retailer", "wholesaler", "manufacturer") else Decimal("0")
     commission = _q(gross * pct / Decimal("100"))
-    # Remitted from the WaziPOS till to the vendor's own collection wallet (payout account if it has none).
+    # Remitted from the WaziPOS till to the vendor's own collection wallet (waits until it is open).
     wallet, account = entity_destination(seller)
     row = OrderPayouts.objects.create(
         payee_kind=OrderPayouts.PayeeKind.VENDOR, order_kind=kind, order_id=str(order.pk), order_reference=_reference(order),
@@ -279,7 +285,7 @@ def record_leg_payout(leg):
     elif wallet or entity_account or user_account:
         status, note = OrderPayouts.Status.DUE, ""
     else:
-        status, note = OrderPayouts.Status.NO_ACCOUNT, "Waiting for a payout account"
+        status, note = OrderPayouts.Status.NO_ACCOUNT, "Waiting for the wallet to be opened"
     row = OrderPayouts.objects.create(
         payee_kind=payee_kind, order_kind=kind, order_id=str(order.pk), order_reference=_reference(order),
         seller=shipment.entity, shipment=shipment, leg=leg, payee_entity=payee_entity, payee_user=payee_user,
@@ -334,16 +340,11 @@ def _source_refused(reason):
 
 
 def _refresh_accounts():
-    """NO_ACCOUNT rows whose payee has since opened a wallet or added a payout account become DUE."""
-    order_money = (OrderPayouts.PayeeKind.VENDOR, OrderPayouts.PayeeKind.COURIER, OrderPayouts.PayeeKind.DELIVERY_PERSON)
+    """NO_ACCOUNT rows whose payee has since opened their wallet become DUE (wallets only)."""
     for row in OrderPayouts.objects.filter(status=OrderPayouts.Status.NO_ACCOUNT).select_related("payee_entity", "payee_user")[:500]:
-        wallet = ""
-        if row.payee_kind in order_money:
-            wallet = _entity_wallet(row.payee_entity) if row.payee_entity_id else _user_wallet(row.payee_user)
-        account = None if wallet or not row.payee_entity_id else _entity_account(row.payee_entity)
-        user_account = None if wallet or not row.payee_user_id else _user_account(row.payee_user)
-        if wallet or account or user_account:
-            row.wallet_number, row.entity_account, row.user_account = wallet, account, user_account
+        wallet = _entity_wallet(row.payee_entity) if row.payee_entity_id else _user_wallet(row.payee_user)
+        if wallet:
+            row.wallet_number, row.entity_account, row.user_account = wallet, None, None
             row.status, row.note = OrderPayouts.Status.DUE, ""
             row.save(update_fields=["wallet_number", "entity_account", "user_account", "status", "note", "updated"])
 
@@ -564,7 +565,7 @@ def request_till_otp(row_id, who=""):
         dest, account, wallet, narration = _plan(row)
         if dest is None:
             row.status = OrderPayouts.Status.FAILED if account else OrderPayouts.Status.NO_ACCOUNT
-            row.note = f"{account.account_type} accounts are paid manually" if account else "Waiting for a payout account"
+            row.note = f"{account.account_type} accounts are paid manually" if account else "Waiting for the wallet to be opened"
             row.save(update_fields=["status", "note", "updated"])
             return [row.note], row
         # A new attempt: a new orderId; any earlier held attempt is abandoned (never authorised).

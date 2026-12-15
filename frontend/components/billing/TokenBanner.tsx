@@ -3,7 +3,7 @@
 // when selling is paused, a polite "contact your business admin" (no link to Billing).
 // (replaces the
 // monthly SubscriptionBanner). Shows only when there is something to know:
-// awaiting approval, free month counting down, tokens low / empty / till paused.
+// awaiting approval, welcome tokens left, tokens low / empty / till paused.
 // Always leads with the current shop (name · type) so staff know which business they're in;
 // with no billing message the bar shows the shop alone. Taps open Billing. Last copy is kept on the device so it shows offline too.
 
@@ -81,11 +81,11 @@ export function TokenBanner() {
     } else if (status.mode === 'SETUP') {
         tone = 'info';
         Icon = Clock;
-        text = status.approval === 'PENDING' ? tx("Waiting for WaziPOS approval — your free month starts when approved") : tx("Finish setting up your business and submit it for approval");
-    } else if (status.mode === 'TRIAL') {
+        text = status.approval === 'PENDING' ? tx("Waiting for WaziPOS approval — you get free welcome tokens when approved") : tx("Finish setting up your business and submit it for approval");
+    } else if (status.mode === 'TOKENS' && status.can_operate && !status.is_low && Number(status.welcome_left) > 0 && status.welcome_days_left != null) {
         tone = 'success';
         Icon = Gift;
-        text = tx("Free month · {value} day{value2} left · {orders} orders so far", { value: status.trial_days_left ?? 0, value2: status.trial_days_left === 1 ? '' : 's', orders: status.month.orders });
+        text = tx("{left} welcome tokens · expire in {value} day{value2} · {orders} orders so far", { left: Number(status.welcome_left).toFixed(0), value: status.welcome_days_left, value2: status.welcome_days_left === 1 ? '' : 's', orders: status.month.orders });
     } else if (status.mode === 'TOKENS') {
         if (!status.can_operate) {
             tone = 'danger';

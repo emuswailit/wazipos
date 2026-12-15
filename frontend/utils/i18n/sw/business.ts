@@ -89,6 +89,15 @@ const SW: Record<string, string> = {
     "Where your sales money is paid. You can add it later under Payout accounts.": "Mahali pesa za mauzo yako zinalipwa. Unaweza kuiongeza baadaye chini ya Akaunti za kupokea malipo.",
     "Check and submit": "Angalia na uwasilishe",
     "WaziPOS reviews every new business. We email and text you once it is approved.": "WaziPOS inapitia kila biashara mpya. Tunakutumia barua pepe na SMS ikishaidhinishwa.",
+    "{name} is missing out on the online market": "{name} inakosa soko la mtandaoni",
+    "Without a collection account you can only take cash and credit sales. Open one to get:": "Bila akaunti ya makusanyo unaweza kupokea mauzo ya pesa taslimu na ya mkopo pekee. Ifungue upate:",
+    "Orders from the WaziPOS online market": "Oda kutoka soko la mtandaoni la WaziPOS",
+    "M-Pesa, Airtel Money and wallet payments": "Malipo ya M-Pesa, Airtel Money na pochi",
+    "Customers finding you in search and on the map": "Wateja kukupata kwenye utafutaji na ramani",
+    "It takes a few minutes: your national ID (checked with IPRS) and a mobile-money number. Payments then land straight in it.": "Inachukua dakika chache: kitambulisho chako cha taifa (kinaangaliwa na IPRS) na nambari ya pesa za simu. Malipo kisha yanaingia humo moja kwa moja.",
+    "Open collection account": "Fungua akaunti ya makusanyo",
+    "Ask the business owner to open its collection account.": "Mwombe mmiliki wa biashara afungue akaunti yake ya makusanyo.",
+    "your business": "biashara yako",
 };
 
 export default SW;

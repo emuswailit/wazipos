@@ -6,7 +6,7 @@ from decouple import config
 from transport.models import TicketPayment
 from core.responses import custom_error_response
 import json
-from payments.models import PaymentMethods,EntityPSPCollectionAccount,JambopayUserProfiles
+from payments.models import PaymentMethods,JambopayAccounts,JambopayUserProfiles
 from utils.logging import create_log
 from authentication.models import Entities, UserDocuments
 from authentication.validators.authentication_models_validators import (
@@ -183,91 +183,6 @@ def create_jambopay_user_profile(data, admin):
         return errors, None
     
 
-def check_user_jambopay_profile_by_phone(phone):
-    errors =[]
-    headers = {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + (token or ""),
-    }
-    query_params = {"phoneNumber": phone, "key2": "value2"}
-    result = jambopay.get(
-        config("JAMBOPAY_BASE_URL") + "/wallet/account",
-        params=query_params,
-        headers=headers,
-    )
-
-    profile = _safe_json(result)
-    print("Profile resp", profile)
-
-    if "data" in profile and len(profile["data"])>0:
-        return True
-    else:
-        return False
-
-def get_user_jambopay_profile_admin(data, user):
-    token = get_auth_token()
-    errors = []
-    if not user.is_staff:
-        errors.append("Not authorized")
-        return errors, None
-    if not "user" in data:
-        errors.append("User ID is required")
-        return errors, None
-    query_user = validate_user(data["user"])
-    headers = {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + (token or ""),
-    }
-    query_params = {"phoneNumber": query_user.phone, "key2": "value2"}
-    result = jambopay.get(
-        config("JAMBOPAY_BASE_URL") + "/wallet/account",
-        params=query_params,
-        headers=headers,
-    )
-
-    profile = _safe_json(result)
-    print("Profile resp", profile)
-    if "count" in profile and "data" in profile:
-        tenant_accounts=[]
-        print("DATA",profile["data"])
-        for item in profile["data"]:
-            print("Item ", item)
-            print("Item number tenant ", item["tenant"])
-            if item["tenant"]["phoneNumber"]=="25472217348":
-                tenant_accounts.append(item)
-        if len(tenant_accounts)>0:
-            print("Create local account")
-
-        else:
-
-            print("No account, create remote")
-            create_user_jambopay_profile_account(data,user)
-        # for (item, index)  in enumerate(profile["data"]):
-        #     # print(f"{str(index+1)}: ", item.accountNumber)
-        #     if item['tenant']['phoneNumber']=="254722217348":
-        #         print("there is an account item",item)
-        #     else:
-        #         print("Item different")
-        return [], profile["data"]
-    else:   
-        data ={
-            "action":"CreatePaymentServiceProviderProfile",
-            "user":query_user.id,
-            "psp":data['psp']
-        }
-        created_profile=create_jambopay_user_profile(data,user)
-        if created_profile:
-
-            # Create account for newly created profile
-            create_user_jambopay_profile_account(data,user)
-            print("Just created",created_profile)
-            return [],created_profile
-        else:
-            for i in profile["message"]:
-                errors.append(i)
-            return errors, None
-
-
 def get_wallet_balance(data):
     token = get_auth_token()
     errors=[]
@@ -294,62 +209,6 @@ def get_wallet_balance(data):
 
 
 
-def get_user_jambopay_profile_self(user,psp):
-    token = get_auth_token()
-    errors = []
-    headers = {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + (token or ""),
-    }
-    query_params = {"phoneNumber": user.phone, "key2": "value2"}
-    result = jambopay.get(
-        config("JAMBOPAY_BASE_URL") + "/wallet/account",
-        params=query_params,
-        headers=headers,
-    )
-    profile = _safe_json(result)
-    # print("Profile resp", profile)
-    if "count" in profile and "data" in profile:
-
-        for account in profile["data"]:
-            if account['name']==user.entity.title and account['tenant']['identityNumber']=="21613803":
-                if EntityPSPCollectionAccount.objects.filter(entity=user.entity).exists():
-                    pass
-                else:
-                    created = EntityPSPCollectionAccount.objects.create(entity=user.entity,psp=psp,account_number=account["accountNo"],account_type="WALLET",is_verified=True)
-       
-                return [], account
-            else:
-
-                errors, account =create_whitelabel_account(user,psp)
-                if account:
-                    return [], account
-                else:
-                    for i in ["me"]:
-                        errors.append(i)
-                    return errors, None
-                # Craete new entity whitelabel account 
-            
-                # return ["The user has no Wazipos tenancy wallet"], None
-    else:
-        
-        # Craete user profile and account
-        errors, profile = create_whitelabel_profile(user)
-        if profile:
-            errors, account =create_whitelabel_account(user,psp)
-            if account:
-                return [], account
-            else:
-                return errors, None
-
-
-        else:
-            for i in profile["message"]:
-                errors.append(i)
-            return errors, None
-
-
-
 def create_user_jambopay_profile_account(data, user):
     query_user = None
     query_entity=None
@@ -367,7 +226,7 @@ def create_user_jambopay_profile_account(data, user):
         return errors, None
     else:
         query_entity = validate_entity(data["entity"])
-    if EntityPSPCollectionAccount.objects.filter(entity=query_entity).exists():
+    if JambopayAccounts.objects.filter(kind="BUSINESS", entity=query_entity, account_number__isnull=False, status__in=JambopayAccounts.USABLE).exists():
         errors.append("Entity already has a Jambopay account")
         return errors, None
         
@@ -405,13 +264,9 @@ def create_user_jambopay_profile_account(data, user):
         )
     result_json=_safe_json(result)
     if "accountNo" in result_json:
-        created=EntityPSPCollectionAccount.objects.create(
-            entity=query_entity,
-            psp=psp,
-            account_number=result_json["accountNo"],
-            owner=query_user,
-            account_type=result_json["accountType"],
-        )
+        from payments.utils.entity_wallets import record_business_wallet
+
+        created = record_business_wallet(query_entity, query_user, result_json["accountNo"], result_json.get("name"), query_user.phone)
 
         
         return [], result_json
@@ -507,13 +362,9 @@ def create_whitelabel_account(user,psp):
         )
     result_json=_safe_json(result)
     if "accountNo" in result_json:
-        created=EntityPSPCollectionAccount.objects.create(
-            entity=user.entity,
-            psp=psp,
-            account_number=result_json["accountNo"],
-            owner=user,
-            account_type=result_json["accountType"],
-        )
+        from payments.utils.entity_wallets import record_business_wallet
+
+        created = record_business_wallet(user.entity, user.entity.owner or user, result_json["accountNo"], result_json.get("name"), user.phone)
 
         
         return [], result_json
@@ -700,34 +551,6 @@ def initiate_jambopay_settlement(data):
     #     return [], settlement
 
 
-def get_account_by_phone(phone_number):
-    headers = {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + (token or ""),
-    }
-    query_params = {"phoneNumber": phone_number, "key2": "value2"}
-    result = jambopay.get(
-        config("JAMBOPAY_BASE_URL") + "/wallet/account",
-        params=query_params,
-        headers=headers,
-    )
-
-    result_json = _safe_json(result)
-
-    print("At get acc by phone",result_json)
-    if "statusCode" in result_json and result_json["statusCode"]==400:
-        errors = []
-        for msg in result_json["message"]:
-            errors.append(msg)
-        return errors, None
-
-    elif "data" in result_json:
-        for acc in result_json["data"]:
-            print("Def",acc["isDefault"])
-            if acc["isDefault"]==True:
-                print("Iko", acc["accountNo"])
-                return [], acc["accountNo"]
-
 def jambopay_wallet_checkout(data):
     token = get_auth_token()
     print("dataa",data)
@@ -888,37 +711,6 @@ def jambopay_check_wallet_payment_status(psp_reference_number):
 
       
     return result_json
-
-def get_user_jambopay_wallet_by_phone(phoneNUmber):
-    jp_wallet = None
-    errors=[]
-    token = get_auth_token()
-    headers = {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": "Bearer " + (token or ""),
-    }
-    query_params = {"phoneNumber": phoneNUmber, "key2": "value2"}
-    result = jambopay.get(
-        config("JAMBOPAY_BASE_URL") + "/wallet/account",
-        params=query_params,
-        headers=headers,
-    )
-
-    profile = _safe_json(result)
-    if "count" in profile and "data" in profile:
-        tenant_accounts=[]
-        # print("DATA",profile["data"])
-        for account in profile["data"]:
-            print("Item ", account)
-            print("Item number tenant ", account["tenant"])
-            if account["tenant"]["firstName"]=="Jambopay":
-                tenant_accounts.append(account)
-                jp_wallet = account
-                
-        # if len(tenant_accounts)>0:
-        #     return [], tenant_accounts
-
-    return jp_wallet
 
 def payout_from_wallet_to_mpesa(account_from, account_ref, account_number, amount, reference_number,user,pin):
     

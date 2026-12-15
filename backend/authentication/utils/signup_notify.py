@@ -23,16 +23,16 @@ def _yes(v):
 
 def _collection_status(entity):
     try:
-        from payments.utils.entity_wallets import collection_wallet, setup_row, wallet_rule
+        from payments.utils.entity_wallets import collection_wallet, setup_label, setup_row, wallet_rule
 
         if not wallet_rule(entity.entity_type):
             return "not offered for this type of business"
         wallet = collection_wallet(entity)
         if wallet is not None:
-            return f"OPEN — account {wallet.entity_account_number} (national ID checked with IPRS)"
+            return f"OPEN — account {wallet.account_number} (national ID checked with IPRS)"
         row = setup_row(entity)
         if row is not None:
-            return f"started, not yet open ({str(row.setup_status).replace('_', ' ').lower()})"
+            return f"started, not yet open ({str(setup_label(row)).replace('_', ' ').lower()})"
         return "not asked for"
     except Exception as e:  # noqa: BLE001 — the email still goes
         return f"unknown ({type(e).__name__})"

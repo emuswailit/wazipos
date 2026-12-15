@@ -170,6 +170,11 @@ def book_room(data, user):
     staff = getattr(user, "entity_id", None) == entity.id
     if not staff and not can_see(entity, user):
         return ["Room not found"], None  # demo hotels only in Demo mode (core/demo.py)
+    from payments.utils.entity_wallets import remote_order_errors
+
+    blocked = remote_order_errors(entity, user)
+    if blocked:
+        return blocked, None
     draft = get("draft_id")
     if draft:
         done = rm.RoomBooking.objects.filter(entity=entity, draft_id=draft).first()

@@ -94,7 +94,9 @@ def list_restaurants(data, user):
     # absent, for app versions that still show them together.
     kind = str(data.get("kind") or "").upper()
     types = ["Restaurant"] if kind == "RESTAURANT" else ["Hotel"] if kind == "HOTEL" else RESTAURANT_TYPES
-    qs = Entities.objects.filter(entity_type__in=types, is_demo=viewer_is_demo(user)).order_by("title")
+    from core.market_search import on_market_q
+
+    qs = Entities.objects.filter(on_market_q(), entity_type__in=types, is_demo=viewer_is_demo(user)).order_by("title")
     q = str(data.get("q") or "").strip()
     if q:
         qs = qs.filter(title__icontains=q)
@@ -236,6 +238,11 @@ def place_order(data, user):
     entity = Entities.objects.filter(id=data.get("entity"), entity_type__in=RESTAURANT_TYPES).first()
     if not entity or not (getattr(user, "entity_id", None) == entity.id or can_see(entity, user)):
         return ["Restaurant not found"], None
+    from payments.utils.entity_wallets import remote_order_errors
+
+    blocked = remote_order_errors(entity, user)
+    if blocked:
+        return blocked, None
     draft = str(data.get("draft_id") or "").strip()
     if draft:
         done = rm.FoodOrder.objects.filter(entity=entity, owner=user, draft_id=draft).first()

@@ -27,19 +27,21 @@ def _rider_wallet(sender, instance, **kwargs):
     """A boda rider's wallet just opened: it becomes their payout account."""
     if str(instance.status) != "ACTIVE" or not instance.account_number:
         return
-    if not SaccoPersonnel.objects.filter(user_id=instance.user_id, personnel_type="BODABODA", is_active="true").exists():
+    if instance.kind != "PERSONAL" or not instance.holder_id:
+        return
+    if not SaccoPersonnel.objects.filter(user_id=instance.holder_id, personnel_type="BODABODA", is_active="true").exists():
         return
     from django.db import transaction
 
     from transport.utils.people_links import wallet_as_payout
 
-    transaction.on_commit(lambda: wallet_as_payout(instance.user))
+    transaction.on_commit(lambda: wallet_as_payout(instance.holder))
 
 
 def _connect_wallets():
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
 
-    post_save.connect(_rider_wallet, sender=UserWallets, dispatch_uid="transport_rider_wallet_payout")
+    post_save.connect(_rider_wallet, sender=JambopayAccounts, dispatch_uid="transport_rider_wallet_payout")
 
 
 _connect_wallets()

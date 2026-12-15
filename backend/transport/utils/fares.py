@@ -28,17 +28,17 @@ def fare_destination(vehicle):
       1. its own Vehicle Collection Account (required for intracity, optional intercity);
       2. else its sacco's collection wallet (intercity vehicles without their own);
       3. else the WaziPOS collection account (the payout ledger then pays the administrator).
-    Bodabodas: the rider's own wallet (payments.UserWallets), else the WaziPOS collection account.
+    Bodabodas: the rider's own wallet (JambopayAccounts kind PERSONAL), else the WaziPOS collection account.
     """
     # Bodabodas: the rider's own WaziPOS wallet; without one, the WaziPOS collection
     # account (the payout ledger then pays the rider's payout account).
     from transport.utils.collection_accounts import rider_of, rider_paid
 
     if vehicle is not None and rider_paid(vehicle):
-        from payments.models import UserWallets
+        from payments.models import JambopayAccounts
 
         rider = rider_of(vehicle)
-        wallet = UserWallets.objects.filter(user=rider, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first() if rider else None
+        wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=rider, status=JambopayAccounts.Status.ACTIVE).exclude(account_number=None).first() if rider else None
         if wallet:
             return wallet.account_number, wallet
         from payments.utils.collection import collection_account
@@ -49,7 +49,7 @@ def fare_destination(vehicle):
         return row.account_number, row
     sacco = entity_collection_account(vehicle.entity) if vehicle else None
     if sacco:
-        return sacco.entity_account_number, sacco
+        return sacco.account_number, sacco
     from payments.utils.collection import collection_account
 
     return collection_account(), None
@@ -59,7 +59,7 @@ def destination_number(row):
     """Account number of a destination row (vehicle wallet or sacco wallet)."""
     if row is None:
         return None
-    return getattr(row, "account_number", None) or getattr(row, "entity_account_number", None)
+    return getattr(row, "account_number", None)
 
 
 def charge_fare(vehicle, amount, phone, reference, description="FARE"):
@@ -73,6 +73,10 @@ def charge_fare(vehicle, amount, phone, reference, description="FARE"):
         entity = getattr(vehicle, "entity", None) if vehicle is not None else None
         if is_demo_pay_in(entity):
             row = None  # demo fares never reach a vehicle / rider wallet
+        elif row is None:
+            # No vehicle till, sacco wallet or rider wallet: no fares through WaziPOS (user rule,
+            # 2026-12-15) — cash only.
+            return ["This vehicle isn't taking M-Pesa or Airtel Money fares through WaziPOS yet. Pay the fare in cash."], None, None, None
         account_to = pay_in_target(entity, reference, account_to, "DIRECT" if row is not None else "FALLBACK", amount=amount,
                                    payer=phone, order_kind="fare", order_id=str(getattr(vehicle, "pk", "") or ""))
     except Exception as e:  # noqa: BLE001 - e.g. collection account not configured
@@ -87,12 +91,12 @@ def record_fare(*, vehicle, trip, amount, reference, payment_method, status, own
     if row is None and vehicle is not None and status == "SUCCESS":
         # Cash and other offline fares: attributed to the wallet the vehicle's fares go to.
         row = fare_destination(vehicle)[1] if (collection_account_of(vehicle) or entity_collection_account(vehicle.entity)) else None
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
 
-    rider_wallet = row if isinstance(row, UserWallets) else None
+    rider_wallet = row if (isinstance(row, JambopayAccounts) and row.kind == "PERSONAL") else None
     if rider_wallet is not None:
         row = None
-    vehicle_row = row if isinstance(row, models.VehicleCollectionAccount) else None
+    vehicle_row = row if (isinstance(row, JambopayAccounts) and row.kind == "VEHICLE") else None
     sacco_row = row if (row is not None and vehicle_row is None) else None
     payment = models.TicketPayment.objects.create(
         payment_method=payment_method,

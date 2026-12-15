@@ -53,6 +53,8 @@ const SW: Record<string, string> = {
     "Select a settlement method.": "Chagua njia ya malipo.",
     "Failed to load inventory.": "Stoki haikuweza kupakiwa.",
     "Checked moments ago — again in {value} s.": "Imeangaliwa sasa hivi — tena baada ya sekunde {value}.",
+    "This business is out of WaziPOS tokens: only CASH sales (no prescription-only or controlled items) can be kept on this device until tokens are bought.": "Biashara hii imeishiwa na tokeni za WaziPOS: ni mauzo ya PESA TASLIMU pekee (bila dawa za agizo la daktari au zinazodhibitiwa) yanayoweza kuhifadhiwa kwenye kifaa hiki hadi tokeni zinunuliwe.",
+    "Delivery waits until the business buys WaziPOS tokens. Switch to pickup.": "Usafirishaji unasubiri hadi biashara inunue tokeni za WaziPOS. Badilisha kuwa kuchukua dukani.",
 };
 
 export default SW;

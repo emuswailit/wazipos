@@ -26,6 +26,7 @@ from authentication.validators.authentication_models_validators import (
 from products.validators.product_models_validator import validate_product, validate_category
 from transport.transport_validators import validate_sacco_personnel
 from . import serializers
+from core.market_search import on_market_q  # online market: open collection accounts only
 from core.demo import can_see, viewer_is_demo
 from properties.models import Property
 def _may_manage_entity_location(user, entity):
@@ -105,7 +106,7 @@ def locations_filters_api_view(request):
         dist = Distance("point", user_location)
        
         entities = (
-            Locations.objects.filter(entity__is_demo=viewer_is_demo(request.user))
+            Locations.objects.filter(on_market_q("entity__"), entity__is_demo=viewer_is_demo(request.user))
             .annotate(distance=Distance("point", user_location))
             .order_by("distance")
         )
@@ -157,7 +158,7 @@ def locations_filters_api_view(request):
         dist = Distance("point", user_location)
        
         entities = (
-            Locations.objects.filter(entity__entity_type="PharmaceuticalRetailer", entity__is_demo=viewer_is_demo(request.user))
+            Locations.objects.filter(on_market_q("entity__"), entity__entity_type="PharmaceuticalRetailer", entity__is_demo=viewer_is_demo(request.user))
             .annotate(distance=Distance("point", user_location))
             .order_by("distance")
         )
@@ -211,7 +212,7 @@ def locations_filters_api_view(request):
         dist = Distance("point", user_location)
        
         entities = (
-            Locations.objects.filter(entity__entity_type__in=["GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique", "Grocery", "Dispensary"], entity__is_demo=viewer_is_demo(request.user))
+            Locations.objects.filter(entity__entity_type__in=["GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique", "Grocery", "Dispensary"], entity__is_demo=viewer_is_demo(request.user)).filter(on_market_q("entity__"))
             .annotate(distance=Distance("point", user_location))
             .order_by("distance")
         )
@@ -267,7 +268,7 @@ def locations_filters_api_view(request):
         # `if receipt.entity in entities` loop.
         entity_ids = (
             RetailerReceipts.objects
-            .filter(product__category=category, entity__is_demo=viewer_is_demo(request.user))
+            .filter(on_market_q("entity__"), product__category=category, entity__is_demo=viewer_is_demo(request.user))
             .values_list("entity_id", flat=True)
             .distinct()
         )
@@ -331,7 +332,7 @@ def locations_filters_api_view(request):
         dist = Distance("point", user_location)
         if RetailerReceipts.objects.filter(product=product).exists():
             retailer_receipts_for_product = RetailerReceipts.objects.filter(
-                product=product, entity__is_demo=viewer_is_demo(request.user)
+                on_market_q("entity__"), product=product, entity__is_demo=viewer_is_demo(request.user)
             ).all()
 
             for receipt in retailer_receipts_for_product:

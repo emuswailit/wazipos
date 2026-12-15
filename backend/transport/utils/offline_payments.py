@@ -60,7 +60,7 @@ def _row(p):
         "description": p.description or None,
         "created": p.created.isoformat(),
         "matched": bool(p.vehicle_id or p.entity_collection_account_id),
-        "sacco_wallet": {"account_number": sacco.entity_account_number, "sacco": getattr(sacco.entity, "title", None)} if sacco else None,
+        "sacco_wallet": {"account_number": sacco.account_number, "sacco": getattr(sacco.entity, "title", None)} if sacco else None,
         "vehicle": {
             "id": str(v.id), "registration": v.registration, "title": v.title,
             "sacco": getattr(v.entity, "title", None), "service_scope": getattr(v, "service_scope", None),

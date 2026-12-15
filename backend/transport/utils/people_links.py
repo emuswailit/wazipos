@@ -104,9 +104,9 @@ def link_rider(personnel):
 
 def wallet_as_payout(user):
     """A rider's open WaziPOS wallet becomes their (one active) payout account. Returns it or None."""
-    from payments.models import UserPayoutAccounts, UserWallets
+    from payments.models import UserPayoutAccounts, JambopayAccounts
 
-    wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+    wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, status=JambopayAccounts.Status.ACTIVE).exclude(account_number=None).first()
     if not wallet:
         return None
     row = UserPayoutAccounts.objects.filter(user=user, account_type="WALLET", account_number=wallet.account_number).first()

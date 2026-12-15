@@ -149,7 +149,6 @@ def start_stk(entity, router, tariff, phone, mac):
     exactly as for a phone. Returns (errors, payment).
     """
     from authentication.utils.utils import generate_reference_number, get_telco_by_phone_number, use_reference_number
-    from payments.models import UserAccounts
     from payments.utils.collection import jambopay_callback_url
     from payments.utils.system_till import get_jambopay_token
 
@@ -159,10 +158,11 @@ def start_stk(entity, router, tariff, phone, mac):
         return ["Free packages can't be bought — use 'Give access' instead"], None
     if str(getattr(tariff, "is_active", "true")) == "false":
         return ["That package isn't on sale"], None
-    admin = getattr(entity, "administrator", None)
-    account = UserAccounts.objects.filter(owner=admin).first() if admin else None
-    if not account:
-        return ["This hotspot's payout account isn't set up yet — ask WaziPOS support"], None
+    from payments.utils.entity_wallets import collection_wallet, offline_only_message, takes_payments
+
+    if not takes_payments(entity):  # no collection account: no WiFi sales through WaziPOS
+        return [offline_only_message(entity)], None
+    account = collection_wallet(entity)  # where the sale is paid out to (wifi/payments.queue_payout)
     try:
         telco, formatted = get_telco_by_phone_number(phone)
     except Exception as e:

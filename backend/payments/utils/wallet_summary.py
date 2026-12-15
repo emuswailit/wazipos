@@ -24,7 +24,7 @@ from decimal import Decimal
 from django.db.models import Q
 from django.utils import timezone
 
-from payments.models import EscrowEntries, OrderPayouts, UserWallets, UserWalletTransactions
+from payments.models import EscrowEntries, JambopayAccounts, OrderPayouts, UserWalletTransactions
 from utils.logging import create_log
 
 ZERO = Decimal("0")
@@ -71,8 +71,8 @@ class WalletSummaryError(Exception):
 
 
 def _wallet(user):
-    w = UserWallets.objects.filter(user=user).first()
-    if not w or w.status not in (UserWallets.Status.ACTIVE, UserWallets.Status.REOPEN):
+    w = JambopayAccounts.personal(user)
+    if not w or w.status not in JambopayAccounts.USABLE:
         raise WalletSummaryError("Open your wallet first")
     return w
 
@@ -242,7 +242,7 @@ def wallet_summary(user, data=None):
         create_log("error", f"Wallet summary escrow for user {user.id}: {e}")
 
     bal = None
-    if wallet.status == UserWallets.Status.ACTIVE:
+    if wallet.status == JambopayAccounts.Status.ACTIVE:
         try:
             b = balance(wallet)["available"]
             bal = str(b) if b is not None else None

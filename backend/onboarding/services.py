@@ -9,7 +9,7 @@
 #   6. opening stock / menu             the business's own inventory screens
 #   7. submit -> WaziPOS approves       SubmitForApproval / AdminApprove
 #
-# Approving starts the free month (billing.start_trial), confirms the business
+# Approving credits the welcome tokens (billing.grant_welcome), confirms the business
 # (is_verified) and its payout account, and tells the owner. Sending it back
 # needs a reason and texts the owner (they must act).
 
@@ -374,7 +374,7 @@ def _row_for(data):
 
 
 def admin_approve(user, data):
-    from billing.services import start_trial
+    from billing.services import grant_welcome
     from core.notify import deliver_to_entity, later
 
     _need_admin(user)
@@ -395,16 +395,19 @@ def admin_approve(user, data):
             pass
         # One click: the business's active payout account is confirmed with it.
         _payouts(entity).filter(is_active="true", is_verified=False).update(is_verified=True, verified_by=user)
-        wallet = start_trial(entity, by=user)
-    ends = wallet.trial_ends_at.strftime("%d %b %Y") if wallet.trial_ends_at else ""
+        wallet = grant_welcome(entity, by=user)
+    ends = timezone.localtime(wallet.welcome_expires_at).strftime("%d %b %Y") if wallet.welcome_expires_at else ""
+    gift = f"{wallet.welcome_tokens:,.0f}" if wallet.welcome_tokens else ""
     later(lambda: deliver_to_entity(
         entity, f"{entity.title} is approved — welcome to WaziPOS",
         [f"Great news: {entity.title} is live on WaziPOS.",
-         f"Your free month runs until {ends}. After that you pay only for what you use with WaziPOS tokens — no monthly fee.",
+         (f"WaziPOS has given you {gift} free tokens, valid until {ends}. You pay only for what you use with WaziPOS tokens — no monthly fee."
+          if gift else "You pay only for what you use with WaziPOS tokens — no monthly fee."),
          "Open the app and make your first sale."],
         push=True, data={"type": "entity_approval", "entity": str(entity.id), "status": "APPROVED"},
     ))
-    return {"entity": str(entity.id), "status": row.status, "trial_ends_at": wallet.trial_ends_at.isoformat() if wallet.trial_ends_at else None}
+    return {"entity": str(entity.id), "status": row.status, "welcome_tokens": str(wallet.welcome_tokens),
+            "welcome_expires_at": wallet.welcome_expires_at.isoformat() if wallet.welcome_expires_at else None}
 
 
 def admin_reject(user, data):

@@ -42,7 +42,7 @@ import { WholesalerReceiptsSyncProvider } from '@/context/WholesalerReceiptsSync
 import { useTrackClientRoute } from '@/utils/clientContext';
 import { clearDoseReminders, MEDICATIONS_ROUTE, onDoseReminderTapped, syncMedicationReminders } from '@/utils/medicationReminders';
 import SidebarNavigationList from '@/utils/SidebarNavigationList';
-import { CHURCH_MODULE_ENABLED } from '@/utils/navigationData';
+import { CHARITY_MODULE_ENABLED, CHURCH_MODULE_ENABLED } from '@/utils/navigationData';
 import WebTopNavbar from '@/utils/WebTopNavbar';
 import { useFonts } from 'expo-font';
 import { Stack, useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
@@ -185,6 +185,11 @@ function GlobalAppShellLayout() {
     // Church management is switched off (utils/navigationData CHURCH_MODULE_ENABLED): its
     // screens and the shared church links send people home instead.
     if (!CHURCH_MODULE_ENABLED && (segments as string[]).some((seg) => CHURCH_SEGMENTS.includes(seg))) {
+      router.replace(user ? '/(tabs)' : '/welcome');
+      return;
+    }
+    // Charities are kept silent too (CHARITY_MODULE_ENABLED): the console and the admin desk send people home.
+    if (!CHARITY_MODULE_ENABLED && (segments as string[]).some((seg) => CHARITY_SEGMENTS.includes(seg))) {
       router.replace(user ? '/(tabs)' : '/welcome');
       return;
     }
@@ -477,7 +482,7 @@ function GlobalAppShellLayout() {
         }}
         className="flex-1 flex-col w-full overflow-hidden"
       >
-        {/* WaziPOS Tokens status (approval, free month, low balance) — only when there is something to know. */}
+        {/* WaziPOS Tokens status (approval, welcome tokens, low balance) — only when there is something to know. */}
         {user && <TokenBanner />}
         {/* System super user: record the WaziPOS collection (escrow) account on the platform business. */}
         {user && <WaziposCollectionLinkBanner />}
@@ -646,6 +651,7 @@ function SessionScope({ children }: { children: React.ReactNode }) {
 
 
 /** Route segments of the (switched-off) church module: groups, the public link, the admin desk. */
+const CHARITY_SEGMENTS = ['(charityConsole)', 'charityConsole', 'charityDesk'];
 const CHURCH_SEGMENTS = ['(church)', '(churchAdmin)', '(denomination)', 'church', 'churches', 'churchFind', 'churchFamily', 'denominationsDesk'];
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({

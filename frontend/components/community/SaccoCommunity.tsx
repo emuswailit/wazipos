@@ -28,6 +28,7 @@ import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/lis
 import { Pressable } from '@/components/common/StablePressable';
 import { Banner, Card, day, Empty, Hero, HeroAction, KV, Loading, money, Pill, Progress, Row, Screen, Section, Sheet, Tabs, type IconName } from '@/components/ui/mobileKit';
 import { CharitiesHome, CharityScreen, MyGiving } from '@/components/community/Charities';
+import { CHARITY_MODULE_ENABLED } from '@/utils/navigationData';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -46,8 +47,11 @@ export const PAY_STATUS: Record<SaccoPayment['status'], { label: string; tone: '
 export default function SaccoCommunity() {
     const params = useLocalSearchParams<{ sacco?: string; tab?: string; charity?: string }>();
     const [open, setOpen] = useState<string | null>(params.sacco ? String(params.sacco) : null);
-    const [charity, setCharity] = useState<string | null>(params.charity ? String(params.charity) : null);
-    const tabOf: Record<string, Tab> = { find: 'FIND', requests: 'REQUESTS', charities: 'CHARITIES', giving: 'GIVING' };
+    // Charities are kept silent for now (utils/navigationData CHARITY_MODULE_ENABLED): no tabs, no deep links.
+    const [charity, setCharity] = useState<string | null>(CHARITY_MODULE_ENABLED && params.charity ? String(params.charity) : null);
+    const tabOf: Record<string, Tab> = CHARITY_MODULE_ENABLED
+        ? { find: 'FIND', requests: 'REQUESTS', charities: 'CHARITIES', giving: 'GIVING' }
+        : { find: 'FIND', requests: 'REQUESTS' };
     const [tab, setTab] = useState<Tab>(tabOf[String(params.tab || '')] ?? 'MINE');
     useEffect(() => {
         const t = tabOf[String(params.tab || '')];
@@ -57,7 +61,7 @@ export default function SaccoCommunity() {
     if (open) return <SaccoDetail id={open} onBack={() => setOpen(null)} />;
     if (charity) return <CharityScreen id={charity} onBack={() => setCharity(null)} />;
     return (
-        <Screen title={tx('Community')} subtitle={tx('Your saccos and the charities you support, paid from your WaziPOS wallet.')}>
+        <Screen title={tx('Community')} subtitle={CHARITY_MODULE_ENABLED ? tx('Your saccos and the charities you support, paid from your WaziPOS wallet.') : tx('Your saccos, paid from your WaziPOS wallet.')}>
             <Tabs<Tab>
                 value={tab}
                 onChange={setTab}
@@ -65,15 +69,19 @@ export default function SaccoCommunity() {
                     { value: 'MINE', label: tx('My saccos'), icon: 'people-outline' },
                     { value: 'FIND', label: tx('Find a sacco'), icon: 'search-outline' },
                     { value: 'REQUESTS', label: tx('Requests'), icon: 'mail-outline' },
-                    { value: 'CHARITIES', label: tx('Charities'), icon: 'heart-outline' },
-                    { value: 'GIVING', label: tx('My giving'), icon: 'gift-outline' },
+                    ...(CHARITY_MODULE_ENABLED
+                        ? [
+                              { value: 'CHARITIES' as Tab, label: tx('Charities'), icon: 'heart-outline' as const },
+                              { value: 'GIVING' as Tab, label: tx('My giving'), icon: 'gift-outline' as const },
+                          ]
+                        : []),
                 ]}
             />
             {tab === 'MINE' ? <MySaccos onOpen={setOpen} onFind={() => setTab('FIND')} /> : null}
             {tab === 'FIND' ? <FindSaccos onOpen={setOpen} /> : null}
             {tab === 'REQUESTS' ? <MyRequests /> : null}
-            {tab === 'CHARITIES' ? <CharitiesHome onOpen={setCharity} /> : null}
-            {tab === 'GIVING' ? <MyGiving /> : null}
+            {CHARITY_MODULE_ENABLED && tab === 'CHARITIES' ? <CharitiesHome onOpen={setCharity} /> : null}
+            {CHARITY_MODULE_ENABLED && tab === 'GIVING' ? <MyGiving /> : null}
         </Screen>
     );
 }

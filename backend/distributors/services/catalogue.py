@@ -324,7 +324,9 @@ def discover(wholesaler, data):
     from django.contrib.gis.geos import Point
 
     types = distributor_types_for(wholesaler)
-    qs = Entities.objects.filter(entity_type__in=types, is_active=True, is_demo=is_demo_entity(wholesaler))
+    from core.market_search import on_market_q
+
+    qs = Entities.objects.filter(on_market_q(), entity_type__in=types, is_active=True, is_demo=is_demo_entity(wholesaler))
     search = str(data.get("search") or "").strip()
     if search:
         qs = qs.filter(Q(title__icontains=search) | Q(town__icontains=search) | Q(entity_code__iexact=search))

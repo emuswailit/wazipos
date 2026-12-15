@@ -12,7 +12,7 @@ import requests
 import time
 from django.conf import settings
 from rest_framework.exceptions import APIException
-from payments.models import EntitySubscriptionsPayouts,UserAccounts,EntitySubscriptionsDailyLog
+from payments.models import EntitySubscriptionsPayouts,EntitySubscriptionsDailyLog
 from core.date_utils import get_first_and_last_days_of_month
 from datetime import datetime, timedelta,date
 from authentication.utils.utils import generate_reference_number,use_reference_number
@@ -58,7 +58,8 @@ def process_daily_entity_subscriptions():
     print("Loggingggg")
     first_day_this_month, last_day_this_month, days_in_month = get_first_and_last_days_of_month(datetime.now())
     installments_this_month = 0
-    all_accounts = models.UserAccounts.objects.all()
+    # Personal wallets carrying product subscriptions (JambopayAccounts.entity_subscriptions).
+    all_accounts = models.JambopayAccounts.objects.filter(kind="PERSONAL", entity_subscriptions__isnull=False).distinct()
     for account in all_accounts:
         subscriptions=[]
         balance =0.00
@@ -76,20 +77,20 @@ def process_daily_entity_subscriptions():
                 today=datetime.now()
                 month =today.strftime('%B') 
                 for subscription in subscriptions:
-                    successful_installments_this_month = models.EntitySubscriptionsDailyLog.objects.filter(entity=account.entity,created__gte=first_day_this_month,status="SUCCESS",month=month).count()
+                    successful_installments_this_month = models.EntitySubscriptionsDailyLog.objects.filter(entity=subscription.entity,account_from=account,created__gte=first_day_this_month,status="SUCCESS",month=month).count()
                     if successful_installments_this_month>=subscription.total_installments:
                             print("User is fully subscribed")
                     else:
                         #Account has sufficient balance
                         if balance>=subscription.scheduled_installment_amount:
-                            log = models.EntitySubscriptionsDailyLog.objects.create(entity=account.entity,entity_subscription=subscription,account_from=account,status="SUCCESS",month=month)
+                            log = models.EntitySubscriptionsDailyLog.objects.create(entity=subscription.entity,entity_subscription=subscription,account_from=account,status="SUCCESS",month=month)
                             print("log",log.status)
                         else:
-                            log = models.EntitySubscriptionsDailyLog.objects.create(entity=account.entity,entity_subscription=subscription,account_from=account,status="FAILED",month=month)
+                            log = models.EntitySubscriptionsDailyLog.objects.create(entity=subscription.entity,entity_subscription=subscription,account_from=account,status="FAILED",month=month)
                             print("log",log.status)
             else:
                 for subscription in subscriptions:
-                    log = models.EntitySubscriptionsDailyLog.objects.create(entity=account.entity,entity_subscription=subscription,account_from=account,status="FAILED",month=month)
+                    log = models.EntitySubscriptionsDailyLog.objects.create(entity=subscription.entity,entity_subscription=subscription,account_from=account,status="FAILED",month=month)
                     print("log",log.status)
                 
                 
@@ -228,6 +229,14 @@ def process_retailer_order_payments():
 
 # ── JamboPay accounts screen (system super user): every 5 minutes while it is open ──
 from celery import shared_task  # noqa: E402
+
+
+@shared_task
+def send_payout_reminders():
+    """Daily: optional payout reminders on wallets (payments/utils/payout_reminders.py)."""
+    from payments.utils.payout_reminders import send_due_reminders
+
+    return send_due_reminders()
 
 
 @shared_task

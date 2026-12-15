@@ -45,6 +45,17 @@ const SW: Record<string, string> = {
     "Away": "Hayupo",
     "Team — who’s signed in": "Timu — nani ameingia",
     "{entity_title} · online = used the app in the last {online_minutes} min": "{entity_title} · mtandaoni = alitumia programu katika dakika {online_minutes} zilizopita",
+    "Unsent on their device: {what}": "Hazijatumwa kwenye kifaa chake: {what}",
+    " (signed out: only they can send it, on that device)": " (ametoka: ni yeye pekee anayeweza kuzituma, kwenye kifaa hicho)",
+    "Done": "Imekamilika",
+    "That didn’t work. Please try again.": "Hilo halikufanikiwa. Tafadhali jaribu tena.",
+    "On the shop desktop": "Kwenye kompyuta ya duka",
+    "Make this the shop desktop": "Fanya hii iwe kompyuta ya duka",
+    "Shop desktop": "Kompyuta ya duka",
+    "Staff devices work only online, and only while the business has tokens. Your own device and the shop desktop can also take cash sales offline or when tokens run out; those are sent once you’re online with tokens.": "Vifaa vya wafanyakazi hufanya kazi mtandaoni pekee, na pale tu biashara ina tokeni. Kifaa chako na kompyuta ya duka vinaweza pia kupokea mauzo ya pesa taslimu bila mtandao au tokeni zikiisha; hayo hutumwa ukiwa mtandaoni na tokeni.",
+    "None yet. Sign in on the shop’s computer with the WaziPOS desktop app, then choose “Make this the shop desktop” next to that person.": "Bado hakuna. Ingia kwenye kompyuta ya duka kwa programu ya WaziPOS ya kompyuta, kisha uchague “Fanya hii iwe kompyuta ya duka” kando ya mtu huyo.",
+    " · approved by {name}": " · imeidhinishwa na {name}",
+    "Remove": "Ondoa",
 };
 
 export default SW;

@@ -20,7 +20,7 @@ import datetime
 from django.db import transaction, connections
 from django.utils import timezone
 from django.shortcuts import render, redirect
-from payments.models import UserAccounts
+from payments.models import JambopayAccounts
 import datetime
 from django.utils import timezone
 from django.db import connections
@@ -163,12 +163,18 @@ def hotspot_login_view(request):
             return redirect(f"{reverse('hotspots:payment_failed')}?{query_params}")
             # return render(request, 'wifi/hotspot/payment_failed.html', {'message': 'Entity administrator configuration error.', 'login_url': login_url, 'mac': mac, 'nas_id': nas_id, 'router_ip': router_ip})
 
-        user_account = UserAccounts.objects.filter(owner=router_obj.entity.administrator).first()
+        # No collection account: the hotspot sells nothing through WaziPOS (user rule, 2026-12-15).
+        from payments.utils.entity_wallets import collection_wallet, is_demo_pay_in
+
+        user_account = collection_wallet(router_obj.entity)
+        if user_account is None and is_demo_pay_in(router_obj.entity):
+            user_account = JambopayAccounts.personal(router_obj.entity.administrator)
         tariff_obj = WifiTarrifs.objects.filter(id=tariff_id).first()
         
         if not user_account or not tariff_obj:
             query_params = urllib.parse.urlencode({
-            'message': 'System collection account tracking failure status.',
+            'message': ("This hotspot isn't selling WiFi through WaziPOS yet. Ask the staff for access."
+                        if not user_account else 'That package was not found.'),
             'login_url': login_url,
             'mac': mac,
             'nas_id': nas_id,

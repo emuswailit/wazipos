@@ -35,8 +35,8 @@ from charities.models import (
     CharityOfficers,
     CharityPayouts,
     CharityProfiles,
-    CharityWallets,
 )
+from payments.models import JambopayAccounts
 
 CHARITY_TYPE = "Charity"
 CHARITY_ADMIN_ROLE = "CharitySuperAdmin"
@@ -102,9 +102,19 @@ def profile_of(charity):
     return p
 
 
-def wallet_of(charity):
-    w, _ = CharityWallets.objects.get_or_create(charity=charity, defaults={"holder": charity.owner})
-    return w
+def wallet_of(charity, holder=None):
+    """The charity's wallet (JambopayAccounts kind BUSINESS; the charity is the entity), made if missing."""
+    from django.db import IntegrityError
+
+    w = JambopayAccounts.business(charity)
+    if w is not None:
+        return w
+    try:
+        with transaction.atomic():
+            return JambopayAccounts.objects.create(kind="BUSINESS", entity=charity, holder=holder or charity.owner,
+                                                   account_name=charity.title, status=JambopayAccounts.Status.FAILED)
+    except IntegrityError:
+        return JambopayAccounts.business(charity)
 
 
 def is_charity_admin(user, charity):
@@ -134,7 +144,7 @@ def _public(charity):
     if p.verification != CharityProfiles.Verification.VERIFIED or not p.is_listed:
         raise CharityError("This charity is not taking donations on WaziPOS yet")
     w = wallet_of(charity)
-    if w.status != CharityWallets.Status.ACTIVE or not w.account_number:
+    if w.status != JambopayAccounts.Status.ACTIVE or not w.account_number:
         raise CharityError("This charity's wallet is not open yet")
     return p, w
 
@@ -198,7 +208,7 @@ def _payout_json(p):
 
 def _wallet_json(w, *, balance=False):
     out = {"account_number": w.account_number, "status": w.status, "note": w.note, "holder": _name(w.holder) if w.holder_id else None, "holder_id": str(w.holder_id) if w.holder_id else None}
-    if balance and w.status == CharityWallets.Status.ACTIVE and w.account_number:
+    if balance and w.status == JambopayAccounts.Status.ACTIVE and w.account_number:
         bal = _wallets().account_balance(w.account_number)
         out["balance"] = str(bal) if bal is not None else None
     return out
@@ -219,7 +229,7 @@ def setup_charity(entity, details, owner):
             "about": (str(c.get("about") or "").strip() or None),
         },
     )
-    CharityWallets.objects.get_or_create(charity=entity, defaults={"holder": owner})
+    wallet_of(entity, holder=owner)
 
     def _open():
         try:
@@ -233,28 +243,27 @@ def setup_charity(entity, details, owner):
 def open_wallet_for(charity):
     """Open the charity's JamboPay wallet on the holder's (owner's) JamboPay profile."""
     w = wallet_of(charity)
-    if w.status == CharityWallets.Status.ACTIVE and w.account_number:
+    if w.status == JambopayAccounts.Status.ACTIVE and w.account_number:
         return w
     holder = w.holder or charity.owner
     if not holder:
         raise CharityError("The charity has no owner to hold its wallet")
     uw = _wallets()
     try:
-        msisdn, _profile, accounts = uw.ensure_profile(holder)
-        number = uw.open_account(msisdn, charity.title, "WaziPOS charity wallet", accounts)
+        msisdn, _profile, profile_errors = uw.ensure_profile(holder)
+        number = uw.open_account(msisdn, charity.title, "WaziPOS charity wallet", profile_errors)
     except uw.WalletError as e:
-        w.status, w.note = CharityWallets.Status.FAILED, "; ".join(e.errors)[:300]
+        w.status, w.note = JambopayAccounts.Status.FAILED, "; ".join(e.errors)[:300]
         w.holder = holder
         w.save()
         raise CharityError("The charity wallet could not be opened", e.errors)
-    # The owner's personal wallet must never double as the charity wallet.
-    from payments.models import UserWallets
-
-    if UserWallets.objects.filter(account_number=number).exists():
-        w.status, w.note = CharityWallets.Status.FAILED, "JamboPay returned a personal wallet; rename the charity and try again"
+    # The owner's personal wallet (or any other account) must never double as the charity wallet.
+    if JambopayAccounts.objects.filter(account_number=number).exclude(pk=w.pk).exists():
+        w.status, w.note = JambopayAccounts.Status.FAILED, "JamboPay returned a personal wallet; rename the charity and try again"
         w.save()
         raise CharityError("The charity wallet must be separate from personal wallets", [w.note])
-    w.account_number, w.holder, w.status, w.note = number, holder, CharityWallets.Status.ACTIVE, None
+    w.account_number, w.holder, w.status, w.note = number, holder, JambopayAccounts.Status.ACTIVE, None
+    w.account_name, w.phone = charity.title, msisdn
     w.save()
     return w
 
@@ -267,8 +276,9 @@ def find_charities(user, data):
         entity_type=CHARITY_TYPE,
         charity_profile__verification=CharityProfiles.Verification.VERIFIED,
         charity_profile__is_listed=True,
-        charity_wallet__status=CharityWallets.Status.ACTIVE,
-    ).select_related("charity_profile")
+        jambopay_accounts__kind="BUSINESS",
+        jambopay_accounts__status=JambopayAccounts.Status.ACTIVE,
+    ).distinct().select_related("charity_profile")
     category = str(data.get("category") or "").upper()
     if category in CharityCategory.values:
         qs = qs.filter(charity_profile__category=category)
@@ -285,7 +295,8 @@ def open_campaigns(user, data):
             is_active=True,
             charity__charity_profile__verification=CharityProfiles.Verification.VERIFIED,
             charity__charity_profile__is_listed=True,
-            charity__charity_wallet__status=CharityWallets.Status.ACTIVE,
+            charity__jambopay_accounts__kind="BUSINESS",
+            charity__jambopay_accounts__status=JambopayAccounts.Status.ACTIVE,
         )
         .filter(Q(ends_on__isnull=True) | Q(ends_on__gte=today))
         .select_related("charity")
@@ -304,7 +315,7 @@ def charity_page(user, data):
     recent = CharityDonations.objects.filter(charity=c, status=CharityDonations.Status.SUCCESS).select_related("donor", "appeal", "charity")[:12]
     return {
         **_charity_json(c, p),
-        "accepts_donations": visible and w.status == CharityWallets.Status.ACTIVE,
+        "accepts_donations": visible and w.status == JambopayAccounts.Status.ACTIVE,
         "campaigns": [_appeal_json(a) for a in CharityAppeals.objects.filter(charity=c, is_active=True)],
         "recent": [{"donor": "Anonymous" if d.is_anonymous else _name(d.donor).split(" ")[0], "amount": str(d.amount), "appeal_title": d.appeal.title if d.appeal_id else None, "message": d.message, "created": d.created.isoformat()} for d in recent],
         "is_admin": is_charity_admin(user, c),
@@ -625,7 +636,7 @@ def request_payout(user, data):
     """
     c = _admin_ctx(user, data)
     w = wallet_of(c)
-    if w.status != CharityWallets.Status.ACTIVE or not w.account_number:
+    if w.status != JambopayAccounts.Status.ACTIVE or not w.account_number:
         raise CharityError("Open the charity wallet first")
     uw = _wallets()
     amount = _money(data.get("amount"), "payout")

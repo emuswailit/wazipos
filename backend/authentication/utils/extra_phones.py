@@ -70,9 +70,9 @@ def phone_json(row, wallet_phone=None):
 
 def _wallet_phone(user):
     """The normalized number the person's wallet is opened on (None if no wallet)."""
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
 
-    wallet = UserWallets.objects.filter(user=user).first()
+    wallet = JambopayAccounts.personal(user)
     if not wallet or not wallet.account_number:
         return None
     return normalize_phone(wallet.phone or user.phone or "") or None

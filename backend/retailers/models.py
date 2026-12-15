@@ -1806,6 +1806,8 @@ class CustomerOrders(EntityRelatedModel):
     supply_recorded_at = models.DateTimeField(null=True, blank=True)
     order_type = models.CharField(max_length=100, null=True, blank=True, default="NORMAL", choices=OrderTypeOptions.choices)
     draft_id = models.CharField(max_length=256, null=True, blank=True)
+    # Made offline on the business admin's device and sent later: free of tokens (billing/signals).
+    sold_offline = models.BooleanField(default=False)
     city_name = models.CharField(max_length=256, null=True, blank=True)
     recipient_name = EncryptedNameField(max_length=256, null=True, blank=True)
     recipient_name_tokens = models.TextField(blank=True, default="", editable=False)
@@ -2281,14 +2283,15 @@ class CustomerOrderPayment(EntityRelatedModel):
         blank=True,
     )
     administrator_account = models.ForeignKey(
-        "payments.UserAccounts",
+        "payments.JambopayAccounts",
         related_name="payment_administrator_account",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
     )
+    # The business wallet the payment went into (JambopayAccounts kind BUSINESS).
     entity_collection_account = models.ForeignKey(
-        "payments.EntityPSPCollectionAccount",
+        "payments.JambopayAccounts",
         related_name="payment_destination_account",
         on_delete=models.CASCADE,
         null=True,
@@ -2320,7 +2323,7 @@ class CustomerOrderSettlement(EntityRelatedModel):
         CustomerOrderPayment, on_delete=models.CASCADE
     )
     entity_collection_account = models.ForeignKey(
-        "payments.EntityPSPCollectionAccount",
+        "payments.JambopayAccounts",
         on_delete=models.CASCADE,
         null=True,
         blank=True,

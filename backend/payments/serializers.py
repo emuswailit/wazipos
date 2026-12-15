@@ -33,11 +33,12 @@ class BranchCollectionAccountSerializer(serializers.ModelSerializer):
         read_only_fields = ("id",  "created", "updated",)
 
 class UserAccountSerializer(serializers.ModelSerializer):
+    """A person's wallet (JambopayAccounts kind PERSONAL)."""
     class Meta:
-        model = models.UserAccounts
-        fields = "__all__"
-
-        read_only_fields = ("id","created","updated" )
+        model = models.JambopayAccounts
+        fields = ("id", "kind", "status", "account_number", "account_name", "currency", "phone", "holder",
+                  "entity_subscriptions", "created", "updated")
+        read_only_fields = fields
 
 class EntityRegistrationFeePaymentsSerializer(serializers.ModelSerializer):
     class Meta:
@@ -108,7 +109,7 @@ class EntityPSPCollectionAccountSerializer(serializers.ModelSerializer):
         fields = ("id", 
                   "entity", 
                   "psp",
-                  "psp_title","psp_branch","account_administrator","account_type","entity_account_number","entity_account_name","entity_account_phone","owner", 
+                  "psp_title","psp_branch","account_type","entity_account_number","entity_account_name","entity_account_phone","owner", 
                   "created","psp", "images", "updated")
         read_only_fields = ("id", "created", "updated")
     def get_psp_title(self,obj):

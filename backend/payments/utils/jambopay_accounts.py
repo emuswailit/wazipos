@@ -194,51 +194,42 @@ def _page_through(style):
     return f"Stopped after {MAX_PAGES} pages; there may be more accounts.", accounts
 
 
-def _user_wallets(add):
-    from payments.models import UserWallets
+def _rows(kinds):
+    from payments.models import JambopayAccounts
 
-    for w in UserWallets.objects.select_related("user").exclude(account_number=None).exclude(account_number=""):
-        add(w.account_number, "User wallet", _person(w.user), w.status)
+    return (
+        JambopayAccounts.objects.filter(kind__in=kinds).select_related("holder", "entity", "vehicle")
+        .exclude(account_number=None).exclude(account_number="")
+    )
+
+
+def _user_wallets(add):
+    for w in _rows(("PERSONAL",)):
+        add(w.account_number, "User wallet", _person(w.holder), w.status)
 
 
 def _business_wallets(add):
-    from payments.models import EntityPSPCollectionAccount
-
-    for a in (
-        EntityPSPCollectionAccount.objects.select_related("entity")
-        .filter(account_type="WALLET").exclude(entity_account_number="")
-    ):
-        add(
-            a.entity_account_number, "Business wallet",
-            getattr(a.entity, "title", None) or a.entity_account_name,
-            "ACTIVE" if str(a.is_active).lower() == "true" else "INACTIVE",
-        )
-
-
-def _charity_wallets(add):
-    from charities.models import CharityWallets
-
-    for c in CharityWallets.objects.select_related("charity").exclude(account_number=None).exclude(account_number=""):
-        add(c.account_number, "Charity wallet", getattr(c.charity, "title", None), c.status)
+    for a in _rows(("BUSINESS",)):
+        add(a.account_number, "Business wallet", getattr(a.entity, "title", None) or a.account_name, a.status)
 
 
 def _vehicle_wallets(add):
-    from transport.models import VehicleCollectionAccount
-
-    for v in (
-        VehicleCollectionAccount.objects.select_related("vehicle", "entity")
-        .exclude(account_number=None).exclude(account_number="")
-    ):
+    for v in _rows(("VEHICLE",)):
         reg = getattr(v.vehicle, "registration", None) if v.vehicle_id else None
         owner = getattr(getattr(v, "entity", None), "title", None)
         add(v.account_number, "Vehicle wallet", " · ".join(x for x in (reg, owner) if x) or v.account_name, v.status)
 
 
+def _platform_accounts(add):
+    for p in _rows(("ESCROW", "PLATFORM_COLLECTION", "PLATFORM_PAYOUT", "PLATFORM_WHITELABEL", "PLATFORM_IPRS", "PLATFORM_DEFAULT")):
+        add(p.account_number, f"WaziPOS {p.get_kind_display()}", p.account_name or p.env_key, p.status)
+
+
 _SOURCES = (
     ("user wallets", _user_wallets),
     ("business wallets", _business_wallets),
-    ("charity wallets", _charity_wallets),
     ("vehicle wallets", _vehicle_wallets),
+    ("WaziPOS accounts", _platform_accounts),
 )
 
 

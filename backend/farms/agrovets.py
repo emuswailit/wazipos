@@ -50,7 +50,9 @@ def _agrovets(e, user, q="", radius_km=50):
     from core.market_search import matching_entities
     from authentication.models import Entities
 
-    qs = Entities.objects.filter(is_active=True, entity_type__in=AGROVET_TYPES, is_demo=bool(is_demo_entity(e)))
+    from core.market_search import on_market_q
+
+    qs = Entities.objects.filter(on_market_q(), is_active=True, entity_type__in=AGROVET_TYPES, is_demo=bool(is_demo_entity(e)))
     if q:
         qs = qs.filter(Q(id__in=list(matching_entities(q, types=AGROVET_TYPES))) | Q(title__icontains=q))
     here = _farm_point(e)

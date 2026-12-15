@@ -7,6 +7,14 @@ from wazi.celery import app
 channel_layer = get_channel_layer()
 
 @app.task
+def unsent_work_sweep():
+    """Staff sign-ins that ended or lapsed with unsent work on the device: tell the admins."""
+    from authentication.utils.unsent_alerts import sweep
+
+    return sweep()
+
+
+@app.task
 def load_agent_users():
 
     result= async_to_sync(channel_layer.group_send)(

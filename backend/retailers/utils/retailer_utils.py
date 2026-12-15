@@ -60,13 +60,13 @@ from intergrations.jambopay.jp_mobile_money_checkout import (
 )
 from intergrations.jambopay.jambopay_wallet import (
     customer_order_payment,
-    get_account_by_phone,
     jambopay_wallet_checkout,
 )
+from payments.utils.user_wallets import checkout_wallet
 from payments.models import (
     EntityPSPCollectionAccount,
+    JambopayAccounts,
     PaymentMethods,
-    UserAccounts,
 )
 from payments.validators import payments_models_validators
 from payments.validators.payments_models_validators import (
@@ -2796,18 +2796,19 @@ def process_retailer_order_payment(
         return [], retailer_order
 
     elif payment_method.title == "JAMBOPAY WALLET":
-        if not UserAccounts.objects.filter(
-            owner=retailer_order.wholesaler.administrator
-        ).exists():
+        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=retailer_order.wholesaler.administrator).exists():
             errors.append("Entity administrator has no collection account")
             return errors, None
 
-        administrator_account = UserAccounts.objects.filter(
-            owner=retailer_order.wholesaler.administrator
-        ).first()
+        administrator_account = JambopayAccounts.objects.filter(kind="PERSONAL", holder=retailer_order.wholesaler.administrator).first()
 
-        errors, wallet = get_account_by_phone(mobile_money_phone)
+        errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
+            from payments.utils.entity_wallets import offline_only_message, takes_payments
+
+            if not takes_payments(retailer_order.wholesaler):  # no collection account: cash / credit only
+                errors.append(offline_only_message(retailer_order.wholesaler))
+                return errors, None
             from payments.utils.entity_wallets import collection_target
 
             data = {
@@ -3106,7 +3107,12 @@ def process_customer_order_payment(
         if not jambopay_collection_account:
             errors.append("WAZIPOS_SYSTEM_TILL is missing in .env")
             return errors, None
-        # The shop's own collection wallet when it has one (payments/utils/entity_wallets.py).
+        from payments.utils.entity_wallets import offline_only_message, takes_payments
+
+        if not takes_payments(customer_order.entity):  # no collection account: cash / credit only
+            errors.append(offline_only_message(customer_order.entity))
+            return errors, None
+        # The shop's own collection wallet, or escrow for deliveries (payments/utils/entity_wallets.py).
         from payments.utils.entity_wallets import collection_target
 
         jambopay_collection_account = collection_target(customer_order.entity, reference_number, order=customer_order, amount=amount_int, payer=mobile_money_phone)
@@ -3195,7 +3201,7 @@ def process_customer_order_payment(
                 return errors, None
 
             # 🟢 SAVE PAYMENT TO DB
-            db_account = UserAccounts.objects.filter(account_number=jambopay_collection_account).first()
+            db_account = JambopayAccounts.objects.filter(account_number=jambopay_collection_account).first()
 
             CustomerOrderPayment.objects.create(
                 payment_method=payment_method,
@@ -3230,7 +3236,7 @@ def process_customer_order_payment(
             errors.append("WAZIPOS_SYSTEM_TILL is missing in .env")
             return errors, None
 
-        errors, wallet = get_account_by_phone(mobile_money_phone)
+        errors, wallet = checkout_wallet(mobile_money_phone, user)
         if not wallet:
             errors.append("No wallet for provided mobile phone")
             return errors, None
@@ -3257,7 +3263,7 @@ def process_customer_order_payment(
             return errors, None
 
         try:
-            db_account = UserAccounts.objects.filter(account_number=jambopay_collection_account).first()
+            db_account = JambopayAccounts.objects.filter(account_number=jambopay_collection_account).first()
 
             customer_order_payment = CustomerOrderPayment.objects.create(
                 payment_method=payment_method,
@@ -3477,11 +3483,28 @@ def create_customer_order(data, user):
             create_log("info", f"CreateCustomerOrder: draft {draft_id} already exists as {existing.id}; returning it")
             return [], existing
 
+    # Made offline (utils/offlineGuard): only from the business admin's device, sent only while
+    # the business has tokens; the sale itself is free (billing/signals).
+    sold_offline = str(details.get("offline") or "").lower() in ("true", "1")
+    if sold_offline:
+        from billing.services import offline_problem
+
+        problem = offline_problem(user, entity)
+        if problem:
+            errors.append(problem)
+            return errors, None
+
     # STAFF = the shop's own staff (counter / phone orders); CUSTOMER = a shopper.
     # Decided here, not by the app (older apps sent the platform name).
     order_origin = "STAFF" if (entity and getattr(user, "entity_id", None) == entity.id) else "CUSTOMER"
     if order_origin == "CUSTOMER":
         customer = user
+        # Online market: only businesses with an open collection account take remote orders.
+        from payments.utils.entity_wallets import remote_order_errors
+
+        blocked = remote_order_errors(entity, user)
+        if blocked:
+            return blocked, None
 
     payment_account_number = details.get("payment_account_number")
 
@@ -3687,6 +3710,7 @@ def create_customer_order(data, user):
     try:
         order_created = CustomerOrders.objects.create(
             order_number=order_number,
+            sold_offline=sold_offline,
             payment_account_number=payment_account_number,
             customer_name=customer_name,
             customer_phone=customer_phone,
@@ -4921,7 +4945,7 @@ def get_retailers_by_county_and_categories(data, user):
         is_active=True,
         entity_type__in=_market_types(q),
         is_demo=viewer_is_demo(user),  # demo shops only in Demo mode (core/demo.py)
-    )
+    ).filter(on_market_q())  # open collection account only (online market)
     entities = _market_filter(entities, q)
 
     if category_ids and isinstance(category_ids, list):
@@ -4969,7 +4993,7 @@ from authentication.models import Entities
 # listed produce: eggs, milk, vegetables… sold through the same shop orders, delivery and payouts).
 # While the shopper searches ("eggs", "shave", "pilau"), every business selling it is listed:
 # barbers, restaurants, hotels, clinics… (core/market_search.py).
-from core.market_search import MARKET_TYPES, SHOP_TYPES, matches_for, matching_entities  # noqa: E402
+from core.market_search import MARKET_TYPES, SHOP_TYPES, matches_for, matching_entities, on_market_q  # noqa: E402
 
 
 def _market_types(q):
@@ -5004,7 +5028,7 @@ def get_adjacent_retailer_by_location(data, user):
 
     # "eggs" / "shave": every business near the shopper selling it (with what matched: stock_matches).
     q = str(data.get("q") or "").strip()
-    entities = Entities.objects.filter(is_active=True, entity_type__in=_market_types(q), locations__point__isnull=False, is_demo=viewer_is_demo(user))
+    entities = Entities.objects.filter(on_market_q(), is_active=True, entity_type__in=_market_types(q), locations__point__isnull=False, is_demo=viewer_is_demo(user))
     entities = _market_filter(entities, q)
     category_ids = data.get("categories", [])
     if category_ids and isinstance(category_ids, list):

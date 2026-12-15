@@ -3,7 +3,7 @@ from payments.validators import payments_models_validators
 from authentication.validators.authentication_models_validators import validate_entity_branch, validate_entity, validate_user
 from payments.models import PayoutAccounts, BranchCollectionAccount, PaymentServicesProvider,EntityPSPCollectionAccount,OfflinePayments
 from intergrations.jambopay.jambopay_create_whitelabel_account import create_white_label_account
-from intergrations.jambopay.jambopay_wallet import get_wallet_balance, check_user_jambopay_profile_by_phone,create_own_jambopay_user_profile,iprs_verify
+from intergrations.jambopay.jambopay_wallet import get_wallet_balance, create_own_jambopay_user_profile,iprs_verify
 from utils.encription import encrypt
 from employees.validators.employees_models_validators import validate_entity_employee, validate_employee
 
@@ -14,7 +14,8 @@ import json
 from core.phone_number_utils import get_telco_by_phone_number
 from core.date_utils import get_first_and_last_days_of_month,get_this_week_from_iso_calendar
 from datetime import datetime, timedelta
-from ..models import UserAccounts,EntitySubscriptions,EntitySubscriptionsPayouts
+from ..models import JambopayAccounts,EntitySubscriptions,EntitySubscriptionsPayouts
+from payments.utils.user_wallets import record_wallet
 from decouple import config
 def create_payout_account(data, user):
     # Adds to the caller's current business: when that is the platform business (type Default,
@@ -174,7 +175,7 @@ def create_user_account_admin(data,user):
         errors.append("User ID is required")
         return errors, None
 
-    if models.UserAccounts.objects.filter(owner=user).exists():
+    if JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user).exists():
         errors.append("User account already exists")
         return errors,None
     
@@ -202,16 +203,7 @@ def create_user_account_admin(data,user):
     errors, account =create_white_label_account(payload)
 
     if account:
-        created=UserAccounts.objects.create(
-            psp=default_psp,
-            account_number=account["accountNo"],
-            account_name=account["name"],
-            account_type="WALLET",
-            account_phone=phone_number,
-            currency=account["currency"],
-            entity=user.entity,
-            owner=user,
-        )
+        created = record_wallet(user, account["accountNo"], account.get("name"), phone_number, account.get("currency") or "KES")
         if created:
             return [], created
         else:
@@ -220,100 +212,16 @@ def create_user_account_admin(data,user):
         return errors, None
             
 def create_user_account(data, user):
-    account_phone = None
-    errors = []
-    default_psp=None
-    entity = None
-    identifier_type=""
-    identifier_number =""
-    profile = None
+    """
+    Legacy entry point (CreateUserAccount, entity sign-up): opens the person's WaziPOS wallet
+    the one way, user_wallets.open_wallet. JamboPay is never asked which accounts a phone holds.
+    """
+    from payments.utils import user_wallets
 
-    if UserAccounts.objects.filter(owner=user).exists():
-        errors.append(f"Account already exists for {user}")
-        return errors,None
-
-    if  PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").exists():
-            default_psp= PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").first()
-    else:
-        errors.append("No such payment services provider")
-
-    if "identifier_type" in data and not data["identifier_type"]=="":
-        identifier_type = data["identifier_type"]
-    else:
-        errors.append("Identifier type is required")
-        return errors, None
-    
-    if "identifier_number" in data and not data["identifier_number"]=="":
-        identifier_number = data["identifier_number"]
-    else:
-        errors.append("Identifier number is required")
-        return errors, None
-    
-    errors,result = iprs_verify(identifier_number)
-    print("iprs resilt", result)
-    print("iprs errors", errors)
-
-    if result and "idNumber" in result:
-        user.identifier_number = identifier_number
-        user.identifier_type = identifier_type
-        user.save()
-        if result["gender"]=="F":
-            user.gender = "Female"
-            user.save()
-        elif result["gender"]=="M":
-            user.gender = "Male"
-            user.save()
-    else:
-        return errors, None
-                    
-
-    exists = check_user_jambopay_profile_by_phone(user.phone)
-    print("at exist ", exists)
-    if exists:
-        profile=exists
-
-    else:
-        created = create_own_jambopay_user_profile(user)
-        print("at created ", created)
-        if created:
-            profile=created
-
-    if profile:
-        if len(errors)>0:
-            return errors, None
-        else:
-            payload=json.dumps({
-                            "currency": "KES",
-                            "phoneNumber": user.phone, 
-                            "name":f"{user.first_name} {user.last_name}",
-                            "description": f"User account  for {user.first_name} {user.last_name}",
-                            "accountNo": config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT"), 
-                            "accountType": "Individual"
-                        })
-
-            errors, account =create_white_label_account(payload)
-
-            if account:
-                created=UserAccounts.objects.create(
-                    psp=default_psp,
-                    account_number=account["accountNo"],
-                    account_name=account["name"],
-                    account_type="WALLET",
-                    account_phone=user.phone,
-                    currency=account["currency"],
-                    entity=user.entity,
-                    owner=user,
-                )
-                if created:
-                    return [], created
-                else:
-                    return errors, None 
-            else:
-                return errors, None
-    else:
-        errors.append("Jambopay details missing or could not be created")
-        return errors, None
-
+    try:
+        return [], user_wallets.open_wallet(data or {}, user)
+    except user_wallets.WalletError as e:
+        return list(e.errors), None
 
 
 def update_payout_account(data, user):
@@ -379,8 +287,8 @@ def retrieve_branch_collection_account_data(user):
     employee = None
     employee = validate_employee(user)
     user_account = None
-    if UserAccounts.objects.filter(owner = user).exists():
-        user_account = UserAccounts.objects.filter(owner = user).first()
+    if JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user).exists():
+        user_account = JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user).first()
 
         payload = {
             "account_number": user_account.account_number
@@ -392,7 +300,7 @@ def retrieve_branch_collection_account_data(user):
             "acccount_details":{
                 "account_name":user_account.account_name,
                 "account_number":user_account.account_number,
-                "account_phone":user_account.account_phone,
+                "account_phone":user_account.phone,
                 "current_balance":balance_json["balance"]
             },
             # "entity_collection": retrieve_bar_collection(days_ago,user_account),
@@ -406,16 +314,11 @@ def retrieve_branch_collection_account_data(user):
     
 
 def check_jambopay_profile_exists_by_phone(data):
-    errors =[]
-    if not "phone" in data or data["phone"]=="":
-        errors.append("Phone number is srequired")
-        return errors, None
-    else:
-        exists = check_user_jambopay_profile_by_phone(data["phone"])
+    """Whether WaziPOS has opened a JamboPay account on this phone: our own records only."""
+    from authentication.pii import phone_hash
 
-
-        return  exists
-    
+    h = phone_hash((data or {}).get("phone"))
+    return bool(h and JambopayAccounts.objects.filter(phone_hash=h).exclude(account_number__isnull=True).exclude(account_number="").exists())
 
 
 def create_offline_payment(data):
@@ -508,8 +411,8 @@ def calculate_subscriptions_retention_today(msisdn):
     entity_subscription_payments_so_far =0
     entity_subscription_payment_this_week=None
     entity_subscription_payment_this_month=None
-    if UserAccounts.objects.filter(account_phone=msisdn).exists():
-       account = UserAccounts.objects.filter(account_phone=msisdn).first()
+    if JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, phone=msisdn).exists():
+       account = JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, phone=msisdn).first()
 
     
     first_day_this_month, last_day_this_month, days_in_month = get_first_and_last_days_of_month(datetime.now())
@@ -545,8 +448,8 @@ def get_user_account_payins(user):
     user_account=None
     payins =[]
     today = datetime.today()
-    if models.UserAccounts.objects.filter(owner=user).exists():
-        user_account=models.UserAccounts.objects.filter(owner=user).first()
+    if JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user).exists():
+        user_account=JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user).first()
     if models.UserAccountsPayins.objects.filter(account_from=user_account).exists():
         payins=models.UserAccountsPayins.objects.filter(account_from=user_account,created__gte=today).all()
 
@@ -556,8 +459,8 @@ def get_user_account_payouts(user):
     user_account=None
     payins =[]
     today = datetime.today()
-    if models.UserAccounts.objects.filter(owner=user).exists():
-        user_account=models.UserAccounts.objects.filter(owner=user).first()
+    if JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user).exists():
+        user_account=JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user).first()
     if models.UserAccountsPayouts.objects.filter(account_from=user_account).exists():
         payins=models.UserAccountsPayouts.objects.filter(account_from=user_account,created__gte=today).all()
 

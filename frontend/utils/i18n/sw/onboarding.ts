@@ -111,6 +111,10 @@ const SW: Record<string, string> = {
     "Text me the code": "Nitumie msimbo",
     "Where your sales money is sent: M-Pesa number, till, paybill, bank or SACCO account. Buyers pay WaziPOS and we pay you out here.": "Mahali pesa za mauzo yako zinatumwa: nambari ya M-Pesa, till, paybill, akaunti ya benki au SACCO. Wanunuzi wanalipa WaziPOS na tunakulipa hapa.",
     "Add another account": "Ongeza akaunti nyingine",
+    "Not done yet: {missing}. Approve anyway? Its welcome tokens are credited now.": "Bado haijakamilika: {missing}. Idhinisha hata hivyo? Tokeni zake za kukaribisha zinaongezwa sasa.",
+    "It goes live, its payout account is confirmed and its welcome tokens are credited now.": "Inaanza kufanya kazi, akaunti yake ya kupokea malipo inathibitishwa na tokeni zake za kukaribisha zinaongezwa sasa.",
+    "A few steps and WaziPOS approves you. You get free welcome tokens; after that you pay only for the orders you process.": "Hatua chache na WaziPOS inakuidhinisha. Unapata tokeni za kukaribisha bure; baada ya hapo unalipia tu oda unazoshughulikia.",
+    "See billing & welcome tokens": "Tazama malipo na tokeni za kukaribisha",
 };
 
 export default SW;

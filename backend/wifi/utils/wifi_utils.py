@@ -1,6 +1,6 @@
 from .. import models
 from django.utils import timezone
-from payments.models import UserAccounts
+from payments.models import JambopayAccounts
 # Wifi Routers
 def create_wifi_router(data, user):
     """

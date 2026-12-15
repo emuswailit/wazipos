@@ -109,12 +109,13 @@ class PaymentServicesProviderBranch(models.Model):
 
 
 class EntityPSPCollectionAccount(EntityRelatedModel):
+    """A business's till / paybill / bank / sacco collection account. Wallets are JambopayAccounts (kind BUSINESS)."""
+
     ACCOUNT_TYPE = (
         ("BANK ACCOUNT", "BANK ACCOUNT"),
         ("PAYBILL", "PAYBILL"),
         ("SACCO ACCOUNT", "SACCO ACCOUNT"),
         ("TILL", "TILL"),
-        ("WALLET", "WALLET"),
     )
     psp = models.ForeignKey(PaymentServicesProvider, on_delete=models.CASCADE)
     # account_administrator = models.ForeignKey("employees.Employees",related_name="collection_account_administrator", on_delete=models.CASCADE, null=True, blank=True)
@@ -140,36 +141,6 @@ class EntityPSPCollectionAccount(EntityRelatedModel):
         null=True,
         blank=True,
     )
-    # Opened by the onboarding flow (payments/utils/entity_wallets.py): customer pay-ins are
-    # routed here. Older wallet rows are never used for routing.
-    is_collection_wallet = models.BooleanField(default=False)
-    # Collection wallets (is_collection_wallet): the JamboPay wallet is opened on the
-    # ADMINISTRATOR's profile (their IPRS-verified national ID + mobile-money number,
-    # entity_account_phone), so JamboPay sends payout OTPs to that number. The administrator is
-    # always the business owner (2026-12-11); a wallet held by anyone else is DISCONNECTED and the
-    # owner opens a new one. Maker and checker are optional: when set,
-    # both must consent before the administrator generates the OTP that releases a payout.
-    administrator = models.ForeignKey(
-        Users, related_name="collection_wallets_administered", on_delete=models.SET_NULL, null=True, blank=True
-    )
-    maker = models.ForeignKey(Users, related_name="collection_wallets_maker", on_delete=models.SET_NULL, null=True, blank=True)
-    checker = models.ForeignKey(Users, related_name="collection_wallets_checker", on_delete=models.SET_NULL, null=True, blank=True)
-    # Payout gates set by the owner (2026-12-11): any number of makers (one of them asks for or
-    # consents to a payout) and checkers (EVERY one consents). The single maker / checker above are
-    # the older form, still honoured and cleared the next time the owner saves the gates.
-    makers = models.ManyToManyField(Users, related_name="collection_wallets_makers", blank=True)
-    checkers = models.ManyToManyField(Users, related_name="collection_wallets_checkers", blank=True)
-    # Opening: AWAITING_PHONE_CODE, PENDING (sent to JamboPay), FAILED (setup_note says why;
-    # retried from Profile), OPEN; DISCONNECTED (not held by the owner; never used again).
-    # AWAITING_ADMIN (an appointed employee) is no longer created.
-    setup_status = models.CharField(max_length=20, default="OPEN")
-    setup_note = models.CharField(max_length=300, null=True, blank=True)
-    # AWAITING_PHONE_CODE: the administrator's ID passed IPRS and a code was SMSed to the
-    # mobile-money number (entity_account_phone); the wallet is opened once it is entered.
-    # Only a hash of the code is kept.
-    phone_code_hash = models.CharField(max_length=256, null=True, blank=True)
-    phone_code_expires = models.DateTimeField(null=True, blank=True)
-    phone_code_attempts = models.PositiveSmallIntegerField(default=0)
     is_verified = models.BooleanField(default=False)
     verified_by = models.ForeignKey(
         Users,
@@ -620,7 +591,7 @@ class EntitySubscriptions(EntityRelatedModel):
         max_length=10, choices=TRUE_FALSE_OPTIONS, default="false"
     )
     account_to = models.ForeignKey(
-        "payments.UserAccounts",
+        "payments.JambopayAccounts",
         related_name="entity_subscription_owner",
         on_delete=models.CASCADE,
             null=True,
@@ -662,12 +633,11 @@ class EntitySubscriptions(EntityRelatedModel):
             self.title = self.title.upper()
         # Compute daily installment
         self.scheduled_installment_amount=math.ceil((float(self.principal_amount)+float(self.service_charge))/float(self.total_installments))
-        # Apply mandatory subscriptions to all entity wallet holders
-        all_wallets =UserAccounts.objects.filter(entity=self.entity)
-        if self.mandatory=="true":
-            for wallet in all_wallets:
-                wallet.entity_subscriptions.add(self)
         super(EntitySubscriptions, self).save(*args, **kwargs)
+        # Apply mandatory subscriptions to the personal wallets of the business's people.
+        if self.mandatory == "true":
+            for wallet in JambopayAccounts.objects.filter(kind="PERSONAL", holder__entity=self.entity).exclude(status="DISCONNECTED"):
+                wallet.entity_subscriptions.add(self)
 
     def __str__(self) -> str:
         return f"{self.title} - {self.schedule}"
@@ -675,54 +645,6 @@ class EntitySubscriptions(EntityRelatedModel):
 class AccountOwnershipOptions(models.TextChoices):
     CORPORATE = "CORPORATE", _("CORPORATE")
     INDIVIDUAL = "INDIVIDUAL", _("INDIVIDUAL")
-
-
-class UserAccounts(EntityRelatedModel):
-    ACCOUNT_TYPE = (
-        ("BANK ACCOUNT", "BANK ACCOUNT"),
-        ("PAYBILL", "PAYBILL"),
-        ("SACCO ACCOUNT", "SACCO ACCOUNT"),
-        ("TILL", "TILL"),
-        ("WALLET", "WALLET"),
-    )
-
-    psp = models.ForeignKey(PaymentServicesProvider,related_name="user_account_psp", on_delete=models.CASCADE)
-    psp_branch = models.ForeignKey(
-        PaymentServicesProviderBranch,related_name="user_account_psp_branch", on_delete=models.CASCADE, null=True, blank=True
-    )
-    currency = models.CharField(max_length=10)
-    account_number = models.CharField(max_length=10)
-    account_name = EncryptedNameField(max_length=256)
-    account_name_tokens = models.TextField(blank=True, default="", editable=False)
-    account_phone = EncryptedPhoneField(max_length=56)
-    account_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
-    account_type = models.CharField(
-        max_length=50,
-        choices=ACCOUNT_TYPE,
-    )
-    account_ownership = models.CharField(
-        verbose_name=_("Account Ownership"),
-        choices=AccountOwnershipOptions.choices,
-        max_length=100,
-        default=AccountOwnershipOptions.INDIVIDUAL
-    )
-    entity_subscriptions = models.ManyToManyField(EntitySubscriptions, related_name="user_accounts_entity_subscriptions", blank=True)
-    owner = models.ForeignKey(
-        Users,
-        related_name="user_account_owner",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-    )
-
-    created = models.DateTimeField(auto_now_add=True)
-    updated = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        verbose_name_plural="User Accounts"
-    def __str__(self):
-        return f"{self.account_number} -{self.account_name}"
-    
 
 
 class StatusOptions(models.TextChoices):
@@ -750,7 +672,7 @@ class UserAccountsPayouts(EntityRelatedModel):
         blank=True,
     ) 
     account_from = models.ForeignKey(
-        UserAccounts,
+        "JambopayAccounts",
         related_name="payout_account_from",
         on_delete=models.CASCADE,
         null=True,
@@ -810,14 +732,14 @@ class UserAccountsPayins(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "User Account Pay Ins"
     account = models.ForeignKey(
-        UserAccounts,
+        "JambopayAccounts",
         related_name="payin_account",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
     )
     account_from = models.ForeignKey(
-        UserAccounts,
+        "JambopayAccounts",
         related_name="payin_account_from",
         on_delete=models.CASCADE,
         null=True,
@@ -879,12 +801,12 @@ class EntitySubscriptionsPayouts(EntityRelatedModel):
         on_delete=models.CASCADE,
     )
     account_from = models.ForeignKey(
-        UserAccounts,
+        "JambopayAccounts",
         related_name="entity_subscription_payment_account_from",
         on_delete=models.CASCADE,
     )
     account_to = models.ForeignKey(
-        UserAccounts,
+        "JambopayAccounts",
         related_name="entity_subscription_payment_account_to",
         on_delete=models.CASCADE,
     )
@@ -923,7 +845,7 @@ class EntitySubscriptionsDailyLog(EntityRelatedModel):
         on_delete=models.CASCADE,
     )             
     account_from = models.ForeignKey(
-        UserAccounts,
+        "JambopayAccounts",
         related_name="daily_log_user_account",
         on_delete=models.CASCADE,
     )
@@ -954,7 +876,7 @@ class EntityRegistrationFeePayments(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Entity Registration Fee Payments"
     account_from = models.ForeignKey(
-        UserAccounts,
+        "JambopayAccounts",
         related_name="payment_account_from",
         on_delete=models.CASCADE,
         null=True,
@@ -1332,6 +1254,10 @@ class EscrowEntries(models.Model):
     payee_user = models.ForeignKey("authentication.Users", related_name="escrow_payee_entries", on_delete=models.SET_NULL, null=True, blank=True)
     destination_kind = models.CharField(max_length=20, blank=True, default="")  # ENTITY_WALLET / USER_WALLET / PAYOUT_ACCOUNT
     destination_account = models.CharField(max_length=140, blank=True, default="")
+    # The same two accounts in JambopayAccounts: the origin is always an ESCROW account; the
+    # destination once it is a WaziPOS-known JamboPay wallet (a business or a person's).
+    origin = models.ForeignKey("JambopayAccounts", related_name="escrow_held", on_delete=models.SET_NULL, null=True, blank=True)
+    destination = models.ForeignKey("JambopayAccounts", related_name="escrow_owed", on_delete=models.SET_NULL, null=True, blank=True)
     note = models.CharField(max_length=300, blank=True, default="")
     held_at = models.DateTimeField(auto_now_add=True)
     released_at = models.DateTimeField(null=True, blank=True)
@@ -1343,45 +1269,6 @@ class EscrowEntries(models.Model):
 
     def __str__(self):
         return f"{self.payee_kind} {self.amount} ({self.status}) {self.order_kind}:{self.order_reference or self.order_id}"
-
-
-class UserWallets(models.Model):
-    """
-    A person's own JamboPay wallet (WaziPOS white-label). Belongs to the user,
-    not to any entity: anyone signed in may open one, whether or not they run a
-    business. They load it by mobile money, pay out of it, and may pick it as
-    their own payout account (UserPayoutAccounts type WALLET). Entity payout
-    accounts never point at a user wallet. Service: payments/utils/user_wallets.py.
-    """
-
-    class Status(models.TextChoices):
-        ACTIVE = "ACTIVE", _("Active")
-        FAILED = "FAILED", _("Failed")          # JamboPay refused; the user may try again
-        SUSPENDED = "SUSPENDED", _("Suspended")  # a WaziPOS admin stopped it
-        # JamboPay refuses payouts from it for WaziPOS's credentials (opened under an older JamboPay
-        # setup): the owner reopens it (ReopenMyWallet) on a new account. user_wallets.flag_reopen.
-        REOPEN = "REOPEN", _("Needs reopening")
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.OneToOneField(Users, related_name="wallet", on_delete=models.CASCADE)
-    account_number = models.CharField(max_length=64, null=True, blank=True)
-    profile_id = models.CharField(max_length=64, null=True, blank=True)
-    # The number the wallet (its JamboPay profile) is opened on: the account phone or
-    # one of the person's confirmed additional phones (authentication.UserPhones).
-    # Empty on wallets opened before 2026-12-11: those are on the account phone.
-    phone = EncryptedPhoneField(max_length=32, null=True, blank=True)
-    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
-    currency = models.CharField(max_length=8, default="KES")
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.FAILED)
-    note = models.CharField(max_length=300, null=True, blank=True)
-    created = models.DateTimeField(auto_now_add=True)
-    updated = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        verbose_name_plural = "User Wallets"
-
-    def __str__(self):
-        return f"{self.user} - {self.account_number or self.status}"
 
 
 class UserWalletTransactions(models.Model):
@@ -1405,7 +1292,8 @@ class UserWalletTransactions(models.Model):
         FAILED = "FAILED", _("Failed")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    wallet = models.ForeignKey(UserWallets, related_name="transactions", on_delete=models.CASCADE)
+    # The person's wallet (JambopayAccounts kind PERSONAL).
+    wallet = models.ForeignKey("JambopayAccounts", related_name="transactions", on_delete=models.CASCADE)
     kind = models.CharField(max_length=10, choices=Kind.choices)
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
@@ -1450,6 +1338,8 @@ class JambopayAccountPayouts(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(Users, related_name="jambopay_account_payouts", on_delete=models.CASCADE)
     account_number = models.CharField(max_length=64, db_index=True)
+    # The same account in JambopayAccounts, when WaziPOS knows it.
+    account = models.ForeignKey("JambopayAccounts", related_name="account_payouts", on_delete=models.SET_NULL, null=True, blank=True)
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.AWAITING_OTP)
     reference_number = models.CharField(max_length=64, unique=True)
@@ -1508,6 +1398,9 @@ class PayInRoutes(models.Model):
     payer_phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     origin_account = models.CharField(max_length=64, blank=True, default="")
     account_to = models.CharField(max_length=64)
+    # account_to (and the buyer's wallet, when they paid from one) in JambopayAccounts.
+    to_account = models.ForeignKey("JambopayAccounts", related_name="pay_ins_to", on_delete=models.SET_NULL, null=True, blank=True)
+    from_account = models.ForeignKey("JambopayAccounts", related_name="pay_ins_from", on_delete=models.SET_NULL, null=True, blank=True)
     amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     # Whether the payer actually paid: PENDING when routed; DONE / FAILED once JamboPay reports a
     # final state (intergrations/jambopay/client.transaction_status -> entity_wallets.settle_pay_in).
@@ -1535,6 +1428,8 @@ class WalletCollections(models.Model):
     reference = models.CharField(max_length=64, unique=True)
     entity = models.ForeignKey(Entities, related_name="wallet_collections", on_delete=models.CASCADE)
     account_number = models.CharField(max_length=64)
+    # The business wallet it went into (JambopayAccounts).
+    account = models.ForeignKey("JambopayAccounts", related_name="wallet_collections", on_delete=models.SET_NULL, null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -1543,8 +1438,7 @@ class WalletCollections(models.Model):
 
 class EntityWalletPayouts(models.Model):
     """
-    Money out of a business's own collection wallet (EntityPSPCollectionAccount,
-    is_collection_wallet). Service: payments/utils/entity_wallets.py.
+    Money out of a business's own collection wallet (JambopayAccounts kind BUSINESS). Service: payments/utils/entity_wallets.py.
 
         maker (optional) consents -> checker (optional) consents -> the administrator generates
         a JamboPay OTP (sent to the wallet's mobile-money number) -> enters it -> PROCESSING ->
@@ -1564,7 +1458,8 @@ class EntityWalletPayouts(models.Model):
         CANCELLED = "CANCELLED", _("Cancelled")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    wallet = models.ForeignKey(EntityPSPCollectionAccount, related_name="wallet_payouts", on_delete=models.CASCADE)
+    # The business's collection wallet (JambopayAccounts kind BUSINESS).
+    wallet = models.ForeignKey("JambopayAccounts", related_name="wallet_payouts", on_delete=models.CASCADE)
     entity = models.ForeignKey(Entities, related_name="wallet_payouts", on_delete=models.CASCADE)
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_ADMIN)
@@ -1633,7 +1528,8 @@ class EntityWalletPurchases(models.Model):
         FAILED = "FAILED", _("Failed")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    wallet = models.ForeignKey(EntityPSPCollectionAccount, related_name="wallet_purchases", on_delete=models.CASCADE)
+    # The business's collection wallet (JambopayAccounts kind BUSINESS).
+    wallet = models.ForeignKey("JambopayAccounts", related_name="wallet_purchases", on_delete=models.CASCADE)
     entity = models.ForeignKey(Entities, related_name="wallet_purchases", on_delete=models.CASCADE)
     reference_number = models.CharField(max_length=64, unique=True)
     psp_reference = models.CharField(max_length=120, null=True, blank=True)
@@ -1651,3 +1547,179 @@ class EntityWalletPurchases(models.Model):
 
     def __str__(self):
         return f"{self.entity} {self.amount} ({self.status}) {self.reference_number}"
+
+
+class JambopayAccounts(models.Model):
+    """
+    Every JamboPay account WaziPOS knows, in ONE table, told apart only by `kind`
+    (user rules, 2026-12-15). Three kinds of wallet, plus WaziPOS's own accounts:
+
+      BUSINESS   an entity's own collection wallet, whatever the entity (business, charity...):
+                 opened on the OWNER's JamboPay profile (IPRS-checked ID + an SMS code to the
+                 mobile-money number); maker / checker consent, then an OTP releases payouts.
+                 Service: payments/utils/entity_wallets.py (charities: charities/services.py).
+      VEHICLE    a vehicle's own till: fares go straight in. The entity is the sacco / company;
+                 held by the vehicle's administrator (else its owner). transport/utils/collection_accounts.py
+      PERSONAL   a person's own wallet (crew members included): ONE active wallet per person.
+                 Service: payments/utils/user_wallets.py
+      ESCROW     where buyer payments are held until fulfilment (today WAZIPOS_SYSTEM_TILL; there
+                 may be several); EscrowEntries is its ledger.
+      PLATFORM_* WaziPOS's collection (income), payout, white-label, IPRS and default accounts.
+
+    WaziPOS's own accounts are copied from backend/.env (the source of truth) by
+    payments/utils/jambopay_registry.sync_env_accounts; nothing secret (PINs, JamboPay
+    credentials) is ever stored here. Payout destinations are NOT here: PayoutAccounts (a
+    business's) and UserPayoutAccounts (a person's).
+    """
+
+    class Kind(models.TextChoices):
+        BUSINESS = "BUSINESS", _("Business wallet")
+        VEHICLE = "VEHICLE", _("Vehicle till")
+        PERSONAL = "PERSONAL", _("Personal wallet")
+        ESCROW = "ESCROW", _("WaziPOS escrow")
+        PLATFORM_COLLECTION = "PLATFORM_COLLECTION", _("WaziPOS collection")
+        PLATFORM_PAYOUT = "PLATFORM_PAYOUT", _("WaziPOS payout")
+        PLATFORM_WHITELABEL = "PLATFORM_WHITELABEL", _("WaziPOS white-label")
+        PLATFORM_IPRS = "PLATFORM_IPRS", _("WaziPOS IPRS")
+        PLATFORM_DEFAULT = "PLATFORM_DEFAULT", _("WaziPOS default")
+
+    class Status(models.TextChoices):
+        AWAITING_CODE = "AWAITING_CODE", _("Waiting for the SMS code")  # business: ID checked, code sent
+        PENDING = "PENDING", _("Being opened")
+        ACTIVE = "ACTIVE", _("Active")
+        FAILED = "FAILED", _("Not opened")       # JamboPay refused; may be tried again
+        SUSPENDED = "SUSPENDED", _("Suspended")  # stopped by WaziPOS / the business
+        # JamboPay refuses payouts from it for WaziPOS's credentials (opened under an older JamboPay
+        # setup): the holder reopens it on a new account (personal wallets).
+        REOPEN = "REOPEN", _("Needs reopening")
+        DISCONNECTED = "DISCONNECTED", _("Disconnected")  # never used again (e.g. not held by the owner)
+
+    PLATFORM_KINDS = ("ESCROW", "PLATFORM_COLLECTION", "PLATFORM_PAYOUT", "PLATFORM_WHITELABEL", "PLATFORM_IPRS", "PLATFORM_DEFAULT")
+    WALLET_KINDS = ("BUSINESS", "VEHICLE", "PERSONAL")
+    # Every status but DISCONNECTED: the one row an owner (entity / vehicle / person) may have.
+    CURRENT = ("AWAITING_CODE", "PENDING", "ACTIVE", "FAILED", "SUSPENDED", "REOPEN")
+    USABLE = ("ACTIVE", "REOPEN")  # money can land in it
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=24, choices=Kind.choices, db_index=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.FAILED, db_index=True)
+    # Empty until JamboPay opens it.
+    account_number = models.CharField(max_length=64, null=True, blank=True)
+    account_name = EncryptedNameField(max_length=256, null=True, blank=True)
+    account_name_tokens = models.TextField(blank=True, default="", editable=False)
+    currency = models.CharField(max_length=8, default="KES")
+    profile_id = models.CharField(max_length=64, null=True, blank=True)
+    # The mobile-money number it is opened on (JamboPay SMSes payout OTPs there).
+    phone = EncryptedPhoneField(max_length=32, null=True, blank=True)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    # BUSINESS / VEHICLE: the entity (VEHICLE: the sacco / company); WaziPOS's own: the "Default" business.
+    entity = models.ForeignKey(Entities, related_name="jambopay_accounts", on_delete=models.CASCADE, null=True, blank=True)
+    vehicle = models.ForeignKey("transport.Vehicles", related_name="jambopay_accounts", on_delete=models.CASCADE, null=True, blank=True)
+    # Whose JamboPay profile holds it: the person (PERSONAL), the entity's owner (BUSINESS), the
+    # vehicle's administrator / owner (VEHICLE), the platform owner (WaziPOS's own).
+    holder = models.ForeignKey(Users, related_name="jambopay_accounts", on_delete=models.CASCADE, null=True, blank=True)
+    # BUSINESS only: payout gates (any one maker asks / consents; EVERY checker consents) and the
+    # SMS code that confirms the mobile-money number while opening (only its hash is kept).
+    makers = models.ManyToManyField(Users, related_name="jambopay_accounts_maker", blank=True)
+    checkers = models.ManyToManyField(Users, related_name="jambopay_accounts_checker", blank=True)
+    phone_code_hash = models.CharField(max_length=256, null=True, blank=True)
+    phone_code_expires = models.DateTimeField(null=True, blank=True)
+    phone_code_attempts = models.PositiveSmallIntegerField(default=0)
+    # PERSONAL: product subscriptions (loans etc.) deducted from the wallet (EntitySubscriptions).
+    entity_subscriptions = models.ManyToManyField(EntitySubscriptions, related_name="wallets", blank=True)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    # WaziPOS's own accounts: the .env key the number comes from.
+    env_key = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "JamboPay accounts"
+        ordering = ["kind", "-created"]
+        constraints = [
+            models.UniqueConstraint(fields=["account_number"], condition=models.Q(account_number__isnull=False),
+                                    name="uniq_jambopay_account_number"),
+            # One current wallet per person / business / vehicle (the rest are DISCONNECTED).
+            models.UniqueConstraint(fields=["holder"], condition=models.Q(kind="PERSONAL", status__in=[
+                "AWAITING_CODE", "PENDING", "ACTIVE", "FAILED", "SUSPENDED", "REOPEN"]), name="uniq_current_personal_wallet"),
+            models.UniqueConstraint(fields=["entity"], condition=models.Q(kind="BUSINESS", status__in=[
+                "AWAITING_CODE", "PENDING", "ACTIVE", "FAILED", "SUSPENDED", "REOPEN"]), name="uniq_current_business_wallet"),
+            models.UniqueConstraint(fields=["vehicle"], condition=models.Q(kind="VEHICLE", status__in=[
+                "AWAITING_CODE", "PENDING", "ACTIVE", "FAILED", "SUSPENDED", "REOPEN"]), name="uniq_current_vehicle_till"),
+            # One active account of each WaziPOS kind (escrow may have several).
+            models.UniqueConstraint(fields=["kind"], condition=models.Q(status="ACTIVE", kind__in=[
+                "PLATFORM_COLLECTION", "PLATFORM_PAYOUT", "PLATFORM_WHITELABEL", "PLATFORM_IPRS", "PLATFORM_DEFAULT"]),
+                                    name="uniq_active_platform_account_kind"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.account_number or self.status}"
+
+    @property
+    def is_platform(self):
+        return self.kind in self.PLATFORM_KINDS
+
+    @property
+    def usable(self):
+        return self.status in self.USABLE and bool(self.account_number)
+
+    # ------------------------------------------------ the current wallet of a person / business / vehicle
+
+    @classmethod
+    def personal(cls, user):
+        """The person's wallet (any status but DISCONNECTED), or None."""
+        return cls.objects.filter(kind="PERSONAL", holder=user, status__in=cls.CURRENT).first() if user else None
+
+    @classmethod
+    def business(cls, entity):
+        """The entity's collection wallet (any status but DISCONNECTED), or None."""
+        return cls.objects.filter(kind="BUSINESS", entity=entity, status__in=cls.CURRENT).first() if entity else None
+
+    @classmethod
+    def vehicle_till(cls, vehicle):
+        """The vehicle's till (any status but DISCONNECTED), or None."""
+        return cls.objects.filter(kind="VEHICLE", vehicle=vehicle, status__in=cls.CURRENT).first() if vehicle else None
+
+
+class PayoutReminders(models.Model):
+    """
+    An OPTIONAL reminder to pay out of a WaziPOS wallet (a person's PERSONAL wallet or a business's
+    BUSINESS collection wallet) to one of its payout accounts (user rule, 2026-12-15). Reminders
+    only: every payout is still started by the holder and released with their OTP. One per wallet.
+
+      frequency  DAILY / WEEKLY (weekday, Monday = 0) / MONTHLY (month_day 1-28), or NONE: only
+                 when the balance reaches min_balance (sent once, again after it drops below).
+      min_balance  remind only when at least this is available (optional with a schedule).
+    """
+
+    class Frequency(models.TextChoices):
+        NONE = "NONE", _("When the balance reaches the amount")
+        DAILY = "DAILY", _("Daily")
+        WEEKLY = "WEEKLY", _("Weekly")
+        MONTHLY = "MONTHLY", _("Monthly")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    wallet = models.OneToOneField(JambopayAccounts, related_name="payout_reminder", on_delete=models.CASCADE)
+    set_by = models.ForeignKey(Users, related_name="payout_reminders_set", on_delete=models.SET_NULL, null=True, blank=True)
+    frequency = models.CharField(max_length=10, choices=Frequency.choices, default=Frequency.WEEKLY)
+    weekday = models.PositiveSmallIntegerField(default=0)
+    month_day = models.PositiveSmallIntegerField(default=1)
+    min_balance = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    # Where the holder means to pay out to (named in the reminder): a person's or a business's.
+    user_payout_account = models.ForeignKey(UserPayoutAccounts, related_name="payout_reminders", on_delete=models.SET_NULL, null=True, blank=True)
+    entity_payout_account = models.ForeignKey(PayoutAccounts, related_name="payout_reminders", on_delete=models.SET_NULL, null=True, blank=True)
+    email = models.BooleanField(default=True)
+    push = models.BooleanField(default=True)
+    sms = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    armed = models.BooleanField(default=True)  # NONE: sent once until the balance drops below again
+    last_sent_at = models.DateTimeField(null=True, blank=True)
+    last_balance = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Payout reminders"
+
+    def __str__(self):
+        return f"Payout reminder ({self.frequency}) for {self.wallet_id}"

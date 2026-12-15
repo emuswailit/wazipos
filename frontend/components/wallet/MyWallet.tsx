@@ -30,6 +30,7 @@ import type { MyPhones } from '@/api/verifyApi';
 import { t as tt } from '@/utils/i18n';
 import { useIsWide } from '@/components/common/listScreen';
 import { Activity, InOutChart, MonthCompare, SourceBreakdown, Upcoming, WaitingStrip, useWalletSummary } from './WalletOverview';
+import PayoutReminderCard from './PayoutReminderCard';
 
 const money = (v: string | number | null | undefined) =>
     v === null || v === undefined || v === '' ? '—' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
@@ -104,6 +105,7 @@ export default function MyWallet() {
                     {/* Top-up first: a tap on an amount, then the M-Pesa / Airtel PIN on the phone. */}
                     <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : 'TOPUP'} />
                     {reopen ? <ReopenWallet data={data} onDone={setData} /> : null}
+                    <PayoutReminderCard scope="PERSONAL" />
                     {overview.summary ? <WaitingStrip summary={overview.summary} /> : null}
                     {overview.error ? <Banner text={overview.error} tone="error" /> : null}
                     {overview.summary ? (

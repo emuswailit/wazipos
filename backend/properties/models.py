@@ -448,7 +448,7 @@ class PropertyUnitPayments(EntityRelatedModel):
         blank=True,
     )
     account = models.ForeignKey(
-        "payments.UserAccounts",
+        "payments.JambopayAccounts",
         related_name="property_unit_payment_account",
         on_delete=models.CASCADE,   
     )

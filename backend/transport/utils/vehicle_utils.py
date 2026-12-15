@@ -8,14 +8,13 @@ from intergrations.jambopay.jambopay_settlement_transfer import jambopay_settlem
 from intergrations.jambopay.jambopay_check_wallet_balance import check_wallet_balance
 from employees.validators.employees_models_validators import validate_employee, validate_entity_employee
 from intergrations.jambopay.jambopay_create_whitelabel_account import create_white_label_account
-from intergrations.jambopay.jambopay_create_collection_account import jambopay_create_collection_account
 from .. import models
 from django.db import IntegrityError, transaction
 from ..transport_validators import validate_destination, validate_route, validate_vehicle, validate_sacco_subscription,validate_sacco_personnel
 from rest_framework import exceptions
 import json
 from decouple import config
-from payments.models import UserAccounts
+from payments.models import JambopayAccounts
 from django.db.models import Q
 from transport.transport_validators import validate_sacco_settlement_account
 from payments.validators.payments_models_validators import validate_payout_account
@@ -454,8 +453,8 @@ def update_vehicle(data, user):
         collector_id = data["vehicle_details"]["collector"]
         if collector_id:
             collector=validate_user(collector_id)
-            if UserAccounts.objects.filter(owner=collector).exists():
-                account =UserAccounts.objects.filter(owner=collector).first()
+            if JambopayAccounts.objects.filter(kind="PERSONAL", holder=collector).exists():
+                account =JambopayAccounts.objects.filter(kind="PERSONAL", holder=collector).first()
             else:
                  errors.append(f"User has no existing wallet account")
                  

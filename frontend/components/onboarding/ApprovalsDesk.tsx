@@ -2,7 +2,7 @@
 //
 // Approvals: each self-opened business with its owner's checklist (email, phone, ID +
 // photo, location, payout account, stock). Approve = one click: the business goes
-// live, its payout account is confirmed and the free month starts. Send back needs
+// live, its payout account is confirmed and its welcome tokens are credited. Send back needs
 // a reason (the owner is emailed and texted).
 // Sign-ups: every new account of the last 7 / 14 / 30 days and how far each got.
 
@@ -83,8 +83,8 @@ function Approvals() {
         alert(
             tx('Approve {title}?', { title: r.entity.title }),
             missing.length
-                ? tx('Not done yet: {missing}. Approve anyway? The free month starts now.', { missing: missing.join(', ') })
-                : tx('It goes live, its payout account is confirmed and the free month starts now.'),
+                ? tx('Not done yet: {missing}. Approve anyway? Its welcome tokens are credited now.', { missing: missing.join(', ') })
+                : tx('It goes live, its payout account is confirmed and its welcome tokens are credited now.'),
             [
                 { text: tx('Cancel'), style: 'cancel' },
                 {

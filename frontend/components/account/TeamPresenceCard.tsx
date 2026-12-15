@@ -8,6 +8,9 @@
 //   Offline  with the reason: signed out at…, signed in on another device, sign-in
 //            expired, deactivated, never signed in…
 // plus each person's device and shop-guard shift. Refreshes every minute.
+// Also where the admin picks the shop desktop: a WaziPOS desktop app someone is signed in on
+// becomes a device that works offline and keeps cash sales when tokens run out
+// (backend billing.services.can_work_offline); every other staff device works only online.
 // Hidden for everyone else (the API refuses them).
 
 import sessionsApi, { type TeamMemberPresence, type TeamPresence } from '@/api/sessionsApi';
@@ -35,6 +38,22 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
     const [loading, setLoading] = useState(false);
     const [showAll, setShowAll] = useState(false);
     const denied = useRef(false); // not an admin here: stop asking
+    const [busy, setBusy] = useState<string | null>(null);
+    const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+    const shopAction = useCallback(async (key: string, call: () => Promise<any>) => {
+        setBusy(key);
+        setNote(null);
+        const res: any = await call().catch(() => null);
+        setBusy(null);
+        if (ok(res)) {
+            setTeam(res.data.team);
+            setNote({ ok: true, text: res.data.response_message || tx('Done') });
+        } else {
+            const errs = res?.data?.errors;
+            setNote({ ok: false, text: (Array.isArray(errs) ? errs.join(' ') : '') || res?.data?.response_message || res?.data?.detail || tx('That didn’t work. Please try again.') });
+        }
+    }, []);
 
     const load = useCallback(async () => {
         if (denied.current) return;
@@ -101,10 +120,56 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
                                     {[p.device, p.shift?.text].filter(Boolean).join(' · ')}
                                 </Text>
                             ) : null}
+                            {/* Work stuck on this person's device (backend authentication/utils/unsent_alerts.py). */}
+                            {p.unsent?.total ? (
+                                <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12, marginTop: 2 }}>
+                                    {tx('Unsent on their device: {what}', { what: p.unsent.items.filter((i) => i.count > 0).map((i) => `${i.count} ${tx(i.label)}`).join(', ') })}
+                                    {p.unsent.signed_in ? '' : tx(' (signed out: only they can send it, on that device)')}
+                                </Text>
+                            ) : null}
+                            {p.shop_device ? (
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12, marginTop: 2 }}>{tx('On the shop desktop')}</Text>
+                            ) : p.session && p.source === 'DESKTOP' && p.has_device_id ? (
+                                <View style={{ flexDirection: 'row', marginTop: 4 }}>
+                                    <Button variant="ghost" size="sm" icon="desktop-outline" loading={busy === p.session}
+                                        onPress={() => void shopAction(p.session!, () => sessionsApi.approveShopDevice(p.session!))}>
+                                        {tx('Make this the shop desktop')}
+                                    </Button>
+                                </View>
+                            ) : null}
                         </View>
                     </View>
                 );
             })}
+
+            {/* Shop desktops: besides the admin's own device, the only ones that work offline. */}
+            <View style={{ gap: 6 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Shop desktop')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    {tx('Staff devices work only online, and only while the business has tokens. Your own device and the shop desktop can also take cash sales offline or when tokens run out; those are sent once you’re online with tokens.')}
+                </Text>
+                {(team.shop_devices || []).length === 0 ? (
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        {tx('None yet. Sign in on the shop’s computer with the WaziPOS desktop app, then choose “Make this the shop desktop” next to that person.')}
+                    </Text>
+                ) : (
+                    team.shop_devices.map((d) => (
+                        <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <Ionicons name="desktop-outline" size={16} color={theme.primary} />
+                            <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                {d.label}{d.approved_by ? tx(' · approved by {name}', { name: d.approved_by }) : ''}
+                            </Text>
+                            <Button variant="ghost" size="sm" icon="close-circle-outline" loading={busy === d.id}
+                                onPress={() => void shopAction(d.id, () => sessionsApi.removeShopDevice(d.id))}>
+                                {tx('Remove')}
+                            </Button>
+                        </View>
+                    ))
+                )}
+                {note ? (
+                    <Text style={{ color: note.ok ? theme.success : theme.danger, fontFamily: theme.font.semibold, fontSize: 12 }}>{note.text}</Text>
+                ) : null}
+            </View>
 
             {team.people.length > COLLAPSED ? (
                 <Button variant="ghost" size="sm" icon={showAll ? 'chevron-up' : 'chevron-down'} onPress={() => setShowAll((v) => !v)}>

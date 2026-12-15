@@ -3,6 +3,12 @@
 // Business continuity offline, with two hard rules:
 //
 // 1. Who may work offline, and for how long (canWorkOffline):
+//      - only the business admin's device (login claim can_work_offline: its administrator,
+//        else its owner; one account = one device) or the desktop the admin approved as the
+//        shop desktop (claim, or the last billing status if approved since sign-in); every
+//        other staff device works only online and only while the business has tokens;
+//      - out of tokens, those devices still save cash sales here; they are sent (free) once
+//        tokens are bought (businessOutOfTokens);
 //      - only businesses that keep inventory the server can catch up with later
 //        (shops, pharmacies, agrovets, boutiques, groceries, restaurants, bars,
 //        hotels, hospitals, clinics, wholesalers);
@@ -45,11 +51,13 @@ export async function canWorkOffline(user: any): Promise<{ ok: boolean; reason: 
     if (!OFFLINE_ENTITY_TYPES.has(type)) {
         return { ok: false, reason: t("You're offline. This business can only work online — connect to the internet and try again.") };
     }
-    // Out of WaziPOS tokens (last status the server gave, components/billing/TokenBanner):
-    // offline sales would only be refused when they upload.
-    const billing = await safe(async () => JSON.parse((await AsyncStorage.getItem('wazipos_billing_v1')) || 'null'), null as any);
-    if (billing && String(billing?.entity?.id ?? '') === String(user?.entity_id ?? user?.entity ?? '') && billing.can_operate === false) {
-        return { ok: false, reason: billing.blocked_reason || 'Sorry, selling is paused for now. Please contact your business admin.' };
+    // Only the business admin's device and the approved shop desktop work offline
+    // (backend billing.services.can_work_offline). Being out of tokens doesn't stop them:
+    // the sales wait on the device until tokens are bought.
+    const billing = await cachedBilling(user);
+    const allowed = String(user?.can_work_offline ?? '').toLowerCase() === 'true' || billing?.can_work_offline === true;
+    if (!allowed) {
+        return { ok: false, reason: t("You're offline. Only the business admin's device and the shop desktop can sell offline — connect to the internet and try again.") };
     }
     const seen = await lastServerContact();
     if (!seen || Date.now() - seen > OFFLINE_LIMIT_HOURS * 3600_000) {
@@ -59,6 +67,22 @@ export async function canWorkOffline(user: any): Promise<{ ok: boolean; reason: 
         };
     }
     return { ok: true, reason: null };
+}
+
+/** The last billing status the server gave for the signed-in business (components/billing/TokenBanner). */
+async function cachedBilling(user: any): Promise<any> {
+    const billing = await safe(async () => JSON.parse((await AsyncStorage.getItem('wazipos_billing_v1')) || 'null'), null as any);
+    return billing && String(billing?.entity?.id ?? '') === String(user?.entity_id ?? user?.entity ?? '') ? billing : null;
+}
+
+/** The business is out of WaziPOS tokens, as last heard from the server: online selling waits,
+ *  but the admin's device and the shop desktop keep cash sales on the device. */
+export async function businessOutOfTokens(user: any): Promise<{ out: boolean; reason: string | null }> {
+    const billing = await cachedBilling(user);
+    if (billing && billing.can_operate === false) {
+        return { out: true, reason: billing.blocked_reason || t('Sorry, selling is paused for now. Please contact your business admin.') };
+    }
+    return { out: false, reason: null };
 }
 
 /** canWorkOffline for the person signed in on this device (reads the stored sign-in). */

@@ -1756,6 +1756,10 @@ const SW: Record<string, string> = {
     "{n} offer{value}": "Ofa {n}{value}",
     "{km} km": "km {km}",
     "{value} left": "{value} zimebaki",
+    "Choose welcome tokens or pay now": "Chagua tokeni za kukaribisha au lipa sasa",
+    "You're offline. Only the business admin's device can sell offline — connect to the internet and try again.": "Hauko mtandaoni. Ni kifaa cha msimamizi wa biashara pekee kinachoweza kuuza bila mtandao — unganisha intaneti kisha ujaribu tena.",
+    "You're offline. Only the business admin's device and the shop desktop can sell offline — connect to the internet and try again.": "Uko nje ya mtandao. Ni kifaa cha msimamizi wa biashara na kompyuta ya duka pekee vinavyoweza kuuza bila mtandao — unganisha intaneti ujaribu tena.",
+    "Sorry, selling is paused for now. Please contact your business admin.": "Samahani, mauzo yamesimamishwa kwa sasa. Tafadhali wasiliana na msimamizi wa biashara yako.",
 };
 
 export default SW;

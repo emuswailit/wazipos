@@ -1,7 +1,9 @@
 # payments/utils/entity_wallets.py
 #
-# A business's own collection wallet (payments.EntityPSPCollectionAccount, type WALLET,
-# is_collection_wallet=True, named "<BUSINESS TITLE> - collection account").
+# A business's own collection wallet (payments.JambopayAccounts kind BUSINESS, one current wallet
+# per entity, named "<BUSINESS TITLE> - collection account"). Its `holder` is the owner, `phone`
+# the mobile-money number it is opened on, `status` AWAITING_CODE -> PENDING -> ACTIVE (or FAILED;
+# DISCONNECTED when not held by the owner; SUSPENDED when stopped).
 #
 # WHO GETS ONE (wallet_rule)
 #   OPTIONAL   every business type except manufacturers (and the platform business, banks
@@ -21,7 +23,7 @@
 #   WaziPOS and the owner is asked to open a new collection account. Two checks, always:
 #     1. national ID  -> verified with IPRS;
 #     2. mobile-money number (Safaricom / Airtel) -> a code is SMSed to it
-#        (setup AWAITING_PHONE_CODE) and must be entered back.
+#        (status AWAITING_CODE) and must be entered back.
 #   Only then is JamboPay asked to open the wallet. JamboPay sends payout OTPs to that number.
 #     * at creation (optional): the owner, with their IPRS-verified ID and
 #       entity_details.collection_wallet_phone (default: their phone); the code is SMSed after
@@ -36,7 +38,7 @@
 #      the makers, where the owner set any;
 #   2. EVERY CHECKER consents, where the owner set any;
 #   3. the BUSINESS ADMINISTRATOR (Entities.administrator) consents, when it is someone other than the owner;
-#   4. the OWNER, who holds the wallet (row.administrator in this file), generates the JamboPay OTP
+#   4. the OWNER, who holds the wallet (row.holder), generates the JamboPay OTP
 #      (sent to the wallet's number) and enters it.
 #   Owner = administrator and no makers / checkers: the wallet works like a personal wallet (the owner
 #   asks and releases). Only the owner sets makers / checkers and changes the business administrator.
@@ -58,21 +60,26 @@ from django.utils import timezone
 
 log = logging.getLogger(__name__)
 
-NO_WALLET_TYPES = {
-    "GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer",
-    "Default", "Bank", "Charity",
-}
+# Manufacturers have one too since 2026-12-15: no collection account, no remote orders.
+NO_WALLET_TYPES = {"Default", "Bank", "Charity"}
 # Every wallet is optional (transport companies included) except super agents', whose override
 # commission is paid into it (network app): they can't be approved without one.
 WALLET_REQUIRED_TYPES = {"SuperAgent"}
 
-SETUP_OPEN = "OPEN"
+# JambopayAccounts statuses as this flow uses them.
+SETUP_OPEN = "ACTIVE"
 SETUP_PENDING = "PENDING"
 SETUP_FAILED = "FAILED"
-SETUP_AWAITING_ADMIN = "AWAITING_ADMIN"
-SETUP_AWAITING_PHONE_CODE = "AWAITING_PHONE_CODE"
+SETUP_AWAITING_PHONE_CODE = "AWAITING_CODE"
 # The wallet was not held by the business owner: no longer used (see disconnect_foreign_wallets).
 SETUP_DISCONNECTED = "DISCONNECTED"
+SETUP_SUSPENDED = "SUSPENDED"
+# What the app shows for each status (unchanged from before the accounts merge).
+SETUP_LABELS = {"ACTIVE": "OPEN", "AWAITING_CODE": "AWAITING_PHONE_CODE"}
+
+
+def setup_label(row):
+    return SETUP_LABELS.get(row.status, row.status) if row is not None else None
 
 OWNER_ONLY_MESSAGE = (
     "The collection account must be held by the business owner. The owner opens a new one "
@@ -115,20 +122,80 @@ def collection_wallet(entity):
     """
     if not entity or not entity.owner_id:
         return None
-    from django.db.models import Q
-
-    from payments.models import EntityPSPCollectionAccount
+    from payments.models import JambopayAccounts
 
     return (
-        EntityPSPCollectionAccount.objects.filter(entity=entity, account_type="WALLET", is_active="true", is_collection_wallet=True)
-        .filter(Q(administrator_id=entity.owner_id) | Q(administrator__isnull=True, owner_id=entity.owner_id))
-        .exclude(entity_account_number="").order_by("-created").first()
+        JambopayAccounts.objects.filter(kind="BUSINESS", entity=entity, status=SETUP_OPEN, holder_id=entity.owner_id)
+        .exclude(account_number=None).exclude(account_number="").order_by("-created").first()
     )
 
 
+def takes_payments(entity):
+    """
+    User rule (2026-12-15): a business takes NOTHING through WaziPOS without its own open
+    collection account: no mobile-money, wallet or card payments, and no remote orders (the
+    online market). Without one it may only record cash and credit sales. Demo businesses pass.
+    """
+    if entity is None:
+        return False
+    if is_demo_pay_in(entity):
+        return True
+    return collection_wallet(entity) is not None
+
+
+def offline_only_message(entity, buyer=True):
+    name = getattr(entity, "title", None) or "This business"
+    if buyer:
+        return (f"{name} isn't taking online orders or M-Pesa / Airtel Money payments through WaziPOS yet. "
+                "Pay in cash at the business, or on credit if they offer it.")
+    return (f"{name} has no collection account, so it can only take cash and credit sales. Open it "
+            "(Profile → Business wallet) to take M-Pesa, Airtel Money and wallet payments and orders from the online market.")
+
+
+def require_takings(entity, buyer=True):
+    """Raises EntityWalletError when the business can't take payments through WaziPOS."""
+    if not takes_payments(entity):
+        raise EntityWalletError(offline_only_message(entity, buyer))
+
+
+def remote_order_errors(seller, user):
+    """[] when `user` may order from `seller`: its own staff always may (cash / credit); anyone else
+    only when the seller has an open collection account. Otherwise [message]."""
+    if seller is None or getattr(user, "entity_id", None) == seller.pk or takes_payments(seller):
+        return []
+    return [offline_only_message(seller)]
+
+
+def record_business_wallet(entity, holder, number, name=None, phone=None, currency="KES"):
+    """
+    A business wallet opened at JamboPay by an older path (white-label account creation): recorded
+    as the entity's BUSINESS row. One current wallet per entity: an open one stays and is returned.
+    Returns the row, or None when the number belongs to another account.
+    """
+    from payments.models import JambopayAccounts
+
+    number = str(number or "").strip()[:64]
+    if not entity or not number:
+        return None
+    other = JambopayAccounts.objects.filter(account_number=number).first()
+    if other is not None:
+        return other if other.kind == "BUSINESS" and other.entity_id == entity.pk else None
+    row = JambopayAccounts.business(entity)
+    if row is not None and row.account_number and row.status in JambopayAccounts.USABLE:
+        return row
+    row = row or JambopayAccounts(kind="BUSINESS", entity=entity)
+    row.holder = holder or row.holder
+    row.account_number, row.account_name = number, (name or entity.title or "")[:256] or None
+    row.phone = phone or row.phone
+    row.currency = (currency or "KES")[:8]
+    row.status, row.note = SETUP_OPEN, None
+    row.save()
+    return row
+
+
 def _holder_id(row):
-    """The user the wallet's JamboPay account is held by (its administrator; older rows: its owner)."""
-    return row.administrator_id or row.owner_id
+    """The user the wallet's JamboPay account is held by."""
+    return row.holder_id
 
 
 def held_by_owner(row):
@@ -142,24 +209,21 @@ def disconnect_foreign_wallets(entity, notify=True):
     set up by someone else is stopped. The owner (and the holder) are told to open a new one.
     Returns the number of rows changed. Safe to call repeatedly.
     """
-    from django.db.models import Q
-
-    from payments.models import EntityPSPCollectionAccount, EntityWalletPayouts
+    from payments.models import EntityWalletPayouts, JambopayAccounts
 
     if not entity:
         return 0
-    rows = EntityPSPCollectionAccount.objects.filter(entity=entity, account_type="WALLET", is_collection_wallet=True).exclude(
-        setup_status=SETUP_DISCONNECTED).select_related("entity", "administrator", "owner")
+    rows = JambopayAccounts.objects.filter(kind="BUSINESS", entity=entity).exclude(
+        status=SETUP_DISCONNECTED).select_related("entity", "holder")
     if entity.owner_id:
-        rows = rows.exclude(Q(administrator_id=entity.owner_id) | Q(administrator__isnull=True, owner_id=entity.owner_id))
+        rows = rows.exclude(holder_id=entity.owner_id)
     changed = 0
     for row in rows:
-        holder = row.administrator or row.owner
-        was_open = bool(row.entity_account_number) and str(row.is_active) == "true"
+        holder = row.holder
+        was_open = bool(row.account_number) and row.status == SETUP_OPEN
         name = _person(holder)["name"] if holder is not None else "someone else"
-        row.is_active = "false"
-        row.setup_status = SETUP_DISCONNECTED
-        row.setup_note = (f"Disconnected: held by {name}, not the business owner. {OWNER_ONLY_MESSAGE}")[:300]
+        row.status = SETUP_DISCONNECTED
+        row.note = (f"Disconnected: held by {name}, not the business owner. {OWNER_ONLY_MESSAGE}")[:300]
         row.phone_code_hash, row.phone_code_expires, row.phone_code_attempts = None, None, 0
         row.save()
         changed += 1
@@ -168,39 +232,32 @@ def disconnect_foreign_wallets(entity, notify=True):
             wallet=row, status__in=(P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_ADMIN, P.OTP_SENT)
         ).update(status=P.CANCELLED, note="Cancelled: the collection account is not held by the business owner")
         log.warning("Entity %s collection wallet %s disconnected: holder %s is not the owner %s",
-                    entity.pk, row.entity_account_number or row.pk, _holder_id(row), entity.owner_id)
-        if notify and (was_open or row.entity_account_number):
+                    entity.pk, row.account_number or row.pk, _holder_id(row), entity.owner_id)
+        if notify and (was_open or row.account_number):
             _notify([entity.owner, holder if holder is not None and holder.pk != entity.owner_id else None],
                     f"{entity.title} collection account disconnected",
-                    [f"Collection account {row.entity_account_number} is held by {name}, not the business owner, so it is no longer used.",
+                    [f"Collection account {row.account_number} is held by {name}, not the business owner, so it is no longer used.",
                      "Customer payments now go through WaziPOS and reach your payout account.",
                      OWNER_ONLY_MESSAGE], sms=True)
     return changed
 
 
 def setup_row(entity):
-    """The open wallet, else the row of a wallet being set up (pending / failed / awaiting its administrator)."""
+    """The open wallet, else the row of a wallet being set up (pending / failed / awaiting the code)."""
     if not entity:
         return None
-    from payments.models import EntityPSPCollectionAccount
+    from payments.models import JambopayAccounts
 
-    return collection_wallet(entity) or (
-        EntityPSPCollectionAccount.objects.filter(entity=entity, account_type="WALLET", is_collection_wallet=True)
-        .order_by("-created").first()
+    return collection_wallet(entity) or JambopayAccounts.business(entity) or (
+        JambopayAccounts.objects.filter(kind="BUSINESS", entity=entity).order_by("-created").first()
     )
 
 
 def administrator_of(row):
-    """The wallet's administrator (holder): set when it was opened, else the business owner."""
+    """The wallet's holder (always the business owner): set when it was opened, else the owner."""
     if row is None:
         return None
-    return row.administrator if row.administrator_id else row.entity.owner
-
-
-def _psp():
-    from payments.models import PaymentServicesProvider
-
-    return PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").first()
+    return row.holder if row.holder_id else row.entity.owner
 
 
 # ---------------------------------------------------------------- people
@@ -247,23 +304,17 @@ def _still_serving(row, ids):
 
 
 def maker_ids(row):
-    """Every maker still at the business: the owner's list, plus the older single maker."""
+    """Every maker still at the business (the owner's list)."""
     if row is None or row.pk is None:
         return set()
-    ids = set(row.makers.values_list("pk", flat=True))
-    if row.maker_id:
-        ids.add(row.maker_id)
-    return _still_serving(row, ids)
+    return _still_serving(row, set(row.makers.values_list("pk", flat=True)))
 
 
 def checker_ids(row):
     """Every checker still at the business."""
     if row is None or row.pk is None:
         return set()
-    ids = set(row.checkers.values_list("pk", flat=True))
-    if row.checker_id:
-        ids.add(row.checker_id)
-    return _still_serving(row, ids)
+    return _still_serving(row, set(row.checkers.values_list("pk", flat=True)))
 
 
 def business_admin(entity):
@@ -345,24 +396,20 @@ def _mobile_money(phone):
 # ---------------------------------------------------------------- opening
 
 def _pending_row(entity, admin, msisdn, status, note=None):
-    """Create / update the setup row of a wallet that is not open yet."""
-    from payments.models import EntityPSPCollectionAccount
+    """Create / update the row of the business wallet while it is not open yet."""
+    from payments.models import JambopayAccounts
 
-    psp = _psp()
-    if not psp:
-        raise EntityWalletError("JamboPay is not set up as a payment provider")
-    row = setup_row(entity)
-    if row is None or row.entity_account_number:
-        row = EntityPSPCollectionAccount(
-            entity=entity, psp=psp, currency="KES", entity_account_number="", account_type="WALLET",
-            owner=entity.owner, is_active="false", is_collection_wallet=True,
-        )
-    row.entity_account_name = wallet_name(entity)
-    row.administrator = admin
+    row = JambopayAccounts.business(entity)
+    if row is not None and row.account_number and row.status == SETUP_OPEN:
+        raise EntityWalletError(f"{entity.title} already has an open collection wallet")
+    if row is None:
+        row = JambopayAccounts(kind="BUSINESS", entity=entity, currency="KES")
+    row.account_name = wallet_name(entity)
+    row.holder = admin
     if msisdn:
-        row.entity_account_phone = msisdn
-    row.setup_status = status
-    row.setup_note = (note or "")[:300] or None
+        row.phone = msisdn
+    row.status = status
+    row.note = (note or "")[:300] or None
     row.save()
     return row
 
@@ -382,7 +429,7 @@ def open_collection_wallet(entity, administrator=None, id_number=None, phone=Non
     The number must be confirmed: `phone_confirmed` (the code SMSed by start_setup was entered),
     or it is the administrator's own phone, already confirmed.
     """
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
     from payments.utils import user_wallets
 
     existing = collection_wallet(entity)
@@ -397,7 +444,7 @@ def open_collection_wallet(entity, administrator=None, id_number=None, phone=Non
         raise EntityWalletError(f"{entity.title} has no owner to hold its collection wallet")
     if administrator is not None and administrator.pk != admin.pk:
         raise EntityWalletError(OWNER_ONLY_MESSAGE)
-    msisdn = _mobile_money(phone or (row.entity_account_phone if row is not None and row.administrator_id == admin.pk else None) or admin.phone)
+    msisdn = _mobile_money(phone or (row.phone if row is not None and row.holder_id == admin.pk else None) or admin.phone)
     _verify_administrator(admin, id_number, acting_user=acting_user, override=override)
     if not (phone_confirmed or _own_confirmed_phone(admin, msisdn)):
         raise EntityWalletError(f"Confirm {msisdn} with the code we SMS to it first (Profile → Business wallet)")
@@ -405,36 +452,26 @@ def open_collection_wallet(entity, administrator=None, id_number=None, phone=Non
     row = _pending_row(entity, admin, msisdn, SETUP_PENDING)
     name = wallet_name(entity)
     try:
-        msisdn, _profile, accounts = user_wallets.ensure_profile(admin, msisdn=msisdn)
-        number = user_wallets.open_account(msisdn, name, "WaziPOS business collection account", accounts)
+        msisdn, _profile, profile_errors = user_wallets.ensure_profile(admin, msisdn=msisdn)
+        number = user_wallets.open_account(msisdn, name, "WaziPOS business collection account", profile_errors)
     except user_wallets.WalletError as e:
         _pending_row(entity, admin, msisdn, SETUP_FAILED, "; ".join(e.errors))
         raise EntityWalletError(f"{entity.title}'s collection wallet could not be opened", e.errors)
-    try:
-        from transport.models import VehicleCollectionAccount
-
-        vehicle_clash = VehicleCollectionAccount.objects.filter(account_number=number).exists()
-    except Exception:  # noqa: BLE001
-        vehicle_clash = False
-    if UserWallets.objects.filter(account_number=number).exists() or vehicle_clash:
+    if JambopayAccounts.objects.filter(account_number=number).exclude(pk=row.pk).exists():
         msg = "JamboPay returned a wallet already in use; check the business name and retry"
         _pending_row(entity, admin, msisdn, SETUP_FAILED, msg)
         raise EntityWalletError(msg)
-    row.entity_account_number = number
-    row.entity_account_name = name
-    row.entity_account_phone = msisdn
-    row.administrator = admin
-    row.owner = entity.owner
-    row.is_active = "true"
-    row.setup_status = SETUP_OPEN
-    row.setup_note = None
+    row.account_number = number
+    row.account_name = name
+    row.phone = msisdn
+    row.holder = admin
+    row.status = SETUP_OPEN
+    row.note = None
     row.phone_code_hash, row.phone_code_expires, row.phone_code_attempts = None, None, 0
-    # The administrator can't also be the maker or checker.
-    if row.maker_id == admin.pk:
-        row.maker = None
-    if row.checker_id == admin.pk:
-        row.checker = None
     row.save()
+    # The holder can't also be a maker or checker.
+    row.makers.remove(admin)
+    row.checkers.remove(admin)
     _notify([admin, entity.owner], f"{entity.title} collection wallet open",
             [f"Wallet {number} is open. Customer payments now land in it.",
              f"Payouts from it are released with an OTP sent to {msisdn}."])
@@ -449,9 +486,9 @@ def send_phone_code(row):
 
     from core.utils import send_sms
 
-    if not row.entity_account_phone:
+    if not row.phone:
         raise EntityWalletError("Enter the administrator's mobile-money number")
-    if row.phone_code_expires and row.setup_status == SETUP_AWAITING_PHONE_CODE:
+    if row.phone_code_expires and row.status == SETUP_AWAITING_PHONE_CODE:
         sent_at = row.phone_code_expires - timezone.timedelta(minutes=PHONE_CODE_TTL_MINUTES)
         if (timezone.now() - sent_at).total_seconds() < PHONE_CODE_RESEND_SECONDS:
             raise EntityWalletError("A code was just sent. Wait a minute before asking for another.")
@@ -459,17 +496,17 @@ def send_phone_code(row):
     row.phone_code_hash = make_password(code)
     row.phone_code_expires = timezone.now() + timezone.timedelta(minutes=PHONE_CODE_TTL_MINUTES)
     row.phone_code_attempts = 0
-    row.setup_status = SETUP_AWAITING_PHONE_CODE
-    row.setup_note = f"Enter the code sent to {row.entity_account_phone}"
+    row.status = SETUP_AWAITING_PHONE_CODE
+    row.note = f"Enter the code sent to {row.phone}"
     row.save()
     errors, _ = send_sms(
-        row.entity_account_phone,
+        row.phone,
         f"WaziPOS: {code} is your code to open {row.entity.title}'s collection wallet on this number. "
         f"It expires in {PHONE_CODE_TTL_MINUTES} minutes. Do not share it.",
     )
     if errors:
-        row.setup_note = f"The code could not be sent: {errors[0]}"[:300]
-        row.save(update_fields=["setup_note", "updated"])
+        row.note = f"The code could not be sent: {errors[0]}"[:300]
+        row.save(update_fields=["note", "updated"])
         raise EntityWalletError("The code could not be sent", errors)
     return row
 
@@ -490,7 +527,7 @@ def confirm_phone_code(entity, user, code, acting_user=None):
     from django.contrib.auth.hashers import check_password
 
     row = setup_row(entity)
-    if row is None or row.setup_status != SETUP_AWAITING_PHONE_CODE or not row.phone_code_hash:
+    if row is None or row.status != SETUP_AWAITING_PHONE_CODE or not row.phone_code_hash:
         raise EntityWalletError("Start by giving the administrator's national ID and mobile-money number")
     admin = administrator_of(row)
     if admin is None or admin.pk != entity.owner_id:
@@ -509,7 +546,7 @@ def confirm_phone_code(entity, user, code, acting_user=None):
         raise EntityWalletError("That code is not right")
     row.phone_code_hash = None
     row.save(update_fields=["phone_code_hash", "updated"])
-    return open_collection_wallet(entity, administrator=admin, phone=row.entity_account_phone,
+    return open_collection_wallet(entity, administrator=admin, phone=row.phone,
                                   acting_user=acting_user or user, phone_confirmed=True)
 
 
@@ -532,9 +569,9 @@ def schedule_collection_wallet(entity, phone=None):
             log.warning("Entity %s collection wallet not opened: %s", entity_id, e)
             try:
                 row = setup_row(Entities.objects.get(pk=entity_id))
-                if row is not None and row.setup_status == SETUP_PENDING:
-                    row.setup_status, row.setup_note = SETUP_FAILED, str(getattr(e, "message", e))[:300]
-                    row.save(update_fields=["setup_status", "setup_note", "updated"])
+                if row is not None and row.status == SETUP_PENDING:
+                    row.status, row.note = SETUP_FAILED, str(getattr(e, "message", e))[:300]
+                    row.save(update_fields=["status", "note", "updated"])
             except Exception:  # noqa: BLE001
                 pass
 
@@ -570,17 +607,17 @@ def on_entity_created(entity, details):
     row_id = row.pk
 
     def _send():
-        from payments.models import EntityPSPCollectionAccount
+        from payments.models import JambopayAccounts
 
-        r = EntityPSPCollectionAccount.objects.filter(pk=row_id).select_related("entity").first()
+        r = JambopayAccounts.objects.filter(pk=row_id).select_related("entity").first()
         if r is None:
             return
         try:
             send_phone_code(r)
         except EntityWalletError as e:
             log.warning("Entity %s wallet code not sent: %s", entity.pk, e.message)
-            r.setup_status, r.setup_note = SETUP_FAILED, f"{e.message}. Try again from Profile → Business wallet."[:300]
-            r.save(update_fields=["setup_status", "setup_note", "updated"])
+            r.status, r.note = SETUP_FAILED, f"{e.message}. Try again from Profile → Business wallet."[:300]
+            r.save(update_fields=["status", "note", "updated"])
 
     transaction.on_commit(_send)
 
@@ -628,17 +665,21 @@ def needs_escrow(order):
 
 
 def route_for(entity, order=None):
-    """(route, account_to) for a pay-in to this business: DIRECT / ESCROW / FALLBACK."""
+    """
+    (route, account_to) for a pay-in to this business: DIRECT / ESCROW. A business without an
+    open collection account takes no payments through WaziPOS (user rule, 2026-12-15): raises
+    EntityWalletError (the buyer is told to pay cash, or on credit).
+    """
     from payments.utils.collection import collection_account
 
     if is_demo_pay_in(entity):
         return "DEMO", demo_account()
-    if needs_escrow(order):
-        return "ESCROW", collection_account()
     wallet = collection_wallet(entity)
     if not wallet:
-        return "FALLBACK", collection_account()
-    return "DIRECT", wallet.entity_account_number
+        raise EntityWalletError(offline_only_message(entity))
+    if needs_escrow(order):
+        return "ESCROW", collection_account()
+    return "DIRECT", wallet.account_number
 
 
 def order_kind_of(order):
@@ -759,7 +800,7 @@ def collection_target(entity, reference=None, order=None, amount=None, payer=Non
         recipient is paid from there on fulfilment (payments/utils/escrow.py);
       * fulfilment assured (in-store, on the premises, pickup, no shipping) -> the business's
         own collection wallet; the reference goes in WalletCollections so the ledger skips it;
-      * assured but the business has no wallet -> WaziPOS, and the ledger pays the business;
+      * the business has no open collection account -> refused (EntityWalletError): cash / credit only;
       * a DEMO business (any case) -> the WaziPOS collection account, kept off the ledger and escrow.
     Every routed pay-in is recorded in PayInRoutes (payer, account paid into, amount).
     """
@@ -919,9 +960,9 @@ def request_payout(data, user):
         raise EntityWalletError("Only a maker, the business administrator or the owner can ask for a payout")
     amount = _amount(data.get("amount"))
     kind, number, ref, name, acct = _destination(entity, data, user)
-    if kind == "WALLET" and str(number) == str(w.entity_account_number):
+    if kind == "WALLET" and str(number) == str(w.account_number):
         raise EntityWalletError("That is this wallet")
-    available = account_balance(w.entity_account_number)
+    available = account_balance(w.account_number)
     if available is not None and available < amount:
         raise EntityWalletError(f"The wallet holds KES {available:,.0f}: not enough for KES {amount:,.0f}")
     p = EntityWalletPayouts(
@@ -959,7 +1000,7 @@ def available_amount(wallet):
     """Balance minus payouts in flight, or None when JamboPay can't be asked."""
     from payments.utils.user_wallets import account_balance
 
-    bal = account_balance(wallet.entity_account_number)
+    bal = account_balance(wallet.account_number)
     return None if bal is None else bal - committed_amount(wallet)
 
 
@@ -1060,7 +1101,7 @@ def send_payout_otp(data, user):
     reference = payout_core.new_order_id(p.entity, user, fallback_prefix="WZEW")
     try:
         psp_ref = payout_core.create(
-            w.entity_account_number, p.amount, p.destination_type, p.destination_number, p.destination_ref,
+            w.account_number, p.amount, p.destination_type, p.destination_number, p.destination_ref,
             reference, p.narration, name=p.destination_name, verification="OTP",
         )
     except payout_core.PayoutError as e:
@@ -1071,7 +1112,7 @@ def send_payout_otp(data, user):
         raise EntityWalletError("Could not reach JamboPay. Try again shortly.")
     p.status, p.reference_number, p.psp_reference = P.OTP_SENT, reference, psp_ref[:120]
     p.otp_sent_at = timezone.now()
-    p.note = f"OTP sent to {w.entity_account_phone or 'the wallet phone'}"
+    p.note = f"OTP sent to {w.phone or 'the wallet phone'}"
     p.save()
     return p
 
@@ -1084,7 +1125,7 @@ def pin_payouts_allowed():
 
 def _has_gates(row):
     """The business added extra payout gates (a maker and/or a checker)."""
-    return bool(row is not None and (getattr(row, "maker_id", None) or getattr(row, "checker_id", None)))
+    return bool(row is not None and row.pk and (row.makers.exists() or row.checkers.exists()))
 
 
 def release_payout_with_pin(data, user):
@@ -1118,7 +1159,7 @@ def release_payout_with_pin(data, user):
     if not pin.isdigit():
         raise EntityWalletError("Enter your wallet PIN")
     w = p.wallet
-    phone = normalise_phone(w.entity_account_phone)
+    phone = normalise_phone(w.phone)
     try:
         if phone:
             payout_core.require_pin_set(phone)
@@ -1130,7 +1171,7 @@ def release_payout_with_pin(data, user):
     reference = payout_core.new_order_id(p.entity, user, fallback_prefix="WZEW")
     try:
         psp_ref = payout_core.create(
-            w.entity_account_number, p.amount, p.destination_type, p.destination_number, p.destination_ref,
+            w.account_number, p.amount, p.destination_type, p.destination_number, p.destination_ref,
             reference, p.narration, name=p.destination_name, verification="PIN",
         )
     except payout_core.PayoutError as e:
@@ -1268,8 +1309,8 @@ def set_roles(data, user):
         data = {**data, "checkers": _ids(data.get("checker"))}
     makers = [_member(entity, i, "maker") for i in _ids(data.get("makers"))] if "makers" in data else None
     checkers = [_member(entity, i, "checker") for i in _ids(data.get("checkers"))] if "checkers" in data else None
-    makers = list({u.pk: u for u in makers}.values()) if makers is not None else [u for u in row.makers.all()] + ([row.maker] if row.maker_id else [])
-    checkers = list({u.pk: u for u in checkers}.values()) if checkers is not None else [u for u in row.checkers.all()] + ([row.checker] if row.checker_id else [])
+    makers = list({u.pk: u for u in makers}.values()) if makers is not None else list(row.makers.all())
+    checkers = list({u.pk: u for u in checkers}.values()) if checkers is not None else list(row.checkers.all())
     if len(makers) > MAX_GATE_PEOPLE or len(checkers) > MAX_GATE_PEOPLE:
         raise EntityWalletError(f"At most {MAX_GATE_PEOPLE} makers and {MAX_GATE_PEOPLE} checkers")
     both = {u.pk for u in makers} & {u.pk for u in checkers}
@@ -1281,8 +1322,7 @@ def set_roles(data, user):
     with transaction.atomic():
         row.makers.set(makers)
         row.checkers.set(checkers)
-        row.maker, row.checker = None, None
-        row.save(update_fields=["maker", "checker", "updated"])
+        row.save(update_fields=["updated"])
     _readvance(entity)
     names = lambda us: ", ".join(_person(u)["name"] for u in us) or "none"  # noqa: E731
     _notify(makers + checkers, f"{entity.title} collection wallet: payout approvals",
@@ -1348,15 +1388,15 @@ def status_for(entity, user=None):
     out = {
         "rule": wallet_rule(entity.entity_type),
         "entity": {"id": str(entity.id), "title": entity.title},
-        "wallet": {"account_number": w.entity_account_number, "account_name": w.entity_account_name, "phone": w.entity_account_phone} if w else None,
+        "wallet": {"account_number": w.account_number, "account_name": w.account_name, "phone": w.phone} if w else None,
         "setup": None if (w or row is None) else {
-            "status": row.setup_status, "note": row.setup_note, "phone": row.entity_account_phone,
+            "status": setup_label(row), "note": row.note, "phone": row.phone,
             "administrator": _person(administrator_of(row)),
         },
         "roles": {
             "administrator": _person(administrator_of(row)) if row else _person(entity.owner),
-            "maker": _person(row.maker) if row else None,
-            "checker": _person(row.checker) if row else None,
+            "maker": _person(row.makers.first()) if row and row.pk else None,
+            "checker": _person(row.checkers.first()) if row and row.pk else None,
             "makers": [_person(u) for u in _people(maker_ids(row))] if row else [],
             "checkers": [_person(u) for u in _people(checker_ids(row))] if row else [],
             "business_administrator": _person(business_admin(entity)),
@@ -1383,7 +1423,7 @@ def status_for(entity, user=None):
 
         out["candidates"] = [_person(u) for u in users_sorted_by_name(Users.objects.filter(pk__in=_member_ids(entity)))]
     if w is not None and (roles or (user is not None and user.is_staff)):
-        bal = account_balance(w.entity_account_number)
+        bal = account_balance(w.account_number)
         out["balance"] = str(bal) if bal is not None else None
         payouts = list(EntityWalletPayouts.objects.filter(wallet=w).select_related(
             "wallet", "requested_by", "maker_approved_by", "checker_approved_by", "authorized_by")[:50])
@@ -1432,7 +1472,7 @@ def open_for_user(data, user, files=None):
         return status_for(entity, user)
     if str(data.get("resend", "")).lower() in ("true", "1", "yes"):
         admin = administrator_of(row) if row is not None else None
-        if row is None or row.setup_status not in (SETUP_AWAITING_PHONE_CODE, SETUP_FAILED) or not row.entity_account_phone:
+        if row is None or row.status not in (SETUP_AWAITING_PHONE_CODE, SETUP_FAILED) or not row.phone:
             raise EntityWalletError("Start by giving the administrator's national ID and mobile-money number")
         if admin is None or admin.pk != entity.owner_id:
             raise EntityWalletError(OWNER_ONLY_MESSAGE)

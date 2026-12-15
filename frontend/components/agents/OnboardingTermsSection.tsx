@@ -2,7 +2,7 @@
 //
 // The agent's deal with a business, inside the entity form (AgentEntitiesList):
 //   - the negotiated monthly subscription, with the agent's commission on it,
-//   - start on a one-month free trial, or pay right away (mobile money prompt
+//   - start on welcome tokens (free, valid a month), or pay right away (mobile money prompt
 //     to the owner's phone when the form is saved),
 //   - optional stock-take help to build the first inventory (shop stock for
 //     retailers / wholesalers; supplies, utilities and bar drinks for
@@ -60,7 +60,7 @@ const whenHelping = (s: Yup.AnySchema) =>
 export function termsSchema(creating: boolean): Record<string, Yup.AnySchema> {
     return {
         ob_monthly_subscription: Yup.number().typeError(t("Enter an amount")).min(1, t("At least KES 1")).required(t("Enter the monthly subscription")),
-        ...(creating ? { ob_subscription_start: Yup.string().oneOf(['TRIAL', 'PAY_NOW'], t("Choose trial or pay now")).required(t("Choose trial or pay now")) } : {}),
+        ...(creating ? { ob_subscription_start: Yup.string().oneOf(['WELCOME', 'PAY_NOW'], t("Choose welcome tokens or pay now")).required(t("Choose welcome tokens or pay now")) } : {}),
         ob_stock_take_persons: whenHelping(Yup.number().typeError('Enter a number').integer(t("Whole people")).min(1, t("At least 1")).max(100).required(t("How many people?"))),
         ob_stock_take_daily_rate: whenHelping(Yup.number().typeError(t("Enter an amount")).min(1, t("At least KES 1")).required('Pay per person per day')),
         ob_stock_take_days: whenHelping(Yup.number().typeError('Enter a number').integer(t("Whole days")).min(1, t("At least 1")).max(60).required(t("How many days?"))),
@@ -147,7 +147,7 @@ export default function OnboardingTermsSection({ f, creating, commissionPercenta
                         label={t('Start')}
                         required
                         options={[
-                            { value: 'TRIAL', label: t('One month free trial'), icon: 'gift-outline' },
+                            { value: 'WELCOME', label: t('Welcome tokens'), icon: 'gift-outline' },
                             { value: 'PAY_NOW', label: t('Pay right away'), icon: 'phone-portrait-outline' },
                         ]}
                         value={(v.ob_subscription_start || null) as SubscriptionStart | null}
@@ -156,8 +156,8 @@ export default function OnboardingTermsSection({ f, creating, commissionPercenta
                         hint={
                             v.ob_subscription_start === 'PAY_NOW'
                                 ? t('A mobile money prompt for the first month goes to the owner\'s phone when you save.')
-                                : v.ob_subscription_start === 'TRIAL'
-                                    ? t('The business uses WaziPOS free for 30 days, then pays the monthly fee.')
+                                : v.ob_subscription_start === 'WELCOME'
+                                    ? t('The business gets free welcome tokens, valid a month; then it buys tokens.')
                                     : undefined
                         }
                     />

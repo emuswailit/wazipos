@@ -4,7 +4,7 @@ from decouple import config
 
 from properties.models import PropertyUnits
 from authentication.utils.utils import get_telco_by_phone_number,generate_reference_number
-from payments.models import UserAccounts
+from payments.models import JambopayAccounts
 # from intergrations.jambopay.jambopay_mobile_checkout import jambopay_mobile_checkout
 from properties.models  import PropertyUnitPayments
 from core.date_utils import get_today
@@ -64,11 +64,11 @@ def rent_4(splitted,msisdn):
     if PropertyUnits.objects.filter(reference_number=splitted[1]).exists():
         property_unit = PropertyUnits.objects.filter(reference_number=splitted[1]).first()
 
-        if not UserAccounts.objects.filter(owner=property_unit.entity.administrator, account_type="WALLET").exists():
+        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=property_unit.entity.administrator).exists():
             response = "END Property unit does not have a collection account"
             return response
         else:
-            collection_account = UserAccounts.objects.filter(owner=property_unit.entity.administrator, account_type="WALLET").first()
+            collection_account = JambopayAccounts.objects.filter(kind="PERSONAL", holder=property_unit.entity.administrator).first()
             print("Collection account", collection_account)
     else:
         response = "END Property unit does not exist"
@@ -91,7 +91,7 @@ def rent_4(splitted,msisdn):
         try:
             payload=None
             amount_to_pay = float(property_unit.price)* float(months)
-            reference_number=generate_reference_number(collection_account.owner.entity,collection_account.owner)
+            reference_number=generate_reference_number(collection_account.holder.entity,collection_account.holder)
             telco, formatted_phone_number = get_telco_by_phone_number(phone_number)
             if telco=="MPESA":
                 payload = json.dumps({
@@ -133,7 +133,7 @@ def rent_4(splitted,msisdn):
                     created =PropertyUnitPayments.objects.create(account=collection_account,months=months,telco=telco,status="PENDING",entity=property_unit.entity, valid_from=get_today(),valid_to=property_unit.price_due_date,
                                                                 property_unit=property_unit, amount=amount_to_pay,reference_number=reference_number,msisdn=formatted_phone_number,psp_reference_number=result_json["ref"])
                 
-                    response = f"END Payment of KES {amount_to_pay} to {collection_account.owner.first_name} {collection_account.owner.last_name} initiated. Enter pin when prompted to complete"  
+                    response = f"END Payment of KES {amount_to_pay} to {collection_account.holder.first_name} {collection_account.holder.last_name} initiated. Enter pin when prompted to complete"  
                     return response  
                 else:
                     response = f"END Payment not processes {errors}"

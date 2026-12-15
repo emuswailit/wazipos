@@ -427,7 +427,9 @@ def find_salons(data, user):
 
     kind = str(data.get("kind") or "").upper()
     types = KIND_TYPES.get(kind) or list(SALON_TYPES)
-    qs = Entities.objects.filter(entity_type__in=types, is_demo=viewer_is_demo(user)).order_by("title")
+    from core.market_search import on_market_q
+
+    qs = Entities.objects.filter(on_market_q(), entity_type__in=types, is_demo=viewer_is_demo(user)).order_by("title")
     q = str(data.get("q") or "").strip()
     if q:
         qs = qs.filter(title__icontains=q)
@@ -510,6 +512,11 @@ def book(data, user):
     s = settings_for(entity)
     if not staff and not s.accepts_online_booking:
         return [f"{entity.title} isn't taking bookings in the app — call them"], None
+    from payments.utils.entity_wallets import remote_order_errors
+
+    blocked = remote_order_errors(entity, user)
+    if blocked:
+        return blocked, None
     draft = str(data.get("draft_id") or "").strip()[:120]
     if draft:
         done = sm.Appointment.objects.filter(entity=entity, draft_id=draft).first()

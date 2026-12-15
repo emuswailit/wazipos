@@ -1,7 +1,6 @@
 from rest_framework import serializers, exceptions
 
-from intergrations.jambopay.jambopay_get_profile_accounts import get_jambopay_profile_accounts
-from intergrations.jambopay.jambopay_wallet import get_wallet_balance, check_user_jambopay_profile_by_phone
+from intergrations.jambopay.jambopay_wallet import get_wallet_balance
 from employees.models import Employees
 from . import models
 from utils.logging import create_log

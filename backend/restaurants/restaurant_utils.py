@@ -16,7 +16,7 @@ from employees.models import Employees
 from . import restaurant_validators
 from core.responses import custom_errors_response
 from authentication.utils.utils import generate_document_number
-from payments.models import BranchCollectionAccount, PaymentMethods, UserAccounts, EntityPSPCollectionAccount
+from payments.models import BranchCollectionAccount, PaymentMethods, JambopayAccounts, EntityPSPCollectionAccount
 from entitylocations.models import BodaLocations
 from django.db import transaction
 from authentication.utils.utils import generate_reference_number, use_reference_number
@@ -32,7 +32,8 @@ from core.phone_number_utils import get_telco_by_phone_number
 import json
 from decouple import config
 from intergrations.jambopay.jp_mobile_money_checkout import jambopay_mobile_checkout
-from intergrations.jambopay.jambopay_wallet import get_account_by_phone, jambopay_wallet_checkout
+from intergrations.jambopay.jambopay_wallet import jambopay_wallet_checkout
+from payments.utils.user_wallets import checkout_wallet
 
 from authentication.validators import authentication_models_validators
 from utils.logging import create_log
@@ -1185,11 +1186,11 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
         #     return errors, None
         # else:
         #     entity_collection_account =  EntityPSPCollectionAccount.objects.filter(entity = food_order.entity).first()
-        if not UserAccounts.objects.filter(owner = food_order.branch.administrator).exists():
+        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=food_order.branch.administrator).exists():
             errors.append("Branch admin has no collection account")
             return errors, None
         else:
-            administrator_account =  UserAccounts.objects.filter(owner = food_order.branch.administrator).first()
+            administrator_account =  JambopayAccounts.objects.filter(kind="PERSONAL", holder=food_order.branch.administrator).first()
             print("entity_collection_account",administrator_account)
       
         payload = None
@@ -1256,11 +1257,11 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
         else:
             return errors, None
     elif payment_method.title=="JAMBOPAY WALLET":
-        if not UserAccounts.objects.filter(owner = food_order.entity.administrator).exists():
+        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=food_order.entity.administrator).exists():
             errors.append("Entity admin has no collection account")
             return errors, None
         else:
-            administrator_account =  UserAccounts.objects.filter(owner = food_order.entity.administrator).first()
+            administrator_account =  JambopayAccounts.objects.filter(kind="PERSONAL", holder=food_order.entity.administrator).first()
             print("entity_collection_account",administrator_account)
         # if not models.BranchCollectionAccount.objects.filter(branch = food_order.branch).exists():
         #     errors.append("Branch has no collection account")
@@ -1269,7 +1270,7 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
         #     branch_collection_account =  models.BranchCollectionAccount.objects.filter(branch = food_order.branch).first()
 
 
-        errors, wallet = get_account_by_phone(mobile_money_phone)
+        errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
             data ={
                         "orderId": reference_number,
@@ -1813,7 +1814,7 @@ def process_bar_order_payment(bar_order, payment_method,user,mobile_money_phone,
             entity_collection_account =  EntityPSPCollectionAccount.objects.filter(entity = bar_order.entity).first()
 
 
-        errors, wallet = get_account_by_phone(mobile_money_phone)
+        errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
             data ={
                         "orderId": reference_number,
@@ -2206,7 +2207,7 @@ def process_accomodation_order_payment(accommodation_order, payment_method,user,
 
 
 
-        errors, wallet = get_account_by_phone(mobile_money_phone)
+        errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
             data ={
                         "orderId": reference_number,

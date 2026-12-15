@@ -72,19 +72,6 @@ class JambopayUserProfilesAdmin(admin.ModelAdmin):
     )
     search_fields = ("psp_branch_title","psp_branch_code")
 
-@admin.register(models.UserAccounts)
-class UserAccountsAdmin(admin.ModelAdmin):
-    list_display = (
-       "account_number",
-       'psp', 'psp_branch',"account_name","account_phone", "account_type",
-                  "owner", "created"
-    )
-    list_filter = (
-        "account_number",
-    )
-    search_fields = ("account_number",)
-
-
 @admin.register(models.EntityPSPCollectionAccount)
 class EntityPSPCollectionAccountAdmin(admin.ModelAdmin):
     list_display = (
@@ -265,18 +252,11 @@ class BankFacilityAdmin(admin.ModelAdmin):
     # )
     # search_fields = ("",)    
 
-@admin.register(models.UserWallets)
-class UserWalletsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
-    list_display = ("user", "account_number", "status", "created")
-    list_filter = ("status",)
-    search_fields = ("user__email", "user__phone", "account_number")
-
-
 @admin.register(models.UserWalletTransactions)
 class UserWalletTransactionsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
     list_display = ("reference_number", "wallet", "kind", "amount", "status", "created")
     list_filter = ("kind", "status")
-    search_fields = ("reference_number", "psp_reference", "wallet__user__email")
+    search_fields = ("reference_number", "psp_reference", "wallet__holder__email")
 
 
 @admin.register(models.EntityWalletPayouts)
@@ -285,3 +265,23 @@ class EntityWalletPayoutsAdmin(admin.ModelAdmin):
     list_filter = ("status", "destination_type")
     search_fields = ("entity__title", "reference_number", "psp_reference", "destination_number")
     raw_id_fields = ("wallet", "entity", "payout_account", "requested_by", "maker_approved_by", "checker_approved_by", "authorized_by", "closed_by")
+
+
+@admin.register(models.JambopayAccounts)
+class JambopayAccountsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
+    """Every JamboPay account in one list, by kind (payments/utils/jambopay_registry.py)."""
+
+    list_display = ("account_number", "kind", "status", "entity", "vehicle", "holder", "updated")
+    list_filter = ("kind", "status")
+    search_fields = ("account_number", "holder__email", "holder__phone", "entity__title")
+    readonly_fields = ("env_key",
+                       "phone_code_hash", "created", "updated")
+    filter_horizontal = ("makers", "checkers")
+
+
+@admin.register(models.PayoutReminders)
+class PayoutRemindersAdmin(admin.ModelAdmin):
+    list_display = ("wallet", "frequency", "min_balance", "is_active", "last_sent_at", "updated")
+    list_filter = ("frequency", "is_active")
+    raw_id_fields = ("wallet", "set_by", "user_payout_account", "entity_payout_account")
+    readonly_fields = ("last_sent_at", "last_balance", "created", "updated")

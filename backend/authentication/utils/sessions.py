@@ -77,6 +77,16 @@ def _client(request):
     return source, (device or label or "Unknown device")[:120], ua, (ip or None)
 
 
+def device_id_of(request) -> str:
+    """The WaziPOS desktop app's id for this computer (X-Device-Id), or ""."""
+    import re
+
+    raw = str(getattr(request, "META", {}).get("HTTP_X_DEVICE_ID") or "")
+    if not raw and getattr(request, "_request", None) is not None:
+        raw = str(request._request.META.get("HTTP_X_DEVICE_ID") or "")
+    return raw if re.fullmatch(r"[A-Za-z0-9_-]{8,64}", raw or "") else ""
+
+
 def describe(s) -> str:
     return s.device or SOURCE_LABELS.get(s.source, "") or "Unknown device"
 
@@ -108,6 +118,16 @@ def session_for_tokens(user):
             request._wazipos_sid = str(sid)
             return str(sid)
 
+    # A fresh sign-in: a business with no tokens lets in only its owner / admins
+    # (to buy tokens). Business switches and token refreshes reuse the session above.
+    from billing.services import sign_in_problem
+
+    problem = sign_in_problem(user)
+    if problem:
+        from rest_framework.exceptions import PermissionDenied
+
+        raise PermissionDenied(detail={"response_code": 1, "response_message": problem, "message": problem,
+                                       "detail": problem, "code": "tokens_required"})
     sid = start(user, request)
     request._wazipos_sid = sid
     return sid
@@ -122,7 +142,7 @@ def start(user, request):
     with transaction.atomic():
         Users.objects.select_for_update().filter(pk=user.pk).first()  # one sign-in at a time per account
         new = UserSessions.objects.create(
-            user=user, source=source, device=device, user_agent=ua, ip=ip,
+            user=user, source=source, device=device, user_agent=ua, ip=ip, device_id=device_id_of(request),
             via=str(getattr(request, "path", "") or "")[:120], last_seen_at=timezone.now(),
         )
         others = list(UserSessions.objects.filter(user=user, ended_at__isnull=True).exclude(pk=new.pk))
@@ -456,6 +476,11 @@ def team_presence(entity) -> dict:
     except Exception:
         pass
 
+    from authentication.models import ShopDevices
+
+    shop = list(ShopDevices.objects.filter(entity=entity, revoked_at__isnull=True).select_related("approved_by"))
+    shop_ids = {d.device_id for d in shop}
+
     rows = []
     for uid, u in users.items():
         emp = employees.get(uid)
@@ -512,9 +537,63 @@ def team_presence(entity) -> dict:
             "source_label": SOURCE_LABELS.get(s.source, "") if s is not None else None,
             "last_seen_at": (s.last_seen_at or s.created).isoformat() if s is not None else None,
             "shift": shift,
+            # For "Make shop desktop": this sign-in (a desktop app with a device id) and whether
+            # its computer already is the business's approved shop desktop.
+            "session": str(s.pk) if s is not None and s.ended_at is None else None,
+            "source": s.source if s is not None else None,
+            "has_device_id": bool(s is not None and s.ended_at is None and getattr(s, "device_id", "")),
+            "shop_device": bool(s is not None and getattr(s, "device_id", "") and s.device_id in shop_ids),
+            # Work this person's device last reported as not yet sent (utils/unsent_alerts.py).
+            "unsent": ({"total": s.unsent_total, "items": s.unsent_items or [],
+                        "reported_at": s.unsent_reported_at.isoformat() if s.unsent_reported_at else None,
+                        "signed_in": s.ended_at is None}
+                       if s is not None and s.unsent_total and getattr(s, "unsent_entity_id", None) == entity.pk else None),
         })
 
     order = {"ONLINE": 0, "IDLE": 1, "AWAY": 2, "OFFLINE": 3}
     rows.sort(key=lambda r: (order.get(r["status"], 9), r["name"].lower()))
     counts = {k: sum(1 for r in rows if r["status"] == k) for k in order}
-    return {"entity": str(entity.pk), "entity_title": entity.title, "online_minutes": ONLINE_MINUTES, "counts": counts, "people": rows}
+    shop_devices = [{
+        "id": str(d.pk), "label": d.label or "Shop desktop", "created": d.created.isoformat(),
+        "approved_by": (" ".join(x for x in (d.approved_by.first_name, d.approved_by.last_name) if x).strip().title()
+                        if d.approved_by else ""),
+    } for d in shop]
+    return {"entity": str(entity.pk), "entity_title": entity.title, "online_minutes": ONLINE_MINUTES, "counts": counts,
+            "people": rows, "shop_devices": shop_devices}
+
+
+def approve_shop_device(user, entity, session_id):
+    """The business's admin makes the computer behind a desktop-app sign-in its shop desktop.
+    Returns (errors, device)."""
+    from authentication.models import ShopDevices, Users
+    from billing.services import is_entity_admin
+    from employees.models import Employees
+
+    if entity is None or not is_entity_admin(user, entity):
+        return ["Only the business's owner and admins can choose its shop desktop."], None
+    UserSessions = _model()
+    s = UserSessions.objects.filter(pk=session_id, ended_at__isnull=True).select_related("user").first() if session_id else None
+    if s is None:
+        return ["That sign-in has ended. Ask them to sign in on the desktop again."], None
+    if s.source != "DESKTOP" or not getattr(s, "device_id", ""):
+        return ["Only the WaziPOS desktop app can be the shop desktop. Update the desktop app and sign in again."], None
+    works_here = s.user_id in (entity.owner_id, getattr(entity, "administrator_id", None)) or \
+        Employees.objects.filter(entity=entity, user_id=s.user_id).exists()
+    if not works_here:
+        return ["That person doesn't work in this business."], None
+    d = ShopDevices.objects.filter(entity=entity, device_id=s.device_id, revoked_at__isnull=True).first()
+    if d is None:
+        d = ShopDevices.objects.create(entity=entity, device_id=s.device_id, label=describe(s)[:120], approved_by=user)
+    return [], d
+
+
+def remove_shop_device(user, entity, device_pk):
+    """Stop a computer being the business's shop desktop. Returns errors."""
+    from authentication.models import ShopDevices
+    from billing.services import is_entity_admin
+
+    if entity is None or not is_entity_admin(user, entity):
+        return ["Only the business's owner and admins can change its shop desktop."]
+    n = ShopDevices.objects.filter(entity=entity, pk=device_pk, revoked_at__isnull=True).update(
+        revoked_at=timezone.now(), revoked_by=user)
+    return [] if n else ["That shop desktop was already removed."]

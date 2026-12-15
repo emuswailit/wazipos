@@ -37,6 +37,45 @@ export interface WalletTransaction {
     updated: string;
 }
 
+/** An optional reminder to pay out of a wallet (backend payments/utils/payout_reminders.py). */
+export interface ReminderAccount {
+    id: string;
+    account_type: string;
+    account_name: string;
+    /** Masked: only the last four digits. */
+    account_number: string;
+}
+
+export interface PayoutReminder {
+    id: string;
+    /** NONE: only when the balance reaches min_balance. */
+    frequency: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'NONE';
+    /** Monday = 0. */
+    weekday: number;
+    month_day: number;
+    min_balance: string | null;
+    payout_account: ReminderAccount | null;
+    email: boolean;
+    push: boolean;
+    sms: boolean;
+    is_active: boolean;
+    /** Plain words, e.g. "Every Friday, if at least KES 5,000 is available". */
+    summary: string;
+    last_sent_at: string | null;
+}
+
+export interface PayoutReminderDetails {
+    frequency: PayoutReminder['frequency'];
+    weekday?: number;
+    month_day?: number;
+    min_balance?: string;
+    payout_account?: string;
+    email?: boolean;
+    push?: boolean;
+    sms?: boolean;
+    is_active?: boolean;
+}
+
 export interface MyWallet {
     /** phone: the number the wallet is opened on. */
     wallet: { id: string; account_number: string | null; status: WalletStatus; note: string | null; currency: string; created: string; phone?: string | null } | null;
@@ -202,32 +241,26 @@ export interface MyJambopayAccount {
     opened_through: 'WAZIPOS' | 'OTHER' | null;
     partner: string | null;
 }
+/** Profile → My accounts: the person's accounts as WaziPOS knows them (no JamboPay listing). */
+export interface MyWaziposAccount {
+    id: string;
+    kind: 'PERSONAL' | 'VEHICLE' | 'BUSINESS' | 'ESCROW' | 'PLATFORM_COLLECTION' | 'PLATFORM_PAYOUT' | 'PLATFORM_WHITELABEL' | 'PLATFORM_IPRS' | 'PLATFORM_DEFAULT';
+    kind_label: string;
+    title: string;
+    account_number: string | null;
+    name: string | null;
+    status: string;
+    status_label: string;
+    usable: boolean;
+    entity: { id: string; title: string } | null;
+    /** HOLDER: on their JamboPay profile · OWNER / ADMINISTRATOR of the business it belongs to. */
+    role: 'HOLDER' | 'OWNER' | 'ADMINISTRATOR';
+}
 export interface MyJambopayAccounts {
-    phones: {
-        phone: string;
-        label: string;
-        /** ID masked to its last 3 digits, birth year only. */
-        holder: {
-            first_name: string | null;
-            last_name: string | null;
-            identity_type: string | null;
-            identity_number_masked: string | null;
-            birth_year: string | null;
-            email: string | null;
-            county: string | null;
-            is_active: boolean | null;
-        } | null;
-        accounts: MyJambopayAccount[];
-        error: string | null;
-    }[];
+    accounts: MyWaziposAccount[];
     count: number;
-    total_balance: string;
-    /** The account phone isn't confirmed yet, so it isn't looked up. */
-    phone_unconfirmed: boolean;
+    has_wallet: boolean;
     checked_at: string;
-    /** Seconds until a refresh asks JamboPay again (answers are kept 60 s). */
-    next_check_in: number;
-    cached: boolean;
 }
 
 /** One entry of an account's recent activity (what WaziPOS recorded; JamboPay has no statement API). */
@@ -253,7 +286,8 @@ export interface MyJambopayAccountDetails {
     account: MyJambopayAccount;
     phone: string;
     phone_label: string | null;
-    holder: MyJambopayAccounts['phones'][number]['holder'];
+    /** No longer sent (accounts come from WaziPOS's records, not a JamboPay listing). */
+    holder: null;
     /** WALLET: their WaziPOS wallet · FREE: unused by WaziPOS · MANAGED: payouts happen where WaziPOS manages it. */
     role: 'WALLET' | 'FREE' | 'MANAGED';
     role_label: string | null;
@@ -337,6 +371,12 @@ export default {
     /** The administrator releases it with their own wallet PIN instead of an OTP (when BusinessWallet.pin_option). */
     releaseBusinessPayoutWithPin: (payout: string, pin: string) => call('ReleaseCollectionWalletPayoutWithPin', { payout, pin }),
     refreshBusinessPayout: (payout: string) => call('RefreshCollectionWalletPayout', { payout }),
+    // Optional payout reminders: PERSONAL = my own wallet, BUSINESS = the current business's
+    // collection wallet (owner / administrator). res.data.payout_reminder.
+    getPayoutReminder: (scope: 'PERSONAL' | 'BUSINESS') => call('GetMyPayoutReminder', { scope }),
+    savePayoutReminder: (scope: 'PERSONAL' | 'BUSINESS', details: PayoutReminderDetails) =>
+        call('SaveMyPayoutReminder', { scope, ...(details as unknown as Record<string, unknown>) }),
+    deletePayoutReminder: (scope: 'PERSONAL' | 'BUSINESS') => call('DeleteMyPayoutReminder', { scope }),
 };
 
 export interface WalletPerson {

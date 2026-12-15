@@ -17,7 +17,8 @@ from core.app_permissions import AdminRoleOnly
 from employees.serializers import EmployeesSerializer
 from core.utils import send_sms, send_push_notification
 from authentication.utils import utils
-from payments.models import UserAccounts,PaymentServicesProvider
+from payments.models import JambopayAccounts,PaymentServicesProvider
+from payments.utils.user_wallets import record_wallet
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
@@ -69,7 +70,6 @@ from core import app_permissions
 from core.responses import custom_errors_response
 import json
 from intergrations.jambopay.jambopay_create_user_profile import create_jambopay_profile
-from intergrations.jambopay.jambopay_get_profile_accounts import get_jambopay_main_profile
 from payments.serializers import EntityPSPCollectionAccountSerializer
 from utils.logging import create_log
 from .serializers import (
@@ -2327,25 +2327,10 @@ class EntitiesCreateByAgentAPIView(generics.GenericAPIView):
                 entity = utils.create_super_admin_role(entity)
 
                 if offer_trial=="true":
-                    from django.utils import timezone
-                    from datetime import timedelta
-                    from subscriptions.models import Subscription
+                    # No free trial any more: welcome tokens (free, valid a month) instead.
+                    from billing.services import grant_welcome
 
-
-                    today = timezone.localdate()
-                    trial_ends = today + timedelta(days=30)
-                    entity.trial_from=today
-                    entity.trial_to =trial_ends
-                    entity.save()
-                    subscription = Subscription.objects.create(
-                        payment=None,
-                        start_date =today,
-                        end_date =trial_ends,
-                        month=1,
-                        entity=entity,
-                        owner=request.user
-
-                    )
+                    grant_welcome(entity, by=request.user)
                 errors_messages = []
 
                 uploaded_files = []
@@ -2437,7 +2422,7 @@ class EntitiesCreateAPIView(generics.GenericAPIView):
     parser_classes = (MultiPartParser, FormParser)
 
     def post(self, request):
-        # if not UserAccounts.objects.filter(owner=request.user).exists():
+        # if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=request.user).exists():
         #     raise exceptions.ValidationError("You have not yet created a collection account") 
         # create_log("info", str(request['data']))
         if not request.user.is_staff and not request.user.is_verified == "true":
@@ -3452,7 +3437,6 @@ class VerifyOTPAPIView(generics.GenericAPIView):
         phone = request.data.get("phone")
         otp = request.data.get("otp")
         password = request.data.get("password")
-        print("password", password)
         print("phone", phone)
         user = authenticate(phone_or_email=phone, password=password)
         if user:
@@ -4991,67 +4975,34 @@ class CorporateRegisterView(CreateModelMixin, generics.GenericAPIView):
 
             # Jambopay Wallet Setup (if admin)
             if user_obj.is_entity_administrator == "true":
-                jambopay_profile = get_jambopay_main_profile(user_obj.phone)
-                if not jambopay_profile:
+                # The one way to open a wallet (payments/utils/user_wallets): no JamboPay lookup by phone.
+                from payments.utils import user_wallets
+
+                if not user_obj.identifier_number:
                     document = models.UserDocuments.objects.filter(owner=user_obj.owner).first()
-                    profile_data = {
-                        "firstName": user_obj.first_name,
-                        "lastName": user_obj.last_name,
-                        "identityNumber": document.document_number if document else "",
-                        "identityType": document.document_type if document else "",
-                        "phoneNumber": user_obj.phone,
-                        "gender": user_obj.gender,
-                        "dateOfBirth": user_obj.date_of_birth.strftime("%Y-%m-%dT%H:%M:%S%z") if user_obj.date_of_birth else "",
-                        "county": user_obj.county.title if user_obj.county else "",
-                        "physicalAddress": user_obj.constituency.title if user_obj.constituency else "",
-                        "email": user_obj.email,
-                    }
-                    jambopay_profile = create_jambopay_profile(profile_data)
-
-                if jambopay_profile:
-                    data = json.dumps({
-                        "currency": "KES",
-                        "phoneNumber": user_obj.phone, 
-                        "name": f"{user_obj.first_name} {user_obj.last_name}",
-                        "description": f"Wallet account for {user_obj.first_name} {user_obj.last_name}",
-                        "accountNo": config("WAZIPOS_JAMBOPAY_WHITELABEL_ACCOUNT"), 
-                        "accountType": "Individual"
-                    })
-
-                    jambopay_errors, account = create_white_label_account(data)
-                    create_log("info", f"Jambopay wallet account: {account}")
-                    create_log("info", f"Jambopay wallet errors: {jambopay_errors}")
-                    
-                    if account:
-                        if PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").exists():
-                            psp = PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").first()
-                        else:
-                            errors_messages.append("No such payment services provider")
-                            
-                        user_account = UserAccounts.objects.create(
-                            psp=psp,
-                            account_number=account["accountNo"],
-                            account_name=account["name"],
-                            account_phone=user_obj.phone,
-                            account_type="WALLET",
-                            currency=account["currency"],
-                            entity=user_obj.entity,
-                            owner=user_obj
-                        )
-                        create_log("info", f"User account: {user_account}")
-                    else:
-                        user_obj.delete()
-                        for error in jambopay_errors:
-                            errors_messages.append(error)
-                        return JsonResponse(
-                            data={
-                                "response_code": 1,
-                                "response_message": "User not created",
-                                "errors": errors_messages,
-                                "status": status.HTTP_200_OK,
-                            },
-                            status=status.HTTP_200_OK,
-                        )
+                    if document:
+                        user_obj.identifier_number = document.document_number
+                        user_obj.identifier_type = document.document_type
+                        user_obj.save(update_fields=["identifier_number", "identifier_type"])
+                try:
+                    phone, _profile, profile_errors = user_wallets.ensure_profile(user_obj, msisdn=user_obj.phone)
+                    number = user_wallets.open_account(phone, f"{user_obj.first_name} {user_obj.last_name}".strip(), "WaziPOS wallet", profile_errors)
+                except user_wallets.WalletError as e:
+                    user_obj.delete()
+                    errors_messages.extend(e.errors)
+                    return JsonResponse(
+                        data={
+                            "response_code": 1,
+                            "response_message": "User not created",
+                            "errors": errors_messages,
+                            "status": status.HTTP_200_OK,
+                        },
+                        status=status.HTTP_200_OK,
+                    )
+                user_obj.is_jp_profile_updated = True
+                user_obj.save(update_fields=["is_jp_profile_updated"])
+                user_account = record_wallet(user_obj, number, phone=phone)
+                create_log("info", f"User account: {user_account}")
             else:
                 create_log("info", "Wallet not created, user is not entity administrator")
 

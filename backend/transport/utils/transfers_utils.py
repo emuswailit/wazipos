@@ -10,7 +10,7 @@ from core.phone_number_utils import get_telco_by_phone_number
 from authentication.utils.utils import generate_reference_number, generate_document_number
 # from intergrations.jambopay.jambopay_mobile_checkout import jambopay_mobile_checkout
 import json
-from payments.models import EntityPSPCollectionAccount
+from payments.models import JambopayAccounts
 
 def get_entity_transfers(user, data):
 
@@ -45,8 +45,8 @@ def create_transfer_booking(data, user):
         errors.append("Transfer is required")
     else:
         transfer = validate_transfer(data["transfer_booking_details"]["transfer"])
-        if EntityPSPCollectionAccount.objects.filter(entity=transfer.entity).exists():
-            collection_account = EntityPSPCollectionAccount.objects.filter(entity=transfer.entity).first()
+        if JambopayAccounts.objects.filter(kind="BUSINESS", entity=transfer.entity, status="ACTIVE").exists():
+            collection_account = JambopayAccounts.objects.filter(kind="BUSINESS", entity=transfer.entity, status="ACTIVE").first()
         else:
             pass
             # errors.append("Entity has no colletion account")

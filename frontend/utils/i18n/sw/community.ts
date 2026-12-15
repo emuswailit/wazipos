@@ -48,6 +48,7 @@ const SW: Record<string, string> = {
     "No gifts yet": "Bado hakuna zawadi",
     "Find a charity or a campaign you care about.": "Tafuta shirika la hisani au kampeni unayoijali.",
     "Your saccos and the charities you support, paid from your WaziPOS wallet.": "Sacco zako na mashirika ya hisani unayoyaunga mkono, yanalipwa kutoka kwenye pochi yako ya WaziPOS.",
+    "Your saccos, paid from your WaziPOS wallet.": "Sacco zako, zinalipwa kutoka kwenye pochi yako ya WaziPOS.",
     "You're not in a sacco yet": "Bado hauko kwenye sacco",
     "Find your sacco and ask to join, or ask its officials to add you with your phone number.": "Tafuta sacco yako na uombe kujiunga, au waombe viongozi wake wakuongeze kwa nambari yako ya simu.",
     "Due across your saccos": "Inadaiwa katika sacco zako",

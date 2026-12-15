@@ -228,14 +228,16 @@ class PayInRouteTests(SimpleTestCase):
         self.assertTrue(ew.needs_escrow(SimpleNamespace(pk=1, shipment=object(), delivery_method="PICKUP")))
 
     def test_route_by_wallet(self):
-        wallet = SimpleNamespace(entity_account_number="1600001")
+        wallet = SimpleNamespace(account_number="1600001")
         with mock.patch("payments.utils.collection.collection_account", return_value="TILL"), \
                 mock.patch.object(ew, "collection_wallet", return_value=wallet):
             self.assertEqual(ew.route_for(None, self._order(delivery_method="PICKUP")), ("DIRECT", "1600001"))
             self.assertEqual(ew.route_for(None, self._order(delivery_method="DELIVERY")), ("ESCROW", "TILL"))
         with mock.patch("payments.utils.collection.collection_account", return_value="TILL"), \
                 mock.patch.object(ew, "collection_wallet", return_value=None):
-            self.assertEqual(ew.route_for(None, None), ("FALLBACK", "TILL"))
+            # No collection account: no payments through WaziPOS at all (cash / credit only).
+            with self.assertRaises(ew.EntityWalletError):
+                ew.route_for(None, None)
 
 
 class RevenueAccountTests(SimpleTestCase):

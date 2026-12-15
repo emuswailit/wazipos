@@ -1,3 +1,4 @@
+from utils.logging import create_log
 from authentication.pii import pii_q
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 
@@ -5,15 +6,15 @@ from turtle import title
 from core.date_utils import get_today_date
 from transport.models import Trip, Vehicles,Destinations
 from django.contrib.auth import get_user_model
-from payments.models import PaymentMethods, UserAccounts
+from payments.models import PaymentMethods, JambopayAccounts
+from payments.utils.user_wallets import record_wallet
 from transport.transport_utils import create_batched_tickets
 from transport.models import Tickets
 from core.date_utils import get_formatted_from_date, get_formatted_to_date
 from core.phone_number_utils import get_telco_by_phone_number
 from django.db.models import Q
-from transport.models import SaccoPersonnel, TicketPaymentSettlement,TicketPayment, SaccoPersonnelAccount, SaccoSubscriptionPayment
-from intergrations.jambopay.jambopay_get_profile_accounts import get_jambopay_main_profile
-from intergrations.jambopay.jambopay_wallet import get_user_jambopay_wallet_by_phone,get_wallet_balance,check_wallet_pin, set_wallet_pin, payout_from_wallet_to_airtel,jambopay_authorize_wallet_payout,validate_wallet_pin,payout_from_wallet_to_mpesa,payout_from_wallet_to_till,payout_from_wallet_to_paybill,payout_from_wallet_to_bank
+from transport.models import SaccoPersonnel, TicketPaymentSettlement,TicketPayment, SaccoSubscriptionPayment
+from intergrations.jambopay.jambopay_wallet import get_wallet_balance,check_wallet_pin, set_wallet_pin, payout_from_wallet_to_airtel,jambopay_authorize_wallet_payout,validate_wallet_pin,payout_from_wallet_to_mpesa,payout_from_wallet_to_till,payout_from_wallet_to_paybill,payout_from_wallet_to_bank
 from transport.utils.sacco_personnel_utils import create_sacco_subscription_payment
 from intergrations.jambopay import jambopay_wallet
 from authentication.utils.utils import generate_reference_number
@@ -163,7 +164,7 @@ def handle_select_payment_method(splitted,phone_number):
     payment_methods = PaymentMethods.objects.all().exclude(title="CASH")
     jambopay_wallet_balance =""
     # jambopay_wallet = get_user_jambopay_wallet_by_phone(phone_number)
-    if not UserAccounts.objects.filter(account_phone=phone_number).exists():
+    if not JambopayAccounts.objects.filter(kind="PERSONAL", phone=phone_number).exists():
         payment_methods = PaymentMethods.objects.all().exclude(title="CASH").exclude(title="JAMBOPAY WALLET")
     
     pm_string=""
@@ -206,7 +207,7 @@ def handle_finalize_ticket(splitted,phone_number):
     total_to_pay = number_of_tickets * float(selected_destination_fare)
     selected_payment_method_index = int(splitted[4]) - 1
     payment_methods = PaymentMethods.objects.all().exclude(title="CASH")
-    if not UserAccounts.objects.filter(account_phone=phone_number).exists():
+    if not JambopayAccounts.objects.filter(kind="PERSONAL", phone=phone_number).exists():
         payment_methods = PaymentMethods.objects.all().exclude(title="CASH").exclude(title="JAMBOPAY WALLET")
 
     selected_payment_method_id = payment_methods[selected_payment_method_index].id
@@ -392,8 +393,8 @@ def handle_get_collector_wallet_balance(splitted, phone_number):
                        
     vehicle = Vehicles.objects.filter(registration =reg).first()
     if vehicle.collector:
-        if UserAccounts.objects.filter(owner=vehicle.collector).exists():
-            user_account =  UserAccounts.objects.filter(owner=vehicle.collector).first()
+        if JambopayAccounts.objects.filter(kind="PERSONAL", holder=vehicle.collector).exists():
+            user_account =  JambopayAccounts.objects.filter(kind="PERSONAL", holder=vehicle.collector).first()
             payload = {
                     "account_number": user_account.account_number
                  }
@@ -415,7 +416,7 @@ def handle_get_collector_wallet_balance(splitted, phone_number):
     # sacco_personnel = get_sacco_personnel_by_phone(phone_number)
 
     # if vehicle.administrator == sacco_personnel:
-    #     wallet = SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).first()
+    #     wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=vehicle.administrator.user, status__in=JambopayAccounts.CURRENT).first()
         # payload = {
         #     "account_number": wallet.account_number
         # }
@@ -440,7 +441,7 @@ def handle_get_collector_wallet_balance(splitted, phone_number):
 #     sacco_personnel = get_sacco_personnel_by_phone(phone_number)
 
 #     if vehicle.administrator == sacco_personnel:
-#         wallet = SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).first()
+#         wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=vehicle.administrator.user, status__in=JambopayAccounts.CURRENT).first()
 #         payload = {
 #             "account_number": wallet.account_number
 #         }
@@ -1191,8 +1192,8 @@ def handle_my_wallet(splitted):
 #     return response
 
 def retrieve_wallet_details(phone_number):
-    if UserAccounts.objects.filter(account_phone=phone_number,account_type="WALLET" ).exists():
-        wallet = UserAccounts.objects.filter(account_phone=phone_number,account_type="WALLET" ).first()
+    if JambopayAccounts.objects.filter(kind="PERSONAL", phone=phone_number).exists():
+        wallet = JambopayAccounts.objects.filter(kind="PERSONAL", phone=phone_number).first()
         payload = {
             "account_number": wallet.account_number
         }
@@ -1218,21 +1219,12 @@ def send_wallet_created_sms(user):
     errors, sent = send_sms(user.phone, message)
 
 def create_user_account(user, wallet):
-    if UserAccounts.objects.filter(account_phone = user.phone, account_type="WALLET").exists():
+    if JambopayAccounts.objects.filter(kind="PERSONAL", phone=user.phone).exists():
         return None
     else:
         if PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").exists():
             default_psp =  PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").first()
-            account = UserAccounts.objects.create(
-                psp=default_psp,
-                account_name = wallet["name"],
-                account_number = wallet["accountNo"],
-                account_phone = user.phone,
-                account_type = "WALLET",
-                currency="KES",
-                owner = user,
-                entity=user.entity
-            )
+            account = record_wallet(user, wallet["accountNo"], name=wallet["name"], phone=user.phone, currency="KES")
             if account:
                 return account
 def send_internal_sms():
@@ -1246,8 +1238,8 @@ def create_wallet_1(splitted, msisdn):
         # This should be national id
         national_id = splitted[1]
         print("national Id", national_id)
-        if UserAccounts.objects.filter(account_phone = msisdn, account_type="WALLET").exists():
-            wallet = UserAccounts.objects.filter(account_phone = msisdn, account_type="WALLET").first()
+        if JambopayAccounts.objects.filter(kind="PERSONAL", phone=msisdn).exists():
+            wallet = JambopayAccounts.objects.filter(kind="PERSONAL", phone=msisdn).first()
             payload = {
             "account_number": wallet.account_number
               }
@@ -1283,71 +1275,21 @@ def create_wallet_1(splitted, msisdn):
                     print("New user created", user)
                     if user:
 
-                        errors, profile = get_jambopay_main_profile(msisdn)
-                        print ("errors at check main accounts", errors)
-                        print ("accounts at check main profile", profile)
-                        if profile:
-                            user.is_jp_profile_updated = True
-                            user.save()
-                            account_name = f"{user.first_name} {user.last_name} wallet"
-                            account_type = "Individual"
-                            description = "Cashless wallet"
-                            errors, wallet = jambopay_wallet.create_white_label_account(account_name,account_type, description, msisdn)
-                            print("errors at create wallet", errors)
-                            print("wallet at create wallet", wallet)
-                            if wallet:
-                                account = create_user_account(user, wallet)
-                                if account:
-                                    response = "END Your wallet has been created."
-                                    return response
-                                else:
-                                    response = "END Account creation failed"
-                                    return response
+                        # The one way to open a wallet (payments/utils/user_wallets): no JamboPay lookup by phone;
+                        # the profile is created unless our own records show one on this number.
+                        from payments.utils import user_wallets
 
-                            else:
-                                response = "END Wallet creation failed"
-                                return response
-
-                        else:
-                            profile_data = {
-                                "firstName": user.first_name,
-                                "lastName": user.last_name,
-                                "identityNumber": user.identifier_number,
-                                "identityType": user.identifier_type,
-                                "phoneNumber": user.phone,
-                                "gender": user.gender,
-                                "dateOfBirth":dob_str,
-                                "county": "toUpdate",
-                                "physicalAddress": "toUpdate",
-                                "email": user.email
-                                }
-                            print("data at create", profile_data)
-
-                            errors, profile = create_jambopay_profile(profile_data)
-                            print("errors at create", errors)
-                            print("profile at create", profile)
-                            if profile:
-                                user.is_jp_profile_updated = True
-                                user.save()
-                                account_name = f"{user.first_name} {user.last_name} wallet"
-                                account_type = "Individual"
-                                description = "Cashless wallet"
-                                errors, wallet = jambopay_wallet.create_white_label_account(account_name,account_type, description, msisdn)
-                                print("errors at create wallet2", errors)
-                                print("wallet at create wallet2", wallet)
-                                
-                                if wallet:
-                                    create_user_account(user, wallet)
-                                    send_wallet_created_sms(user)
-                                    response = "END Your wallet has been created."
-                                    return response      
-                                else:
-                                    response = "END Wallet could not be created"
-                                    return response
-                            else:
-                                print("No profile 2")
-                                response = "END Profile could not be created"
-                                return response
+                        try:
+                            phone, _profile, profile_errors = user_wallets.ensure_profile(user, msisdn=msisdn)
+                            number = user_wallets.open_account(phone, f"{user.first_name} {user.last_name}".strip(), "WaziPOS wallet", profile_errors)
+                        except user_wallets.WalletError as e:
+                            create_log("error", f"USSD wallet for user {user.pk}: {'; '.join(e.errors)}"[:300])
+                            return "END Wallet could not be created"
+                        user.is_jp_profile_updated = True
+                        user.save(update_fields=["is_jp_profile_updated"])
+                        user_wallets.record_wallet(user, number, phone=phone)
+                        send_wallet_created_sms(user)
+                        return "END Your wallet has been created."
                             
                     else:
                         print("No user")
@@ -1442,7 +1384,7 @@ def generate_step_1_response_1(msisdn):
         user = User.objects.filter(phone=msisdn).first()
         if SaccoPersonnel.objects.filter(user= user).exists():
             sacco_personnel = SaccoPersonnel.objects.filter(user= user).first()
-            if UserAccounts.objects.filter(account_phone=msisdn, account_type="WALLET").exists():
+            if JambopayAccounts.objects.filter(kind="PERSONAL", phone=msisdn).exists():
                 response = f"CON Welcome to Jambopay, {sacco_personnel.user.first_name}\n"
                 response += "1. Pay Matatu Fare \n"
                 response += "2. Bus Tickets \n"
@@ -1465,7 +1407,7 @@ def generate_step_1_response_1(msisdn):
                 response += "8. Create Ticket \n"
                 return response
         else:
-            if UserAccounts.objects.filter(account_phone=msisdn, account_type="WALLET").exists():
+            if JambopayAccounts.objects.filter(kind="PERSONAL", phone=msisdn).exists():
                 response = f"CON Welcome to Jambopay, {user.first_name}\n"
                 response += "1. Pay Matatu Fare \n"
                 response += "2. Bus Tickets \n"

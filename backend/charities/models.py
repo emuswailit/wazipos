@@ -1,7 +1,7 @@
 # charities/models.py
 #
 # A charity is an authentication.Entities row with entity_type "Charity". Unlike
-# other entities its money is collected in its OWN JamboPay wallet (CharityWallets),
+# other entities its money is collected in its OWN JamboPay wallet (payments.JambopayAccounts kind BUSINESS),
 # opened on the owner's JamboPay profile, never in the WaziPOS collection account:
 #   donors give from their WaziPOS wallet (wallet-to-wallet) or by M-Pesa / Airtel
 #   STK push straight into the charity's wallet; the charity pays out from it to
@@ -59,29 +59,7 @@ class CharityProfiles(models.Model):
         return self.charity.title
 
 
-class CharityWallets(models.Model):
-    """The charity's collection account: its own JamboPay wallet."""
-
-    class Status(models.TextChoices):
-        ACTIVE = "ACTIVE", "Active"
-        FAILED = "FAILED", "Not opened"
-        SUSPENDED = "SUSPENDED", "Suspended"
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    charity = models.OneToOneField("authentication.Entities", related_name="charity_wallet", on_delete=models.CASCADE)
-    account_number = models.CharField(max_length=64, null=True, blank=True)
-    # Whose JamboPay profile holds it: their wallet PIN releases payouts.
-    holder = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="charity_wallets_held", on_delete=models.SET_NULL, null=True, blank=True)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.FAILED)
-    note = models.CharField(max_length=300, null=True, blank=True)
-    created = models.DateTimeField(auto_now_add=True)
-    updated = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        verbose_name_plural = "Charity Wallets"
-
-    def __str__(self):
-        return f"{self.charity.title} - {self.account_number or self.status}"
+# The charity's collection wallet: payments.JambopayAccounts kind BUSINESS (the charity is the entity).
 
 
 class CharityOfficers(models.Model):

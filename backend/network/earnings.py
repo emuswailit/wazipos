@@ -147,7 +147,7 @@ def _orders(entity, since, until=None):
     """Customer payments the business processed (each metered against its tokens)."""
     from billing.models import TokenLedger
 
-    qs = TokenLedger.objects.filter(entity=entity, kind__in=[TokenLedger.Kind.USAGE, TokenLedger.Kind.TRIAL, TokenLedger.Kind.COVERED], created__gte=since)
+    qs = TokenLedger.objects.filter(entity=entity, kind__in=[TokenLedger.Kind.USAGE, TokenLedger.Kind.COVERED], created__gte=since)
     if until is not None:
         qs = qs.filter(created__lt=until)
     return qs.count()
@@ -276,7 +276,7 @@ def agent_active_count(agent, now=None):
 
     now = now or timezone.now()
     ids = nm.EntityNetwork.objects.filter(agent=agent, status__in=[ES.ACTIVE, ES.RETAINED]).values_list("entity_id", flat=True)
-    return TokenLedger.objects.filter(entity_id__in=list(ids), kind__in=["USAGE", "TRIAL", "COVERED"],
+    return TokenLedger.objects.filter(entity_id__in=list(ids), kind__in=["USAGE", "COVERED"],
                                       created__gte=now - timedelta(days=30)).values("entity_id").distinct().count()
 
 
@@ -425,7 +425,7 @@ def current_cycle(now=None):
 
 
 def _destination_row(cp, cycle):
-    """The escrow payout for a cycle payout: wallet first, else the payout account."""
+    """The escrow payout for a cycle payout: to the payee's wallet (waits until it is open)."""
     from payments.models import OrderPayouts
     from payments.utils.order_payouts import entity_destination, user_destination
 
@@ -454,7 +454,7 @@ def _destination_row(cp, cycle):
         order_reference=f"Network earnings to {cycle.ends:%d %b %Y}"[:64], seller=seller, wallet_number=wallet or "",
         gross_amount=cp.amount, commission_amount=0, amount=cp.amount,
         status=OrderPayouts.Status.DUE if ok else OrderPayouts.Status.NO_ACCOUNT,
-        note="Network earnings" if ok else "Waiting for a wallet or payout account", due_at=timezone.now(), **kw,
+        note="Network earnings" if ok else "Waiting for the wallet to be opened", due_at=timezone.now(), **kw,
     )
 
 
@@ -1052,7 +1052,7 @@ def purge_old_id_photos(now=None):
     """
     from authentication.models import Entities, UserDocuments, Users
     from employees.models import Employees
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
 
     now = now or timezone.now()
     years = int(_setting("network.id_photo_retention_years") or 7)
@@ -1063,7 +1063,7 @@ def purge_old_id_photos(now=None):
                   .exclude(pk__in=nm.NetworkMembership.objects.filter(ended_at__gte=cutoff).values("user_id"))
                   .exclude(pk__in=Entities.objects.filter(owner__isnull=False).values("owner_id"))
                   .exclude(pk__in=Employees.objects.filter(is_active="true").values("user_id"))
-                  .exclude(pk__in=UserWallets.objects.values("user_id")))
+                  .exclude(pk__in=JambopayAccounts.objects.filter(kind="PERSONAL").values("holder_id")))
     n = 0
     for doc in UserDocuments.objects.filter(owner_id__in=list(candidates.values_list("pk", flat=True)[:500]), document_type="NationalId")[:1000]:
         for f in (doc.document, doc.thumbnail):

@@ -11,7 +11,7 @@ from . import models
 from rest_framework import exceptions
 from employees.models import Employees
 from . import transport_validators
-from payments.models import PaymentMethods, PaymentServicesProvider, UserAccounts
+from payments.models import PaymentMethods, PaymentServicesProvider, JambopayAccounts
 from django.db import transaction
 from authentication.utils.utils import  generate_reference_number, use_reference_number
 from django.db.models import Q
@@ -847,8 +847,8 @@ def create_sacco_subscription_settlement(usp, account,reference_number):
             usp.status = "SETTLED"
             usp.save()
 def get_administrator_account(administrator):
-    if models.SaccoPersonnelAccount.objects.filter(sacco_personnel=administrator, is_active="true").exists():
-        return models.SaccoPersonnelAccount.objects.filter(sacco_personnel=administrator, is_active="true").first()
+    if JambopayAccounts.objects.filter(kind="PERSONAL", holder=administrator.user, status="ACTIVE").exists():
+        return JambopayAccounts.objects.filter(kind="PERSONAL", holder=administrator.user, status="ACTIVE").first()
     else:
         return None
     
@@ -894,8 +894,8 @@ def get_vehicle_wallet_settlements(data,user):
         return errors, None
 
     if vehicle.administrator == sacco_personnel:
-        if models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").exists():
-            vehicle_wallet = models.SaccoPersonnelAccount.objects.filter(sacco_personnel=sacco_personnel, is_active="true").first()
+        if JambopayAccounts.objects.filter(kind="PERSONAL", holder=sacco_personnel.user, status="ACTIVE").exists():
+            vehicle_wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=sacco_personnel.user, status="ACTIVE").first()
             
             if models.TicketPaymentSettlement.objects.filter().filter(Q(sacco_personnel_account=vehicle_wallet, vehicle=vehicle, created__gte=get_formatted_from_date(data), created__lte=get_formatted_to_date(data))).exists():
                 settlements = models.TicketPaymentSettlement.objects.filter(Q(sacco_personnel_account=vehicle_wallet, vehicle=vehicle, created__gte=get_formatted_from_date(data), created__lte=get_formatted_to_date(data))).all()

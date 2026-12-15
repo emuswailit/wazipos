@@ -1,7 +1,7 @@
 # transport/utils/collection_accounts.py
 #
-# Every vehicle gets its own JamboPay wallet, the Vehicle Collection Account
-# (transport.models.VehicleCollectionAccount), named "<REG> - collection account".
+# Every vehicle gets its own JamboPay wallet, its till (payments.JambopayAccounts kind VEHICLE,
+# one current till per vehicle), named "<REG> - collection account".
 #
 #   - Created with the vehicle (create_vehicle / create_vehicle_by_agent call
 #     schedule_collection_account): a FAILED row is saved at once and the wallet is
@@ -13,13 +13,13 @@
 #
 # Who has which account:
 #   Bodaboda                 NO vehicle wallet: fares go straight to the RIDER's own WaziPOS
-#                            wallet (payments.UserWallets), see fares.fare_destination.
+#                            wallet (JambopayAccounts kind PERSONAL), see fares.fare_destination.
 #   Matatu / Shuttle / Bus   always their own vehicle wallet, within the transport business,
 #                            held by the individual who owns the vehicle (its administrator).
 #   Other types              as below.
 # Only INTRACITY vehicles must have one. INTERCITY vehicles may skip it: their fares then
-# go to the sacco's own collection wallet (payments.EntityPSPCollectionAccount, type
-# WALLET, "<SACCO> - collection account"), opened on the sacco owner's JamboPay profile
+# go to the sacco's own collection wallet (JambopayAccounts kind BUSINESS,
+# "<SACCO> - collection account"), opened on the sacco owner's JamboPay profile
 # the first time an intercity vehicle without its own wallet is added.
 
 import logging
@@ -69,33 +69,43 @@ def holder_of(vehicle):
 
 
 def collection_account_of(vehicle, active_only=True):
-    qs = models.VehicleCollectionAccount.objects.filter(vehicle=vehicle)
+    """The vehicle's till (JambopayAccounts kind VEHICLE): the active one, or (active_only=False) the current row."""
+    from payments.models import JambopayAccounts
+
     if active_only:
-        qs = qs.filter(status=models.VehicleCollectionAccount.Status.ACTIVE).exclude(account_number=None)
-    return qs.first()
+        return (JambopayAccounts.objects.filter(kind="VEHICLE", vehicle=vehicle, status=JambopayAccounts.Status.ACTIVE)
+                .exclude(account_number=None).first())
+    return JambopayAccounts.vehicle_till(vehicle)
 
 
-def _psp():
+def _till_row(vehicle, holder=None):
+    """The vehicle's current till row, made (FAILED until JamboPay opens it) if it has none."""
+    from django.db import IntegrityError
+
+    from payments.models import JambopayAccounts
+
+    row = JambopayAccounts.vehicle_till(vehicle)
+    if row is not None:
+        return row
     try:
-        from payments.models import PaymentServicesProvider
-
-        return PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").first()
-    except Exception:  # noqa: BLE001
-        return None
+        with transaction.atomic():
+            return JambopayAccounts.objects.create(
+                kind="VEHICLE", vehicle=vehicle, entity=vehicle.entity, account_name=account_name(vehicle), currency="KES",
+                holder=holder or holder_of(vehicle), status=JambopayAccounts.Status.FAILED)
+    except IntegrityError:
+        return JambopayAccounts.vehicle_till(vehicle)
 
 
 def open_collection_account(vehicle):
     """Open (or re-open) the vehicle's JamboPay wallet. Returns the account row."""
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
     from payments.utils import user_wallets
 
     if rider_paid(vehicle):
         raise CollectionAccountError("Bodabodas have no vehicle wallet: fares go straight to the rider's own WaziPOS wallet")
 
-    row, _ = models.VehicleCollectionAccount.objects.get_or_create(
-        vehicle=vehicle, defaults={"entity": vehicle.entity, "account_name": account_name(vehicle), "currency": "KES", "owner": vehicle.owner},
-    )
-    if row.status == models.VehicleCollectionAccount.Status.ACTIVE and row.account_number:
+    row = _till_row(vehicle)
+    if row.status == JambopayAccounts.Status.ACTIVE and row.account_number:
         return row
     holder = holder_of(vehicle)
     if not holder:
@@ -103,21 +113,22 @@ def open_collection_account(vehicle):
         row.save(update_fields=["note", "updated"])
         raise CollectionAccountError(row.note)
     try:
-        msisdn, _profile, accounts = user_wallets.ensure_profile(holder)
-        number = user_wallets.open_account(msisdn, account_name(vehicle), "WaziPOS vehicle collection account", accounts)
+        msisdn, _profile, profile_errors = user_wallets.ensure_profile(holder)
+        number = user_wallets.open_account(msisdn, account_name(vehicle), "WaziPOS vehicle collection account", profile_errors)
     except user_wallets.WalletError as e:
-        row.holder, row.status, row.note = holder, models.VehicleCollectionAccount.Status.FAILED, "; ".join(e.errors)[:300]
+        row.holder, row.status, row.note = holder, JambopayAccounts.Status.FAILED, "; ".join(e.errors)[:300]
         row.save()
         raise CollectionAccountError("The collection account could not be opened", e.errors)
     # It must be the vehicle's own wallet: never a personal wallet or another vehicle's.
-    clash = UserWallets.objects.filter(account_number=number).exists() or models.VehicleCollectionAccount.objects.filter(account_number=number).exclude(pk=row.pk).exists()
+    clash = JambopayAccounts.objects.filter(account_number=number).exclude(pk=row.pk).exists()
     if clash:
-        row.holder, row.status = holder, models.VehicleCollectionAccount.Status.FAILED
+        row.holder, row.status = holder, JambopayAccounts.Status.FAILED
         row.note = "JamboPay returned a wallet that is already in use; check the registration and retry"
         row.save()
         raise CollectionAccountError(row.note)
-    row.account_number, row.holder, row.status, row.note = number, holder, models.VehicleCollectionAccount.Status.ACTIVE, None
-    row.account_name, row.currency, row.psp = account_name(vehicle), "KES", row.psp or _psp()
+    row.account_number, row.holder, row.status, row.note = number, holder, JambopayAccounts.Status.ACTIVE, None
+    row.account_name, row.currency, row.entity_id = account_name(vehicle), "KES", vehicle.entity_id
+    row.phone = msisdn
     row.save()
     return row
 
@@ -142,9 +153,7 @@ def wants(details):
 
 def schedule_collection_account(vehicle):
     """Called when a vehicle needs its account: record it, open it after the commit."""
-    models.VehicleCollectionAccount.objects.get_or_create(
-        vehicle=vehicle, defaults={"entity": vehicle.entity, "account_name": account_name(vehicle), "currency": "KES", "owner": vehicle.owner, "holder": holder_of(vehicle)},
-    )
+    _till_row(vehicle)
     vehicle_id = vehicle.pk
 
     def _open():
@@ -230,4 +239,4 @@ def open_entity_for_user(data, user):
         row = open_entity_collection_account(entity)
     except CollectionAccountError as e:
         return e.errors, None
-    return [], {"entity": str(entity.id), "account_number": row.entity_account_number, "account_name": row.entity_account_name}
+    return [], {"entity": str(entity.id), "account_number": row.account_number, "account_name": row.account_name}

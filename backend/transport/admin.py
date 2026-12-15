@@ -286,22 +286,6 @@ class TripsAdmin(admin.ModelAdmin):
     search_fields = ("route","vehicle")
 
 
-@admin.register(models.VehicleCollectionAccount)
-class VehicleCollectionAccountsAdmin(admin.ModelAdmin):
-    list_display = (
-        "entity",
-        "vehicle",
-        "account_number",
-        "account_name",
-        "psp",
-        "currency",
-        "created",
-    )
-    list_filter = (
-        "psp",
-    )
-    search_fields = ("account_number","vehicle")
-
 @admin.register(models.TicketPaymentSettlement)
 class TicketPaymentSettlementsAdmin(admin.ModelAdmin):
     list_display = (
@@ -333,19 +317,6 @@ class SaccoPersonnelAdmin(admin.ModelAdmin):
   
     search_fields = ("user","personnel_type")
 
-
-@admin.register(models.SaccoPersonnelAccount)
-class SaccoPersonnelAccountAdmin(admin.ModelAdmin):
-    list_display = (
-        "entity",
-        "sacco_personnel",
-        "psp",
-        "account_name",
-        "account_number",
-        "created",
-    )
-  
-    search_fields = ("user","account_number")
 
 @admin.register(models.Journies)
 class JourniesAdmin(admin.ModelAdmin):

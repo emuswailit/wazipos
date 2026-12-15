@@ -120,11 +120,11 @@ def identity_checks(user, wallet="USER"):
          "hint": "Open the link we email" if has_real_email(user) else "Add an email address and confirm it"},
     ]
     if wallet == "USER":
-        from payments.models import UserWallets
+        from payments.models import JambopayAccounts
         from payments.utils.user_wallets import wallet_of
 
         w = wallet_of(user)
-        out.append({"key": "wallet", "label": "WaziPOS wallet open", "ok": bool(w and w.status == UserWallets.Status.ACTIVE and w.account_number),
+        out.append({"key": "wallet", "label": "WaziPOS wallet open", "ok": bool(w and w.status == JambopayAccounts.Status.ACTIVE and w.account_number),
                     "hint": "Open the wallet (My Wallet): earnings are paid into it"})
     return out
 
@@ -321,7 +321,7 @@ def profile_out(p, with_docs=False):
     from payments.utils.entity_wallets import collection_wallet
 
     w = collection_wallet(e)
-    out["wallet"] = {"account_number": w.entity_account_number} if w else None
+    out["wallet"] = {"account_number": w.account_number} if w else None
     out["counts"] = {
         "agents": p.members.filter(role=Role.AGENT).exclude(status=MStatus.ENDED).count(),
         "field_assistants": p.members.filter(role=Role.FIELD_ASSISTANT).exclude(status=MStatus.ENDED).count(),

@@ -52,9 +52,9 @@ def _fare(destination):
 
 
 def _wallet(user):
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
 
-    return UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+    return JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, status=JambopayAccounts.Status.ACTIVE).exclude(account_number=None).first()
 
 
 def lookup(user, data):

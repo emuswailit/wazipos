@@ -6,7 +6,7 @@
 //
 // The steps and what's done come from the server (onboarding GetOnboarding), so the
 // app and WaziPOS admins see the same checklist. WaziPOS approves the business; the
-// free month starts then and billing moves to WaziPOS Tokens after it.
+// welcome tokens are credited then (free, valid a month); after that it buys WaziPOS Tokens.
 
 import onboardingApi, { type OnboardingState, type OnboardingStep } from '@/api/onboardingApi';
 import type { PayoutAccount, PayoutAccountDetails } from '@/api/payoutAccountsApi';
@@ -112,7 +112,7 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                         {state.business ? tx('Set up {title}', { title: state.business.title }) : tx('Start selling on WaziPOS')}
                     </Text>
                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
-                        {tx('A few steps and WaziPOS approves you. Your first month is free; after that you pay only for the orders you process.')}
+                        {tx('A few steps and WaziPOS approves you. You get free welcome tokens; after that you pay only for the orders you process.')}
                     </Text>
                 </View>
 
@@ -187,7 +187,7 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                     <PosCard style={{ alignItems: 'center', gap: 8, paddingVertical: 22 }}>
                         <PartyPopper size={30} color={theme.success} />
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{tx('You\'re live!')}</Text>
-                        <SoftButton label={tx('See billing & free month')} onPress={() => router.push('/billing' as any)} />
+                        <SoftButton label={tx('See billing & welcome tokens')} onPress={() => router.push('/billing' as any)} />
                     </PosCard>
                 ) : status !== 'PENDING' ? (
                     <View style={{ gap: 8 }}>

@@ -4,7 +4,7 @@
 #
 #   SETUP     created, owner still completing the checklist
 #   PENDING   submitted; a WaziPOS admin reviews it
-#   APPROVED  live — the free month starts (billing.services.start_trial)
+#   APPROVED  live — welcome tokens are credited (billing.services.grant_welcome)
 #   REJECTED  sent back with a reason; the owner fixes it and submits again
 
 import uuid

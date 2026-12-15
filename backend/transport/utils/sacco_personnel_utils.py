@@ -3,7 +3,8 @@ from payments.utils.collection import jambopay_callback_url  # JamboPay callback
 from authentication.validators.authentication_models_validators import validate_user, validate_role
 from transport.transport_validators import validate_sacco_personnel, validate_vehicle, validate_sacco_subscription
 from intergrations.jambopay.jambopay_create_whitelabel_account import create_white_label_account
-from ..models import SaccoPersonnel, SaccoPersonnelAccount, SaccoSubscriptionPayment, SaccoSubscriptionSettlement
+from payments.models import JambopayAccounts
+from ..models import SaccoPersonnel, SaccoSubscriptionPayment, SaccoSubscriptionSettlement
 from core.utils import send_sms
 from payments.validators.payments_models_validators import validate_payment_method_exists
 import datetime
@@ -361,8 +362,8 @@ def create_sacco_subscription_payment(data, user):
             administrato_wallet = None
             wallet_balance = 0.00
             print("Jambopay Wallet", vehicle.administrator)
-            if SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).exists():
-                administrato_wallet = SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).first()
+            if JambopayAccounts.objects.filter(kind="PERSONAL", holder=vehicle.administrator.user, status__in=JambopayAccounts.CURRENT).exists():
+                administrato_wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=vehicle.administrator.user, status__in=JambopayAccounts.CURRENT).first()
                 print("Admin wallet", administrato_wallet)
                 payload = {
                     "account_number": administrato_wallet.account_number
@@ -504,8 +505,8 @@ def create_sacco_subscription_payment(data, user):
             administrato_wallet = None
             wallet_balance = 0.00
             print("Jambopay Wallet", vehicle.administrator)
-            if SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).exists():
-                administrato_wallet = SaccoPersonnelAccount.objects.filter(sacco_personnel=vehicle.administrator).first()
+            if JambopayAccounts.objects.filter(kind="PERSONAL", holder=vehicle.administrator.user, status__in=JambopayAccounts.CURRENT).exists():
+                administrato_wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=vehicle.administrator.user, status__in=JambopayAccounts.CURRENT).first()
                 print("Admin wallet", administrato_wallet)
                 payload = {
                     "account_number": administrato_wallet.account_number

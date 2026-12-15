@@ -82,7 +82,9 @@ def _paid(sender, instance, created, **kwargs):
                 return
             seller = getattr(order, seller_attr, None) or getattr(p, "receiving_entity", None) or getattr(p, "entity", None)
             # A hotel's food orders are billed as food; its own entity type decides nothing here.
-            meter(seller, meter_code, getattr(p, "amount", 0) or 0, f"{label}:{pk}", order_ref=str(order.pk))
+            # Sales made offline (on the business admin's device) are free: recorded at 0 tokens.
+            free = "Sold offline: free" if getattr(order, "sold_offline", False) else None
+            meter(seller, meter_code, getattr(p, "amount", 0) or 0, f"{label}:{pk}", order_ref=str(order.pk), free=free)
         except Exception as e:  # never break a payment
             log.exception("token metering failed for %s %s", label, pk)
             try:

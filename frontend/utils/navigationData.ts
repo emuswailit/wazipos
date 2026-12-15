@@ -56,6 +56,13 @@ interface SidebarRoute {
  */
 export const CHURCH_MODULE_ENABLED = false;
 
+/**
+ * Charities (verified charities, donation campaigns, My giving, the charity console and the
+ * admin Charities desk) are kept silent for now (2026-12-15): menus hidden and their screens
+ * send people home. The screens and the backend charities app are kept; set true to bring them back.
+ */
+export const CHARITY_MODULE_ENABLED = false;
+
 /** Menu sections a person can hide (key -> what it is called in Preferences). */
 export const HIDEABLE_SECTIONS: { key: string; title: string; description: string }[] = CHURCH_MODULE_ENABLED
     ? [{ key: 'church', title: 'Church', description: 'Find a church, your church’s notices and programme, your family register.' }]
@@ -374,9 +381,9 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 1, title: 'My saccos', route: '/community', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'UsersRound', tint: TINTS.emerald },
             { id: 2, title: 'Find a sacco', route: '/community?tab=find', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'Search', tint: TINTS.emerald },
             // Charities: verified charities and their donation campaigns; give from your wallet or M-Pesa.
-            { id: 5, title: 'Charities', route: '/community?tab=charities', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'HeartHandshake', tint: TINTS.emerald },
-            { id: 6, title: 'My giving', route: '/community?tab=giving', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'Wallet', tint: TINTS.emerald },
-            { id: 7, title: 'Charity console', route: '/charityConsole', allowedRoles: CHARITY_RUNNERS, showInSidebar: true, icon: 'Landmark', tint: TINTS.emerald },
+            { id: 5, title: 'Charities', route: '/community?tab=charities', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'HeartHandshake', tint: TINTS.emerald },
+            { id: 6, title: 'My giving', route: '/community?tab=giving', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'Wallet', tint: TINTS.emerald },
+            { id: 7, title: 'Charity console', route: '/charityConsole', allowedRoles: CHARITY_RUNNERS, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'Landmark', tint: TINTS.emerald },
             { id: 3, title: 'Sacco console', route: '/saccoConsole', allowedRoles: SACCO_RUNNERS, showInSidebar: true, icon: 'Landmark', tint: TINTS.emerald },
             // The sacco's own payout account (members pay into it); owners, for the sacco they are signed in to.
             { id: 4, title: 'Sacco payout account', route: '/payoutAccounts?tab=payoutAccounts', allowedRoles: ['SaccoSuperAdmin'], showInSidebar: true, icon: 'Wallet', tint: TINTS.emerald },
@@ -523,7 +530,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 title: 'Charities desk',
                 route: '/charityDesk',
                 allowedRoles: ['Admin'],
-                showInSidebar: true,
+                showInSidebar: CHARITY_MODULE_ENABLED,
                 icon: 'HeartHandshake',
                 tint: TINTS.violet,
             },

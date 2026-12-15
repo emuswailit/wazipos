@@ -803,8 +803,9 @@ def clean_terms(agent, terms, creating=True, entity_type=None):
         out["monthly_subscription"] = _money(terms.get("monthly_subscription"), "monthly subscription", errors, Decimal("1"))
     if creating:
         start = str(terms.get("subscription_start") or "").upper()
-        if start not in ("TRIAL", "PAY_NOW"):
-            errors.append("Choose a one-month free trial or paying right away")
+        start = "WELCOME" if start == "TRIAL" else start  # older apps still send TRIAL
+        if start not in ("WELCOME", "PAY_NOW"):
+            errors.append("Choose welcome tokens or paying right away")
         out["subscription_start"] = start
     help_ = str(terms.get("stock_take_help", False)).lower() in ("true", "1", "yes")
     if help_ and entity_type and not receipt_kind(entity_type):
@@ -857,23 +858,11 @@ def _apply_terms(onboarding, cleaned):
         onboarding.onboarders.set(onboarders)
 
 
-def _start_trial(entity, owner):
-    """One free month from now (subscriptions.Subscription TRIAL)."""
-    from subscriptions.models import Subscription
-    from subscriptions.periods import period_end
+def _grant_welcome(entity, owner):
+    """Welcome tokens instead of a free trial (billing.services.grant_welcome)."""
+    from billing.services import grant_welcome
 
-    now = timezone.now()
-    if Subscription.objects.filter(entity=entity, end_date__gt=now).exists():
-        return
-    end = period_end(now, 1)
-    Subscription.objects.create(
-        entity=entity, payment=None, months=1, start_date=now, end_date=end,
-        type="TRIAL", is_active="TRUE", owner=owner,
-    )
-    entity.offer_trial = "true"
-    entity.trial_from = timezone.localdate(now)
-    entity.trial_to = timezone.localdate(end)
-    entity.save(update_fields=["offer_trial", "trial_from", "trial_to"])
+    grant_welcome(entity, by=owner)
 
 
 def request_payment(agent, data):
@@ -901,8 +890,8 @@ def create_entity(data, agent, request_user):
     owner must be one of the agent's users, with their phone confirmed by SMS code
     and their national ID checked against IPRS (WaziPOS pays for the check). National IDs
     only for now (iprs.PASSPORTS_ACCEPTED). The entity is tied to the agent (for
-    commission) and gets the negotiated monthly subscription; a TRIAL start gives
-    it one free month. The owner's entity changes to the new business — the only
+    commission) and gets the negotiated monthly subscription; a WELCOME start gives
+    it welcome tokens (free, valid a month). The owner's entity changes to the new business — the only
     way an agent's user leaves WAZIPOS — so their next login opens it with its
     super admin role. PAY_NOW: the caller sends the payment prompt after this commits.
     """
@@ -952,8 +941,8 @@ def create_entity(data, agent, request_user):
         owner.save(update_fields=["entity"])
         onboarding = models.EntityOnboardings(entity=entity, agent=agent)
         _apply_terms(onboarding, terms)
-        if terms["subscription_start"] == "TRIAL":
-            _start_trial(entity, owner)
+        if terms["subscription_start"] == "WELCOME":
+            _grant_welcome(entity, owner)
         # Agent network: the business counts for this agent and their super agent; the agent's
         # device location at the premises ("checkin": {lat, lng}) is checked against its pin.
         checkin = data.get("checkin") if isinstance(data.get("checkin"), dict) else None
@@ -965,7 +954,7 @@ def update_onboarding(agent, data):
     """
     AgentUpdateOnboarding {entity, onboarding: {terms}} — change the stock-take
     plan (people, rate, days, onboarders, status, notes) any time; the monthly
-    subscription only until the entity's first successful payment. The trial /
+    subscription only until the entity's first successful payment. The welcome /
     pay-now choice is fixed once the entity is created.
     """
     entity = own_entity(agent, data.get("entity"))

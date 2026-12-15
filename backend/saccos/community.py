@@ -504,9 +504,9 @@ def set_auto_request(user, data):
         raise SaccoError("Flexible plans have no due dates to schedule")
     on = _bool(data.get("on"))
     if on:
-        from payments.models import UserWallets
+        from payments.models import JambopayAccounts
 
-        if not UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exists():
+        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, status=JambopayAccounts.Status.ACTIVE).exists():
             raise SaccoError("Open your WaziPOS wallet first: scheduled payments are paid from it")
     e.auto_request = on
     e.save(update_fields=["auto_request", "updated"])

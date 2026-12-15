@@ -86,9 +86,9 @@ def record_purchase(payload, result):
         reference = str(payload.get("orderId") or "").strip()[:64]
         if not account or not reference:
             return None
-        from payments.models import EntityPSPCollectionAccount, EntityWalletPurchases, PayInRoutes
+        from payments.models import EntityWalletPurchases, JambopayAccounts, PayInRoutes
 
-        w = EntityPSPCollectionAccount.objects.filter(entity_account_number=account, is_collection_wallet=True).select_related("entity").first()
+        w = JambopayAccounts.objects.filter(kind="BUSINESS", account_number=account).select_related("entity").first()
         if w is None or w.entity_id is None:
             return None
         try:
@@ -141,7 +141,7 @@ def _settle_recent(w):
 
     now = timezone.now()
     qs = PayInRoutes.objects.filter(
-        account_to=w.entity_account_number, status="PENDING",
+        account_to=w.account_number, status="PENDING",
         created__lte=now - timezone.timedelta(minutes=2), created__gte=now - timezone.timedelta(days=7),
     ).order_by("-created").values_list("reference", flat=True)[:20]
     for ref in qs:
@@ -159,7 +159,7 @@ def _settle_recent(w):
 def _payin_rows(w, since=None, until=None):
     from payments.models import PayInRoutes
 
-    qs = PayInRoutes.objects.filter(account_to=w.entity_account_number).exclude(route="DEMO").exclude(amount=None)
+    qs = PayInRoutes.objects.filter(account_to=w.account_number).exclude(route="DEMO").exclude(amount=None)
     if since:
         qs = qs.filter(created__gte=since)
     if until:
@@ -180,7 +180,7 @@ def _payin_rows(w, since=None, until=None):
 def _ledger_qs(entity, w):
     from payments.models import OrderPayouts
 
-    acct = w.entity_account_number or "-"
+    acct = w.account_number or "-"
     return (
         OrderPayouts.objects.filter(payee_entity=entity)
         .filter(Q(wallet_number=acct) | Q(entity_account__account_number=acct))
@@ -317,14 +317,14 @@ def summary(user, data=None):
 
     bal = None
     try:
-        b = account_balance(w.entity_account_number)
+        b = account_balance(w.account_number)
         bal = str(b) if b is not None else None
     except Exception as e:  # noqa: BLE001
         create_log("error", f"Business wallet summary balance for entity {entity.id}: {e}")
 
     return {
         "entity": {"id": str(entity.id), "title": entity.title},
-        "wallet": {"account_number": w.entity_account_number, "currency": "KES", "status": "ACTIVE"},
+        "wallet": {"account_number": w.account_number, "currency": "KES", "status": "ACTIVE"},
         "balance": bal,
         **aggregate(rows, IN_SOURCES, OUT_SOURCES, SOURCE_LABEL),
         "pending": {

@@ -96,15 +96,18 @@ def events(e, admin, out):
 # ---------------------------------------------------------------- charities
 
 def charity(e, admin, out):
-    from charities.models import CharityAppeals, CharityProfiles, CharityWallets
+    from charities.models import CharityAppeals, CharityProfiles
+    from payments.models import JambopayAccounts
 
     CharityProfiles.objects.update_or_create(charity=e, defaults={
         "category": "CHILDREN", "registration_number": "DEMO/NGO/0001", "tagline": "Every child in school, fed and safe",
         "about": "A demo charity: school feeding, uniforms and fees for children in informal settlements.",
         "is_listed": True, "verification": "VERIFIED", "verified_by": admin, "verified_at": timezone.now(),
     })
-    CharityWallets.objects.update_or_create(charity=e, defaults={"holder": e.owner, "status": "ACTIVE",
-                                                                  "note": "Demo: gifts go to the WaziPOS collection account"})
+    w = JambopayAccounts.business(e) or JambopayAccounts(kind="BUSINESS", entity=e)
+    w.holder, w.status, w.account_name = e.owner, "ACTIVE", e.title
+    w.note = "Demo: gifts go to the WaziPOS collection account"
+    w.save()
     for title, story, target, mins in [
         ("School lunches for 200 children", "KES 50 feeds a child for a day at our partner schools in Kibera.", 300000, 50),
         ("Back-to-school uniforms", "A full uniform costs KES 1,500. Help a child start the term with dignity.", 150000, 100),

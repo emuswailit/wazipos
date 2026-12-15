@@ -1,12 +1,12 @@
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 from decouple import config
 
-from transport.models import Vehicles, SaccoPersonnelAccount,TicketPayment, SaccoPersonnel
+from transport.models import Vehicles, TicketPayment, SaccoPersonnel
 from authentication.utils.utils import generate_reference_number
 from core.phone_number_utils import get_telco_by_phone_number
 import json
 # from intergrations.jambopay.jambopay_mobile_checkout import jambopay_mobile_checkout
-from payments.models import PaymentMethods, UserAccounts
+from payments.models import PaymentMethods
 
 def get_matatu_details(splitted):
     registration = splitted[1]

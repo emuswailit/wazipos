@@ -4,7 +4,7 @@
 // doors ("I want to shop" / "I want to sell"), the two paths in four steps each, every kind of
 // business that can list and what it can do (LISTABLE), and the free personal wallet (top up,
 // spend, pay out), Kenya's first pay-per-answer AI console for everyone (ribbon atop the hero +
-// its own bold section right after it), pricing stated boldly (tokens per sale, free month, offline at no extra
+// its own bold section right after it), pricing stated boldly (tokens per sale, welcome tokens, free offline sales, no extra
 // cost, ceilings) and WaziPOS AI for owners. Then what matters most to a new owner: any
 // business online in a day (easy onboarding, offline shop -> e-commerce), running
 // it remotely alongside a full-time job, retailers shopping for better suppliers
@@ -13,7 +13,7 @@
 // Then: industries, the manufacturer -> client chain, each stakeholder, client
 // benefits (shopping, own wallet, prescriptions), secure payments, delivery with
 // courier integration, agents, credit, insurance, jobs and other services
-// (WiFi, rent, fares, wallets, sacco payments, charities).
+// (WiFi, rent, fares, wallets, sacco payments; charities while CHARITY_MODULE_ENABLED).
 //
 // Returning users who are signed out go straight to login; signed-in users get a
 // "Go to dashboard" shortcut. Colours come from the theme (context/AuthContext.tsx
@@ -29,6 +29,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import { CHARITY_MODULE_ENABLED } from '@/utils/navigationData';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -89,8 +90,8 @@ const PRICE_EXAMPLES: { sale: string; tokens: string }[] = [
     { sale: 'KES 10,000+ sale', tokens: '40 tokens, max' },
 ];
 const PRICE_POINTS: { icon: IconName; t: string; s: string; color: string }[] = [
-    { icon: 'gift', t: 'Your first month is free', s: 'From the day we approve your business. You see exactly what each sale would have cost, so your first bill is never a surprise.', color: '#22c55e' },
-    { icon: 'cloud-offline', t: 'Offline mode costs nothing extra', s: 'Network down? Keep selling for cash on the device for up to a day. No data bundle needed; sales sync the moment you’re back.', color: '#22b8f0' },
+    { icon: 'gift', t: 'Free welcome tokens', s: 'When we approve your business you get free tokens for up to a month of orders. Every sale shows its real price, so your first bill is never a surprise.', color: '#22c55e' },
+    { icon: 'cloud-offline', t: 'Offline sales are free', s: 'Network down? Keep selling for cash on the business admin’s device for up to a day. Offline sales use no tokens; they sync the moment you’re back.', color: '#22b8f0' },
     { icon: 'trending-down', t: 'The busier you are, the less you pay', s: '20% off every order past 500 a month, 40% off past 2,000.', color: '#a78bfa' },
     { icon: 'shield-checkmark', t: 'A ceiling you can’t pass', s: 'A shop never pays more than KES 3,000 in a month. Past the ceiling, every sale is free until the month ends.', color: '#f59e0b' },
     { icon: 'phone-portrait', t: 'Top up from KES 20', s: 'Buy tokens by M-Pesa or Airtel Money. Bigger packs carry bonus tokens: KES 10,000 buys 11,500.', color: '#2a6ff3' },
@@ -148,7 +149,7 @@ const LISTABLE: { icon: IconName; title: string; examples: string; can: string; 
     { icon: 'bus', title: 'Transport & boda saccos', examples: 'Saccos, bus companies, boda groups', can: 'Sell tickets and fares by mobile money straight into each vehicle’s wallet; riders deliver orders.', color: '#0891b2' },
     { icon: 'bicycle', title: 'Couriers & delivery', examples: 'Riders, courier companies', can: 'Get delivery jobs offered nearby, quote once and be paid on delivery or receipt.', color: '#2563eb' },
     { icon: 'calendar', title: 'Event organisers', examples: 'Trainings, conferences', can: 'Register participants, check them in and out with QR codes, pay stipends.', color: '#d946ef' },
-    { icon: 'heart', title: 'Charities', examples: 'Foundations, community causes', can: 'Run fundraising campaigns and receive donations straight to your own wallet.', color: '#e11d48' },
+    ...(CHARITY_MODULE_ENABLED ? [{ icon: 'heart' as const, title: 'Charities', examples: 'Foundations, community causes', can: 'Run fundraising campaigns and receive donations straight to your own wallet.', color: '#e11d48' }] : []),
     { icon: 'people', title: 'Saccos & groups', examples: 'Savings & welfare groups', can: 'Collect member contributions from their wallets on a schedule you set.', color: '#0d9488' },
     { icon: 'wifi', title: 'WiFi hotspots', examples: 'Internet providers', can: 'Sell internet time by mobile money; customers connect after paying.', color: '#4f46e5' },
 ];
@@ -318,10 +319,10 @@ const STAKEHOLDERS: Stakeholder[] = [
         cta: 'Go cashless',
     },
     {
-        key: 'community', label: 'Charities & groups', icon: 'heart', image: PHOTOS.vendorPhone,
+        key: 'community', label: CHARITY_MODULE_ENABLED ? 'Charities & groups' : 'Saccos & groups', icon: 'heart', image: PHOTOS.vendorPhone,
         headline: 'Raise and collect money in the open.',
         points: [
-            'Verified charities run campaigns and receive donations by wallet or M-Pesa prompt',
+            ...(CHARITY_MODULE_ENABLED ? ['Verified charities run campaigns and receive donations by wallet or M-Pesa prompt'] : []),
             'Saccos and groups collect member payments from their wallets',
             'Every shilling lands in your own JamboPay wallet, visible to your admins',
             'Payouts need your approval and a one-time code',
@@ -372,7 +373,7 @@ const EVERYONE: string[] = [
     'Manufacturers', 'Distributors', 'Wholesalers', 'Retailers', 'Pharmacies', 'Agrovets', 'Boutiques', 'Supermarkets',
     'Restaurants', 'Bars', 'Hotels', 'Salons & barbers', 'Car washes', 'Hospitals & clinics', 'Shoppers & patients',
     'Riders', 'Courier companies', 'Boda saccos', 'Matatus & saccos', 'Agents', 'Stocktakers', 'Banks & lenders',
-    'Insurers', 'Employers & job seekers', 'Events organisers', 'Charities', 'Landlords & tenants', 'WiFi hotspots',
+    'Insurers', 'Employers & job seekers', 'Events organisers', ...(CHARITY_MODULE_ENABLED ? ['Charities'] : []), 'Landlords & tenants', 'WiFi hotspots',
 ];
 
 const DELIVERY_MODES: { icon: IconName; title: string; text: string }[] = [
@@ -476,7 +477,7 @@ const EVERYTHING: { icon: IconName; title: string; color: string; items: string[
     { icon: 'wallet', title: 'Money', color: '#f97316', items: ['Secure payments by JamboPay', 'M-Pesa, Airtel Money & bank', 'Paid out on release', 'Personal & business wallets', 'Lipa Baadaye credit', 'WaziPOS Cover insurance'] },
     { icon: 'bicycle', title: 'Deliver', color: '#22b8f0', items: ['Own riders & fleet', 'Checked-in WaziPOS riders', 'Boda saccos & couriers', 'Jobs offered automatically', 'Live tracking & codes'] },
     { icon: 'restaurant', title: 'Hospitality & health', color: '#ec4899', items: ['Bars: drinks, tabs & bar items', 'Restaurants: menu, tables, kitchen', 'Hotels: rooms, laundry & one bill', 'Barbers, salons, garages & car washes: book a slot', 'Pharmacies, hospitals & clinics'] },
-    { icon: 'people', title: 'Community', color: '#6366f1', items: ['Sacco & group payments', 'Charities & donations', 'Jobs: permanent & locum', 'Events: check-in & stipends', 'WiFi billing & matatu fares'] },
+    { icon: 'people', title: 'Community', color: '#6366f1', items: ['Sacco & group payments', ...(CHARITY_MODULE_ENABLED ? ['Charities & donations'] : []), 'Jobs: permanent & locum', 'Events: check-in & stipends', 'WiFi billing & matatu fares'] },
     { icon: 'git-network', title: 'Supply chain', color: '#14b8a6', items: ['Manufacturers', 'Distributors', 'Wholesalers', 'Retailers', 'Agents & stocktakers'] },
 ];
 
@@ -544,7 +545,7 @@ const MORE_SERVICES: { icon: IconName; title: string; text: string; colors: [str
     { icon: 'bus', title: 'Cashless matatu fares', text: 'Passengers pay fares by phone, saccos and owners see every trip’s takings in real time.', colors: ['#10b981', '#22b8f0'] },
     { icon: 'wallet', title: 'Your own wallet', text: 'Every member gets a mobile-money wallet — no business needed. Pay, get paid and use it as your payout account.', colors: ['#f97316', '#ec4899'] },
     { icon: 'people-circle', title: 'Sacco & group payments', text: 'Members pay contributions from their wallets on a schedule; saccos see who has paid in real time.', colors: ['#6366f1', '#2a6ff3'] },
-    { icon: 'heart', title: 'Charities', text: 'Verified charities run campaigns and receive donations by wallet or M-Pesa prompt, straight to their own wallet.', colors: ['#ec4899', '#8b5cf6'] },
+    ...(CHARITY_MODULE_ENABLED ? [{ icon: 'heart' as const, title: 'Charities', text: 'Verified charities run campaigns and receive donations by wallet or M-Pesa prompt, straight to their own wallet.', colors: ['#ec4899', '#8b5cf6'] as [string, string] }] : []),
 ];
 
 /* ------------------------------------------------------------------ screen */
@@ -768,9 +769,9 @@ export default function WelcomeScreen() {
                             <Pressable onPress={() => goTo('pricing')} accessibilityRole="button" accessibilityLabel={tx('See pricing')} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, maxWidth: 590 }}>
                                 {[
                                     { icon: 'close-circle' as IconName, t: tx('No monthly fee') },
-                                    { icon: 'gift' as IconName, t: tx('First month free') },
+                                    { icon: 'gift' as IconName, t: tx('Free welcome tokens') },
                                     { icon: 'flash' as IconName, t: tx('Pay per sale, from KES 1') },
-                                    { icon: 'cloud-offline' as IconName, t: tx('Offline at no extra cost') },
+                                    { icon: 'cloud-offline' as IconName, t: tx('Offline sales are free') },
                                 ].map((x) => (
                                     <View key={x.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: '#22c55e1f', borderWidth: 1, borderColor: '#22c55e55' }}>
                                         <Ionicons name={x.icon} size={14} color="#16a34a" />
@@ -1116,7 +1117,7 @@ export default function WelcomeScreen() {
                         </View>
                     </View>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginTop: 26 }}>
-                        <PrimaryButton label={isAuthed ? tx('Go to your dashboard') : tx('Start free for a month')} icon="rocket" onPress={() => (isAuthed ? dashboard() : register('retailer'))} />
+                        <PrimaryButton label={isAuthed ? tx('Go to your dashboard') : tx('Start with free tokens')} icon="rocket" onPress={() => (isAuthed ? dashboard() : register('retailer'))} />
                     </View>
                 </View>
 
@@ -1156,7 +1157,7 @@ export default function WelcomeScreen() {
                             </View>
                         </View>
                         <Text style={{ color: '#b7c4e4', fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', marginTop: 26 }}>
-                            {tx('Pay per answer in tokens. Pick Standard for deeper answers or Economy for quick ones. Your free month includes free questions.')}
+                            {tx('Pay per answer in tokens. Pick Standard for deeper answers or Economy for quick ones. Your welcome tokens pay for questions too.')}
                         </Text>
                     </View>
                 </View>
@@ -1203,7 +1204,7 @@ export default function WelcomeScreen() {
                                 </View>
                             ))}
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                                {[tx("Free first month"), tx("Pay per order — no monthly fee"), tx("An agent can set it up for you")].map((t) => (
+                                {[tx("Free welcome tokens"), tx("Pay per order — no monthly fee"), tx("An agent can set it up for you")].map((t) => (
                                     <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: theme.colors.primarySoft }}>
                                         <Ionicons name="checkmark-circle" size={15} color={theme.primary} />
                                         <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{t}</Text>
@@ -1580,7 +1581,7 @@ export default function WelcomeScreen() {
                             </Text>
                             <View style={{ gap: 10 }}>
                                 <Check dark color="#7cc4ff" text={tx('Agents register businesses, capture their location and set up their payout accounts')} />
-                                <Check dark color="#7cc4ff" text={tx('Free first month, then pay per order with WaziPOS Tokens — no monthly fee')} />
+                                <Check dark color="#7cc4ff" text={tx('Free welcome tokens, then pay per order with WaziPOS Tokens — no monthly fee')} />
                                 <Check dark color="#7cc4ff" text={tx('Stocktakers help count opening stock and run independent stock takes')} />
                             </View>
                             {!isAuthed ? (

@@ -87,6 +87,21 @@ def _terms(q):
     return out
 
 
+def on_market_q(prefix=""):
+    """
+    Q for businesses on the online market (user rule, 2026-12-15): only those with an open
+    collection account (JambopayAccounts BUSINESS, ACTIVE, held by the owner) take remote orders.
+    Demo businesses stay listed in Demo mode. prefix: the path to Entities, e.g. "entity__".
+    """
+    from django.db.models import F
+
+    from payments.models import JambopayAccounts
+
+    ids = (JambopayAccounts.objects.filter(kind="BUSINESS", status="ACTIVE", holder_id=F("entity__owner_id"))
+           .exclude(account_number=None).exclude(account_number="").values("entity_id"))
+    return Q(**{f"{prefix}is_demo": True}) | Q(**{f"{prefix}id__in": ids})
+
+
 def _cond(src, terms):
     cond = src["live"]()
     for alts in terms:

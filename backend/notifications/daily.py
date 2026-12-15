@@ -113,11 +113,11 @@ def summary_lines(entity, day, sales, payouts, bookings, wallet=None):
         lines.append(f"Visits: {b['done']} done" + (f", {b['no_show']} no-show" if b["no_show"] else "") + f". Tomorrow: {b['tomorrow']} booked.")
     if payouts:
         if payouts["paid_n"]:
-            lines.append(f"Paid to your payout account today: {money(payouts['paid'])} ({payouts['paid_n']} payout{'s' if payouts['paid_n'] != 1 else ''}).")
+            lines.append(f"Paid into your WaziPOS wallet today: {money(payouts['paid'])} ({payouts['paid_n']} payout{'s' if payouts['paid_n'] != 1 else ''}).")
         if payouts["waiting"] > 0:
             lines.append(f"Still to come to you: {money(payouts['waiting'])}.")
         if payouts["no_account"]:
-            lines.append("Some money is waiting because you have no payout account — add one in WaziPOS (Payout accounts).")
+            lines.append("Some money is waiting because your collection wallet is not open — open it in WaziPOS (Profile → Business wallet).")
     if wallet is not None:
         lines.append(f"WaziPOS tokens left: {wallet.balance:,.2f}.")
     lines.append("Open WaziPOS for the full reports.")

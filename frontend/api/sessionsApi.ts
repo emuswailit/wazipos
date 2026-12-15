@@ -40,6 +40,14 @@ export type TeamMemberPresence = {
     source_label: string | null;
     last_seen_at: string | null;
     shift: { open: boolean; text: string } | null;
+    /** Their current sign-in (null when signed out), its kind, and whether it's the desktop app with a
+     *  device id, i.e. can be made the shop desktop. shop_device: it already is. */
+    session: string | null;
+    source: string | null;
+    has_device_id: boolean;
+    shop_device: boolean;
+    /** Work this person's device last reported as not yet sent (null: none). */
+    unsent: { total: number; items: { key: string; label: string; count: number }[]; reported_at: string | null; signed_in: boolean } | null;
 };
 
 export type TeamPresence = {
@@ -48,6 +56,9 @@ export type TeamPresence = {
     online_minutes: number;
     counts: Record<'ONLINE' | 'IDLE' | 'AWAY' | 'OFFLINE', number>;
     people: TeamMemberPresence[];
+    /** Desktops the admin approved as the shop desktop: they work offline, and keep cash sales
+     *  on the device when the business is out of tokens. */
+    shop_devices: { id: string; label: string; created: string; approved_by: string }[];
 };
 
 const URL = '/authentication/sessions';
@@ -60,4 +71,11 @@ const logout = () => client.post(URL, { action: 'Logout' });
 /** Business owner / admins: who in the business is online, idle or offline, and why. */
 const getTeamPresence = () => client.post(URL, { action: 'GetTeamPresence' });
 
-export default { getMySessions, signOutSession, signOutOtherDevices, logout, getTeamPresence };
+/** What this device holds unsent; staff devices alert the business's admins (utils/unsentReporter). */
+const reportUnsent = (items: { key: string; label: string; count: number }[]) => client.post(URL, { action: 'ReportUnsentWork', items });
+
+/** Business owner / admins: make the computer behind that desktop-app sign-in the shop desktop, or stop it being one. */
+const approveShopDevice = (session: string) => client.post(URL, { action: 'ApproveShopDevice', session });
+const removeShopDevice = (device: string) => client.post(URL, { action: 'RemoveShopDevice', device });
+
+export default { getMySessions, signOutSession, signOutOtherDevices, logout, getTeamPresence, reportUnsent, approveShopDevice, removeShopDevice };

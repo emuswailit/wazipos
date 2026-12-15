@@ -187,49 +187,9 @@ class SaccoPersonnel(EntityRelatedModel):
         return f"{self.user.first_name} {self.user.last_name}"
 
 
-class SaccoPersonnelAccount(EntityRelatedModel):
-    class Meta:
-        verbose_name_plural = "Sacco Personnel Accounts"
+# Crew members' wallets are their personal wallets: payments.JambopayAccounts kind PERSONAL.
 
-    sacco_personnel = models.OneToOneField(
-        SaccoPersonnel,
-        related_name="account_sacco_personnel",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-    )
 
-    psp = models.ForeignKey(
-        "payments.PaymentServicesProvider",
-        related_name="sacco_personnel_account_psp",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-    )
-    account_number = models.CharField(max_length=56, null=True, blank=True)
-    account_name = EncryptedNameField(max_length=256, null=True, blank=True)
-    account_name_tokens = models.TextField(blank=True, default="", editable=False)
-    currency = models.CharField(max_length=56, null=True, blank=True)
-    owner = models.ForeignKey(
-        Users,
-        related_name="sacco_personnel_account_owner",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-    )
-    is_active = models.CharField(
-        max_length=50, choices=TRUE_FALSE_OPTIONS, default="true"
-    )
-    created = models.DateTimeField(auto_now_add=True)
-    updated = models.DateTimeField(auto_now=True)
-    def save(self, *args, **kwargs):
-        if self.account_name:
-            self.account_name = self.account_name.upper()
-        super(SaccoPersonnelAccount, self).save(*args, **kwargs)
-
-    def __str__(self):
-        return f"{self.sacco_personnel.user.phone}"
-    
 class SaccoSettlementAccount(EntityRelatedModel):
     """Sacco settlement account. This can be settlements to wholesaler bank accounts, wallets and paybills"""
  
@@ -1269,55 +1229,7 @@ class Accountype(models.TextChoices):
     NationalId = "Till", _("Till")
     Passport = "Wallet", _("Wallet")
 
-class VehicleCollectionAccount(EntityRelatedModel):
-    """
-    Each vehicle's own JamboPay wallet ("<REG> - collection account"), opened when the
-    vehicle is created (transport/utils/collection_accounts.py) on the JamboPay profile
-    of its administrator (else its owner): their wallet PIN releases payouts from it.
-    """
-
-    class Status(models.TextChoices):
-        ACTIVE = "ACTIVE", _("Active")
-        FAILED = "FAILED", _("Not opened")
-
-    vehicle = models.OneToOneField(
-        Vehicles,
-        related_name="collection_account_vehicle",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-    )
-
-    psp = models.ForeignKey(
-        "payments.PaymentServicesProvider",
-        related_name="vehicle_collection_account_psp",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-    )
-    account_number = models.CharField(max_length=56, null=True, blank=True)
-    account_name = models.CharField(max_length=256, null=True, blank=True)
-    currency = models.CharField(max_length=56, null=True, blank=True)
-    owner = models.ForeignKey(
-        Users,
-        related_name="vehicle_collection_account_owner",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-    )
-    # Whose JamboPay profile holds the wallet (their PIN releases payouts).
-    holder = models.ForeignKey(Users, related_name="vehicle_collection_accounts_held", on_delete=models.SET_NULL, null=True, blank=True)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.FAILED)
-    note = models.CharField(max_length=300, null=True, blank=True)
-    created = models.DateTimeField(auto_now_add=True)
-    updated = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        verbose_name_plural = "Vehicle Collection Accounts"
-
-    def __str__(self):
-        reg = self.vehicle.registration if self.vehicle_id else "no vehicle"
-        return f"{self.account_number or self.status} {reg}"
+# A vehicle's own till: payments.JambopayAccounts kind VEHICLE (JambopayAccounts.vehicle_till(vehicle)).
 
 
 class TicketPayment(EntityRelatedModel):
@@ -1366,11 +1278,11 @@ class TicketPayment(EntityRelatedModel):
     is_settled = models.BooleanField(default=False)
     # The vehicle's own wallet this fare belongs to (paid into it, or cash attributed to it).
     collection_account = models.ForeignKey(
-        "VehicleCollectionAccount", related_name="fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
+        "payments.JambopayAccounts", related_name="vehicle_fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
     )
-    # Intercity vehicles without their own wallet: the sacco's collection wallet it went to.
+    # Intercity vehicles without their own wallet: the sacco's collection wallet it went to (kind BUSINESS).
     entity_collection_account = models.ForeignKey(
-        "payments.EntityPSPCollectionAccount", related_name="fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
+        "payments.JambopayAccounts", related_name="sacco_fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
     )
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
@@ -1389,7 +1301,8 @@ class TicketPayment(EntityRelatedModel):
 class TicketPaymentSettlement(EntityRelatedModel):
     # receiving_entity=models.ForeignKey(Entities, related_name="settled_administrator_entity",on_delete=models.CASCADE,null=True,blank=True)
     administrator=models.ForeignKey(SaccoPersonnel, related_name="settled_administrator",on_delete=models.CASCADE,null=True,blank=True)
-    sacco_personnel_account=models.ForeignKey(SaccoPersonnelAccount, related_name="settled_administrator_account",on_delete=models.CASCADE,null=True,blank=True)
+    # The crew member's personal wallet it was settled to (JambopayAccounts kind PERSONAL).
+    sacco_personnel_account=models.ForeignKey("payments.JambopayAccounts", related_name="settled_administrator_account",on_delete=models.SET_NULL,null=True,blank=True)
     vehicle=models.ForeignKey(Vehicles, related_name="settled_vehicle",on_delete=models.CASCADE,null=True,blank=True)
     trip=models.ForeignKey(Trip, related_name="settled_trip",on_delete=models.CASCADE,null=True,blank=True)
     ticket_payment=models.OneToOneField(TicketPayment,on_delete=models.CASCADE)

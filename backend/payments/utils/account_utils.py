@@ -1,5 +1,5 @@
 from intergrations.jambopay import client as jambopay  # the one door to JamboPay (token, rate limit, cool-down)
-from ..models import UserAccounts
+from ..models import JambopayAccounts
 from .. import models
 from authentication.models import Entities
 import requests
@@ -16,11 +16,11 @@ def retrieve_user_account_status(data,user):
     if not user == user.entity.administrator:
         errors.append("You are not authorised to view account details.")
         return errors, None
-    if not UserAccounts.objects.filter(owner=user.entity.administrator).exists():
+    if not JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user.entity.administrator).exists():
         errors.append("No collection account is set for this entity")
         return errors,None
     else:
-        user_account= UserAccounts.objects.filter(owner=user.entity.administrator).first()
+        user_account= JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user.entity.administrator).first()
 
     if user_account:
         _auth_error, token = get_jambopay_token()
@@ -50,8 +50,8 @@ def retrieve_user_account_status(data,user):
     
 def retrieve_user_account_balance(data,user):
     errors=[]
-    if UserAccounts.objects.filter(owner=user).exists():
-        account = UserAccounts.objects.filter(owner=user).first()
+    if JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user).exists():
+        account = JambopayAccounts.objects.filter(kind="PERSONAL", status__in=JambopayAccounts.CURRENT, holder=user).first()
         payload = {
             "account_number": account.account_number
         }

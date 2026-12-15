@@ -150,11 +150,8 @@ export default function BillingHub() {
 function modeInfo(s: BillingStatus): { tone: 'success' | 'warning' | 'danger' | 'info'; label: string; line: string } {
     if (s.mode === 'SETUP') {
         return s.approval === 'PENDING'
-            ? { tone: 'info', label: tx('Awaiting approval'), line: tx("WaziPOS is reviewing your business. Your free month starts when it is approved.") }
-            : { tone: 'info', label: tx('Setting up'), line: tx("Finish setting up in the Business tab and submit for approval. Your free month starts then.") };
-    }
-    if (s.mode === 'TRIAL') {
-        return { tone: 'success', label: tx('Free month'), line: tx("{value} day{value2} left, until {value3}. Orders are free; we show what they would cost.", { value: s.trial_days_left ?? 0, value2: s.trial_days_left === 1 ? '' : 's', value3: day(s.trial_ends_at) }) };
+            ? { tone: 'info', label: tx('Awaiting approval'), line: tx("WaziPOS is reviewing your business. You get free welcome tokens when it is approved.") }
+            : { tone: 'info', label: tx('Setting up'), line: tx("Finish setting up in the Business tab and submit for approval. You get free welcome tokens then.") };
     }
     if (s.mode === 'EXEMPT') {
         return { tone: 'success', label: tx('Not billed'), line: tx("WaziPOS does not charge tokens for this kind of business.") };
@@ -165,6 +162,9 @@ function modeInfo(s: BillingStatus): { tone: 'success' | 'warning' | 'danger' | 
     if (!s.can_operate) return { tone: 'danger', label: tx('Top up needed'), line: s.blocked_reason || tx("Buy tokens to keep selling.") };
     if (n(s.balance) <= 0) return { tone: 'warning', label: tx('Out of tokens'), line: tx("Sales keep working until -{value} tokens. Top up now.", { value: fmt(s.pricing.overdraft) }) };
     if (s.is_low) return { tone: 'warning', label: tx('Running low'), line: tx("Top up soon. Bigger packs carry bonus tokens.") };
+    if (n(s.welcome_left) > 0 && s.welcome_expires_at) {
+        return { tone: 'success', label: tx('Welcome tokens'), line: tx("{left} free tokens left, valid until {day}. They are used before tokens you buy; what is left then expires.", { left: fmt(s.welcome_left), day: day(s.welcome_expires_at) }) };
+    }
     return { tone: 'success', label: tx('Pay as you go'), line: s.runway_days != null ? tx("At this month's pace your tokens last about {runway_days} more day{value}.", { runway_days: s.runway_days, value: s.runway_days === 1 ? '' : 's' }) : tx("Each order uses a few tokens, priced on its value.") };
 }
 
@@ -268,8 +268,14 @@ function PriceList({ s }: { s: BillingStatus }) {
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('How you are charged')}</Text>
             </View>
             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                {tx('1 token = KES {token_kes}. Each paid order uses a small share of its value, between a minimum and a maximum. The first {trial_days} days after approval are free.', { token_kes: s.pricing.token_kes, trial_days: s.pricing.trial_days })}
+                {tx('1 token = KES {token_kes}. Each paid order uses a small share of its value, between a minimum and a maximum. On approval you get {welcome_tokens} free welcome tokens, valid {welcome_days} days. Sales made offline are free.', { token_kes: s.pricing.token_kes, welcome_tokens: fmt(s.pricing.welcome_tokens), welcome_days: s.pricing.welcome_days })}
             </Text>
+            {/* Only what this kind of business is charged for (backend billing/pricing TYPE_METERS). */}
+            {!meters.length ? (
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                    {tx("{title}'s orders are not charged per order.", { title: s.entity.title })}
+                </Text>
+            ) : null}
             {meters.map((m) => (
                 <View key={m.meter} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: theme.border, gap: 8 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, flex: 1 }}>{m.label}</Text>
@@ -291,17 +297,17 @@ function PriceList({ s }: { s: BillingStatus }) {
     );
 }
 
-const KIND_LABEL: Record<string, string> = { TOPUP: 'Top-up', BONUS: 'Bonus', USAGE: 'Order', TRIAL: 'Free', COVERED: 'Covered', ADJUST: 'Adjustment', SERVICE: 'Paid service' };
+const KIND_LABEL: Record<string, string> = { TOPUP: 'Top-up', BONUS: 'Bonus', WELCOME: 'Welcome tokens', WELCOME_EXPIRED: 'Welcome tokens expired', USAGE: 'Order', COVERED: 'Covered', ADJUST: 'Adjustment', SERVICE: 'Paid service' };
 
 function EntryRow({ e }: { e: LedgerEntry }) {
     const { theme } = useAuth();
     const t = n(e.tokens);
-    const usage = ['USAGE', 'TRIAL', 'COVERED'].includes(e.kind);
-    const free = e.kind === 'TRIAL' || e.kind === 'COVERED';
+    const usage = ['USAGE', 'COVERED', 'WELCOME_EXPIRED'].includes(e.kind);
+    const free = e.kind === 'COVERED';
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderTopWidth: 1, borderTopColor: theme.border }}>
             <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: usage ? theme.surfaceAlt : theme.successSoft ?? theme.primarySoft }}>
-                {e.kind === 'BONUS' ? <Gift size={16} color={theme.success} /> : usage ? <Zap size={16} color={theme.textMuted} /> : <Coins size={16} color={theme.success} />}
+                {e.kind === 'BONUS' || e.kind === 'WELCOME' ? <Gift size={16} color={theme.success} /> : usage ? <Zap size={16} color={theme.textMuted} /> : <Coins size={16} color={theme.success} />}
             </View>
             <View style={{ flex: 1, gap: 1 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
@@ -873,7 +879,7 @@ function AdminWallets() {
                     <Stat label={tx('Wallets')} value={fmt(data.totals.wallets)} />
                     <Stat label={tx('Top-ups this month')} value={`KES ${fmt(data.totals.month_topups_kes)}`} />
                     <Stat label={tx('Tokens used')} value={fmt(data.totals.month_usage)} />
-                    <Stat label={tx('In free month')} value={fmt(data.totals.in_trial)} />
+                    <Stat label={tx('With welcome tokens')} value={fmt(data.totals.with_welcome)} />
                     <Stat label={tx('Empty')} value={fmt(data.totals.empty)} />
                 </View>
             ) : null}
@@ -885,7 +891,7 @@ function AdminWallets() {
                     <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{w.title}</Text>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                            {w.entity_type.replace(/([A-Z])/g, ' $1').trim()} · {w.mode === 'TRIAL' ? tx('free until {day}', { day: day(w.trial_ends_at) }) : w.mode.toLowerCase()} {tx('· {month_orders} orders this month', { month_orders: w.month_orders })}
+                            {w.entity_type.replace(/([A-Z])/g, ' $1').trim()} · {w.mode.toLowerCase()}{w.welcome_expires_at ? tx(' · welcome tokens until {day}', { day: day(w.welcome_expires_at) }) : ''} {tx('· {month_orders} orders this month', { month_orders: w.month_orders })}
                         </Text>
                     </View>
                     <Text style={{ color: n(w.balance) <= 0 ? theme.danger : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tokensText(w.balance)}</Text>

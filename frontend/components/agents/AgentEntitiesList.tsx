@@ -3,8 +3,8 @@
 // Agent -> My entities: the businesses this agent registered (authentication/
 // agents/me AgentGetEntities). Create one for a user the agent registered (the
 // owner is picked from "My users") with the deal agreed with them: the monthly
-// subscription (the agent earns their commission on it), a one-month free trial
-// or paying right away (a mobile money prompt to the owner's phone on save), and
+// subscription (the agent earns their commission on it), welcome tokens (free,
+// valid a month) or paying right away (a mobile money prompt to the owner's phone on save), and
 // optional stock-take help by the agent's onboarders. Retailers, wholesalers,
 // restaurants and hotels only (AGENT_ENTITY_TYPES). Same list, details and form as Admin -> Entities.
 
@@ -32,7 +32,7 @@ import { errorText } from '@/utils/apiFeedback';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
-const START_LABEL = { TRIAL: 'One month free trial', PAY_NOW: 'Paid right away' } as const;
+const START_LABEL: Record<string, string> = { WELCOME: 'Welcome tokens', TRIAL: 'Welcome tokens', PAY_NOW: 'Paid right away' };
 const STATUS_LABEL = { NOT_NEEDED: 'Not needed', PLANNED: 'Planned', IN_PROGRESS: 'In progress', DONE: 'Done' } as const;
 
 const ok = (res: any) => res?.ok && String(res.data?.response_code) === '0';
@@ -85,7 +85,7 @@ export default function AgentEntitiesList() {
                     flex: 1.1,
                     render: (e: EntityItem) => {
                         const o = onboardings[String(e.remote_id)];
-                        return o ? (o.subscription_start === 'TRIAL' ? 'Free trial' : 'Pay now') : '—';
+                        return o ? (o.subscription_start === 'PAY_NOW' ? 'Pay now' : 'Welcome tokens') : '—';
                     },
                 },
             ],
@@ -194,11 +194,11 @@ export default function AgentEntitiesList() {
                 if (res.data?.entity?.id) setPayoutFor({ entity: String(res.data.entity.id), title: String(res.data.entity.title || values.title || 'the business') });
                 alert(
                     t('Entity created'),
-                    terms.subscription_start === 'TRIAL'
-                        ? t('It starts on a one-month free trial. Its owner opens it the next time they sign in.')
+                    terms.subscription_start === 'WELCOME'
+                        ? t('It starts with free welcome tokens (valid a month). Its owner opens it the next time they sign in.')
                         : paymentNote(payment),
                     undefined,
-                    terms.subscription_start === 'TRIAL' || payment?.sent ? 'success' : 'danger',
+                    terms.subscription_start === 'WELCOME' || payment?.sent ? 'success' : 'danger',
                 );
             } else {
                 const res: any = await agentMeApi.updateEntity(details);

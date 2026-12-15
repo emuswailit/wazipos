@@ -5,7 +5,7 @@ from billing.models import TokenLedger, TokenWallet
 
 @admin.register(TokenWallet)
 class TokenWalletAdmin(admin.ModelAdmin):
-    list_display = ("entity", "balance", "trial_ends_at", "has_topped_up", "updated")
+    list_display = ("entity", "balance", "welcome_tokens", "welcome_expires_at", "has_topped_up", "updated")
     search_fields = ("entity__title",)
     list_filter = ("has_topped_up",)
     readonly_fields = ("balance",)

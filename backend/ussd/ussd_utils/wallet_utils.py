@@ -1,7 +1,7 @@
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 import json
 import time
-from payments.models import UserAccounts, EntitySubscriptions,EntitySubscriptionsDailyLog,UserAccountsPayouts,UserAccountsPayins
+from payments.models import JambopayAccounts, EntitySubscriptions,EntitySubscriptionsDailyLog,UserAccountsPayouts,UserAccountsPayins
 from intergrations.jambopay.jambopay_wallet import check_wallet_pin,set_wallet_pin,get_wallet_balance,validate_wallet_pin
 from core.phone_number_utils import get_telco_by_phone_number
 from authentication.utils.utils import generate_reference_number
@@ -9,10 +9,10 @@ from payments.utils.payment_utils import calculate_subscriptions_retention_today
 from datetime import datetime
 from intergrations.jambopay.jambopay_wallet import validate_wallet_pin,set_wallet_pin,change_wallet_pin
 # from intergrations.jambopay.jambopay_mobile_checkout import jambopay_mobile_checkout
-from intergrations.jambopay.jambopay_wallet import get_user_jambopay_wallet_by_phone,get_wallet_balance,check_wallet_pin, set_wallet_pin, payout_from_wallet_to_airtel,jambopay_authorize_wallet_payout,validate_wallet_pin,payout_from_wallet_to_mpesa_2,payout_from_wallet_to_mpesa,payout_from_wallet_to_till,payout_from_wallet_to_paybill,payout_from_wallet_to_bank
+from intergrations.jambopay.jambopay_wallet import get_wallet_balance,check_wallet_pin, set_wallet_pin, payout_from_wallet_to_airtel,jambopay_authorize_wallet_payout,validate_wallet_pin,payout_from_wallet_to_mpesa_2,payout_from_wallet_to_mpesa,payout_from_wallet_to_till,payout_from_wallet_to_paybill,payout_from_wallet_to_bank
 def get_wallet_by_msisdn(msisdn):
-    if UserAccounts.objects.filter(account_phone = msisdn).exists():
-        account = UserAccounts.objects.filter(account_phone = msisdn).first()
+    if JambopayAccounts.objects.filter(kind="PERSONAL", phone=msisdn).exists():
+        account = JambopayAccounts.objects.filter(kind="PERSONAL", phone=msisdn).first()
         return account
 from core.date_utils import get_first_and_last_days_of_month
 from intergrations.jambopay import jambopay_wallet
@@ -178,7 +178,7 @@ def wallet_opt_out_1(splitted, msisdn):
 # Subscriptions
 def get_entity_subscriptions(msisdn):
     account = get_wallet_by_msisdn(msisdn)
-    subscriptions = EntitySubscriptions.objects.filter(entity=account.owner.entity,is_active="true").all()
+    subscriptions = EntitySubscriptions.objects.filter(entity=account.holder.entity,is_active="true").all()
     return subscriptions
 
 def all_subscriptions(splitted, msisdn):
@@ -341,7 +341,7 @@ def my_subscriptions_pay_pending_installments_2(splitted, msisdn):
     else:
         pass
     telco, formatted_phone_number=get_telco_by_phone_number(phone_number)
-    reference_number=generate_reference_number(account.entity,account.owner)
+    reference_number=generate_reference_number(account.holder.entity,account.holder)
     if telco=="MPESA":
         payload = json.dumps({
             "orderId": reference_number,
@@ -388,8 +388,8 @@ def my_subscriptions_pay_pending_installments_2(splitted, msisdn):
                 status="INITIATED",
                 narrative="SUBSCRIPTION",
                 amount=pending_installments_value,
-                entity=account.entity,
-                owner=account.owner
+                entity=account.holder.entity,
+                owner=account.holder
             )
             response=f"END Payment has been initiated on {formatted_phone_number}. Enter pin when prompted to complete"
             return response
@@ -480,7 +480,7 @@ def my_subscriptions_pay_all_installments_2(splitted, msisdn):
     telco, formatted_phone_number=get_telco_by_phone_number(phone_number)
     print("telco",telco)
     print("formatted_phone_number",formatted_phone_number)
-    reference_number=generate_reference_number(account.entity,account.owner)
+    reference_number=generate_reference_number(account.holder.entity,account.holder)
     if telco=="MPESA":
         payload = json.dumps({
             "orderId": reference_number,
@@ -529,8 +529,8 @@ def my_subscriptions_pay_all_installments_2(splitted, msisdn):
                 status="INITIATED",
                 narrative="SUBSCRIPTION",
                 amount=pending_installments_value,
-                entity=account.entity,
-                owner=account.owner
+                entity=account.holder.entity,
+                owner=account.holder
             )
             response=f"END Payment has been initiated on {formatted_phone_number}. Enter pin when prompted to complete"
             return response
@@ -614,8 +614,8 @@ def create_user_account_payout(account,reference_number,result,payout_account_nu
         payout_account_type=payout_account_type,
         entity_subscription=selected_subscription,
         narrative=narrative,
-        owner=account.owner,
-        entity=account.entity
+        owner=account.holder,
+        entity=account.holder.entity
 
     )
 

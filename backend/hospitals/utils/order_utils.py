@@ -16,9 +16,9 @@ from authentication.models import Dependants
 from core.date_utils import get_today
 from payments.validators import payments_models_validators
 from authentication.utils.utils import generate_reference_number,get_telco_by_phone_number,use_reference_number
-from payments.models import UserAccounts
+from payments.models import JambopayAccounts
 from intergrations.jambopay.jp_mobile_money_checkout import jambopay_mobile_checkout
-from intergrations.jambopay.jambopay_wallet import get_account_by_phone
+from payments.utils.user_wallets import checkout_wallet
 from intergrations.jambopay.jambopay_wallet import customer_order_payment, jambopay_wallet_checkout
 from .inventory_utils import update_sub_store_inventory
 from ..utils import consultations_models_validators
@@ -1169,11 +1169,11 @@ def process_prescription_order_payment(prescription_order, payment_method,user,m
             errors.append("Entity has no administrator")
             return errors, None
        
-        if not UserAccounts.objects.filter(owner = prescription_order.entity.administrator).exists():
+        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=prescription_order.entity.administrator).exists():
             errors.append("Entity admin has no collection account")
             return errors, None
         else:
-            administrator_account =  UserAccounts.objects.filter(owner = prescription_order.entity.administrator).first()
+            administrator_account =  JambopayAccounts.objects.filter(kind="PERSONAL", holder=prescription_order.entity.administrator).first()
             
       
             payload = None
@@ -1252,13 +1252,13 @@ def process_prescription_order_payment(prescription_order, payment_method,user,m
             errors.append("Entity has no administrator")
             return errors, None
         
-        if not UserAccounts.objects.filter(owner = user.entity.administrator).exists():
+        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=user.entity.administrator).exists():
             errors.append("Entity adminisrator has no collection account")
             return errors, None
         else:
-            administrator_account =  UserAccounts.objects.filter(owner = user.entity.administrator).first()
+            administrator_account =  JambopayAccounts.objects.filter(kind="PERSONAL", holder=user.entity.administrator).first()
 
-        errors, wallet = get_account_by_phone(mobile_money_phone)
+        errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
             data ={
                         "orderId": reference_number,

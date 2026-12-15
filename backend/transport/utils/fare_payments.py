@@ -72,13 +72,13 @@ def _phone_candidates(phone):
 
 def payer_wallet(msisdn):
     """(user, wallet) when the phone belongs to a user with an open WaziPOS wallet, else (None, None)."""
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
     from authentication.models import Users
 
     user = Users.objects.filter(phone__in=_phone_candidates(msisdn)).first()
     if not user:
         return None, None
-    wallet = UserWallets.objects.filter(user=user, status=UserWallets.Status.ACTIVE).exclude(account_number=None).first()
+    wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, status=JambopayAccounts.Status.ACTIVE).exclude(account_number=None).first()
     return (user, wallet) if wallet else (user, None)
 
 
@@ -87,32 +87,23 @@ def vehicle_for_code(code):
     The vehicle a passenger names on USSD: its collection account number (preferred),
     an older collector / driver account number, or its registration.
     """
-    from payments.models import UserAccounts
+    from payments.models import JambopayAccounts
 
     code = str(code or "").replace(" ", "").strip().upper()
     if not code:
         return None
-    row = models.VehicleCollectionAccount.objects.filter(account_number__iexact=code, status=models.VehicleCollectionAccount.Status.ACTIVE).select_related("vehicle").first()
+    row = JambopayAccounts.objects.filter(kind="VEHICLE", account_number__iexact=code, status=JambopayAccounts.Status.ACTIVE).select_related("vehicle").first()
     if row and row.vehicle_id:
         return row.vehicle
-    # A boda rider's own wallet number: the bike they ride.
-    from payments.models import UserWallets
-
-    wallet = UserWallets.objects.filter(account_number__iexact=code).first()
-    if wallet:
-        v = models.Vehicles.objects.filter(driver__user=wallet.user, vehicle_type="Bodaboda").first() or models.Vehicles.objects.filter(collector=wallet.user, vehicle_type="Bodaboda").first()
+    # A person's own wallet number (a boda rider, collector or driver): the vehicle they work.
+    wallet = JambopayAccounts.objects.filter(kind="PERSONAL", account_number__iexact=code).first()
+    if wallet and wallet.holder_id:
+        v = (models.Vehicles.objects.filter(driver__user_id=wallet.holder_id, vehicle_type="Bodaboda").first()
+             or models.Vehicles.objects.filter(collector_id=wallet.holder_id, vehicle_type="Bodaboda").first()
+             or models.Vehicles.objects.filter(collector_id=wallet.holder_id).first()
+             or models.Vehicles.objects.filter(driver__user_id=wallet.holder_id).first())
         if v:
             return v
-    account = UserAccounts.objects.filter(account_number=code).first()
-    if account:
-        v = models.Vehicles.objects.filter(collector=account.owner).first()
-        if v:
-            return v
-        person = models.SaccoPersonnel.objects.filter(user=account.owner).first()
-        if person:
-            v = models.Vehicles.objects.filter(driver=person).first()
-            if v:
-                return v
     return models.Vehicles.objects.filter(registration=code).first()
 
 
@@ -133,11 +124,12 @@ def paybill_instructions(vehicle, amount=None):
     if not number or not paybill:
         return None
     what = f"KES {Decimal(str(amount)):,.0f}" if amount else "the fare"
-    from payments.models import UserWallets
+    from payments.models import JambopayAccounts
 
-    if isinstance(row, UserWallets):
+    kind = getattr(row, "kind", None) if isinstance(row, JambopayAccounts) else None
+    if kind == "PERSONAL":
         to = f"the rider of {vehicle.registration}"
-    elif isinstance(row, models.VehicleCollectionAccount):
+    elif kind == "VEHICLE":
         to = vehicle.registration
     else:
         to = f"{vehicle.entity.title} ({vehicle.registration})"
@@ -199,7 +191,7 @@ def pay_from_wallet(payer, vehicle, amount, otp, reference, tickets=(), trip=Non
     account_to, row = fare_destination(vehicle)
     method = _payment_method(WALLET_METHOD, offline=False)
     tx = UserWalletTransactions.objects.filter(
-        id=str(transaction or "") or None, wallet__user=payer, kind=UserWalletTransactions.Kind.PAYOUT,
+        id=str(transaction or "") or None, wallet__holder=payer, kind=UserWalletTransactions.Kind.PAYOUT,
         status=UserWalletTransactions.Status.AWAITING_PIN,
     ).first() if transaction else None
     if tx is None:
@@ -233,11 +225,11 @@ def capture_paybill_payment(data):
         return None
     if paybill_number() and shortcode and shortcode != paybill_number():
         return None
-    row = models.VehicleCollectionAccount.objects.filter(account_number__iexact=account).select_related("vehicle").first()
-    from payments.models import EntityPSPCollectionAccount
+    from payments.models import JambopayAccounts
 
-    sacco_row = None if row else EntityPSPCollectionAccount.objects.filter(
-        entity_account_number__iexact=account, account_type="WALLET").select_related("entity").first()
+    row = JambopayAccounts.objects.filter(kind="VEHICLE", account_number__iexact=account).select_related("vehicle").first()
+    sacco_row = None if row else JambopayAccounts.objects.filter(
+        kind="BUSINESS", account_number__iexact=account).select_related("entity").first()
     try:
         amount = Decimal(str(data.get("TransAmount") or data.get("transAmount") or "0"))
     except (InvalidOperation, ValueError):
@@ -252,9 +244,9 @@ def capture_paybill_payment(data):
             return None  # a business's own wallet, not a fare
         return _capture_sacco(data, trans_id, account, shortcode, amount, sacco_row)
     if not row:
-        from payments.models import UserWallets
+        from payments.models import JambopayAccounts
 
-        person = UserWallets.objects.filter(account_number__iexact=account, status=UserWallets.Status.ACTIVE).select_related("user").first()
+        person = JambopayAccounts.objects.filter(kind="PERSONAL", account_number__iexact=account, status=JambopayAccounts.Status.ACTIVE).select_related("holder").first()
         if person is not None:
             _capture_user_wallet(data, trans_id, account, amount, person)
             return None  # money for a person's own wallet, not a fare
@@ -327,7 +319,7 @@ def _capture_user_wallet(data, trans_id, account, amount, wallet):
         "status": UserWalletTransactions.Status.SUCCESS, "psp_reference": trans_id[:120], "phone": msisdn,
         "note": f"Lipa na M-Pesa paybill {paybill_number()} acc {account}"[:300],
     })
-    record_route(trans_id, "USER_WALLET", account, user=wallet.user, amount=amount, payer=msisdn, channel="PAYBILL", order_kind="wallet")
+    record_route(trans_id, "USER_WALLET", account, user=wallet.holder, amount=amount, payer=msisdn, channel="PAYBILL", order_kind="wallet")
     create_log("info", f"Paybill {trans_id}: KES {amount} into a user wallet")
 
 
@@ -351,7 +343,7 @@ def _capture_sacco(data, trans_id, account, shortcode, amount, sacco_row):
             reference_number=trans_id[:50], provider_reference_number=trans_id[:50],
             msisdn=str(data.get("MSISDN") or "")[:50],
             description=f"Paybill {shortcode or paybill_number()} acc {account} (sacco wallet)"[:256],
-            currency="KES", amount=amount, status="SUCCESS", entity=sacco_row.entity, owner=sacco_row.owner,
+            currency="KES", amount=amount, status="SUCCESS", entity=sacco_row.entity, owner=sacco_row.holder,
             vehicle=None, is_settled=True, **fare_kwargs(entity_collection_account=sacco_row),
         )
     create_log("info", f"Paybill fare {trans_id}: KES {amount} to {sacco_row.entity.title}'s collection wallet")

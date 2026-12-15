@@ -59,7 +59,13 @@ export async function getPendingWholesaleOrders(): Promise<PendingWholesaleOrder
 
 export async function queueWholesaleOrder(order: PendingWholesaleOrder): Promise<void> {
     const list = await readAll();
-    if (!list.some((o) => o.draft_id === order.draft_id)) list.push(order);
+    // Marked as made offline: the server checks it comes from the business admin and
+    // records it free of tokens (backend billing.services.offline_problem).
+    const marked: PendingWholesaleOrder = {
+        ...order,
+        payload: { ...order.payload, retailer_order_details: { ...order.payload.retailer_order_details, offline: true } },
+    };
+    if (!list.some((o) => o.draft_id === order.draft_id)) list.push(marked);
     await writeAll(list);
 }
 

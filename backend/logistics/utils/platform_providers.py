@@ -288,7 +288,7 @@ def onboard_sacco(admin, data):
     location and at least one rider). Returns (errors, {provider, linked, not_ready, rate}).
     """
     from logistics.models import DeliveryRate
-    from payments.models import UserPayoutAccounts, UserWallets
+    from payments.models import UserPayoutAccounts, JambopayAccounts
     from transport.utils.people_links import link_rider
 
     sacco = Entities.objects.filter(id=data.get("sacco") or None, entity_type=SACCO_TYPE).first() if data.get("sacco") else None
@@ -321,10 +321,9 @@ def onboard_sacco(admin, data):
         if not agent.vehicle_registration:
             issues.append("not riding a bike of the sacco")
         # The rider's own wallet receives fares and delivery pay, and pays the sacco.
-        if not UserWallets.objects.filter(user_id=person.user_id, status=UserWallets.Status.ACTIVE).exclude(account_number=None).exists():
+        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder_id=person.user_id, status=JambopayAccounts.Status.ACTIVE).exclude(account_number=None).exists():
             issues.append("no WaziPOS wallet yet: they can't receive fares or delivery pay, or pay the sacco")
-        elif not UserPayoutAccounts.objects.filter(user_id=person.user_id, is_active="true").exists():
-            issues.append("no payout account")
+        # Payout accounts are optional (2026-12-15): the wallet is where their pay lands.
         if issues:
             u = person.user
             not_ready.append({"name": f"{u.first_name or ''} {u.last_name or ''}".strip() or u.phone, "phone": u.phone, "issues": issues})

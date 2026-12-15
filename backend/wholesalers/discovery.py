@@ -136,7 +136,7 @@ def discover_wholesalers(data, user, request):
         return None, ["Your location is needed to find wholesalers near you"]
 
     qs = (
-        Entities.objects.filter(entity_type__in=allowed, is_demo=acting_is_demo(user))
+        Entities.objects.filter(__import__("core.market_search", fromlist=["on_market_q"]).on_market_q(), entity_type__in=allowed, is_demo=acting_is_demo(user))
         .select_related("county", "sub_county")
         .prefetch_related("images")
     )

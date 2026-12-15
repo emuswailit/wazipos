@@ -462,3 +462,12 @@ class UserPhoneOtpLogsAdmin(PiiAdminSearchMixin, admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(models.ShopDevices)
+class ShopDevicesAdmin(admin.ModelAdmin):
+    # Desktops a business's admin approved as its shop desktop (works offline; billing.can_work_offline).
+    list_display = ("entity", "label", "device_id", "approved_by", "created", "revoked_at")
+    list_filter = ("revoked_at",)
+    raw_id_fields = ("entity", "approved_by", "revoked_by")
+    search_fields = ("device_id", "label", "entity__title")

@@ -8,7 +8,7 @@ from transport.transport_validators import validate_journey
 from core.phone_number_utils import get_telco_by_phone_number
 # from intergrations.jambopay.jambopay_mobile_checkout import jambopay_mobile_checkout
 import json
-from payments.models import EntityPSPCollectionAccount   
+from payments.models import JambopayAccounts   
 from core.date_utils import get_formatted_from_date, get_formatted_to_date
 from transport.models import JourneyBookings,Journies
 
@@ -30,8 +30,8 @@ def create_journey_booking(data, user):
         errors.append("Journey is required")
     else:
         journey = validate_journey(data["journey_booking_details"]["journey"])
-        if EntityPSPCollectionAccount.objects.filter(entity=journey.entity).exists():
-            collection_account = EntityPSPCollectionAccount.objects.filter(entity=journey.entity).first()
+        if JambopayAccounts.objects.filter(kind="BUSINESS", entity=journey.entity, status="ACTIVE").exists():
+            collection_account = JambopayAccounts.objects.filter(kind="BUSINESS", entity=journey.entity, status="ACTIVE").first()
         else:
             pass
             # errors.append("Entity has no colletion account")

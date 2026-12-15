@@ -111,7 +111,7 @@ def sales_summary(user, e, inp):
     from billing.pricing import METERS
 
     frm, to = _range(inp)
-    rows = TokenLedger.objects.filter(entity=e, kind__in=("USAGE", "TRIAL", "COVERED"), created__date__range=(frm, to)).exclude(meter="")
+    rows = TokenLedger.objects.filter(entity=e, kind__in=("USAGE", "COVERED"), created__date__range=(frm, to)).exclude(meter="")
     totals = rows.aggregate(value=Sum("order_value"), n=Count("id"))
     out = {"from": frm.isoformat(), "to": to.isoformat(),
            "totals": {"paid_orders": totals["n"] or 0, "sales_kes": _f(totals["value"])},

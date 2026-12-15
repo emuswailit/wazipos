@@ -84,6 +84,17 @@ const SW: Record<string, string> = {
     "Tokens, e.g. 200 or -50": "Tokeni, mf. 200 au -50",
     "Reason (shown to the business)": "Sababu (inaonyeshwa kwa biashara)",
     "Save adjustment": "Hifadhi marekebisho",
+    "WaziPOS is reviewing your business. You get free welcome tokens when it is approved.": "WaziPOS inapitia biashara yako. Utapata tokeni za kukaribisha bure itakapoidhinishwa.",
+    "Finish setting up in the Business tab and submit for approval. You get free welcome tokens then.": "Maliza kuweka kwenye kichupo cha Biashara na uwasilishe ili iidhinishwe. Utapata tokeni za kukaribisha bure wakati huo.",
+    "Welcome tokens": "Tokeni za kukaribisha",
+    "Welcome tokens expired": "Tokeni za kukaribisha zimeisha muda",
+    "{left} free tokens left, valid until {day}. They are used before tokens you buy; what is left then expires.": "Zimebaki tokeni {left} za bure, halali hadi {day}. Zinatumika kabla ya tokeni unazonunua; zitakazobaki wakati huo zitaisha muda.",
+    "1 token = KES {token_kes}. Each paid order uses a small share of its value, between a minimum and a maximum. On approval you get {welcome_tokens} free welcome tokens, valid {welcome_days} days. Sales made offline are free.": "Tokeni 1 = KES {token_kes}. Kila oda iliyolipwa hutumia sehemu ndogo ya thamani yake, kati ya kiwango cha chini na cha juu. Ukiidhinishwa unapata tokeni {welcome_tokens} za kukaribisha bure, halali kwa siku {welcome_days}. Mauzo yaliyofanywa bila mtandao ni bure.",
+    "With welcome tokens": "Zenye tokeni za kukaribisha",
+    " · welcome tokens until {day}": " · tokeni za kukaribisha hadi {day}",
+    "Waiting for WaziPOS approval — you get free welcome tokens when approved": "Inasubiri idhini ya WaziPOS — utapata tokeni za kukaribisha bure ikiidhinishwa",
+    "{left} welcome tokens · expire in {value} day{value2} · {orders} orders so far": "Tokeni {left} za kukaribisha · zinaisha muda baada ya siku {value} · oda {orders} hadi sasa",
+    "{title}'s orders are not charged per order.": "Oda za {title} hazitozwi kwa kila oda.",
 };
 
 export default SW;

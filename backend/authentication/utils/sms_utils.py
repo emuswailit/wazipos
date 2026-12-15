@@ -12,87 +12,29 @@ from decouple import config
 from . import utils
 from utils.logging import create_log
 from intergrations.jambopay.jambopay_create_user_profile import create_jambopay_profile
-from intergrations.jambopay.jambopay_get_profile_accounts import get_jambopay_main_profile
-from payments.models import UserAccounts,PaymentServicesProvider
+from payments.models import JambopayAccounts,PaymentServicesProvider
+from payments.utils.user_wallets import record_wallet
 from authentication.models import Entities
 
 # from intergrations.jambopay_wallet import create_jambopay_user_profile
 
 
 def create_user_jambopay_wallet_account(user_obj):
-    print("USER AT VERIFY",user_obj)
-    print("USER ENTITY AT VERIFY",user_obj.entity)
-    psp =None
-    errors =[]
-    default_entity=None
+    """
+    After the phone code is confirmed: open the person's WaziPOS wallet on that phone the one way
+    (payments/utils/user_wallets). JamboPay is never asked which accounts the phone holds.
+    """
+    from payments.utils import user_wallets
 
-    if Entities.objects.filter(entity_type__iexact="Default").exists():
-        default_entity=Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()
-        print("DEFAULT ENTITY",default_entity)
-    
-    
-    if PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").exists():
-        psp = PaymentServicesProvider.objects.filter(psp_title="JAMBOPAY").first()
-    else:
-        errors.append("Payment service provider named Jambopay not found")
-        return errors, None
+    try:
+        phone, _profile, profile_errors = user_wallets.ensure_profile(user_obj, msisdn=user_obj.phone)
+        number = user_wallets.open_account(phone, f"{user_obj.first_name} {user_obj.last_name}".strip(), "WaziPOS wallet", profile_errors)
+    except user_wallets.WalletError as e:
+        return list(e.errors), None
+    user_obj.is_jp_profile_updated = True
+    user_obj.save(update_fields=["is_jp_profile_updated"])
+    return [], record_wallet(user_obj, number, phone=phone)
 
-    
-    errors, profile = get_jambopay_main_profile(user_obj.phone)
-    if profile:
-        print("User already has profile",profile)
-        user_obj.is_jp_profile_updated = True
-        user_obj.save()
-        
-        account = UserAccounts.objects.create(
-            psp=psp, 
-            account_number=profile["data"][0]["accountNo"],
-            account_name=f"{user_obj.first_name} {user_obj.last_name}",
-            account_type="WALLET",
-            account_ownership="INDIVIDUAL",
-            owner=user_obj,
-            entity=default_entity
-            )
-        return errors, account
-    else:
-        cty = "toUpdate"
-        if user_obj.county:
-            cty = user_obj.county.title
-        # Create new profile
-        print("User has no wallet profile, try creating...")
-
-        profile_data = {
-                "firstName": user_obj.first_name,
-                "lastName": user_obj.last_name,
-                "identityNumber": user_obj.identifier_number,
-                "identityType": user_obj.identifier_type,
-                "phoneNumber": user_obj.phone,
-                "gender": user_obj.gender,
-                "dateOfBirth":user_obj.date_of_birth,
-                "county": cty,
-                "physicalAddress": cty,
-                "email": user_obj.email
-                }
-        print("data at create", profile_data)
-
-        errors, profile = create_jambopay_profile(profile_data)
-        print("Create new user profile",profile)
-        if profile:
-            user_obj.is_jp_profile_updated = True
-            user_obj.save()
-
-            account = UserAccounts.objects.create(
-            psp=psp, 
-            account_number=profile["data"][0]["accountNo"],
-            account_name=f"{user_obj.first_name} {user_obj.last_name}",
-            account_type="WALLET",
-            account_ownership="INDIVIDUAL",
-            owner=user_obj,
-                entity=default_entity
-            )
-
-            return errors, account
-    
 
 def send_password(user, password):
     errors, _sent = send_sms(user.phone, f"Your Wazipos secret is {password}")
@@ -101,8 +43,6 @@ def send_password(user, password):
 def send_new_password(user):
     from core.utils import  generate_password
     generated_password = generate_password()
-    print("generated_password",generated_password.upper())
-    create_log("info",f"pw change : {user.phone} : {generated_password}")
     user.set_password(generated_password)
     user.save()
     message =f"Your Wazipos secret is {generated_password} .Keep it yor secret. Do NOT share with any person"
@@ -147,7 +87,6 @@ def verify_otp(user, data):
 
     validate = None
     otp = data["otp"]
-    print("OTP", otp)
     try:
         validate = user.authenticate(int(otp))
         print("Validate",validate)

@@ -3,11 +3,13 @@
 # How a business is billed (see pricing.py for the numbers):
 #   SETUP    signed up, waiting for WaziPOS to approve it: can set up (stock,
 #            staff, payout account) and orders are recorded at 0 tokens.
-#   TRIAL    the free first month, from approval: orders recorded at 0 tokens,
-#            with what they would have cost.
 #   LEGACY   an old monthly subscription is still running: orders covered.
 #   TOKENS   pay per use from the wallet. A small overdraft keeps the till
 #            working; past it (after a first top-up) the business must top up.
+#
+# There is no free trial: approval credits WELCOME tokens (pricing.welcome_tokens),
+# spent before bought ones; what is left of them WELCOME_DAYS later expires
+# (welcome_remaining / expire_welcome). Sales made offline are recorded at 0 tokens.
 #
 # Usage is metered from successful order payments (billing/signals.py), once per
 # payment (idem_key), charged to the SELLING business.
@@ -35,7 +37,7 @@ def _name(entity):
         return title
     return string.capwords(title.lower())
 
-USAGE_KINDS = (TokenLedger.Kind.USAGE, TokenLedger.Kind.TRIAL, TokenLedger.Kind.COVERED)
+USAGE_KINDS = (TokenLedger.Kind.USAGE, TokenLedger.Kind.COVERED)
 
 
 class BillingError(Exception):
@@ -118,11 +120,6 @@ def mode_of(entity, wallet=None):
         return "EXEMPT"
     if _subscription(entity, "PAID"):
         return "LEGACY"
-    wallet = wallet or wallet_for(entity)
-    if wallet.trial_ends_at and wallet.trial_ends_at > _now():
-        return "TRIAL"
-    if _subscription(entity, "TRIAL"):  # agent-onboarded businesses get a trial row
-        return "TRIAL"
     if approval_status(entity) in ("SETUP", "PENDING", "REJECTED"):
         return "SETUP"
     return "TOKENS"
@@ -134,17 +131,95 @@ def can_operate(entity):
         return False, "You are not working in any business"
     if getattr(entity, "is_active", True) is False:
         return False, f"{_name(entity)} has been deactivated by WaziPOS. Contact WaziPOS support."
-    wallet = wallet_for(entity)
+    wallet = expire_welcome(entity) or wallet_for(entity)
     m = mode_of(entity, wallet)
-    if m in ("LEGACY", "TRIAL", "SETUP", "EXEMPT"):
+    if m in ("LEGACY", "SETUP", "EXEMPT"):
         return True, ""
     if wallet.balance > 0:
         return True, ""
     if wallet.has_topped_up and wallet.balance > -pricing.OVERDRAFT_TOKENS:
         return True, ""
-    if wallet.trial_ends_at:
-        return False, f"{_name(entity)}'s free month has ended. Buy WaziPOS tokens to keep selling (Billing)."
+    if wallet.welcome_granted_at and not wallet.has_topped_up:
+        return False, f"{_name(entity)}'s welcome tokens are used up or have expired. Buy WaziPOS tokens to keep selling (Billing)."
     return False, f"{_name(entity)} has no WaziPOS tokens left. Top up from Billing to keep selling."
+
+
+# ---------------------------------------------------------------- sign-in and offline gates
+
+def offline_holder_id(entity):
+    """The one person whose device may work offline for the business: its administrator, else
+    its owner. One account signs in on one device at a time, so that is one device."""
+    return getattr(entity, "administrator_id", None) or getattr(entity, "owner_id", None)
+
+
+def request_device_id():
+    """The desktop app's device id on the current request (X-Device-Id), or ""."""
+    try:
+        from authentication.utils.sessions import device_id_of
+        from core.current_request import get_current_request
+
+        request = get_current_request()
+        return device_id_of(request) if request is not None else ""
+    except Exception:
+        return ""
+
+
+def is_shop_device(entity, device_id):
+    """`device_id` is a desktop the business's admin approved as its shop device."""
+    if entity is None or not device_id:
+        return False
+    from authentication.models import ShopDevices
+
+    return ShopDevices.objects.filter(entity=entity, device_id=device_id, revoked_at__isnull=True).exists()
+
+
+def can_work_offline(user, entity=None, device_id=None):
+    """May this person, on this device, work offline for the business? Its administrator (else
+    owner) on their own device, or anyone working there on its approved shop desktop. Every
+    other staff device works only online and only while the business has tokens.
+    `device_id`: the device to judge (default: the current request's X-Device-Id)."""
+    entity = entity if entity is not None else getattr(user, "entity", None)
+    if entity is None or not getattr(user, "pk", None):
+        return False
+    if offline_holder_id(entity) == user.pk:
+        return True
+    did = request_device_id() if device_id is None else device_id
+    return bool(getattr(user, "entity_id", None) == entity.pk and is_shop_device(entity, did))
+
+
+def sign_in_problem(user):
+    """Why `user` may not sign in now, or None. Signing in to a business needs it to have tokens
+    (or need none). Its owner / admins still sign in (to buy them), and so does anyone on its
+    approved shop desktop (cash sales are kept on the device until tokens are bought)."""
+    entity = getattr(user, "entity", None)
+    if entity is None:
+        return None
+    ok, _reason = can_operate(entity)
+    if ok or is_entity_admin(user, entity) or is_platform_admin(user) or can_work_offline(user, entity):
+        return None
+    return (f"Sorry, {_name(entity) or 'this business'} has no WaziPOS tokens, so its staff can't sign in. "
+            "Please ask your business admin to buy tokens.")
+
+
+def offline_problem(user, entity):
+    """Why sales made offline can't be sent now, or None. Only the business admin's device and its
+    approved shop desktop work offline (can_work_offline), and sending needs tokens: the sales
+    themselves are free."""
+    if entity is None:
+        return "You are not working in any business"
+    if not can_work_offline(user, entity):
+        try:  # the business's admins are told (once a day per person)
+            from authentication.utils.unsent_alerts import refused
+
+            refused(user, entity)
+        except Exception:
+            pass
+        return (f"Only {_name(entity) or 'the business'}'s admin's device and its approved shop desktop can sell offline. "
+                "This sale wasn't sent: make it again while online.")
+    ok, reason = can_operate(entity)
+    if not ok:
+        return (reason or "This business has no WaziPOS tokens.") + " Your offline sales stay on this device and are sent once tokens are bought."
+    return None
 
 
 # ---------------------------------------------------------------- metering
@@ -161,8 +236,9 @@ def _month_usage(entity, now=None):
     }
 
 
-def meter(entity, meter_code, value, reference, order_ref="", note=""):
+def meter(entity, meter_code, value, reference, order_ref="", note="", free=None):
     """Record one successful order payment against the selling business. Idempotent.
+    `free`: record it at 0 tokens with this note (a sale made offline: offline selling is free).
     Never raises into the payment flow — returns the ledger row or None."""
     if entity is None or meter_code not in pricing.METERS:
         return None
@@ -179,10 +255,12 @@ def meter(entity, meter_code, value, reference, order_ref="", note=""):
             first = not (order_ref and TokenLedger.objects.filter(entity=entity, meter=meter_code, order_ref=str(order_ref)).exists())
             listed = pricing.price(meter_code, value, usage["orders"], first)
             kind, charge = TokenLedger.Kind.USAGE, listed
-            if m == "LEGACY":
+            if free:
+                kind, charge, note = TokenLedger.Kind.COVERED, Decimal("0"), free
+            elif m == "LEGACY":
                 kind, charge, note = TokenLedger.Kind.COVERED, Decimal("0"), note or "Covered by your monthly subscription"
-            elif m in ("TRIAL", "SETUP"):
-                kind, charge, note = TokenLedger.Kind.TRIAL, Decimal("0"), note or ("Free month" if m == "TRIAL" else "Before approval")
+            elif m == "SETUP":
+                kind, charge, note = TokenLedger.Kind.COVERED, Decimal("0"), note or "Before approval"
             else:
                 cap = pricing.monthly_cap(entity.entity_type)
                 room = max(Decimal("0"), cap - usage["charged"])
@@ -285,57 +363,115 @@ def _maybe_alert(wallet_pk):
         ))
 
 
-# ---------------------------------------------------------------- trial
+# ---------------------------------------------------------------- welcome tokens
 
-def start_trial(entity, by=None, days=None):
-    """Start the free month (on approval). Never restarts a trial already given."""
-    days = int(days or pricing.TRIAL_DAYS)
+def grant_welcome(entity, by=None):
+    """
+    On approval: credit the business's welcome tokens (pricing.welcome_tokens), valid
+    WELCOME_DAYS. Given once per business, ever. Returns the wallet.
+    """
+    if getattr(entity, "entity_type", None) in pricing.BILLING_EXEMPT:
+        return wallet_for(entity)
+    tokens = pricing.welcome_tokens(entity.entity_type)
     with transaction.atomic():
         w = wallet_for(entity, lock=True)
-        if w.trial_started_at:
+        if w.welcome_granted_at or tokens <= 0:
             return w
         now = _now()
-        w.trial_started_at, w.trial_ends_at = now, now + timedelta(days=days)
-        w.save(update_fields=["trial_started_at", "trial_ends_at", "updated"])
-        if hasattr(entity, "offer_trial"):
-            try:
-                entity.offer_trial = "true"
-                entity.trial_from, entity.trial_to = now, w.trial_ends_at
-                entity.save(update_fields=["offer_trial", "trial_from", "trial_to"])
-            except Exception:
-                pass
+        w.welcome_granted_at, w.welcome_expires_at = now, now + timedelta(days=pricing.WELCOME_DAYS)
+        w.welcome_tokens = tokens
+        w.balance = pricing.q(w.balance + tokens)
+        w.save(update_fields=["welcome_granted_at", "welcome_expires_at", "welcome_tokens", "balance", "updated"])
+        TokenLedger.objects.create(
+            wallet=w, entity=entity, kind=TokenLedger.Kind.WELCOME, tokens=tokens, balance_after=w.balance,
+            reference="WELCOME", idem_key=f"WELCOME:{entity.pk}", created_by=by if getattr(by, "pk", None) else None,
+            note=f"Welcome tokens: valid until {timezone.localtime(w.welcome_expires_at):%d %b %Y}"[:255],
+        )
+    try:
+        from core.notify import deliver_to_entity, later
+
+        until = timezone.localtime(w.welcome_expires_at).strftime("%d %b %Y")
+        later(lambda: deliver_to_entity(
+            entity, f"{_s(tokens)} welcome tokens for {_name(entity)}",
+            [f"WaziPOS has added {_s(tokens)} free tokens to {_name(entity)}: enough for a busy month of orders.",
+             f"They are valid until {until}; whatever is left then expires.", "Buy more any time in Billing."],
+            push=True, data={"type": "billing"},
+        ))
+    except Exception:
+        pass
     return w
 
 
-def trial_daily():
-    """Reminders: 5 days and 1 day before the free month ends, and on the day."""
+def welcome_remaining(w, now=None):
+    """Welcome tokens not yet used. They are spent first: the welcome amount less every token
+    taken out since it was given (usage, services, the assistant, negative adjustments)."""
+    if not w.welcome_granted_at or w.welcome_expired_at:
+        return Decimal("0")
+    spent = -(TokenLedger.objects.filter(entity_id=w.entity_id, created__gte=w.welcome_granted_at, tokens__lt=0)
+              .exclude(kind=TokenLedger.Kind.WELCOME_EXPIRED).aggregate(t=Sum("tokens"))["t"] or Decimal("0"))
+    return pricing.q(max(Decimal("0"), min(w.welcome_tokens - spent, w.balance)))
+
+
+def expire_welcome(entity, now=None):
+    """Take back the unused welcome tokens once they are due (idempotent). Returns the wallet
+    when it changed, else None."""
+    now = now or _now()
+    w = TokenWallet.objects.filter(entity=entity).only("welcome_expires_at", "welcome_expired_at").first()
+    if not w or not w.welcome_expires_at or w.welcome_expired_at or w.welcome_expires_at > now:
+        return None
+    with transaction.atomic():
+        w = wallet_for(entity, lock=True)
+        if w.welcome_expired_at:
+            return None
+        left = welcome_remaining(w)
+        w.welcome_expired_at = now
+        if left > 0:
+            w.balance = pricing.q(w.balance - left)
+            TokenLedger.objects.create(
+                wallet=w, entity=entity, kind=TokenLedger.Kind.WELCOME_EXPIRED, tokens=-left, balance_after=w.balance,
+                reference="WELCOME", idem_key=f"WELCOME_EXPIRED:{entity.pk}", note="Unused welcome tokens expired",
+            )
+        w.save(update_fields=["welcome_expired_at", "balance", "updated"])
+    return w
+
+
+def welcome_daily():
+    """Daily: reminders 5 days and 1 day before the welcome tokens expire, then expiry."""
     from core.notify import deliver_to_entity, later
 
     now = _now()
-    soon = TokenWallet.objects.select_related("entity").filter(trial_ends_at__gt=now - timedelta(days=1), trial_ends_at__lte=now + timedelta(days=5))
     sent = 0
+    soon = TokenWallet.objects.select_related("entity").filter(
+        welcome_expired_at__isnull=True, welcome_expires_at__isnull=False, welcome_expires_at__lte=now + timedelta(days=5))
     for w in soon:
-        left = (w.trial_ends_at - now).total_seconds() / 86400
-        tag = "END" if left <= 0 else ("D1" if left <= 1.2 else ("D5" if left <= 5 else None))
-        if not tag or tag in (w.trial_reminders or []):
-            continue
-        w.trial_reminders = list(w.trial_reminders or []) + [tag]
-        w.save(update_fields=["trial_reminders", "updated"])
         entity = w.entity
-        usage = _month_usage(entity)
-        est = pricing.q(usage["listed"])
+        days = (w.welcome_expires_at - now).total_seconds() / 86400
+        if days <= 0:
+            left = welcome_remaining(w)
+            expire_welcome(entity, now)
+            if left <= 0:
+                continue
+            tag = "END"
+        else:
+            tag = "D1" if days <= 1.2 else "D5"
+            left = welcome_remaining(w)
+            if left <= 0:
+                continue
+        if tag in (w.welcome_reminders or []):
+            continue
+        TokenWallet.objects.filter(pk=w.pk).update(welcome_reminders=list(w.welcome_reminders or []) + [tag])
+        w.refresh_from_db(fields=["balance"])
         lines = (
-            [f"{_name(entity)}'s free month on WaziPOS has ended.", f"This month you processed {usage['orders']} orders — about {est} tokens (KES {est}) on pay-as-you-go.",
+            [f"{_s(left)} unused welcome tokens of {_name(entity)} have expired.", f"Your balance is now {_s(w.balance)} tokens.",
              "Buy a token pack in Billing to keep selling."]
             if tag == "END" else
-            [f"{_name(entity)}'s free month ends in {'1 day' if tag == 'D1' else '5 days'}.",
-             f"So far: {usage['orders']} orders, about {est} tokens (KES {est}) at pay-as-you-go prices.",
+            [f"{_name(entity)} has {_s(left)} welcome tokens left; they expire in {'1 day' if tag == 'D1' else '5 days'}.",
              "Top up in Billing any time — bigger packs carry bonus tokens."]
         )
         needs_action = tag == "END" and w.balance <= 0
         later(lambda e=entity, ls=lines, a=needs_action, t=tag: deliver_to_entity(
-            e, f"{_name(e)}: free month {'ended' if t == 'END' else 'ending soon'}", ls, push=True, sms=a,
-            sms_text=f"WaziPOS: {_name(e)}'s free month has ended. Buy tokens in the app (Billing) to keep selling." if a else None,
+            e, f"{_name(e)}: welcome tokens {'expired' if t == 'END' else 'expiring soon'}", ls, push=True, sms=a,
+            sms_text=f"WaziPOS: {_name(e)}'s welcome tokens have expired. Buy tokens in the app (Billing) to keep selling." if a else None,
             data={"type": "billing"},
         ))
         sent += 1
@@ -637,6 +773,8 @@ def status(user):
             "blocked_reason": reason_for(user, entity, reason) or None,
             "approval": approval_status(entity),
             "is_admin": False,
+            # This person on this device may sell offline (the admin's device or the shop desktop).
+            "can_work_offline": can_work_offline(user, entity),
         }
     now = _now()
     usage = _month_usage(entity, now)
@@ -645,13 +783,9 @@ def status(user):
     days_in_month = 30
     projected = pricing.q(usage["listed"] / day * days_in_month)
     cap = pricing.monthly_cap(entity.entity_type)
-    trial_days_left = None
-    trial_end = w.trial_ends_at
-    if not trial_end:
-        sub = _subscription(entity, "TRIAL")
-        trial_end = sub.end_date if sub else None
-    if trial_end and trial_end > now:
-        trial_days_left = max(0, -(-int((trial_end - now).total_seconds()) // 86400))
+    welcome_left = welcome_remaining(w)
+    welcome_end = w.welcome_expires_at if welcome_left > 0 else None
+    welcome_days_left = max(0, -(-int((welcome_end - now).total_seconds()) // 86400)) if welcome_end and welcome_end > now else None
     legacy = _subscription(entity, "PAID")
     by_meter = (
         TokenLedger.objects.filter(entity=entity, kind__in=USAGE_KINDS, created__gte=_month_start(now))
@@ -666,12 +800,14 @@ def status(user):
         "can_operate": ok,
         "blocked_reason": reason or None,
         "approval": approval_status(entity),
+        "can_work_offline": can_work_offline(user, entity),
         "balance": _s(w.balance),
         "low_balance_at": _s(w.low_balance_at),
         "is_low": 0 < w.balance <= w.low_balance_at,
         "has_topped_up": w.has_topped_up,
-        "trial_ends_at": trial_end.isoformat() if trial_end else None,
-        "trial_days_left": trial_days_left,
+        "welcome_left": _s(welcome_left),
+        "welcome_expires_at": welcome_end.isoformat() if welcome_end else None,
+        "welcome_days_left": welcome_days_left,
         "legacy_until": legacy.end_date.isoformat() if legacy else None,
         "runway_days": runway,
         "month": {
@@ -715,7 +851,7 @@ def _wallet_row(w):
     usage = _month_usage(e)
     return {
         "entity": str(e.id), "title": e.title, "entity_type": e.entity_type, "town": getattr(e, "town", None),
-        "balance": _s(w.balance), "mode": mode_of(e, w), "trial_ends_at": w.trial_ends_at.isoformat() if w.trial_ends_at else None,
+        "balance": _s(w.balance), "mode": mode_of(e, w), "welcome_expires_at": w.welcome_expires_at.isoformat() if w.welcome_expires_at and not w.welcome_expired_at else None,
         "has_topped_up": w.has_topped_up, "month_orders": usage["orders"], "month_charged": _s(usage["charged"]),
         "month_listed": _s(usage["listed"]),
     }
@@ -738,7 +874,7 @@ def admin_overview(user, data):
             "wallets": TokenWallet.objects.count(),
             "month_topups_kes": _s(agg_in),
             "month_usage": _s(-agg_use),
-            "in_trial": TokenWallet.objects.filter(trial_ends_at__gt=_now()).count(),
+            "with_welcome": TokenWallet.objects.filter(welcome_expires_at__gt=_now(), welcome_expired_at__isnull=True).count(),
             "empty": TokenWallet.objects.filter(balance__lte=0, has_topped_up=True).count(),
         },
     }

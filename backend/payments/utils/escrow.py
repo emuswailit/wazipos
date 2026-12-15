@@ -70,8 +70,8 @@ def _upsert(key, defaults):
 def destination(entity=None, user=None):
     """
     {payee_entity, payee_user, destination_kind, destination_account} for an escrow entry:
-    the business's collection wallet (else its payout account), or the person's own wallet
-    (else their payout account). Empty while the payee is not known yet (leg not assigned).
+    the business's collection wallet, or the person's own wallet (wallets only). Empty while
+    the payee is not known yet (leg not assigned) or has no open wallet.
     """
     oq = _helpers()
     out = {"payee_entity": entity, "payee_user": user, "destination_kind": "", "destination_account": ""}

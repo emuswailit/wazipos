@@ -62,7 +62,7 @@ export interface CommissionSummary {
     paid: string;
 }
 
-export type SubscriptionStart = 'TRIAL' | 'PAY_NOW';
+export type SubscriptionStart = 'WELCOME' | 'PAY_NOW';
 export type StockTakeStatus = 'NOT_NEEDED' | 'PLANNED' | 'IN_PROGRESS' | 'DONE';
 
 /** What the agent agreed with a business (backend EntityOnboardings). */

@@ -211,6 +211,11 @@ def place_order(user, data, *, distributor=None, manufacturer=None):
         manufacturer = Entities.objects.filter(id=data.get("manufacturer") or None, entity_type__in=manufacturer_types_for(distributor)).first() if data.get("manufacturer") else None
         if not manufacturer:
             return ["Pick the manufacturer"], None
+    from payments.utils.entity_wallets import remote_order_errors
+
+    blocked = remote_order_errors(manufacturer, user)
+    if blocked:
+        return blocked, None
 
     # SKU lines: split across the manufacturer's batches, expiring first (products/skus.py).
     from products.skus import expand_order_data

@@ -11,8 +11,8 @@
 #             KES at ASSISTANT_USD_KES -> x ASSISTANT_MARKUP -> WaziPOS tokens (1 token = KES 1),
 #             one TokenLedger SERVICE row per answer (meter AI_STANDARD / AI_ECONOMY). Before a
 #             question the wallet must hold that tier's RESERVE (the most a question costs), and
-#             a business can't spend more than ASSISTANT_DAILY_CAP tokens a day. In the free month
-#             the first ASSISTANT_TRIAL_FREE answers are free (recorded at 0 with their price).
+#             a business can't spend more than ASSISTANT_DAILY_CAP tokens a day. There are no free
+#             answers: welcome tokens pay for them like bought ones.
 #             A failed answer isn't charged.
 
 import logging
@@ -47,7 +47,6 @@ HAIKU_LONG = (Decimal("0.50"), Decimal("2.50"), Decimal("0.05"), Decimal("0.625"
 USD_KES = Decimal(str(config("ASSISTANT_USD_KES", default="130")))
 MARKUP = Decimal(str(config("ASSISTANT_MARKUP", default="2")))
 DAILY_CAP = Decimal(str(config("ASSISTANT_DAILY_CAP", default="300")))
-TRIAL_FREE = int(config("ASSISTANT_TRIAL_FREE", default="20"))
 MIN_CHARGE = Decimal("0.10")
 M = Decimal("1000000")
 
@@ -145,13 +144,8 @@ def spent_today(e):
 
 
 def free_left(e):
-    from assistant.models import AssistantTurn
-    from billing import services as billing
-
-    if billing.mode_of(e) != "TRIAL":
-        return 0
-    used = AssistantTurn.objects.filter(entity=e, free=True).count()
-    return max(TRIAL_FREE - used, 0)
+    """Free answers left: none (the free trial is gone; welcome tokens pay for answers)."""
+    return 0
 
 
 def affordability(e, tier):
@@ -190,7 +184,7 @@ def charge(turn):
             w.balance = pricing.q(w.balance - take)
             w.save(update_fields=["balance", "updated"])
             TokenLedger.objects.create(
-                wallet=w, entity=e, kind=TokenLedger.Kind.TRIAL if free else TokenLedger.Kind.SERVICE,
+                wallet=w, entity=e, kind=TokenLedger.Kind.SERVICE,
                 meter=f"AI_{turn.tier}", tokens=-take, list_tokens=price, balance_after=w.balance,
                 order_value=pricing.q(take * pricing.TOKEN_KES), reference=str(turn.pk), idem_key=key,
                 note=("Assistant (free in your first month)" if free else f"Assistant: {TIERS[turn.tier]['label'].lower()} answer")[:255],

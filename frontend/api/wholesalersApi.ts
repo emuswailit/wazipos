@@ -46,6 +46,8 @@ export interface CreateStaffRetailerOrderPayload {
         retailer_id: string;
         /** Idempotency key: the backend returns the existing order for a repeated draft_id. */
         draft_id: string;
+        /** Made offline on the business admin's device: free of tokens, sent only while the business has tokens. */
+        offline?: boolean;
         order_terms: string;
         payment_method_id?: string;
         mobile_money_phone?: string | null;

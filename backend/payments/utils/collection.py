@@ -18,10 +18,43 @@ from django.core.exceptions import ImproperlyConfigured
 COLLECTION_ACCOUNT_KEY = "WAZIPOS_SYSTEM_TILL"
 
 
+def _recorded(kind):
+    """
+    WaziPOS's own account of a kind recorded in payments.JambopayAccounts (created by the system
+    super admin when backend/.env has none: payments/utils/wazipos_collection_link.py), or None.
+    Cached for a minute: this is read on every pay-in and payout.
+    """
+    import time
+
+    hit = _RECORDED.get(kind)
+    if hit and time.monotonic() - hit[1] < 60:
+        return hit[0]
+    try:
+        from payments.models import JambopayAccounts
+
+        number = (JambopayAccounts.objects.filter(kind=kind, status="ACTIVE").exclude(account_number=None)
+                  .exclude(account_number="").order_by("created").values_list("account_number", flat=True).first())
+    except Exception:  # noqa: BLE001 - e.g. before migrations
+        number = None
+    _RECORDED[kind] = (number or None, time.monotonic())
+    return number or None
+
+
+_RECORDED = {}
+
+
+def forget_recorded():
+    """After WaziPOS's own accounts change (created / synced)."""
+    _RECORDED.clear()
+
+
 def collection_account_or_none():
-    """The WaziPOS account every pay-in goes to (WAZIPOS_SYSTEM_TILL), or None when it isn't set."""
+    """
+    The WaziPOS escrow account every held pay-in goes to: WAZIPOS_SYSTEM_TILL from backend/.env,
+    else the ESCROW account the super admin created; None when neither exists.
+    """
     account = str(config(COLLECTION_ACCOUNT_KEY, default="") or "").strip()
-    return account or None
+    return account or _recorded("ESCROW")
 
 
 def collection_account():
@@ -42,9 +75,12 @@ REVENUE_PAYOUT_KINDS = {"network_earnings", "agent_commission", "stocktaker_pay"
 
 
 def revenue_account_or_none():
-    """WaziPOS's own collection account (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT), or None when it isn't set."""
+    """
+    WaziPOS's own wallet, where token payments terminate: WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT from
+    backend/.env, else the PLATFORM_COLLECTION account the super admin created; None when neither.
+    """
     account = str(config(REVENUE_ACCOUNT_KEY, default="") or "").strip()
-    return account or None
+    return account or _recorded("PLATFORM_COLLECTION")
 
 
 def revenue_account():

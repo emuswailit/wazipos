@@ -319,7 +319,9 @@ def discover(distributor, data):
 
     from logistics.utils.deliveries import entity_point, km_between
 
-    qs = Entities.objects.filter(entity_type__in=manufacturer_types_for(distributor), is_active=True, is_demo=is_demo_entity(distributor))
+    from core.market_search import on_market_q
+
+    qs = Entities.objects.filter(on_market_q(), entity_type__in=manufacturer_types_for(distributor), is_active=True, is_demo=is_demo_entity(distributor))
     search = str(data.get("search") or "").strip()
     if search:
         qs = qs.filter(Q(title__icontains=search) | Q(town__icontains=search) | Q(entity_code__iexact=search))

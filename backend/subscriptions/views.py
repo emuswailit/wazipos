@@ -12,7 +12,7 @@ from django.contrib.auth import get_user_model
 from core.responses import custom_success_message, custom_error_response
 from utils.logging import create_log
 from authentication.utils.utils import generate_reference_number, get_telco_by_phone_number, use_reference_number
-from payments.models import PaymentMethods, UserAccounts
+from payments.models import PaymentMethods
 from .models import Subscription, SubscriptionPayment
 from .serializers import SubscriptionSerializer, SubscriptionPaymentsSerializer
 from .summary import build_subscription_summary

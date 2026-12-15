@@ -2,7 +2,7 @@ from django.shortcuts import get_object_or_404
 from payments.utils import user_account_payout_utils
 from rest_framework.pagination import PageNumberPagination
 from rest_framework import exceptions, permissions, generics, status
-from intergrations.jambopay.jambopay_wallet import get_wallet_balance, check_user_jambopay_profile_by_phone
+from intergrations.jambopay.jambopay_wallet import get_wallet_balance
 from rest_framework_api_key.permissions import HasAPIKey
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django.http import JsonResponse,HttpResponse
@@ -704,32 +704,6 @@ def paymentProvidersAPIView(request):
                 0, "Profile created successfuly", "profile", profile
             )
   
-    elif request.data["action"] == "GetOrCreatePaymentServiceProviderProfile":
-        """Get jambopay user profile by admin"""
-       
-        psp = None
-        if "psp" in request.data and not request.data["psp"]=="":
-            psp = payments_models_validators.validate_psp_exists(request.data["psp"])
-            if psp:
-                if psp.psp_title=="JAMBOPAY":
-                    errors, profile = jambopay_wallet.get_user_jambopay_profile_self(
-                         request.user,psp
-                            )
-                    if len(errors) > 0:
-                        return custom_errors_response(1, "Profile not retrieved", errors)
-                    if profile:
-                        return custom_json_response(
-                            0, "Profile retrieved successfuly", "profile", profile
-                        )
-                                
-                else:
-                    print("To do")
-                
-            else:
-                return custom_error_response(1,"Payment service provider with provided ID does not exist")
-
-        else:
-            return custom_error_response(1,"Payment service provider ID is required")
     elif request.data["action"] == "CheckCollectionAccountBalance":
         """Check collection account balance"""
        
@@ -959,7 +933,7 @@ WALLET_ACTIONS = {
     "AuthorizeWalletPayout", "CancelWalletPayout", "RefreshWalletTransaction", "ResendWalletPayoutOtp",
     # My Wallet overview + full activity (payments/utils/wallet_summary.py).
     "GetMyWalletSummary", "GetMyWalletActivity",
-    # Every JamboPay account on the caller's own confirmed phones (payments/utils/my_jambopay_accounts.py).
+    # The caller's accounts as WaziPOS knows them, no JamboPay listing (payments/utils/my_jambopay_accounts.py).
     "GetMyJambopayAccounts",
 }
 # The signed-in business's own collection wallet (payments/utils/entity_wallets.py).
@@ -967,6 +941,8 @@ WALLET_ACTIONS = {
 # payouts released by the administrator with a JamboPay OTP.
 from payments.utils.entity_wallets import ACTIONS as ENTITY_WALLET_ACTIONS  # noqa: E402
 from payments.utils.my_jambopay_account import ACTIONS as MY_JP_ACCOUNT_ACTIONS  # noqa: E402
+# Optional payout reminders on a wallet (payments/utils/payout_reminders.py).
+from payments.utils.payout_reminders import ACTIONS as PAYOUT_REMINDER_ACTIONS  # noqa: E402
 
 
 @api_view(["POST"])
@@ -1076,6 +1052,14 @@ def accountPaymentsAPIView(request):
             message, payload, key = entity_wallets.handle(request.data["action"], request.data, request.user)
             return custom_success_message(0, message, payload, key)
         except entity_wallets.EntityWalletError as e:
+            return custom_errors_response(1, e.message, e.errors)
+    elif request.data["action"] in PAYOUT_REMINDER_ACTIONS:
+        from payments.utils import payout_reminders
+
+        try:
+            message, payload, key = payout_reminders.handle(request.data["action"], request.data, request.user)
+            return custom_success_message(0, message, payload, key)
+        except payout_reminders.ReminderError as e:
             return custom_errors_response(1, e.message, e.errors)
     elif request.data["action"] in ("CheckMyWalletPin", "SetMyWalletPin", "ChangeMyWalletPin"):
         # The caller's own wallet PIN; the phone always comes from their account
@@ -1285,7 +1269,7 @@ def adminsPaymentsAPIView(request):
     elif request.data["action"] == "GetUserAccounts":
         """Get user accounts"""
       
-        user_accounts = models.UserAccounts.objects.all().order_by("-created")
+        user_accounts = models.JambopayAccounts.objects.filter(kind="PERSONAL").order_by("-created")
 
         paginator = PageNumberPagination()
         page = paginator.paginate_queryset(user_accounts, request)
@@ -1458,9 +1442,8 @@ def adminsPaymentsAPIView(request):
             return custom_errors_response(1, "Balance not retrieved", errors)
         return custom_success_message(0, "Balance retrieved", balance, "balance")
     elif request.data["action"] == "CheckJambopayProfileExistsByPhone":
-        # exists = payment_utils.check_jambopay_profile_exists_by_phone( request.data)
-        exists = check_user_jambopay_profile_by_phone(request.data["phone"])
-        print("exists", exists)
+        # Our own records only: JamboPay is never asked which accounts a phone holds.
+        exists = payment_utils.check_jambopay_profile_exists_by_phone(request.data)
         if exists:
         
             return custom_errors_response(0, "Profile exists",[])
@@ -1527,15 +1510,15 @@ def adminsPaymentsAPIView(request):
 
 def set_mandatory_entity_subscription_to_all_entity_accounts(entity_subscrition):
     subscribers = []
-    if models.UserAccounts.objects.filter(owner__entity=entity_subscrition.entity).exists():
-        subscribers = models.UserAccounts.objects.filter(owner__entity=entity_subscrition.entity).all()
+    if models.JambopayAccounts.objects.filter(kind="PERSONAL", status__in=models.JambopayAccounts.CURRENT, holder__entity=entity_subscrition.entity).exists():
+        subscribers = models.JambopayAccounts.objects.filter(kind="PERSONAL", status__in=models.JambopayAccounts.CURRENT, holder__entity=entity_subscrition.entity).all()
         for i in subscribers:
             i.entity_subscriptions.add(entity_subscrition)
             i.save()
 
             message = f"Admin at {entity_subscrition.entity} has added your account {i} to {entity_subscrition} subscription"
 
-            errors, sent = send_sms(i.account_phone, message)
+            errors, sent = send_sms(i.phone or i.holder.phone, message)
 
 
 class EntitySubscriptionsCreateAPIView(generics.GenericAPIView):

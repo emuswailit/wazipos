@@ -145,15 +145,11 @@ def assignment_out(a):
 
 
 def _payout_destination(user):
-    """Where a stocktaker's field-work pay goes: their own WaziPOS wallet first, else a payout account."""
+    """Where a stocktaker's field-work pay goes: their own WaziPOS wallet (None until it is open)."""
     from payments.utils.order_payouts import user_destination
 
-    wallet, acc = user_destination(user)
-    if wallet:
-        return {"type": "WALLET", "name": "WaziPOS wallet", "number": wallet, "verified": True}
-    if not acc:
-        return None
-    return {"type": acc.account_type, "name": acc.account_name, "number": acc.account_number, "verified": acc.is_verified}
+    wallet, _acc = user_destination(user)
+    return {"type": "WALLET", "name": "WaziPOS wallet", "number": wallet, "verified": True} if wallet else None
 
 
 def stock_take_out(st, with_counts=False):

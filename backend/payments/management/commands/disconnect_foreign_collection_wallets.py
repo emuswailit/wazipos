@@ -9,7 +9,7 @@ owner (email + SMS) to open a new collection account.
 """
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import F
 
 
 class Command(BaseCommand):
@@ -21,19 +21,19 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opts):
         from authentication.models import Entities
-        from payments.models import EntityPSPCollectionAccount
+        from payments.models import JambopayAccounts
         from payments.utils.entity_wallets import SETUP_DISCONNECTED, disconnect_foreign_wallets
 
         foreign = (
-            EntityPSPCollectionAccount.objects.filter(account_type="WALLET", is_collection_wallet=True)
-            .exclude(setup_status=SETUP_DISCONNECTED)
-            .exclude(Q(administrator_id=F("entity__owner_id")) | Q(administrator__isnull=True, owner_id=F("entity__owner_id")))
+            JambopayAccounts.objects.filter(kind="BUSINESS")
+            .exclude(status=SETUP_DISCONNECTED)
+            .exclude(holder_id=F("entity__owner_id"))
         )
         entity_ids = sorted({str(x) for x in foreign.values_list("entity_id", flat=True)})
         self.stdout.write(f"{foreign.count()} collection wallet row(s) on {len(entity_ids)} business(es) not held by the owner")
         if opts["dry_run"]:
             for row in foreign.select_related("entity"):
-                self.stdout.write(f"  {row.entity_id}  {row.entity.title}  account={row.entity_account_number or '-'}  status={row.setup_status}")
+                self.stdout.write(f"  {row.entity_id}  {row.entity.title}  account={row.account_number or '-'}  status={row.status}")
             return
         total = 0
         for entity in Entities.objects.filter(id__in=entity_ids):
