@@ -83,7 +83,7 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{tx('{entity_title} · online = used the app in the last {online_minutes} min', { entity_title: team.entity_title, online_minutes: team.online_minutes })}
                     </Text>
                 </View>
-                <Button variant="ghost" size="sm" icon="refresh" loading={loading} onPress={() => void load()} accessibilityLabel={tx('Refresh')} />
+                <Button variant="ghost" size="sm" icon="refresh" fullWidth={false} loading={loading} onPress={() => void load()} accessibilityLabel={tx('Refresh')} />
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -131,7 +131,7 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
                                 <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12, marginTop: 2 }}>{tx('On the shop desktop')}</Text>
                             ) : p.session && p.source === 'DESKTOP' && p.has_device_id ? (
                                 <View style={{ flexDirection: 'row', marginTop: 4 }}>
-                                    <Button variant="ghost" size="sm" icon="desktop-outline" loading={busy === p.session}
+                                    <Button variant="ghost" size="sm" icon="desktop-outline" fullWidth={false} loading={busy === p.session}
                                         onPress={() => void shopAction(p.session!, () => sessionsApi.approveShopDevice(p.session!))}>
                                         {tx('Make this the shop desktop')}
                                     </Button>
@@ -159,7 +159,7 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
                             <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                                 {d.label}{d.approved_by ? tx(' · approved by {name}', { name: d.approved_by }) : ''}
                             </Text>
-                            <Button variant="ghost" size="sm" icon="close-circle-outline" loading={busy === d.id}
+                            <Button variant="ghost" size="sm" icon="close-circle-outline" fullWidth={false} loading={busy === d.id}
                                 onPress={() => void shopAction(d.id, () => sessionsApi.removeShopDevice(d.id))}>
                                 {tx('Remove')}
                             </Button>
