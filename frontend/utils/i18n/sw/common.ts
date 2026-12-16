@@ -1224,6 +1224,19 @@ const SW: Record<string, string> = {
     'Put your business data to work: cut waste, save time and grow your sales.': 'Tumia data ya biashara yako: punguza hasara, okoa muda na ukuze mauzo yako.',
     'The AI sees tidy figures from your business. Never your customers’ full names or phone numbers.': 'AI inaona takwimu zilizopangwa za biashara yako. Kamwe si majina kamili ya wateja wako wala nambari zao za simu.',
     'Ask about your sales, stock and profit in plain words.': 'Uliza kuhusu mauzo, bidhaa na faida yako kwa maneno ya kawaida.',
+    '1 business': 'Biashara 1',
+    '{n} businesses': 'Biashara {n}',
+    'No business': 'Hana biashara',
+    'No business account': 'Hana akaunti ya biashara',
+    'Business account ✓': 'Akaunti ya biashara ✓',
+    '{n} business accounts ✓': 'Akaunti {n} za biashara ✓',
+    'Business accounts: {open} of {n} open': 'Akaunti za biashara: {open} kati ya {n} zimefunguliwa',
+    'Wallet ✓': 'Pochi ✓',
+    'Wallet not open': 'Pochi haijafunguliwa',
+    'Business & wallet': 'Biashara na pochi',
+    'Has a business': 'Ana biashara',
+    'Has a business account': 'Ana akaunti ya biashara',
+    'Has a wallet': 'Ana pochi',
 };
 
 export default SW;

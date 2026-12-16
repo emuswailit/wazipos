@@ -281,7 +281,54 @@ def confirm_consent_by_phone(phone, code):
 
 # ---------------------------------------------------------------- list / out
 
-def admin_user_out(user, request=None):
+def user_holdings(users):
+    """
+    What each user holds, for the admin Users list, in three queries for the whole list:
+    the businesses they own or run (not the platform's own "Default" business), their
+    business collection accounts (JamboPay BUSINESS rows they hold) and their own wallet.
+    Returns {user_id: {"entities": [titles], "business_accounts": n, "business_accounts_open": n,
+    "wallet_status": str|None}}.
+    """
+    from django.db.models import Q
+    from payments.models import JambopayAccounts
+
+    ids = [u.pk for u in users if getattr(u, "pk", None)]
+    out = {str(i): {"entities": [], "business_accounts": 0, "business_accounts_open": 0, "wallet_status": None} for i in ids}
+    if not ids:
+        return out
+    rows = (models.Entities.objects.filter(Q(owner_id__in=ids) | Q(administrator_id__in=ids))
+            .exclude(entity_type__iexact="Default").values("id", "title", "owner_id", "administrator_id"))
+    for e in rows:
+        for uid in {e["owner_id"], e["administrator_id"]}:
+            if uid is not None and str(uid) in out:
+                titles = out[str(uid)]["entities"]
+                if e["title"] not in titles:
+                    titles.append(e["title"] or "")
+    for a in JambopayAccounts.objects.filter(holder_id__in=ids, kind__in=("BUSINESS", "PERSONAL")).values("holder_id", "kind", "status"):
+        h = out.get(str(a["holder_id"]))
+        if h is None:
+            continue
+        if a["kind"] == "BUSINESS":
+            if a["status"] == "DISCONNECTED":
+                continue
+            h["business_accounts"] += 1
+            if a["status"] in JambopayAccounts.USABLE:
+                h["business_accounts_open"] += 1
+        else:
+            # One wallet per person; an open one wins over an old failed attempt.
+            if h["wallet_status"] not in JambopayAccounts.USABLE:
+                h["wallet_status"] = a["status"]
+    return out
+
+
+def admin_users_out(users, request=None):
+    """admin_user_out for a whole list, with the holdings fetched once."""
+    users = list(users)
+    held = user_holdings(users)
+    return [admin_user_out(u, request, held.get(str(u.pk))) for u in users]
+
+
+def admin_user_out(user, request=None, holdings=None):
     doc = user.documents.order_by("-created").first() if user.pk else None
     if not doc:
         doc = models.UserDocuments.objects.filter(owner=user).order_by("-created").first()
@@ -322,7 +369,20 @@ def admin_user_out(user, request=None):
         "email_verified_at": user.email_verified_at.isoformat() if user.email_verified_at else None,
         "email_link_sent_at": user.email_token_sent_at.isoformat() if user.email_token_sent_at else None,
         "has_payout_account": _has_payout_account(user),
+        **_holdings_fields(holdings if holdings is not None else user_holdings([user]).get(str(user.pk))),
         "created": user.created_at.isoformat() if user.created_at else None,
+    }
+
+
+def _holdings_fields(h):
+    h = h or {}
+    wallet = h.get("wallet_status")
+    return {
+        "entities_held": h.get("entities") or [],
+        "business_accounts": int(h.get("business_accounts") or 0),
+        "business_accounts_open": int(h.get("business_accounts_open") or 0),
+        "wallet_status": wallet,
+        "has_wallet": wallet in ("ACTIVE", "REOPEN"),
     }
 
 

@@ -23,7 +23,7 @@ import { errorText } from '@/utils/apiFeedback';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
-type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'WITH_ID' | 'PHONE_TODO' | 'EMAIL_TODO' | ConsentStatus;
+type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'WITH_ID' | 'WITH_BUSINESS' | 'WITH_BIZ_ACCOUNT' | 'WITH_WALLET' | 'NO_WALLET' | 'PHONE_TODO' | 'EMAIL_TODO' | ConsentStatus;
 
 
 export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'agent' }) {
@@ -108,6 +108,10 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
             if (filter === 'ACTIVE' && !u.is_active) return false;
             if (filter === 'INACTIVE' && u.is_active) return false;
             if (filter === 'WITH_ID' && !u.identifier_number) return false;
+            if (filter === 'WITH_BUSINESS' && !u.entities_held?.length) return false;
+            if (filter === 'WITH_BIZ_ACCOUNT' && !u.business_accounts_open) return false;
+            if (filter === 'WITH_WALLET' && !u.has_wallet) return false;
+            if (filter === 'NO_WALLET' && u.has_wallet) return false;
             if (filter === 'PHONE_TODO' && !phoneUnconfirmed(u)) return false;
             if (filter === 'EMAIL_TODO' && !emailUnconfirmed(u)) return false;
             if (filter in CONSENT_META && u.consent_status !== filter) return false;
@@ -121,6 +125,9 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
         return {
             active: users.filter((u) => u.is_active).length,
             withId: users.filter((u) => !!u.identifier_number).length,
+            withBusiness: users.filter((u) => !!u.entities_held?.length).length,
+            withBizAccount: users.filter((u) => !!u.business_accounts_open).length,
+            withWallet: users.filter((u) => !!u.has_wallet).length,
             phoneTodo: users.filter(phoneUnconfirmed).length,
             emailTodo: users.filter(emailUnconfirmed).length,
             confirmed: by('CONFIRMED'),
@@ -250,6 +257,10 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                             { key: 'EXPIRED', label: t('Code expired'), icon: 'time-outline', count: counts.expired },
                             { key: 'NONE', label: t('No consent'), icon: 'call-outline', count: counts.none },
                             { key: 'WITH_ID', label: t('Has ID / passport'), icon: 'id-card-outline', count: counts.withId },
+                            { key: 'WITH_BUSINESS', label: t('Has a business'), icon: 'storefront-outline', count: counts.withBusiness },
+                            { key: 'WITH_BIZ_ACCOUNT', label: t('Has a business account'), icon: 'business-outline', count: counts.withBizAccount },
+                            { key: 'WITH_WALLET', label: t('Has a wallet'), icon: 'wallet-outline', count: counts.withWallet },
+                            { key: 'NO_WALLET', label: t('No wallet'), icon: 'wallet-outline', count: users.length - counts.withWallet },
                         ],
                         value: filter,
                         onChange: setFilter,

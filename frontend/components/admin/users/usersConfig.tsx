@@ -33,6 +33,31 @@ export const phoneBadge = (u: AdminUser): AdminBadge | null =>
 export const emailBadge = (u: AdminUser): AdminBadge | null =>
     u.has_email === false ? null : u.email_verified ? { label: t('Email ✓'), tone: 'success', icon: 'mail-outline' } : { label: t('Email unconfirmed'), tone: 'warning', icon: 'mail-outline' };
 
+/** Businesses the person owns or runs. */
+export const entitiesBadge = (u: AdminUser): AdminBadge => {
+    const n = u.entities_held?.length ?? 0;
+    return n ? { label: n === 1 ? t('1 business') : t('{n} businesses', { n }), tone: 'info', icon: 'storefront-outline' } : { label: t('No business'), tone: 'neutral', icon: 'storefront-outline' };
+};
+
+/** Business collection accounts (JamboPay) they hold. */
+export const businessAccountsBadge = (u: AdminUser): AdminBadge | null => {
+    const n = u.business_accounts ?? 0;
+    const open = u.business_accounts_open ?? 0;
+    if (!n) return (u.entities_held?.length ?? 0) ? { label: t('No business account'), tone: 'warning', icon: 'business-outline' } : null;
+    if (open === n) return { label: n === 1 ? t('Business account ✓') : t('{n} business accounts ✓', { n }), tone: 'success', icon: 'business-outline' };
+    return { label: t('Business accounts: {open} of {n} open', { open, n }), tone: 'warning', icon: 'business-outline' };
+};
+
+/** Their own wallet. */
+export const walletBadge = (u: AdminUser): AdminBadge =>
+    u.has_wallet
+        ? { label: t('Wallet ✓'), tone: 'success', icon: 'wallet-outline' }
+        : u.wallet_status
+          ? { label: t('Wallet not open'), tone: 'warning', icon: 'wallet-outline' }
+          : { label: t('No wallet'), tone: 'neutral', icon: 'wallet-outline' };
+
+export const holdingsBadges = (u: AdminUser): AdminBadge[] => [entitiesBadge(u), businessAccountsBadge(u), walletBadge(u)].filter(Boolean) as AdminBadge[];
+
 export const phoneUnconfirmed = (u: AdminUser) => !!u.phone && !u.phone_verified;
 export const emailUnconfirmed = (u: AdminUser) => u.has_email !== false && !u.email_verified;
 
@@ -43,6 +68,7 @@ export function userBadges(u: AdminUser): AdminBadge[] {
     if (p) out.push(p);
     if (e) out.push(e);
     out.push(consentBadge(u));
+    out.push(...holdingsBadges(u));
     out.push(u.is_active ? { label: 'Active', tone: 'success', icon: 'ellipse' } : { label: 'Inactive', tone: 'neutral' });
     if (u.identifier_type) out.push({ label: u.identifier_type === 'Passport' ? 'Passport' : 'National ID', tone: 'info', icon: 'id-card-outline' });
     if (u.is_staff) out.push({ label: 'Staff', tone: 'violet', icon: 'shield-outline' });
@@ -76,6 +102,18 @@ export const usersConfig: AdminListConfig<AdminUser> = {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
                     {[phoneBadge(u), emailBadge(u)].filter(Boolean).map((b) => (
                         <AdminBadgePill key={b!.label} badge={b!} />
+                    ))}
+                </View>
+            ),
+        },
+        {
+            key: 'holds',
+            label: 'Business & wallet',
+            flex: 1.9,
+            render: (u) => (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+                    {holdingsBadges(u).map((b) => (
+                        <AdminBadgePill key={b.label} badge={b} />
                     ))}
                 </View>
             ),

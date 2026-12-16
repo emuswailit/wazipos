@@ -1132,7 +1132,7 @@ def adminUsersAPIView(request):
 
     if action == "AdminGetUsers":
         users = au.admin_list_users(request.data)
-        return custom_success_message(0, "Users", [au.admin_user_out(u, request) for u in users], "users")
+        return custom_success_message(0, "Users", au.admin_users_out(users, request), "users")
     if action in ("AdminCreateUser", "AdminUpdateUser"):
         target = None
         if action == "AdminUpdateUser":

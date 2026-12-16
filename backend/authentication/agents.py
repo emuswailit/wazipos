@@ -131,7 +131,7 @@ def agentsMeAPIView(request):
                 Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(email__icontains=q)
                 | Q(phone__icontains=q) | Q(identifier_number__icontains=q)
             )
-        return custom_success_message(0, "Users", [au.admin_user_out(u, request) for u in qs[:2000]], "users")
+        return custom_success_message(0, "Users", au.admin_users_out(qs[:2000], request), "users")
 
     if action in ("AgentCreateUser", "AgentUpdateUser"):
         target = None

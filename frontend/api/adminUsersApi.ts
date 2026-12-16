@@ -51,6 +51,14 @@ export interface AdminUser {
     email_link_sent_at?: string | null;
     /** An active payout account (UserPayoutAccounts) is set up. */
     has_payout_account?: boolean;
+    /** Businesses they own or run (not the platform's own Default business). */
+    entities_held?: string[];
+    /** JamboPay business collection accounts they hold, and how many are open. */
+    business_accounts?: number;
+    business_accounts_open?: number;
+    /** Their own wallet: ACTIVE / REOPEN when usable, else its status, or null if never opened. */
+    wallet_status?: string | null;
+    has_wallet?: boolean;
     created: string | null;
     /** After a save: what happened with the consent SMS. */
     consent_note?: string | null;
