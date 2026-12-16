@@ -1202,6 +1202,8 @@ const SW: Record<string, string> = {
     'Got a question, or want help getting started? Call or email us. A real person will answer.': 'Una swali, au unahitaji msaada kuanza? Tupigie au tutumie barua pepe. Mtu halisi atakujibu.',
     'Or sign up now, it’s free': 'Au jisajili sasa, ni bure',
     'Enter a valid phone number': 'Weka nambari sahihi ya simu',
+    'Got a question, or want help getting started? Call us, email us or message us on Facebook. A real person will answer.': 'Una swali, au unahitaji msaada kuanza? Tupigie, tutumie barua pepe au ujumbe kwenye Facebook. Mtu halisi atakujibu.',
+    'Facebook: {handle}': 'Facebook: {handle}',
 };
 
 export default SW;

@@ -30,6 +30,8 @@ const CONTACT = {
     email: 'info@wazipos.co.ke',
     phone: '+254 700 829 309',
     tel: '+254700829309',
+    facebook: '@wazipos',
+    facebookUrl: 'https://www.facebook.com/wazipos',
 };
 
 const photo = (id: string, w = 1200) => ({ uri: `https://images.unsplash.com/${id}?w=${w}&q=75&auto=format&fit=crop` });
@@ -382,11 +384,12 @@ export default function WelcomeScreen() {
                     <View style={[{ borderRadius: 32, padding: wide ? 48 : 24, gap: 18, alignItems: 'center', overflow: 'hidden' }, gradient(G1, '#0f4bd1', 120), shadow(0.22, '42,111,243')]}>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: wide ? 36 : 26, lineHeight: wide ? 42 : 32, letterSpacing: -0.8, textAlign: 'center' }}>{tx('Talk to us')}</Text>
                         <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 16, lineHeight: 24, textAlign: 'center', maxWidth: 560 }}>
-                            {tx('Got a question, or want help getting started? Call or email us. A real person will answer.')}
+                            {tx('Got a question, or want help getting started? Call us, email us or message us on Facebook. A real person will answer.')}
                         </Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
                             <PrimaryButton light label={CONTACT.phone} icon="call" onPress={() => open(`tel:${CONTACT.tel}`)} />
                             <GhostButton dark label={CONTACT.email} icon="mail" onPress={() => open(`mailto:${CONTACT.email}`)} />
+                            <GhostButton dark label={CONTACT.facebook} icon="logo-facebook" onPress={() => open(CONTACT.facebookUrl)} />
                         </View>
                         {!isAuthed ? (
                             <Pressable onPress={() => register()} hitSlop={8} style={{ marginTop: 6 }}>
@@ -411,6 +414,10 @@ export default function WelcomeScreen() {
                             <Pressable onPress={() => open(`mailto:${CONTACT.email}`)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Ionicons name="mail-outline" size={15} color="#9fb0d6" />
                                 <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{CONTACT.email}</Text>
+                            </Pressable>
+                            <Pressable onPress={() => open(CONTACT.facebookUrl)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <Ionicons name="logo-facebook" size={15} color="#9fb0d6" />
+                                <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Facebook: {handle}', { handle: CONTACT.facebook })}</Text>
                             </Pressable>
                         </View>
                         <View style={{ gap: 10, alignItems: wide ? 'flex-end' : 'flex-start' }}>
