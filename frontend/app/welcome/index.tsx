@@ -63,6 +63,18 @@ function JamboPayBadge() {
     );
 }
 
+/** Each contact in its company's own colours: the badge behind the logo and the button's outline. */
+type Brand = { icon: IconName; iconColor: string; badge: [string, string]; ring: string };
+const BRANDS: Record<'phone' | 'whatsapp' | 'email' | 'facebook' | 'instagram' | 'tiktok', Brand> = {
+    phone: { icon: 'call', iconColor: '#ffffff', badge: ['#22c55e', '#16a34a'], ring: 'rgba(34,197,94,0.75)' },
+    whatsapp: { icon: 'logo-whatsapp', iconColor: '#ffffff', badge: ['#25D366', '#128C7E'], ring: 'rgba(37,211,102,0.8)' },
+    email: { icon: 'mail', iconColor: '#ffffff', badge: ['#EA4335', '#C5221F'], ring: 'rgba(234,67,53,0.75)' },
+    // Facebook blue sits on a white disc: blue on the blue panel would disappear.
+    facebook: { icon: 'logo-facebook', iconColor: '#1877F2', badge: ['#ffffff', '#ffffff'], ring: 'rgba(255,255,255,0.7)' },
+    instagram: { icon: 'logo-instagram', iconColor: '#ffffff', badge: ['#F58529', '#DD2A7B'], ring: 'rgba(221,42,123,0.8)' },
+    tiktok: { icon: 'logo-tiktok', iconColor: '#ffffff', badge: ['#010101', '#010101'], ring: 'rgba(37,244,238,0.75)' },
+};
+
 /* ------------------------------------------------------------------ content */
 
 const PATHS: { key: 'shop' | 'sell'; icon: IconName; title: string; colors: [string, string]; steps: string[]; cta: string }[] = [
@@ -209,6 +221,20 @@ export default function WelcomeScreen() {
         >
             <Text style={{ color: dark ? '#fff' : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{label}</Text>
             {icon ? <Ionicons name={icon} size={17} color={dark ? '#fff' : theme.text} /> : null}
+        </Pressable>
+    );
+    /** A see-through contact button wearing the company's colours (BRANDS). */
+    const ContactButton = ({ brand, label, onPress }: { brand: Brand; label: string; onPress: () => void }) => (
+        <Pressable
+            onPress={onPress}
+            accessibilityRole="link"
+            accessibilityLabel={label}
+            style={({ pressed }) => ({ height: 48, paddingLeft: 6, paddingRight: 18, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderColor: brand.ring, backgroundColor: pressed ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.07)' })}
+        >
+            <View style={[{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: brand.badge[0] === '#010101' ? 1 : 0, borderColor: '#FE2C55' }, gradient(brand.badge[0], brand.badge[1], 135)]}>
+                <Ionicons name={brand.icon} size={19} color={brand.iconColor} />
+            </View>
+            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14.5 }}>{label}</Text>
         </Pressable>
     );
     const Heading = ({ title, sub }: { title: string; sub?: string }) => (
@@ -460,15 +486,15 @@ export default function WelcomeScreen() {
                     <View style={[{ borderRadius: 32, padding: wide ? 48 : 24, gap: 18, alignItems: 'center', overflow: 'hidden' }, gradient(G1, '#0f4bd1', 120), shadow(0.22, '42,111,243')]}>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: wide ? 36 : 26, lineHeight: wide ? 42 : 32, letterSpacing: -0.8, textAlign: 'center' }}>{tx('Talk to us')}</Text>
                         <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 16, lineHeight: 24, textAlign: 'center', maxWidth: 560 }}>
-                            {tx('Got a question, or want help getting started? Call or WhatsApp us, email us or message us on Facebook. A real person will answer.')}
+                            {tx('Got a question, or want help getting started? Call, WhatsApp, email or message us on social media. A real person will answer.')}
                         </Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
-                            <PrimaryButton light label={CONTACT.phone} icon="call" onPress={() => open(`tel:${CONTACT.tel}`)} />
-                            <GhostButton dark label={tx('WhatsApp')} icon="logo-whatsapp" onPress={() => open(CONTACT.whatsappUrl)} />
-                            <GhostButton dark label={CONTACT.email} icon="mail" onPress={() => open(`mailto:${CONTACT.email}`)} />
-                            <GhostButton dark label={CONTACT.facebook} icon="logo-facebook" onPress={() => open(CONTACT.facebookUrl)} />
-                            <GhostButton dark label={CONTACT.instagram} icon="logo-instagram" onPress={() => open(CONTACT.instagramUrl)} />
-                            <GhostButton dark label={CONTACT.tiktok} icon="logo-tiktok" onPress={() => open(CONTACT.tiktokUrl)} />
+                            <ContactButton brand={BRANDS.phone} label={CONTACT.phone} onPress={() => open(`tel:${CONTACT.tel}`)} />
+                            <ContactButton brand={BRANDS.whatsapp} label={tx('WhatsApp')} onPress={() => open(CONTACT.whatsappUrl)} />
+                            <ContactButton brand={BRANDS.email} label={CONTACT.email} onPress={() => open(`mailto:${CONTACT.email}`)} />
+                            <ContactButton brand={BRANDS.facebook} label={tx('Facebook')} onPress={() => open(CONTACT.facebookUrl)} />
+                            <ContactButton brand={BRANDS.instagram} label={tx('Instagram')} onPress={() => open(CONTACT.instagramUrl)} />
+                            <ContactButton brand={BRANDS.tiktok} label={tx('TikTok')} onPress={() => open(CONTACT.tiktokUrl)} />
                         </View>
                         {!isAuthed ? (
                             <Pressable onPress={() => register()} hitSlop={8} style={{ marginTop: 6 }}>

@@ -1244,6 +1244,7 @@ const SW: Record<string, string> = {
     'We couldn\'t send the email just now. Please try again in a few minutes.': 'Hatukuweza kutuma barua pepe sasa hivi. Tafadhali jaribu tena baada ya dakika chache.',
     'Instagram: {handle}': 'Instagram: {handle}',
     'TikTok: {handle}': 'TikTok: {handle}',
+    'Got a question, or want help getting started? Call, WhatsApp, email or message us on social media. A real person will answer.': 'Una swali, au unahitaji msaada kuanza? Tupigie, tutumie WhatsApp, barua pepe au ujumbe kwenye mitandao ya kijamii. Mtu halisi atakujibu.',
 };
 
 export default SW;
