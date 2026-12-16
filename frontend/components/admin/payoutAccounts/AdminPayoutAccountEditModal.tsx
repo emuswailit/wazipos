@@ -65,7 +65,8 @@ export function networkOfPhone(phone: string): 'MPESA' | 'AIRTELMONEY' | '' {
     const p2 = local.slice(0, 2);
     const p3 = local.slice(0, 3);
     if (p2 === '10' || p2 === '73' || p2 === '78' || ['750', '751', '752', '753', '754', '755', '756', '762'].includes(p3)) return 'AIRTELMONEY';
-    if (p2 === '11' || (p2.startsWith('7') && p2 !== '77')) return 'MPESA';
+    // 011x, plus Safaricom's 2026 ranges 0140-0143 and 0180-0182.
+    if (p2 === '11' || ['140', '141', '142', '143', '180', '181', '182'].includes(p3) || (p2.startsWith('7') && p2 !== '77')) return 'MPESA';
     return '';
 }
 

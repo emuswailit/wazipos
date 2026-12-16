@@ -31,7 +31,11 @@ const CONTACT = {
     phone: '+254 700 829 309',
     tel: '+254700829309',
     facebook: '@wazipos',
-    facebookUrl: 'https://www.facebook.com/wazipos',
+    facebookUrl: 'https://www.facebook.com/profile.php?id=61597339634011',
+    instagram: '@wazipos2025',
+    instagramUrl: 'https://www.instagram.com/wazipos2025/',
+    tiktok: '@wazipos',
+    tiktokUrl: 'https://www.tiktok.com/@wazipos',
     whatsappUrl: 'https://wa.me/254700829309',
 };
 
@@ -463,6 +467,8 @@ export default function WelcomeScreen() {
                             <GhostButton dark label={tx('WhatsApp')} icon="logo-whatsapp" onPress={() => open(CONTACT.whatsappUrl)} />
                             <GhostButton dark label={CONTACT.email} icon="mail" onPress={() => open(`mailto:${CONTACT.email}`)} />
                             <GhostButton dark label={CONTACT.facebook} icon="logo-facebook" onPress={() => open(CONTACT.facebookUrl)} />
+                            <GhostButton dark label={CONTACT.instagram} icon="logo-instagram" onPress={() => open(CONTACT.instagramUrl)} />
+                            <GhostButton dark label={CONTACT.tiktok} icon="logo-tiktok" onPress={() => open(CONTACT.tiktokUrl)} />
                         </View>
                         {!isAuthed ? (
                             <Pressable onPress={() => register()} hitSlop={8} style={{ marginTop: 6 }}>
@@ -495,6 +501,14 @@ export default function WelcomeScreen() {
                             <Pressable onPress={() => open(CONTACT.facebookUrl)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Ionicons name="logo-facebook" size={15} color="#9fb0d6" />
                                 <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Facebook: {handle}', { handle: CONTACT.facebook })}</Text>
+                            </Pressable>
+                            <Pressable onPress={() => open(CONTACT.instagramUrl)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <Ionicons name="logo-instagram" size={15} color="#9fb0d6" />
+                                <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Instagram: {handle}', { handle: CONTACT.instagram })}</Text>
+                            </Pressable>
+                            <Pressable onPress={() => open(CONTACT.tiktokUrl)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <Ionicons name="logo-tiktok" size={15} color="#9fb0d6" />
+                                <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('TikTok: {handle}', { handle: CONTACT.tiktok })}</Text>
                             </Pressable>
                         </View>
                         <View style={{ gap: 10, alignItems: wide ? 'flex-end' : 'flex-start' }}>
