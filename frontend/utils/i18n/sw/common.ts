@@ -1199,6 +1199,8 @@ const SW: Record<string, string> = {
     'You can also use WaziPOS for:': 'Unaweza pia kutumia WaziPOS kwa:',
     'Cashless fares': 'Nauli bila pesa taslimu',
     'Talk to us': 'Ongea nasi',
+    'Follow us': 'Tufuate',
+    'WaziPOS on {network}': 'WaziPOS kwenye {network}',
     'Got a question, or want help getting started? Call or email us. A real person will answer.': 'Una swali, au unahitaji msaada kuanza? Tupigie au tutumie barua pepe. Mtu halisi atakujibu.',
     'Or sign up now, it’s free': 'Au jisajili sasa, ni bure',
     'Enter a valid phone number': 'Weka nambari sahihi ya simu',

@@ -18,6 +18,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
 import { CHARITY_MODULE_ENABLED } from '@/utils/navigationData';
+import SocialButtons, { openSocial } from '@/components/common/SocialButtons';
+import { socialLink } from '@/utils/socialLinks';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -30,8 +32,8 @@ const CONTACT = {
     email: 'info@wazipos.co.ke',
     phone: '+254 700 829 309',
     tel: '+254700829309',
-    facebook: '@wazipos',
-    facebookUrl: 'https://www.facebook.com/wazipos',
+    facebook: socialLink('facebook')?.handle ?? '@wazipos',
+    facebookUrl: socialLink('facebook')?.url ?? 'https://www.facebook.com/wazipos', // edit in utils/socialLinks.ts
     whatsappUrl: 'https://wa.me/254700829309',
 };
 
@@ -462,7 +464,11 @@ export default function WelcomeScreen() {
                             <PrimaryButton light label={CONTACT.phone} icon="call" onPress={() => open(`tel:${CONTACT.tel}`)} />
                             <GhostButton dark label={tx('WhatsApp')} icon="logo-whatsapp" onPress={() => open(CONTACT.whatsappUrl)} />
                             <GhostButton dark label={CONTACT.email} icon="mail" onPress={() => open(`mailto:${CONTACT.email}`)} />
-                            <GhostButton dark label={CONTACT.facebook} icon="logo-facebook" onPress={() => open(CONTACT.facebookUrl)} />
+                            <GhostButton dark label={CONTACT.facebook} icon="logo-facebook" onPress={() => openSocial(CONTACT.facebookUrl)} />
+                        </View>
+                        <View style={{ alignItems: 'center', gap: 8, marginTop: 4 }}>
+                            <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('Follow us')}</Text>
+                            <SocialButtons dark size={44} />
                         </View>
                         {!isAuthed ? (
                             <Pressable onPress={() => register()} hitSlop={8} style={{ marginTop: 6 }}>
@@ -492,12 +498,16 @@ export default function WelcomeScreen() {
                                 <Ionicons name="mail-outline" size={15} color="#9fb0d6" />
                                 <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{CONTACT.email}</Text>
                             </Pressable>
-                            <Pressable onPress={() => open(CONTACT.facebookUrl)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <Pressable onPress={() => openSocial(CONTACT.facebookUrl)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Ionicons name="logo-facebook" size={15} color="#9fb0d6" />
                                 <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Facebook: {handle}', { handle: CONTACT.facebook })}</Text>
                             </Pressable>
                         </View>
                         <View style={{ gap: 10, alignItems: wide ? 'flex-end' : 'flex-start' }}>
+                            <View style={{ gap: 8, alignItems: wide ? 'flex-end' : 'flex-start', marginBottom: 6 }}>
+                                <Text style={{ color: '#9fb0d6', fontFamily: theme.font.semibold, fontSize: 12.5, letterSpacing: 0.4 }}>{tx('Follow us')}</Text>
+                                <SocialButtons dark size={38} />
+                            </View>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
                                 {[
                                     { label: tx('Privacy'), path: '/privacy' },
