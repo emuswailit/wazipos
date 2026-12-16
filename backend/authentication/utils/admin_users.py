@@ -195,8 +195,7 @@ def request_email_verification(user):
     token = secrets.token_urlsafe(32)
     user.email_token_hash = make_password(token)
     user.email_token_expires_at = timezone.now() + EMAIL_TOKEN_TTL
-    user.email_token_sent_at = timezone.now()
-    user.save(update_fields=["email_token_hash", "email_token_expires_at", "email_token_sent_at"])
+    user.save(update_fields=["email_token_hash", "email_token_expires_at"])
     # Opened on the API (always reachable), not the web app: verifyEmailLinkView.
     link = f"{API_URL}/api/v1/authentication/users/verify-email?u={user.id}&t={token}"
     name = user.first_name.title() if user.first_name else "there"
@@ -218,7 +217,10 @@ def request_email_verification(user):
         errors, sent = send_email(to=user.email, subject="Confirm your email for WaziPOS", body=body, html_body=html)
     except Exception as e:  # never fail a save over email
         create_log("error", f"Email verification for {user.id} failed: {e}")
-        return [str(e)], False
+        errors, sent = ["We couldn't send the email just now. Please try again in a few minutes."], False
+    # "Link sent" only when the mail server took it: the app and the admin list rely on it.
+    user.email_token_sent_at = timezone.now() if sent else None
+    user.save(update_fields=["email_token_sent_at"])
     return list(errors or []), bool(sent)
 
 

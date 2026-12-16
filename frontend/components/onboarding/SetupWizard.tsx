@@ -268,7 +268,11 @@ function VerifyBlock({ kind, onDone }: { kind: 'email' | 'phone'; onDone: () => 
         return (
             <View style={{ gap: 10 }}>
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
-                    {v.email_verified ? tx('{email} is confirmed.', { email: v.email }) : tx('Open the link we emailed to {email}, then tap "I\'ve opened it".', { email: v.email })}
+                    {v.email_verified
+                        ? tx('{email} is confirmed.', { email: v.email })
+                        : v.email_link_sent_at
+                          ? tx('Open the link we emailed to {email}, then tap "I\'ve opened it".', { email: v.email })
+                          : tx('No link has reached {email} yet. Tap "Send the link", then open it.', { email: v.email })}
                 </Text>
                 {!v.email_verified ? (
                     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>

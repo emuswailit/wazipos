@@ -634,6 +634,26 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
     const [verified, setVerified] = useState(!!verification.email_verified);
     const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
     const cooldown = useCooldown(30);
+    // Was a link actually emailed? The server records it only when the mail server took it.
+    const [linkSent, setLinkSent] = useState(!!verification.email_link_sent_at);
+    // None went out at sign-up (e.g. the mail server was down): try once now, by ourselves.
+    const autoTried = useRef(false);
+    useEffect(() => {
+        if (autoTried.current || !verification.has_email || verified || linkSent) return;
+        autoTried.current = true;
+        setBusy('send');
+        verifyApi
+            .sendEmailLink()
+            .then((res: any) => {
+                if (ok(res)) {
+                    setLinkSent(true);
+                    cooldown.start();
+                } else setMsg({ text: errText(res, tx("We couldn't email your link just now. Tap \"Send a new link\" to try again.")), ok: false });
+            })
+            .catch(() => setMsg({ text: tx("We couldn't email your link just now. Tap \"Send a new link\" to try again."), ok: false }))
+            .finally(() => setBusy(null));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     // The link is opened elsewhere (mail app, another browser): notice it by ourselves and move on.
     useEmailConfirmedWatch(!!verification.has_email && !verified, () => {
         setVerified(true);
@@ -670,6 +690,7 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
             const res: any = await verifyApi.sendEmailLink();
             if (ok(res)) {
                 cooldown.start();
+                setLinkSent(true);
                 setMsg({ text: tx('A new link was sent to {email}.', { email: verification.email }), ok: true });
             } else setMsg({ text: errText(res, tx("The email could not be sent.")), ok: false });
         } catch (e: any) {
@@ -685,7 +706,7 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
                 icon={verified ? 'mail-open-outline' : 'mail-outline'}
                 tone={verified ? GREEN : undefined}
                 title={verified ? tx('Email confirmed') : tx('Confirm your email')}
-                text={verified ? tx('{email} is confirmed.', { email: verification.email }) : tx("We sent a link to {email}. Open it on any device. You need a confirmed email to open a business; if you're only here to shop you can do this later (the link works for 3 days).", { email: verification.email })}
+                text={verified ? tx('{email} is confirmed.', { email: verification.email }) : !linkSent ? (busy === 'send' ? tx('Sending a confirmation link to {email}…', { email: verification.email }) : tx("We haven't been able to email a link to {email} yet. Tap \"Send a new link\".", { email: verification.email })) : tx("We sent a link to {email}. Open it on any device. You need a confirmed email to open a business; if you're only here to shop you can do this later (the link works for 3 days).", { email: verification.email })}
             />
             {msg ? <InlineNotice tone={msg.ok ? 'success' : 'warning'} message={msg.text} /> : null}
             {!verified ? (

@@ -1237,6 +1237,11 @@ const SW: Record<string, string> = {
     'Has a business': 'Ana biashara',
     'Has a business account': 'Ana akaunti ya biashara',
     'Has a wallet': 'Ana pochi',
+    'No link has reached {email} yet. Tap "Send the link", then open it.': 'Bado hakuna kiungo kilichofika kwa {email}. Gusa "Tuma kiungo", kisha ukifungue.',
+    'Sending a confirmation link to {email}…': 'Inatuma kiungo cha uthibitisho kwa {email}…',
+    'We haven\'t been able to email a link to {email} yet. Tap "Send a new link".': 'Bado hatujaweza kutuma kiungo kwa {email}. Gusa "Tuma kiungo kipya".',
+    'We couldn\'t email your link just now. Tap "Send a new link" to try again.': 'Hatukuweza kutuma kiungo chako sasa hivi. Gusa "Tuma kiungo kipya" ujaribu tena.',
+    'We couldn\'t send the email just now. Please try again in a few minutes.': 'Hatukuweza kutuma barua pepe sasa hivi. Tafadhali jaribu tena baada ya dakika chache.',
 };
 
 export default SW;
