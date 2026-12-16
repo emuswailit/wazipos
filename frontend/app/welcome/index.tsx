@@ -32,6 +32,7 @@ const CONTACT = {
     tel: '+254700829309',
     facebook: '@wazipos',
     facebookUrl: 'https://www.facebook.com/wazipos',
+    whatsappUrl: 'https://wa.me/254700829309',
 };
 
 const photo = (id: string, w = 1200) => ({ uri: `https://images.unsplash.com/${id}?w=${w}&q=75&auto=format&fit=crop` });
@@ -114,11 +115,26 @@ const PRICE_NOTES: { icon: IconName; text: string }[] = [
     { icon: 'happy', text: 'Shopping on WaziPOS is free.' },
 ];
 
+/** WaziPOS AI: the console for everyone (aiconsole) and the assistant for business owners. */
+const AI_CARDS: { icon: IconName; title: string; colors: [string, string]; points: string[] }[] = [
+    {
+        icon: 'chatbubbles',
+        title: 'For everyone',
+        colors: ['#7c3aed', '#2a6ff3'],
+        points: ['Ask anything, in English or Swahili.', 'Get help with a CV, a letter or homework.', 'Send it a PDF, a photo or a spreadsheet and ask about it.'],
+    },
+    {
+        icon: 'storefront',
+        title: 'For business owners',
+        colors: ['#2a6ff3', '#22b8f0'],
+        points: ['Put your business data to work: cut waste, save time and grow your sales.', 'The AI sees tidy figures from your business. Never your customers’ full names or phone numbers.', 'See what to restock before it runs out.', 'It only reads. Nothing changes unless you say so.'],
+    },
+];
+
 /** Other things people use WaziPOS for. Names only, to keep the page short. */
 const ALSO: { icon: IconName; title: string }[] = [
     { icon: 'wallet', title: 'Your own wallet' },
     { icon: 'bicycle', title: 'Deliveries' },
-    { icon: 'sparkles', title: 'WaziPOS AI' },
     { icon: 'time', title: 'Lipa Baadaye' },
     { icon: 'briefcase', title: 'Jobs' },
     { icon: 'bus', title: 'Cashless fares' },
@@ -201,6 +217,7 @@ export default function WelcomeScreen() {
     const NAV: { key: string; label: string }[] = [
         { key: 'start', label: tx('Shop or sell') },
         { key: 'who', label: tx('Who it’s for') },
+        { key: 'ai', label: tx('WaziPOS AI') },
         { key: 'pricing', label: tx('Pricing') },
         { key: 'contact', label: tx('Contact us') },
     ];
@@ -249,6 +266,13 @@ export default function WelcomeScreen() {
                     <View style={[{ position: 'absolute', width: 620, height: 620, borderRadius: 310, top: -260, right: -180, opacity: isDarkMode ? 0.22 : 0.14 }, gradient(G1, G2)]} />
                     <View style={[section, { flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 48 : 28, paddingTop: wide ? 64 : 30, paddingBottom: wide ? 72 : 40 }]}>
                         <View style={{ flex: wide ? 1.05 : undefined, gap: 20, alignItems: wide ? 'flex-start' : 'center' }}>
+                            <Pressable onPress={() => goTo('ai')} accessibilityRole="button" style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 14, paddingVertical: 6, borderRadius: 999, maxWidth: '100%' }, gradient('#1e0b4b', '#6d28d9'), shadow(0.18)]}>
+                                <View style={[{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 }, gradient('#facc15', '#f59e0b')]}>
+                                    <Text style={{ color: '#1e0b4b', fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.5 }}>{tx('NEW')}</Text>
+                                </View>
+                                <Text style={{ flexShrink: 1, color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('WaziPOS AI: ask anything, pay by M-Pesa')}</Text>
+                                <Ionicons name="arrow-forward" size={15} color="#facc15" />
+                            </Pressable>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 56 : 36, lineHeight: wide ? 62 : 42, letterSpacing: wide ? -1.8 : -1, textAlign: wide ? 'left' : 'center' }}>
                                 {tx('Your business,')}
                                 <Text style={gradientText(theme.primary)}> {tx('on your phone.')}</Text>
@@ -281,6 +305,54 @@ export default function WelcomeScreen() {
                                     <Text style={[muted, { fontSize: 12 }]}>{tx('M-Pesa · paid')}</Text>
                                 </View>
                             </View>
+                        </View>
+                    </View>
+                </View>
+
+                {/* ================= WaziPOS AI (highlighted: dark band right after the hero) */}
+                <View {...anchor('ai')} style={[section, { paddingTop: wide ? 10 : 4, paddingBottom: wide ? 60 : 40 }]}>
+                    <View style={[{ borderRadius: 32, overflow: 'hidden', padding: wide ? 40 : 22, gap: wide ? 26 : 20, borderWidth: 2, borderColor: '#facc15' }, gradient('#1e0b4b', '#4c1d95', 135), shadow(0.28)]}>
+                        <View style={[{ position: 'absolute', width: 460, height: 460, borderRadius: 230, top: -220, right: -160, opacity: 0.4 }, gradient('#a78bfa', '#22b8f0')]} />
+                        <View style={{ gap: 12, alignItems: wide ? 'flex-start' : 'center' }}>
+                            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 }, gradient('#facc15', '#f59e0b')]}>
+                                <Ionicons name="sparkles" size={14} color="#1e0b4b" />
+                                <Text style={{ color: '#1e0b4b', fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{tx('NEW')}</Text>
+                            </View>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: wide ? 44 : 30, lineHeight: wide ? 50 : 36, letterSpacing: wide ? -1.4 : -0.8, textAlign: wide ? 'left' : 'center' }}>
+                                {tx('WaziPOS AI.')} <Text style={{ color: '#facc15' }}>{tx('Pay with M-Pesa.')}</Text>
+                            </Text>
+                            <Text style={{ color: '#e9e3ff', fontFamily: theme.font.medium, fontSize: 16.5, lineHeight: 25, maxWidth: 640, textAlign: wide ? 'left' : 'center' }}>
+                                {tx('A smart helper you pay for per answer, in shillings, by M-Pesa. No subscription and no dollar card.')}
+                            </Text>
+                        </View>
+                        <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14 }}>
+                            {AI_CARDS.map((c) => (
+                                <View key={c.title} style={{ flex: wide ? 1 : undefined, padding: wide ? 22 : 18, gap: 12, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                                        <View style={[{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, gradient(c.colors[0], c.colors[1])]}>
+                                            <Ionicons name={c.icon} size={19} color="#fff" />
+                                        </View>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 18 }}>{tx(c.title)}</Text>
+                                    </View>
+                                    {c.points.map((pt) => (
+                                        <View key={pt} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+                                            <Ionicons name="checkmark-circle" size={18} color="#facc15" style={{ marginTop: 2 }} />
+                                            <Text style={{ flex: 1, color: '#f1edff', fontFamily: theme.font.regular, fontSize: 15, lineHeight: 22 }}>{tx(pt)}</Text>
+                                        </View>
+                                    ))}
+                                </View>
+                            ))}
+                        </View>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, justifyContent: wide ? 'flex-start' : 'center' }}>
+                            <Pressable
+                                onPress={() => (isAuthed ? router.push('/aiConsole' as any) : register('customer'))}
+                                accessibilityRole="button"
+                                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 24, height: 52, borderRadius: 999, opacity: pressed ? 0.88 : 1 }, gradient('#facc15', '#f59e0b'), shadow(0.3)]}
+                            >
+                                <Ionicons name="sparkles" size={18} color="#1e0b4b" />
+                                <Text style={{ color: '#1e0b4b', fontFamily: theme.font.bold, fontSize: 16 }}>{isAuthed ? tx('Open WaziPOS AI') : tx('Try WaziPOS AI')}</Text>
+                            </Pressable>
+                            <Text style={{ color: '#e9e3ff', fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('Top up from KES 20. You only pay for the answers you get.')}</Text>
                         </View>
                     </View>
                 </View>
@@ -384,10 +456,11 @@ export default function WelcomeScreen() {
                     <View style={[{ borderRadius: 32, padding: wide ? 48 : 24, gap: 18, alignItems: 'center', overflow: 'hidden' }, gradient(G1, '#0f4bd1', 120), shadow(0.22, '42,111,243')]}>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: wide ? 36 : 26, lineHeight: wide ? 42 : 32, letterSpacing: -0.8, textAlign: 'center' }}>{tx('Talk to us')}</Text>
                         <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 16, lineHeight: 24, textAlign: 'center', maxWidth: 560 }}>
-                            {tx('Got a question, or want help getting started? Call us, email us or message us on Facebook. A real person will answer.')}
+                            {tx('Got a question, or want help getting started? Call or WhatsApp us, email us or message us on Facebook. A real person will answer.')}
                         </Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
                             <PrimaryButton light label={CONTACT.phone} icon="call" onPress={() => open(`tel:${CONTACT.tel}`)} />
+                            <GhostButton dark label={tx('WhatsApp')} icon="logo-whatsapp" onPress={() => open(CONTACT.whatsappUrl)} />
                             <GhostButton dark label={CONTACT.email} icon="mail" onPress={() => open(`mailto:${CONTACT.email}`)} />
                             <GhostButton dark label={CONTACT.facebook} icon="logo-facebook" onPress={() => open(CONTACT.facebookUrl)} />
                         </View>
@@ -410,6 +483,10 @@ export default function WelcomeScreen() {
                             <Pressable onPress={() => open(`tel:${CONTACT.tel}`)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Ionicons name="call-outline" size={15} color="#9fb0d6" />
                                 <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{CONTACT.phone}</Text>
+                            </Pressable>
+                            <Pressable onPress={() => open(CONTACT.whatsappUrl)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <Ionicons name="logo-whatsapp" size={15} color="#9fb0d6" />
+                                <Text style={{ color: '#dbe4f8', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('WhatsApp: {phone}', { phone: CONTACT.phone })}</Text>
                             </Pressable>
                             <Pressable onPress={() => open(`mailto:${CONTACT.email}`)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Ionicons name="mail-outline" size={15} color="#9fb0d6" />
