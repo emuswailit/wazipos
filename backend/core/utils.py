@@ -22,6 +22,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
+import smtplib
+import socket
 from django.core.mail import EmailMultiAlternatives
 
 from core.phone_number_utils import get_telco_by_phone_number
@@ -311,10 +313,19 @@ def send_email(data=None, *, to=None, subject=None, body=None, html_body=None,
             email.attach_alternative(html_body, "text/html")
         for attachment in attachments or []:
             email.attach(*attachment)
-        email.send()
+        try:
+            email.send()
+        except (smtplib.SMTPServerDisconnected, ConnectionError, TimeoutError, socket.timeout) as first:
+            # A dropped or timed-out connection: one fresh try.
+            create_log("warning", f"Email '{subject}' to {recipients}: {first!r}; trying once more")
+            email.connection = None
+            email.send()
     except Exception as e:
-        create_log("error", f"Email '{subject}' to {recipients} failed: {e}")
-        return [f"Email could not be sent: {e}"], False
+        create_log("error", f"Email '{subject}' to {recipients} failed: {e!r} "
+                            f"(host={getattr(settings, 'EMAIL_HOST', '')}, port={getattr(settings, 'EMAIL_PORT', '')}, "
+                            f"ssl={getattr(settings, 'EMAIL_USE_SSL', False)}, tls={getattr(settings, 'EMAIL_USE_TLS', False)})")
+        # The person sees plain words; the technical reason stays in the log above.
+        return ["We couldn't send the email just now. Please try again in a few minutes."], False
 
     create_log("info", f"Email '{subject}' sent to {recipients}")
     return [], True

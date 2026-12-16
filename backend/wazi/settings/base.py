@@ -405,8 +405,12 @@ logging.config.dictConfig({
 # Used by core/utils.send_email and core/notify.py (order / payment / payout emails).
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = config("EMAIL_HOST", default="")
-EMAIL_USE_TLS = True
 EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
+# Port 465 speaks SSL from the first byte; 587 (and 25) start plain and switch with STARTTLS.
+# Using STARTTLS on 465 makes the server hang up ("Connection unexpectedly closed").
+EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=EMAIL_PORT == 465, cast=bool)
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=not EMAIL_USE_SSL, cast=bool) and not EMAIL_USE_SSL
+EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=20, cast=int)
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="") or EMAIL_HOST_USER
