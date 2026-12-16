@@ -449,9 +449,7 @@ export default function WelcomeScreen() {
                         <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 16, lineHeight: 24, textAlign: 'center', maxWidth: 560 }}>
                             {tx('Got a question, or want help getting started? Call, WhatsApp, email or message us on social media. A real person will answer.')}
                         </Text>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
-                            <ContactLinks variant="onColor" center />
-                        </View>
+                        <ContactLinks variant="onColor" center />
                         {!isAuthed ? (
                             <Pressable onPress={() => register()} hitSlop={8} style={{ marginTop: 6 }}>
                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15, textDecorationLine: 'underline' }}>{tx('Or sign up now, it’s free')}</Text>

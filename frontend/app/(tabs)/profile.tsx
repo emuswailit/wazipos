@@ -8,6 +8,7 @@
 import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
 import PhoneNumbersCard from '@/components/account/PhoneNumbers';
 import DeleteAccountCard from '@/components/account/DeleteAccountCard';
+import ContactLinks from '@/components/common/ContactLinks';
 import DemoModeCard from '@/components/account/DemoModeCard';
 import ShopStatusCard from '@/components/account/ShopStatusCard';
 import SessionsCard from '@/components/account/SessionsCard';
@@ -494,6 +495,12 @@ export default function ProfileScreen() {
             </Section>
             <Section title={t('Wallet')} subtitle={t('WaziPOS wallet · JamboPay')} theme={theme} colors={colors}>
                 <ProfileWalletCard theme={theme} />
+            </Section>
+            {/* How to reach WaziPOS: phone, WhatsApp, email and social media (components/common/ContactLinks). */}
+            <Section title={t('Contact WaziPOS')} subtitle={t('Questions or help? A real person will answer.')} theme={theme} colors={colors}>
+                <View style={{ padding: 14 }}>
+                    <ContactLinks />
+                </View>
             </Section>
             {rolesSection}
             {HIDEABLE_SECTIONS.length > 0 && (
