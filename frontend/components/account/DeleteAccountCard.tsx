@@ -108,7 +108,7 @@ export default function DeleteAccountCard() {
                 >
                     <View style={{ gap: 12 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 21 }}>
-                            {t('Your name, phone, email, ID details and photos are wiped, Google or Facebook sign-in is unlinked, and you are signed out on every device.')}
+                            {t('Your name, phone, email, ID details and photos are wiped, and you are signed out on every device.')}
                         </Text>
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 20 }}>
                             {t('Kenyan law requires us to keep payment, payout, tax and pharmacy dispensing records for a set period. They stay, without your details, then are deleted.')}

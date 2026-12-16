@@ -21,7 +21,7 @@ from django.conf import settings
 from rest_framework import permissions
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
-from authentication.views import GoogleLogin, GoogleLoginCallback, LoginPage, RetiredAuthRoute
+from authentication.views import LoginPage, RetiredAuthRoute, RetiredSocialSignIn
 
 
 schema_view = get_schema_view(
@@ -49,16 +49,13 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("login/", LoginPage.as_view(), name="login"),
     # Retired: dj-rest-auth login / registration (other token format, users without an
-    # entity). Sign-in is /api/v1/authentication/ (Users.tokens()); the old Google routes below are retired too.
+    # entity). Sign-in is /api/v1/authentication/ (Users.tokens()). Google / Facebook sign-in were
+    # removed (2026-12-16): their old routes answer with RetiredSocialSignIn.
     re_path(r"^api/v1/auth/(?!google/)", RetiredAuthRoute.as_view(), name="retired_auth"),
       path("api/v1/authentication/", include("authentication.urls")),
 
-         path("api/v1/auth/google/", GoogleLogin.as_view(), name="google_login"),
-    path(
-        "api/v1/auth/google/callback/",
-        GoogleLoginCallback.as_view(),
-        name="google_login_callback",
-    ),
+    path("api/v1/auth/google/", RetiredSocialSignIn.as_view(), name="google_login"),
+    path("api/v1/auth/google/callback/", RetiredSocialSignIn.as_view(), name="google_login_callback"),
     path("api/v1/chats/", include("chats.urls")),
     path("api/v1/hospitals/", include("hospitals.urls")),
     path("api/v1/distributors/", include("distributors.urls")),

@@ -64,7 +64,8 @@ urlpatterns = [
     path(
         "entities/create/agent", views.EntitiesCreateByAgentAPIView.as_view(), name="entity-create-agent"
     ),
-   path('google/login/', views.GoogleLogin.as_view(), name='google_login'),
+    # Google / Facebook sign-in removed (2026-12-16): old builds get a message (RetiredSocialSignIn).
+    path('google/login/', views.RetiredSocialSignIn.as_view(), name='google_login'),
 #     path('users/me/', views.UserMe.as_view(), name='user_detail'),
     path("roles", views.rolesAPIView, name="roles-api-view"),
     path("sms", views.smsAPIView, name="sms-api-view"),
@@ -79,7 +80,7 @@ urlpatterns = [
     path("users/verify-email", views.verifyEmailLinkView, name="verify-email-link"),
     # "This wasn't me" link from the business-switch email (authentication/utils/my_entities.py).
     path("users/report-switch", views.reportSwitchView, name="report-switch"),
-    path("facebook/", views.FacebookLoginAPIView.as_view(), name="facebook-token-login"),
+    path("facebook/", views.RetiredSocialSignIn.as_view(), name="facebook-token-login"),
     path("agents", views.agentsOnlyAPIView, name="agent-users-api-view"),
     path("documents", views.documentsAPIView, name="documents-api-view"),
     path("images", views.imagesAPIView, name="images-api-view"),
@@ -88,9 +89,12 @@ urlpatterns = [
     path("register/corporate", views.CorporateRegisterView.as_view(), name="corporate-register"),
     path("register/simple", views.SimpleRegisterView.as_view(), name="simple-register"),
     path("login/", views.LoginAPIView.as_view(), name="login"),
-    path("google/", views.GoogleIdTokenLoginAPIView.as_view(), name="google-id-token-login"),
-    path("secret/", views.SendPasswordAPIView.as_view(), name="secret"),
-    path("secret/email", views.SendEmailPasswordAPIView.as_view(), name="secret-email"),
+    path("google/", views.RetiredSocialSignIn.as_view(), name="google-id-token-login"),
+    # Forgot password: a 6-digit code by SMS or email, then a new password (utils/password_reset.py).
+    path("password-reset", views.passwordResetAPIView, name="password-reset"),
+    # Old resets, replaced by password-reset above.
+    path("secret/", views.RetiredPasswordReset.as_view(), name="secret"),
+    path("secret/email", views.RetiredPasswordReset.as_view(), name="secret-email"),
     path("otp/resend/", views.SendOTPAPIView.as_view(), name="login"),
     path("otp/verify/", views.VerifyOTPAPIView.as_view(), name="login"),
     path("shop-front/", views.ShopFrontAPIView.as_view(), name="login"),
@@ -98,17 +102,17 @@ urlpatterns = [
     path("token/refresh", TokenRefreshView.as_view(), name="token-refresh"),
     path(
         "request-reset-email",
-        views.RequestPasswordResetEmail.as_view(),
+        views.RetiredPasswordReset.as_view(),
         name="request-reset-email",
     ),
     path(
         "password-reset-confirm/<uidb64>/<token>",
-        views.PasswordTokenCheckAPI.as_view(),
+        views.RetiredPasswordReset.as_view(),
         name="password-reset-confirm",
     ),
     path(
         "password-reset-complete",
-        views.SetNewPasswordAPIView.as_view(),
+        views.RetiredPasswordReset.as_view(),
         name="password-reset-complete",
     ),
     path(

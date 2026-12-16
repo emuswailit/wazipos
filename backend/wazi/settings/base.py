@@ -56,12 +56,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     'rest_framework.authtoken',
-    'dj_rest_auth',
-    'allauth',
-    'allauth.account',
-    'allauth.socialaccount',
-    'allauth.socialaccount.providers.google',
-    'dj_rest_auth.registration',
+    # Google / Facebook sign-in (allauth, dj-rest-auth) removed 2026-12-16: WaziPOS signs everyone
+    # in itself. Their old tables stay in the database, unused.
     "rest_framework_api_key",
     "channels",
     "django_celery_beat",
@@ -151,7 +147,6 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django_browser_reload.middleware.BrowserReloadMiddleware",
-    "allauth.account.middleware.AccountMiddleware",
 ]
 
 ROOT_URLCONF = "wazi.urls"
@@ -259,11 +254,6 @@ SIMPLE_JWT = {
     "VERIFYING_KEY": config("SECRET_KEY"),
 }
 
-REST_AUTH = {
-    "USE_JWT": True,
-    "JWT_AUTH_HTTPONLY": False,  
-}
-
 REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "EXCEPTION_HANDLER": "utils.exceptionhandler.custom_exception_handler",
@@ -292,61 +282,6 @@ EMAIL_USE_TLS = True
 EMAIL_PORT = 587
 EMAIL_HOST_USER = config("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
-
-ACCOUNT_EMAIL_VERIFICATION = "none" 
-ACCOUNT_USER_MODEL_USERNAME_FIELD = None
-# Sign in with email only; sign-up asks for email + password twice (no username).
-# allauth 65.4 renamed these settings (the old names now warn); older installs
-# only know the old names, so pick by the installed version.
-from importlib.metadata import version as _pkg_version
-
-def _allauth_at_least(major, minor):
-    try:
-        parts = [int(p) for p in _pkg_version("django-allauth").split(".")[:2]]
-    except Exception:
-        return True
-    return tuple(parts) >= (major, minor)
-
-if _allauth_at_least(65, 4):
-    ACCOUNT_LOGIN_METHODS = {"email"}
-    ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
-else:
-    ACCOUNT_EMAIL_REQUIRED = True
-    ACCOUNT_USERNAME_REQUIRED = False
-    ACCOUNT_AUTHENTICATION_METHOD = "email"
-
-# Facebook sign-in (placeholder): leave empty until the app is registered with Meta.
-FACEBOOK_APP_ID = config("FACEBOOK_APP_ID", default="")
-FACEBOOK_APP_SECRET = config("FACEBOOK_APP_SECRET", default="")
-
-GOOGLE_OAUTH_CLIENT_ID = config("GOOGLE_OAUTH_CLIENT_ID")
-GOOGLE_OAUTH_CLIENT_SECRET = config("GOOGLE_OAUTH_CLIENT_SECRET")
-GOOGLE_OAUTH_CALLBACK_URL = config("GOOGLE_OAUTH_CALLBACK_URL")
-# Client IDs whose Google ID tokens the mobile/web app may send to /authentication/google/.
-# The app requests tokens for the Web client ID on every platform, so that is the default.
-GOOGLE_OAUTH_ALLOWED_CLIENT_IDS = [
-    client_id.strip()
-    for client_id in config("GOOGLE_OAUTH_ALLOWED_CLIENT_IDS", default=GOOGLE_OAUTH_CLIENT_ID).split(",")
-    if client_id.strip()
-]
-
-SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
-SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
-SOCIALACCOUNT_PROVIDERS = {
-    "google": {
-        "APPS": [
-            {
-                "client_id": GOOGLE_OAUTH_CLIENT_ID,
-                "secret": GOOGLE_OAUTH_CLIENT_SECRET,
-                "key": "",
-            },
-        ],
-        "SCOPE": ["profile", "email"],
-        "AUTH_PARAMS": {
-            "access_type": "online",
-        },
-    }
-}
 
 # Browsers may call the API only from these sites (the phone apps send no Origin and
 # are unaffected). Our sites and the desktop app are always allowed; .env

@@ -867,7 +867,7 @@ def validate_create_local_entity_data(data, user):
     title = entity_details.get("title", "")
     if title and country_id:
         if Entities.objects.filter(title=title, country_id=country_id).exists():
-            errors.append("Entity with this title already exists in the system for your country")
+            errors.append(f"A business called \"{title}\" is already on WaziPOS. Add your town or street to the name, e.g. \"{title} - Kisumu\".")
 
     return errors
 

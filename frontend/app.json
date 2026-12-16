@@ -92,12 +92,6 @@
           "calendarPermission": "WaziPOS adds reminders to your calendar before your medicines run out."
         }
       ],
-      [
-        "@react-native-google-signin/google-signin",
-        {
-          "iosUrlScheme": "com.googleusercontent.apps.REPLACE_WITH_IOS_CLIENT_ID"
-        }
-      ],
       "expo-audio",
       [
         "expo-build-properties",

@@ -124,9 +124,6 @@ from django.contrib.auth.decorators import login_required
 from . import forms
 from authentication.models import Agents
 
-from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
-from allauth.socialaccount.providers.oauth2.client import OAuth2Client
-from dj_rest_auth.registration.views import SocialLoginView
 from django.conf import settings
 import requests
 from django.urls import reverse
@@ -2593,6 +2590,11 @@ def countriesAPIView(request):
         action = request.data["action"]
     except KeyError:
         raise exceptions.ValidationError("Action is not supplied")
+    if request.data["action"] == "GetSignupCountries":
+        # The countries open for sign-up, Kenya (the default) first (utils/countries.py).
+        from authentication.utils.countries import signup_payload
+
+        return JsonResponse({"response_code": 0, "response_message": "Countries", **signup_payload()}, status=status.HTTP_200_OK)
     if request.data["action"] == "GetCountries":
         """Get all countries users"""
         countries = utils.get_countries()
@@ -2889,14 +2891,20 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
 
         first, last = get("first_name"), get("last_name")
         email = get("email").lower()
+        # Their country (Kenya by default; WAZIPOS_COUNTRIES opens more): sets the account's
+        # country and how the phone number is read (authentication/utils/countries.py).
+        from authentication.utils import countries as cs
+
+        country_errors, country = cs.country_for(get("country"))
+        errors += country_errors
         raw_phone = get("phone")
-        phone = normalize_phone(raw_phone) if raw_phone else None
+        phone = cs.phone_for(raw_phone, country) if raw_phone else None
         password = str(data.get("password") or "")
         if not first:
             errors.append("Enter your first name")
         if not last:
             errors.append("Enter your last name")
-        if not phone:
+        if not phone and not country_errors:
             errors.append("Enter a valid phone number, e.g. 0712345678")
         if not email or "@" not in email:
             errors.append("Enter a valid email address")
@@ -2959,7 +2967,7 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
             )
             user.set_password(password)
             user.entity = default_entity
-            user.country = default_entity.country
+            user.country = country or default_entity.country
             user.is_active = True
             user.save()
             user.roles.add(client_role)
@@ -5100,10 +5108,72 @@ def agentsOnlyAPIView(request):
 
 
 
-_GOOGLE_RETIRED = {
+_SOCIAL_RETIRED = {
     "response_code": 1,
-    "response_message": "This Google sign-in endpoint is retired. POST {id_token} to /api/v1/authentication/google/.",
+    "response_message": "Google and Facebook sign-in have been removed. Sign in with your phone or email and password. "
+                        "First time, or no password? Tap \"Forgot password?\" to set one with a code.",
 }
+
+
+class RetiredSocialSignIn(APIView):
+    """
+    Google / Facebook sign-in were removed (2026-12-16): WaziPOS signs everyone in itself.
+    Older app builds still call these routes; they get a message saying what to do instead.
+    Accounts first made with Google / Facebook set a password with the reset code
+    (authentication/utils/password_reset.py).
+    """
+    authentication_classes = []
+    permission_classes = (permissions.AllowAny,)
+
+    def get(self, request, *args, **kwargs):
+        return JsonResponse(_SOCIAL_RETIRED, status=status.HTTP_410_GONE)
+
+    post = get
+
+
+_RESET_RETIRED = {
+    "response_code": 1,
+    "response_message": "This password reset has been replaced. Use \"Forgot password?\" in WaziPOS: you get a 6-digit code.",
+}
+
+
+class RetiredPasswordReset(APIView):
+    """The old resets (a new password texted to any number typed in, or an emailed API link):
+    replaced by passwordResetAPIView."""
+    authentication_classes = []
+    permission_classes = (permissions.AllowAny,)
+
+    def get(self, request, *args, **kwargs):
+        return JsonResponse(_RESET_RETIRED, status=status.HTTP_410_GONE)
+
+    post = put = patch = get
+
+
+@api_view(["POST"])
+@permission_classes([permissions.AllowAny])
+@authentication_classes([])
+def passwordResetAPIView(request):
+    """
+    POST /api/v1/authentication/password-reset  (no sign-in; authentication/utils/password_reset.py)
+      SendCode {identifier}                  -> the same answer whether or not an account matches
+      Reset    {identifier, code, password}  -> new password; every device signed out
+    """
+    from authentication.utils import password_reset as pr
+
+    data = request.data
+    action = data.get("action")
+    if action == "SendCode":
+        ip = (request.META.get("HTTP_X_FORWARDED_FOR") or request.META.get("REMOTE_ADDR") or "").split(",")[0].strip()
+        errors, message = pr.send_code(data.get("identifier"), ip)
+        if errors:
+            return JsonResponse({"response_code": 1, "response_message": errors[0], "errors": errors}, status=status.HTTP_200_OK)
+        return JsonResponse({"response_code": 0, "response_message": message}, status=status.HTTP_200_OK)
+    if action == "Reset":
+        errors, _user = pr.reset(data.get("identifier"), data.get("code"), data.get("password"))
+        if errors:
+            return JsonResponse({"response_code": 1, "response_message": errors[0], "errors": errors}, status=status.HTTP_200_OK)
+        return JsonResponse({"response_code": 0, "response_message": "Password changed. Sign in with your new password."}, status=status.HTTP_200_OK)
+    return JsonResponse({"response_code": 1, "response_message": "Unknown action"}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class RetiredAuthRoute(APIView):
@@ -5125,197 +5195,13 @@ class RetiredAuthRoute(APIView):
     post = put = patch = delete = get
 
 
-class GoogleLoginCallback(APIView):
-    """Retired: Google sign-in is POST /api/v1/authentication/google/ {id_token} (sketch profiles, Users.tokens())."""
-    authentication_classes = []
-    permission_classes = (permissions.AllowAny,)
-
-    def get(self, request, *args, **kwargs):
-        return JsonResponse(_GOOGLE_RETIRED, status=status.HTTP_410_GONE)
-
-
 class LoginPage(View):
     def get(self, request, *args, **kwargs):
         return render(
             request,
             "pages/login.html",
-            {
-                "google_callback_uri": settings.GOOGLE_OAUTH_CALLBACK_URL,
-                "google_client_id": settings.GOOGLE_OAUTH_CLIENT_ID,
-            },
+            {},
         )
-
-class GoogleLogin(APIView):
-    """
-    Retired: the allauth / dj-rest-auth exchange issued tokens in another format and
-    skipped the sketch-profile rules. Google sign-in is POST /api/v1/authentication/google/.
-    """
-    authentication_classes = []
-    permission_classes = (permissions.AllowAny,)
-
-    def post(self, request, *args, **kwargs):
-        return JsonResponse(_GOOGLE_RETIRED, status=status.HTTP_410_GONE)
-
-    def get(self, request, *args, **kwargs):
-        return JsonResponse(_GOOGLE_RETIRED, status=status.HTTP_410_GONE)
-
-
-GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
-_google_jwks_client = jwt.PyJWKClient("https://www.googleapis.com/oauth2/v3/certs")
-
-
-def verify_google_id_token(id_token):
-    """
-    Verify a Google ID token's signature, audience, issuer and expiry using Google's
-    public keys. Returns the token claims, or raises jwt.PyJWTError / ValueError.
-    """
-    signing_key = _google_jwks_client.get_signing_key_from_jwt(id_token)
-    claims = jwt.decode(
-        id_token,
-        signing_key.key,
-        algorithms=["RS256"],
-        audience=settings.GOOGLE_OAUTH_ALLOWED_CLIENT_IDS,
-    )
-    if claims.get("iss") not in GOOGLE_ISSUERS:
-        raise ValueError("Unexpected token issuer")
-    if not claims.get("email") or claims.get("email_verified") not in (True, "true"):
-        raise ValueError("Google account email is not verified")
-    return claims
-
-
-def get_or_create_google_user(claims):
-    """The sketch session for a verified Google account (see social_sketch_user)."""
-    return social_sketch_user(claims["email"], claims.get("given_name"), claims.get("family_name"), "Google")
-
-
-class SocialSignInRefused(Exception):
-    pass
-
-
-def social_sketch_user(email, first_name, last_name, method):
-    """
-    Social sign-in (Google / Facebook) is for the basic use case only: a SKETCH profile
-    under the default WAZIPOS entity with the Client role (shop, pay, wallet, community).
-    Returns (user, created); raises SocialSignInRefused for accounts that must use their
-    password.
-
-      - New email: a sketch account (no password, registration_method = method).
-      - Existing account on the default entity: signed in as a sketch session.
-      - Existing owner whose current entity is their own business: put back on the
-        sketch profile; they switch into the business from My businesses with their
-        password, or an SMS code when they have none (authentication/utils/my_entities.py).
-      - Staff, superusers, agents, onboarders, WaziPOS roles, or an employee of
-        someone else's business: refused (sign in with phone / email and password).
-
-    Tokens are always user.tokens(): the structure prescribed by the Users model.
-    """
-    from authentication.utils.agents import active_onboarder
-
-    email = (email or "").strip().lower()
-    if not email:
-        raise SocialSignInRefused("Your account has no email we can use. Sign up with email instead.")
-    client_role = models.Roles.objects.filter(value="Client").first()
-    default_entity = models.Entities.objects.filter(entity_type__iexact="Default").order_by("created").first()
-    if not client_role or not default_entity:
-        raise exceptions.APIException("System roles or default entity are not set up")
-
-    user = models.Users.objects.filter(email__iexact=email).first()
-    if user is None:
-        with transaction.atomic():
-            user = models.Users(
-                email=email,
-                first_name=(first_name or email.split("@")[0]).strip(),
-                last_name=(last_name or "").strip(),
-                registration_method=method,
-            )
-            user.set_unusable_password()
-            user.entity = default_entity
-            user.country = default_entity.country
-            user.is_active = True
-            user.save()
-            user.roles.add(client_role)
-        _email_verification_link(user)
-        return user, True
-
-    password_please = "This account has business or staff access. Sign in with your phone or email and password."
-    if user.is_staff or user.is_superuser:
-        raise SocialSignInRefused(password_please)
-    if Agents.objects.filter(user=user, is_active=True).exists() or active_onboarder(user):
-        raise SocialSignInRefused(password_please)
-    if user.roles.filter(entity=default_entity).exclude(value="Client").exists():
-        raise SocialSignInRefused(password_please)
-    if user.entity_id and user.entity_id != default_entity.id:
-        if getattr(user.entity, "owner_id", None) != user.id:
-            # Works for someone else's business: that access stays behind the password.
-            raise SocialSignInRefused(password_please)
-        # Their own business: back to the sketch profile; switching in is re-checked.
-        user.entity = default_entity
-        user.save(update_fields=["entity"])
-        create_log("info", f"{method} sign-in put owner {user.id} on the sketch profile")
-    if not user.roles.filter(pk=client_role.pk).exists():
-        user.roles.add(client_role)
-    return user, False
-
-
-def _email_verification_link(user):
-    """New social-sign-in accounts confirm their email from the emailed link."""
-    from authentication.utils import admin_users as au
-
-    try:
-        au.request_email_verification(user)
-    except Exception as e:  # never block sign-in over email
-        create_log("error", f"Email verification link for {user.id} failed: {e}")
-
-
-class GoogleIdTokenLoginAPIView(APIView):
-    """
-    Sign in with a Google ID token from the mobile or web app.
-    Responds in the same shape as LoginAPIView so the app handles both alike.
-    """
-    authentication_classes = []
-    permission_classes = (permissions.AllowAny,)
-
-    def post(self, request):
-        id_token = request.data.get("id_token")
-        if not id_token:
-            return JsonResponse(
-                data={"response_code": 1, "response_message": "Google ID token is required"},
-                status=status.HTTP_200_OK,
-            )
-
-        try:
-            claims = verify_google_id_token(id_token)
-        except (jwt.PyJWTError, ValueError) as e:
-            create_log("info", f"Google sign-in rejected: {e}")
-            return JsonResponse(
-                data={"response_code": 1, "response_message": "Google sign-in could not be verified. Please try again."},
-                status=status.HTTP_200_OK,
-            )
-
-        try:
-            user, created = get_or_create_google_user(claims)
-        except SocialSignInRefused as e:
-            return JsonResponse(data={"response_code": 1, "response_message": str(e)}, status=status.HTTP_200_OK)
-        if not user.is_active:
-            return JsonResponse(
-                data={"response_code": 1, "response_message": "This account is inactive. Contact support."},
-                status=status.HTTP_200_OK,
-            )
-
-        tokens = user.tokens()
-        decoded_access = jwt.decode(tokens["access"], config("SECRET_KEY"), algorithms=["HS256"])
-        return JsonResponse(
-            data={
-                "tokens": tokens,
-                "expires": decoded_access["exp"],
-                "response_code": 0,
-                "response_message": "Account created and signed in with Google" if created else "Log in was succesful",
-                "user": UsersSerializer(user, many=False, context={"request": request}).data,
-            },
-            safe=False,
-            status=status.HTTP_200_OK,
-        )
-
 
 class UserMe(APIView):
     permission_classes = (permissions.IsAuthenticated,)
@@ -5368,7 +5254,9 @@ def verifyEmailLinkView(request):
         hint = "Open WaziPOS and tap “Send a new link” on your profile to get a new one."
     else:
         title, message, color, code = "Email confirmed", "Thank you — your email is confirmed.", "#15803d", 200
-        hint = "You can close this page and continue in WaziPOS."
+        # Often opened in another app or browser than the one signing up (e.g. from the
+        # Facebook app): that page moves on by itself (GetStartedWizard checks every few seconds).
+        hint = "Go back to where you were signing up (for example the Facebook app): it moves on by itself. You can close this page."
         if getattr(confirmed, "staff_password_sent", False):
             hint = "Your new WaziPOS password has been sent to your phone by SMS and to this email. The earlier one no longer works."
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -5463,101 +5351,6 @@ color:#fff;text-decoration:none;cursor:pointer;background:linear-gradient(135deg
     if not ok:
         return page("Couldn't report", escape(message), "warn", 400)
     return page("Account secured", escape(message), "ok")
-
-
-def get_or_create_social_user(email, first_name, last_name, method):
-    """Kept for callers: the sketch session (social_sketch_user)."""
-    return social_sketch_user(email, first_name, last_name, method)
-
-
-FACEBOOK_LIMITED_ISSUERS = ("https://www.facebook.com", "https://limited.facebook.com")
-_facebook_jwks_client = jwt.PyJWKClient("https://limited.facebook.com/.well-known/oauth/openid/jwks/")
-
-
-def verify_facebook_access_token(access_token, app_id, app_secret):
-    """Classic login (Android, web, iOS with tracking allowed): check the token with Facebook, read the profile."""
-    import hashlib
-    import hmac
-
-    check = requests.get(
-        "https://graph.facebook.com/debug_token",
-        params={"input_token": access_token, "access_token": f"{app_id}|{app_secret}"},
-        timeout=10,
-    ).json().get("data", {})
-    if not check.get("is_valid") or str(check.get("app_id")) != str(app_id):
-        raise ValueError("token not valid for this app")
-    proof = hmac.new(app_secret.encode(), access_token.encode(), hashlib.sha256).hexdigest()
-    me = requests.get(
-        "https://graph.facebook.com/me",
-        params={"fields": "id,email,first_name,last_name", "access_token": access_token, "appsecret_proof": proof},
-        timeout=10,
-    ).json()
-    if me.get("error"):
-        raise ValueError(me["error"].get("message", "profile lookup failed"))
-    return me
-
-
-def verify_facebook_authentication_token(token, app_id):
-    """iOS Limited Login: an OpenID Connect token signed by Facebook (no Graph API access)."""
-    signing_key = _facebook_jwks_client.get_signing_key_from_jwt(token)
-    claims = jwt.decode(token, signing_key.key, algorithms=["RS256"], audience=str(app_id))
-    if claims.get("iss") not in FACEBOOK_LIMITED_ISSUERS:
-        raise ValueError("Unexpected token issuer")
-    return {
-        "id": claims.get("sub"),
-        "email": claims.get("email"),
-        "first_name": claims.get("given_name"),
-        "last_name": claims.get("family_name"),
-    }
-
-
-class FacebookLoginAPIView(APIView):
-    """
-    Sign in with Facebook: {access_token} (classic login) or {authentication_token}
-    (iOS Limited Login). Needs FACEBOOK_APP_ID and FACEBOOK_APP_SECRET; until then it
-    answers "not set up yet". Lands on a sketch profile like Google (social_sketch_user).
-    """
-    authentication_classes = []
-    permission_classes = (permissions.AllowAny,)
-
-    def post(self, request):
-        app_id = getattr(settings, "FACEBOOK_APP_ID", "") or ""
-        app_secret = getattr(settings, "FACEBOOK_APP_SECRET", "") or ""
-        if not app_id or not app_secret:
-            return JsonResponse({"response_code": 1, "response_message": "Facebook sign-in isn't set up yet"}, status=status.HTTP_200_OK)
-        access_token = request.data.get("access_token")
-        authentication_token = request.data.get("authentication_token")
-        if not access_token and not authentication_token:
-            return JsonResponse({"response_code": 1, "response_message": "Facebook access token is required"}, status=status.HTTP_200_OK)
-        try:
-            if access_token:
-                me = verify_facebook_access_token(access_token, app_id, app_secret)
-            else:
-                me = verify_facebook_authentication_token(authentication_token, app_id)
-        except Exception as e:
-            create_log("info", f"Facebook sign-in rejected: {e}")
-            return JsonResponse({"response_code": 1, "response_message": "Facebook sign-in could not be verified. Please try again."}, status=status.HTTP_200_OK)
-        if not me.get("email"):
-            return JsonResponse({"response_code": 1, "response_message": "Your Facebook account has no email we can use. Sign up with email instead."}, status=status.HTTP_200_OK)
-        try:
-            user, created = social_sketch_user(me["email"], me.get("first_name"), me.get("last_name"), "Facebook")
-        except SocialSignInRefused as e:
-            return JsonResponse({"response_code": 1, "response_message": str(e)}, status=status.HTTP_200_OK)
-        if not user.is_active:
-            return JsonResponse({"response_code": 1, "response_message": "This account is inactive. Contact support."}, status=status.HTTP_200_OK)
-        tokens = user.tokens()
-        decoded_access = jwt.decode(tokens["access"], config("SECRET_KEY"), algorithms=["HS256"])
-        return JsonResponse(
-            data={
-                "tokens": tokens,
-                "expires": decoded_access["exp"],
-                "response_code": 0,
-                "response_message": "Account created and signed in with Facebook" if created else "Log in was succesful",
-                "user": UsersSerializer(user, many=False, context={"request": request}).data,
-            },
-            safe=False,
-            status=status.HTTP_200_OK,
-        )
 
 
 @api_view(["POST"])

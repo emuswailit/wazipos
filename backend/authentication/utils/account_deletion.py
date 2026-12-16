@@ -196,13 +196,7 @@ def _anonymise(user):
     user.allowed_roles.clear()
     user.favorite_entities.clear()
 
-    # Unlink Google / Facebook and drop stored DRF tokens.
-    try:
-        from allauth.socialaccount.models import SocialAccount
-
-        SocialAccount.objects.filter(user=user).delete()
-    except Exception:
-        log.exception("account deletion: social accounts not removed for %s", user.pk)
+    # Drop stored DRF tokens. (Google / Facebook links: that sign-in was removed 2026-12-16.)
     try:
         from rest_framework.authtoken.models import Token
 

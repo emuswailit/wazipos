@@ -26,8 +26,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import networkApi from '@/api/networkApi';
 import { ArrowRight, Check } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
+import { inboxFor, useEmailConfirmedWatch } from './useEmailConfirmedWatch';
 
 type StepKey = 'phone' | 'business' | 'collection' | 'email' | 'done';
 type Outcome = 'done' | 'skipped' | null;
@@ -313,7 +314,7 @@ function PhoneStep({ verification, onDone }: { verification: MyVerification; onD
         verification.phone_sms_error ? { text: `We couldn't text your phone just now (${verification.phone_sms_error}). Send a new code.`, ok: false } : null,
     );
     const cooldown = useCooldown(30);
-    const clean = phone.replace(/\s+/g, '');
+    const clean = phone.replace(/[\s\-().]/g, '');
     const valid = KE_PHONE.test(clean);
 
     const send = async () => {
@@ -333,11 +334,11 @@ function PhoneStep({ verification, onDone }: { verification: MyVerification; onD
             setBusy(null);
         }
     };
-    const confirm = async () => {
+    const confirm = async (value: string = code) => {
         setBusy('confirm');
         setMsg(null);
         try {
-            const res: any = await verifyApi.confirmPhone(code);
+            const res: any = await verifyApi.confirmPhone(value);
             if (ok(res)) onDone(true);
             else setMsg({ text: errText(res, 'That code did not work.'), ok: false });
         } catch (e: any) {
@@ -362,7 +363,12 @@ function PhoneStep({ verification, onDone }: { verification: MyVerification; onD
                     <CustomTextField
                         label={tx('Code sent to {sentTo}', { sentTo })}
                         value={code}
-                        onChangeText={(t) => setCode(t.replace(/[^0-9]/g, '').slice(0, 6))}
+                        onChangeText={(t) => {
+                            const c = t.replace(/[^0-9]/g, '').slice(0, 6);
+                            setCode(c);
+                            // All six digits in (typed, pasted or filled from the SMS): confirm straight away.
+                            if (c.length === 6 && c !== code && !busy) void confirm(c);
+                        }}
                         placeholder="••••••"
                         keyboardType="number-pad"
                         textContentType="oneTimeCode"
@@ -628,6 +634,12 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
     const [verified, setVerified] = useState(!!verification.email_verified);
     const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
     const cooldown = useCooldown(30);
+    // The link is opened elsewhere (mail app, another browser): notice it by ourselves and move on.
+    useEmailConfirmedWatch(!!verification.has_email && !verified, () => {
+        setVerified(true);
+        setTimeout(() => onDone(true), 1200);
+    });
+    const inbox = inboxFor(verification.email);
 
     if (!verification.has_email) {
         // No real email on the account (e.g. some social sign-ups): nothing to confirm.
@@ -676,6 +688,17 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
                 text={verified ? tx('{email} is confirmed.', { email: verification.email }) : tx("We sent a link to {email}. Open it on any device. You need a confirmed email to open a business; if you're only here to shop you can do this later (the link works for 3 days).", { email: verification.email })}
             />
             {msg ? <InlineNotice tone={msg.ok ? 'success' : 'warning'} message={msg.text} /> : null}
+            {!verified ? (
+                <View className="flex-row items-center" style={{ gap: 8 }}>
+                    <ActivityIndicator size="small" color={theme.primary} />
+                    <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        {tx('Waiting for you to open the link — this page moves on by itself. Check spam if it is not in your inbox.')}
+                    </Text>
+                </View>
+            ) : null}
+            {!verified && inbox ? (
+                <SoftButton label={tx('Open {inbox}', { inbox: inbox.label })} icon={ArrowRight} tone="neutral" onPress={() => void Linking.openURL(inbox.url)} />
+            ) : null}
             {!verified ? (
                 <View className="flex-row" style={{ gap: 10 }}>
                     <SoftButton label={busy === 'check' ? tx('Checking…') : tx('I\'ve opened it')} tone="neutral" onPress={() => void check()} disabled={!!busy} style={{ flex: 1 }} />

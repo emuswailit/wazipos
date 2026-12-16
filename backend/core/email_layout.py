@@ -1,20 +1,50 @@
 # core/email_layout.py
 #
-# The one WaziPOS email look: cobalt -> sky gradient header ("WaziPOS" + title),
-# white card with a light border, muted footer line. core.utils.send_email applies
-# it to every email, so callers can pass plain text (blank lines = paragraphs,
-# URLs become links) or their own inner HTML and still get the branded layout.
+# The one WaziPOS email look (2026-12-16 redesign), in the app's brand colours
+# (frontend context/AuthContext PALETTE): cobalt #2a6ff3 -> sky #22b8f0 gradient band with the
+# WaziPOS wordmark, a white card with a navy (#0b1733) title, calm slate text, a cobalt
+# call-to-action button, and a quiet footer.
+#
+# core.utils.send_email applies it to EVERY email, so callers may pass:
+#   - plain text: blank lines split paragraphs, and the text is laid out for them —
+#       a paragraph that is only a link            -> a button ("Open in WaziPOS" / "Open link")
+#       lines that are all "Label: value"           -> a details table
+#       lines that all start with "- " / "• "       -> a bullet list
+#       URLs anywhere else                          -> links
+#   - inner HTML built with the helpers below (paragraph, button, code_block, details, bullets);
+#   - nothing branded twice: HTML already carrying BRAND_MARK is sent as it is.
+#
+# Built for email clients, not browsers: tables, inline styles, a solid colour behind every
+# gradient (Outlook), 600 px wide, light colour scheme only (no ugly dark-mode inversion).
 
 import re
 
+from django.conf import settings
 from django.utils.html import escape
 
 # Marks HTML that already has the layout, so send_email never wraps it twice.
 BRAND_MARK = "<!--wazipos-email-->"
-DEFAULT_FOOTER = "This email was sent by WaziPOS."
+DEFAULT_FOOTER = "You're getting this email because you use WaziPOS."
+SUPPORT_EMAIL = getattr(settings, "WAZIPOS_SUPPORT_EMAIL", "") or "info@wazipos.co.ke"
+SITE_URL = "https://wazipos.co.ke"
+
+# Brand colours (frontend context/AuthContext.tsx PALETTE).
+COBALT = "#2a6ff3"
+SKY = "#22b8f0"
+NAVY = "#0b1733"
+TEXT = "#33405f"
+MUTED = "#7a86a3"
+LINE = "#e3e9f5"
+PAGE = "#f2f5fb"
+SOFT = "#f5f8ff"
+FONT = "'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 
 _URL = re.compile(r"(https?://[^\s<>\"']+)")
+_ONLY_URL = re.compile(r"^\s*(?:[\w ]{0,30}:\s*)?(https?://\S+)\s*$")
+_KV = re.compile(r"^\s*([A-Za-z][\w /()&.'-]{0,38}?)\s*:\s+(\S.*)$")
+_BULLET = re.compile(r"^\s*[-•*]\s+(.*)$")
 _PREFIX = re.compile(r"^\s*wazipos\s*[·:\-|]\s*", re.IGNORECASE)
+_TAGS = re.compile(r"<[^>]+>")
 
 
 def title_from_subject(subject):
@@ -24,47 +54,168 @@ def title_from_subject(subject):
 
 def _linkify(escaped_text):
     return _URL.sub(
-        lambda m: f"<a href='{m.group(1)}' style='color:#2a6ff3;word-break:break-all'>{m.group(1)}</a>",
+        lambda m: f"<a href='{m.group(1)}' style='color:{COBALT};text-decoration:underline;word-break:break-all'>{m.group(1)}</a>",
         escaped_text,
     )
 
 
-def paragraph(text):
-    """One plain-text paragraph as branded HTML (escaped, links clickable, line breaks kept)."""
-    inner = _linkify(escape(str(text))).replace("\n", "<br>")
-    return f"<p style='margin:0 0 10px'>{inner}</p>"
+# ------------------------------------------------------------------ building blocks
 
-
-def text_to_html(body):
-    """Plain email text -> branded paragraphs (split on blank lines)."""
-    parts = [p.strip() for p in re.split(r"\n\s*\n", str(body or "")) if p.strip()]
-    return "".join(paragraph(p) for p in parts)
-
-
-def lines_to_html(lines):
-    return "".join(paragraph(l) for l in (lines or []) if l)
+def paragraph(text, muted=False, html=False):
+    """One paragraph: plain text (escaped, links clickable, line breaks kept), or `html=True`
+    for inner HTML the caller has already escaped (e.g. a <b> around an escaped value)."""
+    inner = str(text) if html else _linkify(escape(str(text)))
+    inner = inner.replace("\n", "<br>")
+    color, size = (MUTED, "13px") if muted else (TEXT, "15px")
+    return f"<p style='margin:0 0 14px;color:{color};font-size:{size};line-height:1.65'>{inner}</p>"
 
 
 def button(label, url):
-    """A call-to-action button in the brand colour."""
+    """The call-to-action: a cobalt button that works in every mail client (table-based)."""
+    u, l = escape(url), escape(label)
     return (
-        f"<p style='margin:16px 0'><a href='{escape(url)}' style='display:inline-block;background:#2a6ff3;color:#ffffff;"
-        f"padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600'>{escape(label)}</a></p>"
+        "<table role='presentation' cellpadding='0' cellspacing='0' border='0' style='margin:22px 0 8px'><tr>"
+        f"<td bgcolor='{COBALT}' style='border-radius:12px;background:{COBALT};background-image:linear-gradient(100deg,{COBALT},{SKY})'>"
+        f"<a href='{u}' style=\"display:inline-block;padding:14px 26px;font-family:{FONT};font-size:15px;font-weight:700;"
+        f"color:#ffffff;text-decoration:none;border-radius:12px\">{l}&nbsp;&rarr;</a></td></tr></table>"
+        f"<p style='margin:0 0 16px;color:{MUTED};font-size:12px;line-height:1.5'>Button not working? Open this link: "
+        f"<a href='{u}' style='color:{COBALT};word-break:break-all'>{u}</a></p>"
     )
 
 
-def branded_html(subject, content_html, footer=None):
-    """Wrap inner HTML in the WaziPOS layout."""
-    title = title_from_subject(subject)
+def code_block(code):
+    """A one-time code, big and easy to copy."""
+    spaced = "&nbsp;".join(escape(str(code)))
     return (
-        f"{BRAND_MARK}<div style='background:#f4f7fc;padding:24px 12px'>"
-        "<div style='font-family:Inter,Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;color:#0b1733;background:#ffffff;border-radius:14px'>"
-        "<div style='background:#2a6ff3;background:linear-gradient(100deg,#2a6ff3,#22b8f0);color:#ffffff;padding:18px 22px;border-radius:14px 14px 0 0'>"
-        f"<div style='font-size:13px;opacity:.9'>WaziPOS</div><div style='font-size:19px;font-weight:700'>{escape(title)}</div></div>"
-        "<div style='padding:20px 22px;border:1px solid #e1e8f5;border-top:0;border-radius:0 0 14px 14px;font-size:14px;line-height:1.55'>"
-        f"{content_html}"
-        f"<p style='margin:18px 0 0;color:#6b7a99;font-size:12px'>{escape(footer or DEFAULT_FOOTER)}</p></div></div></div>"
+        "<table role='presentation' cellpadding='0' cellspacing='0' border='0' width='100%' style='margin:8px 0 18px'><tr>"
+        f"<td align='center' bgcolor='{SOFT}' style='background:{SOFT};border:1px dashed {COBALT};border-radius:14px;padding:18px'>"
+        f"<span style='font-family:Consolas,Menlo,monospace;font-size:30px;font-weight:700;letter-spacing:4px;color:{NAVY}'>{spaced}</span>"
+        "</td></tr></table>"
     )
+
+
+def details(rows):
+    """Label / value rows as a neat table. rows: [(label, value), …] (plain text)."""
+    cells = []
+    for i, (k, v) in enumerate(rows):
+        top = "0" if i == 0 else f"1px solid {LINE}"
+        cells.append(
+            f"<tr><td style='padding:10px 14px;border-top:{top};color:{MUTED};font-size:13px;width:38%;vertical-align:top'>{escape(str(k))}</td>"
+            f"<td style='padding:10px 14px;border-top:{top};color:{NAVY};font-size:14px;font-weight:600;vertical-align:top'>{_linkify(escape(str(v)))}</td></tr>"
+        )
+    return (
+        "<table role='presentation' cellpadding='0' cellspacing='0' border='0' width='100%' "
+        f"style='margin:4px 0 18px;border:1px solid {LINE};border-radius:12px;border-collapse:separate;background:#ffffff'>{''.join(cells)}</table>"
+    )
+
+
+def bullets(items):
+    lis = "".join(f"<li style='margin:0 0 6px'>{_linkify(escape(str(x)))}</li>" for x in items)
+    return f"<ul style='margin:0 0 14px;padding-left:20px;color:{TEXT};font-size:15px;line-height:1.6'>{lis}</ul>"
+
+
+def _block(text):
+    """One plain-text paragraph -> the best-fitting block."""
+    lines = [l for l in str(text).split("\n") if l.strip()]
+    if not lines:
+        return ""
+    if len(lines) == 1:
+        m = _ONLY_URL.match(lines[0])
+        if m:
+            url = m.group(1)
+            return button("Open in WaziPOS" if "wazipos" in url.lower() else "Open link", url)
+    if len(lines) >= 2 and all(_KV.match(l) and not _ONLY_URL.match(l) for l in lines):
+        return details([_KV.match(l).groups() for l in lines])
+    if len(lines) >= 2 and all(_BULLET.match(l) for l in lines):
+        return bullets([_BULLET.match(l).group(1) for l in lines])
+    return paragraph(text)
+
+
+def text_to_html(body):
+    """Plain email text -> laid-out blocks (split on blank lines)."""
+    parts = [p.strip("\n") for p in re.split(r"\n\s*\n", str(body or "")) if p.strip()]
+    return "".join(_block(p) for p in parts)
+
+
+def lines_to_html(lines):
+    """Notification lines (core/notify.py): runs of 'Label: value' lines become one details
+    table, a lone link becomes a button, anything else a paragraph."""
+    out, run = [], []
+
+    def flush():
+        if len(run) >= 2:
+            out.append(details([_KV.match(l).groups() for l in run]))
+        else:
+            out.extend(paragraph(l) for l in run)
+        run.clear()
+
+    for line in (lines or []):
+        if not line:
+            continue
+        line = str(line)
+        if "\n" not in line and _KV.match(line) and not _ONLY_URL.match(line):
+            run.append(line)
+            continue
+        flush()
+        out.append(_block(line))
+    flush()
+    return "".join(out)
+
+
+# ------------------------------------------------------------------ the page
+
+def _preheader(content_html, preheader=None):
+    """The grey preview line mail apps show under the subject."""
+    if preheader:
+        text = escape(str(preheader)[:120])
+    else:
+        text = re.sub(r"\s+", " ", _TAGS.sub(" ", content_html or "")).strip()[:120]
+    return (
+        f"<div style='display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:{PAGE};opacity:0'>"
+        f"{text}{'&#847;&zwnj;&nbsp;' * 30}</div>"
+    )
+
+
+def branded_html(subject, content_html, footer=None, preheader=None):
+    """Wrap inner HTML in the WaziPOS layout (a full HTML document)."""
+    title = escape(title_from_subject(subject))
+    foot = escape(footer or DEFAULT_FOOTER)
+    support = escape(SUPPORT_EMAIL)
+    return f"""<!DOCTYPE html>{BRAND_MARK}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>{title}</title></head>
+<body style="margin:0;padding:0;background:{PAGE};-webkit-text-size-adjust:100%">
+{_preheader(content_html, preheader)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{PAGE}" style="background:{PAGE}">
+<tr><td align="center" style="padding:28px 12px 36px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;font-family:{FONT}">
+
+<tr><td bgcolor="{COBALT}" style="background:{COBALT};background-image:linear-gradient(100deg,{COBALT} 0%,{SKY} 100%);border-radius:18px 18px 0 0;padding:22px 28px">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td width="36" height="36" align="center" valign="middle" bgcolor="#ffffff" style="background:#ffffff;border-radius:10px;width:36px;height:36px;font-size:19px;font-weight:800;color:{COBALT};font-family:{FONT}">W</td>
+    <td style="padding-left:11px;font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.3px;font-family:{FONT}">Wazi<span style="color:#dff4ff">POS</span></td>
+  </tr></table>
+</td></tr>
+
+<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:30px 28px 12px;border-left:1px solid {LINE};border-right:1px solid {LINE}">
+  <h1 style="margin:0 0 18px;font-size:23px;line-height:1.3;font-weight:800;color:{NAVY};letter-spacing:-0.3px;font-family:{FONT}">{title}</h1>
+  {content_html}
+</td></tr>
+
+<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:6px 28px 26px;border:1px solid {LINE};border-top:0;border-radius:0 0 18px 18px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid {LINE};padding-top:16px;font-size:13px;line-height:1.6;color:{MUTED};font-family:{FONT}">
+    Need help? Write to <a href="mailto:{support}" style="color:{COBALT};text-decoration:none;font-weight:600">{support}</a>
+  </td></tr></table>
+</td></tr>
+
+<tr><td align="center" style="padding:20px 18px 0;font-size:12px;line-height:1.6;color:{MUTED};font-family:{FONT}">
+  {foot}<br>
+  <a href="{SITE_URL}" style="color:{MUTED};text-decoration:none;font-weight:700">WaziPOS</a> &middot; wazipos.co.ke
+</td></tr>
+
+</table>
+</td></tr></table>
+</body></html>"""
 
 
 def brand(subject, body=None, html_body=None, footer=None):

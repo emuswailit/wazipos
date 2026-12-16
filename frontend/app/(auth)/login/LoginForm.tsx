@@ -1,7 +1,4 @@
 import authService from '@/api/authApi';
-import FacebookSignInButton from "@/components/auth/FacebookSignInButton";
-import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
-import type { FacebookToken } from "@/components/auth/facebookSignInTypes";
 import { useAuth } from "@/context/AuthContext";
 import { useT, t as tx } from "@/utils/i18n";
 import useApi from "@/hooks/useApi";
@@ -26,10 +23,8 @@ export default function LoginForm() {
     const loginApi = useApi<any>(async (payload: { phone_or_email: string; password: string }) => {
         return await authService.login(payload.phone_or_email, payload.password);
     });
-    const googleLoginApi = useApi<any>(async (idToken: string) => authService.googleLogin(idToken));
-    const facebookLoginApi = useApi<any>(async (token: FacebookToken) => authService.facebookLogin(token));
 
-    /** Shared by password and Google sign-in: both endpoints reply in the same shape. */
+    /** After the password sign-in replies. */
     const completeSignIn = async (response: any) => {
         if (!response) {
             setAuthErrors([t("No response from authorization gateway.")]);
@@ -61,29 +56,7 @@ export default function LoginForm() {
         }
     };
 
-    const handleGoogleIdToken = async (idToken: string) => {
-        setAuthErrors([]);
-        try {
-            const response = await googleLoginApi.request(idToken);
-            await completeSignIn(response);
-        } catch (error: any) {
-            console.error("Google sign-in exchange failed:", error);
-            setAuthErrors([t(error?.response?.data?.message || "Network error. Please try again later.")]);
-        }
-    };
-
-    const handleFacebookToken = async (token: FacebookToken) => {
-        setAuthErrors([]);
-        try {
-            const response = await facebookLoginApi.request(token);
-            await completeSignIn(response);
-        } catch (error: any) {
-            console.error("Facebook sign-in exchange failed:", error);
-            setAuthErrors([t(error?.response?.data?.message || "Network error. Please try again later.")]);
-        }
-    };
-
-    const anySignInBusy = loginApi.loading || googleLoginApi.loading || facebookLoginApi.loading;
+    const anySignInBusy = loginApi.loading;
 
     return (
         <Formik
@@ -205,28 +178,6 @@ export default function LoginForm() {
                             </Text>
                         </TouchableOpacity>
                     </View>
-
-                    {/* Social Sign-In */}
-                    <View className="flex-row items-center gap-x-3 my-1">
-                        <View style={{ backgroundColor: theme.border }} className="flex-1 h-px" />
-                        <Text className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("or")}</Text>
-                        <View style={{ backgroundColor: theme.border }} className="flex-1 h-px" />
-                    </View>
-
-                    <GoogleSignInButton
-                        onIdToken={handleGoogleIdToken}
-                        onError={(message) => setAuthErrors([message])}
-                        loading={googleLoginApi.loading}
-                        disabled={isSubmitting || loginApi.loading}
-                    />
-                    {/* "Coming soon" until the Facebook keys are set (and, on phones, in the build). */}
-                    <FacebookSignInButton
-                        onToken={handleFacebookToken}
-                        onError={(message) => setAuthErrors([message])}
-                        loading={facebookLoginApi.loading}
-                        disabled={isSubmitting || loginApi.loading || googleLoginApi.loading}
-                    />
-                    <View style={{ height: 4 }} />
 
                     <TouchableOpacity
                         onPress={() => router.push("/(auth)/register" as any)}

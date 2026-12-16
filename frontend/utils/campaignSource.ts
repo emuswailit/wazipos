@@ -23,6 +23,9 @@ export async function captureCampaignSource(): Promise<void> {
             const v = params.get(k);
             if (v) found[k] = v.slice(0, 80);
         }
+        // Facebook adds ?fbclid=… to every outbound link: a visit from Facebook even when the
+        // ad's link carries no utm_source.
+        if (!found.utm_source && params.get('fbclid')) found.utm_source = 'facebook';
         if (!Object.keys(found).length) return;
         const saved = await AsyncStorage.getItem(KEY);
         if (saved) {

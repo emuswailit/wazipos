@@ -50,6 +50,8 @@ export interface SelfRegisterInput {
   first_name: string;
   middle_name?: string;
   last_name: string;
+  /** ISO code of a country open for sign-up (Kenya by default; backend utils/countries.py). */
+  country?: string;
   phone: string;
   email: string;
   password: string;
@@ -76,29 +78,24 @@ const register = (input: SelfRegisterInput, document?: PickedImage | null): Prom
 };
 
 /**
- * Facebook token -> WaziPOS sketch session (same reply shape as `login`).
- * {access_token} from classic login, or {authentication_token} from iOS Limited Login.
+ * Forgot password (backend authentication/utils/password_reset.py, no sign-in):
+ *   sendResetCode(phone or email) -> a 6-digit code by SMS (phone) or email; the same answer
+ *                                    whether or not an account matches
+ *   resetPassword(...)            -> new password; every signed-in device is signed out
+ * Also how accounts first made with Google / Facebook (sign-in removed 2026-12-16) set a password.
  */
-const facebookLogin = (
-  token: { access_token: string } | { authentication_token: string }
-): Promise<ApiResponse<LoginResponsePayload>> => {
-  return client.post<LoginResponsePayload>("/authentication/facebook/", token);
-};
+const sendResetCode = (identifier: string): Promise<ApiResponse<any>> =>
+  client.post("/authentication/password-reset", { action: "SendCode", identifier });
 
-const googleLogin = (
-  id_token: string
-): Promise<ApiResponse<LoginResponsePayload>> => {
-  return client.post<LoginResponsePayload>("/authentication/google/", {
-    id_token,
-  });
-};
+const resetPassword = (identifier: string, code: string, password: string): Promise<ApiResponse<any>> =>
+  client.post("/authentication/password-reset", { action: "Reset", identifier, code, password });
 
 // Export utilizing modern structured instance properties
 const authService = {
   login,
-  googleLogin,
-  facebookLogin,
   register,
+  sendResetCode,
+  resetPassword,
 };
 
 export default authService;

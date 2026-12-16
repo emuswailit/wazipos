@@ -1,9 +1,9 @@
 // app/(auth)/register/index.tsx
 //
 // Self sign-up — one form for phones, tablets and web:
-//   1. Continue with Google / Facebook (placeholders until their keys are set),
-//      or fill in name, phone, email and password. Gender, date of birth and an
-//      ID / passport (number + photo) are optional, under "More details".
+//   1. Two short steps: name + phone, then email + password. Gender, date of birth,
+//      an ID and the optional wallet sit under "More options". (Google / Facebook
+//      sign-in were removed on 2026-12-16: WaziPOS signs everyone in itself.)
 //   2. The server creates the account (default WAZIPOS entity), texts a 6-digit
 //      code and emails a confirmation link. They're signed in at once and continue
 //      on Get started (app/getStarted, components/onboarding/GetStartedWizard):
@@ -11,9 +11,7 @@
 //      checked with IPRS) → confirm email → done (WaziPOS is emailed).
 
 import authService, { type SelfRegisterInput } from '@/api/authApi';
-import FacebookSignInButton from '@/components/auth/FacebookSignInButton';
-import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
-import type { FacebookToken } from '@/components/auth/facebookSignInTypes';
+import countriesApi, { type SignupCountry } from '@/api/countriesApi';
 import { ChoiceChips, FormRow } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
@@ -22,27 +20,35 @@ import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Formik } from 'formik';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Yup from 'yup';
 import { acceptedIdOptions } from '@/utils/idPolicy';
 import LocalePickers from '@/components/common/LocalePicker';
-import { useT, t as tx } from '@/utils/i18n';
+import { COUNTRIES, useT, t as tx } from '@/utils/i18n';
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
 const MIN_AGE_YEARS = 18;
+/** "+254 712-345 678", "(0712) 345678"… → "+254712345678" / "0712345678". */
+const cleanPhone = (v: string) => String(v || '').replace(/[\s\-().]/g, '');
 
 const schema = Yup.object({
     first_name: Yup.string().trim().required('Enter your first name'),
     middle_name: Yup.string().trim().optional(),
     last_name: Yup.string().trim().required('Enter your last name'),
+    country: Yup.string().optional(),
+    // Kenya: 07… / 01… / +2547…; elsewhere (as WaziPOS opens more countries) 7-15 digits.
     phone: Yup.string()
         .trim()
         .required('Enter your phone number')
-        .test('ke', 'Enter a valid number, e.g. 0712345678', (v) => KE_PHONE.test(String(v || '').replace(/\s+/g, ''))),
+        .test('phone', 'Enter a valid number, e.g. 0712345678', function (v) {
+            const c = cleanPhone(String(v || ''));
+            const iso = String((this.parent as any)?.country || 'KE');
+            if (iso === 'KE') return KE_PHONE.test(c);
+            return /^\+?\d{7,15}$/.test(c) || this.createError({ message: 'Enter a valid phone number' });
+        }),
     email: Yup.string().trim().email('Enter a valid email address').required('Enter your email address'),
     password: Yup.string().min(8, 'Use at least 8 characters').required('Choose a password'),
-    confirm_password: Yup.string().oneOf([Yup.ref('password')], "Passwords don't match").required('Repeat your password'),
     gender: Yup.string().optional(),
     date_of_birth: Yup.string()
         .optional()
@@ -81,11 +87,10 @@ const NEXT_ROUTES: Record<string, { route: string; pitch: string }> = {
     wallet: { route: '/myWallet', pitch: 'Create your account, then open your free WaziPOS wallet.' },
 };
 
-/** The email form, one short screen at a time. */
+/** The email form: two short screens (optional extras under "More options" on the second). */
 const FORM_STEPS = [
     { label: 'You', fields: ['first_name', 'last_name', 'phone'] },
-    { label: 'Sign-in', fields: ['email', 'password', 'confirm_password'] },
-    { label: 'Finish', fields: ['middle_name', 'gender', 'date_of_birth', 'identifier_type', 'identifier_number', 'accepted_terms'] },
+    { label: 'Sign-in', fields: ['email', 'password', 'middle_name', 'gender', 'date_of_birth', 'identifier_type', 'identifier_number', 'accepted_terms'] },
 ];
 
 export default function RegisterScreen() {
@@ -96,35 +101,24 @@ export default function RegisterScreen() {
     const next = NEXT_ROUTES[String(params.next || '')] ?? null;
     const [formStep, setFormStep] = useState(0);
     const [errors, setErrors] = useState<string[]>([]);
-    const [socialBusy, setSocialBusy] = useState(false);
     const [moreOpen, setMoreOpen] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [doc, setDoc] = useState<PickedImage | null>(null);
     const [starting, setStarting] = useState(false);
-
-    const signIn = async (token: string) => {
-        await login(token);
-        router.replace((next?.route ?? '/(tabs)') as any);
-    };
-
-    /** Google / Facebook: the same exchange as the login screen (a sketch account if new). */
-    const socialSignIn = async (provider: 'Google' | 'Facebook', call: () => Promise<any>) => {
-        setErrors([]);
-        setSocialBusy(true);
-        try {
-            const res: any = await call();
-            const token = res.data?.tokens?.access;
-            if (res.ok && String(res.data?.response_code) === '0' && token) await signIn(token);
-            else setErrors([t(res.data?.response_message || '{provider} sign-up did not work. Please try again.', { provider })]);
-        } catch (e: any) {
-            setErrors([t(e?.message || 'Could not reach the server.')]);
-        } finally {
-            setSocialBusy(false);
-        }
-    };
-    const onGoogleIdToken = (idToken: string) => socialSignIn('Google', () => authService.googleLogin(idToken));
-    const onFacebookToken = (token: FacebookToken) => socialSignIn('Facebook', () => authService.facebookLogin(token));
-
+    // Countries open for sign-up, from the server (Kenya is the default; more of Africa soon).
+    const { country: deviceCountry } = useT();
+    const [countries, setCountries] = useState<SignupCountry[]>([{ id: '', iso: 'KE', title: 'Kenya', dial: '254', currency: 'KES', flag: '', default: true }]);
+    useEffect(() => {
+        countriesApi
+            .getSignupCountries()
+            .then((res: any) => {
+                const list: SignupCountry[] = res?.data?.countries;
+                if (res?.ok && Array.isArray(list) && list.length) setCountries(list);
+            })
+            .catch(() => undefined);
+    }, []);
+    const defaultIso = (countries.find((c) => c.iso === deviceCountry?.code) ?? countries.find((c) => c.default) ?? countries[0]).iso;
+    const flagOf = (iso: string) => COUNTRIES.find((c) => c.code === iso)?.flag ?? '';
     const card = {
         maxWidth: 560,
         backgroundColor: theme.panel,
@@ -153,31 +147,15 @@ export default function RegisterScreen() {
                                     {t(next?.pitch ?? 'Shop, pay and manage your business on WaziPOS.')}
                                 </Text>
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
-                                {t("Quickest: continue with Google or Facebook. You'll add your phone and national ID only when you open a business or a wallet.")}
-                            </Text>
-
-                            {/* Social sign-up (placeholders until keys are set — never breaks dev builds) */}
-                            <View style={{ gap: 10 }}>
-                                <GoogleSignInButton onIdToken={onGoogleIdToken} onError={(m) => setErrors([m])} loading={socialBusy} />
-                                <FacebookSignInButton onToken={onFacebookToken} onError={(m) => setErrors([m])} loading={socialBusy} />
-                            </View>
-
-                            <View className="flex-row items-center" style={{ gap: 10 }}>
-                                <View className="flex-1 h-px" style={{ backgroundColor: theme.border }} />
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('or sign up with your details')}</Text>
-                                <View className="flex-1 h-px" style={{ backgroundColor: theme.border }} />
-                            </View>
-
                             <Formik
                                 initialValues={{
                                     first_name: '',
                                     middle_name: '',
                                     last_name: '',
                                     phone: '',
+                                    country: '',
                                     email: '',
                                     password: '',
-                                    confirm_password: '',
                                     gender: '',
                                     date_of_birth: '',
                                     identifier_type: '' as '' | 'NationalId' | 'Passport',
@@ -192,7 +170,8 @@ export default function RegisterScreen() {
                                         first_name: v.first_name.trim(),
                                         middle_name: v.middle_name.trim(),
                                         last_name: v.last_name.trim(),
-                                        phone: v.phone.replace(/\s+/g, ''),
+                                        phone: cleanPhone(v.phone),
+                                        country: countries.some((c) => c.iso === v.country) ? v.country : defaultIso,
                                         email: v.email.trim().toLowerCase(),
                                         password: v.password,
                                         accepted_terms: v.accepted_terms,
@@ -253,7 +232,31 @@ export default function RegisterScreen() {
                                                     <CustomTextField name="first_name" label={tx('First name')} required placeholder={tx('Jane')} autoCapitalize="words" textContentType="givenName" />
                                                     <CustomTextField name="last_name" label={tx('Last name')} required placeholder={tx('Wanjiku')} autoCapitalize="words" textContentType="familyName" />
                                                 </FormRow>
-                                                <CustomTextField name="phone" label={tx('Phone')} required placeholder="0712345678" keyboardType="phone-pad" textContentType="telephoneNumber" />
+                                                {(() => {
+                                                    const iso = countries.some((c) => c.iso === f.values.country) ? f.values.country : defaultIso;
+                                                    const c = countries.find((x) => x.iso === iso)!;
+                                                    return (
+                                                        <>
+                                                            {/* Only when more than one country is open (Kenya alone today). */}
+                                                            {countries.length > 1 ? (
+                                                                <ChoiceChips<string>
+                                                                    label={tx('Country')}
+                                                                    options={countries.map((x) => ({ value: x.iso, label: `${flagOf(x.iso)} ${x.title}`.trim() }))}
+                                                                    value={iso}
+                                                                    onChange={(v) => f.setFieldValue('country', v)}
+                                                                />
+                                                            ) : null}
+                                                            <CustomTextField
+                                                                name="phone"
+                                                                label={`${tx('Phone')} ${flagOf(iso)} +${c.dial}`.replace(/\s+/g, ' ')}
+                                                                required
+                                                                placeholder={iso === 'KE' ? '0712345678' : `+${c.dial}…`}
+                                                                keyboardType="phone-pad"
+                                                                textContentType="telephoneNumber"
+                                                            />
+                                                        </>
+                                                    );
+                                                })()}
                                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('We text a code to this number to confirm it.')}</Text>
                                             </>
                                         ) : null}
@@ -261,13 +264,10 @@ export default function RegisterScreen() {
                                         {formStep === 1 ? (
                                             <>
                                                 <CustomTextField name="email" label={tx('Email')} required placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" />
-                                                <FormRow>
-                                                    <CustomTextField name="password" label={tx('Password')} required placeholder={tx('At least 8 characters')} secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
-                                                    <CustomTextField name="confirm_password" label={tx('Repeat password')} required placeholder={tx('Type it again')} secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" />
-                                                </FormRow>
+                                                <CustomTextField name="password" label={tx('Password')} required placeholder={tx('At least 8 characters')} secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" autoComplete="new-password" />
                                                 <Pressable onPress={() => setShowPassword((s) => !s)} className="flex-row items-center self-start" style={{ gap: 6 }}>
                                                     <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={15} color={theme.primary} />
-                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t(showPassword ? 'Hide passwords' : 'Show passwords')}</Text>
+                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t(showPassword ? 'Hide password' : 'Show password')}</Text>
                                                 </Pressable>
                                             </>
                                         ) : null}
@@ -280,7 +280,7 @@ export default function RegisterScreen() {
                                             className="flex-row items-center justify-between gap-3 rounded-xl px-3 h-11"
                                             style={{ borderWidth: 1, borderColor: theme.border }}
                                         >
-                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('More details (optional)')}</Text>
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('More options (optional)')}</Text>
                                             <Ionicons name={moreOpen ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textDark} />
                                         </Pressable>
                                         {moreOpen ? (
@@ -344,7 +344,8 @@ export default function RegisterScreen() {
                                             </View>
                                         ) : null}
 
-                                        {/* Optional wallet */}
+                                        {/* Optional wallet (under More options: few want it at sign-up) */}
+                                        {moreOpen ? (
                                         <Pressable
                                             onPress={() => {
                                                 const on = !f.values.open_wallet;
@@ -367,6 +368,7 @@ export default function RegisterScreen() {
                                                 </Text>
                                             </View>
                                         </Pressable>
+                                        ) : null}
 
                                         {/* Terms */}
                                         <Pressable onPress={() => f.setFieldValue('accepted_terms', !f.values.accepted_terms)} className="flex-row items-start" style={{ gap: 10 }}>
@@ -411,7 +413,12 @@ export default function RegisterScreen() {
                                                 </Pressable>
                                             ) : null}
                                             <Pressable
-                                                onPress={() => (lastStep ? f.handleSubmit() : void goNext())}
+                                                onPress={() => {
+                                                    if (!lastStep) return void goNext();
+                                                    // Wallet details are under More options: open it so any missing one shows.
+                                                    if (f.values.open_wallet || f.values.identifier_type) setMoreOpen(true);
+                                                    f.handleSubmit();
+                                                }}
                                                 disabled={f.isSubmitting}
                                                 className="flex-1 h-12 rounded-xl flex-row items-center justify-center"
                                                 style={{ backgroundColor: theme.primary, opacity: f.isSubmitting ? 0.7 : 1, gap: 6 }}

@@ -1,102 +1,194 @@
-import LocalePickers from "@/components/common/LocalePicker";
-import { useAuth } from "@/context/AuthContext";
-import { useT } from "@/utils/i18n";
-import { useRouter } from "expo-router";
-import { Formik } from "formik";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View } from "react-native";
-import * as Yup from "yup";
+// app/(auth)/passwordReset.tsx — "Forgot password?"
+//
+//   1. Phone number or email → a 6-digit code by SMS (phone) or email
+//      (backend authentication/utils/password_reset.py; the same answer whether or not an
+//      account matches, so nobody can find out who has an account).
+//   2. The code + a new password → every signed-in device is signed out; sign in again.
+//
+// Also how accounts first made with Google / Facebook (that sign-in was removed on
+// 2026-12-16) set their first password.
 
-const ResetSchema = Yup.object().shape({
-    email: Yup.string()
-        .email("Please enter a valid email address")
-        .required("Email address is required"),
-});
+import authService from '@/api/authApi';
+import LocalePickers from '@/components/common/LocalePicker';
+import { CustomTextField } from '@/components/common/CustomTextField';
+import { InlineNotice, PrimaryCTA } from '@/components/ui/pos';
+import { useAuth } from '@/context/AuthContext';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { ArrowRight, Check } from 'lucide-react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useT } from '@/utils/i18n';
 
-// CRITICAL: Ensure this is declared exactly as "export default function"
+const ok = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
+const message = (res: any, fallback: string) => {
+    const e = res?.data?.errors;
+    return (Array.isArray(e) && e.length ? e.join(' ') : null) || res?.data?.response_message || res?.problem || fallback;
+};
+const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
+
+function useCooldown(seconds = 60) {
+    const [left, setLeft] = useState(0);
+    const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+    const start = useCallback(() => {
+        setLeft(seconds);
+        if (timer.current) clearInterval(timer.current);
+        timer.current = setInterval(() => setLeft((s) => (s <= 1 ? (timer.current && clearInterval(timer.current), 0) : s - 1)), 1000);
+    }, [seconds]);
+    useEffect(() => () => void (timer.current && clearInterval(timer.current)), []);
+    return { left, start };
+}
+
 export default function PasswordResetScreen() {
-    const { theme } = useAuth();
+    const { theme } = useAuth() as any;
     const { t } = useT();
-    const router = useRouter(); // Use the imperative routing engine hook
+    const router = useRouter();
+    const [stage, setStage] = useState<'ask' | 'code' | 'done'>('ask');
+    const [identifier, setIdentifier] = useState('');
+    const [code, setCode] = useState('');
+    const [password, setPassword] = useState('');
+    const [show, setShow] = useState(false);
+    const [busy, setBusy] = useState<'send' | 'reset' | null>(null);
+    const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
+    const cooldown = useCooldown(60);
+
+    const id = identifier.trim().includes('@') ? identifier.trim().toLowerCase() : identifier.replace(/[\s\-().]/g, '');
+    const idOk = id.includes('@') ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id) : KE_PHONE.test(id);
+    const byEmail = id.includes('@');
+
+    const send = async () => {
+        setBusy('send');
+        setNote(null);
+        try {
+            const res: any = await authService.sendResetCode(id);
+            if (ok(res)) {
+                setStage('code');
+                cooldown.start();
+                setNote({ text: t(byEmail ? 'If an account uses {id}, a 6-digit code is on its way by email (check spam too).' : 'If an account uses {id}, a 6-digit code is on its way by SMS.', { id }), ok: true });
+            } else setNote({ text: t(message(res, 'The code could not be sent. Try again.')), ok: false });
+        } catch (e: any) {
+            setNote({ text: t(e?.message || 'Could not reach the server.'), ok: false });
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const reset = async () => {
+        setBusy('reset');
+        setNote(null);
+        try {
+            const res: any = await authService.resetPassword(id, code, password);
+            if (ok(res)) setStage('done');
+            else setNote({ text: t(message(res, 'Your password could not be changed.')), ok: false });
+        } catch (e: any) {
+            setNote({ text: t(e?.message || 'Could not reach the server.'), ok: false });
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const card = {
+        maxWidth: 480,
+        backgroundColor: theme.panel,
+        ...(Platform.OS === 'web' ? ({ boxShadow: '0 10px 40px rgba(15,23,42,0.08)' } as any) : { elevation: 3 }),
+    };
 
     return (
-        <View
-            style={{ backgroundColor: Platform.OS === "web" ? "#f8fafc" : theme.background }}
-            className="flex-1 items-center justify-center w-full px-4"
-        >
-            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="w-full flex items-center justify-center">
-                <View style={{ backgroundColor: theme.background }} className="w-full md:w-1/2 max-w-md p-6 md:p-10 rounded-2xl web:shadow-xl web:border web:border-slate-100">
-
-                    <LocalePickers compact style={{ justifyContent: "flex-end", marginBottom: 12 }} />
-                    <View className="mb-8">
-                        <Text style={{ color: theme.primary }} className="text-3xl font-black tracking-tight">
-                            {t("Reset Password")}
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.background }}>
+            <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+                <View className="w-full rounded-3xl p-5 md:p-8" style={[card, { gap: 18 }]}>
+                    <LocalePickers compact style={{ justifyContent: 'flex-end' }} />
+                    <View style={{ gap: 6 }}>
+                        <View className="w-12 h-12 rounded-2xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
+                            <Ionicons name={stage === 'done' ? 'checkmark-circle-outline' : 'key-outline'} size={24} color={stage === 'done' ? '#10b981' : theme.primary} />
+                        </View>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24, marginTop: 6 }}>
+                            {stage === 'done' ? t('Password changed') : stage === 'code' ? t('Enter the code') : t('Forgot your password?')}
                         </Text>
-                        <Text className="text-slate-500 mt-2 text-sm font-medium leading-relaxed">
-                            {t("Enter your registered email address below, and we will transmit a secure access restoration token.")}
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
+                            {stage === 'done'
+                                ? t('Sign in with your new password. For your safety, every device that was signed in has been signed out.')
+                                : stage === 'code'
+                                  ? t('Type the 6-digit code we sent, then choose a new password.')
+                                  : t("Enter the phone number or email on your account. We'll send you a code to set a new password. Signed up with Google or Facebook before? Do this to set your password.")}
                         </Text>
                     </View>
 
-                    <Formik
-                        initialValues={{ email: "" }}
-                        validationSchema={ResetSchema}
-                        onSubmit={async (values, { setSubmitting, setStatus }) => {
-                            try {
-                                await new Promise((resolve) => setTimeout(resolve, 1500));
-                                setStatus({ success: "Verification link transmitted successfully!" });
-                            } catch (error) {
-                                setStatus({ error: "Failed to dispatch recovery request." });
-                            } finally {
-                                setSubmitting(false);
-                            }
-                        }}
-                    >
-                        {({ handleChange, handleBlur, handleSubmit, values, errors, touched, isSubmitting, status }) => (
-                            <View className="gap-y-4">
-                                <View>
-                                    <Text style={{ color: theme.textDark }} className="font-semibold mb-2 text-xs uppercase tracking-wider">
-                                        {t("Account Email")}
+                    {stage === 'ask' ? (
+                        <>
+                            <CustomTextField
+                                label={t('Phone number or email')}
+                                value={identifier}
+                                onChangeText={setIdentifier}
+                                placeholder={t('0712345678 or you@example.com')}
+                                autoCapitalize="none"
+                                keyboardType="email-address"
+                                textContentType="username"
+                                autoComplete="username"
+                            />
+                            {identifier && !idOk ? (
+                                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{t('Enter a Kenyan phone number (e.g. 0712345678) or an email address.')}</Text>
+                            ) : null}
+                            {note ? <InlineNotice tone={note.ok ? 'success' : 'danger'} message={note.text} /> : null}
+                            <PrimaryCTA label={t('Send code')} icon={ArrowRight} onPress={() => void send()} loading={busy === 'send'} disabled={!!busy || !idOk} />
+                        </>
+                    ) : null}
+
+                    {stage === 'code' ? (
+                        <>
+                            {note ? <InlineNotice tone={note.ok ? 'success' : 'danger'} message={note.text} /> : null}
+                            <CustomTextField
+                                label={t('6-digit code')}
+                                value={code}
+                                onChangeText={(v) => setCode(v.replace(/[^0-9]/g, '').slice(0, 6))}
+                                placeholder="••••••"
+                                keyboardType="number-pad"
+                                textContentType="oneTimeCode"
+                                autoComplete="sms-otp"
+                                maxLength={6}
+                            />
+                            <CustomTextField
+                                label={t('New password')}
+                                value={password}
+                                onChangeText={setPassword}
+                                placeholder={t('At least 8 characters')}
+                                secureTextEntry={!show}
+                                autoCapitalize="none"
+                                textContentType="newPassword"
+                                autoComplete="new-password"
+                            />
+                            <Pressable onPress={() => setShow((s) => !s)} className="flex-row items-center self-start" style={{ gap: 6 }}>
+                                <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={15} color={theme.primary} />
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t(show ? 'Hide password' : 'Show password')}</Text>
+                            </Pressable>
+                            {password && password.length < 8 ? (
+                                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{t('Use at least 8 characters')}</Text>
+                            ) : null}
+                            <PrimaryCTA label={t('Set new password')} icon={Check} onPress={() => void reset()} loading={busy === 'reset'} disabled={!!busy || code.length !== 6 || password.length < 8} />
+                            <View className="flex-row items-center justify-between" style={{ gap: 12 }}>
+                                <Pressable onPress={() => void send()} disabled={!!busy || !!cooldown.left} hitSlop={8} style={{ opacity: busy || cooldown.left ? 0.5 : 1 }}>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                        {cooldown.left ? t('New code in {left}s', { left: cooldown.left }) : t('Send a new code')}
                                     </Text>
-                                    <TextInput
-                                        style={{ backgroundColor: theme.surface, borderColor: touched.email && errors.email ? "#ef4444" : theme.border }}
-                                        className="w-full text-slate-900 rounded-xl px-4 py-3.5 border outline-none"
-                                        placeholder="name@wazipos.com"
-                                        placeholderTextColor="#94a3b8"
-                                        keyboardType="email-address"
-                                        autoCapitalize="none"
-                                        onChangeText={handleChange("email")}
-                                        onBlur={handleBlur("email")}
-                                        value={values.email}
-                                    />
-                                    {touched.email && errors.email && (
-                                        <Text className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{t(errors.email)}</Text>
-                                    )}
-                                </View>
-
-                                {status?.success && (
-                                    <Text className="text-emerald-600 text-sm font-bold text-center mt-2">{t(status.success)}</Text>
-                                )}
-
-                                <TouchableOpacity
-                                    onPress={() => handleSubmit()}
-                                    disabled={isSubmitting}
-                                    style={{ backgroundColor: theme.primary }}
-                                    className="mt-4 w-full items-center justify-center rounded-xl py-4 shadow-md min-h-[56px]"
-                                >
-                                    {isSubmitting ? <ActivityIndicator color={theme.textLight} /> : (
-                                        <Text style={{ color: theme.textLight }} className="font-bold text-base">{t("Send Reset Link")}</Text>
-                                    )}
-                                </TouchableOpacity>
-
-                                {/* Securely navigate back using router instance */}
-                                <TouchableOpacity onPress={() => router.push("/(auth)/login")} className="mt-4 items-center">
-                                    <Text style={{ color: theme.primary }} className="text-sm font-bold">{t("Back to Sign In")}</Text>
-                                </TouchableOpacity>
+                                </Pressable>
+                                <Pressable onPress={() => { setStage('ask'); setCode(''); setNote(null); }} hitSlop={8}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Use another number or email')}</Text>
+                                </Pressable>
                             </View>
-                        )}
-                    </Formik>
+                        </>
+                    ) : null}
 
+                    {stage === 'done' ? <PrimaryCTA label={t('Sign in')} icon={ArrowRight} onPress={() => router.replace('/(auth)/login' as any)} /> : null}
+
+                    {stage !== 'done' ? (
+                        <Pressable onPress={() => router.replace('/(auth)/login' as any)} hitSlop={8} className="items-center py-1">
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                {t('Remembered it?')} <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('Sign in')}</Text>
+                            </Text>
+                        </Pressable>
+                    ) : null}
                 </View>
-            </KeyboardAvoidingView>
-        </View>
+            </ScrollView>
+        </KeyboardAvoidingView>
     );
 }

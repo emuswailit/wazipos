@@ -40,6 +40,8 @@ import LocationNotice from '@/components/common/LocationNotice';
 import { getDeviceLocation, type LocationResult } from '@/utils/deviceLocation';
 import { PASSPORTS_ACCEPTED } from '@/utils/idPolicy';
 import { t as tx, tr } from '@/utils/i18n';
+import { useEmailConfirmedWatch } from '@/components/onboarding/useEmailConfirmedWatch';
+import { CHARITY_MODULE_ENABLED, CHURCH_MODULE_ENABLED } from '@/utils/navigationData';
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
 
@@ -408,6 +410,11 @@ function BusinessLocation({ pin, onChange, retail, required = true }: { pin: Lat
     );
 }
 
+/** Shown first in "Kind of business" (most people opening a business from an advert); the rest
+ *  sit behind "More kinds". Kinds whose module is switched off in the app aren't offered. */
+const POPULAR_KINDS = ['GeneralRetailer', 'Grocery', 'PharmaceuticalRetailer', 'Restaurant', 'Bar', 'Salon', 'Barbershop', 'Boutique', 'AgrovetRetailer', 'Hotel'];
+const HIDDEN_KINDS = new Set<string>([...(CHURCH_MODULE_ENABLED ? [] : ['Church']), ...(CHARITY_MODULE_ENABLED ? [] : ['Charity'])]);
+
 /** The business form, one short screen at a time. */
 const BUSINESS_STEPS = [
     { key: 'what', label: 'Business', fields: ['title', 'entity_type', 'description', 'legal_form', 'registration_number', 'kra_pin'] },
@@ -424,6 +431,8 @@ function EmailGate({ hasEmail, onConfirmed }: { hasEmail: boolean; onConfirmed: 
     const [busy, setBusy] = useState<'check' | 'send' | null>(null);
     const [msg, setMsg] = useState<string | null>(null);
     const okRes = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
+    // Opened in the mail app or another browser: carry on by ourselves.
+    useEmailConfirmedWatch(hasEmail, onConfirmed);
     const check = async () => {
         setBusy('check');
         setMsg(null);
@@ -491,6 +500,9 @@ export function BusinessStep({
     const who = readiness.identity?.names || readiness.phone || '';
     // A business needs the owner's email confirmed (create_my_business refuses without it).
     const [emailOk, setEmailOk] = useState(readiness.email_confirmed !== false);
+    const [allKinds, setAllKinds] = useState(false);
+    const kinds = readiness.business_types.filter((t) => !HIDDEN_KINDS.has(t.value));
+    const popular = kinds.filter((t) => POPULAR_KINDS.includes(t.value)).sort((a, b) => POPULAR_KINDS.indexOf(a.value) - POPULAR_KINDS.indexOf(b.value));
     if (!emailOk) return <EmailGate hasEmail={readiness.has_email !== false} onConfirmed={() => setEmailOk(true)} />;
 
     return (
@@ -590,10 +602,21 @@ export function BusinessStep({
                                 <ChoiceChips<string>
                                     label={tx('Kind of business')}
                                     required
-                                    options={readiness.business_types.map((t) => ({ value: t.value, label: t.label }))}
+                                    options={(allKinds || !popular.length
+                                        ? kinds
+                                        : [...popular, ...kinds.filter((t) => t.value === f.values.entity_type && !POPULAR_KINDS.includes(t.value))]
+                                    ).map((t) => ({ value: t.value, label: tr(t.label) }))}
                                     value={f.values.entity_type}
                                     onChange={(t) => f.setFieldValue('entity_type', t)}
                                 />
+                                {popular.length && kinds.length > popular.length ? (
+                                    <Pressable onPress={() => setAllKinds((v) => !v)} hitSlop={8} className="flex-row items-center self-start" style={{ gap: 4, marginTop: -4 }}>
+                                        <Ionicons name={allKinds ? 'chevron-up' : 'chevron-down'} size={15} color={theme.primary} />
+                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                                            {allKinds ? tx('Fewer kinds') : tx('More kinds ({count}): wholesale, transport, services…', { count: kinds.length - popular.length })}
+                                        </Text>
+                                    </Pressable>
+                                ) : null}
                                 <CustomTextField name="description" label={tx('About the business')} placeholder={tx('Optional: what you sell or do')} multiline />
                                 <TaxIdentityFields />
                             </>

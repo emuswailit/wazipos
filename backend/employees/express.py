@@ -912,13 +912,13 @@ def on_email_confirmed(user):
             "The password we sent earlier by SMS no longer works. Keep this one private; you can change it from your profile."
         )
         try:
-            from core.email_layout import branded_html, paragraph
+            from core.email_layout import branded_html, details, paragraph
 
             html = branded_html(
                 "Your WaziPOS account is ready",
                 paragraph(f"Hello {name},")
                 + paragraph(f"Your email is confirmed and your WaziPOS account at {onb.entity.title} is ready.")
-                + paragraph(f"Sign in with <b>{user.email}</b> (or {sign_in})<br>Password: <b>{password}</b>")
+                + details([("Sign in with", f"{user.email} (or {sign_in})"), ("Password", password)])
                 + paragraph("The password we sent earlier by SMS no longer works. Keep this one private; you can change it from your profile."),
             )
             send_email(to=user.email, subject="Your WaziPOS password", body=body, html_body=html)
