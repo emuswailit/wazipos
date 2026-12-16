@@ -2977,6 +2977,13 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
                 user.documents.add(doc)
 
         sms_errors, _ = au.request_contact_consent(user)
+        # WaziPOS hears about every new account at once (info@wazipos.co.ke), in the background.
+        try:
+            from authentication.utils.signup_notify import notify_new_account
+
+            notify_new_account(user, data.get("source"))
+        except Exception as e:
+            create_log("error", f"New-account notice for {user.pk} not queued: {e!r}")
         # The email is confirmed only by the link sent to it.
         email_errors, email_sent = au.request_email_verification(user)
 

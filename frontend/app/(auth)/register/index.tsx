@@ -11,6 +11,7 @@
 //      checked with IPRS) → confirm email → done (WaziPOS is emailed).
 
 import { errorText } from '@/utils/apiFeedback';
+import { getCampaignSource } from '@/utils/campaignSource';
 import authService, { type SelfRegisterInput } from '@/api/authApi';
 import countriesApi, { type SignupCountry } from '@/api/countriesApi';
 import { ChoiceChips, FormRow } from '@/components/common/listScreen';
@@ -180,6 +181,7 @@ export default function RegisterScreen() {
                                         date_of_birth: v.date_of_birth,
                                         identifier_type: v.identifier_type,
                                         identifier_number: v.identifier_type ? v.identifier_number.trim() : '',
+                                        source: (await getCampaignSource().catch(() => null)) as Record<string, string> | null,
                                     };
                                     try {
                                         const res: any = await authService.register(input, v.identifier_type ? doc : null);

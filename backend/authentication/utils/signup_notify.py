@@ -127,3 +127,63 @@ def notify_admin(user, source=None):
         return {"sent": False, "to": to, "note": "The notice could not be emailed; WaziPOS will still see you in Approvals"}
     create_log("info", f"Sign-up notice for user {user.pk} emailed to {to}")
     return {"sent": True, "to": to, "note": "WaziPOS has been told"}
+
+
+def notify_new_account(user, source=None):
+    """
+    A short email to WaziPOS (WAZIPOS_SIGNUP_NOTIFY_EMAIL, default info@wazipos.co.ke) the moment
+    someone registers (SelfRegisterView). Sent on a background thread after the account is saved,
+    so a slow or failing mail server never slows or breaks sign-up. The fuller summary still goes
+    when they finish Get started (notify_admin above).
+    """
+    import threading
+
+    from django.db import close_old_connections, transaction
+
+    to = str(config("WAZIPOS_SIGNUP_NOTIFY_EMAIL", default=DEFAULT_NOTIFY) or DEFAULT_NOTIFY).strip()
+    if isinstance(source, str):  # multipart sign-ups (with an ID photo) send it as JSON text
+        try:
+            import json
+
+            source = json.loads(source)
+        except ValueError:
+            source = None
+    source = clean_source(source)
+    user_id = user.pk
+
+    def _send():
+        try:
+            from authentication.models import Users
+            from core.utils import send_email
+
+            u = Users.objects.filter(pk=user_id).first()
+            if u is None:
+                return
+            name = " ".join(x for x in (u.first_name, getattr(u, "middle_name", None), u.last_name) if x).strip() or u.email
+            country = getattr(getattr(u, "country", None), "title", None)
+            joined = getattr(u, "created_at", None)
+            came_from = ", ".join(f"{k}={v}" for k, v in source.items()) if source else "No campaign link (direct, search or app store)"
+            lines = [
+                "Someone just created a WaziPOS account.",
+                "",
+                f"Name: {name}",
+                f"Email: {u.email or '-'}",
+                f"Phone: {u.phone or '-'}",
+                f"Country: {country or '-'}",
+                f"Joined: {joined:%d %b %Y %H:%M}" if joined else "Joined: -",
+                f"Came from: {came_from}",
+                "",
+                "They now confirm their phone and email, and may add a business. "
+                "You'll get a fuller summary if they finish the Get started steps.",
+            ]
+            errors, sent = send_email(to=to, subject=f"New WaziPOS account: {name}", body="\n".join(lines))
+            if sent:
+                create_log("info", f"New-account notice for user {user_id} emailed to {to}")
+            else:
+                create_log("error", f"New-account notice for user {user_id} not emailed to {to}: {errors}")
+        except Exception as e:
+            create_log("error", f"New-account notice for user {user_id} failed: {e!r}")
+        finally:
+            close_old_connections()
+
+    transaction.on_commit(lambda: threading.Thread(target=_send, name=f"signup-notice-{user_id}", daemon=True).start())

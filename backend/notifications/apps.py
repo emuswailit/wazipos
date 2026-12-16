@@ -8,6 +8,8 @@ class NotificationsConfig(AppConfig):
 
     def ready(self):
         # Email / SMS / push on orders, pay-ins and payouts (notifications/signals.py).
-        from notifications import signals
+        from notifications import admin_notices, signals
 
         signals.connect()
+        # WaziPOS emailed on new businesses and wallets opened (notifications/admin_notices.py).
+        admin_notices.connect()

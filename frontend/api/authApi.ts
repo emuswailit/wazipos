@@ -60,6 +60,8 @@ export interface SelfRegisterInput {
   date_of_birth?: string;
   identifier_type?: "NationalId" | "Passport" | "";
   identifier_number?: string;
+  /** The marketing link they arrived from (utils/campaignSource), for the "new account" email to WaziPOS. */
+  source?: Record<string, string> | null;
 }
 
 /**
@@ -71,7 +73,7 @@ const register = (input: SelfRegisterInput, document?: PickedImage | null): Prom
   if (!document) return client.post("/authentication/register", input);
   const form = new FormData();
   for (const [k, v] of Object.entries(input)) {
-    if (v !== undefined && v !== null && v !== "") form.append(k, String(v));
+    if (v !== undefined && v !== null && v !== "") form.append(k, typeof v === "object" ? JSON.stringify(v) : String(v));
   }
   appendToFormData(form, "document", document);
   return multipartOpenClient.post("/authentication/register", form);
