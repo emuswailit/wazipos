@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import ContactLinks, { CONTACT } from '@/components/common/ContactLinks';
 import { CHARITY_MODULE_ENABLED } from '@/utils/navigationData';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -24,20 +25,6 @@ type IconName = keyof typeof Ionicons.glyphMap;
 const isWeb = Platform.OS === 'web';
 const NAVY = PALETTE.navy;
 const [G1, G2] = BRAND_GRADIENT;
-
-/** How to reach WaziPOS. Shown in the contact section and the footer. */
-const CONTACT = {
-    email: 'info@wazipos.co.ke',
-    phone: '+254 700 829 309',
-    tel: '+254700829309',
-    facebook: '@wazipos',
-    facebookUrl: 'https://www.facebook.com/profile.php?id=61597339634011',
-    instagram: '@wazipos2025',
-    instagramUrl: 'https://www.instagram.com/wazipos2025/',
-    tiktok: '@wazipos',
-    tiktokUrl: 'https://www.tiktok.com/@wazipos',
-    whatsappUrl: 'https://wa.me/254700829309',
-};
 
 const photo = (id: string, w = 1200) => ({ uri: `https://images.unsplash.com/${id}?w=${w}&q=75&auto=format&fit=crop` });
 const HERO_PHOTO = 'photo-1687422808311-a776f467a468'; // shopkeeper at her counter
@@ -62,18 +49,6 @@ function JamboPayBadge() {
         </View>
     );
 }
-
-/** Each contact in its company's own colours: the badge behind the logo and the button's outline. */
-type Brand = { icon: IconName; iconColor: string; badge: [string, string]; ring: string };
-const BRANDS: Record<'phone' | 'whatsapp' | 'email' | 'facebook' | 'instagram' | 'tiktok', Brand> = {
-    phone: { icon: 'call', iconColor: '#ffffff', badge: ['#22c55e', '#16a34a'], ring: 'rgba(34,197,94,0.75)' },
-    whatsapp: { icon: 'logo-whatsapp', iconColor: '#ffffff', badge: ['#25D366', '#128C7E'], ring: 'rgba(37,211,102,0.8)' },
-    email: { icon: 'mail', iconColor: '#ffffff', badge: ['#EA4335', '#C5221F'], ring: 'rgba(234,67,53,0.75)' },
-    // Facebook blue sits on a white disc: blue on the blue panel would disappear.
-    facebook: { icon: 'logo-facebook', iconColor: '#1877F2', badge: ['#ffffff', '#ffffff'], ring: 'rgba(255,255,255,0.7)' },
-    instagram: { icon: 'logo-instagram', iconColor: '#ffffff', badge: ['#F58529', '#DD2A7B'], ring: 'rgba(221,42,123,0.8)' },
-    tiktok: { icon: 'logo-tiktok', iconColor: '#ffffff', badge: ['#010101', '#010101'], ring: 'rgba(37,244,238,0.75)' },
-};
 
 /* ------------------------------------------------------------------ content */
 
@@ -221,20 +196,6 @@ export default function WelcomeScreen() {
         >
             <Text style={{ color: dark ? '#fff' : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{label}</Text>
             {icon ? <Ionicons name={icon} size={17} color={dark ? '#fff' : theme.text} /> : null}
-        </Pressable>
-    );
-    /** A see-through contact button wearing the company's colours (BRANDS). */
-    const ContactButton = ({ brand, label, onPress }: { brand: Brand; label: string; onPress: () => void }) => (
-        <Pressable
-            onPress={onPress}
-            accessibilityRole="link"
-            accessibilityLabel={label}
-            style={({ pressed }) => ({ height: 48, paddingLeft: 6, paddingRight: 18, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderColor: brand.ring, backgroundColor: pressed ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.07)' })}
-        >
-            <View style={[{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: brand.badge[0] === '#010101' ? 1 : 0, borderColor: '#FE2C55' }, gradient(brand.badge[0], brand.badge[1], 135)]}>
-                <Ionicons name={brand.icon} size={19} color={brand.iconColor} />
-            </View>
-            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14.5 }}>{label}</Text>
         </Pressable>
     );
     const Heading = ({ title, sub }: { title: string; sub?: string }) => (
@@ -489,12 +450,7 @@ export default function WelcomeScreen() {
                             {tx('Got a question, or want help getting started? Call, WhatsApp, email or message us on social media. A real person will answer.')}
                         </Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
-                            <ContactButton brand={BRANDS.phone} label={CONTACT.phone} onPress={() => open(`tel:${CONTACT.tel}`)} />
-                            <ContactButton brand={BRANDS.whatsapp} label={tx('WhatsApp')} onPress={() => open(CONTACT.whatsappUrl)} />
-                            <ContactButton brand={BRANDS.email} label={CONTACT.email} onPress={() => open(`mailto:${CONTACT.email}`)} />
-                            <ContactButton brand={BRANDS.facebook} label={tx('Facebook')} onPress={() => open(CONTACT.facebookUrl)} />
-                            <ContactButton brand={BRANDS.instagram} label={tx('Instagram')} onPress={() => open(CONTACT.instagramUrl)} />
-                            <ContactButton brand={BRANDS.tiktok} label={tx('TikTok')} onPress={() => open(CONTACT.tiktokUrl)} />
+                            <ContactLinks variant="onColor" center />
                         </View>
                         {!isAuthed ? (
                             <Pressable onPress={() => register()} hitSlop={8} style={{ marginTop: 6 }}>

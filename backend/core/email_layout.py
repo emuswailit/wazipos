@@ -27,6 +27,31 @@ BRAND_MARK = "<!--wazipos-email-->"
 DEFAULT_FOOTER = "You're getting this email because you use WaziPOS."
 SUPPORT_EMAIL = getattr(settings, "WAZIPOS_SUPPORT_EMAIL", "") or "info@wazipos.co.ke"
 SITE_URL = "https://wazipos.co.ke"
+SUPPORT_PHONE = "+254 700 829 309"  # calls and WhatsApp (same as the welcome page's CONTACT)
+SUPPORT_TEL = "+254700829309"
+
+# Where WaziPOS is on social media (frontend app/welcome CONTACT). Shown as small pills in each
+# company's colour: email apps block icon fonts and most images, so text pills are what shows.
+# (label, url, background, background-image or "", text colour)
+SOCIAL = (
+    ("WhatsApp", "https://wa.me/254700829309", "#25D366", "", "#ffffff"),
+    ("Facebook", "https://www.facebook.com/profile.php?id=61597339634011", "#1877F2", "", "#ffffff"),
+    ("Instagram", "https://www.instagram.com/wazipos2025/", "#DD2A7B", "linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)", "#ffffff"),
+    ("TikTok", "https://www.tiktok.com/@wazipos", "#010101", "", "#ffffff"),
+)
+
+
+def _social_pills():
+    cells = []
+    for label, url, bg, image, fg in SOCIAL:
+        img = f"background-image:{image};" if image else ""
+        cells.append(
+            f'<td style="padding:0 4px 8px"><a href="{escape(url)}" target="_blank" '
+            f'style="display:inline-block;background:{bg};{img}color:{fg};text-decoration:none;font-size:12px;'
+            f'font-weight:700;line-height:1;padding:8px 13px;border-radius:999px;font-family:{FONT}">{escape(label)}</a></td>'
+        )
+    return ('<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto">'
+            f'<tr>{"".join(cells)}</tr></table>')
 
 # Brand colours (frontend context/AuthContext.tsx PALETTE).
 COBALT = "#2a6ff3"
@@ -205,10 +230,13 @@ def branded_html(subject, content_html, footer=None, preheader=None):
 <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:6px 28px 26px;border:1px solid {LINE};border-top:0;border-radius:0 0 18px 18px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid {LINE};padding-top:16px;font-size:13px;line-height:1.6;color:{MUTED};font-family:{FONT}">
     Need help? Write to <a href="mailto:{support}" style="color:{COBALT};text-decoration:none;font-weight:600">{support}</a>
+    or call / WhatsApp <a href="tel:{SUPPORT_TEL}" style="color:{COBALT};text-decoration:none;font-weight:600;white-space:nowrap">{SUPPORT_PHONE}</a>
   </td></tr></table>
 </td></tr>
 
-<tr><td align="center" style="padding:20px 18px 0;font-size:12px;line-height:1.6;color:{MUTED};font-family:{FONT}">
+<tr><td align="center" style="padding:20px 18px 4px">{_social_pills()}</td></tr>
+
+<tr><td align="center" style="padding:6px 18px 0;font-size:12px;line-height:1.6;color:{MUTED};font-family:{FONT}">
   {foot}<br>
   <a href="{SITE_URL}" style="color:{MUTED};text-decoration:none;font-weight:700">WaziPOS</a> &middot; wazipos.co.ke
 </td></tr>
