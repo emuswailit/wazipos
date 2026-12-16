@@ -1247,6 +1247,8 @@ const SW: Record<string, string> = {
     'Got a question, or want help getting started? Call, WhatsApp, email or message us on social media. A real person will answer.': 'Una swali, au unahitaji msaada kuanza? Tupigie, tutumie WhatsApp, barua pepe au ujumbe kwenye mitandao ya kijamii. Mtu halisi atakujibu.',
     'Contact WaziPOS': 'Wasiliana na WaziPOS',
     'Questions or help? A real person will answer.': 'Maswali au msaada? Mtu halisi atakujibu.',
+    'Help': 'Msaada',
+    'Call or WhatsApp us, send an email, or find us on social media.': 'Tupigie au tutumie WhatsApp, tuma barua pepe, au utupate kwenye mitandao ya kijamii.',
 };
 
 export default SW;

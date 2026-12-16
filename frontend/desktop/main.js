@@ -27,7 +27,9 @@ const SCHEME = 'wazipos';
 const IS_MAC = process.platform === 'darwin';
 
 // Sign-in pop-ups must stay inside the app (they report back to the page that opened them).
-const POPUP_HOSTS = ['accounts.google.com', 'facebook.com', 'www.facebook.com', 'm.facebook.com', 'web.facebook.com'];
+// Sites allowed to open as a small window inside the app. Empty since Google / Facebook sign-in
+// were removed (2026-12-16): facebook.com links (our page) now open in the computer's browser.
+const POPUP_HOSTS = [];
 // Links that leave the app go to the computer's browser / mail / phone app.
 const EXTERNAL_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:', 'sms:', 'whatsapp:'];
 // What the app's pages may ask the computer for.

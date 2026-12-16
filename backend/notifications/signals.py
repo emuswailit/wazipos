@@ -392,7 +392,13 @@ def notify_payout(row):
         sms = True
     else:
         return
-    channels = dict(email=True, sms=sms, push=True, sms_text=f"{subject}. {lines[0]}", data={"type": "payout", "payout": str(row.pk)})
+    sms_text = f"{subject}. {lines[0]}"
+    if status == OrderPayouts.Status.PAID:
+        # A receipt for money paid out: add the WaziPOS help line (core.notify prefixes "WaziPOS: ").
+        from core.email_layout import sms_receipt
+
+        sms_text = sms_receipt(sms_text, limit=300 - len("WaziPOS: "))
+    channels = dict(email=True, sms=sms, push=True, sms_text=sms_text, data={"type": "payout", "payout": str(row.pk)})
     if person:
         deliver_to_users([payee_user], subject, lines, **channels)
     elif row.payee_entity_id and str(row.payee_entity.entity_type or "").lower() == "default":  # the platform business

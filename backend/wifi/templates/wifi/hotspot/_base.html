@@ -80,6 +80,19 @@
         .hidden { display: none !important; }
         .foot { margin-top: 1rem; text-align: center; font-size: 0.8rem; color: var(--faint); }
         .foot a { color: var(--accent); text-decoration: none; font-weight: 700; }
+        /* WaziPOS contacts: transparent pills in each company's own colours (same as the app and emails). */
+        .social { margin-top: 0.7rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+        .foot .social a { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+                          border: 1.5px solid currentColor; background: transparent; font-size: 0.75rem; font-weight: 700; }
+        .foot .social a .ic { width: 1.1rem; height: 1.1rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+                              color: #fff; font-size: 0.62rem; font-weight: 800; }
+        .foot .social .s-call { color: #34d399; } .foot .social .s-call .ic { background: #16a34a; }
+        .foot .social .s-wa { color: #25D366; } .foot .social .s-wa .ic { background: #25D366; }
+        .foot .social .s-mail { color: #f28b82; } .foot .social .s-mail .ic { background: #EA4335; }
+        .foot .social .s-fb { color: #5b9cff; } .foot .social .s-fb .ic { background: #1877F2; }
+        .foot .social .s-ig { color: #f472b6; } .foot .social .s-ig .ic { background: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF); }
+        .foot .social .s-tt { color: #ffffff; border-color: #FE2C55; } .foot .social .s-tt .ic { background: #010101; box-shadow: 0 0 0 1.5px #25F4EE; }
+        .foot .social-label { margin-top: 0.9rem; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; }
         label.field { display: block; text-align: left; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin: 1.1rem 0 0.4rem;
                       letter-spacing: 0.03em; text-transform: uppercase; }
         .input { width: 100%; padding: 0.9rem 1rem; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06);
@@ -95,6 +108,17 @@
         {% block content %}{% endblock %}
         <div class="foot">
             {% block foot %}Need help? <a href="tel:{{ contact|default:'0733217348' }}">{{ contact|default:"0733217348" }}</a>{% endblock %}
+            {% block social %}
+            <div class="social-label">WaziPOS</div>
+            <div class="social">
+                <a class="s-call" href="tel:+254700829309"><span class="ic">&#9742;</span>0700 829 309</a>
+                <a class="s-wa" href="https://wa.me/254700829309" target="_blank" rel="noopener"><span class="ic">W</span>WhatsApp</a>
+                <a class="s-mail" href="mailto:info@wazipos.co.ke"><span class="ic">@</span>info@wazipos.co.ke</a>
+                <a class="s-fb" href="https://www.facebook.com/profile.php?id=61597339634011" target="_blank" rel="noopener"><span class="ic">f</span>@wazipos</a>
+                <a class="s-ig" href="https://www.instagram.com/wazipos2025/" target="_blank" rel="noopener"><span class="ic">&#9673;</span>@wazipos2025</a>
+                <a class="s-tt" href="https://www.tiktok.com/@wazipos" target="_blank" rel="noopener"><span class="ic">&#9834;</span>@wazipos</a>
+            </div>
+            {% endblock %}
         </div>
     </div>
     {% block scripts %}{% endblock %}

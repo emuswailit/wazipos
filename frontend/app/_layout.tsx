@@ -1,5 +1,6 @@
 // app/_layout.tsx
 
+import ContactLinks from '@/components/common/ContactLinks';
 import { useNotificationTaps, usePushRegistration } from '@/hooks/usePushRegistration';
 import { useLiveAlerts } from '@/hooks/useLiveAlerts';
 import LiveAlertsHost from '@/components/common/LiveAlertsHost';
@@ -367,6 +368,17 @@ function GlobalAppShellLayout() {
                     }
                   />
                 </View>
+              </View>
+
+              {/* How to reach WaziPOS: phone, WhatsApp, email and social media (components/common/ContactLinks). */}
+              <View
+                style={{ borderTopColor: structuralBorderColor }}
+                className="pt-3 pb-2 border-t w-full px-1"
+              >
+                <Text style={{ color: customTextColor, opacity: 0.75, fontFamily: theme.font.semibold, fontSize: 11, letterSpacing: 0.4, marginBottom: 8 }}>
+                  {t('Contact WaziPOS')}
+                </Text>
+                <ContactLinks variant="icons" />
               </View>
 
               <View

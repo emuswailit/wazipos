@@ -636,7 +636,9 @@ def record_payment(user, data):
 
     def run():
         if s.sms_bills and c.reminders_on:
-            _sms(c, text)
+            from core.email_layout import sms_receipt
+
+            _sms(c, sms_receipt(text))  # the SMS receipt carries the WaziPOS help line
         if c.user_id:
             _email(c.user, f"Payment received by {e.title}", [text])
 

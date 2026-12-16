@@ -5,6 +5,7 @@
 // (desktop main.js wazipos:print, receipt mode: no margins); the cash drawer is opened with
 // ESC/POS through the same printer (desktop/rawPrinter.js).
 
+import { CONTACT } from '@/utils/contact';
 import { escapeHtml } from '@/services/printHtml';
 import { desktopBridge, type DesktopPrinter } from '@/utils/desktop';
 
@@ -127,6 +128,9 @@ ${r.offline ? '<div class="c muted" style="margin-top:2mm">Saved offline — syn
 <hr>
 <div class="c">${escapeHtml(footer)}</div>
 <div class="c muted" style="margin-top:1.5mm">Powered by WaziPOS · wazipos.co.ke</div>
+<div class="c muted" style="font-size:${base - 1.5}px">Call/WhatsApp ${escapeHtml(CONTACT.phoneLocal)}</div>
+<div class="c muted" style="font-size:${base - 1.5}px">Facebook &amp; TikTok ${escapeHtml(CONTACT.facebook)}</div>
+<div class="c muted" style="font-size:${base - 1.5}px">Instagram ${escapeHtml(CONTACT.instagram)}</div>
 </body></html>`;
 }
 

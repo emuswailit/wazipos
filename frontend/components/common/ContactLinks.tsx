@@ -11,21 +11,11 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Linking, Platform, Text, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
+import { CONTACT } from '@/utils/contact';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-export const CONTACT = {
-    email: 'info@wazipos.co.ke',
-    phone: '+254 700 829 309',
-    tel: '+254700829309',
-    whatsappUrl: 'https://wa.me/254700829309',
-    facebook: '@wazipos',
-    facebookUrl: 'https://www.facebook.com/profile.php?id=61597339634011',
-    instagram: '@wazipos2025',
-    instagramUrl: 'https://www.instagram.com/wazipos2025/',
-    tiktok: '@wazipos',
-    tiktokUrl: 'https://www.tiktok.com/@wazipos',
-};
+export { CONTACT };
 
 type Brand = { icon: IconName; iconColor: string; badge: [string, string]; ring: string };
 type BrandKey = 'phone' | 'whatsapp' | 'email' | 'facebook' | 'instagram' | 'tiktok';
@@ -57,9 +47,35 @@ export const CONTACT_LINKS: { key: BrandKey; label: () => string; url: string }[
     { key: 'tiktok', label: () => t('TikTok'), url: CONTACT.tiktokUrl },
 ];
 
-export default function ContactLinks({ variant = 'plain', center = false }: { variant?: 'plain' | 'onColor'; center?: boolean }) {
+export default function ContactLinks({ variant = 'plain', center = false }: { variant?: 'plain' | 'onColor' | 'icons'; center?: boolean }) {
     const { theme } = useAuth() as any;
     const onColor = variant === 'onColor';
+    if (variant === 'icons') {
+        // Narrow places (the app menu): just the round logos; the name is read out and shown on hover.
+        return (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: center ? 'center' : 'flex-start' }}>
+                {CONTACT_LINKS.map((c) => {
+                    const brand = BRANDS[c.key];
+                    const label = c.label();
+                    return (
+                        <Pressable
+                            key={c.key}
+                            onPress={() => open(c.url)}
+                            accessibilityRole="link"
+                            accessibilityLabel={label}
+                            {...(Platform.OS === 'web' ? ({ title: label } as any) : {})}
+                            style={({ pressed }: { pressed: boolean }) => [
+                                { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1, borderWidth: c.key === 'tiktok' ? 1 : 0, borderColor: '#FE2C55' },
+                                gradient(brand.badge[0], brand.badge[1]),
+                            ]}
+                        >
+                            <Ionicons name={brand.icon} size={16} color={brand.iconColor} />
+                        </Pressable>
+                    );
+                })}
+            </View>
+        );
+    }
     return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: onColor ? 12 : 10, justifyContent: center ? 'center' : 'flex-start' }}>
             {CONTACT_LINKS.map((c) => {

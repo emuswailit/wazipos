@@ -12,7 +12,7 @@
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { bestMatch } from '@/utils/navActive';
 import { useAudioPlayer } from 'expo-audio';
-import { ChevronLeft, LayoutGrid, LogOut, Maximize2, Minimize2, ScanLine, Settings, Wifi, WifiOff } from 'lucide-react-native';
+import { ChevronLeft, LayoutGrid, LifeBuoy, LogOut, Maximize2, Minimize2, ScanLine, Settings, Wifi, WifiOff } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
@@ -28,7 +28,8 @@ import { cleanPath, useConsoleMenu } from './menu';
 import { startScannerListener, useScannerSeen } from './scanner';
 import { applyZoom, getConsoleSettings, useConsoleSettings } from './settings';
 import SettingsSheet from './SettingsSheet';
-import { Tap } from './ui';
+import { Sheet, Tap } from './ui';
+import ContactLinks from '@/components/common/ContactLinks';
 import { t as tx } from '@/utils/i18n';
 
 export const RAIL_WIDTH = 112;
@@ -112,6 +113,8 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
 
     const [launcher, setLauncher] = useState<{ open: boolean; focus: string | null }>({ open: false, focus: null });
     const [settingsOpen, setSettingsOpen] = useState(false);
+    // Help: how to reach WaziPOS (phone, WhatsApp, email, social media).
+    const [helpOpen, setHelpOpen] = useState(false);
     const [fullScreen, setFullScreen] = useState(false);
     const bridge = desktopBridge();
 
@@ -231,6 +234,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                     ))}
                 </ScrollView>
                 <View style={{ width: RAIL_WIDTH - 32, height: 1, backgroundColor: 'rgba(255,255,255,0.1)', marginVertical: 8 }} />
+                <RailButton icon={LifeBuoy} label={tx('Help')} onPress={() => setHelpOpen(true)} />
                 <RailButton icon={Settings} label={tx('Settings')} onPress={() => setSettingsOpen(true)} />
                 <RailButton icon={LogOut} label={tx('Sign out')} danger onPress={() => void logout()} />
             </View>
@@ -309,6 +313,14 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
             </View>
 
             <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
+            <Sheet visible={helpOpen} onClose={() => setHelpOpen(false)} title={tx('Contact WaziPOS')} subtitle={tx('Questions or help? A real person will answer.')} width={520} side>
+                <View style={{ gap: 14 }}>
+                    <Text style={{ fontFamily: theme.font.regular, fontSize: 15, lineHeight: 22, color: theme.textMuted }}>
+                        {tx('Call or WhatsApp us, send an email, or find us on social media.')}
+                    </Text>
+                    <ContactLinks />
+                </View>
+            </Sheet>
         </View>
     );
 }

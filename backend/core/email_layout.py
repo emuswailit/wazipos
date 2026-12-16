@@ -30,6 +30,21 @@ SITE_URL = "https://wazipos.co.ke"
 SUPPORT_PHONE = "+254 700 829 309"  # calls and WhatsApp (same as the welcome page's CONTACT)
 SUPPORT_TEL = "+254700829309"
 
+# The same contacts squeezed into one SMS line, added to SMS receipts (money received / paid out).
+# Kept short: every 160 characters is another SMS to pay for.
+SMS_CONTACT_LINE = "Help: 0700 829 309 (call/WhatsApp). FB & TikTok @wazipos, IG @wazipos2025"
+
+
+def sms_receipt(text, limit=300):
+    """`text` with SMS_CONTACT_LINE after it, the whole within `limit` characters (the text is cut, never the line)."""
+    text = str(text or "").strip()
+    room = limit - len(SMS_CONTACT_LINE) - 1
+    if room < 40:  # no space worth having: the receipt itself matters more
+        return text[:limit]
+    if len(text) > room:
+        text = text[:room - 3].rstrip() + "..."  # plain dots: "…" would make the SMS unicode (dearer)
+    return f"{text} {SMS_CONTACT_LINE}"
+
 # Where WaziPOS is on social media (frontend app/welcome CONTACT). Shown as small pills in each
 # company's colour: email apps block icon fonts and most images, so text pills are what shows.
 # (label, url, background, background-image or "", text colour)

@@ -14,6 +14,8 @@
 
   Walled garden: allow api.wazipos.co.ke so devices that aren't logged in can reach the
   portal. Nothing else is needed: the M-Pesa / Airtel prompt is sent from the server.
+  Optional: walled-garden.rsc (same folder) also lets the WhatsApp / Facebook / Instagram /
+  TikTok links in the footer open before login.
 
   Look: same colours, type scale and components as the portal pages
   (wifi/templates/wifi/hotspot/_base.html) — keep the two in step.
@@ -92,7 +94,7 @@
             <noscript><button type="submit" class="btn">Continue</button></noscript>
         </form>
     </div>
-    <div class="foot">Pay with M-Pesa or Airtel Money &middot; Powered by WaziPOS</div>
+    <div class="foot">Pay with M-Pesa or Airtel Money &middot; Powered by WaziPOS<br>Help: <a href="tel:+254700829309" style="color:inherit">0700 829 309</a> (call / WhatsApp) &middot; info@wazipos.co.ke<br>Facebook &amp; TikTok @wazipos &middot; Instagram @wazipos2025</div>
 </div>
 <script>
     (function () {
