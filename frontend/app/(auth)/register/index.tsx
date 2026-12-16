@@ -10,6 +10,7 @@
 //      confirm phone → optional business → optional collection account (national ID
 //      checked with IPRS) → confirm email → done (WaziPOS is emailed).
 
+import { errorText } from '@/utils/apiFeedback';
 import authService, { type SelfRegisterInput } from '@/api/authApi';
 import countriesApi, { type SignupCountry } from '@/api/countriesApi';
 import { ChoiceChips, FormRow } from '@/components/common/listScreen';
@@ -193,7 +194,7 @@ export default function RegisterScreen() {
                                             router.replace(`/getStarted${q ? `?${q}` : ''}` as any);
                                         } else {
                                             const errs = res.data?.errors;
-                                            setErrors(Array.isArray(errs) && errs.length ? errs.map((x: string) => t(x)) : [t(res.data?.response_message || res.problem || 'Your account could not be created.')]);
+                                            setErrors(Array.isArray(errs) && errs.length ? errs.map((x: string) => t(x)) : [t(errorText(res, 'Your account could not be created.'))]);
                                         }
                                     } catch (e: any) {
                                         setErrors([t(e?.message || 'Could not reach the server.')]);

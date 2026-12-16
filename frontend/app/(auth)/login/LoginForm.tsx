@@ -1,3 +1,4 @@
+import { errorText } from "@/utils/apiFeedback";
 import authService from '@/api/authApi';
 import { useAuth } from "@/context/AuthContext";
 import { useT, t as tx } from "@/utils/i18n";
@@ -52,7 +53,7 @@ export default function LoginForm() {
         }
 
         if (!response.ok) {
-            setAuthErrors([t(response.data?.message || response.data?.response_message || "Network error. Please try again later.")]);
+            setAuthErrors([t(response.data?.message || response.data?.response_message || errorText(response, "Could not sign in. Please try again."))]);
         }
     };
 

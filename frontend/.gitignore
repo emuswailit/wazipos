@@ -2,6 +2,8 @@
 
 # dependencies
 node_modules/
+# The web build puts the icon fonts (Ionicons…) under dist/assets/node_modules: deploy them.
+!dist/assets/node_modules/
 
 # Expo
 .expo/

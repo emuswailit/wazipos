@@ -44,8 +44,16 @@ def custom_exception_handler(exc, context):
 
 
 def _handle_generic_error(exc, context, response):
-    # Wrap DRF's response body in the `errors` key.
-    response.data = {"errors": response.data}
+    # A refusal that already speaks the app's shape (response_message, e.g. the token
+    # sign-in gate in authentication/utils/sessions.py) goes out as it is, with its message
+    # as a plain `errors` list, so the app shows the words and not "CLIENT_ERROR".
+    data = response.data
+    if isinstance(data, dict) and data.get("response_message"):
+        message = str(data["response_message"])
+        response.data = {**{k: (str(v) if not isinstance(v, (list, dict)) else v) for k, v in data.items()}, "errors": [message]}
+        return response
+    # Otherwise wrap DRF's response body in the `errors` key.
+    response.data = {"errors": data}
     return response
 
 

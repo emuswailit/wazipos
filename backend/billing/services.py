@@ -194,6 +194,10 @@ def sign_in_problem(user):
     entity = getattr(user, "entity", None)
     if entity is None:
         return None
+    # The platform's own business ("Default") is where every new sign-up and shopper sits.
+    # They're not its staff, so its token balance must never keep them out.
+    if str(getattr(entity, "entity_type", "") or "").lower() == "default":
+        return None
     ok, _reason = can_operate(entity)
     if ok or is_entity_admin(user, entity) or is_platform_admin(user) or can_work_offline(user, entity):
         return None
