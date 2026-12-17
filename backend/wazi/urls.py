@@ -22,6 +22,7 @@ from rest_framework import permissions
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 from authentication.views import LoginPage, RetiredAuthRoute, RetiredSocialSignIn
+from core.email_test import email_test_view
 
 
 schema_view = get_schema_view(
@@ -47,6 +48,8 @@ urlpatterns = [
     path("redoc/", schema_view.with_ui("redoc", cache_timeout=0), name="schema-redoc"),
     path("api/v1/ussd/", include("ussd.urls")),
     path("admin/", admin.site.urls),
+    # Test email's button (python manage.py send_test_email): signed, read-only server check.
+    path("email-test/<str:token>/", email_test_view, name="email_test"),
     path("login/", LoginPage.as_view(), name="login"),
     # Retired: dj-rest-auth login / registration (other token format, users without an
     # entity). Sign-in is /api/v1/authentication/ (Users.tokens()). Google / Facebook sign-in were
