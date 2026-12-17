@@ -302,7 +302,9 @@ def till_pin_refused():
 
 
 def _pin_fp():
-    phone = str(config("WAZIPOS_SYSTEM_TILL_PHONE", default="") or "").strip()
+    from payments.utils.collection import till_phone_raw
+
+    phone = str(till_phone_raw() or "").strip()
     return hashlib.sha256(f"{phone}:{till_pin()}".encode()).hexdigest()[:24]  # never the PIN itself
 
 
@@ -427,10 +429,12 @@ _PIN_OK_TTL = 6 * 3600
 
 def till_pin():
     """The system till's PIN, only ever from backend/.env (WAZIPOS_SYSTEM_TILL_PIN). Never logged or stored."""
-    return str(config("WAZIPOS_SYSTEM_TILL_PIN", default="") or "").strip()
+    from payments.utils.collection import till_pin_raw
+
+    return str(till_pin_raw() or "").strip()
 
 
-def describe_till_pin():
+def describe_till_pin(key_name=None):
     """
     WAZIPOS_SYSTEM_TILL_PIN described WITHOUT revealing it, to catch .env mistakes: length, digits
     only, stray spaces / quotes, and a fingerprint that changes whenever the PIN changes. The
@@ -439,11 +443,17 @@ def describe_till_pin():
     """
     import hmac
 
-    raw = config("WAZIPOS_SYSTEM_TILL_PIN", default="")
+    from payments.utils.collection import till_pin_key, till_pin_raw
+
+    if key_name:
+        raw = config(key_name, default="")
+    else:
+        key_name = till_pin_key()
+        raw = till_pin_raw()
     raw = "" if raw is None else str(raw)
     pin = raw.strip()
     if not pin:
-        return "WAZIPOS_SYSTEM_TILL_PIN loaded: EMPTY"
+        return f"{key_name} loaded: EMPTY"
     problems = []
     if raw != pin:
         problems.append("spaces around it")
@@ -459,7 +469,7 @@ def describe_till_pin():
         key = b"wazipos"
     fingerprint = hmac.new(key, pin.encode(), hashlib.sha256).hexdigest()[:6]
     return (
-        f"WAZIPOS_SYSTEM_TILL_PIN loaded: {len(pin)} characters, "
+        f"{key_name} loaded: {len(pin)} characters, "
         f"{'digits only' if pin.isdigit() else 'NOT digits only'}, "
         f"{'no spaces or quotes' if not problems else 'problems: ' + ', '.join(problems)}, fingerprint {fingerprint}"
     )
@@ -521,7 +531,9 @@ def till_pin_ready(pin=None):
     if not pin:
         ensure_till_pin_set("payout run")  # alerts the super admin (hourly)
         return False, "Payouts from the system till need its PIN: set WAZIPOS_SYSTEM_TILL_PIN in backend/.env"
-    phone = str(config("WAZIPOS_SYSTEM_TILL_PHONE", default="") or "").strip()
+    from payments.utils.collection import till_phone_raw
+
+    phone = str(till_phone_raw() or "").strip()
     if not phone:
         return True, ""
     fp = hashlib.sha256(f"{phone}:{pin}".encode()).hexdigest()[:24]  # never the PIN itself

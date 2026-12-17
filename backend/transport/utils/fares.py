@@ -68,9 +68,19 @@ def charge_fare(vehicle, amount, phone, reference, description="FARE"):
 
     try:
         account_to, row = fare_destination(vehicle)
+        from payments.utils.collection import collect_all_on
         from payments.utils.entity_wallets import is_demo_pay_in, pay_in_target
 
         entity = getattr(vehicle, "entity", None) if vehicle is not None else None
+        if collect_all_on() and not is_demo_pay_in(entity):
+            # Collect-all mode: into the WaziPOS collection account, then paid out to the vehicle
+            # holder's payout account by the payout ledger (fares sweep).
+            from payments.utils.collection import collection_account
+
+            account_to = pay_in_target(entity, reference, collection_account(), "COLLECT", amount=amount, payer=phone,
+                                       order_kind="fare", order_id=str(getattr(vehicle, "pk", "") or ""))
+            errors, result, telco = push_to_account(account_to, reference, Decimal(str(amount)), phone, description)
+            return errors, result, None, telco
         if is_demo_pay_in(entity):
             row = None  # demo fares never reach a vehicle / rider wallet
         elif row is None:
@@ -88,7 +98,9 @@ def charge_fare(vehicle, amount, phone, reference, description="FARE"):
 def record_fare(*, vehicle, trip, amount, reference, payment_method, status, owner, entity, row=None,
                 psp_result=None, telco=None, msisdn=None, tickets=()):
     """Create the TicketPayment for these tickets (tied to the vehicle collection account)."""
-    if row is None and vehicle is not None and status == "SUCCESS":
+    from payments.utils.collection import collect_all_on
+
+    if row is None and vehicle is not None and status == "SUCCESS" and not collect_all_on():
         # Cash and other offline fares: attributed to the wallet the vehicle's fares go to.
         row = fare_destination(vehicle)[1] if (collection_account_of(vehicle) or entity_collection_account(vehicle.entity)) else None
     from payments.models import JambopayAccounts

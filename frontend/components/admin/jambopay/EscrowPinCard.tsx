@@ -10,7 +10,7 @@
 // A changed PIN must then be put in .env and the services restarted; until then the old PIN is
 // never tried. Backend: payments/utils/escrow_pin_admin.py (POST /payments/admin/wallet-pin).
 
-import jambopayAccountsApi, { errorOf, isOk, type EscrowPinAction, type EscrowPinStatus } from '@/api/jambopayAccountsApi';
+import jambopayAccountsApi, { errorOf, isOk, type EscrowPinAction, type EscrowPinStatus, type PinAccount } from '@/api/jambopayAccountsApi';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,6 +28,7 @@ const STATE_COLOR: Record<EscrowPinStatus['state'], string> = {
     REFUSED: RED,
     OFF: '#94a3b8',
     NO_ESCROW: RED,
+    INACTIVE: '#94a3b8',
 };
 const STATE_LABEL: Record<EscrowPinStatus['state'], string> = {
     ON: 'Automatic releases on',
@@ -35,12 +36,15 @@ const STATE_LABEL: Record<EscrowPinStatus['state'], string> = {
     NO_PIN: 'No PIN in .env',
     REFUSED: 'Stopped: PIN refused',
     OFF: 'Switched off',
-    NO_ESCROW: 'No escrow account',
+    NO_ESCROW: 'No account recorded',
+    INACTIVE: 'Not used for payouts now',
 };
 
 type PinMode = null | 'EscrowSetPin' | 'EscrowChangePin';
 
-export default function EscrowPinCard() {
+/** `account`: ESCROW (the escrow) or COLLECTION (the WaziPOS collection account). */
+export default function EscrowPinCard({ account = 'ESCROW' }: { account?: PinAccount }) {
+    const isCollection = account === 'COLLECTION';
     const { theme, border, inputBg } = useListTokens();
     const [s, setS] = useState<EscrowPinStatus | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
@@ -53,7 +57,7 @@ export default function EscrowPinCard() {
         setBusy(action);
         if (action !== 'EscrowPinStatus') setMsg(null);
         try {
-            const res: any = await jambopayAccountsApi.escrowPin(action, sentPin);
+            const res: any = await jambopayAccountsApi.escrowPin(action, sentPin, account);
             if (isOk(res)) {
                 const data: EscrowPinStatus = res.data.wallet_pin;
                 setS(data);
@@ -67,7 +71,7 @@ export default function EscrowPinCard() {
             setBusy(null);
         }
         return false;
-    }, []);
+    }, [account]);
 
     useEffect(() => {
         void run('EscrowPinStatus');
@@ -132,7 +136,7 @@ export default function EscrowPinCard() {
         <View className="rounded-2xl p-4" style={{ borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 10 }}>
             <View className="flex-row items-center gap-2">
                 <Ionicons name="lock-closed-outline" size={18} color={theme.primary} />
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Escrow PIN & automatic releases')}</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{isCollection ? tx('Collection account PIN & automatic payouts') : tx('Escrow PIN & automatic releases')}</Text>
                 {s ? (
                     <View className="rounded-full px-2 py-1" style={{ backgroundColor: color + '1f' }}>
                         <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx(STATE_LABEL[s.state])}</Text>
@@ -140,7 +144,9 @@ export default function EscrowPinCard() {
                 ) : null}
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                {tx('Payouts the system makes due from the WaziPOS escrow (goods to sellers, delivery pay to riders and couriers) go out by themselves with this PIN. The PIN is kept only in the server\'s .env file: it is never stored or shown here.')}
+                {isCollection
+                    ? tx('While WaziPOS collects every payment into its collection account, the payouts to businesses\' and people\'s payout accounts go out by themselves with this PIN. The PIN is kept only in the server\'s .env file: it is never stored or shown here.')
+                    : tx('Payouts the system makes due from the WaziPOS escrow (goods to sellers, delivery pay to riders and couriers) go out by themselves with this PIN. The PIN is kept only in the server\'s .env file: it is never stored or shown here.')}
             </Text>
 
             {!s ? (
@@ -148,15 +154,15 @@ export default function EscrowPinCard() {
             ) : (
                 <View style={{ gap: 5 }}>
                     <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s.state_text}</Text>
-                    {row(tx('Escrow account'), s.escrow_account || tx('Not recorded'))}
-                    {row(tx('Profile phone'), s.holder_phone || tx('Not set (WAZIPOS_SYSTEM_TILL_PHONE)'), s.holder_phone ? undefined : RED)}
+                    {row(isCollection ? tx('Collection account') : tx('Escrow account'), s.escrow_account || tx('Not recorded'))}
+                    {row(tx('Profile phone'), s.holder_phone || tx('Not set ({key})', { key: s.phone_key || (isCollection ? 'WAZIPOS_COLLECTION_PHONE' : 'WAZIPOS_SYSTEM_TILL_PHONE') }), s.holder_phone ? undefined : RED)}
                     {row(tx('PIN in .env'), s.pin_loaded ? s.pin_description : tx('None'), s.pin_loaded ? undefined : AMBER)}
                     {row(
                         tx('JamboPay says'),
                         s.pin_refused ? s.pin_refused : s.pin_accepted ? tx('PIN accepted') : s.pin_loaded ? tx('Not checked yet') : '—',
                         s.pin_refused ? RED : s.pin_accepted ? GREEN : undefined,
                     )}
-                    {row(tx('Waiting to release'), tx('{count} payout(s), {total}', { count: s.due_count, total: formatKES(s.due_total) }))}
+                    {s.active === false ? null : row(tx('Waiting to release'), tx('{count} payout(s), {total}', { count: s.due_count, total: formatKES(s.due_total) }))}
                 </View>
             )}
 
@@ -165,7 +171,9 @@ export default function EscrowPinCard() {
                     {button(tx('Check .env PIN'), 'shield-checkmark-outline', () => void run('EscrowCheckEnvPin'), { key: 'EscrowCheckEnvPin', disabled: !s.pin_loaded || !s.holder_phone })}
                     {button(tx('Set first PIN'), 'key-outline', () => { setMode(mode === 'EscrowSetPin' ? null : 'EscrowSetPin'); setMsg(null); }, { key: 'EscrowSetPin', ghost: true, disabled: !s.holder_phone })}
                     {button(tx('Change PIN'), 'create-outline', () => { setMode(mode === 'EscrowChangePin' ? null : 'EscrowChangePin'); setMsg(null); }, { key: 'EscrowChangePin', ghost: true, disabled: !s.holder_phone })}
-                    {s.paused
+                    {s.active === false
+                        ? null
+                        : s.paused
                         ? button(tx('Resume automatic releases'), 'play-outline', () => void run('EscrowResumeAutoRelease'), { key: 'EscrowResumeAutoRelease' })
                         : button(tx('Pause automatic releases'), 'pause-outline', () => void run('EscrowPauseAutoRelease'), { key: 'EscrowPauseAutoRelease', ghost: true })}
                     {button(tx('Refresh'), 'refresh-outline', () => void run('EscrowPinStatus'), { key: 'EscrowPinStatus', ghost: true })}
@@ -176,7 +184,9 @@ export default function EscrowPinCard() {
                 <View style={{ gap: 8 }}>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
                         {mode === 'EscrowSetPin'
-                            ? tx('Give the escrow profile its first PIN at JamboPay.')
+                            ? (isCollection ? tx('Give the collection account\'s profile its first PIN at JamboPay.') : tx('Give the escrow profile its first PIN at JamboPay.'))
+                            : isCollection
+                            ? tx('Change the collection account\'s PIN at JamboPay. Afterwards put the same PIN in .env as {key} and restart; until then automatic payouts wait.', { key: s?.pin_key || 'WAZIPOS_COLLECTION_PIN' })
                             : tx('Change the escrow profile\'s PIN at JamboPay. Afterwards put the same PIN in .env and restart; until then automatic releases wait.')}
                     </Text>
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>

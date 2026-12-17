@@ -435,7 +435,8 @@ def repay(user, data, source="APP", facility=None):
     from payments.utils.entity_wallets import pay_in_target
 
     wallet = pay_in_target(f.lender.entity, ref, wallet, "DIRECT", amount=int(amount), payer=phone, user=user,
-                           order_kind="loan_repayment", order_id=str(f.pk))
+                           order_kind="loan_repayment", order_id=str(f.pk),
+                           collect=False)  # repayments go straight to the lender's wallet (no payout sweep)
     errors, result, _telco = push_to_account(wallet, ref, int(amount), phone, description=f"Loan {f.reference} {f.lender.display_name}"[:60])
     if errors:
         raise CreditError("Prompt not sent", errors)

@@ -96,6 +96,10 @@ def on_market_q(prefix=""):
     from django.db.models import F
 
     from payments.models import JambopayAccounts
+    from payments.utils.collection import collect_all_on
+
+    if collect_all_on():
+        return Q()  # collect-all mode: WaziPOS collects for every business, so all are listed
 
     ids = (JambopayAccounts.objects.filter(kind="BUSINESS", status="ACTIVE", holder_id=F("entity__owner_id"))
            .exclude(account_number=None).exclude(account_number="").values("entity_id"))

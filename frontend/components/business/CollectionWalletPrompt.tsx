@@ -35,6 +35,28 @@ export default function CollectionWalletPrompt() {
         }, []),
     );
 
+    if (status?.collect_all) {
+        // WaziPOS collects every payment and pays it out: the business needs a payout account only.
+        if (status.has_payout_account) return null;
+        const who = status.entity?.title || t('your business');
+        return (
+            <View className="w-full rounded-2xl p-4" style={{ gap: 10, borderWidth: 2, borderColor: AMBER, backgroundColor: `${AMBER}14` }} accessibilityRole="alert">
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{t('Add a payout account for {name}', { name: who })}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                    {t('WaziPOS collects your M-Pesa, Airtel Money and online payments and pays them out to your payout account as soon as each payment goes through. Add one so your money is not kept waiting.')}
+                </Text>
+                <Pressable
+                    onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)}
+                    className="flex-row items-center justify-center rounded-xl h-12"
+                    style={{ gap: 6, backgroundColor: AMBER }}
+                    accessibilityRole="button"
+                >
+                    <Ionicons name="add-circle-outline" size={18} color="#fff" />
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14.5 }}>{t('Add payout account')}</Text>
+                </Pressable>
+            </View>
+        );
+    }
     if (!status || !status.rule || status.wallet) return null;
     const name = status.entity?.title || t('your business');
     const canOpen = status.can_manage || (status.my_roles || []).includes('ADMINISTRATOR');

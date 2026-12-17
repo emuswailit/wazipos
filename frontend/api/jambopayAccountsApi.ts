@@ -126,8 +126,15 @@ export type EscrowPinAction =
     | 'EscrowChangePin'
     | 'EscrowPauseAutoRelease'
     | 'EscrowResumeAutoRelease';
+/** ESCROW: the escrow (WAZIPOS_SYSTEM_TILL_PIN); COLLECTION: the collection account (WAZIPOS_COLLECTION_PIN). */
+export type PinAccount = 'ESCROW' | 'COLLECTION';
 export interface EscrowPinStatus {
-    state: 'ON' | 'PAUSED' | 'NO_PIN' | 'REFUSED' | 'OFF' | 'NO_ESCROW';
+    account?: PinAccount;
+    /** Automatic payouts leave from this account now. */
+    active?: boolean;
+    pin_key?: string;
+    phone_key?: string;
+    state: 'ON' | 'PAUSED' | 'NO_PIN' | 'REFUSED' | 'OFF' | 'NO_ESCROW' | 'INACTIVE';
     state_text: string;
     escrow_account: string | null;
     holder_phone: string | null;
@@ -335,8 +342,8 @@ export default {
     checkBalance: (account_number: string) => client.post('/payments/admin', { action: 'SuperuserCheckJambopayBalance', account_number }, { timeout: 60000 }),
     getAccountByPhone: (phone: string) => client.post('/payments/admin', { action: 'SuperuserGetJambopayAccountByPhone', phone }, { timeout: 60000 }),
     /** The PIN is sent to JamboPay through our server and never stored or returned. */
-    escrowPin: (action: EscrowPinAction, pin?: string) =>
-        client.post('/payments/admin/wallet-pin', { action, ...(pin ? { pin } : {}) }, { timeout: 60000 }),
+    escrowPin: (action: EscrowPinAction, pin?: string, account: PinAccount = 'ESCROW') =>
+        client.post('/payments/admin/wallet-pin', { action, account, ...(pin ? { pin } : {}) }, { timeout: 60000 }),
     walletPin: (action: WalletPinAction, phone_number: string, pin?: string) =>
         client.post('/payments/admin/wallet-pin', { action, phone_number, ...(pin ? { pin } : {}) }, { timeout: 60000 }),
 };

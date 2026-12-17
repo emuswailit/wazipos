@@ -370,7 +370,8 @@ def donate(user, data):
 
         # Into the charity's wallet; a demo charity's into the WaziPOS collection account.
         account_to = pay_in_target(c, reference, w.account_number, "DIRECT", amount=amount, payer=msisdn, user=user,
-                                   order_kind="donation", order_id=str(appeal.pk) if appeal else "")
+                                   order_kind="donation", order_id=str(appeal.pk) if appeal else "",
+                                   collect=False)  # donations stay in the charity's wallet (no payout sweep)
         errors, result, _ = push_to_account(account_to, reference, amount, msisdn, "DONATION")
         if errors:
             raise CharityError("The payment prompt was not sent", errors)

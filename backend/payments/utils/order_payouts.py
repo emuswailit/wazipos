@@ -183,13 +183,29 @@ def _user_wallet(user):
     return number if number and number != collection_account_or_none() else ""
 
 
+def _collect_all():
+    from payments.utils.collection import collect_all_on
+
+    return collect_all_on()
+
+
 def entity_destination(entity):
-    """(wallet_number, None): held money goes to the business's collection wallet only ("" while it has none)."""
+    """(wallet_number, None): held money goes to the business's collection wallet only ("" while it has none).
+    Collect-all mode: ("", the business's active payout account or None)."""
+    if _collect_all():
+        from authentication.utils.platform_entity import is_platform_entity
+
+        if entity is not None and is_platform_entity(entity):
+            return "", None  # WaziPOS's own money is already in its collection account
+        return "", _entity_account(entity)
     return _entity_wallet(entity), None
 
 
 def user_destination(user):
-    """(wallet_number, None): held money goes to the person's own WaziPOS wallet only ("" while they have none)."""
+    """(wallet_number, None): held money goes to the person's own WaziPOS wallet only ("" while they have none).
+    Collect-all mode: ("", the person's active payout account or None)."""
+    if _collect_all():
+        return "", _user_account(user)
     return _user_wallet(user), None
 
 
@@ -340,13 +356,30 @@ def _source_refused(reason):
 
 
 def _refresh_accounts():
-    """NO_ACCOUNT rows whose payee has since opened their wallet become DUE (wallets only)."""
+    """NO_ACCOUNT rows whose payee has since opened their wallet (collect-all mode: added a payout
+    account) become DUE. Collect-all mode also moves DUE rows still pointing at a wallet to the
+    payee's payout account (rows made before the switch)."""
+    collect_all = _collect_all()
     for row in OrderPayouts.objects.filter(status=OrderPayouts.Status.NO_ACCOUNT).select_related("payee_entity", "payee_user")[:500]:
-        wallet = _entity_wallet(row.payee_entity) if row.payee_entity_id else _user_wallet(row.payee_user)
-        if wallet:
-            row.wallet_number, row.entity_account, row.user_account = wallet, None, None
+        wallet, account = entity_destination(row.payee_entity) if row.payee_entity_id else user_destination(row.payee_user)
+        if wallet or account:
+            row.wallet_number = wallet or None
+            row.entity_account = account if row.payee_entity_id else None
+            row.user_account = account if not row.payee_entity_id else None
             row.status, row.note = OrderPayouts.Status.DUE, ""
             row.save(update_fields=["wallet_number", "entity_account", "user_account", "status", "note", "updated"])
+    if not collect_all:
+        return
+    stale = (OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE).exclude(wallet_number__isnull=True).exclude(wallet_number="")
+             .exclude(payee_kind=OrderPayouts.PayeeKind.SETTLEMENT).select_related("payee_entity", "payee_user"))
+    for row in stale[:500]:
+        _wallet, account = entity_destination(row.payee_entity) if row.payee_entity_id else user_destination(row.payee_user)
+        row.wallet_number = None
+        row.entity_account = account if row.payee_entity_id else None
+        row.user_account = account if not row.payee_entity_id else None
+        if account is None:
+            row.status, row.note = OrderPayouts.Status.NO_ACCOUNT, "Waiting for a payout account"
+        row.save(update_fields=["wallet_number", "entity_account", "user_account", "status", "note", "updated"])
 
 
 def _on_paid(row):
@@ -663,6 +696,10 @@ AUTO_RELEASE_KINDS = (
     OrderPayouts.PayeeKind.VENDOR, OrderPayouts.PayeeKind.DELIVERY_PERSON, OrderPayouts.PayeeKind.COURIER,
 )
 AUTO_RELEASE_BATCH = 30
+# Collect-all mode pays everything owed to businesses and people automatically, except these.
+COLLECT_ALL_DELIBERATE = (
+    OrderPayouts.PayeeKind.AGENT_COMMISSION, OrderPayouts.PayeeKind.STOCKTAKER, OrderPayouts.PayeeKind.SETTLEMENT,
+)
 
 
 def _auto_release_escrow():
@@ -674,6 +711,7 @@ def _auto_release_escrow():
 
     if not payout_core.escrow_auto_release_on() or not payout_core.till_pin():
         return 0
+    collect_all = _collect_all()
     from payments.utils.escrow_pin_admin import auto_release_paused
 
     if auto_release_paused()[0]:
@@ -686,13 +724,24 @@ def _auto_release_escrow():
     ok, reason = payout_core.till_pin_ready()
     if not ok:
         return 0
-    rows = (
-        OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE, payee_kind__in=AUTO_RELEASE_KINDS, amount__gte=MIN_PAYOUT)
-        .filter(Q(source_account__isnull=True) | Q(source_account="") | Q(source_account=escrow))
-        .exclude(wallet_number__isnull=True).exclude(wallet_number="")
-        .order_by("due_at", "created")
-        .values_list("id", flat=True)[:AUTO_RELEASE_BATCH]
-    )
+    if collect_all:
+        # Collect-all mode: every payout owed to a business or person goes out by itself, to its
+        # payout account. Commissions, bonuses and WaziPOS's own settlement stay deliberate (OTP).
+        from payments.utils.collection import REVENUE_PAYOUT_KINDS
+
+        rows = (
+            OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE, amount__gte=MIN_PAYOUT)
+            .exclude(payee_kind__in=COLLECT_ALL_DELIBERATE).exclude(order_kind__in=REVENUE_PAYOUT_KINDS)
+            .filter(Q(source_account__isnull=True) | Q(source_account="") | Q(source_account=escrow))
+            .filter(Q(entity_account__isnull=False) | Q(user_account__isnull=False))
+        )
+    else:
+        rows = (
+            OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE, payee_kind__in=AUTO_RELEASE_KINDS, amount__gte=MIN_PAYOUT)
+            .filter(Q(source_account__isnull=True) | Q(source_account="") | Q(source_account=escrow))
+            .exclude(wallet_number__isnull=True).exclude(wallet_number="")
+        )
+    rows = rows.order_by("due_at", "created").values_list("id", flat=True)[:AUTO_RELEASE_BATCH]
     sent = 0
     for row_id in list(rows):
         with transaction.atomic():
@@ -700,18 +749,20 @@ def _auto_release_escrow():
             if row is None:
                 continue
             dest, account, wallet, narration = _plan(row)
-            if dest is None or dest[0] != "WALLET":
+            if dest is None or (dest[0] != "WALLET" and not collect_all):
                 continue
             # Marked first: a crash after JamboPay took it never sends it twice (the run looks it up by orderId).
             row.reference_number = payout_core.new_order_id(platform_entity())
             row.psp_reference = None
             row.attempts += 1
             row.status = OrderPayouts.Status.PROCESSING
-            row.note = "Released automatically from the WaziPOS escrow"
+            row.note = ("Paid out automatically from the WaziPOS collection account" if collect_all
+                        else "Released automatically from the WaziPOS escrow")
             row.save(update_fields=["reference_number", "psp_reference", "attempts", "status", "note", "updated"])
         kind, number, ref = dest
         try:
-            psp_ref = payout_core.release_from_escrow(row.amount, kind, number, ref, row.reference_number, narration)
+            psp_ref = payout_core.release_from_escrow(row.amount, kind, number, ref, row.reference_number, narration,
+                                                      name=getattr(account, "account_name", None))
         except payout_core.PayoutUnreachable:
             # Outcome unknown: stays PROCESSING; the run checks JamboPay (and resends after 15 min if it never registered).
             continue
@@ -747,7 +798,20 @@ def _send_due(token=None):
 
 
 def run_payouts():
-    """Celery: collected pay-ins -> payouts; accounts added -> DUE; check payouts in flight; send what's due."""
+    """Celery: collected pay-ins -> payouts; accounts added -> DUE; check payouts in flight; send what's due.
+    One run at a time (the 2-minute run, a pay-in that just succeeded, the JamboPay screen)."""
+    from django.core.cache import cache
+
+    lock = "wazipos:payout-run:lock"
+    if not cache.add(lock, 1, 600):
+        return 0  # another run is going; it (or the next) picks this up
+    try:
+        return _run_payouts()
+    finally:
+        cache.delete(lock)
+
+
+def _run_payouts():
     from payments.utils.collection_payouts import sweep_collections
     from payments.utils.system_till import get_jambopay_token
 

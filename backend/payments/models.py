@@ -1386,6 +1386,9 @@ class PayInRoutes(models.Model):
         USER_WALLET = "USER_WALLET", _("Straight to a person's wallet")
         WAZIPOS = "WAZIPOS", _("WaziPOS's own collection account")
         DEMO = "DEMO", _("Demo business: WaziPOS collection account")
+        # Collect-all mode (payments/utils/collection.collect_all_on): into the WaziPOS collection
+        # account, then paid out to the payee's payout account.
+        COLLECT = "COLLECT", _("WaziPOS collection account, paid out to payout accounts")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     reference = models.CharField(max_length=64, unique=True)

@@ -34,7 +34,9 @@ from django.db.models import Q
 from django.utils import timezone
 
 from payments.models import OrderPayouts
-from payments.utils.order_payouts import OFFLINE_METHODS, _entity_wallet, _q, _user_wallet, release_vendor
+from payments.utils.order_payouts import (
+    OFFLINE_METHODS, _collect_all, _q, entity_destination, release_vendor, user_destination,
+)
 from utils.logging import create_log
 
 LOOKBACK_DAYS = 45
@@ -58,13 +60,16 @@ def _pay(kind, oid, reference, seller, *, gross, payee_entity=None, payee_user=N
     if gross <= 0:
         return None
     commission = _q(min(commission, gross))
-    wallet = _entity_wallet(payee_entity) if payee_entity is not None else _user_wallet(payee_user)
+    # The payee's wallet, or (collect-all mode) their payout account.
+    wallet, account = entity_destination(payee_entity) if payee_entity is not None else user_destination(payee_user)
+    ready = bool(wallet or account)
     return OrderPayouts.objects.create(
         payee_kind=payee_kind, order_kind=kind, order_id=str(oid), order_reference=str(reference or oid)[:64],
-        seller=seller, payee_entity=payee_entity, payee_user=payee_user, wallet_number=wallet,
+        seller=seller, payee_entity=payee_entity, payee_user=payee_user, wallet_number=wallet or None,
+        entity_account=account if payee_entity is not None else None, user_account=account if payee_entity is None else None,
         gross_amount=gross, commission_amount=commission, amount=_q(gross - commission),
-        status=OrderPayouts.Status.DUE if wallet else OrderPayouts.Status.NO_ACCOUNT,
-        note=(note or "")[:300] if wallet else "Waiting for the wallet to be opened",
+        status=OrderPayouts.Status.DUE if ready else OrderPayouts.Status.NO_ACCOUNT,
+        note=(note or "")[:300] if ready else ("Waiting for a payout account" if _collect_all() else "Waiting for the wallet to be opened"),
         due_at=timezone.now(),
     )
 

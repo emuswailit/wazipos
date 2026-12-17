@@ -157,8 +157,9 @@ export default function JambopayAccountsList() {
             {/* Every pay-in and where it went: straight to a wallet, or escrow with each recipient's share. */}
             <PayInsPanel />
 
-            {/* The escrow's PIN: automatic escrow releases (seller / rider / courier) use it. */}
-            <EscrowPinCard />
+            {/* PINs of the WaziPOS collection account and escrow: automatic payouts use the active one's. */}
+            <EscrowPinCard account="COLLECTION" />
+            <EscrowPinCard account="ESCROW" />
 
             {/* Wallet PINs: check / validate / set / change a profile's PIN by phone. */}
             <WalletPinPanel />

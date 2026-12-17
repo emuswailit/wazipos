@@ -1367,6 +1367,15 @@ const SW: Record<string, string> = {
     "Reminder saved": "Kikumbusho kimehifadhiwa",
     "tokens": "tokeni",
     "About {days} day{s} of sales left at your recent pace": "Takriban siku {days} za mauzo zimebaki kwa kasi yako ya karibuni",
+    "Add a payout account for {name}": "Ongeza akaunti ya malipo ya {name}",
+    "WaziPOS collects your M-Pesa, Airtel Money and online payments and pays them out to your payout account as soon as each payment goes through. Add one so your money is not kept waiting.": "WaziPOS hukusanya malipo yako ya M-Pesa, Airtel Money na ya mtandaoni na kuyalipa kwenye akaunti yako ya malipo mara tu kila malipo yanapokamilika. Ongeza moja ili pesa zako zisisubiri.",
+    "Collection account PIN & automatic payouts": "PIN ya akaunti ya makusanyo na malipo ya kiotomatiki",
+    "While WaziPOS collects every payment into its collection account, the payouts to businesses' and people's payout accounts go out by themselves with this PIN. The PIN is kept only in the server's .env file: it is never stored or shown here.": "WaziPOS inapokusanya kila malipo kwenye akaunti yake ya makusanyo, malipo kwenda akaunti za malipo za biashara na watu hutoka yenyewe kwa PIN hii. PIN huhifadhiwa tu kwenye faili ya .env ya seva: haihifadhiwi wala kuonyeshwa hapa.",
+    "Not set ({key})": "Haijawekwa ({key})",
+    "No account recorded": "Hakuna akaunti iliyorekodiwa",
+    "Not used for payouts now": "Haitumiki kwa malipo sasa",
+    "Give the collection account's profile its first PIN at JamboPay.": "Ipe wasifu wa akaunti ya makusanyo PIN yake ya kwanza kwenye JamboPay.",
+    "Change the collection account's PIN at JamboPay. Afterwards put the same PIN in .env as {key} and restart; until then automatic payouts wait.": "Badilisha PIN ya akaunti ya makusanyo kwenye JamboPay. Kisha weka PIN hiyo hiyo kwenye .env kama {key} na uanzishe upya; hadi hapo malipo ya kiotomatiki yanasubiri.",
 };
 
 export default SW;

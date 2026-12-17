@@ -93,12 +93,51 @@ def platform_escrow_wallet():
     return _platform_row("PLATFORM_ESCROW", find)
 
 
+# ---------------------------------------------------------------- collect-all mode
+#
+# TEMPORARY (user rule, 2026-12-17), COLLECT_ALL_PAYMENTS in backend/.env, default on: every pay-in
+# terminates in the WaziPOS collection account (the BUSINESS row on the WaziPOS business), not in
+# business / personal / vehicle wallets or the escrow. JamboPay's status is polled as before; once
+# a pay-in succeeds the payout to the payee's PAYOUT ACCOUNT (payments.PayoutAccounts /
+# UserPayoutAccounts) is created and sent at once, by the collection account's PIN
+# (WAZIPOS_COLLECTION_PIN / WAZIPOS_COLLECTION_PHONE). What fails is retried by the payout run.
+# COLLECT_ALL_PAYMENTS=False goes back to wallets + escrow.
+
+def collect_all_on():
+    """Collect-all mode is on AND the WaziPOS collection account is recorded."""
+    if not config("COLLECT_ALL_PAYMENTS", default=True, cast=bool):
+        return False
+    return bool(platform_collection_wallet())
+
+
+def till_pin_key():
+    """The .env key holding the PIN of the account automatic payouts leave from."""
+    return "WAZIPOS_COLLECTION_PIN" if collect_all_on() else "WAZIPOS_SYSTEM_TILL_PIN"
+
+
+def till_phone_key():
+    """The .env key holding that account holder's phone."""
+    return "WAZIPOS_COLLECTION_PHONE" if collect_all_on() else "WAZIPOS_SYSTEM_TILL_PHONE"
+
+
+def till_pin_raw():
+    """That PIN as written in .env (callers strip it). Never logged or stored."""
+    return config(till_pin_key(), default="")
+
+
+def till_phone_raw():
+    return config(till_phone_key(), default="")
+
+
 def collection_account_or_none():
     """
+    Collect-all mode: the WaziPOS collection account. Otherwise:
     The WaziPOS escrow account every held pay-in goes to: the escrow recorded on the WaziPOS
     business (platform_escrow_wallet), else WAZIPOS_SYSTEM_TILL from backend/.env, else an ESCROW
     account the super admin created, else the WaziPOS business collection account; None when none.
     """
+    if collect_all_on():
+        return platform_collection_wallet()
     own = platform_escrow_wallet()
     if own:
         return own

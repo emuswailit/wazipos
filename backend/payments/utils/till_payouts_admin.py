@@ -106,7 +106,7 @@ def check_till_setup(user, data):
     Returns {"checks": [{key, label, ok (True/False/None), detail}], "verdict": str, "holder": {...}}.
     """
     _require_superuser(user)
-    from decouple import config
+    from payments.utils.collection import till_phone_raw
 
     from payments.utils.collection import collection_account_or_none
     from payments.utils.wallet_pin_admin import normalise_phone
@@ -122,7 +122,7 @@ def check_till_setup(user, data):
         return {"checks": checks, "verdict": text, "holder": state["holder"]}
 
     till = collection_account_or_none()
-    env_phone = normalise_phone(config("WAZIPOS_SYSTEM_TILL_PHONE", default=""))
+    env_phone = normalise_phone(till_phone_raw())
 
     if not add("till", "WAZIPOS_SYSTEM_TILL is set", bool(till), till or "Not set in backend/.env"):
         return verdict("Set WAZIPOS_SYSTEM_TILL in backend/.env to the account every payment lands in, then restart.")

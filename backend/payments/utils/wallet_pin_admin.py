@@ -23,7 +23,6 @@
 
 import re
 
-from decouple import config
 
 from intergrations.jambopay import client as jambopay
 from utils.logging import create_log
@@ -254,13 +253,12 @@ def _pin_call(action, phone, pin, who):
                 pass
 
     result = {"phone_number": phone, "jambopay": _safe(body)}
-    till_phone = normalise_phone(config("WAZIPOS_SYSTEM_TILL_PHONE", default=""))
-    if till_phone == phone and action in ("SetWalletPin", "UpdateWalletPin"):
-        # The escrow's profile: automatic escrow releases use its PIN from .env (escrow_pin_admin).
-        from payments.utils.escrow_pin_admin import escrow_pin_changed
-        from payments.utils.payout_core import till_pin
+    from payments.utils.escrow_pin_admin import _pin, account_of_phone, escrow_pin_changed
 
-        result.update(escrow_pin_changed(phone, pin == till_pin()))
+    which = account_of_phone(phone)
+    if which and action in ("SetWalletPin", "UpdateWalletPin"):
+        # The escrow's or the collection account's profile: automatic payouts use its PIN from .env.
+        result.update(escrow_pin_changed(phone, pin == _pin(which), which))
     messages = {
         "CheckWalletPin": "PIN status checked",
         "SetWalletPin": "PIN set",

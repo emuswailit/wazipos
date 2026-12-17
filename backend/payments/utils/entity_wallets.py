@@ -140,6 +140,10 @@ def takes_payments(entity):
         return False
     if is_demo_pay_in(entity):
         return True
+    from payments.utils.collection import collect_all_on
+
+    if collect_all_on():
+        return True  # collect-all mode: WaziPOS collects; payouts wait for a payout account
     return collection_wallet(entity) is not None
 
 
@@ -670,10 +674,12 @@ def route_for(entity, order=None):
     open collection account takes no payments through WaziPOS (user rule, 2026-12-15): raises
     EntityWalletError (the buyer is told to pay cash, or on credit).
     """
-    from payments.utils.collection import collection_account
+    from payments.utils.collection import collect_all_on, collection_account
 
     if is_demo_pay_in(entity):
         return "DEMO", demo_account()
+    if collect_all_on():
+        return "COLLECT", collection_account()  # paid out to the business's payout account
     wallet = collection_wallet(entity)
     if not wallet:
         raise EntityWalletError(offline_only_message(entity))
@@ -725,13 +731,19 @@ def _keep_off_ledger(reference, entity, account_to):
 
 
 def pay_in_target(entity, reference, account_to, route, *, amount=None, payer=None, order=None, order_kind="",
-                  order_id="", user=None, origin="", channel="STK"):
+                  order_id="", user=None, origin="", channel="STK", collect=True):
     """
     For pay-ins that don't go through collection_target (donations, loan repayments, lending float,
     cover premiums, staff commission funding, fares, tokens): a demo business's pay-in is redirected
     to demo_account() and kept off the payout ledger; every pay-in is recorded in PayInRoutes with
     its business, payer and what it pays for (order_kind + order_id). Returns the account to pay into.
+    Collect-all mode: a pay-in meant for a wallet (DIRECT / USER_WALLET) goes to the WaziPOS
+    collection account instead (route COLLECT), unless the caller passes collect=False.
     """
+    from payments.utils.collection import collect_all_on, collection_account
+
+    if collect and route in ("DIRECT", "USER_WALLET") and not is_demo_pay_in(entity) and collect_all_on():
+        route, account_to = "COLLECT", collection_account()
     if is_demo_pay_in(entity):
         route, account_to = "DEMO", demo_account()
         _keep_off_ledger(reference, entity, account_to)
@@ -787,10 +799,28 @@ def settle_pay_in(reference, jambopay_status):
     try:
         from payments.models import PayInRoutes
 
-        return PayInRoutes.objects.filter(reference=str(reference)[:64], status="PENDING").update(status=new, settled_at=timezone.now())
+        n = PayInRoutes.objects.filter(reference=str(reference)[:64], status="PENDING").update(status=new, settled_at=timezone.now())
     except Exception as e:  # noqa: BLE001
         log.warning("Pay-in %s not settled: %s", reference, e)
         return 0
+    if n and new == "DONE":
+        _pay_out_soon()
+    return n
+
+
+def _pay_out_soon():
+    """Collect-all mode: a pay-in just succeeded, so run the payouts now (in a few seconds, once
+    the order is marked paid) instead of waiting for the 2-minute run. Never raises."""
+    try:
+        from payments.utils.collection import collect_all_on
+
+        if not collect_all_on():
+            return
+        from payments.tasks import process_order_payouts
+
+        transaction.on_commit(lambda: process_order_payouts.apply_async(countdown=8))
+    except Exception as e:  # noqa: BLE001
+        log.warning("Payout run not queued: %s", e)
 
 
 def collection_target(entity, reference=None, order=None, amount=None, payer=None, origin="", channel="STK"):
@@ -1385,8 +1415,14 @@ def status_for(entity, user=None):
     w = collection_wallet(entity)
     roles = _roles_of(row, user) if user is not None else []
     can_manage = bool(user is not None and _can_manage(entity, user))
+    from payments.utils.collection import collect_all_on
+
     out = {
         "rule": wallet_rule(entity.entity_type),
+        # Collect-all mode: WaziPOS collects every payment and pays it out to a payout account,
+        # so the business needs a payout account, not a collection wallet.
+        "collect_all": collect_all_on(),
+        "has_payout_account": PayoutAccounts.objects.filter(entity=entity, is_active="true").exists(),
         "entity": {"id": str(entity.id), "title": entity.title},
         "wallet": {"account_number": w.account_number, "account_name": w.account_name, "phone": w.phone} if w else None,
         "setup": None if (w or row is None) else {

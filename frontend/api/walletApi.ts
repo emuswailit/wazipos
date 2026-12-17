@@ -429,6 +429,9 @@ export type WalletRole = 'ADMINISTRATOR' | 'MAKER' | 'CHECKER' | 'OWNER' | 'BUSI
 
 export interface BusinessWallet {
     rule: 'OPTIONAL' | 'REQUIRED' | null;
+    /** WaziPOS collects every payment and pays it out to a payout account (no collection wallet needed). */
+    collect_all?: boolean;
+    has_payout_account?: boolean;
     entity?: { id: string; title: string };
     wallet: { account_number: string; account_name: string; phone: string | null } | null;
     /** A wallet not open yet: AWAITING_ADMIN (appointed employee must start it), AWAITING_PHONE_CODE
