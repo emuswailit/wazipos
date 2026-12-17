@@ -1,0 +1,22 @@
+# public/.htaccess - copied into dist/ by `expo export`, uploaded with the site (cPanel / Apache / LiteSpeed).
+# Pages (.html) and the manifest are always re-checked, so a new upload shows at once.
+# Hashed bundles under _expo/static never change name-for-content, so they are cached for a year.
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|webmanifest)$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires "0"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+    <If "%{REQUEST_URI} =~ m#^/_expo/static/#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+</IfModule>
+
+# LiteSpeed server cache: never keep pages.
+<IfModule LiteSpeed>
+    CacheDisable public /
+</IfModule>
