@@ -1351,6 +1351,12 @@ const SW: Record<string, string> = {
     "The settlement is saved, but the OTP was not sent: {note} Use Send OTP under Recent payouts.": "Malipo yamehifadhiwa, lakini OTP haijatumwa: {note} Tumia Tuma OTP chini ya Malipo ya hivi karibuni.",
     "Send OTP": "Tuma OTP",
     "OTP from the SMS": "OTP kutoka kwa SMS",
+    "The payout could not be cancelled.": "Malipo hayakuweza kughairiwa.",
+    "Clear all pending payouts?": "Futa malipo yote yanayosubiri?",
+    "Cancel {what}?": "Ghairi {what}?",
+    "Nothing has been paid on them. They are removed from what is owed, and an OTP already sent is never used.": "Hakuna kilicholipwa kwa malipo haya. Yanaondolewa kwenye kinachodaiwa, na OTP iliyokwisha tumwa haitatumika.",
+    "Cancel payout": "Ghairi malipo",
+    "Clear all pending": "Futa yote yanayosubiri",
 };
 
 export default SW;

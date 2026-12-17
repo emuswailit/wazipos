@@ -1154,6 +1154,8 @@ class OrderPayouts(models.Model):
         FAILED = "FAILED", _("Failed")
         NO_ACCOUNT = "NO_ACCOUNT", _("No payout account")
         SELLER_PAYS = "SELLER_PAYS", _("Seller pays directly")
+        # Cleared by an admin before anything was paid (wazipos_settlement.cancel): never sent.
+        CANCELLED = "CANCELLED", _("Cancelled")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     payee_kind = models.CharField(max_length=20, choices=PayeeKind.choices)

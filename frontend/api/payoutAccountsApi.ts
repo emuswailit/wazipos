@@ -160,7 +160,12 @@ const requestWaziposPayoutOtp = (payoutId: string): Promise<ApiResponse<any>> =>
 const releaseWaziposPayout = (payoutId: string, otp: string): Promise<ApiResponse<any>> =>
     client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'ReleaseWaziposPayout', payout_id: payoutId, otp });
 
+/** Clear a pending payout to WaziPOS (nothing paid yet), or 'ALL' pending ones. */
+const cancelWaziposPayout = (payoutId: string | 'ALL'): Promise<ApiResponse<any>> =>
+    client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'CancelWaziposPayout', payout_id: payoutId });
+
 export default {
+    cancelWaziposPayout,
     checkWaziposPayout,
     requestWaziposPayoutOtp,
     releaseWaziposPayout,

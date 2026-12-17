@@ -4,8 +4,8 @@ reads them from there, ahead of backend/.env (payments/utils/collection.py). Sam
 "WaziPOS accounts" card on Admin Panel → Entity accounts.
 
     python manage.py wazipos_collection_account                                  # show both
-    python manage.py wazipos_collection_account 1551522 --phone 254700829309     # collection
-    python manage.py wazipos_collection_account 1550735 --escrow --phone 254700829309
+    python manage.py wazipos_collection_account 1577957 --phone 254700829309     # collection
+    python manage.py wazipos_collection_account 1551517 --escrow --phone 254700829309
     python manage.py wazipos_collection_account 1569784 --remove     # delete an old WaziPOS account's record
 
 Money already in the accounts they replace stays there at JamboPay until moved by hand.

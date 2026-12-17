@@ -45,7 +45,10 @@ const STATUS_COLOR: Record<string, 'success' | 'warning' | 'danger' | 'primary'>
     PROCESSING: 'primary',
     NO_ACCOUNT: 'warning',
     FAILED: 'danger',
+    CANCELLED: 'warning',
 };
+/** Not paid yet: can be cleared (backend wazipos_settlement.cancel). */
+const CANCELLABLE = ['DUE', 'AWAITING_OTP', 'FAILED', 'NO_ACCOUNT'];
 
 export default function WaziposSettlementCard({ theme, render }: { theme: any; render: (body: React.ReactNode) => React.ReactNode }) {
     const { user } = useAuth();
@@ -127,6 +130,25 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
             void load();
         }
     };
+
+    const cancelPayouts = async (id: string | 'ALL') => {
+        setCheckingId(id);
+        try {
+            const res: any = await payoutAccountsApi.cancelWaziposPayout(id);
+            if (!isOk(res)) alert(tx('Not cancelled'), apiError(res, tx('The payout could not be cancelled.')));
+        } catch (e: any) {
+            alert(tx('Not cancelled'), e?.message || tx('Could not reach the server.'));
+        } finally {
+            setCheckingId(null);
+            void load();
+        }
+    };
+    const confirmCancel = (id: string | 'ALL', what: string) =>
+        alert(
+            id === 'ALL' ? tx('Clear all pending payouts?') : tx('Cancel {what}?', { what }),
+            tx('Nothing has been paid on them. They are removed from what is owed, and an OTP already sent is never used.'),
+            [{ text: tx('Keep'), style: 'cancel' }, { text: id === 'ALL' ? tx('Clear all') : tx('Cancel payout'), style: 'destructive', onPress: () => void cancelPayouts(id) }],
+        );
 
     const [checkingId, setCheckingId] = useState<string | null>(null);
     const checkPayout = async (id: string) => {
@@ -396,7 +418,16 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                     {/* Recent payouts to WaziPOS */}
                     {data!.payouts.length > 0 ? (
                         <>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Recent payouts to WaziPOS')}</Text>
+                            <View className="flex-row items-center" style={{ gap: 8 }}>
+                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Recent payouts to WaziPOS')}</Text>
+                                {data!.payouts.filter((p) => CANCELLABLE.includes(p.status)).length > 1 ? (
+                                    checkingId === 'ALL' ? (
+                                        <ActivityIndicator size="small" color={theme.danger} />
+                                    ) : (
+                                        <SmallButton label={tx('Clear all pending')} icon="trash-outline" color={theme.danger} theme={theme} onPress={() => confirmCancel('ALL', '')} />
+                                    )
+                                ) : null}
+                            </View>
                             {data!.payouts.slice(0, 10).map((p) => {
                                 const c = theme[STATUS_COLOR[p.status] ?? 'primary'] ?? theme.primary;
                                 return (
@@ -431,6 +462,11 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                             />
                                         ) : p.status === 'PROCESSING' ? (
                                             <SmallButton label={tx('Check')} icon="sync-outline" color={theme.primary} theme={theme} onPress={() => void checkPayout(p.id)} />
+                                        ) : null}
+                                        {CANCELLABLE.includes(p.status) && checkingId !== p.id ? (
+                                            <Pressable onPress={() => confirmCancel(p.id, p.order_reference ?? '')} hitSlop={8} accessibilityRole="button" accessibilityLabel={tx('Cancel payout')}>
+                                                <Ionicons name="close-circle-outline" size={20} color={theme.danger} />
+                                            </Pressable>
                                         ) : null}
                                     </View>
                                     {p.status === 'AWAITING_OTP' && checkingId !== p.id ? (

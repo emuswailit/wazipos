@@ -357,6 +357,34 @@ def request_otp(data, user):
     return [], out
 
 
+CANCELLABLE = (OrderPayouts.Status.DUE, OrderPayouts.Status.AWAITING_OTP, OrderPayouts.Status.FAILED, OrderPayouts.Status.NO_ACCOUNT)
+
+
+def cancel(data, user):
+    """
+    Clear pending payouts to WaziPOS (payout_id, or "ALL" for every pending one). Only ones nothing
+    has been paid on: DUE, FAILED, NO_ACCOUNT, and AWAITING_OTP (its held JamboPay attempt is simply
+    never authorised). Being paid (PROCESSING) or PAID can't be cancelled. Returns (errors, count).
+    """
+    errors = manager_errors(user)
+    if errors:
+        return errors, None
+    wazipos = wazipos_entity()
+    if wazipos is None:
+        return ["Payout does not exist"], None
+    qs = OrderPayouts.objects.filter(payee_entity=wazipos, status__in=CANCELLABLE)
+    target = str(data.get("payout_id") or "").strip()
+    if target.upper() != "ALL":
+        qs = qs.filter(id=_clean(target) or None)
+        if not qs.exists():
+            return ["Only a payout that hasn't been paid (due, failed or waiting for its OTP) can be cancelled"], None
+    who = getattr(user, "email", None) or user.pk
+    refs = list(qs.values_list("order_reference", flat=True))
+    n = qs.update(status=OrderPayouts.Status.CANCELLED, note=f"Cancelled by {who}; nothing was paid"[:300], updated=timezone.now())
+    create_log("info", f"WaziPOS payouts cancelled by {who}: {', '.join(r or '?' for r in refs)}")
+    return [], n
+
+
 def release(data, user):
     """Release a payout to WaziPOS with the OTP the collection account holder received. Returns (errors, row)."""
     errors = manager_errors(user)
