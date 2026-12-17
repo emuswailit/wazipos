@@ -491,6 +491,13 @@ def deliveriesAPIView(request):
             "available": profiles.filter(is_available=True).exists(),
             "profiles": serializers.DeliveryAgentSerializer(profiles.select_related("user", "entity"), many=True).data,
         }, "data")
+    if action == "GetDeliveryBoard":
+        # Seller's Delivery team page: own delivery persons + the delivery jobs from our
+        # pending orders (logistics/utils/delivery_team.py). Assign with DispatchOrder
+        # (not dispatched yet) or AssignShipmentLeg (reassign before pickup).
+        from .utils.delivery_team import board
+
+        return custom_success_message(0, "Delivery team", board(entity), "board")
     if action == "SaveDeliveryAgent":
         return _save_owned(
             models.DeliveryAgent, serializers.DeliveryAgentSerializer, request,

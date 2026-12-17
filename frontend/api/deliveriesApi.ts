@@ -330,6 +330,60 @@ export interface PayableLeg extends ShipmentLeg {
 }
 
 /** Which order a shipment belongs to. */
+/** One delivery job on the seller's Delivery team page (logistics/utils/delivery_team.py). */
+export type DeliveryJobStage = 'TO_ASSIGN' | 'ASSIGNED' | 'PICKED_UP' | 'DONE';
+export interface DeliveryJob {
+    shipment: string;
+    stage: DeliveryJobStage;
+    /** Not dispatchable yet: what's missing (payment, packing...). */
+    blocked: string | null;
+    kind: string;
+    kind_label: string;
+    link: OrderLink;
+    reference: string;
+    buyer: string | null;
+    recipient_name: string | null;
+    recipient_phone: string | null;
+    method: 'LOCAL' | 'COURIER';
+    destination: string | null;
+    distance_km: string;
+    weight_kg: string;
+    delivery_fee: string;
+    tracking_number: string | null;
+    leg: string | null;
+    leg_status: string | null;
+    leg_pay: string;
+    can_assign: boolean;
+    person: { id: string; name: string; phone: string | null; own: boolean; company?: string | null } | null;
+    created: string | null;
+    since: string | null;
+    delivered_at: string | null;
+}
+export interface DeliveryTeamMember {
+    id: string;
+    user: string;
+    name: string;
+    phone: string | null;
+    mode: DeliveryMode;
+    mode_label: string;
+    max_weight_kg: string | null;
+    vehicle_registration: string | null;
+    is_active: boolean;
+    is_available: boolean;
+    checked_in: boolean;
+    live: boolean;
+    last_seen_at: string | null;
+    state: 'ON_DUTY' | 'BUSY' | 'OFF_DUTY' | 'INACTIVE';
+    open_jobs: number;
+}
+export interface DeliveryBoard {
+    team: DeliveryTeamMember[];
+    jobs: DeliveryJob[];
+    counts: Record<DeliveryJobStage | 'ready_to_assign', number>;
+    has_delivery_persons: boolean;
+    delivery_enabled: boolean;
+}
+
 export type OrderLink = { retailer_order: string } | { customer_order: string } | { food_order: string } | { wholesaler_order: string } | { distributor_purchase_order: string };
 
 /** One payout from a buyer's order payment (payments.OrderPayouts). */
@@ -448,6 +502,8 @@ export default {
     getPlatformProviders: () => call('GetPlatformProviders'),
     /** Own delivery persons, or (with partner) a whitelisted company's. */
     getDeliveryAgents: (partner?: string) => call('GetDeliveryAgents', partner ? { partner } : {}),
+    /** Seller's Delivery team page: own delivery persons + delivery jobs from pending orders. */
+    getDeliveryBoard: () => call('GetDeliveryBoard'),
     saveDeliveryAgent: (details: Record<string, any>) => call('SaveDeliveryAgent', { details }),
     getDeliveryRates: () => call('GetDeliveryRates'),
     saveDeliveryRate: (details: Record<string, any>) => call('SaveDeliveryRate', { details }),

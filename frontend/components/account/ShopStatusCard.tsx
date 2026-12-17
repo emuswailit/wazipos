@@ -4,16 +4,19 @@
 //   Open today  off = closed for the day: buyers can't place orders (shop, B2B, food)
 //               until tomorrow, when it opens again by itself. Staff can still sell.
 //   Deliveries  off = buyers are offered pickup only; paid deliveries still go out.
+//               With no active delivery persons of its own the business is pickup only
+//               whatever the switch says (has_delivery_persons): link to Delivery team.
 // Everyone in the business sees them; its admins change them.
 
 import verifyApi from '@/api/verifyApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Switch, Text, TextInput, View } from 'react-native';
 import { t } from '@/utils/i18n';
 
-type ShopStatus = { open_today: boolean; delivery_enabled: boolean; takes_delivery: boolean; closed_note: string };
+type ShopStatus = { open_today: boolean; delivery_enabled: boolean; takes_delivery: boolean; has_delivery_persons?: boolean; closed_note: string };
 
 const ok = (res: any) => res?.ok && res.data?.response_code === 0;
 const errorOf = (res: any, fallback: string) => {
@@ -97,6 +100,14 @@ export default function ShopStatusCard({ style }: { style?: object }) {
                 (v) => void save('delivery', { delivery_enabled: v }),
                 s.delivery_enabled ? '#2563eb' : '#94a3b8',
             )}
+            {s.has_delivery_persons === false ? (
+                <Text
+                    onPress={() => router.push('/deliveryTeam?tab=deliveryTeam' as any)}
+                    style={{ color: '#f59e0b', fontFamily: theme.font.bold, fontSize: 12 }}
+                >
+                    {t('Pickup only: you have no delivery persons yet. Add one under Deliveries → Delivery team.')}
+                </Text>
+            ) : null}
             {error ? <Text style={{ color: '#ef4444', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
         </View>
     );

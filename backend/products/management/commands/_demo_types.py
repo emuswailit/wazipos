@@ -292,6 +292,27 @@ def delivery(e, admin, out):
 
 # ---------------------------------------------------------------- network / church
 
+# Sellers that deliver: without an active delivery person of its own a business is
+# pickup only (core/shop_status.py), so each selling demo gets one (its owner, on a motorbike).
+SELLER_DELIVERY_TYPES = {
+    "GeneralRetailer", "PharmaceuticalRetailer", "AgrovetRetailer", "Boutique", "Grocery", "Dispensary",
+    "GeneralWholesaler", "PharmaceuticalWholesaler", "AgrovetWholesaler",
+    "GeneralDistributor", "PharmaceuticalDistributor", "AgrovetDistributor",
+    "Manufacturer", "GeneralManufacturer", "PharmaceuticalManufacturer", "AgrovetManufacturer",
+    "Restaurant", "Hotel", "Bar", "Farm",
+}
+
+
+def seller_delivery_person(e, admin, out):
+    from logistics.models import DeliveryAgent
+
+    if not e.owner_id or DeliveryAgent.objects.filter(entity=e, is_active=True).exists():
+        return
+    make(DeliveryAgent, e, admin, user=e.owner, mode="MOTORBIKE", max_weight_kg=Decimal("30"),
+         vehicle_registration="KMED 246D", is_active=True, is_available=True)
+    out("delivery agents", 1)
+
+
 def super_agent(e, admin, out):
     from network.models import SuperAgentProfile
 
@@ -524,3 +545,10 @@ def seed(by_type, admin, out, warn):
                     fn(e, admin, out)
             except Exception as ex:  # noqa: BLE001 - report, carry on
                 warn(f"  {e.title} ({etype}): demo data not loaded ({type(ex).__name__}: {ex})")
+    for etype in SELLER_DELIVERY_TYPES:
+        for e in by_type.get(etype, []):
+            try:
+                with transaction.atomic():
+                    seller_delivery_person(e, admin, out)
+            except Exception as ex:  # noqa: BLE001
+                warn(f"  {e.title} ({etype}): no demo delivery person ({type(ex).__name__}: {ex})")

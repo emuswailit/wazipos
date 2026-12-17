@@ -241,7 +241,7 @@ export interface AllocationChoice {
  * why someone can't. Courier deliveries also offer the courier's dispatch offices
  * near the seller's premises. A partner company's staff see their own people.
  */
-function AgentPicker({
+export function AgentPicker({
     leg,
     sellerId,
     actionLabel,

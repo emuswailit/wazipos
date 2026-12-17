@@ -1520,6 +1520,17 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.orange,
             },
             {
+                // Sellers: own delivery persons + delivery jobs from pending orders, assigned by
+                // admin or staff (logistics/utils/delivery_team.py). No persons = pickup only.
+                id: 10,
+                title: 'Delivery team',
+                route: '/deliveryTeam?tab=deliveryTeam',
+                allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
+                showInSidebar: true,
+                icon: 'Users',
+                tint: TINTS.orange,
+            },
+            {
                 id: 2,
                 title: 'Delivery settings',
                 route: '/deliverySettings?tab=deliverySettings',
