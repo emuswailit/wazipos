@@ -9,32 +9,20 @@
 // while the screen is open. Refresh asks for one now; if the socket is down it falls back
 // to a one-off HTTP request. Backend: payments/consumers.py, payments/utils/jambopay_accounts*.py.
 //
-// The WaziPOS system till (WAZIPOS_SYSTEM_TILL: every pay-in lands there, every payout leaves
-// from it) has its own panel at the top, separate from the account list: its balance arrives
-// over its own socket (hooks/useSystemTillBalanceSocket) on connect and every 5 minutes.
+// Only the account list is shown (user, 2026-12-17): the system till, till payouts, pay-ins, PIN
+// cards and wallet PIN panels were taken off this screen (their components are kept).
 
-import { SearchBar } from '@/components/common/SearchBar';
 import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type JambopayReport } from '@/api/jambopayAccountsApi';
 import { CellText, formatDateTime, ResponsiveRecords, useListTokens, type RecordColumn } from '@/components/common/listScreen';
 import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
-import { useSystemTillBalanceSocket, type TillBalance } from '@/hooks/useSystemTillBalanceSocket';
-import PayInsPanel from './PayInsPanel';
-import TillPayoutsPanel from './TillPayoutsPanel';
-import WalletPinPanel from './WalletPinPanel';
 import EscrowPinCard from './EscrowPinCard';
+import IprsTopUpCard from './IprsTopUpCard';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
-import { t as tx, tr } from '@/utils/i18n';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { t as tx } from '@/utils/i18n';
 
-type Filter = 'ALL' | 'LINKED' | 'UNLINKED' | 'INACTIVE';
-const FILTERS: { key: Filter; label: string }[] = [
-    { key: 'ALL', label: 'All' },
-    { key: 'LINKED', label: 'Linked' },
-    { key: 'UNLINKED', label: 'Not linked' },
-    { key: 'INACTIVE', label: 'Inactive' },
-];
 
 const money = (v: unknown, currency = 'KES') =>
     `${currency} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -45,7 +33,7 @@ const RED = '#f43f5e';
 const GREEN = '#10b981';
 
 export default function JambopayAccountsList() {
-    const { theme, border, chipBg, inputBg } = useListTokens();
+    const { theme, chipBg } = useListTokens();
     // The socket is open only while this screen is in front (the server stops calling
     // JamboPay a few minutes after the last screen closes).
     const [focused, setFocused] = useState(false);
@@ -56,12 +44,9 @@ export default function JambopayAccountsList() {
         }, []),
     );
     const live = useJambopayAccountsSocket(focused);
-    const till = useSystemTillBalanceSocket(focused);
     const [httpReport, setHttpReport] = useState<{ report: JambopayReport; at: string } | null>(null);
     const [httpLoading, setHttpLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [filter, setFilter] = useState<Filter>('ALL');
-    const [search, setSearch] = useState('');
 
     // Fallback when the socket isn't open: one HTTP request.
     const loadOnce = useCallback(async () => {
@@ -80,9 +65,8 @@ export default function JambopayAccountsList() {
 
     const load = useCallback(() => {
         setError(null);
-        till.refresh();
         if (!live.refresh()) void loadOnce();
-    }, [live, till, loadOnce]);
+    }, [live, loadOnce]);
 
     // Watchdog: the server queued a run (Celery) but no report came back in time — e.g. the
     // Celery worker isn't running or doesn't know the task yet. Load once over HTTP instead.
@@ -105,22 +89,14 @@ export default function JambopayAccountsList() {
     const updatedAt = useHttp ? httpReport!.at : live.generatedAt;
     const loading = (live.refreshing && !stalled) || httpLoading;
 
-    const shown = useMemo(() => {
-        const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        return (report?.accounts ?? []).filter((a) => {
-            if (filter === 'LINKED' && !a.linked_to.length) return false;
-            if (filter === 'UNLINKED' && a.linked_to.length) return false;
-            if (filter === 'INACTIVE' && a.is_active) return false;
-            if (!terms.length) return true;
-            const hay = [a.account_number, a.name, a.description, a.account_type, a.holder_name, a.holder_phone, ...a.linked_to.map((l) => `${l.kind} ${l.label ?? ''}`)]
-                .join(' ')
-                .toLowerCase();
-            return terms.every((t) => hay.includes(t));
-        });
-    }, [report, filter, search]);
-
-    const shownBalance = shown.reduce((s, a) => s + Number(a.current_balance || 0), 0);
-    const t = report?.totals;
+    // Only the WaziPOS collection account and the IPRS wallet are shown (user, 2026-12-17).
+    const shown = useMemo(
+        () =>
+            (report?.accounts ?? []).filter((a) =>
+                a.linked_to.some((l) => l.kind === 'Platform' && /^WaziPOS (collection account|IPRS account)/.test(l.label ?? '')),
+            ),
+        [report],
+    );
 
     return (
         <ScrollView
@@ -132,7 +108,7 @@ export default function JambopayAccountsList() {
                 <View>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{tx('JamboPay accounts')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {tx('Every wallet account WaziPOS holds at JamboPay. System super admin only.')}
+                        {tx('The WaziPOS collection account at JamboPay. System super admin only.')}
                     </Text>
                     <View className="flex-row items-center gap-1.5" style={{ marginTop: 4 }}>
                         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: live.status === 'live' ? GREEN : live.status === 'stopped' ? RED : AMBER }} />
@@ -148,35 +124,8 @@ export default function JambopayAccountsList() {
                 </Pressable>
             </View>
 
-            {/* The system till: its own panel, apart from the account list below. */}
-            <SystemTillPanel till={till.till} live={till.live} checking={till.checking} notice={till.notice} />
-
-            {/* What the till owes, paid out to each payee's payout account; manual retry. */}
-            <TillPayoutsPanel />
-
-            {/* Every pay-in and where it went: straight to a wallet, or escrow with each recipient's share. */}
-            <PayInsPanel />
-
-            {/* PINs of the WaziPOS collection account and escrow: automatic payouts use the active one's. */}
-            <EscrowPinCard account="COLLECTION" />
-            <EscrowPinCard account="ESCROW" />
-
-            {/* Wallet PINs: check / validate / set / change a profile's PIN by phone. */}
-            <WalletPinPanel />
-
             {/* JamboPay wallet accounts */}
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginTop: 6 }}>{tx('JamboPay wallet accounts')}</Text>
-
-            {/* Totals */}
-            {t ? (
-                <View className="flex-row flex-wrap gap-2">
-                    <Stat label={tx('Current balance')} value={money(t.current_balance)} strong />
-                    <Stat label={tx('Book balance')} value={money(t.book_balance)} />
-                    <Stat label={tx('Accounts')} value={tx("{count} ({active} active)", { count: t.count, active: t.active })} />
-                    <Stat label={tx('Linked in WaziPOS')} value={String(t.linked)} />
-                    <Stat label={tx('Not linked')} value={String(t.unlinked)} tone={t.unlinked ? AMBER : undefined} />
-                </View>
-            ) : null}
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginTop: 6 }}>{tx('WaziPOS collection account')}</Text>
 
             {live.stopReason ? <Banner color={RED} text={live.stopReason} /> : null}
             {error ? <Banner color={RED} text={error} /> : null}
@@ -198,29 +147,10 @@ export default function JambopayAccountsList() {
                 <Banner key={i} color={AMBER} text={e} />
             ))}
 
-            {/* Filters */}
-            {report ? (
-                <View className="flex-row flex-wrap items-center gap-2">
-                    <View className="flex-row rounded-xl p-1" style={{ backgroundColor: chipBg }}>
-                        {FILTERS.map((f) => (
-                            <Pressable key={f.key} onPress={() => setFilter(f.key)} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: filter === f.key ? theme.panel : 'transparent' }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(f.label)}</Text>
-                            </Pressable>
-                        ))}
-                    </View>
-                    <SearchBar value={search} onChangeText={setSearch} placeholder={tx('Account, name or phone')} size="sm" style={{ minWidth: 220 }} />
-                </View>
-            ) : null}
-
             {!report && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
             {report && shown.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>{tx('No accounts match.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>{tx('The WaziPOS collection account was not found in JamboPay\'s list.')}</Text>
             ) : null}
-            {report && shown.length > 0 && (filter !== 'ALL' || search.trim()) ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} shown · {shownBalance}', { count: shown.length, shownBalance: money(shownBalance) })}
-                </Text>
-            ) : null}
-
             <ResponsiveRecords
                 rows={shown}
                 keyOf={(a) => String(a.id ?? a.account_number)}
@@ -228,26 +158,12 @@ export default function JambopayAccountsList() {
                 renderCard={(a) => <AccountCard account={a} />}
             />
 
-            {/* WaziPOS records JamboPay didn't return */}
-            {report && report.missing_at_jambopay.length ? (
-                <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: RED + '55', backgroundColor: theme.panel, gap: 6, marginTop: 8 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
-                        {tx('In WaziPOS but not returned by JamboPay ({count})', { count: report.missing_at_jambopay.length })}
-                    </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {tx('These account numbers are saved in WaziPOS, but JamboPay\'s list doesn\'t include them. Check them with JamboPay.')}
-                    </Text>
-                    {report.missing_at_jambopay.map((m, i) => (
-                        <View key={`${m.account_number}-${i}`} className="flex-row items-center gap-2 rounded-xl px-2.5 py-2" style={{ backgroundColor: chipBg }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5, minWidth: 80 }}>{m.account_number}</Text>
-                            <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
-                                {m.kind} · {m.label ?? '—'}
-                                {m.status ? ` · ${m.status}` : ''}
-                            </Text>
-                        </View>
-                    ))}
-                </View>
-            ) : null}
+            {/* The collection account's PIN (WAZIPOS_COLLECTION_PIN): automatic payouts to payout accounts use it. */}
+            <EscrowPinCard account="COLLECTION" />
+
+            {/* Top up the IPRS wallet (ID checks) by mobile money. */}
+            <IprsTopUpCard onPaid={load} />
+
         </ScrollView>
     );
 }
@@ -337,58 +253,6 @@ function AccountCard({ account: a }: { account: JambopayAccount }) {
                 </View>
             </View>
             <LinkedChips account={a} />
-        </View>
-    );
-}
-
-function SystemTillPanel({ till, live, checking, notice }: { till: TillBalance | null; live: boolean; checking: boolean; notice: string | null }) {
-    const { theme } = useListTokens();
-    const tint = theme.primary;
-    return (
-        <View className="rounded-2xl p-4" style={{ borderWidth: 1.5, borderColor: tint, backgroundColor: tint + '12', gap: 6 }}>
-            <View className="flex-row items-center gap-2">
-                <Ionicons name="cash-outline" size={18} color={tint} />
-                <Text style={{ color: tint, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6 }}>{tx('WAZIPOS SYSTEM TILL')}</Text>
-                <View style={{ flex: 1 }} />
-                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: live ? GREEN : AMBER }} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{live ? tx('Live · every 5 minutes') : tx('Connecting…')}</Text>
-            </View>
-            <View className="flex-row items-end flex-wrap gap-x-3 gap-y-1">
-                {till?.balance != null ? (
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>{money(till.balance, till.currency)}</Text>
-                ) : checking || !till ? (
-                    <ActivityIndicator color={tint} style={{ marginVertical: 6 }} />
-                ) : (
-                    <Text style={{ color: RED, fontFamily: theme.font.bold, fontSize: 18 }}>{tx('Balance unavailable')}</Text>
-                )}
-                {checking && till?.balance != null ? <ActivityIndicator size="small" color={tint} /> : null}
-            </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} selectable>
-                {till?.account_number ? tx('Till {account_number}', { account_number: till.account_number }) : tx('Till')} {tx('· every pay-in lands here and every payout leaves from it')}
-                {till?.checked_at ? tx(' · checked {checked_at}', { checked_at: formatDateTime(till.checked_at) }) : ''}
-            </Text>
-            {till?.pin_set === false ? (
-                <View className="rounded-xl px-3 py-2" style={{ backgroundColor: RED + '1a' }}>
-                    <Text style={{ color: RED, fontFamily: theme.font.bold, fontSize: 12.5 }}>
-                        {tx('WAZIPOS_SYSTEM_TILL_PIN has no value in backend/.env — payouts from the till are on hold.')}
-                    </Text>
-                    <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {tx('Set it to the PIN of the till\'s JamboPay profile and restart gunicorn, Daphne and Celery. The super admin has been alerted.')}
-                    </Text>
-                </View>
-            ) : null}
-            {till?.error ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12 }}>{till.error}</Text> : null}
-            {notice ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{notice}</Text> : null}
-        </View>
-    );
-}
-
-function Stat({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: string }) {
-    const { theme, border } = useListTokens();
-    return (
-        <View className="rounded-2xl px-3 py-2.5" style={{ borderWidth: 1, borderColor: border, backgroundColor: theme.panel, minWidth: 150, flexGrow: 1 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{label}</Text>
-            <Text style={{ color: tone ?? theme.text, fontFamily: theme.font.bold, fontSize: strong ? 18 : 15 }}>{value}</Text>
         </View>
     );
 }

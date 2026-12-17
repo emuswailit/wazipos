@@ -24,6 +24,8 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 
 import WaziposBankAccountModal, { type WaziposBankDetails } from './WaziposBankAccountModal';
+import EscrowPinCard from '@/components/admin/jambopay/EscrowPinCard';
+import { isSuperUser } from '@/utils/platformAdmin';
 import { t as tx } from '@/utils/i18n';
 
 /** WaziPOS admins (is_staff / superuser), whichever business they are signed in to. */
@@ -168,6 +170,8 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
 
     const accounts = data?.payout_accounts ?? [];
     const active = data?.active_account ?? null;
+    // Only settlements to the bank, not cancelled ones (other rows are WaziPOS moving its own money).
+    const settlements = (data?.payouts ?? []).filter((p) => p.payee_kind === 'SETTLEMENT' && p.status !== 'CANCELLED');
     const muted = theme.textDark;
 
     const openForm = (a: PayoutAccount | null) => {
@@ -310,9 +314,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                         <Figure label={tx('Surplus (can settle)')} value={kes(data!.available)} theme={theme} strong />
                     </View>
                     <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
-                        {data!.source_account ? tx('Account {source_account}. ', { source_account: data!.source_account }) : ''}
-                        {tx('Owed onward is every unpaid payout from it')}
-                        {Number(data!.network_reserved || 0) > 0 ? tx(', including {network_reserved} the agent network has earned and not yet been paid', { network_reserved: kes(data!.network_reserved) }) : ''}{tx('. Only the surplus can be settled.')}
+                        {data!.source_account ? tx('Account {source_account}', { source_account: data!.source_account }) : ''}
                     </Text>
                     {data!.collection_balance === null ? (
                         <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>
@@ -415,12 +417,15 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                     })}
                     {addButton}
 
-                    {/* Recent payouts to WaziPOS */}
-                    {data!.payouts.length > 0 ? (
+                    {/* System super admin: the collection account's PIN (automatic payouts use it). */}
+                    {isSuperUser(user) ? <EscrowPinCard account="COLLECTION" /> : null}
+
+                    {/* Settlements to the bank (WaziPOS's own transfers between its accounts are left out) */}
+                    {settlements.length > 0 ? (
                         <>
                             <View className="flex-row items-center" style={{ gap: 8 }}>
-                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Recent payouts to WaziPOS')}</Text>
-                                {data!.payouts.filter((p) => CANCELLABLE.includes(p.status)).length > 1 ? (
+                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Settlements')}</Text>
+                                {settlements.filter((p) => CANCELLABLE.includes(p.status)).length > 1 ? (
                                     checkingId === 'ALL' ? (
                                         <ActivityIndicator size="small" color={theme.danger} />
                                     ) : (
@@ -428,7 +433,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                     )
                                 ) : null}
                             </View>
-                            {data!.payouts.slice(0, 10).map((p) => {
+                            {settlements.slice(0, 5).map((p) => {
                                 const c = theme[STATUS_COLOR[p.status] ?? 'primary'] ?? theme.primary;
                                 return (
                                     <View key={p.id}>

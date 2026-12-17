@@ -77,6 +77,9 @@ export interface PayoutReminderDetails {
 }
 
 export interface MyWallet {
+    /** WaziPOS collects every payment and pays people out to their payout accounts (no wallet needed). */
+    collect_all?: boolean;
+    payout_accounts?: number;
     /** phone: the number the wallet is opened on. */
     wallet: { id: string; account_number: string | null; status: WalletStatus; note: string | null; currency: string; created: string; phone?: string | null } | null;
     /** Numbers the wallet can be opened on: the account phone + additional phones. */

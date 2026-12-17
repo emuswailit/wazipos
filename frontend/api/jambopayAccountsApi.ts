@@ -340,6 +340,11 @@ export default {
     /** System super admin: GET /wallet/account?phoneNumber=… res.data.account_details: JambopayAccountDetails. */
     /** System super admin: one account's balance asked of JamboPay now. res.data.balance: JambopayLiveBalance. */
     checkBalance: (account_number: string) => client.post('/payments/admin', { action: 'SuperuserCheckJambopayBalance', account_number }, { timeout: 60000 }),
+    /** WaziPOS's own IPRS wallet: paybill + its account number, STK top-up, and its status. */
+    platformTopUpInfo: (account = 'IPRS') => client.post('/payments/admin', { action: 'PlatformTopUpInfo', account }),
+    platformTopUp: (amount: number, phone: string, account = 'IPRS') =>
+        client.post('/payments/admin', { action: 'PlatformTopUp', account, amount, phone }, { timeout: 60000 }),
+    platformTopUpStatus: (reference: string) => client.post('/payments/admin', { action: 'PlatformTopUpStatus', reference }),
     getAccountByPhone: (phone: string) => client.post('/payments/admin', { action: 'SuperuserGetJambopayAccountByPhone', phone }, { timeout: 60000 }),
     /** The PIN is sent to JamboPay through our server and never stored or returned. */
     escrowPin: (action: EscrowPinAction, pin?: string, account: PinAccount = 'ESCROW') =>

@@ -1376,6 +1376,20 @@ const SW: Record<string, string> = {
     "Not used for payouts now": "Haitumiki kwa malipo sasa",
     "Give the collection account's profile its first PIN at JamboPay.": "Ipe wasifu wa akaunti ya makusanyo PIN yake ya kwanza kwenye JamboPay.",
     "Change the collection account's PIN at JamboPay. Afterwards put the same PIN in .env as {key} and restart; until then automatic payouts wait.": "Badilisha PIN ya akaunti ya makusanyo kwenye JamboPay. Kisha weka PIN hiyo hiyo kwenye .env kama {key} na uanzishe upya; hadi hapo malipo ya kiotomatiki yanasubiri.",
+    "Account {source_account}": "Akaunti {source_account}",
+    "WaziPOS pays what you are owed to your payout account ({count} saved).": "WaziPOS hulipa unachodai kwenye akaunti yako ya malipo ({count} zimehifadhiwa).",
+    "Add a payout account (M-Pesa, Airtel Money, bank, till or paybill) so WaziPOS can pay you what you are owed.": "Ongeza akaunti ya malipo (M-Pesa, Airtel Money, benki, till au paybill) ili WaziPOS ikulipe unachodai.",
+    "WaziPOS collection account": "Akaunti ya makusanyo ya WaziPOS",
+    "The WaziPOS collection account at JamboPay. System super admin only.": "Akaunti ya makusanyo ya WaziPOS kwenye JamboPay. Msimamizi mkuu wa mfumo pekee.",
+    "The WaziPOS collection account was not found in JamboPay's list.": "Akaunti ya makusanyo ya WaziPOS haikupatikana kwenye orodha ya JamboPay.",
+    "Top up the IPRS wallet": "Ongeza pesa kwenye pochi ya IPRS",
+    "ID checks are paid from this wallet. Enter the M-Pesa number to pay from and the amount: a payment prompt is sent to that phone. You can also pay from the M-Pesa menu with the paybill and account number below.": "Ukaguzi wa vitambulisho hulipwa kutoka pochi hii. Weka nambari ya M-Pesa ya kulipa na kiasi: ombi la malipo litatumwa kwa simu hiyo. Unaweza pia kulipa kupitia menyu ya M-Pesa kwa paybill na nambari ya akaunti hapa chini.",
+    "KES {amount} received in the IPRS wallet.": "KES {amount} zimepokelewa kwenye pochi ya IPRS.",
+    "Waiting for the M-Pesa PIN on the phone…": "Inasubiri PIN ya M-Pesa kwenye simu…",
+    "Reference {reference}": "Kumbukumbu {reference}",
+    "Enter an amount of at least KES 10": "Weka kiasi cha angalau KES 10",
+    "Enter the M-Pesa number to pay from": "Weka nambari ya M-Pesa ya kulipa",
+    "Could not load the IPRS wallet.": "Pochi ya IPRS haikuweza kupakiwa.",
 };
 
 export default SW;

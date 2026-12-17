@@ -1434,6 +1434,23 @@ def adminsPaymentsAPIView(request):
         if report is None:
             return custom_errors_response(1, "JamboPay tenant accounts not retrieved", errors)
         return custom_success_message(0, "JamboPay tenant accounts retrieved", report, "tenant_accounts")
+    elif request.data["action"] in ("PlatformTopUpInfo", "PlatformTopUp", "PlatformTopUpStatus"):
+        # Top up WaziPOS's own wallets (the IPRS wallet) by mobile money: payments/utils/platform_topup.py
+        from payments.utils import platform_topup
+
+        fn, message = {
+            "PlatformTopUpInfo": (platform_topup.info, "Top-up details"),
+            "PlatformTopUp": (platform_topup.top_up, "Payment prompt sent: enter your M-Pesa PIN"),
+            "PlatformTopUpStatus": (platform_topup.top_up_status, "Top-up status"),
+        }[request.data["action"]]
+        try:
+            result = fn(request.user, request.data)
+        except platform_topup.TopUpError as e:
+            return custom_errors_response(1, e.message, e.errors)
+        except Exception as e:  # noqa: BLE001
+            create_log("error", f"{request.data['action']} failed: {type(e).__name__}: {e}")
+            return custom_errors_response(1, "Top-up failed", [f"{type(e).__name__}: {str(e)[:200]}"])
+        return custom_success_message(0, message, result, "topup")
     elif request.data["action"] == "SuperuserGetJambopayAccountByPhone":
         if not request.user.is_superuser:
             return custom_errors_response(1, "Not allowed", ["Only the system super admin can see JamboPay account details"])

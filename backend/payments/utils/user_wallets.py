@@ -812,9 +812,15 @@ def _identity_required(user):
 
 def my_wallet(user, with_balance=True):
     """Everything the My Wallet screen shows."""
+    from payments.models import UserPayoutAccounts
+    from payments.utils.collection import collect_all_on
+
     wallet = wallet_of(user)
     out = {
         "wallet": None,
+        # Collect-all mode: WaziPOS pays people out to their payout accounts, not to wallets.
+        "collect_all": collect_all_on(),
+        "payout_accounts": UserPayoutAccounts.objects.filter(user=user, is_active="true").count(),
         "missing": wallet_missing(user),
         # Google / Facebook sign-ups complete the identity gate first (CompleteMyIdentity).
         "identity_required": _identity_required(user),

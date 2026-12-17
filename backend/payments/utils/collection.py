@@ -75,10 +75,15 @@ def _platform_row(cache_key, find):
 
 
 def platform_collection_wallet():
-    """The WaziPOS business collection account (BUSINESS row on the platform entity), or None. Cached a minute."""
+    """
+    The WaziPOS collection account: a BUSINESS row recorded on the platform entity, else (user,
+    2026-12-17: 1540338 on the WAZI POS profile) WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT from
+    backend/.env / its PLATFORM_COLLECTION record. None when none. Cached a minute.
+    """
     from payments.utils.entity_wallets import collection_wallet
 
-    return _platform_row("PLATFORM_BUSINESS", collection_wallet)
+    return (_platform_row("PLATFORM_BUSINESS", collection_wallet)
+            or str(config(REVENUE_ACCOUNT_KEY, default="") or "").strip() or _recorded("PLATFORM_COLLECTION"))
 
 
 def platform_escrow_wallet():

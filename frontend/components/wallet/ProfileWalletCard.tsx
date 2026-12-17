@@ -95,6 +95,25 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                 <Pressable onPress={load}>
                     <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{error} Tap to retry.', { error })}</Text>
                 </Pressable>
+            ) : data?.collect_all && !active ? (
+                <>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                        {data.payout_accounts
+                            ? t('WaziPOS pays what you are owed to your payout account ({count} saved).', { count: data.payout_accounts })
+                            : t('Add a payout account (M-Pesa, Airtel Money, bank, till or paybill) so WaziPOS can pay you what you are owed.')}
+                    </Text>
+                    <Pressable
+                        onPress={() => router.push('/myPayoutAccounts' as any)}
+                        className="flex-row items-center justify-center rounded-xl h-11"
+                        style={{ backgroundColor: data.payout_accounts ? 'transparent' : theme.primary, borderWidth: data.payout_accounts ? 1 : 0, borderColor: theme.border, gap: 8 }}
+                        accessibilityRole="button"
+                    >
+                        <Ionicons name={data.payout_accounts ? 'card-outline' : 'add-circle-outline'} size={18} color={data.payout_accounts ? theme.primary : '#fff'} />
+                        <Text style={{ color: data.payout_accounts ? theme.primary : '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>
+                            {data.payout_accounts ? t('My payout accounts') : t('Add payout account')}
+                        </Text>
+                    </Pressable>
+                </>
             ) : active ? (
                 <>
                 <Pressable onPress={openMyWallet} className="flex-row items-center" style={{ gap: 12 }}>
