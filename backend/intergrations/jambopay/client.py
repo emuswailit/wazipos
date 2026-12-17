@@ -211,12 +211,12 @@ def _is_rate_limited(res):
     return False
 
 
-# ------------------------------------------------------------------ outage alerts (SMS)
+# ------------------------------------------------------------------ outage alerts (email)
 #
 # When api.jambopay.com cannot be reached (connection error / timeout, gateway 502-504 or
 # Cloudflare 52x, or Cloudflare blocking us), the WaziPOS super admin
-# (WAZIPOS_SUPER_ADMIN_PHONE by SMS, WAZIPOS_SUPER_ADMIN_EMAIL by email — email does not
-# depend on JamboPay, so it still arrives if the SMS can't) gets ONE alert per outage — shared by every process through
+# (by email to WAZIPOS_SUPER_ADMIN_EMAIL; SMS only with WAZIPOS_ADMIN_ALERT_SMS=True — see
+# _alert_admin) gets ONE alert per outage — shared by every process through
 # Redis, repeated at most every JAMBOPAY_ALERT_REPEAT_MINUTES while it stays down — and
 # one alert when JamboPay answers again. Sent on a background thread: never delays a payment.
 
@@ -227,11 +227,17 @@ _outage_checked = {"at": 0.0}
 
 
 def _alert_admin(sms_text, subject, email_text):
-    """SMS + email the WaziPOS super admin on a background thread; every outcome is logged."""
+    """
+    Alert the WaziPOS super admin on a background thread; every outcome is logged.
+    EMAIL ONLY (the user, 2026-12-17): WAZIPOS_SUPER_ADMIN_EMAIL, else info@wazipos.co.ke.
+    WAZIPOS_ADMIN_ALERT_SMS=True in .env also texts WAZIPOS_SUPER_ADMIN_PHONE.
+    """
     phone = str(config("WAZIPOS_SUPER_ADMIN_PHONE", default="") or "").strip()
-    email = str(config("WAZIPOS_SUPER_ADMIN_EMAIL", default="") or "").strip()
+    email = str(config("WAZIPOS_SUPER_ADMIN_EMAIL", default="") or "").strip() or "info@wazipos.co.ke"
+    if not sms_text or not config("WAZIPOS_ADMIN_ALERT_SMS", default=False, cast=bool):
+        phone = ""
     if not phone and not email:
-        _log("warning", f"admin alert not sent (no WAZIPOS_SUPER_ADMIN_PHONE / _EMAIL): {sms_text}")
+        _log("warning", f"admin alert not sent (no WAZIPOS_SUPER_ADMIN_PHONE / _EMAIL): {sms_text or subject}")
         return
 
     def run():

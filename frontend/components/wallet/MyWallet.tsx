@@ -284,7 +284,9 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
             ) : (
                 <Formik
                     initialValues={{ identifier_type: '' as '' | 'NationalId' | 'Passport', identifier_number: '', date_of_birth: '', gender: '' }}
-                    validationSchema={openSchema(missing)}
+                    // Optional here: if the number already has a JamboPay profile the wallet opens
+                    // on it without them; the server asks for them only if JamboPay refuses.
+                    validationSchema={openSchema([])}
                     onSubmit={async (v) => {
                         setErr(null);
                         if (phones && !picked) {
@@ -316,10 +318,14 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                                     />
                                 </View>
                             ) : null}
+                            {missing.length ? (
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                                    {tt('Already have a JamboPay account on this number? Leave these blank and we open the wallet on it. Otherwise JamboPay needs them.')}
+                                </Text>
+                            ) : null}
                             {missing.includes('identifier_type') ? (
                                 <ChoiceChips<'' | 'NationalId' | 'Passport'>
                                     label={tt('Identity document')}
-                                    required
                                     options={acceptedIdOptions<{ value: '' | 'NationalId' | 'Passport'; label: string; icon: any }>([
                                         { value: 'NationalId', label: tt('National ID'), icon: 'id-card-outline' },
                                         { value: 'Passport', label: tt('Passport'), icon: 'airplane-outline' },
@@ -331,14 +337,13 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                             ) : null}
                             <FormRow>
                                 {missing.includes('identifier_number') ? (
-                                    <CustomTextField name="identifier_number" label={f.values.identifier_type === 'Passport' ? tt('Passport number') : tt('ID number')} required autoCapitalize="characters" />
+                                    <CustomTextField name="identifier_number" label={f.values.identifier_type === 'Passport' ? tt('Passport number') : tt('ID number')} autoCapitalize="characters" />
                                 ) : null}
                                 {missing.includes('date_of_birth') ? <DateField name="date_of_birth" label={tt('Date of birth')} /> : null}
                             </FormRow>
                             {missing.includes('gender') ? (
                                 <ChoiceChips<string>
                                     label={tt('Gender')}
-                                    required
                                     options={[
                                         { value: 'Female', label: tt('Female') },
                                         { value: 'Male', label: tt('Male') },

@@ -477,7 +477,7 @@ def _fail(row_id, note, notify=True):
 
 
 def _alert_ops(kind, subject, text):
-    """A payout problem on WaziPOS's side: SMS + email the super admin, at most once an hour per kind."""
+    """A payout problem on WaziPOS's side: email the super admin, at most once an hour per kind."""
     r = jambopay._redis()
     if r is not None:
         try:
@@ -506,7 +506,11 @@ OTP_BATCH = 10  # payouts one "Request OTPs" asks for at once (one SMS each to t
 
 
 def _hold_due():
-    """The run no longer sends: due payouts wait for the till OTP. Tell the super admin (hourly)."""
+    """The run no longer sends: due payouts wait for the till OTP. Tell the super admin (hourly).
+    OFF for now (the user, 2026-12-17): PAYOUT_DUE_CHECK=True in .env turns it back on.
+    Due payouts are untouched either way: they still wait in JamboPay → Payouts."""
+    if not config("PAYOUT_DUE_CHECK", default=False, cast=bool):
+        return 0
     from django.db.models import Sum
 
     note = "Waiting to be released with the till OTP (JamboPay screen → Payouts)"

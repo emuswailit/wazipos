@@ -1249,6 +1249,7 @@ const SW: Record<string, string> = {
     'Questions or help? A real person will answer.': 'Maswali au msaada? Mtu halisi atakujibu.',
     'Help': 'Msaada',
     'Call or WhatsApp us, send an email, or find us on social media.': 'Tupigie au tutumie WhatsApp, tuma barua pepe, au utupate kwenye mitandao ya kijamii.',
+    "Already have a JamboPay account on this number? Leave these blank and we open the wallet on it. Otherwise JamboPay needs them.": "Tayari una akaunti ya JamboPay kwenye nambari hii? Acha hizi wazi nasi tutafungua pochi juu yake. La sivyo JamboPay inazihitaji.",
 };
 
 export default SW;

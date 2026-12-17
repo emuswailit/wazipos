@@ -274,7 +274,12 @@ def open_wallet(data, user):
 
     save_kyc(data, user)
     extra_msisdn = _chosen_phone(data, user)
-    require_kyc(user, "open a wallet", skip_phone=bool(extra_msisdn))
+    # Only identity (IPRS) and a phone are needed up front. Date of birth, gender and ID are
+    # needed only for a NEW JamboPay profile: if the phone already has one, the wallet opens
+    # on it without them (ensure_profile / open_account ask for them only if JamboPay refuses).
+    missing = [m for m in wallet_missing(user) if m in ("iprs", "phone") and not (extra_msisdn and m == "phone")]
+    if missing:
+        require_kyc(user, "open a wallet", skip_phone=bool(extra_msisdn))
     if not extra_msisdn and not getattr(user, "phone_verified_at", None):
         raise WalletError("Confirm your phone number first: the wallet is opened on it")
     telco, msisdn = _msisdn(extra_msisdn or user.phone)
@@ -322,33 +327,28 @@ def open_wallet(data, user):
 
 # ---------------------------------------------------------------- JamboPay accounts (people and charities)
 
-def _profile_known(user, msisdn):
-    """
-    JamboPay already holds a profile on this number: WaziPOS opened a wallet on it before (any
-    kind, any status), or this is the person's own phone and their profile was set up. Read from
-    our own records only: JamboPay is never asked which accounts a phone holds.
-    """
-    from authentication.pii import phone_hash
-
-    h = phone_hash(msisdn)
-    if h and JambopayAccounts.objects.filter(phone_hash=h).exclude(account_number__isnull=True).exclude(account_number="").exists():
-        return True
-    _t, own = _msisdn(getattr(user, "phone", None))
-    return bool(getattr(user, "is_jp_profile_updated", False) and own and own == msisdn)
+def _exists_reply(errors):
+    """JamboPay refused a new profile because this phone already has one under the current tenancy."""
+    text = " ".join(str(e) for e in (errors or [])).lower()
+    return any(s in text for s in ("exist", "already", "duplicate", "registered"))
 
 
 def ensure_profile(user, msisdn=None):
     """
-    The user's JamboPay profile on their confirmed phone, created from their KYC unless our own
-    records show it exists (_profile_known). Returns (msisdn, new_profile_id | None, profile_errors):
-    profile_errors is JamboPay's refusal of a new profile, kept for open_account, since a profile
-    opened outside WaziPOS makes JamboPay refuse a second one while accounts still open on it.
+    The user's JamboPay profile on their confirmed phone, under the CURRENT tenancy (the JamboPay
+    client in backend/.env). JamboPay itself is asked to create it every time: our own records can
+    point at a profile under an older tenancy, which the current one doesn't have. If JamboPay says
+    the profile already exists, nothing more is needed: open_account then opens the wallet on it
+    under the current white-label account. Returns (msisdn, new_profile_id | None, profile_errors):
+    profile_errors is kept for open_account, reported only if the account can't be opened either.
     `msisdn`: use this mobile-money number instead (a business collection wallet's administrator,
     already verified with IPRS — entity_wallets.py).
     """
     missing = [m for m in wallet_missing(user) if not (msisdn and m == "phone")]
-    if missing:
-        raise WalletError("Complete the account holder's details first", [f"Missing: {', '.join(m.replace('_', ' ') for m in missing)}"])
+    if "iprs" in missing:
+        raise WalletError("Verify the phone and national ID (IPRS) first", ["IDENTITY_REQUIRED"])
+    if "phone" in missing:
+        raise WalletError("Complete the account holder's details first", ["Missing: phone"])
     if msisdn:
         telco, msisdn = _msisdn(msisdn)
         if not telco:
@@ -359,23 +359,33 @@ def ensure_profile(user, msisdn=None):
         telco, msisdn = _msisdn(user.phone)
     if not msisdn:
         raise WalletError("The phone number is not a valid Kenyan number")
-    if _profile_known(user, msisdn):
-        return msisdn, None, []
-    status, profile = _jambopay("POST", "/wallet/profile", form={
-        "firstName": user.first_name,
-        "lastName": user.last_name,
-        "identityNumber": user.identifier_number,
-        "identityType": user.identifier_type,
-        "phoneNumber": msisdn,
-        "gender": user.gender,
-        "dateOfBirth": user.date_of_birth.strftime("%Y-%m-%dT00:00:00"),
-        "county": getattr(getattr(user, "county", None), "title", None) or "N/A",
-        "physicalAddress": "N/A",
-        "email": user.email,
-    })
+    if missing:
+        # Not enough details for a NEW profile. The phone may already hold one (opened outside
+        # WaziPOS, e.g. the WAZI POS profile): skip the profile and let open_account try on it.
+        # The details are asked for only if JamboPay refuses the account too.
+        return msisdn, None, ["Add your " + ", ".join(KYC_LABELS[m] for m in missing) + " to open the wallet"]
+    try:
+        status, profile = _jambopay("POST", "/wallet/profile", form={
+            "firstName": user.first_name,
+            "lastName": user.last_name,
+            "identityNumber": user.identifier_number,
+            "identityType": user.identifier_type,
+            "phoneNumber": msisdn,
+            "gender": user.gender,
+            "dateOfBirth": user.date_of_birth.strftime("%Y-%m-%dT00:00:00"),
+            "county": getattr(getattr(user, "county", None), "title", None) or "N/A",
+            "physicalAddress": "N/A",
+            "email": user.email,
+        })
+    except WalletError as e:
+        return msisdn, None, list(e.errors)  # the profile may exist already: still try the account
     if isinstance(profile, dict) and profile.get("id"):
         return msisdn, str(profile["id"]), []
-    return msisdn, None, _messages(profile, "JamboPay did not accept the details")
+    errors = _messages(profile, "JamboPay did not accept the details")
+    if _exists_reply(errors):
+        create_log("info", f"JamboPay profile already exists for user {user.pk}: opening the wallet on it ({'; '.join(errors)[:150]})")
+        return msisdn, None, []  # already there: just open the wallet on it
+    return msisdn, None, errors
 
 
 def open_account(msisdn, name, description, profile_errors=None, account_type="Individual"):
@@ -398,7 +408,9 @@ def open_account(msisdn, name, description, profile_errors=None, account_type="I
         if isinstance(created, dict) and created.get("accountNo"):
             return str(created["accountNo"])
     if profile_errors:
-        raise WalletError("JamboPay did not accept the details", list(profile_errors))
+        errors = list(profile_errors)
+        # Missing details for a new profile: say exactly what to add.
+        raise WalletError(errors[0] if str(errors[0]).startswith("Add your") else "JamboPay did not accept the details", errors)
     raise WalletError("JamboPay did not open the account", _messages(created, "JamboPay did not open the account"))
 
 
