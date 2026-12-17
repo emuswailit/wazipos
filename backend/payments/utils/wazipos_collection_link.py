@@ -185,3 +185,59 @@ def create_link(user, data=None):
     forget_recorded()
     log.info("WaziPOS %s %s opened on %s by its owner %s", key, number, entity.pk, user.pk)
     return link_status(user)
+
+
+# ---------------------------------------------------------------- recording an existing account (2026-12-17)
+
+def record_platform_account(number, escrow=False, phone="", dry_run=False):
+    """
+    Record an EXISTING JamboPay account as WaziPOS's collection account (kind BUSINESS, like any
+    business's collection wallet) or, with escrow=True, its escrow account (kind ESCROW), on the
+    WaziPOS business and held by its owner. payments/utils/collection.py then reads it from there,
+    ahead of backend/.env. The one it replaces is disconnected (its money stays at JamboPay).
+    Used by `manage.py wazipos_collection_account` and the Entity accounts screen. Returns a message.
+    """
+    from django.db import transaction
+
+    from authentication.utils.platform_entity import platform_entity
+    from payments.models import JambopayAccounts
+    from payments.utils.collection import collection_account_or_none, forget_recorded, revenue_account_or_none
+    from payments.utils.entity_wallets import SETUP_DISCONNECTED, SETUP_OPEN, wallet_name
+
+    entity = platform_entity()
+    if entity is None or not entity.owner_id:
+        raise LinkError("The WaziPOS business or its owner is missing")
+    number = "".join(ch for ch in str(number or "") if ch.isdigit())
+    if not number:
+        raise LinkError("Enter the JamboPay account number")
+    kind, label = ("ESCROW", "escrow account") if escrow else ("BUSINESS", "collection account")
+    mine = JambopayAccounts.objects.filter(kind=kind, entity=entity, status=SETUP_OPEN)
+    if escrow:
+        mine = mine.filter(env_key__isnull=True)
+    current = mine.exclude(account_number=number)
+    other = JambopayAccounts.objects.filter(account_number=number).first()
+    if other is not None and other.kind == kind and other.entity_id == entity.pk and other.status == SETUP_OPEN \
+            and other.holder_id == entity.owner_id and not current.exists() and (not escrow or other.env_key is None):
+        return f"{number} is already {entity.title}'s {label}"
+    if other is not None and not (other.entity_id in (None, entity.pk) and other.kind != "PERSONAL"):
+        raise LinkError(f"{number} is already recorded as someone else's account ({other.get_kind_display()})")
+    if dry_run:
+        old = ", ".join(current.values_list("account_number", flat=True)) or "none"
+        return f"Would make {number} {entity.title}'s {label} (replacing {old})"
+    with transaction.atomic():
+        current.update(status=SETUP_DISCONNECTED, note=f"Replaced by {number} as the WaziPOS {label}")
+        row = other or JambopayAccounts(currency="KES")
+        row.kind, row.entity, row.holder_id = kind, entity, entity.owner_id
+        row.account_number = number
+        row.account_name = ("WaziPOS escrow" if escrow else wallet_name(entity))[:256]
+        row.env_key = None
+        phone = str(phone or "").strip() or str(getattr(entity.owner, "phone", "") or "").strip()
+        if phone:
+            row.phone = phone
+        row.status = SETUP_OPEN
+        row.note = "WaziPOS escrow: customers' held money" if escrow else "WaziPOS collection account: WaziPOS's own charges"
+        row.save()
+    forget_recorded()
+    log.info("WaziPOS %s set to %s on %s", label, number, entity.pk)
+    return (f"{number} is now {entity.title}'s {label}. In use: escrow {collection_account_or_none()}, "
+            f"WaziPOS charges {revenue_account_or_none()}.")

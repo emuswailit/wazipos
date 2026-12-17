@@ -278,6 +278,9 @@ export default {
         client.post(ADMIN, { action: 'SuperuserGetDbAccounts', scope, status, ...(q ? { q } : {}) }, { timeout: 120000 }),
     /** Super admin: one account's last 20 pay-ins and 20 payouts (display only). res.data.activity: DbAccountActivity. */
     getDbAccountActivity: (account: string) => client.post(ADMIN, { action: 'SuperuserGetDbAccountActivity', account }, { timeout: 60000 }),
+    /** Super admin: record an existing JamboPay account as WaziPOS's collection (or escrow) account on the WaziPOS business. */
+    setWaziposAccount: (number: string, escrow: boolean, phone = '') =>
+        client.post(ADMIN, { action: 'SuperuserSetWaziposAccount', number, escrow, ...(phone ? { phone } : {}) }, { timeout: 60000 }),
     /** Superuser: links the platform business's owner-held collection-account row for the till (auto). */
     getCollectionLink: () => client.post(ADMIN, { action: 'SuperuserGetWaziposCollectionLink' }),
     /** Platform owner: open a missing WaziPOS account at JamboPay (on their phone), recorded on the platform business in their name. */

@@ -21,6 +21,10 @@ SCOPES = {
     "USER": ("PERSONAL",),
 }
 MAX_ROWS = 5000
+# WaziPOS accounts that only matter while in use: an old escrow / collection / default account that
+# was replaced is hidden from the current list ("Include disconnected" shows it, tagged "Not in use").
+REPLACEABLE_KINDS = ("ESCROW", "PLATFORM_COLLECTION", "PLATFORM_DEFAULT")
+LIVE_WAZIPOS_MAX = 10  # WaziPOS accounts JamboPay's tenant list missed: asked one by one (a few calls)
 
 
 def _dec(v):
@@ -50,6 +54,19 @@ def _balances():
     return found, data.get("generated_at"), list(data.get("errors") or []) + list(report.get("notes") or [])
 
 
+def _live(number):
+    from payments.utils.jambopay_tenant_profile import live_balance
+
+    try:
+        _errors, bal = live_balance(number)
+    except Exception:  # noqa: BLE001
+        return None
+    if not bal:
+        return None
+    current = bal.get("current") or bal.get("available") or bal.get("book")
+    return {"current": current, "book": bal.get("book") or current, "active": True}
+
+
 def db_accounts(scope="ENTITY", q="", status="CURRENT"):
     """(errors, report): {scope, accounts: [...], totals: {...}, balances_at, notes}."""
     from authentication.utils.platform_entity import platform_entity
@@ -72,6 +89,10 @@ def db_accounts(scope="ENTITY", q="", status="CURRENT"):
         found, balances_at, notes = {}, None, [f"Balances not read from JamboPay: {type(e).__name__}"]
     platform = platform_entity()
     escrow, own = collection_account_or_none(), revenue_account_or_none()
+    in_use = {n for n in (escrow, own) if n}
+    if status == "CURRENT":
+        rows = [r for r in rows if not (r.kind in REPLACEABLE_KINDS and str(r.account_number or "").strip() not in in_use)]
+    live_left = LIVE_WAZIPOS_MAX
 
     out, q = [], str(q or "").strip().lower()
     total_current = total_book = Decimal("0")
@@ -85,6 +106,8 @@ def db_accounts(scope="ENTITY", q="", status="CURRENT"):
             roles.append("WaziPOS escrow (in use)")
         if number and number == own:
             roles.append("WaziPOS collection (in use)")
+        if r.kind in REPLACEABLE_KINDS and number not in in_use:
+            roles.append("Not in use")
         row = {
             "id": str(r.pk),
             "kind": r.kind,
@@ -107,6 +130,10 @@ def db_accounts(scope="ENTITY", q="", status="CURRENT"):
                 number, row["account_name"], row["phone"], holder, entity.title if entity else None, row["vehicle"], r.kind)):
             continue
         b = found.get(number) if number else None
+        if b is None and number and row["wazipos"] and live_left > 0:
+            # JamboPay's tenant list can stop at 10 accounts: ask for WaziPOS's own ones directly.
+            live_left -= 1
+            b = _live(number)
         if b is not None:
             row["balance"] = {"current": str(_dec(b["current"])), "book": str(_dec(b["book"])), "active": bool(b["active"])}
             total_current += _dec(b["current"])

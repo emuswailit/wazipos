@@ -1443,6 +1443,19 @@ def adminsPaymentsAPIView(request):
         if report is None:
             return custom_errors_response(1, "Accounts not retrieved", errors)
         return custom_success_message(0, "Accounts retrieved", report, "db_accounts")
+    elif request.data["action"] == "SuperuserSetWaziposAccount":
+        # Record an existing JamboPay account as WaziPOS's collection or escrow account, on the WaziPOS
+        # business (payments/utils/wazipos_collection_link.record_platform_account). Super admin only.
+        if not request.user.is_superuser:
+            return custom_errors_response(1, "Not allowed", ["Only the system super admin can set WaziPOS's accounts"])
+        from payments.utils.wazipos_collection_link import LinkError, record_platform_account
+
+        try:
+            message = record_platform_account(request.data.get("number"), escrow=bool(request.data.get("escrow")), phone=request.data.get("phone"))
+        except LinkError as e:
+            return custom_errors_response(1, e.message, e.errors)
+        create_log("info", f"WaziPOS {'escrow' if request.data.get('escrow') else 'collection'} account set by {request.user.pk}: {message}")
+        return custom_success_message(0, message, {"message": message}, "result")
     elif request.data["action"] == "SuperuserGetDbAccountActivity":
         # One account's last 20 pay-ins and 20 payouts, as WaziPOS recorded them. Display only.
         if not request.user.is_superuser:

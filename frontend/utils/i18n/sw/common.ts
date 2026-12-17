@@ -1278,6 +1278,14 @@ const SW: Record<string, string> = {
     "Pay-ins": "Malipo yaliyoingia",
     "None recorded.": "Hakuna yaliyorekodiwa.",
     "Only the system super admin can see these accounts.": "Ni msimamizi mkuu wa mfumo pekee anayeweza kuona akaunti hizi.",
+    "WaziPOS accounts": "Akaunti za WaziPOS",
+    "Record an existing JamboPay account on the WaziPOS business. Collection: WaziPOS's own charges (tokens, subscriptions). Escrow: customers' order money until it is paid out. The account it replaces keeps its money at JamboPay.": "Rekodi akaunti ya JamboPay iliyopo kwenye biashara ya WaziPOS. Makusanyo: ada za WaziPOS yenyewe (tokeni, usajili). Escrow: pesa za oda za wateja hadi zilipwe. Akaunti inayobadilishwa inabaki na pesa zake JamboPay.",
+    "COLLECTION ACCOUNT": "AKAUNTI YA MAKUSANYO",
+    "ESCROW ACCOUNT": "AKAUNTI YA ESCROW",
+    "in use: {number}": "inayotumika: {number}",
+    "JamboPay account number": "Nambari ya akaunti ya JamboPay",
+    "Use this account": "Tumia akaunti hii",
+    "Not in use": "Haitumiki",
 };
 
 export default SW;
