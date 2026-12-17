@@ -6,6 +6,8 @@
 #                valid WELCOME_DAYS) / WELCOME_EXPIRED (the unused rest taken back) / USAGE /
 #                COVERED (usage at 0: before approval, while an old paid subscription
 #                still runs, past the monthly ceiling, or a sale made offline) / ADJUST.
+#                TOPUP_EXPIRED (the unused rest of a top-up taken back, TOPUP_DAYS after payment).
+#   TokenLot     one per top-up: its tokens (top-up + pack bonus) and when they expire.
 #                `idem_key` is unique: an order payment or a top-up is counted once
 #                however many times its signal or reconciler fires.
 
@@ -49,6 +51,7 @@ class TokenLedger(models.Model):
         USAGE = "USAGE", "Usage"
         WELCOME = "WELCOME", "Welcome tokens"
         WELCOME_EXPIRED = "WELCOME_EXPIRED", "Welcome tokens expired"
+        TOPUP_EXPIRED = "TOPUP_EXPIRED", "Bought tokens expired"
         COVERED = "COVERED", "Covered usage"
         ADJUST = "ADJUST", "Adjustment"
         # Flat pass-through costs (e.g. an IPRS ID check): billing.services.charge_service.
@@ -79,3 +82,31 @@ class TokenLedger(models.Model):
 
     def __str__(self):
         return f"{self.entity_id} {self.kind} {self.tokens}"
+
+
+class TokenLot(models.Model):
+    """The tokens one top-up bought (its pack bonus included), valid pricing.TOPUP_DAYS from
+    payment. What is left of a lot is not stored: tokens are spent welcome first, then
+    other free tokens, then lots oldest first, so the balance left over belongs to the
+    newest lots (billing.services.lots_left). At expires_at the rest is taken back
+    (expired_at / expired_tokens, a TOPUP_EXPIRED ledger row)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    wallet = models.ForeignKey(TokenWallet, related_name="lots", on_delete=models.CASCADE)
+    entity = models.ForeignKey(Entities, related_name="token_lots", on_delete=models.CASCADE)
+    payment = models.OneToOneField(
+        "subscriptions.SubscriptionPayment", related_name="token_lot", on_delete=models.SET_NULL, null=True, blank=True,
+    )
+    tokens = models.DecimalField(max_digits=14, decimal_places=2)
+    expires_at = models.DateTimeField(db_index=True)
+    expired_at = models.DateTimeField(null=True, blank=True)
+    expired_tokens = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    reminders = models.JSONField(default=list, blank=True)  # e.g. ["D5", "D1", "END"]
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("expires_at", "created")
+        verbose_name = "Bought tokens lot"
+
+    def __str__(self):
+        return f"{self.entity_id}: {self.tokens} tokens until {self.expires_at:%Y-%m-%d}"

@@ -29,6 +29,7 @@
 
 from django.db.models.signals import post_save, pre_save
 from django.db.models import Q as models_q
+from django.utils import timezone
 
 from core.notify import deliver_to_entity, deliver_to_users, later, money
 
@@ -308,7 +309,23 @@ def _subscription_payment_success(sender, instance, created, **kwargs):
         if not p or not getattr(p, "entity_id", None):
             return
         purpose = str(getattr(p, "purpose", "") or "").upper()
-        what = "the stock take" if purpose == "STOCK_TAKE" else f"{p.months or 1} month(s) of WaziPOS"
+        tokens = int(getattr(p, "tokens", 0) or 0)
+        if purpose == "STOCK_TAKE":
+            what = "the stock take"
+        elif purpose in ("TOKENS", "USER_TOKENS"):
+            # Token top-ups: what was bought is tokens, used up as the business works (not a period of time).
+            kind = "WaziPOS AI tokens" if purpose == "USER_TOKENS" else "WaziPOS tokens"
+            what = f"{tokens:,} {kind}" if tokens else kind
+            if purpose == "TOKENS":
+                # Bought business tokens expire (billing.pricing.TOPUP_DAYS), oldest used first.
+                try:
+                    from billing.services import topup_expiry
+
+                    what += f", valid until {timezone.localtime(topup_expiry(p)):%d %b %Y}"
+                except Exception:
+                    pass
+        else:
+            what = f"{p.months or 1} month(s) of WaziPOS"
         deliver_to_entity(p.entity, "Payment receipt · WaziPOS",
                           [f"We received {money(p.amount)} for {what}. Thank you.", f"Reference: {p.reference_number}"])
 

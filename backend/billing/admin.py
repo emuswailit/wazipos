@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from billing.models import TokenLedger, TokenWallet
+from billing.models import TokenLedger, TokenLot, TokenWallet
 
 
 @admin.register(TokenWallet)
@@ -17,3 +17,10 @@ class TokenLedgerAdmin(admin.ModelAdmin):
     list_filter = ("kind", "meter")
     search_fields = ("entity__title", "reference", "order_ref")
     readonly_fields = [f.name for f in TokenLedger._meta.fields]
+
+
+@admin.register(TokenLot)
+class TokenLotAdmin(admin.ModelAdmin):
+    list_display = ("entity", "tokens", "created", "expires_at", "expired_at", "expired_tokens")
+    search_fields = ("entity__title",)
+    readonly_fields = [f.name for f in TokenLot._meta.fields]

@@ -10,7 +10,7 @@ import client from './client';
 
 /** EXEMPT = a kind of business WaziPOS does not bill (Publisher). */
 export type BillingMode = 'SETUP' | 'LEGACY' | 'TOKENS' | 'EXEMPT';
-export type LedgerKind = 'TOPUP' | 'BONUS' | 'WELCOME' | 'WELCOME_EXPIRED' | 'USAGE' | 'COVERED' | 'ADJUST' | 'SERVICE';
+export type LedgerKind = 'TOPUP' | 'BONUS' | 'WELCOME' | 'WELCOME_EXPIRED' | 'TOPUP_EXPIRED' | 'USAGE' | 'COVERED' | 'ADJUST' | 'SERVICE';
 
 export interface LedgerEntry {
     id: string;
@@ -41,6 +41,8 @@ export interface BillingPricing {
     /** Free tokens on approval (the business type's monthly ceiling), valid welcome_days. */
     welcome_days: number;
     welcome_tokens: string;
+    /** Bought tokens are valid this many days from payment, oldest used first. */
+    topup_days?: number;
     monthly_cap: string;
     overdraft: string;
     meters: { meter: string; label: string; rate_pct: string; min: string; max: string }[];
@@ -65,8 +67,12 @@ export interface BillingStatus {
     welcome_left: string;
     welcome_expires_at: string | null;
     welcome_days_left: number | null;
+    /** Bought tokens still held, soonest expiry first. */
+    topups?: { tokens: string; bought: string; expires_at: string; days_left: number }[];
     legacy_until: string | null;
     runway_days: number | null;
+    /** About how many days the tokens last at the recent pace (null: no recent use). */
+    days_left?: number | null;
     month: {
         orders: number;
         charged: string;
@@ -159,6 +165,8 @@ export default {
     pricing: () => call('GetPricing'),
     buy: (params: { pack?: string; amount?: number; phone: string }) => call('BuyTokens', params),
     refreshTopUp: (payment_id: string) => call('RefreshTopUp', { payment_id }),
+    /** Business admins: remind me when the tokens fall to this many (0 = only by pace). */
+    setReminder: (tokens: number) => call('SetTokenReminder', { tokens }),
     adminWallets: (q?: string) => call('AdminWallets', q ? { q } : {}),
     adminAdjust: (entity: string, tokens: number, note: string) => call('AdminAdjustTokens', { entity, tokens, note }),
     /** WaziPOS admins: trial tokens a business has had / can still get (max 100 in total). */

@@ -124,7 +124,7 @@ export default function BillingHub() {
                         }
                     />
                 ) : shown === 'overview' ? (
-                    <Overview s={status} onBuy={() => setBuying(true)} />
+                    <Overview s={status} onBuy={() => setBuying(true)} onChanged={() => void load()} />
                 ) : (
                     <History />
                 )}
@@ -165,10 +165,52 @@ function modeInfo(s: BillingStatus): { tone: 'success' | 'warning' | 'danger' | 
     if (n(s.welcome_left) > 0 && s.welcome_expires_at) {
         return { tone: 'success', label: tx('Welcome tokens'), line: tx("{left} free tokens left, valid until {day}. They are used before tokens you buy; what is left then expires.", { left: fmt(s.welcome_left), day: day(s.welcome_expires_at) }) };
     }
+    const soon = (s.topups || [])[0];
+    if (soon && soon.days_left <= 7) {
+        return { tone: 'warning', label: tx('Tokens expiring'), line: tx("{left} tokens you bought expire on {day}. Tokens are used oldest first.", { left: fmt(soon.tokens), day: day(soon.expires_at) }) };
+    }
     return { tone: 'success', label: tx('Pay as you go'), line: s.runway_days != null ? tx("At this month's pace your tokens last about {runway_days} more day{value}.", { runway_days: s.runway_days, value: s.runway_days === 1 ? '' : 's' }) : tx("Each order uses a few tokens, priced on its value.") };
 }
 
-function Overview({ s, onBuy }: { s: BillingStatus; onBuy: () => void }) {
+/** Business admins: the balance at which WaziPOS reminds them to top up (besides the pace check). */
+function ReminderRow({ s, onChanged }: { s: BillingStatus; onChanged: () => void }) {
+    const { theme } = useAuth();
+    const [value, setValue] = useState(String(Math.round(n(s.low_balance_at))));
+    const [busy, setBusy] = useState(false);
+    useEffect(() => setValue(String(Math.round(n(s.low_balance_at)))), [s.low_balance_at]);
+    const changed = value.trim() !== '' && Number(value) !== Math.round(n(s.low_balance_at));
+    const save = async () => {
+        const tokens = Number(value);
+        if (!Number.isFinite(tokens) || tokens < 0) return toast.error(tx('Enter a number of tokens'));
+        setBusy(true);
+        const res: any = await billingApi.setReminder(tokens).catch(() => null);
+        setBusy(false);
+        if (isServerOk(res)) {
+            toast.success(tx('Reminder saved'));
+            onChanged();
+        } else toast.error(describeResponse(res, tx('The reminder could not be saved.')).message);
+    };
+    return (
+        <PosCard style={{ gap: 8 }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Top-up reminder')}</Text>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                {tx('WaziPOS emails your admins when tokens fall to this level, or when they last about {days} days at your recent pace, and sends an SMS when about a day is left.', { days: 3 })}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <TextInput
+                    value={value}
+                    onChangeText={(v) => setValue(v.replace(/[^0-9]/g, ''))}
+                    keyboardType="number-pad"
+                    style={{ flex: 1, maxWidth: 160, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, color: theme.text, fontFamily: theme.font.medium, backgroundColor: theme.surface }}
+                />
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('tokens')}</Text>
+                <SoftButton label={tx('Save')} onPress={() => void save()} disabled={!changed || busy} />
+            </View>
+        </PosCard>
+    );
+}
+
+function Overview({ s, onBuy, onChanged }: { s: BillingStatus; onBuy: () => void; onChanged: () => void }) {
     const { theme } = useAuth();
     const { width } = useWindowDimensions();
     const wide = width >= 860;
@@ -190,6 +232,11 @@ function Overview({ s, onBuy }: { s: BillingStatus; onBuy: () => void }) {
                         <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.medium, fontSize: 14, marginBottom: 8 }}>{tx('tokens · KES {balance}', { balance: fmt(s.balance) })}</Text>
                     </View>
                     <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{info.line}</Text>
+                    {s.is_admin && s.mode === 'TOKENS' && s.days_left != null && n(s.balance) > 0 ? (
+                        <Text style={{ color: s.is_low ? '#fbbf24' : 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                            {tx('About {days} day{s} of sales left at your recent pace', { days: s.days_left, s: s.days_left === 1 ? '' : 's' })}
+                        </Text>
+                    ) : null}
                     {s.is_admin ? (
                         <Pressable onPress={onBuy} style={{ alignSelf: 'flex-start', marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
                             <Zap size={16} color={theme.navy} />
@@ -235,6 +282,8 @@ function Overview({ s, onBuy }: { s: BillingStatus; onBuy: () => void }) {
                     ) : null}
                 </PosCard>
             </View>
+
+            {s.is_admin && s.mode === 'TOKENS' ? <ReminderRow s={s} onChanged={onChanged} /> : null}
 
             <PriceList s={s} />
 
@@ -297,12 +346,12 @@ function PriceList({ s }: { s: BillingStatus }) {
     );
 }
 
-const KIND_LABEL: Record<string, string> = { TOPUP: 'Top-up', BONUS: 'Bonus', WELCOME: 'Welcome tokens', WELCOME_EXPIRED: 'Welcome tokens expired', USAGE: 'Order', COVERED: 'Covered', ADJUST: 'Adjustment', SERVICE: 'Paid service' };
+const KIND_LABEL: Record<string, string> = { TOPUP: 'Top-up', BONUS: 'Bonus', WELCOME: 'Welcome tokens', WELCOME_EXPIRED: 'Welcome tokens expired', TOPUP_EXPIRED: 'Bought tokens expired', USAGE: 'Order', COVERED: 'Covered', ADJUST: 'Adjustment', SERVICE: 'Paid service' };
 
 function EntryRow({ e }: { e: LedgerEntry }) {
     const { theme } = useAuth();
     const t = n(e.tokens);
-    const usage = ['USAGE', 'COVERED', 'WELCOME_EXPIRED'].includes(e.kind);
+    const usage = ['USAGE', 'COVERED', 'WELCOME_EXPIRED', 'TOPUP_EXPIRED'].includes(e.kind);
     const free = e.kind === 'COVERED';
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderTopWidth: 1, borderTopColor: theme.border }}>
@@ -651,7 +700,7 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                     onPress={() => void pay()}
                 />
                 <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5, textAlign: 'center' }}>
-                    {tx('Tokens never expire. You are charged only when you sell.')}
+                    {tx('Tokens are valid {days} days from payment and are used oldest first. You are charged only when you sell.', { days: status.pricing.topup_days ?? 30 })}
                 </Text>
             </View>
             {/* Mobile money status, as for customer orders: waiting -> paid / failed. */}

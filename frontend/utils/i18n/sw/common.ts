@@ -1357,6 +1357,16 @@ const SW: Record<string, string> = {
     "Nothing has been paid on them. They are removed from what is owed, and an OTP already sent is never used.": "Hakuna kilicholipwa kwa malipo haya. Yanaondolewa kwenye kinachodaiwa, na OTP iliyokwisha tumwa haitatumika.",
     "Cancel payout": "Ghairi malipo",
     "Clear all pending": "Futa yote yanayosubiri",
+    "Tokens are valid {days} days from payment and are used oldest first. You are charged only when you sell.": "Tokeni ni halali kwa siku {days} tangu malipo na hutumika za zamani kwanza. Unatozwa tu unapouza.",
+    "Bought tokens expired": "Tokeni zilizonunuliwa zimeisha muda",
+    "Tokens expiring": "Tokeni zinaisha muda",
+    "{left} tokens you bought expire on {day}. Tokens are used oldest first.": "Tokeni {left} ulizonunua zinaisha muda tarehe {day}. Tokeni hutumika za zamani kwanza.",
+    "Top-up reminder": "Kikumbusho cha kuongeza tokeni",
+    "WaziPOS emails your admins when tokens fall to this level, or when they last about {days} days at your recent pace, and sends an SMS when about a day is left.": "WaziPOS hutuma barua pepe kwa wasimamizi wako tokeni zikifika kiwango hiki, au zikitosha takriban siku {days} kwa kasi yako ya karibuni, na hutuma SMS zikibaki za takriban siku moja.",
+    "Enter a number of tokens": "Weka idadi ya tokeni",
+    "Reminder saved": "Kikumbusho kimehifadhiwa",
+    "tokens": "tokeni",
+    "About {days} day{s} of sales left at your recent pace": "Takriban siku {days} za mauzo zimebaki kwa kasi yako ya karibuni",
 };
 
 export default SW;

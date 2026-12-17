@@ -42,6 +42,7 @@ def billingAPIView(request):
         "GetPricing": (lambda: pricing.catalogue(entity_type), "Pricing", "pricing"),
         "BuyTokens": (lambda: billing.buy(user, data), "Payment prompt sent — enter your PIN", "topup"),
         "RefreshTopUp": (lambda: billing.refresh_topup(user, data), "Top-up", "topup"),
+        "SetTokenReminder": (lambda: billing.set_reminder(user, data), "Reminder saved", "reminder"),
         "AdminWallets": (lambda: billing.admin_overview(user, data), "Wallets", "overview"),
         "AdminAdjustTokens": (lambda: billing.adjust(user, data), "Tokens adjusted", "wallet"),
         "AdminTrialTokens": (lambda: billing.trial_gift_status(user, data), "Trial tokens", "trial"),

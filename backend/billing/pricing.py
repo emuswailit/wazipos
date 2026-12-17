@@ -25,6 +25,9 @@ from django.conf import settings
 
 TOKEN_KES = Decimal("1")  # price of one token
 WELCOME_DAYS = int(getattr(settings, "BILLING_WELCOME_DAYS", 30))
+# Bought tokens (a top-up and its pack bonus) are valid this many days from payment;
+# the oldest are used first and whatever is left of a top-up then expires.
+TOPUP_DAYS = int(getattr(settings, "BILLING_TOPUP_DAYS", 30))
 # Orders may take the wallet slightly below zero, so a sale is never blocked at
 # the till; past this the business must top up (only after a first top-up).
 OVERDRAFT_TOKENS = Decimal(str(getattr(settings, "BILLING_OVERDRAFT_TOKENS", 50)))
@@ -225,6 +228,7 @@ def catalogue(entity_type: str) -> dict:
     return {
         "token_kes": str(TOKEN_KES),
         "welcome_days": WELCOME_DAYS,
+        "topup_days": TOPUP_DAYS,
         "welcome_tokens": str(welcome_tokens(entity_type)),
         "monthly_cap": str(monthly_cap(entity_type)),
         "overdraft": str(OVERDRAFT_TOKENS),
