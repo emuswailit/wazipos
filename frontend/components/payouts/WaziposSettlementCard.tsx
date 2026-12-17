@@ -5,8 +5,10 @@
 //     and bonuses are paid from it): its balance, what is still owed from it, the surplus;
 //   - WaziPOS's bank accounts (bank, account name, number). One is active: settlements go there;
 //   - "Settle to bank": the admin pays the surplus out by hand (user rule, 2026-12-12) to the
-//     active bank account, released with an OTP like every payout (backend wazipos_settlement.py);
-//   - recent payouts to WaziPOS and their status.
+//     active bank account, released with an OTP like every payout (backend wazipos_settlement.py):
+//     Settle -> JamboPay texts the OTP to the collection account holder -> enter it -> Release;
+//   - recent payouts to WaziPOS and their status: Send OTP (due), OTP + Release / Resend
+//     (waiting for its OTP), Check (being paid), Retry (failed).
 
 import payoutAccountsApi, { type PayoutAccount, type WaziposSettlement } from '@/api/payoutAccountsApi';
 import { apiError, isOk } from '@/api/deliveriesApi';
@@ -39,6 +41,7 @@ const PAYOUT_KIND: Record<string, string> = { token_topup: 'Token payment', wazi
 const STATUS_COLOR: Record<string, 'success' | 'warning' | 'danger' | 'primary'> = {
     PAID: 'success',
     DUE: 'primary',
+    AWAITING_OTP: 'warning',
     PROCESSING: 'primary',
     NO_ACCOUNT: 'warning',
     FAILED: 'danger',
@@ -93,6 +96,37 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
             };
         }, [load, inFlight]),
     );
+
+    const [otps, setOtps] = useState<Record<string, string>>({});
+    const sendOtp = async (id: string) => {
+        setCheckingId(id);
+        try {
+            const res: any = await payoutAccountsApi.requestWaziposPayoutOtp(id);
+            if (isOk(res)) alert(tx('OTP sent'), tx("JamboPay has sent the OTP to the phone of the paying account's holder. Enter it here to release the payout."), undefined, 'success');
+            else alert(tx('OTP not sent'), apiError(res, tx('The OTP could not be sent.')));
+        } catch (e: any) {
+            alert(tx('OTP not sent'), e?.message || tx('Could not reach the server.'));
+        } finally {
+            setCheckingId(null);
+            void load();
+        }
+    };
+    const releasePayout = async (id: string) => {
+        const otp = (otps[id] ?? '').trim();
+        if (!/^\d{4,8}$/.test(otp)) return;
+        setCheckingId(id);
+        setOtps((o) => ({ ...o, [id]: '' }));
+        try {
+            const res: any = await payoutAccountsApi.releaseWaziposPayout(id, otp);
+            if (isOk(res)) alert(tx('Released'), tx('The payout is on its way. JamboPay confirms it within a few minutes.'), undefined, 'success');
+            else alert(tx('Not released'), apiError(res, tx('Check the OTP, or resend it.')));
+        } catch (e: any) {
+            alert(tx('Not released'), e?.message || tx('Could not reach the server.'));
+        } finally {
+            setCheckingId(null);
+            void load();
+        }
+    };
 
     const [checkingId, setCheckingId] = useState<string | null>(null);
     const checkPayout = async (id: string) => {
@@ -189,7 +223,15 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
             const res: any = await payoutAccountsApi.settleToBank(value);
             if (isOk(res)) {
                 setAmount('');
-                alert(tx('Settlement sent'), tx('{kes} is on its way to {value} {masked}.', { kes: kes(value), value: active?.bank ?? tx('the bank'), masked: masked(active?.account_number ?? '') }), undefined, 'success');
+                const row = res.data?.payout;
+                alert(
+                    tx('Enter the OTP'),
+                    row?.status === 'AWAITING_OTP'
+                        ? tx("JamboPay has sent an OTP to the collection account holder's phone. Enter it under Recent payouts to send {kes} to {value} {masked}.", { kes: kes(value), value: active?.bank ?? tx('the bank'), masked: masked(active?.account_number ?? '') })
+                        : tx('The settlement is saved, but the OTP was not sent: {note} Use Send OTP under Recent payouts.', { note: row?.note ?? '' }),
+                    undefined,
+                    row?.status === 'AWAITING_OTP' ? 'success' : undefined,
+                );
             } else alert(tx('Not settled'), apiError(res, tx("The settlement could not be made.")));
         } catch (e: any) {
             alert(tx('Not settled'), e?.message || tx('Could not reach the server.'));
@@ -358,7 +400,8 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                             {data!.payouts.slice(0, 10).map((p) => {
                                 const c = theme[STATUS_COLOR[p.status] ?? 'primary'] ?? theme.primary;
                                 return (
-                                    <View key={p.id} className="flex-row items-center" style={{ gap: 8 }}>
+                                    <View key={p.id}>
+                                    <View className="flex-row items-center" style={{ gap: 8 }}>
                                         <View style={{ flex: 1, minWidth: 0 }}>
                                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
                                                 {PAYOUT_KIND[p.order_kind ?? ''] ?? (p.payee_kind === 'SETTLEMENT' ? tx('Settlement') : p.payee_kind_label)} · {p.order_reference}
@@ -375,19 +418,38 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                         </View>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{kes(p.amount)}</Text>
                                         <Badge text={p.status_label} color={c} theme={theme} />
-                                        {p.status === 'DUE' || p.status === 'PROCESSING' || p.status === 'FAILED' ? (
-                                            checkingId === p.id ? (
-                                                <ActivityIndicator size="small" color={theme.primary} />
-                                            ) : (
-                                                <SmallButton
-                                                    label={p.status === 'FAILED' ? tx('Retry') : tx('Check')}
-                                                    icon={p.status === 'FAILED' ? 'refresh-outline' : 'sync-outline'}
-                                                    color={p.status === 'FAILED' ? theme.danger : theme.primary}
-                                                    theme={theme}
-                                                    onPress={() => void checkPayout(p.id)}
-                                                />
-                                            )
+                                        {checkingId === p.id ? (
+                                            <ActivityIndicator size="small" color={theme.primary} />
+                                        ) : p.status === 'DUE' || p.status === 'FAILED' ? (
+                                            // Released with an OTP: JamboPay texts it to the paying account's holder.
+                                            <SmallButton
+                                                label={p.status === 'FAILED' ? tx('Retry') : tx('Send OTP')}
+                                                icon={p.status === 'FAILED' ? 'refresh-outline' : 'chatbubble-ellipses-outline'}
+                                                color={p.status === 'FAILED' ? theme.danger : theme.primary}
+                                                theme={theme}
+                                                onPress={() => void sendOtp(p.id)}
+                                            />
+                                        ) : p.status === 'PROCESSING' ? (
+                                            <SmallButton label={tx('Check')} icon="sync-outline" color={theme.primary} theme={theme} onPress={() => void checkPayout(p.id)} />
                                         ) : null}
+                                    </View>
+                                    {p.status === 'AWAITING_OTP' && checkingId !== p.id ? (
+                                        <View className="flex-row items-center" style={{ gap: 8, marginTop: 6 }}>
+                                            <TextInput
+                                                value={otps[p.id] ?? ''}
+                                                onChangeText={(t) => setOtps((o) => ({ ...o, [p.id]: t.replace(/\D/g, '').slice(0, 8) }))}
+                                                placeholder={tx('OTP from the SMS')}
+                                                placeholderTextColor={muted}
+                                                keyboardType="number-pad"
+                                                autoComplete="one-time-code"
+                                                textContentType="oneTimeCode"
+                                                maxLength={8}
+                                                style={{ flex: 1, height: 38, borderRadius: 10, borderWidth: 1, borderColor: theme.border ?? '#e2e8f0', paddingHorizontal: 10, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}
+                                            />
+                                            <SmallButton label={tx('Release')} icon="checkmark-circle-outline" color={theme.success} theme={theme} onPress={() => void releasePayout(p.id)} />
+                                            <SmallButton label={tx('Resend')} icon="refresh-outline" color={theme.primary} theme={theme} onPress={() => void sendOtp(p.id)} />
+                                        </View>
+                                    ) : null}
                                     </View>
                                 );
                             })}

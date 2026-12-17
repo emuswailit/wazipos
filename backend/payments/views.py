@@ -1014,6 +1014,15 @@ def wazipossettlementAPIView(request):
 
             return custom_success_message(0, "Payout checked", payout_out(row), "payout")
         return custom_errors_response(1, "Payout not checked", errors)
+    if action in ("RequestWaziposPayoutOtp", "ReleaseWaziposPayout"):
+        # OTP release: JamboPay texts the code to the paying account's holder; the admin enters it.
+        handler = ws.request_otp if action == "RequestWaziposPayoutOtp" else ws.release
+        errors, row = handler(request.data, request.user)
+        if row:
+            from payments.utils.order_payouts import payout_out
+
+            return custom_success_message(0, "OTP sent" if action == "RequestWaziposPayoutOtp" else "Released", payout_out(row), "payout")
+        return custom_errors_response(1, "Not done", errors)
     if action == "SettleToBank":
         errors, row = ws.settle(request.data, request.user)
         if row:

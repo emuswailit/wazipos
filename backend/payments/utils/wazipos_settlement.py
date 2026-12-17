@@ -321,13 +321,53 @@ def settle(data, user):
             note=(note or f"Settlement by {user.email or user.pk}")[:300], due_at=now,
         )
     create_log("info", f"WaziPOS settlement {row.order_reference} KES {amount} to {account.account_number} queued by {user.pk}")
-    try:
-        from payments.tasks import process_order_payouts
+    # Released with an OTP (every payout but automatic escrow releases): JamboPay texts it to the
+    # collection account holder now; the admin enters it on the card (ReleaseWaziposPayout).
+    from payments.utils.order_payouts import request_till_otp
 
-        process_order_payouts.delay()  # send now rather than at the next scheduled run
-    except Exception as e:  # noqa: BLE001 — the scheduled job picks it up
-        create_log("error", f"WaziPOS settlement {row.order_reference}: payout job not started now: {e}")
+    request_till_otp(str(row.id), getattr(user, "email", None) or user.pk)
+    row.refresh_from_db()
     return [], row
+
+
+def _own_row(data):
+    wazipos = wazipos_entity()
+    if wazipos is None:
+        return None
+    return OrderPayouts.objects.filter(id=_clean(data.get("payout_id")) or None, payee_entity=wazipos).first()
+
+
+def request_otp(data, user):
+    """Send (or resend) the OTP for a payout to WaziPOS: DUE / AWAITING_OTP, or FAILED (retried). Returns (errors, row)."""
+    errors = manager_errors(user)
+    if errors:
+        return errors, None
+    from payments.utils.order_payouts import request_till_otp, retry_payout
+
+    row = _own_row(data)
+    if row is None:
+        return ["Payout does not exist"], None
+    if row.status == OrderPayouts.Status.FAILED:
+        errors = retry_payout(str(row.id))
+        if errors:
+            return errors, None
+    errors, out = request_till_otp(str(row.id), getattr(user, "email", None) or user.pk)
+    if errors:
+        return errors, None
+    return [], out
+
+
+def release(data, user):
+    """Release a payout to WaziPOS with the OTP the collection account holder received. Returns (errors, row)."""
+    errors = manager_errors(user)
+    if errors:
+        return errors, None
+    from payments.utils.order_payouts import release_till_payout
+
+    row = _own_row(data)
+    if row is None:
+        return ["Payout does not exist"], None
+    return release_till_payout(str(row.id), data.get("otp"), getattr(user, "email", None) or user.pk)
 
 
 def check_settlement(data, user):
@@ -358,12 +398,5 @@ def check_settlement(data, user):
         errors = retry_payout(str(row.id))
         if errors:
             return errors, None
-    if OrderPayouts.objects.filter(id=row.id, status=OrderPayouts.Status.DUE).exists():
-        try:
-            from payments.tasks import process_order_payouts
-
-            process_order_payouts.delay()
-        except Exception as e:  # noqa: BLE001 — the scheduled job (every 2 min) picks it up
-            create_log("error", f"WaziPOS payout {row.order_reference}: payout job not started now: {e}")
     row.refresh_from_db()
     return [], row

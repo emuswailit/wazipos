@@ -152,8 +152,18 @@ const settleToBank = (amount: number, note?: string): Promise<ApiResponse<any>> 
 const checkWaziposPayout = (payoutId: string): Promise<ApiResponse<any>> =>
     client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'CheckWaziposPayout', payout_id: payoutId });
 
+/** Send (or resend) the OTP that releases a payout to WaziPOS (to the paying account holder's phone). */
+const requestWaziposPayoutOtp = (payoutId: string): Promise<ApiResponse<any>> =>
+    client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'RequestWaziposPayoutOtp', payout_id: payoutId });
+
+/** Release a payout to WaziPOS with that OTP. */
+const releaseWaziposPayout = (payoutId: string, otp: string): Promise<ApiResponse<any>> =>
+    client.post(WAZIPOS_SETTLEMENT_ENDPOINT, { action: 'ReleaseWaziposPayout', payout_id: payoutId, otp });
+
 export default {
     checkWaziposPayout,
+    requestWaziposPayoutOtp,
+    releaseWaziposPayout,
     getWaziposSettlement,
     saveWaziposBankAccount,
     setWaziposBankAccountActive,

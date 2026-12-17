@@ -1339,6 +1339,18 @@ const SW: Record<string, string> = {
     "Give the escrow profile its first PIN at JamboPay.": "Ipe wasifu wa escrow PIN yake ya kwanza kwenye JamboPay.",
     "Change the escrow profile's PIN at JamboPay. Afterwards put the same PIN in .env and restart; until then automatic releases wait.": "Badilisha PIN ya wasifu wa escrow kwenye JamboPay. Kisha weka PIN hiyo hiyo kwenye .env na uanzishe upya; hadi hapo malipo ya kiotomatiki yanasubiri.",
     "New PIN (4 digits)": "PIN mpya (tarakimu 4)",
+    // WaziPOS settlement OTP release
+    "JamboPay has sent the OTP to the phone of the paying account's holder. Enter it here to release the payout.": "JamboPay imetuma OTP kwa simu ya mmiliki wa akaunti inayolipa. Iweke hapa ili kutoa malipo.",
+    "OTP not sent": "OTP haijatumwa",
+    "The OTP could not be sent.": "OTP haikuweza kutumwa.",
+    "Released": "Imetolewa",
+    "The payout is on its way. JamboPay confirms it within a few minutes.": "Malipo yako njiani. JamboPay itathibitisha ndani ya dakika chache.",
+    "Check the OTP, or resend it.": "Kagua OTP, au uitume tena.",
+    "Enter the OTP": "Weka OTP",
+    "JamboPay has sent an OTP to the collection account holder's phone. Enter it under Recent payouts to send {kes} to {value} {masked}.": "JamboPay imetuma OTP kwa simu ya mmiliki wa akaunti ya makusanyo. Iweke chini ya Malipo ya hivi karibuni ili kutuma {kes} kwa {value} {masked}.",
+    "The settlement is saved, but the OTP was not sent: {note} Use Send OTP under Recent payouts.": "Malipo yamehifadhiwa, lakini OTP haijatumwa: {note} Tumia Tuma OTP chini ya Malipo ya hivi karibuni.",
+    "Send OTP": "Tuma OTP",
+    "OTP from the SMS": "OTP kutoka kwa SMS",
 };
 
 export default SW;
