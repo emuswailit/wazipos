@@ -262,10 +262,31 @@ def send_push_notification(expo_token, title, body, data=None):
 
 
 def _from_address():
-    sender = getattr(settings, "DEFAULT_FROM_EMAIL", "") or ""
-    if "@" not in sender:  # e.g. DEFAULT_FROM_EMAIL set to the SMTP host name
-        sender = getattr(settings, "EMAIL_HOST_USER", "") or sender
-    return sender or None
+    """
+    "WaziPOS <no-reply@wazipos.co.ke>". The address is DEFAULT_FROM_EMAIL, but a mail server
+    (cPanel / Exim, Gmail) only sends as the mailbox it signed in with, so a From on another
+    domain than EMAIL_HOST_USER falls back to that mailbox. A name already given is kept.
+    """
+    from email.utils import formataddr, parseaddr
+
+    raw = getattr(settings, "DEFAULT_FROM_EMAIL", "") or ""
+    name, addr = parseaddr(raw)
+    login = (getattr(settings, "EMAIL_HOST_USER", "") or "").strip()
+    if "@" not in addr:  # e.g. DEFAULT_FROM_EMAIL set to the SMTP host name
+        addr = login
+    elif "@" in login and addr.split("@")[-1].lower() != login.split("@")[-1].lower():
+        addr = login
+    if not addr:
+        return None
+    return formataddr((name or getattr(settings, "EMAIL_FROM_NAME", "") or "WaziPOS", addr))
+
+
+def _reply_to(reply_to):
+    """Replies reach support (EMAIL_REPLY_TO) unless the caller names someone."""
+    if reply_to:
+        return [reply_to] if isinstance(reply_to, str) else reply_to
+    support = (getattr(settings, "EMAIL_REPLY_TO", "") or "").strip()
+    return [support] if "@" in support else None
 
 
 def send_email(data=None, *, to=None, subject=None, body=None, html_body=None,
@@ -307,7 +328,7 @@ def send_email(data=None, *, to=None, subject=None, body=None, html_body=None,
             to=recipients,
             cc=cc,
             bcc=bcc,
-            reply_to=[reply_to] if isinstance(reply_to, str) else reply_to,
+            reply_to=_reply_to(reply_to),
         )
         if html_body:
             email.attach_alternative(html_body, "text/html")

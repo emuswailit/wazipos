@@ -277,12 +277,6 @@ REST_FRAMEWORK = {
      )
 }
 
-EMAIL_HOST = config("EMAIL_HOST")
-EMAIL_USE_TLS = True
-EMAIL_PORT = 587
-EMAIL_HOST_USER = config("EMAIL_HOST_USER")
-EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
-
 # Browsers may call the API only from these sites (the phone apps send no Origin and
 # are unaffected). Our sites and the desktop app are always allowed; .env
 # CORS_ALLOWED_ORIGINS=https://a.com,... adds others (it replaces the dev defaults).
@@ -414,6 +408,10 @@ EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=20, cast=int)
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="") or EMAIL_HOST_USER
+# Our own domain's mailbox (cPanel), e.g. EMAIL_HOST=mail.wazipos.co.ke, EMAIL_PORT=465,
+# EMAIL_HOST_USER=no-reply@wazipos.co.ke. Emails show this name; replies go to EMAIL_REPLY_TO.
+EMAIL_FROM_NAME = config("EMAIL_FROM_NAME", default="WaziPOS")
+EMAIL_REPLY_TO = config("EMAIL_REPLY_TO", default="info@wazipos.co.ke")
 DOMAIN = config("DOMAIN", default="api.wazipos.co.ke")
 SITE_NAME = "Wazipos"
 
