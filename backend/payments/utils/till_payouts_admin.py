@@ -150,8 +150,11 @@ def check_till_setup(user, data):
         add("revenue", "WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT is set", False,
             "Not set: token payments land in the escrow till and commissions are paid from the till")
     elif revenue == till:
-        add("revenue", "WaziPOS collection account is separate from the till", False,
-            f"Both are {till}: WaziPOS's own money and escrow money would mix")
+        from payments.utils.collection import single_account
+
+        add("revenue", "One WaziPOS collection account for every pay-in", single_account(),
+            f"Both are {till}: settlements keep back escrow and unpaid payouts" if single_account()
+            else f"Both are {till}: WaziPOS's own money and escrow money would mix")
     else:
         rev = next((a for a in accounts if str(a.get("accountNo") or "").strip() == revenue), None)
         if rev is None:

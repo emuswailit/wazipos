@@ -747,6 +747,31 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.violet,
             },
             {
+                // Business, vehicle and WaziPOS accounts recorded in WaziPOS, with balances and a total;
+                // each with its last 20 pay-ins and payouts. Display only. System super user only
+                // (backend payments/utils/db_accounts_admin.py).
+                id: 136,
+                title: 'Entity accounts',
+                route: '/entityAccounts?tab=entityAccounts',
+                allowedRoles: ['Admin'],
+                superuserOnly: true,
+                showInSidebar: true,
+                icon: 'Building2',
+                tint: TINTS.violet,
+            },
+            {
+                // People's own WaziPOS wallets with balances and a total; each with its last 20
+                // pay-ins and payouts. Display only. System super user only.
+                id: 137,
+                title: 'User accounts',
+                route: '/userAccounts?tab=userAccounts',
+                allowedRoles: ['Admin'],
+                superuserOnly: true,
+                showInSidebar: true,
+                icon: 'Users',
+                tint: TINTS.violet,
+            },
+            {
                 // People on WaziPOS: create / edit, ID or passport, entity, SMS & call consent.
                 id: 22,
                 title: 'Users',

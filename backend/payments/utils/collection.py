@@ -48,13 +48,62 @@ def forget_recorded():
     _RECORDED.clear()
 
 
+# WaziPOS's two accounts are recorded on the WaziPOS business itself (user rule, 2026-12-17) and
+# read from there, ahead of backend/.env (set with `manage.py wazipos_collection_account`):
+#   collection  kind BUSINESS, like any business's collection wallet: WaziPOS's own charges
+#               (tokens, subscriptions, stock-take fees); commissions and bonuses leave from it.
+#   escrow      kind ESCROW, recorded by that command (env_key empty): customers' held money,
+#               paid out to the businesses and people it is owed to.
+
+def _platform_row(cache_key, find):
+    import time
+
+    hit = _RECORDED.get(cache_key)
+    if hit and time.monotonic() - hit[1] < 60:
+        return hit[0]
+    number = None
+    try:
+        from authentication.utils.platform_entity import platform_entity
+
+        entity = platform_entity()
+        row = find(entity) if entity is not None and entity.owner_id else None
+        number = str(row.account_number).strip() if row is not None and row.account_number else None
+    except Exception:  # noqa: BLE001 - e.g. before migrations
+        number = None
+    _RECORDED[cache_key] = (number or None, time.monotonic())
+    return number or None
+
+
+def platform_collection_wallet():
+    """The WaziPOS business collection account (BUSINESS row on the platform entity), or None. Cached a minute."""
+    from payments.utils.entity_wallets import collection_wallet
+
+    return _platform_row("PLATFORM_BUSINESS", collection_wallet)
+
+
+def platform_escrow_wallet():
+    """The WaziPOS escrow account recorded on the platform entity (ESCROW row, held by its owner), or None."""
+    def find(entity):
+        from payments.models import JambopayAccounts
+
+        return (JambopayAccounts.objects.filter(kind="ESCROW", status="ACTIVE", entity=entity, holder_id=entity.owner_id,
+                                                env_key__isnull=True)
+                .exclude(account_number=None).exclude(account_number="").order_by("-created").first())
+
+    return _platform_row("PLATFORM_ESCROW", find)
+
+
 def collection_account_or_none():
     """
-    The WaziPOS escrow account every held pay-in goes to: WAZIPOS_SYSTEM_TILL from backend/.env,
-    else the ESCROW account the super admin created; None when neither exists.
+    The WaziPOS escrow account every held pay-in goes to: the escrow recorded on the WaziPOS
+    business (platform_escrow_wallet), else WAZIPOS_SYSTEM_TILL from backend/.env, else an ESCROW
+    account the super admin created, else the WaziPOS business collection account; None when none.
     """
+    own = platform_escrow_wallet()
+    if own:
+        return own
     account = str(config(COLLECTION_ACCOUNT_KEY, default="") or "").strip()
-    return account or _recorded("ESCROW")
+    return account or _recorded("ESCROW") or platform_collection_wallet()
 
 
 def collection_account():
@@ -79,6 +128,9 @@ def revenue_account_or_none():
     WaziPOS's own wallet, where token payments terminate: WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT from
     backend/.env, else the PLATFORM_COLLECTION account the super admin created; None when neither.
     """
+    own = platform_collection_wallet()
+    if own:
+        return own
     account = str(config(REVENUE_ACCOUNT_KEY, default="") or "").strip()
     return account or _recorded("PLATFORM_COLLECTION")
 
@@ -86,6 +138,15 @@ def revenue_account_or_none():
 def revenue_account():
     """Where WaziPOS's own charges (tokens…) are paid: its collection account, else the till."""
     return revenue_account_or_none() or collection_account()
+
+
+def single_account():
+    """
+    Escrow and WaziPOS's own money share one account (e.g. no separate escrow is set up): a
+    settlement then keeps back everything still owed to others (wazipos_settlement._owed).
+    """
+    escrow, own = collection_account_or_none(), revenue_account_or_none()
+    return bool(escrow and escrow == own)
 
 
 def payout_source_for(order_kind):

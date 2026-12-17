@@ -226,7 +226,58 @@ export interface WaziposCollectionLink {
     can_create: boolean;
 }
 
+/** One of WaziPOS's own records of a JamboPay account (backend payments/utils/db_accounts_admin.py). */
+export interface DbAccount {
+    id: string;
+    kind: string;
+    kind_label: string;
+    status: string;
+    status_label: string;
+    account_number: string | null;
+    account_name: string | null;
+    phone: string | null;
+    holder: string | null;
+    entity: { id: string; title: string; entity_type: string | null } | null;
+    vehicle: string | null;
+    /** One of WaziPOS's own accounts (escrow, collection…) or on the WaziPOS business. */
+    wazipos: boolean;
+    /** e.g. "WaziPOS escrow (in use)". */
+    roles: string[];
+    note: string | null;
+    created: string | null;
+    /** From JamboPay's tenant list (shared for 5 minutes); null when JamboPay doesn't list it. */
+    balance: { current: string; book: string; active: boolean } | null;
+}
+export interface DbAccountsReport {
+    scope: 'ENTITY' | 'USER';
+    accounts: DbAccount[];
+    totals: { count: number; with_balance: number; not_at_jambopay: number; current_balance: string; book_balance: string };
+    balances_at: string | null;
+    notes: string[];
+    truncated: boolean;
+}
+export interface DbActivityItem {
+    id: string;
+    what: string;
+    detail: string | null;
+    amount: string | null;
+    status: string;
+    reference: string | null;
+    created: string | null;
+}
+export interface DbAccountActivity {
+    account: { id: string; kind_label: string; status: string; account_number: string | null; account_name: string | null; holder: string | null; entity: string | null };
+    pay_ins: DbActivityItem[];
+    payouts: DbActivityItem[];
+    unread: string[];
+}
+
 export default {
+    /** Super admin: WaziPOS's records of JamboPay accounts with balances. res.data.db_accounts: DbAccountsReport. */
+    getDbAccounts: (scope: 'ENTITY' | 'USER', q = '', status = 'CURRENT') =>
+        client.post(ADMIN, { action: 'SuperuserGetDbAccounts', scope, status, ...(q ? { q } : {}) }, { timeout: 120000 }),
+    /** Super admin: one account's last 20 pay-ins and 20 payouts (display only). res.data.activity: DbAccountActivity. */
+    getDbAccountActivity: (account: string) => client.post(ADMIN, { action: 'SuperuserGetDbAccountActivity', account }, { timeout: 60000 }),
     /** Superuser: links the platform business's owner-held collection-account row for the till (auto). */
     getCollectionLink: () => client.post(ADMIN, { action: 'SuperuserGetWaziposCollectionLink' }),
     /** Platform owner: open a missing WaziPOS account at JamboPay (on their phone), recorded on the platform business in their name. */

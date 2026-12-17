@@ -75,6 +75,13 @@ def _account_state(key, kind, env_key, title, description, entity, user, apply):
     if not number:
         out["can_create"] = bool(user is not None and is_platform_owner(user, entity))
         return out
+    from payments.utils.collection import platform_collection_wallet, platform_escrow_wallet
+
+    own = platform_escrow_wallet() if key == "ESCROW" else platform_collection_wallet()
+    if own:
+        # Recorded on the WaziPOS business itself (manage.py wazipos_collection_account): used ahead of .env.
+        out.update(status="LINKED", account_number=own, from_env=False)
+        return out
     row = JambopayAccounts.objects.filter(account_number=number).first()
     if row is None and from_env:
         # .env names it but it isn't recorded yet: copy WaziPOS's own accounts in now.

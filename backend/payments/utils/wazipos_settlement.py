@@ -216,8 +216,17 @@ def _owed():
     What the settlement account still has to pay: unpaid payouts from it (settlements in flight
     included) plus, for WaziPOS's own collection account, network earnings not yet in a payout.
     """
+    from payments.utils.collection import single_account
+
     own = _own_account()
     unpaid = OrderPayouts.objects.filter(status__in=OWED_STATUSES)
+    if single_account():
+        # Every pay-in shares this account: keep back every unpaid payout (whatever its source),
+        # customers' money still held in escrow, and network earnings not yet in a payout.
+        from payments.models import EscrowEntries
+
+        held = _q(EscrowEntries.objects.filter(status=EscrowEntries.Status.HELD).aggregate(s=Sum("amount"))["s"])
+        return _q(_q(unpaid.aggregate(s=Sum("amount"))["s"]) + held + _network_reserve())
     if own:
         unpaid = unpaid.filter(source_account=own)
     owed = _q(unpaid.aggregate(s=Sum("amount"))["s"])

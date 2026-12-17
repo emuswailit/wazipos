@@ -1428,6 +1428,31 @@ def adminsPaymentsAPIView(request):
         if report is None:
             return custom_errors_response(1, "JamboPay account not retrieved", errors)
         return custom_success_message(0, "JamboPay account retrieved", report, "account_details")
+    elif request.data["action"] == "SuperuserGetDbAccounts":
+        # WaziPOS's own records of JamboPay accounts with balances: scope ENTITY (businesses, vehicles,
+        # WaziPOS's own) or USER (people's wallets). payments/utils/db_accounts_admin.py.
+        if not request.user.is_superuser:
+            return custom_errors_response(1, "Not allowed", ["Only the system super admin can see these accounts"])
+        from payments.utils.db_accounts_admin import db_accounts
+
+        try:
+            errors, report = db_accounts(request.data.get("scope"), request.data.get("q"), request.data.get("status"))
+        except Exception as e:  # noqa: BLE001
+            create_log("error", f"SuperuserGetDbAccounts failed: {type(e).__name__}: {e}")
+            return custom_errors_response(1, "Accounts not retrieved", [f"{type(e).__name__}: {str(e)[:300]}"])
+        if report is None:
+            return custom_errors_response(1, "Accounts not retrieved", errors)
+        return custom_success_message(0, "Accounts retrieved", report, "db_accounts")
+    elif request.data["action"] == "SuperuserGetDbAccountActivity":
+        # One account's last 20 pay-ins and 20 payouts, as WaziPOS recorded them. Display only.
+        if not request.user.is_superuser:
+            return custom_errors_response(1, "Not allowed", ["Only the system super admin can see these accounts"])
+        from payments.utils.db_accounts_admin import account_activity
+
+        errors, report = account_activity(request.data.get("account"))
+        if report is None:
+            return custom_errors_response(1, "Activity not retrieved", errors)
+        return custom_success_message(0, "Activity retrieved", report, "activity")
     elif request.data["action"] == "SuperuserCheckJambopayBalance":
         if not request.user.is_superuser:
             return custom_errors_response(1, "Not allowed", ["Only the system super admin can check JamboPay balances"])
