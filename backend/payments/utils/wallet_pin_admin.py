@@ -256,10 +256,11 @@ def _pin_call(action, phone, pin, who):
     result = {"phone_number": phone, "jambopay": _safe(body)}
     till_phone = normalise_phone(config("WAZIPOS_SYSTEM_TILL_PHONE", default=""))
     if till_phone == phone and action in ("SetWalletPin", "UpdateWalletPin"):
-        result["note"] = (
-            "This is the system till's profile. Payouts from the till are released with an OTP (since 2026-12-11), "
-            "so this PIN isn't used for them."
-        )
+        # The escrow's profile: automatic escrow releases use its PIN from .env (escrow_pin_admin).
+        from payments.utils.escrow_pin_admin import escrow_pin_changed
+        from payments.utils.payout_core import till_pin
+
+        result.update(escrow_pin_changed(phone, pin == till_pin()))
     messages = {
         "CheckWalletPin": "PIN status checked",
         "SetWalletPin": "PIN set",

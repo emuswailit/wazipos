@@ -11,7 +11,11 @@
 #        vehicles, saccos and the WaziPOS system till too. JamboPay SMSes an OTP to the paying
 #        account holder's phone (for the till: WAZIPOS_SYSTEM_TILL_PHONE; the system super user
 #        enters it on the JamboPay screen, payments/utils/order_payouts.release_till_payout).
-#        No payout is released with a PIN any more. Returns JamboPay's ref
+#        One exception (user rule, 2026-12-17): automatic releases from the WaziPOS ESCROW
+#        (delivery done -> rider / courier, goods released -> seller) go with "verificationType":
+#        "PIN" and the escrow's PIN from backend/.env (WAZIPOS_SYSTEM_TILL_PIN), with no person in
+#        the loop: release_from_escrow(). Only the escrow, only when ESCROW_AUTO_RELEASE is on (the
+#        default) and the PIN is set; every other account is refused a PIN. Returns JamboPay's ref
 #   authorize(ref, pin, account_from, kind, verification)
 #        POST /payout/authorize {"otp": <PIN>, "ref": ref}
 #        (WALLET transfers: /wallet/transaction/authorize {"otp", "ref", "verificationType": "PIN"})
@@ -164,13 +168,22 @@ def _payout_amount(kind, amount, number=None):
 VERIFICATIONS = {"PIN", "OTP"}
 
 
+def escrow_auto_release_on():
+    """ESCROW_AUTO_RELEASE (backend/.env, default on): escrow releases go out by PIN by themselves."""
+    return config("ESCROW_AUTO_RELEASE", default=True, cast=bool)
+
+
+def _escrow_pin_allowed(account_from):
+    return escrow_auto_release_on() and _is_till(account_from) and bool(till_pin())
+
+
 def _verification(value, account_from=None):
-    """Always OTP (2026-12-11), the system till included: a PIN is refused, so no caller can bring
-    PIN payouts back."""
+    """OTP for every payout (2026-12-11), except automatic releases from the WaziPOS escrow, which
+    use its PIN (2026-12-17). A PIN is refused for any other account."""
     v = "OTP" if value is None else str(value).upper()
     if v not in VERIFICATIONS:
         raise PayoutError("Unknown verification type")
-    if v == "PIN":
+    if v == "PIN" and not _escrow_pin_allowed(account_from):
         raise PayoutError("Payouts are released with the OTP JamboPay sends to the account holder's phone")
     return v
 
@@ -259,16 +272,87 @@ def authorize(ref, pin=None, account_from=None, kind=None, verification=None):
     The system till too (2026-12-11): its OTP goes to WAZIPOS_SYSTEM_TILL_PHONE and the system
     super user types it; WAZIPOS_SYSTEM_TILL_PIN is no longer used.
     """
-    _verification(verification, account_from)  # refuses "PIN"
-    otp = str(pin or "").strip()
+    v = _verification(verification, account_from)  # "PIN" only for the escrow
+    # The escrow's PIN comes from backend/.env only, never from a caller (and is never logged).
+    otp = till_pin() if v == "PIN" else str(pin or "").strip()
     if not otp.isdigit():
         raise PayoutError("Enter the OTP sent to the account holder's phone")
     path = authorize_path(kind)
-    body = {"otp": otp, "ref": str(ref)} if path == PAYOUT_AUTHORIZE_PATH else {"otp": otp, "ref": str(ref), "verificationType": "OTP"}
+    body = {"otp": otp, "ref": str(ref)} if path == PAYOUT_AUTHORIZE_PATH else {"otp": otp, "ref": str(ref), "verificationType": v}
     status, data = _call(path, body)
     if status >= 400 or ("statusCode" in data) or (data.get("message") and not data.get("ref") and not data.get("status")):
         raise PayoutError("Not authorised", reasons(data, "Wrong or expired OTP, or JamboPay refused it"), raw=raw_reply("POST", path, status, data))
     return data
+
+
+# ---------------------------------------------------------------- automatic escrow releases
+
+def till_pin_refused():
+    """The escrow's PIN in .env was refused before (remembered until the PIN or phone changes)."""
+    r = jambopay._redis()
+    if r is None:
+        return None
+    try:
+        bad = r.get(_PIN_BAD_KEY + _pin_fp())
+    except Exception:
+        return None
+    if not bad:
+        return None
+    return bad.decode() if isinstance(bad, bytes) else str(bad)
+
+
+def _pin_fp():
+    phone = str(config("WAZIPOS_SYSTEM_TILL_PHONE", default="") or "").strip()
+    return hashlib.sha256(f"{phone}:{till_pin()}".encode()).hexdigest()[:24]  # never the PIN itself
+
+
+def mark_till_pin_refused(reason):
+    """JamboPay refused the escrow's PIN: never try it again by itself (that could lock the escrow)."""
+    r = jambopay._redis()
+    if r is not None:
+        try:
+            r.set(_PIN_BAD_KEY + _pin_fp(), reason, ex=30 * 24 * 3600)
+        except Exception:
+            pass
+    create_log("error", f"Automatic escrow releases stopped: {reason}. Fix WAZIPOS_SYSTEM_TILL_PIN in backend/.env.")
+    try:
+        jambopay._alert_admin(
+            None,
+            "WaziPOS ALERT: automatic escrow releases stopped — escrow PIN refused",
+            f"Automatic payouts from the WaziPOS escrow have stopped: {reason}.\n\n"
+            "Set the escrow account's PIN in backend/.env (WAZIPOS_SYSTEM_TILL_PIN) and restart Celery. "
+            "The refused PIN is not tried again, so the account is not locked. Until then the payouts "
+            "wait in JamboPay → Payouts, where they can be released with the OTP.",
+        )
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def release_from_escrow(amount, kind, number, ref, reference, narration, name=None):
+    """
+    Automatic release from the WaziPOS escrow (no person in the loop): create the payout with
+    "verificationType": "PIN", then authorise it with the escrow's PIN from backend/.env.
+    Returns JamboPay's ref. Raises PayoutError (create refused: nothing moved), EscrowPinRefused
+    (created but the PIN was refused: the held attempt is abandoned), or PayoutUnreachable.
+    """
+    from payments.utils.collection import collection_account_or_none
+
+    escrow = collection_account_or_none()
+    if not escrow or not _escrow_pin_allowed(escrow):
+        raise PayoutError("Automatic escrow release is off or the escrow PIN is not set")
+    psp_ref = create(escrow, amount, kind, number, ref, reference, narration, name=name, verification="PIN")
+    try:
+        authorize(psp_ref, account_from=escrow, kind=kind, verification="PIN")
+    except PayoutError as e:
+        raise EscrowPinRefused("; ".join(m for m in e.errors if m) or "PIN refused", psp_ref) from e
+    return psp_ref
+
+
+class EscrowPinRefused(Exception):
+    def __init__(self, reason, psp_ref=None):
+        super().__init__(reason)
+        self.reason = reason
+        self.psp_ref = psp_ref
 
 
 # ---------------------------------------------------------------- is a PIN set?

@@ -651,8 +651,98 @@ def release_till_payout(row_id, otp, who=""):
     return [], row
 
 
+# Automatic escrow releases (user rule, 2026-12-17). Payouts from the WaziPOS ESCROW that a system
+# event made due go out by themselves, released with the escrow's PIN (payout_core.release_from_escrow):
+#   VENDOR            goods released to the delivery person / collected -> the seller's wallet
+#   DELIVERY_PERSON   delivery done -> the rider's / driver's own wallet
+#   COURIER           courier leg done -> the courier's collection wallet
+# Only to WaziPOS wallets (order-payout rule: held money goes to wallets only). Everything else, and
+# anything from WaziPOS's own collection account, stays deliberate: Request OTP -> enter the OTP.
+# Off with ESCROW_AUTO_RELEASE=False; without WAZIPOS_SYSTEM_TILL_PIN nothing changes (OTP as before).
+AUTO_RELEASE_KINDS = (
+    OrderPayouts.PayeeKind.VENDOR, OrderPayouts.PayeeKind.DELIVERY_PERSON, OrderPayouts.PayeeKind.COURIER,
+)
+AUTO_RELEASE_BATCH = 30
+
+
+def _auto_release_escrow():
+    """Send due escrow releases now. Returns how many were sent. Stops at the first PIN refusal."""
+    from django.db.models import Q
+
+    from authentication.utils.platform_entity import platform_entity
+    from payments.utils import payout_core
+
+    if not payout_core.escrow_auto_release_on() or not payout_core.till_pin():
+        return 0
+    from payments.utils.escrow_pin_admin import auto_release_paused
+
+    if auto_release_paused()[0]:
+        return 0  # paused by the super admin (JamboPay screen → Escrow PIN)
+    escrow = collection_account_or_none()
+    if not escrow:
+        return 0
+    if payout_core.till_pin_refused():
+        return 0  # a refused PIN is never retried by itself (it could lock the escrow)
+    ok, reason = payout_core.till_pin_ready()
+    if not ok:
+        return 0
+    rows = (
+        OrderPayouts.objects.filter(status=OrderPayouts.Status.DUE, payee_kind__in=AUTO_RELEASE_KINDS, amount__gte=MIN_PAYOUT)
+        .filter(Q(source_account__isnull=True) | Q(source_account="") | Q(source_account=escrow))
+        .exclude(wallet_number__isnull=True).exclude(wallet_number="")
+        .order_by("due_at", "created")
+        .values_list("id", flat=True)[:AUTO_RELEASE_BATCH]
+    )
+    sent = 0
+    for row_id in list(rows):
+        with transaction.atomic():
+            row = OrderPayouts.objects.select_for_update(skip_locked=True).filter(id=row_id, status=OrderPayouts.Status.DUE).first()
+            if row is None:
+                continue
+            dest, account, wallet, narration = _plan(row)
+            if dest is None or dest[0] != "WALLET":
+                continue
+            # Marked first: a crash after JamboPay took it never sends it twice (the run looks it up by orderId).
+            row.reference_number = payout_core.new_order_id(platform_entity())
+            row.psp_reference = None
+            row.attempts += 1
+            row.status = OrderPayouts.Status.PROCESSING
+            row.note = "Released automatically from the WaziPOS escrow"
+            row.save(update_fields=["reference_number", "psp_reference", "attempts", "status", "note", "updated"])
+        kind, number, ref = dest
+        try:
+            psp_ref = payout_core.release_from_escrow(row.amount, kind, number, ref, row.reference_number, narration)
+        except payout_core.PayoutUnreachable:
+            # Outcome unknown: stays PROCESSING; the run checks JamboPay (and resends after 15 min if it never registered).
+            continue
+        except payout_core.EscrowPinRefused as e:
+            OrderPayouts.objects.filter(id=row.id).update(
+                status=OrderPayouts.Status.DUE, reference_number=None, psp_reference=None,
+                note="Waiting: the escrow PIN was refused. Release it with the OTP, or fix the PIN.", updated=timezone.now(),
+            )
+            payout_core.mark_till_pin_refused(f"JamboPay refused the escrow PIN ({e.reason})")
+            break
+        except payout_core.PayoutError as e:
+            reason = "; ".join(m for m in e.errors if m) or "Payout not accepted"
+            OrderPayouts.objects.filter(id=row.id).update(
+                status=OrderPayouts.Status.DUE if row.attempts < MAX_ATTEMPTS else OrderPayouts.Status.FAILED,
+                reference_number=None, psp_reference=None, note=f"Automatic release refused: {reason}"[:300], updated=timezone.now(),
+            )
+            if _source_refused(reason):
+                break  # the escrow itself is refused: the rest would be too
+            continue
+        OrderPayouts.objects.filter(id=row.id).update(psp_reference=psp_ref[:120], updated=timezone.now())
+        create_log("info", f"Escrow payout {row.reference_number} ({row.get_payee_kind_display()} {row.order_reference}) released automatically (ref {psp_ref})")
+        sent += 1
+    return sent
+
+
 def _send_due(token=None):
-    """Kept for callers: payouts from the till are no longer sent automatically (see above)."""
+    """Due escrow releases go out by themselves (above); every other due payout waits for its OTP."""
+    try:
+        _auto_release_escrow()
+    except Exception as e:  # noqa: BLE001 - never stops the run
+        create_log("error", f"Automatic escrow releases: {e}")
     return _hold_due()
 
 

@@ -1200,10 +1200,15 @@ def walletPinAdminAPIView(request):
     System super admin only: check / set / validate / update the PIN of any JamboPay wallet
     profile by phone (payments/utils/wallet_pin_admin.py). PINs are never logged or returned.
     """
+    from payments.utils import escrow_pin_admin
     from payments.utils.wallet_pin_admin import PinError, manage_pin
 
     try:
-        message, result = manage_pin(request.user, request.data)
+        if escrow_pin_admin.is_escrow_action(request.data.get("action")):
+            # The WaziPOS escrow's PIN card (automatic escrow releases): payments/utils/escrow_pin_admin.py
+            message, result = escrow_pin_admin.manage(request.user, request.data)
+        else:
+            message, result = manage_pin(request.user, request.data)
     except PinError as e:
         return Response({"response_code": 1, "response_message": "Not done", "errors": e.errors}, status=e.status)
     return custom_success_message(0, message, result, "wallet_pin")

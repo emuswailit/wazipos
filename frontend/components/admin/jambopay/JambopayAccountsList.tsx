@@ -21,6 +21,7 @@ import { useSystemTillBalanceSocket, type TillBalance } from '@/hooks/useSystemT
 import PayInsPanel from './PayInsPanel';
 import TillPayoutsPanel from './TillPayoutsPanel';
 import WalletPinPanel from './WalletPinPanel';
+import EscrowPinCard from './EscrowPinCard';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -155,6 +156,9 @@ export default function JambopayAccountsList() {
 
             {/* Every pay-in and where it went: straight to a wallet, or escrow with each recipient's share. */}
             <PayInsPanel />
+
+            {/* The escrow's PIN: automatic escrow releases (seller / rider / courier) use it. */}
+            <EscrowPinCard />
 
             {/* Wallet PINs: check / validate / set / change a profile's PIN by phone. */}
             <WalletPinPanel />
