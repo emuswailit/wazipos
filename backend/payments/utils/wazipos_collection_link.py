@@ -241,3 +241,36 @@ def record_platform_account(number, escrow=False, phone="", dry_run=False):
     log.info("WaziPOS %s set to %s on %s", label, number, entity.pk)
     return (f"{number} is now {entity.title}'s {label}. In use: escrow {collection_account_or_none()}, "
             f"WaziPOS charges {revenue_account_or_none()}.")
+
+
+def remove_platform_account(number, dry_run=False):
+    """
+    Delete WaziPOS's record of one of its OWN accounts that is no longer used (e.g. an old till
+    under a previous JamboPay tenancy). Refused while backend/.env still names it (it would be
+    copied straight back) or while it holds wallet history that would be deleted with it. Links
+    from pay-in / escrow records are only cleared. Nothing changes at JamboPay. Returns a message.
+    """
+    from decouple import config
+
+    from payments.models import JambopayAccounts
+    from payments.utils.collection import forget_recorded
+    from payments.utils.jambopay_registry import ENV_ACCOUNTS
+
+    number = "".join(ch for ch in str(number or "") if ch.isdigit())
+    row = JambopayAccounts.objects.filter(account_number=number).first() if number else None
+    if row is None:
+        raise LinkError(f"WaziPOS has no record of account {number or '-'}")
+    if row.kind not in JambopayAccounts.PLATFORM_KINDS and not (row.kind == "BUSINESS" and row.entity_id and str(row.entity.entity_type or "").lower() == "default"):
+        raise LinkError(f"{number} is a {row.get_kind_display()}, not one of WaziPOS's own accounts: not removed")
+    named = [key for key, *_ in ENV_ACCOUNTS if str(config(key, default="") or "").strip() == number]
+    if named:
+        raise LinkError(f"backend/.env still names {number} ({', '.join(named)}). Remove that line, restart, then remove the account.")
+    history = row.transactions.count() + row.wallet_payouts.count() + row.wallet_purchases.count()
+    if history:
+        raise LinkError(f"{number} has {history} wallet record(s) that would be deleted with it: not removed")
+    if dry_run:
+        return f"Would remove WaziPOS's record of {number} ({row.get_kind_display()}, {row.status})"
+    row.delete()
+    forget_recorded()
+    log.info("WaziPOS account %s (%s) removed", number, row.kind)
+    return f"Removed WaziPOS's record of {number}. Nothing was changed at JamboPay."
