@@ -89,14 +89,9 @@ export default function JambopayAccountsList() {
     const updatedAt = useHttp ? httpReport!.at : live.generatedAt;
     const loading = (live.refreshing && !stalled) || httpLoading;
 
-    // Only the WaziPOS collection account and the IPRS wallet are shown (user, 2026-12-17).
-    const shown = useMemo(
-        () =>
-            (report?.accounts ?? []).filter((a) =>
-                a.linked_to.some((l) => l.kind === 'Platform' && /^WaziPOS (collection account|IPRS account)/.test(l.label ?? '')),
-            ),
-        [report],
-    );
+    // Every account JamboPay returns for the WAZI POS profile (user, 2026-12-17); the PIN card is for
+    // the collection account and the top-up card for the IPRS wallet only.
+    const shown = useMemo(() => report?.accounts ?? [], [report]);
 
     return (
         <ScrollView
@@ -108,7 +103,7 @@ export default function JambopayAccountsList() {
                 <View>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{tx('JamboPay accounts')}</Text>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {tx('The WaziPOS collection account at JamboPay. System super admin only.')}
+                        {tx('The accounts on the WAZI POS JamboPay profile. System super admin only.')}
                     </Text>
                     <View className="flex-row items-center gap-1.5" style={{ marginTop: 4 }}>
                         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: live.status === 'live' ? GREEN : live.status === 'stopped' ? RED : AMBER }} />
@@ -125,7 +120,7 @@ export default function JambopayAccountsList() {
             </View>
 
             {/* JamboPay wallet accounts */}
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginTop: 6 }}>{tx('WaziPOS collection account')}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginTop: 6 }}>{tx('JamboPay wallet accounts')}</Text>
 
             {live.stopReason ? <Banner color={RED} text={live.stopReason} /> : null}
             {error ? <Banner color={RED} text={error} /> : null}
@@ -149,7 +144,7 @@ export default function JambopayAccountsList() {
 
             {!report && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
             {report && shown.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>{tx('The WaziPOS collection account was not found in JamboPay\'s list.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>{tx('JamboPay returned no accounts.')}</Text>
             ) : null}
             <ResponsiveRecords
                 rows={shown}

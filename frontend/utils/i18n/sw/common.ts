@@ -1390,6 +1390,8 @@ const SW: Record<string, string> = {
     "Enter an amount of at least KES 10": "Weka kiasi cha angalau KES 10",
     "Enter the M-Pesa number to pay from": "Weka nambari ya M-Pesa ya kulipa",
     "Could not load the IPRS wallet.": "Pochi ya IPRS haikuweza kupakiwa.",
+    "JamboPay returned no accounts.": "JamboPay haikurudisha akaunti zozote.",
+    "The accounts on the WAZI POS JamboPay profile. System super admin only.": "Akaunti zilizo kwenye wasifu wa JamboPay wa WAZI POS. Msimamizi mkuu wa mfumo pekee.",
 };
 
 export default SW;
