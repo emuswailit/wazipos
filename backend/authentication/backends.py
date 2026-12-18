@@ -26,6 +26,11 @@ class UserNamePhoneAuthBackend(ModelBackend):
         except ObjectDoesNotExist:
             return None
         else:
+            # Locked after too many wrong password-reset codes (utils/password_reset.py).
+            from authentication.utils.password_reset import locked_until
+
+            if locked_until(user):
+                return None
             if user.check_password(password):
                 return user
             else:

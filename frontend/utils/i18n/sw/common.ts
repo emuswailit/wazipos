@@ -1398,6 +1398,18 @@ const SW: Record<string, string> = {
     "Please start the sign-in again.": "Tafadhali anza kuingia upya.",
     "Welcome, {name}": "Karibu, {name}",
     "{provider} doesn't share your email. Enter it to finish creating your WaziPOS account; we'll send a link to confirm it.": "{provider} haitoi barua pepe yako. Iandike ili kumaliza kufungua akaunti yako ya WaziPOS; tutakutumia kiungo cha kuithibitisha.",
+    "Welcome back": "Karibu tena",
+    "Sign in to sell, shop and get paid.": "Ingia ili uuze, ununue na upokee malipo.",
+    "Enter your phone number or email and we'll send you a code to set a new password.": "Weka nambari yako ya simu au barua pepe na tutakutumia msimbo wa kuweka nenosiri jipya.",
+    "Signed up with Google or Facebook? Use this to add a password.": "Ulijisajili kwa Google au Facebook? Tumia hii kuweka nenosiri.",
+    "Locked": "Imefungwa",
+    "Unlock & send new password": "Fungua na utume nenosiri jipya",
+    "Unlocking…": "Inafungua…",
+    "Unlock {name} and send a new password to their registered phone and email? Every device they are signed in on will be signed out.": "Fungua akaunti ya {name} na utume nenosiri jipya kwa simu na barua pepe zilizosajiliwa? Vifaa vyote alivyoingia navyo vitatolewa.",
+    "Unlock account": "Fungua akaunti",
+    "Unlock": "Fungua",
+    "Unlocked. A new password was sent.": "Imefunguliwa. Nenosiri jipya limetumwa.",
+    "Could not unlock the account.": "Imeshindikana kufungua akaunti.",
 };
 
 export default SW;

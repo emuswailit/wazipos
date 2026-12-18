@@ -51,6 +51,8 @@ export interface AdminUser {
     email_link_sent_at?: string | null;
     /** An active payout account (UserPayoutAccounts) is set up. */
     has_payout_account?: boolean;
+    /** Locked after too many wrong password-reset codes, until this time (ISO); support can unlock. */
+    locked_until?: string | null;
     /** Businesses they own or run (not the platform's own Default business). */
     entities_held?: string[];
     /** JamboPay business collection accounts they hold, and how many are open. */
@@ -108,6 +110,8 @@ export interface UsersApi {
     sendConsent: (user: string) => Promise<ApiResponse<any>>;
     confirmConsent: (user: string, code: string) => Promise<ApiResponse<any>>;
     sendEmailVerification: (user: string) => Promise<ApiResponse<any>>;
+    /** WaziPOS support only: unlock and send a new password to the registered phone + email. */
+    unlockUser?: (user: string) => Promise<ApiResponse<any>>;
 }
 
 export default {
@@ -119,6 +123,8 @@ export default {
     confirmConsent: (user: string, code: string) => call('AdminConfirmConsent', { user, code }),
     /** Email the user a one-time verification link (again). */
     sendEmailVerification: (user: string) => call('AdminSendEmailVerification', { user }),
+    /** Lift a password-reset lock; a new password goes to the registered phone and email. */
+    unlockUser: (user: string) => call('AdminUnlockUser', { user }),
     /** Public: the person opened the emailed link (/verify-email?u=&t=). */
     confirmEmail: (user: string, token: string): Promise<ApiResponse<any>> =>
         clientOpen.post('/authentication/users/consent', { action: 'ConfirmEmail', user, token }),

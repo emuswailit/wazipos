@@ -1153,6 +1153,19 @@ def adminUsersAPIView(request):
         if errors or not sent:
             return custom_errors_response(1, "Link not sent", errors or ["The email could not be sent"])
         return custom_success_message(0, "Verification link emailed", au.admin_user_out(target, request), "user")
+    if action == "AdminUnlockUser":
+        # Support: lift a password-reset lock and send a new password to the registered phone + email.
+        from authentication.utils.password_reset import unlock_and_new_password
+
+        target = models.Users.objects.filter(id=request.data.get("user")).first()
+        if not target:
+            return custom_errors_response(1, "Account not unlocked", ["User for provided ID does not exist"])
+        if target.is_superuser:
+            return custom_errors_response(1, "Account not unlocked", ["A super admin's account can't be reset from here"])
+        errors, sent = unlock_and_new_password(target, request.user)
+        if errors:
+            return custom_errors_response(1, "Account not unlocked", errors)
+        return custom_success_message(0, f"Unlocked. New password sent by {' and '.join(sent)}", au.admin_user_out(target, request), "user")
     if action == "AdminSendConsent":
         target = models.Users.objects.filter(id=request.data.get("user")).first()
         if not target:
@@ -3578,6 +3591,12 @@ class LoginAPIView(generics.GenericAPIView):
         #         create_log("info", "Loging in with "+entered_phone_number)
                 
         # password = request.data.get("password")
+        # Locked after too many wrong password-reset codes (authentication/utils/password_reset.py).
+        from authentication.utils.password_reset import find_user as _pr_find_user, lock_message as _pr_lock_message
+
+        _locked = _pr_lock_message(_pr_find_user(phone_or_email))
+        if _locked:
+            return JsonResponse(data={"response_code": 1, "response_message": _locked}, status=status.HTTP_200_OK)
         user = authenticate(phone_or_email=phone_or_email, password=password)
 
 

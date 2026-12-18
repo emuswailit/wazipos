@@ -179,6 +179,18 @@ CHANNEL_LAYERS = {
     }
 }
 
+# One cache shared by every gunicorn / daphne / celery process (Redis, database 1; Celery uses 0).
+# Without it each process had its own memory: a password-reset code saved by one worker was
+# "expired" on the next, and rate limits and run locks only held inside one process.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": config("DJANGO_CACHE_URL", default="redis://127.0.0.1:6379/1"),
+        "KEY_PREFIX": "wazi",
+        "TIMEOUT": 300,
+    }
+}
+
 DATABASES = {
     "default": {
         "ENGINE": "django.contrib.gis.db.backends.postgis",

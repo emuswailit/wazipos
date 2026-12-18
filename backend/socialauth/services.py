@@ -165,6 +165,11 @@ def sign_in(provider, data, request):
         created = True
     if not user.is_active:
         raise SocialError("This account is not active. Contact WaziPOS support.")
+    from authentication.utils.password_reset import lock_message
+
+    locked = lock_message(user)
+    if locked:
+        raise SocialError(locked)
     if user.is_staff or user.is_superuser:
         raise SocialError("This account has WaziPOS admin access. Sign in with your phone or email and password.")
     if link is None:

@@ -15,7 +15,7 @@ import AgentPayoutAccountSheet, { type PayoutTarget } from '@/components/agents/
 import type { PageSize } from '@/components/common/PaginationBar';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Alert, Platform, useWindowDimensions } from 'react-native';
 
 import AdminUserEditModal from './AdminUserEditModal';
 import { CONSENT_META, emailUnconfirmed, phoneUnconfirmed, usersConfig } from './usersConfig';
@@ -23,7 +23,7 @@ import { errorText } from '@/utils/apiFeedback';
 
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
-type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'WITH_ID' | 'WITH_BUSINESS' | 'WITH_BIZ_ACCOUNT' | 'WITH_WALLET' | 'NO_WALLET' | 'PHONE_TODO' | 'EMAIL_TODO' | ConsentStatus;
+type Filter = 'ALL' | 'LOCKED' | 'ACTIVE' | 'INACTIVE' | 'WITH_ID' | 'WITH_BUSINESS' | 'WITH_BIZ_ACCOUNT' | 'WITH_WALLET' | 'NO_WALLET' | 'PHONE_TODO' | 'EMAIL_TODO' | ConsentStatus;
 
 
 export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'agent' }) {
@@ -100,11 +100,47 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
         setEditing((cur) => (cur && cur.id === u.id ? u : cur));
     }, []);
 
+    /* ---------------- Unlock (support) ---------------- */
+    // Locked after too many wrong password-reset codes: support lifts the lock and a new password
+    // goes to the person's registered phone and email (backend utils/password_reset.py).
+    const [unlocking, setUnlocking] = useState<string | null>(null);
+    const unlock = useCallback(
+        async (u: AdminUser) => {
+            if (!api.unlockUser) return;
+            const question = t('Unlock {name} and send a new password to their registered phone and email? Every device they are signed in on will be signed out.', { name: u.name || u.phone || u.email || '' });
+            const ok = Platform.OS === 'web'
+                ? window.confirm(question)
+                : await new Promise<boolean>((resolve) =>
+                      Alert.alert(t('Unlock account'), question, [
+                          { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
+                          { text: t('Unlock'), onPress: () => resolve(true) },
+                      ]),
+                  );
+            if (!ok) return;
+            setUnlocking(u.id);
+            try {
+                const res: any = await api.unlockUser(u.id);
+                const message = res.data?.response_message || res.data?.message;
+                if (res.ok && String(res.data?.response_code) === '0') {
+                    upsert(res.data.user);
+                    setViewing((cur) => (cur && cur.id === u.id ? res.data.user : cur));
+                    tell(t(message || 'Unlocked. A new password was sent.'));
+                } else tell(errorText(res, t('Could not unlock the account.')));
+            } catch (e: any) {
+                tell(e?.message || t('Could not reach the server.'));
+            } finally {
+                setUnlocking(null);
+            }
+        },
+        [api, upsert],
+    );
+
     /* ---------------- Filtering ---------------- */
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();
         const hit = (v?: string | null) => (v || '').toLowerCase().includes(q);
         return users.filter((u) => {
+            if (filter === 'LOCKED' && !isLocked(u)) return false;
             if (filter === 'ACTIVE' && !u.is_active) return false;
             if (filter === 'INACTIVE' && u.is_active) return false;
             if (filter === 'WITH_ID' && !u.identifier_number) return false;
@@ -124,6 +160,7 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
         const by = (s: ConsentStatus) => users.filter((u) => u.consent_status === s).length;
         return {
             active: users.filter((u) => u.is_active).length,
+            locked: users.filter(isLocked).length,
             withId: users.filter((u) => !!u.identifier_number).length,
             withBusiness: users.filter((u) => !!u.entities_held?.length).length,
             withBizAccount: users.filter((u) => !!u.business_accounts_open).length,
@@ -208,7 +245,15 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                         onClose={() => setViewing(null)}
                         onEdit={(item) => { setViewing(null); openEdit(item); }}
                         actions={
-                            isAgent && viewing ? (
+                            !isAgent && viewing && api.unlockUser && isLocked(viewing) ? (
+                                <SheetButton
+                                    label={unlocking === viewing.id ? t('Unlocking…') : t('Unlock & send new password')}
+                                    icon="lock-open-outline"
+                                    onPress={() => void unlock(viewing)}
+                                    disabled={unlocking === viewing.id}
+                                    grow={!isLarge}
+                                />
+                            ) : isAgent && viewing ? (
                                 <SheetButton
                                     label={viewing.has_payout_account ? t('Payout account') : t('Add payout account')}
                                     icon="wallet-outline"
@@ -237,7 +282,12 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                     onOpenCreate={openCreate}
                     onPressItem={setViewing}
                     onEditItem={openEdit}
-                    rowActions={(u) => [{ icon: 'create-outline', label: t('Edit user'), onPress: () => openEdit(u), tone: 'primary' }]}
+                    rowActions={(u) => [
+                        ...(api.unlockUser && isLocked(u)
+                            ? [{ icon: 'lock-open-outline' as const, label: t('Unlock & send new password'), onPress: () => void unlock(u), tone: 'primary' as const }]
+                            : []),
+                        { icon: 'create-outline', label: t('Edit user'), onPress: () => openEdit(u), tone: 'primary' },
+                    ]}
                     stats={[
                         { label: t('Users'), value: users.length.toLocaleString() },
                         { label: t('Active'), value: counts.active.toLocaleString(), color: '#10b981' },
@@ -248,6 +298,7 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                     filters={{
                         options: [
                             { key: 'ALL', label: t('All'), icon: 'apps-outline', count: users.length },
+                            ...(counts.locked ? [{ key: 'LOCKED' as Filter, label: t('Locked'), icon: 'lock-closed-outline' as const, count: counts.locked }] : []),
                             { key: 'ACTIVE', label: t('Active'), icon: 'ellipse', count: counts.active },
                             { key: 'INACTIVE', label: t('Inactive'), icon: 'pause-circle-outline', count: users.length - counts.active },
                             { key: 'PHONE_TODO', label: t('Phone unconfirmed'), icon: 'phone-portrait-outline', count: counts.phoneTodo },
@@ -294,4 +345,12 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
             {isAgent ? <AgentPayoutAccountSheet target={payoutFor} onClose={() => setPayoutFor(null)} onSaved={() => void load()} /> : null}
         </>
     );
+}
+
+/** Still inside a password-reset lock. */
+const isLocked = (u: AdminUser) => !!u.locked_until && new Date(u.locked_until).getTime() > Date.now();
+
+function tell(message: string) {
+    if (Platform.OS === 'web') window.alert(message);
+    else Alert.alert('', message);
 }

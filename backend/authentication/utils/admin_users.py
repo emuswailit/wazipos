@@ -371,9 +371,18 @@ def admin_user_out(user, request=None, holdings=None):
         "email_verified_at": user.email_verified_at.isoformat() if user.email_verified_at else None,
         "email_link_sent_at": user.email_token_sent_at.isoformat() if user.email_token_sent_at else None,
         "has_payout_account": _has_payout_account(user),
+        "locked_until": _locked_until(user),
         **_holdings_fields(holdings if holdings is not None else user_holdings([user]).get(str(user.pk))),
         "created": user.created_at.isoformat() if user.created_at else None,
     }
+
+
+def _locked_until(user):
+    """When a password-reset lock ends (ISO), or None (utils/password_reset.py)."""
+    from authentication.utils.password_reset import locked_until
+
+    until = locked_until(user) if user.pk else None
+    return until.isoformat() if until else None
 
 
 def _holdings_fields(h):

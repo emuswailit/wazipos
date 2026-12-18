@@ -10,6 +10,7 @@
 
 import authService from '@/api/authApi';
 import LocalePickers from '@/components/common/LocalePicker';
+import AuthBrand from '@/components/auth/AuthBrand';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { InlineNotice, PrimaryCTA } from '@/components/ui/pos';
 import { useAuth } from '@/context/AuthContext';
@@ -98,20 +99,28 @@ export default function PasswordResetScreen() {
             <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
                 <View className="w-full rounded-3xl p-5 md:p-8" style={[card, { gap: 18 }]}>
                     <LocalePickers compact style={{ justifyContent: 'flex-end' }} />
-                    <View style={{ gap: 6 }}>
-                        <View className="w-12 h-12 rounded-2xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
-                            <Ionicons name={stage === 'done' ? 'checkmark-circle-outline' : 'key-outline'} size={24} color={stage === 'done' ? '#10b981' : theme.primary} />
+                    <View className="items-center" style={{ gap: 14 }}>
+                        <AuthBrand />
+                        <View className="items-center" style={{ gap: 4 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                {stage === 'done' ? <Ionicons name="checkmark-circle" size={20} color="#10b981" /> : null}
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>
+                                    {stage === 'done' ? t('Password changed') : stage === 'code' ? t('Enter the code') : t('Forgot your password?')}
+                                </Text>
+                            </View>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 20, textAlign: 'center' }}>
+                                {stage === 'done'
+                                    ? t('Sign in with your new password. For your safety, every device that was signed in has been signed out.')
+                                    : stage === 'code'
+                                      ? t('Type the 6-digit code we sent, then choose a new password.')
+                                      : t("Enter your phone number or email and we'll send you a code to set a new password.")}
+                            </Text>
+                            {stage === 'ask' ? (
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17, textAlign: 'center', opacity: 0.85 }}>
+                                    {t('Signed up with Google or Facebook? Use this to add a password.')}
+                                </Text>
+                            ) : null}
                         </View>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24, marginTop: 6 }}>
-                            {stage === 'done' ? t('Password changed') : stage === 'code' ? t('Enter the code') : t('Forgot your password?')}
-                        </Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
-                            {stage === 'done'
-                                ? t('Sign in with your new password. For your safety, every device that was signed in has been signed out.')
-                                : stage === 'code'
-                                  ? t('Type the 6-digit code we sent, then choose a new password.')
-                                  : t("Enter the phone number or email on your account. We'll send you a code to set a new password. Signed up with Google or Facebook before? Do this to set your password.")}
-                        </Text>
                     </View>
 
                     {stage === 'ask' ? (
