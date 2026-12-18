@@ -10,6 +10,7 @@
 //      confirm phone → optional business → optional collection account (national ID
 //      checked with IPRS) → confirm email → done (WaziPOS is emailed).
 
+import SocialSignIn from '@/components/auth/SocialSignIn';
 import { errorText } from '@/utils/apiFeedback';
 import { getCampaignSource } from '@/utils/campaignSource';
 import authService, { type SelfRegisterInput } from '@/api/authApi';
@@ -440,6 +441,8 @@ export default function RegisterScreen() {
                                     );
                                 }}
                             </Formik>
+
+                            <SocialSignIn next={params.next ? String(params.next) : undefined} />
 
                             <Pressable onPress={() => router.push('/(auth)/login' as any)} hitSlop={8} className="items-center py-1">
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>

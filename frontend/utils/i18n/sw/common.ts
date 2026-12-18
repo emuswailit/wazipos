@@ -1392,6 +1392,12 @@ const SW: Record<string, string> = {
     "Could not load the IPRS wallet.": "Pochi ya IPRS haikuweza kupakiwa.",
     "JamboPay returned no accounts.": "JamboPay haikurudisha akaunti zozote.",
     "The accounts on the WAZI POS JamboPay profile. System super admin only.": "Akaunti zilizo kwenye wasifu wa JamboPay wa WAZI POS. Msimamizi mkuu wa mfumo pekee.",
+    "Could not sign in. Please try again.": "Imeshindikana kuingia. Tafadhali jaribu tena.",
+    "Almost there": "Karibu kumaliza",
+    "Back to sign in": "Rudi kuingia",
+    "Please start the sign-in again.": "Tafadhali anza kuingia upya.",
+    "Welcome, {name}": "Karibu, {name}",
+    "{provider} doesn't share your email. Enter it to finish creating your WaziPOS account; we'll send a link to confirm it.": "{provider} haitoi barua pepe yako. Iandike ili kumaliza kufungua akaunti yako ya WaziPOS; tutakutumia kiungo cha kuithibitisha.",
 };
 
 export default SW;

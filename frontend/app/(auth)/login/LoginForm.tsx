@@ -1,6 +1,7 @@
 import { errorText } from "@/utils/apiFeedback";
 import authService from '@/api/authApi';
 import { useAuth } from "@/context/AuthContext";
+import SocialSignIn from "@/components/auth/SocialSignIn";
 import { useT, t as tx } from "@/utils/i18n";
 import useApi from "@/hooks/useApi";
 import { useRouter } from "expo-router";
@@ -166,6 +167,8 @@ export default function LoginForm() {
                             </Text>
                         )}
                     </TouchableOpacity>
+
+                    <SocialSignIn />
 
                     {/* Redirect Sub-Actions Links */}
                     <View className="mt-2 flex-row justify-end items-center">

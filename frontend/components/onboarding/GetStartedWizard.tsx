@@ -6,7 +6,8 @@
 //   1. Phone      the 6-digit SMS code (verifyApi). Add / correct the number here. Needed for a business.
 //   2. Email      confirm the email link. Skippable, but a business needs it (2026-12-11).
 //   3. Business   optional: "I'm here to shop" or pick a type of business → name, place, payout
-//                 (components/business/StartSelling BusinessStep). Confirmed phone + email; no ID yet.
+//                 (components/business/StartSelling BusinessStep). Confirmed phone + email; Google /
+//                 Facebook sign-ups also verify their national ID with IPRS first (ProfileStep).
 //   4. Collection optional, for a business that can have one: the business's own collection account.
 //      account   National ID checked with IPRS + mobile-money number → SMS code → opened
 //                 (walletApi.openBusinessWallet = payments/utils/entity_wallets.open_for_user).
@@ -17,7 +18,7 @@ import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
 import { getCampaignSource } from '@/utils/campaignSource';
 import verifyApi, { type MyVerification } from '@/api/verifyApi';
 import walletApi, { errorOf, isOk, type BusinessWallet } from '@/api/walletApi';
-import { BusinessStep } from '@/components/business/StartSelling';
+import { BusinessStep, ProfileStep } from '@/components/business/StartSelling';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { InlineNotice, PrimaryCTA, SoftButton } from '@/components/ui/pos';
 import { useAuth } from '@/context/AuthContext';
@@ -421,6 +422,19 @@ function BusinessChoice({
     }, [readiness, onReload]);
 
     if (!readiness) return <ActivityIndicator color={theme.primary} />;
+    // Google / Facebook sign-ups may shop, use WaziPOS AI, CVs and jobs freely; to open a business
+    // they first verify their national ID with IPRS (and its photos).
+    const idNeeded = !!readiness.identity?.social && readiness.missing.some((m) => m === 'iprs' || m === 'id_photos');
+    if (mode === 'create' && idNeeded) {
+        return (
+            <View style={{ gap: 12 }}>
+                <ProfileStep readiness={readiness} onSaved={() => void onReload()} />
+                <View className="items-start">
+                    <TextLink label={tx('← Back: I\'m just here to shop')} muted onPress={() => setMode('choose')} />
+                </View>
+            </View>
+        );
+    }
     if (mode === 'create') {
         return (
             <View style={{ gap: 12 }}>
