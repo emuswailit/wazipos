@@ -5,6 +5,7 @@
 # Onboards NATIONAL ITESO FAMILY (NIF) SACCO as a REAL business (not demo) and makes it live:
 #   1. creates the Sacco entity the way the app does (authentication/utils/utils.create_local_entity):
 #      the owner must be identified (IPRS) with a confirmed email, unless --iprs-override;
+#      with its payout account: Paybill 400200, account 1222910 (--paybill / --paybill-account);
 #   2. the owner becomes its SaccoSuperAdmin (the Entities post_save signal);
 #   3. opens its approval and approves it as a WaziPOS admin (onboarding.services.admin_approve):
 #      is_verified, payout account confirmed, welcome tokens, owner told;
@@ -19,6 +20,8 @@ from django.db import transaction
 
 TITLE = "NATIONAL ITESO FAMILY (NIF) SACCO"
 SACCO_TYPE = "Sacco"
+# NIF's payout account: where members' contributions are settled.
+PAYBILL, PAYBILL_ACCOUNT = "400200", "1222910"
 DEFAULT_OWNER = "emuswailit@gmail.com"
 DEFAULT_MEMBERS = ["omaria@jambopay.com"]
 # localhost (any port but the WaziPOS desktop app's) while NIF's website is being built: remove it
@@ -42,6 +45,8 @@ class Command(BaseCommand):
         parser.add_argument("--sacco-type", default="BOSA", choices=["BOSA", "FOSA"])
         parser.add_argument("--member", action="append", help="Email or phone of a user to add as a member (repeatable; default omaria@jambopay.com)")
         parser.add_argument("--site", action="append", help=f"Hostname of NIF's website (repeatable; default {', '.join(DEFAULT_SITES)}): sign-ups there join NIF")
+        parser.add_argument("--paybill", default=PAYBILL, help=f"Paybill (business) number members pay into (default {PAYBILL})")
+        parser.add_argument("--paybill-account", default=PAYBILL_ACCOUNT, help=f"Account number at that paybill (default {PAYBILL_ACCOUNT})")
         parser.add_argument("--iprs-override", action="store_true", help="WaziPOS staff: skip the owner's IPRS check (IPRS down)")
         parser.add_argument("--dry-run", action="store_true", help="Check everything, save nothing")
 
@@ -114,6 +119,13 @@ class Command(BaseCommand):
             "description": "National Iteso Family Sacco. Unity and Prosperity.",
             "owner": str(owner.pk),
             "iprs_override": bool(o["iprs_override"]),
+            # A sacco must have one: members pay into it (create_local_entity).
+            "payout_account": {
+                "account_type": "PAYBILL",
+                "account_name": TITLE,
+                "business_number": str(o["paybill"]).strip(),
+                "account_number": str(o["paybill_account"]).strip(),
+            },
         }
         if (o.get("lat") is None) != (o.get("lng") is None):
             raise CommandError("Give both --lat and --lng, or neither")
