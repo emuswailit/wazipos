@@ -226,10 +226,35 @@ def _plan(sacco, plan_id, *, active_only=False):
     return plan
 
 
-def payout_account(sacco):
+def payout_account(sacco, narrative=None):
+    """
+    The account a payment of this narrative (REGISTRATION, WELFARE, SAVINGS...) goes to:
+    its route (SaccoPayoutRoutes) if it has one; otherwise the SACCO's active payout account
+    that has no route (routed accounts take only their own narratives), or None.
+    """
     from payments.models import PayoutAccounts
+    from saccos.models import SaccoPayoutRoutes
 
-    return PayoutAccounts.objects.filter(entity=sacco, is_active="true").select_related("account_entity").first()
+    routes = SaccoPayoutRoutes.objects.filter(sacco=sacco)
+    if narrative:
+        route = routes.filter(narrative=narrative_of(narrative)).select_related("payout_account__account_entity").first()
+        if route:
+            return route.payout_account
+    return (
+        PayoutAccounts.objects.filter(entity=sacco, is_active="true")
+        .exclude(id__in=routes.values("payout_account_id"))
+        .select_related("account_entity").first()
+    )
+
+
+def has_payout_account(sacco):
+    from payments.models import PayoutAccounts
+    from saccos.models import SaccoPayoutRoutes
+
+    return (
+        SaccoPayoutRoutes.objects.filter(sacco=sacco).exists()
+        or PayoutAccounts.objects.filter(entity=sacco, is_active="true").exists()
+    )
 
 
 def payout_destination(account):
@@ -553,14 +578,15 @@ def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, 
         return _start_mobile(sacco, member, amount, kind, phone, plan=plan, cycle=cycle, purpose=purpose, narrative=narrative, welfare_case=welfare_case)
     from payments.utils import user_wallets
 
-    acct = payout_account(sacco)
+    narrative = narrative_of(narrative or (plan.kind if plan else ContributionKind.OTHER))
+    # Each kind of payment to its own account where the SACCO set one (SaccoPayoutRoutes).
+    acct = payout_account(sacco, narrative)
     if not acct:
-        raise SaccoError(f"{sacco.title} has no payout account yet. Ask its officials to add one.")
+        raise SaccoError(f"{sacco.title} has no account for {ContributionKind(narrative).label.lower()} payments yet. Ask its officials to add one.")
     kind_ = str(acct.account_type).upper()
     if kind_ not in PAYABLE_TYPES:
         raise SaccoError(f"{sacco.title}'s payout account can't receive wallet payments yet.")
     ref = acct.business_number if kind_ == "PAYBILL" else acct.account_code if kind_ == "BANK" else None
-    narrative = narrative_of(narrative or (plan.kind if plan else ContributionKind.OTHER))
     what = f"{plan.title} cycle {cycle.number}" if (plan and cycle) else (plan.title if plan else (purpose or ""))
     # The narration JamboPay and the sacco see: "SHARES <sacco> <what>".
     narration = " ".join(x for x in (narrative.replace("_", " "), sacco.title, what) if x)[:60]
@@ -791,7 +817,7 @@ def console(user, data):
     return {
         **_sacco_json(sacco),
         "pays_to": payout_destination(payout_account(sacco)),
-        "has_payout_account": bool(payout_account(sacco)),
+        "has_payout_account": has_payout_account(sacco),
         "members_count": Members.objects.filter(entity=sacco, isActive="true").count(),
         "pending_requests": SaccoJoinRequests.objects.filter(sacco=sacco, status=SaccoJoinRequests.Status.PENDING).count(),
         "collected_this_month": str(paid.filter(created__date__gte=month_start).aggregate(s=Sum("amount"))["s"] or 0),

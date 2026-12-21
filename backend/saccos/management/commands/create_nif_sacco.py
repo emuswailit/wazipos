@@ -5,7 +5,10 @@
 # Onboards NATIONAL ITESO FAMILY (NIF) SACCO as a REAL business (not demo) and makes it live:
 #   1. creates the Sacco entity the way the app does (authentication/utils/utils.create_local_entity):
 #      the owner must be identified (IPRS) with a confirmed email, unless --iprs-override;
-#      with its payout account: Paybill 400200, account 1222910 (--paybill / --paybill-account);
+#      with its registration-fee account: Paybill 400200, account 1222910 (--paybill / --paybill-account);
+#   1b. adds its welfare / BBF account (Paybill 400200, account 1222998) and routes each kind of
+#      payment to its own account: REGISTRATION -> 1222910, WELFARE -> 1222998, SAVINGS ->
+#      --savings-account. Kinds with no account are refused until NIF has one;
 #   2. the owner becomes its SaccoSuperAdmin (the Entities post_save signal);
 #   3. opens its approval and approves it as a WaziPOS admin (onboarding.services.admin_approve):
 #      is_verified, payout account confirmed, welcome tokens, owner told;
@@ -20,8 +23,10 @@ from django.db import transaction
 
 TITLE = "NATIONAL ITESO FAMILY (NIF) SACCO"
 SACCO_TYPE = "Sacco"
-# NIF's payout account: where members' contributions are settled.
-PAYBILL, PAYBILL_ACCOUNT = "400200", "1222910"
+# NIF's payout accounts (Co-op Bank, Paybill 400200), one per kind of payment (SaccoPayoutRoutes):
+PAYBILL, PAYBILL_ACCOUNT = "400200", "1222910"   # registration fees only
+WELFARE_ACCOUNT = "1222998"                       # welfare / BBF only
+SAVINGS_ACCOUNT = None                            # monthly savings: its own account (--savings-account)
 DEFAULT_OWNER = "emuswailit@gmail.com"
 DEFAULT_MEMBERS = ["omaria@jambopay.com"]
 # localhost (any port but the WaziPOS desktop app's) while NIF's website is being built: remove it
@@ -46,7 +51,10 @@ class Command(BaseCommand):
         parser.add_argument("--member", action="append", help="Email or phone of a user to add as a member (repeatable; default omaria@jambopay.com)")
         parser.add_argument("--site", action="append", help=f"Hostname of NIF's website (repeatable; default {', '.join(DEFAULT_SITES)}): sign-ups there join NIF")
         parser.add_argument("--paybill", default=PAYBILL, help=f"Paybill (business) number members pay into (default {PAYBILL})")
-        parser.add_argument("--paybill-account", default=PAYBILL_ACCOUNT, help=f"Account number at that paybill (default {PAYBILL_ACCOUNT})")
+        parser.add_argument("--paybill-account", default=PAYBILL_ACCOUNT, help=f"Registration-fee account at that paybill (default {PAYBILL_ACCOUNT})")
+        parser.add_argument("--welfare-account", default=WELFARE_ACCOUNT, help=f"Welfare / BBF account at that paybill (default {WELFARE_ACCOUNT})")
+        parser.add_argument("--savings-account", default=SAVINGS_ACCOUNT, help="Savings account at that paybill (until given, savings payments are refused)")
+        parser.add_argument("--savings-paybill", help="Paybill of the savings account, if not the same paybill")
         parser.add_argument("--iprs-override", action="store_true", help="WaziPOS staff: skip the owner's IPRS check (IPRS down)")
         parser.add_argument("--dry-run", action="store_true", help="Check everything, save nothing")
 
@@ -68,6 +76,7 @@ class Command(BaseCommand):
                 else:
                     self.stdout.write(f"{entity.title} already exists (id {entity.pk}): making it active")
                 self._activate(entity, owner, admin, o)
+                self._route_payouts(entity, admin, o)
                 self._add_members(entity, members, admin)
                 if o["dry_run"]:
                     transaction.set_rollback(True)
@@ -122,7 +131,7 @@ class Command(BaseCommand):
             # A sacco must have one: members pay into it (create_local_entity).
             "payout_account": {
                 "account_type": "PAYBILL",
-                "account_name": TITLE,
+                "account_name": f"{TITLE} REGISTRATION",
                 "business_number": str(o["paybill"]).strip(),
                 "account_number": str(o["paybill_account"]).strip(),
             },
@@ -186,3 +195,33 @@ class Command(BaseCommand):
             _make_member(entity, user, by=admin)
             who = user.email or user.phone
             self.stdout.write(f"{who} {'was already' if existed else 'is now'} a member of {entity.title}")
+
+    def _route_payouts(self, entity, admin, o):
+        from payments.models import PayoutAccounts
+        from payments.utils.admin_payout_accounts import admin_create_payout_account
+        from saccos.models import ContributionKind, SaccoPayoutRoutes
+
+        main = str(o["paybill"]).strip()
+        wanted = [
+            (ContributionKind.REGISTRATION, main, str(o["paybill_account"]).strip(), f"{TITLE} REGISTRATION"),
+            (ContributionKind.WELFARE, main, str(o["welfare_account"]).strip(), f"{TITLE} WELFARE"),
+        ]
+        if o.get("savings_account"):
+            wanted.append((ContributionKind.SAVINGS, str(o.get("savings_paybill") or main).strip(), str(o["savings_account"]).strip(), f"{TITLE} SAVINGS"))
+        else:
+            self.stdout.write(self.style.WARNING("No savings account given (--savings-account): savings payments are refused until one is added"))
+        for narrative, paybill, number, name in wanted:
+            account = PayoutAccounts.objects.filter(entity=entity, account_type="PAYBILL", business_number=paybill, account_number=number).first()
+            if account is None:
+                errors, account = admin_create_payout_account({"payout_account_details": {
+                    "entity": str(entity.pk), "account_type": "PAYBILL", "account_name": name,
+                    "business_number": paybill, "account_number": number,
+                    "is_active": "true", "is_verified": "true",
+                }}, admin)
+                if errors:
+                    raise CommandError(f"{narrative.label} account: " + "; ".join(str(e) for e in errors))
+            elif not account.is_verified or str(account.is_active).lower() != "true":
+                account.is_active, account.is_verified, account.verified_by = "true", True, admin
+                account.save()
+            SaccoPayoutRoutes.objects.update_or_create(sacco=entity, narrative=narrative, defaults={"payout_account": account})
+            self.stdout.write(f"{narrative.label} payments -> Paybill {paybill}, account {number}")

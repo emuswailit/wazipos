@@ -2566,3 +2566,27 @@ class SaccoWelfareCases(models.Model):
     class Meta:
         verbose_name_plural = "Sacco Welfare Cases"
         ordering = ["-created"]
+
+
+class SaccoPayoutRoutes(models.Model):
+    """
+    Which of a SACCO's payout accounts receives which kind of payment (narrative), e.g. NIF:
+    REGISTRATION -> Paybill 400200 acc 1222910, WELFARE -> Paybill 400200 acc 1222998.
+    A routed account receives only its narratives; a narrative with no route goes to the
+    SACCO's active payout account that has no route, or is refused if there is none
+    (saccos/community.payout_account).
+    """
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_payout_routes", on_delete=models.CASCADE)
+    narrative = models.CharField(max_length=20, choices=ContributionKind.choices)
+    payout_account = models.ForeignKey("payments.PayoutAccounts", related_name="sacco_routes", on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Payout Routes"
+        constraints = [models.UniqueConstraint(fields=["sacco", "narrative"], name="sacco_payout_route_once")]
+
+    def __str__(self):
+        return f"{self.sacco.title}: {self.narrative}"
