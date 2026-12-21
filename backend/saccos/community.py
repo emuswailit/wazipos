@@ -321,6 +321,8 @@ def _sacco_json(sacco, profile=None):
         "is_listed": profile.is_listed, "accepts_join_requests": profile.accepts_join_requests,
         "sacco_type": profile.sacco_type, "registration_fee": str(profile.registration_fee),
         "approvals_required": profile.approvals_required, "membership_number_prefix": profile.membership_number_prefix,
+        "bank_name": profile.bank_name, "bank_account_number": profile.bank_account_number,
+        "paybill_number": profile.paybill_number, "paybill_account": profile.paybill_account,
     }
 
 
@@ -335,10 +337,18 @@ def _plan_json(plan):
 
 
 def _member_json(m, *, with_phone=False):
-    u = m.user
-    out = {"id": str(m.id), "user": str(u.pk), "name": _name(u), "is_active": m.isActive == "true", "joined": m.created.date().isoformat()}
+    # A member imported from the register may have no account yet (user is empty).
+    u = m.user if m.user_id else None
+    joined = m.registered_at or m.created
+    out = {
+        "id": str(m.id), "user": str(u.pk) if u else None, "name": _name(u) if u else m.display_name(),
+        "is_active": m.isActive == "true", "joined": joined.date().isoformat(),
+        "membership_number": m.membershipNumber, "gender": m.gender, "location": m.location,
+        "registration_fee": str(m.registration_fee) if m.registration_fee is not None else None,
+        "source": m.source,
+    }
     if with_phone:
-        out["phone"] = u.phone
+        out["phone"] = (u.phone if u else None) or m.phone
     return out
 
 
@@ -854,6 +864,10 @@ def save_profile(user, data):
         profile.approvals_required = n
     if "membership_number_prefix" in data:
         profile.membership_number_prefix = str(data.get("membership_number_prefix") or "").strip().upper()[:12] or None
+    # Where members pay outside the app: bank account, and M-Pesa paybill with its account.
+    for field, size in (("bank_name", 80), ("bank_account_number", 40), ("paybill_number", 20), ("paybill_account", 40)):
+        if field in data:
+            setattr(profile, field, str(data.get(field) or "").strip()[:size] or None)
     profile.save()
     return _sacco_json(sacco, profile)
 
@@ -933,6 +947,34 @@ def set_member_active(user, data):
         for p in ContributionPlans.objects.filter(sacco=sacco):
             _renumber(p)
     m.refresh_from_db()
+    return _member_json(m, with_phone=True)
+
+
+@transaction.atomic
+def set_member_number(user, data):
+    """SetMembershipNumber {sacco, member, membership_number}: an official sets a member's
+    number by hand, e.g. to keep the number they have on the SACCO's register (NIF0012025)."""
+    import re
+
+    from saccos.models import SaccoMembershipApplications as App
+
+    sacco = _admin_ctx(user, data)
+    m = Members.objects.select_for_update().filter(entity=sacco, id=str(data.get("member") or "")).first()
+    if not m:
+        raise SaccoError("Member not found")
+    number = re.sub(r"\s+", "", str(data.get("membership_number") or "")).upper()
+    if not number:
+        raise SaccoError("Enter the membership number")
+    if len(number) > 30 or not re.fullmatch(r"[A-Z0-9/\-]+", number):
+        raise SaccoError("A membership number has up to 30 letters, digits, / or -")
+    if Members.objects.filter(entity=sacco, membershipNumber__iexact=number).exclude(id=m.id).exists() or (
+        App.objects.filter(sacco=sacco, membership_number__iexact=number).exclude(member=m).exists()
+    ):
+        raise SaccoError(f"{number} is already another member's number")
+    m.membershipNumber = number
+    m.save()
+    # The approved application shows the number too: keep it in step.
+    App.objects.filter(sacco=sacco, member=m).update(membership_number=number)
     return _member_json(m, with_phone=True)
 
 

@@ -452,6 +452,24 @@ class MemberSignatures(EntityRelatedModel):
 class Members(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Members"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entity", "membershipNumber"],
+                condition=models.Q(membershipNumber__isnull=False),
+                name="uniq_member_number_per_sacco",
+            )
+        ]
+
+    class Gender(models.TextChoices):
+        MALE = "M", _("Male")
+        FEMALE = "F", _("Female")
+
+    class Source(models.TextChoices):
+        # IMPORTED: taken from the SACCO's own register, maybe before the person has a WaziPOS
+        # account (user is empty until they sign up and are matched by phone or ID number).
+        # APPLICATION: joined through the membership form in the app (saccos/membership.py).
+        IMPORTED = "IMPORTED", _("Imported from the register")
+        APPLICATION = "APPLICATION", _("Membership application")
 
     branch = models.ForeignKey(
         EntityBranches,
@@ -483,8 +501,27 @@ class Members(EntityRelatedModel):
                       validators=[MinValueValidator(250),
                                   MaxValueValidator(900)],default=250)
     occupation = models.CharField(max_length=120,null=True,blank=True)
-    # Given when a membership application is approved (saccos/membership.py).
+    # Given when a membership application is approved (saccos/membership.py), or taken from
+    # the SACCO's register (e.g. NIF0012025). Unique within the SACCO.
     membershipNumber = models.CharField(max_length=30, null=True, blank=True)
+
+    # From the SACCO's register of members. A member may have no WaziPOS account yet, so the
+    # name and phone live here as well as on the user (encrypted, authentication/pii.py).
+    full_name = EncryptedNameField(max_length=200, null=True, blank=True)
+    full_name_tokens = models.TextField(blank=True, default="", editable=False)
+    gender = models.CharField(max_length=1, choices=Gender.choices, null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=30, null=True, blank=True)
+    phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    # National ID or passport number, to match the member to an account (as Users.identifier_number).
+    id_number = models.CharField(max_length=50, null=True, blank=True, db_index=True)
+    # Where the member lives: free text, as on the register (KIAMBU, NAIROBI, BAHRAIN...).
+    location = models.CharField(max_length=120, null=True, blank=True)
+    # The one-time registration fee ("ENTRY"), when it was paid, and its M-Pesa / bank reference.
+    registration_fee = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    registered_at = models.DateTimeField(null=True, blank=True)
+    registration_reference = models.CharField(max_length=60, null=True, blank=True)
+    source = models.CharField(max_length=12, choices=Source.choices, default=Source.APPLICATION)
+
     madeBy = models.ForeignKey(
         "employees.Employees",
         related_name="memberMaker",
@@ -509,10 +546,23 @@ class Members(EntityRelatedModel):
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
     def save(self, *args, **kwargs):
-        self.occupation = self.occupation.upper()
+        if self.occupation:
+            self.occupation = self.occupation.upper()
+        if self.location:
+            self.location = self.location.strip().upper()
         super(Members, self).save(*args, **kwargs)
+
+    def display_name(self):
+        """The member's name: from their account if they have one, else from the register."""
+        if self.user_id:
+            name = f"{self.user.first_name or ''} {self.user.last_name or ''}".strip()
+            if name:
+                return name
+        return self.full_name or self.membershipNumber or "Member"
+
     def __str__(self):
-        return f"{self.user.first_name} {self.user.last_name} - {self.user.phone}"
+        phone = (self.user.phone if self.user_id else None) or self.phone or ""
+        return f"{self.display_name()} - {phone}".rstrip(" -")
 
 class NextOfKins(EntityRelatedModel):
     class Meta:
@@ -2260,6 +2310,12 @@ class SaccoProfiles(models.Model):
     registration_fee = models.DecimalField(max_digits=12, decimal_places=2, default=1000)
     approvals_required = models.PositiveSmallIntegerField(default=1)
     membership_number_prefix = models.CharField(max_length=12, null=True, blank=True)
+    # Where members pay outside the app (shown on the register and in the app): the SACCO's
+    # bank account, and its M-Pesa paybill with the account number to quote.
+    bank_name = models.CharField(max_length=80, null=True, blank=True)
+    bank_account_number = models.CharField(max_length=40, null=True, blank=True)
+    paybill_number = models.CharField(max_length=20, null=True, blank=True)
+    paybill_account = models.CharField(max_length=40, null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 

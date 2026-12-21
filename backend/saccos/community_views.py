@@ -14,9 +14,10 @@
 #     RefreshSaccoPayment {contribution}
 #   Officials (owner, SaccoSuperAdmin, sacco officers), every action takes {sacco}:
 #     MySaccoConsoles · SaccoConsole · SaveSaccoProfile {about?, registration_number?, is_listed?, accepts_join_requests?,
-#                       sacco_type?: BOSA | FOSA, registration_fee?, approvals_required?, membership_number_prefix?}
+#                       sacco_type?: BOSA | FOSA, registration_fee?, approvals_required?, membership_number_prefix?,
+#                       bank_name?, bank_account_number?, paybill_number?, paybill_account?}
 #     SaccoMembers {q?, status?: ACTIVE | INACTIVE | ALL} · MemberStatement {member}
-#     AddSaccoMember {phone} · SetSaccoMemberActive {member, active}
+#     AddSaccoMember {phone} · SetSaccoMemberActive {member, active} · SetMembershipNumber {member, membership_number}
 #     SaccoJoinRequests {status?} · DecideJoinRequest {request, decision: APPROVE | REJECT, note?}
 #     SavePlan {plan?, title, kind, frequency, amount?, cycle_start?, is_mandatory?, rotation_enabled?, is_active?, description?}
 #     PlanDetail {plan, cycle?} · EnrollMember {plan, member} · ReorderPlan {plan, order: [enrollment ids]}
@@ -70,6 +71,7 @@ ROUTES = {
     "MemberStatement": (sc.member_statement, "Statement", "statement"),
     "AddSaccoMember": (sc.add_member, "Member added", "member"),
     "SetSaccoMemberActive": (sc.set_member_active, "Member updated", "member"),
+    "SetMembershipNumber": (sc.set_member_number, "Membership number saved", "member"),
     "SaccoJoinRequests": (sc.join_requests, "Requests to join", "result"),
     "DecideJoinRequest": (sc.decide_request, "Request decided", "request"),
     "SavePlan": (sc.save_plan, "Plan saved", "plan"),

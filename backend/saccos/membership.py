@@ -16,6 +16,7 @@
 # The form holds personal data, so it is stored encrypted as one JSON document.
 
 import json
+import re
 from datetime import date, timedelta
 
 from django.db import transaction
@@ -447,14 +448,18 @@ def _role(user, sacco):
     return o.role if o else "ADMIN"
 
 
-def _next_number(sacco, profile):
+def _next_number(sacco, profile, year=None):
+    """The next membership number, as on the SACCO's register: prefix, a 3-digit count that
+    starts again each year, and the year (NIF0012025, NIF0022025 ... NIF0012026)."""
     prefix = profile.membership_number_prefix or "".join(w[0] for w in sacco.title.split()[:3]).upper() or "M"
+    year = year or timezone.localdate().year
     taken = set(Members.objects.filter(entity=sacco).exclude(membershipNumber=None).values_list("membershipNumber", flat=True))
     taken |= set(App.objects.filter(sacco=sacco).exclude(membership_number=None).values_list("membership_number", flat=True))
-    n = len(taken) + 1
-    while f"{prefix}-{n:04d}" in taken:
+    pattern = re.compile(rf"^{re.escape(prefix)}(\d{{3,}}){year}$", re.IGNORECASE)
+    n = max((int(m.group(1)) for m in map(pattern.match, taken) if m), default=0) + 1
+    while f"{prefix}{n:03d}{year}" in taken:
         n += 1
-    return f"{prefix}-{n:04d}"
+    return f"{prefix}{n:03d}{year}"
 
 
 @transaction.atomic
@@ -487,7 +492,19 @@ def decide(user, data):
         form = _form(app)
         number = member.membershipNumber or _next_number(sacco, profile)
         member.membershipNumber = number
-        member.occupation = (form.get("personal") or {}).get("occupation") or member.occupation
+        personal, where = form.get("personal") or {}, form.get("location") or {}
+        member.occupation = personal.get("occupation") or member.occupation
+        # The register's details, from the form (see Members in saccos/models.py).
+        member.full_name = member.full_name or _name(app.user)
+        member.gender = member.gender or {"MALE": "M", "FEMALE": "F"}.get(personal.get("gender") or "")
+        member.phone = member.phone or personal.get("mobile") or app.user.phone
+        member.id_number = member.id_number or personal.get("id_number") or None
+        member.location = member.location or where.get("county_of_residence") or personal.get("town") or None
+        if app.fee_status == App.FeeStatus.PAID:
+            member.registration_fee = member.registration_fee or app.fee_amount
+            member.registered_at = member.registered_at or app.fee_paid_at
+            member.registration_reference = member.registration_reference or app.fee_reference
+        member.registered_at = member.registered_at or timezone.now()
         member.save()
         app.status, app.decided_at, app.decision_note = App.Status.APPROVED, timezone.now(), note
         app.membership_number, app.member = number, member
