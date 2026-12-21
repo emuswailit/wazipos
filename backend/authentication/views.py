@@ -2989,6 +2989,11 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
                 doc = models.UserDocuments.objects.create(owner=user, document=document, document_type=id_type, document_number=id_number)
                 user.documents.add(doc)
 
+        # Signed up on a SACCO's own website (e.g. NIF): a member of that SACCO at once (saccos/signup.py).
+        from saccos.signup import join_on_signup
+
+        joined_sacco = join_on_signup(request, data, user)
+
         sms_errors, _ = au.request_contact_consent(user)
         # WaziPOS hears about every new account at once (info@wazipos.co.ke), in the background.
         try:
@@ -3010,6 +3015,7 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
                 "consent_error": sms_errors[0] if sms_errors else None,
                 "email_link_sent": bool(email_sent),
                 "email_link_error": email_errors[0] if email_errors else None,
+                "sacco": joined_sacco,
                 "user": {"id": str(user.id), "email": user.email, "phone": user.phone, "name": f"{first} {last}".title()},
             },
             status=status.HTTP_201_CREATED,

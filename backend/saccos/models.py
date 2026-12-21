@@ -483,6 +483,8 @@ class Members(EntityRelatedModel):
                       validators=[MinValueValidator(250),
                                   MaxValueValidator(900)],default=250)
     occupation = models.CharField(max_length=120,null=True,blank=True)
+    # Given when a membership application is approved (saccos/membership.py).
+    membershipNumber = models.CharField(max_length=30, null=True, blank=True)
     madeBy = models.ForeignKey(
         "employees.Employees",
         related_name="memberMaker",
@@ -2195,6 +2197,10 @@ class RemoteCashDeposits(EntityRelatedModel):
 
 import uuid as _uuid
 
+from encrypted_model_fields.fields import EncryptedTextField
+
+from network.storage import private_storage
+
 
 class ContributionFrequency(models.TextChoices):
     DAILY = "DAILY", _("Daily")
@@ -2207,10 +2213,11 @@ class ContributionFrequency(models.TextChoices):
 class ContributionKind(models.TextChoices):
     """
     The narrative of every member payment to a sacco (and the type of a plan). Fixed:
-    REGISTRATION, SHARES, WELFARE, LOAN REPAYMENT, OTHER.
+    REGISTRATION, SAVINGS, SHARES, WELFARE, LOAN REPAYMENT, OTHER.
     """
 
     REGISTRATION = "REGISTRATION", _("Registration")
+    SAVINGS = "SAVINGS", _("Savings")  # BOSA deposits, e.g. NIF SACCO's monthly savings
     SHARES = "SHARES", _("Shares")
     WELFARE = "WELFARE", _("Welfare")
     LOAN_REPAYMENT = "LOAN_REPAYMENT", _("Loan repayment")
@@ -2218,11 +2225,11 @@ class ContributionKind(models.TextChoices):
 
 
 # Plan types from before the narratives were fixed (2026-11-30).
-LEGACY_KIND = {"SUBSCRIPTION": "REGISTRATION", "SAVINGS": "OTHER"}
+LEGACY_KIND = {"SUBSCRIPTION": "REGISTRATION"}  # SAVINGS is a narrative again (2026-12-21)
 
 
 def narrative_of(kind):
-    """A plan kind as one of the five narratives."""
+    """A plan kind as one of the narratives."""
     k = str(kind or "").upper()
     k = LEGACY_KIND.get(k, k)
     return k if k in ContributionKind.values else ContributionKind.OTHER
@@ -2236,6 +2243,23 @@ class SaccoProfiles(models.Model):
     # Shown in Community -> Find a sacco, where people ask to join.
     is_listed = models.BooleanField(default=True)
     accepts_join_requests = models.BooleanField(default=True)
+    # Sign-up from the SACCO's own website (saccos/signup.py): people who create a WaziPOS
+    # account there become members at once. signup_sites: its hostnames, comma-separated
+    # (e.g. "nifsacco.co.ke, www.nifsacco.co.ke"); the site may instead send sacco=<code or id>.
+    auto_join_on_signup = models.BooleanField(default=False)
+    signup_sites = models.CharField(max_length=500, blank=True, default="")
+
+    class SaccoType(models.TextChoices):
+        # BOSA: back office only (deposits, share capital, loans against deposits, dividends).
+        # FOSA: also front office (withdrawable savings accounts, ATM cards, tellers, cash).
+        BOSA = "BOSA", _("BOSA")
+        FOSA = "FOSA", _("FOSA")
+
+    sacco_type = models.CharField(max_length=4, choices=SaccoType.choices, default=SaccoType.BOSA)
+    # Membership applications (saccos/membership.py): one-time fee and how many officials approve.
+    registration_fee = models.DecimalField(max_digits=12, decimal_places=2, default=1000)
+    approvals_required = models.PositiveSmallIntegerField(default=1)
+    membership_number_prefix = models.CharField(max_length=12, null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -2249,6 +2273,7 @@ class SaccoProfiles(models.Model):
 class SaccoOfficers(models.Model):
     class Role(models.TextChoices):
         CHAIR = "CHAIR", _("Chairperson")
+        VICE_CHAIR = "VICE_CHAIR", _("Vice chairperson")
         TREASURER = "TREASURER", _("Treasurer")
         SECRETARY = "SECRETARY", _("Secretary")
         OFFICER = "OFFICER", _("Officer")
@@ -2389,6 +2414,16 @@ class SaccoContributions(models.Model):
     wallet_transaction = models.OneToOneField(
         "payments.UserWalletTransactions", related_name="sacco_contribution", on_delete=models.SET_NULL, null=True, blank=True,
     )
+    class Method(models.TextChoices):
+        WALLET = "WALLET", _("Wallet")  # member's wallet -> SACCO payout account, OTP
+        MOBILE = "MOBILE", _("M-Pesa / Airtel")  # STK push -> collection account -> settled to the SACCO
+
+    method = models.CharField(max_length=8, choices=Method.choices, default=Method.WALLET)
+    reference_number = models.CharField(max_length=60, null=True, blank=True, db_index=True)
+    psp_reference = models.CharField(max_length=120, null=True, blank=True)
+    phone = EncryptedPhoneField(max_length=30, null=True, blank=True)
+    # A welfare collection this payment is for (narrative WELFARE).
+    welfare_case = models.ForeignKey("SaccoWelfareCases", related_name="contributions", on_delete=models.SET_NULL, null=True, blank=True)
     auto_requested = models.BooleanField(default=False)
     notified = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)
@@ -2396,4 +2431,138 @@ class SaccoContributions(models.Model):
 
     class Meta:
         verbose_name_plural = "Sacco Contributions"
+        ordering = ["-created"]
+
+
+# ---------------------------------------------------------------- membership applications
+# saccos/membership.py. A person with an account fills in the SACCO's membership form in
+# sections, uploads documents, signs the declaration and oath, pays the registration fee
+# by M-Pesa (into the collection account, settled to the SACCO's payout account), and
+# submits. Officials review; once approvals_required officials approve, the person becomes
+# a member with a membership number. The form holds personal data, so it is stored
+# encrypted as one JSON document.
+
+def membership_document_upload_to(instance, filename):
+    ext = (filename.rsplit(".", 1)[-1] if "." in filename else "bin").lower()[:8]
+    return f"sacco_applications/{instance.application_id}/{_uuid.uuid4().hex}.{ext}"
+
+
+class SaccoMembershipApplications(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", _("Draft")
+        SUBMITTED = "SUBMITTED", _("Submitted")
+        APPROVED = "APPROVED", _("Approved")
+        REJECTED = "REJECTED", _("Rejected")
+
+    class FeeStatus(models.TextChoices):
+        UNPAID = "UNPAID", _("Unpaid")
+        PENDING = "PENDING", _("Pending")
+        PAID = "PAID", _("Paid")
+        FAILED = "FAILED", _("Failed")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_applications", on_delete=models.CASCADE)
+    user = models.ForeignKey(Users, related_name="sacco_applications", on_delete=models.CASCADE)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    form = EncryptedTextField(blank=True, default="{}")
+    fee_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    fee_status = models.CharField(max_length=8, choices=FeeStatus.choices, default=FeeStatus.UNPAID)
+    fee_reference = models.CharField(max_length=60, null=True, blank=True, unique=True)
+    fee_psp_reference = models.CharField(max_length=120, null=True, blank=True)
+    fee_phone = EncryptedPhoneField(max_length=30, null=True, blank=True)
+    fee_requested_at = models.DateTimeField(null=True, blank=True)
+    fee_paid_at = models.DateTimeField(null=True, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, null=True, blank=True)
+    membership_number = models.CharField(max_length=30, null=True, blank=True)
+    member = models.ForeignKey(Members, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Membership Applications"
+        ordering = ["-created"]
+        constraints = [models.UniqueConstraint(fields=["sacco", "membership_number"], name="uniq_sacco_membership_number")]
+
+
+class SaccoApplicationDocuments(models.Model):
+    class Kind(models.TextChoices):
+        NATIONAL_ID = "NATIONAL_ID", _("National ID / passport")
+        PASSPORT_PHOTO = "PASSPORT_PHOTO", _("Passport photo")
+        SPOUSE_ID = "SPOUSE_ID", _("Spouse ID")
+        MARRIAGE = "MARRIAGE", _("Marriage certificate / affidavit")
+        BIRTH_CERTIFICATE = "BIRTH_CERTIFICATE", _("Child's birth certificate / ID")
+        PARENT_ID = "PARENT_ID", _("Parent / guardian ID")
+        BENEFICIARY_PHOTO = "BENEFICIARY_PHOTO", _("Beneficiary passport photo")
+        HEALTH_INSURANCE = "HEALTH_INSURANCE", _("Health insurance cover")
+        OTHER = "OTHER", _("Other")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    application = models.ForeignKey(SaccoMembershipApplications, related_name="documents", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.OTHER)
+    label = models.CharField(max_length=120, null=True, blank=True)
+    file = models.FileField(upload_to=membership_document_upload_to, storage=private_storage, max_length=255)  # never public
+    content_type = models.CharField(max_length=100, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Application Documents"
+        ordering = ["created"]
+
+
+class SaccoApplicationApprovals(models.Model):
+    class Decision(models.TextChoices):
+        APPROVE = "APPROVE", _("Approve")
+        REJECT = "REJECT", _("Reject")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    application = models.ForeignKey(SaccoMembershipApplications, related_name="approvals", on_delete=models.CASCADE)
+    official = models.ForeignKey(Users, related_name="+", on_delete=models.CASCADE)
+    role = models.CharField(max_length=20, null=True, blank=True)
+    decision = models.CharField(max_length=8, choices=Decision.choices)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Application Approvals"
+        constraints = [models.UniqueConstraint(fields=["application", "official"], name="uniq_sacco_application_official")]
+
+
+class SaccoWelfareCases(models.Model):
+    """
+    A welfare collection (saccos/welfare.py): raised by officials when a member, or a member's
+    spouse, child or parent, dies. Every active member owes amount_per_member, paid as a
+    WELFARE payment linked to the case. Not a schedule: there is no monthly welfare.
+    """
+
+    class Relation(models.TextChoices):
+        MEMBER = "MEMBER", _("Member")
+        SPOUSE = "SPOUSE", _("Spouse")
+        CHILD = "CHILD", _("Child")
+        PARENT = "PARENT", _("Parent / guardian")
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", _("Open")
+        CLOSED = "CLOSED", _("Closed")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_welfare_cases", on_delete=models.CASCADE)
+    member = models.ForeignKey(Members, related_name="welfare_cases", on_delete=models.CASCADE)
+    relation = models.CharField(max_length=8, choices=Relation.choices, default=Relation.MEMBER)
+    deceased_name = EncryptedNameField(max_length=160)
+    date_of_death = models.DateField(null=True, blank=True)
+    amount_per_member = models.DecimalField(max_digits=12, decimal_places=2)
+    due_on = models.DateField()
+    description = models.CharField(max_length=500, null=True, blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.OPEN)
+    paid_out_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    paid_out_reference = models.CharField(max_length=60, null=True, blank=True)
+    paid_out_at = models.DateTimeField(null=True, blank=True)
+    raised_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Welfare Cases"
         ordering = ["-created"]

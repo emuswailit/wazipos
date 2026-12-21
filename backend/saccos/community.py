@@ -294,6 +294,8 @@ def _sacco_json(sacco, profile=None):
         "id": str(sacco.id), "title": sacco.title, "town": sacco.town, "code": sacco.entity_code,
         "about": profile.about, "registration_number": profile.registration_number,
         "is_listed": profile.is_listed, "accepts_join_requests": profile.accepts_join_requests,
+        "sacco_type": profile.sacco_type, "registration_fee": str(profile.registration_fee),
+        "approvals_required": profile.approvals_required, "membership_number_prefix": profile.membership_number_prefix,
     }
 
 
@@ -339,7 +341,8 @@ def _contribution_json(c):
         "narrative": c.narrative, "narrative_label": ContributionKind(c.narrative).label if c.narrative in ContributionKind.values else c.narrative,
         "member_name": _name(c.member.user), "cycle": c.cycle.number if c.cycle_id else None,
         "kind": c.kind, "amount": str(c.amount), "purpose": c.purpose, "status": c.status,
-        "auto_requested": c.auto_requested, "reference": tx.reference_number if tx else None,
+        "auto_requested": c.auto_requested, "reference": tx.reference_number if tx else c.reference_number,
+        "method": c.method, "welfare_case": str(c.welfare_case_id) if c.welfare_case_id else None,
         "note": tx.note if tx else None, "created": c.created.isoformat(),
     }
 
@@ -405,6 +408,7 @@ def my_saccos(user, data):
             **_sacco_json(sacco), "member_since": m.created.date().isoformat(), "due_now": str(due),
             "next_due_on": next_due.isoformat() if next_due else None, "total_paid": str(total),
             "plans_count": plans.count(), "is_admin": is_sacco_admin(user, sacco),
+            "membership_number": m.membershipNumber,
         })
     return out
 
@@ -515,7 +519,38 @@ def set_auto_request(user, data):
 
 # ---------------------------------------------------------------- paying (member wallet -> sacco payout account)
 
-def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, auto=False, narrative=None):
+def _start_mobile(sacco, member, amount, kind, phone, *, plan=None, cycle=None, purpose=None, narrative=None, welfare_case=None):
+    """
+    M-Pesa / Airtel prompt to the member's phone. Like every pay-in it goes through
+    collection_target: into the collection account, then settled to the SACCO's payout account.
+    """
+    from payments.utils import user_wallets
+    from payments.utils.entity_wallets import EntityWalletError, collection_target
+    from payments.utils.system_till import push_to_account
+
+    telco, msisdn = user_wallets._msisdn(str(phone or member.user.phone or ""))
+    if not telco:
+        raise SaccoError("Pay from a Safaricom or Airtel number")
+    narrative = narrative_of(narrative or (plan.kind if plan else ContributionKind.OTHER))
+    reference = f"SAC{timezone.now():%y%m%d%H%M%S}{str(member.pk)[:4].upper()}"
+    try:
+        account_to = collection_target(sacco, reference, amount=amount, payer=msisdn, channel="STK")
+    except EntityWalletError as e:
+        raise SaccoError(f"{sacco.title} can't take M-Pesa payments yet.", [str(e)])
+    what = f"{plan.title} {cycle.number}" if (plan and cycle) else (plan.title if plan else (purpose or narrative))
+    errors, result, _ = push_to_account(account_to, reference, int(amount), msisdn, f"{narrative} {what}"[:40])
+    if errors:
+        raise SaccoError("The payment prompt was not sent", errors)
+    return SaccoContributions.objects.create(
+        sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, narrative=narrative, amount=amount, purpose=purpose,
+        status=SaccoContributions.Status.PENDING, method=SaccoContributions.Method.MOBILE, reference_number=reference,
+        psp_reference=str((result or {}).get("ref") or "")[:120] or None, phone=msisdn, welfare_case=welfare_case,
+    )
+
+
+def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, auto=False, narrative=None, method=None, phone=None, welfare_case=None):
+    if str(method or "").upper() == SaccoContributions.Method.MOBILE:
+        return _start_mobile(sacco, member, amount, kind, phone, plan=plan, cycle=cycle, purpose=purpose, narrative=narrative, welfare_case=welfare_case)
     from payments.utils import user_wallets
 
     acct = payout_account(sacco)
@@ -539,6 +574,7 @@ def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, 
     return SaccoContributions.objects.create(
         sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, narrative=narrative, amount=tx.amount,
         purpose=purpose, status=SaccoContributions.Status.AWAITING_PIN, wallet_transaction=tx, auto_requested=auto,
+        welfare_case=welfare_case,
     )
 
 
@@ -551,6 +587,18 @@ def pay(user, data):
     sacco, member = _member_ctx(user, data)
     kind = str(data.get("kind") or "SCHEDULED").upper()
     purpose = (str(data.get("purpose") or "").strip()[:140] or None)
+    how = {"method": data.get("method"), "phone": data.get("phone")}
+    if data.get("welfare_case"):
+        from saccos import welfare
+
+        case = welfare.open_case(sacco, data.get("welfare_case"))
+        owed = welfare.owed(case, member)
+        if owed <= 0:
+            raise SaccoError("You have already paid this welfare contribution")
+        amount = _money(data.get("amount")) if data.get("amount") else owed
+        c = _start(sacco, member, amount, SaccoContributions.Kind.IMPROMPTU, narrative=ContributionKind.WELFARE,
+                   purpose=f"Welfare: {case.deceased_name}"[:140], welfare_case=case, **how)
+        return _contribution_json(c)
     if kind == SaccoContributions.Kind.IMPROMPTU:
         plan = _plan(sacco, data.get("plan"), active_only=True) if data.get("plan") else None
         raw = str(data.get("narrative") or "").upper().replace(" ", "_")
@@ -559,10 +607,10 @@ def pay(user, data):
         elif raw in ContributionKind.values:
             narrative = raw
         else:
-            raise SaccoError("Pick what the payment is for: Registration, Shares, Welfare, Loan repayment or Other")
+            raise SaccoError("Pick what the payment is for: Registration, Savings, Shares, Welfare, Loan repayment or Other")
         if narrative == ContributionKind.OTHER and not plan and not purpose:
             raise SaccoError("Say what the 'Other' payment is for")
-        c = _start(sacco, member, _money(data.get("amount")), kind, plan=plan, purpose=purpose, narrative=narrative)
+        c = _start(sacco, member, _money(data.get("amount")), kind, plan=plan, purpose=purpose, narrative=narrative, **how)
     elif kind == SaccoContributions.Kind.SCHEDULED:
         plan = _plan(sacco, data.get("plan"), active_only=True)
         if not (plan.is_scheduled and plan.cycle_start):
@@ -578,9 +626,10 @@ def pay(user, data):
         if owed <= 0:
             raise SaccoError(f"Cycle {n} is already fully paid")
         amount = _money(data.get("amount")) if data.get("amount") else owed
-        if amount > owed:
+        # Savings: the plan amount is the monthly minimum; members may save more (NIF SACCO, 2026-12-21).
+        if amount > owed and narrative_of(plan.kind) != ContributionKind.SAVINGS:
             raise SaccoError(f"Cycle {n} needs only KES {owed:,.0f} more. Pay extra as an impromptu payment.")
-        c = _start(sacco, member, amount, kind, plan=plan, cycle=cycle)
+        c = _start(sacco, member, amount, kind, plan=plan, cycle=cycle, **how)
     else:
         raise SaccoError("Pick a scheduled or an impromptu payment")
     return _contribution_json(c)
@@ -653,8 +702,23 @@ def _sync(contributions):
     """PENDING payments follow their wallet payout to paid / failed; people are told once."""
     from payments.utils import user_wallets
 
+    from payments.utils.system_till import fetch_transaction
+
     for c in contributions:
-        if c.status != SaccoContributions.Status.PENDING or not c.wallet_transaction_id:
+        if c.status != SaccoContributions.Status.PENDING:
+            continue
+        if c.method == SaccoContributions.Method.MOBILE and c.reference_number:
+            raw = str((fetch_transaction(c.reference_number) or {}).get("status") or "").upper()
+            status = "SUCCESS" if raw in user_wallets.DONE else "FAILED" if raw in user_wallets.FAILED else None
+            if not status and c.created < timezone.now() - timedelta(minutes=30):
+                status = "FAILED"
+            if status:
+                c.status = status
+                c.save(update_fields=["status", "updated"])
+                if status == SaccoContributions.Status.SUCCESS:
+                    _notify_paid(c)
+            continue
+        if not c.wallet_transaction_id:
             continue
         tx = user_wallets.refresh(c.wallet_transaction)
         if tx.status in (SaccoContributions.Status.SUCCESS, SaccoContributions.Status.FAILED):
@@ -747,6 +811,23 @@ def save_profile(user, data):
     for field in ("is_listed", "accepts_join_requests"):
         if field in data:
             setattr(profile, field, _bool(data[field]))
+    if "sacco_type" in data:
+        kind = str(data.get("sacco_type") or "").upper()
+        if kind not in SaccoProfiles.SaccoType.values:
+            raise SaccoError("Pick BOSA or FOSA")
+        profile.sacco_type = kind
+    if "registration_fee" in data:
+        profile.registration_fee = _money(data.get("registration_fee"), "registration fee", low=Decimal("0"))
+    if "approvals_required" in data:
+        try:
+            n = int(data.get("approvals_required"))
+        except (TypeError, ValueError):
+            n = 0
+        if not 1 <= n <= 7:
+            raise SaccoError("Approvals needed must be between 1 and 7")
+        profile.approvals_required = n
+    if "membership_number_prefix" in data:
+        profile.membership_number_prefix = str(data.get("membership_number_prefix") or "").strip().upper()[:12] or None
     profile.save()
     return _sacco_json(sacco, profile)
 

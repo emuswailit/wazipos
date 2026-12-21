@@ -13,7 +13,8 @@
 #     AuthorizeSaccoPayment {contribution, otp} · ResendSaccoPaymentOtp {contribution} · CancelSaccoPayment {contribution}
 #     RefreshSaccoPayment {contribution}
 #   Officials (owner, SaccoSuperAdmin, sacco officers), every action takes {sacco}:
-#     MySaccoConsoles · SaccoConsole · SaveSaccoProfile {about?, registration_number?, is_listed?, accepts_join_requests?}
+#     MySaccoConsoles · SaccoConsole · SaveSaccoProfile {about?, registration_number?, is_listed?, accepts_join_requests?,
+#                       sacco_type?: BOSA | FOSA, registration_fee?, approvals_required?, membership_number_prefix?}
 #     SaccoMembers {q?, status?: ACTIVE | INACTIVE | ALL} · MemberStatement {member}
 #     AddSaccoMember {phone} · SetSaccoMemberActive {member, active}
 #     SaccoJoinRequests {status?} · DecideJoinRequest {request, decision: APPROVE | REJECT, note?}
@@ -21,6 +22,12 @@
 #     PlanDetail {plan, cycle?} · EnrollMember {plan, member} · ReorderPlan {plan, order: [enrollment ids]}
 #     RecordPlanPayout {plan, cycle, amount, reference?} · SaccoCollections {plan?, status?, kind?}
 #     SaccoOfficers · SaveSaccoOfficer {phone, role} · RemoveSaccoOfficer {officer}
+#   Welfare (saccos/welfare.py): members WelfareCases {sacco}, paid with PaySacco {sacco, welfare_case, method?, phone?};
+#     officials RaiseWelfareCase {member, relation, deceased_name?, date_of_death?, amount_per_member, due_on, description?}
+#     · SaccoWelfareCases {status?} · WelfareCaseDetail {case} · CloseWelfareCase {case, paid_out_amount?, reference?}
+#     · SetupCollections {savings_amount?} (monthly, mandatory savings: the amount is the minimum)
+#   PaySacco also takes method: WALLET (default, OTP) | MOBILE {phone?} (M-Pesa / Airtel prompt into the
+#     collection account, settled to the sacco's payout account; follow it with RefreshSaccoPayment).
 
 import logging
 
@@ -32,6 +39,7 @@ from rest_framework.throttling import UserRateThrottle
 
 from core.responses import custom_errors_response, custom_success_message
 from saccos import community as sc
+from saccos import welfare
 
 log = logging.getLogger(__name__)
 
@@ -73,6 +81,13 @@ ROUTES = {
     "SaccoOfficers": (sc.officers, "Officers", "result"),
     "SaveSaccoOfficer": (sc.save_officer, "Officer saved. They see the Sacco console after signing in again.", "officer"),
     "RemoveSaccoOfficer": (sc.remove_officer, "Officer removed", "result"),
+    # Welfare collections and standard plans (saccos/welfare.py)
+    "WelfareCases": (lambda u, d: welfare.my_cases(u, d), "Welfare", "result"),
+    "RaiseWelfareCase": (lambda u, d: welfare.raise_case(u, d), "Welfare collection raised. Members have been told.", "case"),
+    "SaccoWelfareCases": (lambda u, d: welfare.cases(u, d), "Welfare collections", "result"),
+    "WelfareCaseDetail": (lambda u, d: welfare.case_detail(u, d), "Welfare collection", "case"),
+    "CloseWelfareCase": (lambda u, d: welfare.close_case(u, d), "Welfare collection closed", "case"),
+    "SetupCollections": (lambda u, d: welfare.setup_collections(u, d), "Monthly savings set up", "plan"),
 }
 
 
