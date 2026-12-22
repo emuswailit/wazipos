@@ -1,7 +1,11 @@
 from django.contrib import admin
-from saccos.models import ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoOfficers, SaccoProfiles
+from saccos.models import (
+    ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoLoanApprovals, SaccoLoanGuarantors,
+    SaccoLoanProducts, SaccoLoans, SaccoOfficers, SaccoOfficerTenures, SaccoProfiles,
+)
 
-for _m in (ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoOfficers, SaccoProfiles):
+for _m in (ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoOfficers, SaccoOfficerTenures, SaccoProfiles,
+           SaccoLoanProducts, SaccoLoans, SaccoLoanGuarantors, SaccoLoanApprovals):
     try:
         admin.site.register(_m)
     except admin.sites.AlreadyRegistered:
@@ -20,7 +24,8 @@ class MembersAdmin(admin.ModelAdmin):
         "created",
     )
     def user_details(self,obj):
-        return f"{obj.user.first_name} {obj.user.last_name}"
+        # Members imported from the register may have no account yet.
+        return obj.display_name()
     
 
     

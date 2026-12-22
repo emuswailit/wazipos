@@ -411,7 +411,7 @@ def _submit(app):
 
         sacco = app.sacco
         officials = [sacco.owner] if sacco.owner_id else []
-        officials += [o.user for o in SaccoOfficers.objects.filter(sacco=sacco, is_active=True).select_related("user")]
+        officials += [o.user for o in SaccoOfficers.objects.current().filter(sacco=sacco).select_related("user")]
         name = _name(app.user)
         later(lambda: notify_users(officials, f"{sacco.title}: new membership application", [f"{name} applied to join {sacco.title} and paid the registration fee.", "Review it in the SACCO console."]))
     except Exception:  # noqa: BLE001 - never block on a notification
@@ -442,10 +442,10 @@ def application_detail(user, data):
 
 
 def _role(user, sacco):
-    if sacco.owner_id == user.pk:
-        return "OWNER"
-    o = SaccoOfficers.objects.filter(sacco=sacco, user=user, is_active=True).first()
-    return o.role if o else "ADMIN"
+    """The deciding official's role, kept on their decision (saccos/roles.py)."""
+    from saccos.roles import role_of
+
+    return role_of(user, sacco) or "SUPER_ADMIN"
 
 
 def _next_number(sacco, profile, year=None):

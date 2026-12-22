@@ -8,6 +8,7 @@
 //              mandatory, rotation); a plan: who paid this cycle, rotation order
 //              (move up / down), cycles and recording the pot paid to the recipient
 //   Payments   every member payment (scheduled and impromptu)
+//   Welfare    welfare collections (bereavement, illness…): raise, who paid, close (SaccoWelfare.tsx)
 //   Officers   chair, treasurer, secretary, officer
 //   Settings   listing in Find a sacco, join requests, about, registration number
 
@@ -36,6 +37,7 @@ import { CustomTextField } from '@/components/common/CustomTextField';
 import { ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { PaymentRow } from '@/components/community/SaccoCommunity';
+import { WelfareConsole } from '@/components/saccoConsole/SaccoWelfare';
 import { Banner, Card, day, Empty, Hero, KV, Loading, money, Pill, Progress, Row, Screen, Section, Sheet, Stat, StatGrid, Tabs, type IconName } from '@/components/ui/mobileKit';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -43,7 +45,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
-type Tab = 'OVERVIEW' | 'MEMBERS' | 'REQUESTS' | 'PLANS' | 'PAYMENTS' | 'OFFICERS' | 'SETTINGS';
+type Tab = 'OVERVIEW' | 'MEMBERS' | 'REQUESTS' | 'PLANS' | 'PAYMENTS' | 'WELFARE' | 'OFFICERS' | 'SETTINGS';
 
 export default function SaccoConsole() {
     const [saccos, setSaccos] = useState<SaccoInfo[] | null>(null);
@@ -105,6 +107,7 @@ export default function SaccoConsole() {
                             { value: 'REQUESTS', label: tx('Requests'), icon: 'mail-outline', badge: data.pending_requests },
                             { value: 'PLANS', label: tx('Plans'), icon: 'layers-outline' },
                             { value: 'PAYMENTS', label: tx('Payments'), icon: 'receipt-outline' },
+                            { value: 'WELFARE', label: tx('Welfare'), icon: 'heart-outline' },
                             { value: 'OFFICERS', label: tx('Officers'), icon: 'shield-outline' },
                             { value: 'SETTINGS', label: tx('Settings'), icon: 'settings-outline' },
                         ]}
@@ -114,6 +117,7 @@ export default function SaccoConsole() {
                     {tab === 'REQUESTS' ? <Requests sacco={sacco} onChanged={load} /> : null}
                     {tab === 'PLANS' ? <Plans sacco={sacco} plans={data.plans} onOpen={setPlan} onChanged={load} /> : null}
                     {tab === 'PAYMENTS' ? <Payments sacco={sacco} plans={data.plans} /> : null}
+                    {tab === 'WELFARE' ? <WelfareConsole sacco={sacco} /> : null}
                     {tab === 'OFFICERS' ? <Officers sacco={sacco} /> : null}
                     {tab === 'SETTINGS' ? <Settings data={data} onChanged={load} /> : null}
                 </>

@@ -44,6 +44,7 @@ from saccos.models import (
     PlanEnrollments,
     SaccoContributions,
     SaccoJoinRequests,
+    SaccoLoans,
     SaccoOfficers,
     SaccoProfiles,
     narrative_of,
@@ -193,12 +194,12 @@ def is_sacco_admin(user, sacco):
         return True
     if user.roles.filter(value=SACCO_ADMIN_ROLE, entity=sacco).exists():
         return True
-    return SaccoOfficers.objects.filter(sacco=sacco, user=user, is_active=True).exists()
+    return SaccoOfficers.objects.current().filter(sacco=sacco, user=user).exists()
 
 
 def is_official(user):
     """Runs any sacco's contribution side (for the SaccoOfficial role in the login token)."""
-    return SaccoOfficers.objects.filter(user=user, is_active=True).exists()
+    return SaccoOfficers.objects.current().filter(user=user).exists()
 
 
 def _member_ctx(user, data):
@@ -374,10 +375,11 @@ def _contribution_json(c):
         "plan": str(c.plan_id) if c.plan_id else None, "plan_title": c.plan.title if c.plan_id else None,
         "plan_kind": narrative_of(c.plan.kind) if c.plan_id else None,
         "narrative": c.narrative, "narrative_label": ContributionKind(c.narrative).label if c.narrative in ContributionKind.values else c.narrative,
-        "member_name": _name(c.member.user), "cycle": c.cycle.number if c.cycle_id else None,
+        "member_name": _name(c.member.user) if c.member.user_id else c.member.display_name(), "cycle": c.cycle.number if c.cycle_id else None,
         "kind": c.kind, "amount": str(c.amount), "purpose": c.purpose, "status": c.status,
         "auto_requested": c.auto_requested, "reference": tx.reference_number if tx else c.reference_number,
         "method": c.method, "welfare_case": str(c.welfare_case_id) if c.welfare_case_id else None,
+        "loan": str(c.loan_id) if c.loan_id else None,
         "note": tx.note if tx else None, "created": c.created.isoformat(),
     }
 
@@ -554,7 +556,7 @@ def set_auto_request(user, data):
 
 # ---------------------------------------------------------------- paying (member wallet -> sacco payout account)
 
-def _start_mobile(sacco, member, amount, kind, phone, *, plan=None, cycle=None, purpose=None, narrative=None, welfare_case=None):
+def _start_mobile(sacco, member, amount, kind, phone, *, plan=None, cycle=None, purpose=None, narrative=None, welfare_case=None, loan=None):
     """
     M-Pesa / Airtel prompt to the member's phone. Like every pay-in it goes through
     collection_target: into the collection account, then settled to the SACCO's payout account.
@@ -579,13 +581,13 @@ def _start_mobile(sacco, member, amount, kind, phone, *, plan=None, cycle=None, 
     return SaccoContributions.objects.create(
         sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, narrative=narrative, amount=amount, purpose=purpose,
         status=SaccoContributions.Status.PENDING, method=SaccoContributions.Method.MOBILE, reference_number=reference,
-        psp_reference=str((result or {}).get("ref") or "")[:120] or None, phone=msisdn, welfare_case=welfare_case,
+        psp_reference=str((result or {}).get("ref") or "")[:120] or None, phone=msisdn, welfare_case=welfare_case, loan=loan,
     )
 
 
-def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, auto=False, narrative=None, method=None, phone=None, welfare_case=None):
+def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, auto=False, narrative=None, method=None, phone=None, welfare_case=None, loan=None):
     if str(method or "").upper() == SaccoContributions.Method.MOBILE:
-        return _start_mobile(sacco, member, amount, kind, phone, plan=plan, cycle=cycle, purpose=purpose, narrative=narrative, welfare_case=welfare_case)
+        return _start_mobile(sacco, member, amount, kind, phone, plan=plan, cycle=cycle, purpose=purpose, narrative=narrative, welfare_case=welfare_case, loan=loan)
     from payments.utils import user_wallets
 
     narrative = narrative_of(narrative or (plan.kind if plan else ContributionKind.OTHER))
@@ -610,7 +612,7 @@ def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, 
     return SaccoContributions.objects.create(
         sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, narrative=narrative, amount=tx.amount,
         purpose=purpose, status=SaccoContributions.Status.AWAITING_PIN, wallet_transaction=tx, auto_requested=auto,
-        welfare_case=welfare_case,
+        welfare_case=welfare_case, loan=loan,
     )
 
 
@@ -633,7 +635,23 @@ def pay(user, data):
             raise SaccoError("You have already paid this welfare contribution")
         amount = _money(data.get("amount")) if data.get("amount") else owed
         c = _start(sacco, member, amount, SaccoContributions.Kind.IMPROMPTU, narrative=ContributionKind.WELFARE,
-                   purpose=f"Welfare: {case.deceased_name}"[:140], welfare_case=case, **how)
+                   purpose=f"Welfare: {welfare.case_title(case)}"[:140], welfare_case=case, **how)
+        return _contribution_json(c)
+    if data.get("loan"):
+        # A loan repayment (saccos/loans.py): by default what is due now, at most the balance.
+        from saccos import loans
+
+        loan = SaccoLoans.objects.filter(sacco=sacco, member=member, id=str(data.get("loan"))).select_related("product").first()
+        if not loan or loan.status != SaccoLoans.Status.DISBURSED:
+            raise SaccoError("This loan is not being repaid")
+        st = loans.state(loan)
+        if st["balance"] <= 0:
+            raise SaccoError("This loan is fully repaid")
+        amount = _money(data.get("amount")) if data.get("amount") else (st["pay_now"] or st["balance"])
+        if amount > st["balance"]:
+            raise SaccoError(f"Only KES {st['balance']:,.0f} is left to repay on this loan")
+        c = _start(sacco, member, amount, SaccoContributions.Kind.IMPROMPTU, narrative=ContributionKind.LOAN_REPAYMENT,
+                   purpose=f"Loan repayment: {loan.product.title}"[:140], loan=loan, **how)
         return _contribution_json(c)
     if kind == SaccoContributions.Kind.IMPROMPTU:
         plan = _plan(sacco, data.get("plan"), active_only=True) if data.get("plan") else None
@@ -768,7 +786,7 @@ def _officials(sacco):
     people = {}
     if sacco.owner_id:
         people[sacco.owner_id] = sacco.owner
-    for o in SaccoOfficers.objects.filter(sacco=sacco, is_active=True).select_related("user"):
+    for o in SaccoOfficers.objects.current().filter(sacco=sacco).select_related("user"):
         people[o.user_id] = o.user
     return list(people.values())
 
@@ -801,9 +819,14 @@ def _notify_paid(c):
 def my_consoles(user, data):
     """Saccos the user runs."""
     ids = set(Entities.objects.filter(owner=user, entity_type=SACCO_TYPE).values_list("id", flat=True))
-    ids |= set(SaccoOfficers.objects.filter(user=user, is_active=True).values_list("sacco_id", flat=True))
+    ids |= set(SaccoOfficers.objects.current().filter(user=user).values_list("sacco_id", flat=True))
     ids |= set(user.roles.filter(value=SACCO_ADMIN_ROLE).values_list("entity_id", flat=True))
-    return [_sacco_json(s) for s in Entities.objects.filter(id__in=ids, entity_type=SACCO_TYPE).order_by("title")]
+    from saccos.roles import permissions_of, role_of
+
+    return [
+        {**_sacco_json(s), "my_role": role_of(user, s), "permissions": sorted(permissions_of(user, s))}
+        for s in Entities.objects.filter(id__in=ids, entity_type=SACCO_TYPE).order_by("title")
+    ]
 
 
 def console(user, data):
@@ -901,7 +924,16 @@ def member_statement(user, data):
         "member": _member_json(m, with_phone=True),
         "plans": [_my_plan_json(p, m) for p in ContributionPlans.objects.filter(sacco=sacco, is_active=True)],
         "payments": [_contribution_json(c) for c in SaccoContributions.objects.filter(member=m).select_related("sacco", "plan", "member__user", "cycle", "wallet_transaction")[:100]],
+        # Savings and loans (saccos/loans.py), for onboarding and the member's position.
+        "savings": str(_loans().savings(m)),
+        "loans": [_loans().loan_json(_loans().settle(l)) for l in m.sacco_loans.select_related("product", "member__user")],
     }
+
+
+def _loans():
+    from saccos import loans
+
+    return loans
 
 
 @transaction.atomic
@@ -1151,36 +1183,7 @@ def collections(user, data):
 
 # -- officers
 
-def officers(user, data):
-    sacco = _admin_ctx(user, data)
-    rows = [{"id": "owner", "name": _name(sacco.owner), "phone": sacco.owner.phone, "role": "OWNER"}] if sacco.owner_id else []
-    rows += [{"id": str(o.id), "name": _name(o.user), "phone": o.user.phone, "role": o.role} for o in SaccoOfficers.objects.filter(sacco=sacco, is_active=True).select_related("user")]
-    return rows
-
-
-def save_officer(user, data):
-    sacco = _admin_ctx(user, data)
-    candidates = _phone_candidates(data.get("phone"))
-    person = Users.objects.filter(phone__in=candidates).first() if candidates else None
-    if not person:
-        raise SaccoError("No WaziPOS account uses that number")
-    role = str(data.get("role") or SaccoOfficers.Role.OFFICER).upper()
-    if role not in SaccoOfficers.Role.values:
-        raise SaccoError("Pick a role")
-    o, _ = SaccoOfficers.objects.update_or_create(sacco=sacco, user=person, defaults={"role": role, "is_active": True, "appointed_by": user})
-    return {"id": str(o.id), "name": _name(person), "phone": person.phone, "role": o.role}
-
-
-def remove_officer(user, data):
-    sacco = _admin_ctx(user, data)
-    o = SaccoOfficers.objects.filter(sacco=sacco, id=str(data.get("officer") or "")).first()
-    if not o:
-        raise SaccoError("Officer not found")
-    if o.user_id == user.pk and sacco.owner_id != user.pk:
-        raise SaccoError("Ask another official to remove you")
-    o.is_active = False
-    o.save(update_fields=["is_active"])
-    return {"removed": True}
+# Officials and their terms in office: saccos/officials.py.
 
 
 # ---------------------------------------------------------------- scheduled payments (saccos.tasks)

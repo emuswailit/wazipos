@@ -2246,6 +2246,7 @@ class RemoteCashDeposits(EntityRelatedModel):
 # =============================================================================
 
 import uuid as _uuid
+from decimal import Decimal
 
 from encrypted_model_fields.fields import EncryptedTextField
 
@@ -2326,13 +2327,36 @@ class SaccoProfiles(models.Model):
         return self.sacco.title
 
 
+class SaccoOfficerQuerySet(models.QuerySet):
+    def current(self, on=None):
+        """Officials in office on a day (default today): active, and either a tenure covering
+        that day or, for officials from before tenures existed, no tenure at all."""
+        from django.utils import timezone
+
+        on = on or timezone.localdate()
+        in_term = models.Q(tenures__term_from__lte=on) & (models.Q(tenures__term_to__isnull=True) | models.Q(tenures__term_to__gte=on))
+        return self.filter(is_active=True).filter(in_term | models.Q(tenures__isnull=True)).distinct()
+
+
 class SaccoOfficers(models.Model):
+    """A person in the SACCO's leadership. Their terms in office are SaccoOfficerTenures;
+    role mirrors the role of their latest term (for display)."""
+
+    objects = SaccoOfficerQuerySet.as_manager()
+
     class Role(models.TextChoices):
+        # What each role may do in the console: saccos/roles.py.
+        PATRON = "PATRON", _("Patron")
+        # Runs the SACCO's officials: appoints people to roles and removes them.
+        ADMIN = "ADMIN", _("Administrator")
         CHAIR = "CHAIR", _("Chairperson")
         VICE_CHAIR = "VICE_CHAIR", _("Vice chairperson")
-        TREASURER = "TREASURER", _("Treasurer")
         SECRETARY = "SECRETARY", _("Secretary")
-        OFFICER = "OFFICER", _("Officer")
+        ASSISTANT_SECRETARY = "ASSISTANT_SECRETARY", _("Assistant secretary")
+        TREASURER = "TREASURER", _("Treasurer")
+        ASSISTANT_TREASURER = "ASSISTANT_TREASURER", _("Assistant treasurer")
+        ORGANISING_SECRETARY = "ORGANISING_SECRETARY", _("Organising secretary")
+        OFFICER = "OFFICER", _("Committee member")
 
     id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
     sacco = models.ForeignKey(Entities, related_name="sacco_officers", on_delete=models.CASCADE)
@@ -2345,6 +2369,45 @@ class SaccoOfficers(models.Model):
     class Meta:
         verbose_name_plural = "Sacco Officers"
         constraints = [models.UniqueConstraint(fields=["sacco", "user"], name="uniq_sacco_officer")]
+
+    def current_tenure(self, on=None):
+        from django.utils import timezone
+
+        on = on or timezone.localdate()
+        return self.tenures.filter(term_from__lte=on).filter(models.Q(term_to__isnull=True) | models.Q(term_to__gte=on)).order_by("-term_from").first()
+
+
+class SaccoOfficerTenures(models.Model):
+    """One term in office: a role held from term_from to term_to (empty: until further notice).
+    A role change ends one term and starts the next; terms of a person never overlap, and the
+    single-seat roles (all but patron and committee member) have one holder at a time."""
+
+    SINGLE_SEAT = ("CHAIR", "VICE_CHAIR", "SECRETARY", "ASSISTANT_SECRETARY", "TREASURER", "ASSISTANT_TREASURER", "ORGANISING_SECRETARY")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    officer = models.ForeignKey(SaccoOfficers, related_name="tenures", on_delete=models.CASCADE)
+    role = models.CharField(max_length=20, choices=SaccoOfficers.Role.choices)
+    term_from = models.DateField()
+    term_to = models.DateField(null=True, blank=True)
+    # How the term began and ended: e.g. "Elected at the AGM of 20 Jul 2025", "Resigned".
+    note = models.CharField(max_length=200, null=True, blank=True)
+    end_reason = models.CharField(max_length=200, null=True, blank=True)
+    appointed_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    ended_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Officer Tenures"
+        ordering = ["-term_from"]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(term_to__isnull=True) | models.Q(term_to__gte=models.F("term_from")), name="tenure_ends_after_start",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.officer.sacco.title}: {self.get_role_display()} {self.term_from} - {self.term_to or 'now'}"
 
 
 class SaccoJoinRequests(models.Model):
@@ -2473,6 +2536,8 @@ class SaccoContributions(models.Model):
     class Method(models.TextChoices):
         WALLET = "WALLET", _("Wallet")  # member's wallet -> SACCO payout account, OTP
         MOBILE = "MOBILE", _("M-Pesa / Airtel")  # STK push -> collection account -> settled to the SACCO
+        # Paid outside the app (bank, paybill, employer check-off) and recorded by an official.
+        RECORDED = "RECORDED", _("Recorded by an official")
 
     method = models.CharField(max_length=8, choices=Method.choices, default=Method.WALLET)
     reference_number = models.CharField(max_length=60, null=True, blank=True, db_index=True)
@@ -2480,6 +2545,8 @@ class SaccoContributions(models.Model):
     phone = EncryptedPhoneField(max_length=30, null=True, blank=True)
     # A welfare collection this payment is for (narrative WELFARE).
     welfare_case = models.ForeignKey("SaccoWelfareCases", related_name="contributions", on_delete=models.SET_NULL, null=True, blank=True)
+    # A loan this payment repays (narrative LOAN_REPAYMENT; saccos/loans.py).
+    loan = models.ForeignKey("SaccoLoans", related_name="repayments", on_delete=models.SET_NULL, null=True, blank=True)
     auto_requested = models.BooleanField(default=False)
     notified = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)
@@ -2587,10 +2654,19 @@ class SaccoApplicationApprovals(models.Model):
 
 class SaccoWelfareCases(models.Model):
     """
-    A welfare collection (saccos/welfare.py): raised by officials when a member, or a member's
-    spouse, child or parent, dies. Every active member owes amount_per_member, paid as a
-    WELFARE payment linked to the case. Not a schedule: there is no monthly welfare.
+    A welfare collection (saccos/welfare.py), raised by officials for a member: a bereavement
+    (the member, or their spouse, child or parent, died) or another welfare event (illness,
+    accident, disaster...), whenever the officials decide (discretionary), on top of the monthly
+    welfare plan. Every active member can see it and owes amount_per_member, paid as WELFARE
+    payments linked to the case.
     """
+
+    class EventType(models.TextChoices):
+        BEREAVEMENT = "BEREAVEMENT", _("Bereavement")
+        ILLNESS = "ILLNESS", _("Illness / hospital")
+        ACCIDENT = "ACCIDENT", _("Accident")
+        DISASTER = "DISASTER", _("Disaster / loss")
+        OTHER = "OTHER", _("Other")
 
     class Relation(models.TextChoices):
         MEMBER = "MEMBER", _("Member")
@@ -2605,8 +2681,11 @@ class SaccoWelfareCases(models.Model):
     id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
     sacco = models.ForeignKey(Entities, related_name="sacco_welfare_cases", on_delete=models.CASCADE)
     member = models.ForeignKey(Members, related_name="welfare_cases", on_delete=models.CASCADE)
+    event_type = models.CharField(max_length=12, choices=EventType.choices, default=EventType.BEREAVEMENT)
+    # What members see, e.g. "Medical bill for Jane Akiru" (other events; bereavements are named from the deceased).
+    title = models.CharField(max_length=160, null=True, blank=True)
     relation = models.CharField(max_length=8, choices=Relation.choices, default=Relation.MEMBER)
-    deceased_name = EncryptedNameField(max_length=160)
+    deceased_name = EncryptedNameField(max_length=160, null=True, blank=True)  # bereavements only
     date_of_death = models.DateField(null=True, blank=True)
     amount_per_member = models.DecimalField(max_digits=12, decimal_places=2)
     due_on = models.DateField()
@@ -2646,3 +2725,136 @@ class SaccoPayoutRoutes(models.Model):
 
     def __str__(self):
         return f"{self.sacco.title}: {self.narrative}"
+
+
+# ---------------------------------------------------------------- loans
+# saccos/loans.py. BOSA loans: against the member's savings (up to savings_multiplier times
+# their savings, less what they still owe); above their own savings, other members guarantee
+# the rest by pledging part of theirs. FOSA loans (SACCOs of type FOSA only): against salary,
+# with a payslip appraisal (deductions may not take net pay below a third of gross pay) and
+# repayment by the employer's check-off or in the app. Interest is monthly on the reducing
+# balance, repaid in equal monthly instalments. Officials approve (approvals_required); the
+# treasurer pays the loan out and records it; repayments are SaccoContributions with loan set.
+
+class SaccoLoanProducts(models.Model):
+    class LoanType(models.TextChoices):
+        BOSA = "BOSA", _("BOSA (against savings)")
+        FOSA = "FOSA", _("FOSA (against salary)")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_loan_products", on_delete=models.CASCADE)
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=300, null=True, blank=True)
+    loan_type = models.CharField(max_length=4, choices=LoanType.choices, default=LoanType.BOSA)
+    # Percent a month, on the reducing balance (1.00 = 1% a month).
+    interest_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("1.00"))
+    max_months = models.PositiveSmallIntegerField(default=36)
+    min_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("1000"))
+    max_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    # BOSA: a member may borrow up to this many times their savings (empty for FOSA: salary decides).
+    savings_multiplier = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True, default=Decimal("3"))
+    # Officials who must approve; empty: the SACCO's approvals_required.
+    approvals_required = models.PositiveSmallIntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Loan Products"
+        ordering = ["loan_type", "title"]
+
+    def __str__(self):
+        return f"{self.sacco.title}: {self.title}"
+
+
+class SaccoLoans(models.Model):
+    class Status(models.TextChoices):
+        PENDING_GUARANTORS = "PENDING_GUARANTORS", _("Waiting for guarantors")
+        SUBMITTED = "SUBMITTED", _("Waiting for approval")
+        APPROVED = "APPROVED", _("Approved, to be paid out")
+        DISBURSED = "DISBURSED", _("Being repaid")
+        REPAID = "REPAID", _("Repaid")
+        REJECTED = "REJECTED", _("Not approved")
+        CANCELLED = "CANCELLED", _("Cancelled")
+
+    class RepayBy(models.TextChoices):
+        APP = "APP", _("In the app (M-Pesa)")
+        CHECKOFF = "CHECKOFF", _("Employer check-off")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_loans", on_delete=models.CASCADE)
+    member = models.ForeignKey(Members, related_name="sacco_loans", on_delete=models.CASCADE)
+    product = models.ForeignKey(SaccoLoanProducts, related_name="loans", on_delete=models.PROTECT)
+    loan_type = models.CharField(max_length=4, choices=SaccoLoanProducts.LoanType.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    months = models.PositiveSmallIntegerField()
+    interest_rate = models.DecimalField(max_digits=5, decimal_places=2)  # as the product had it
+    instalment = models.DecimalField(max_digits=12, decimal_places=2)
+    total_payable = models.DecimalField(max_digits=12, decimal_places=2)
+    purpose = models.CharField(max_length=300, null=True, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_GUARANTORS)
+    # When applying: the member's savings and limit, and how much others must guarantee.
+    savings_at_application = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    limit_at_application = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    guarantee_needed = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # FOSA appraisal (from the payslip).
+    employer = models.CharField(max_length=160, null=True, blank=True)
+    gross_salary = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    net_salary = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    repay_by = models.CharField(max_length=8, choices=RepayBy.choices, default=RepayBy.APP)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, null=True, blank=True)
+    disbursed_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    disbursed_reference = models.CharField(max_length=60, null=True, blank=True)
+    disbursed_at = models.DateTimeField(null=True, blank=True)
+    disbursed_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    first_due_on = models.DateField(null=True, blank=True)
+    repaid_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Loans"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.sacco.title}: {self.member} KES {self.amount}"
+
+
+class SaccoLoanGuarantors(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("Asked")
+        ACCEPTED = "ACCEPTED", _("Accepted")
+        DECLINED = "DECLINED", _("Declined")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    loan = models.ForeignKey(SaccoLoans, related_name="guarantors", on_delete=models.CASCADE)
+    member = models.ForeignKey(Members, related_name="loan_guarantees", on_delete=models.CASCADE)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)  # pledged from their savings
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Loan Guarantors"
+        constraints = [models.UniqueConstraint(fields=["loan", "member"], name="uniq_loan_guarantor")]
+
+
+class SaccoLoanApprovals(models.Model):
+    class Decision(models.TextChoices):
+        APPROVE = "APPROVE", _("Approve")
+        REJECT = "REJECT", _("Reject")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    loan = models.ForeignKey(SaccoLoans, related_name="approvals", on_delete=models.CASCADE)
+    official = models.ForeignKey(Users, related_name="+", on_delete=models.CASCADE)
+    role = models.CharField(max_length=20, null=True, blank=True)
+    decision = models.CharField(max_length=8, choices=Decision.choices)
+    note = models.CharField(max_length=300, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Loan Approvals"
+        constraints = [models.UniqueConstraint(fields=["loan", "official"], name="uniq_loan_official")]

@@ -13,7 +13,7 @@ import client from './client';
 
 export type PlanFrequency = 'DAILY' | 'WEEKLY' | 'FORTNIGHTLY' | 'MONTHLY' | 'FLEXIBLE';
 /** Payment narratives (and plan types): fixed. */
-export type PlanKind = 'REGISTRATION' | 'SHARES' | 'WELFARE' | 'LOAN_REPAYMENT' | 'OTHER';
+export type PlanKind = 'REGISTRATION' | 'SAVINGS' | 'SHARES' | 'WELFARE' | 'LOAN_REPAYMENT' | 'OTHER';
 export type PaymentStatus = 'AWAITING_PIN' | 'PENDING' | 'SUCCESS' | 'FAILED';
 export type OfficerRole = 'CHAIR' | 'TREASURER' | 'SECRETARY' | 'OFFICER';
 
@@ -26,6 +26,7 @@ export const FREQUENCY_LABEL: Record<PlanFrequency, string> = {
 };
 export const KIND_META: Record<PlanKind, { label: string; icon: string; color: string }> = {
     REGISTRATION: { label: 'Registration', icon: 'ribbon-outline', color: '#f59e0b' },
+    SAVINGS: { label: 'Savings', icon: 'wallet-outline', color: '#10b981' },
     SHARES: { label: 'Shares', icon: 'pie-chart-outline', color: '#6366f1' },
     WELFARE: { label: 'Welfare', icon: 'heart-outline', color: '#ec4899' },
     LOAN_REPAYMENT: { label: 'Loan repayment', icon: 'cash-outline', color: '#0ea5e9' },
@@ -195,6 +196,67 @@ export interface SavePlanInput {
     description?: string;
 }
 
+/* ------------------------------------------------------------------ welfare
+ * Welfare collections (backend saccos/welfare.py), on top of the monthly welfare plan: raised by
+ * officials whenever they decide, for a member's bereavement or another welfare event. Every member
+ * sees it and owes amount_per_member by due_on. */
+export type WelfareEventType = 'BEREAVEMENT' | 'ILLNESS' | 'ACCIDENT' | 'DISASTER' | 'OTHER';
+export type WelfareRelation = 'MEMBER' | 'SPOUSE' | 'CHILD' | 'PARENT';
+
+export const WELFARE_EVENT: Record<WelfareEventType, { label: string; icon: string }> = {
+    BEREAVEMENT: { label: 'Bereavement', icon: 'flower-outline' },
+    ILLNESS: { label: 'Illness / hospital', icon: 'medkit-outline' },
+    ACCIDENT: { label: 'Accident', icon: 'bandage-outline' },
+    DISASTER: { label: 'Disaster / loss', icon: 'thunderstorm-outline' },
+    OTHER: { label: 'Other', icon: 'heart-outline' },
+};
+export const WELFARE_RELATION: Record<WelfareRelation, string> = { MEMBER: 'The member', SPOUSE: 'Spouse', CHILD: 'Child', PARENT: 'Parent / guardian' };
+
+export interface WelfareCase {
+    id: string;
+    member: string;
+    member_name: string;
+    event_type: WelfareEventType;
+    event_type_label: string;
+    title: string;
+    relation: WelfareRelation;
+    relation_label: string;
+    deceased_name: string | null;
+    date_of_death: string | null;
+    amount_per_member: string;
+    due_on: string;
+    description: string | null;
+    status: 'OPEN' | 'CLOSED';
+    paid_out_amount: string | null;
+    paid_out_reference: string | null;
+    paid_out_at: string | null;
+    created: string;
+    /** Member view. */
+    my_paid?: string;
+    my_owed?: string;
+    /** Officials' view. */
+    collected?: string;
+    expected?: string;
+}
+
+export interface WelfareCaseDetail extends WelfareCase {
+    collected: string;
+    rows: { member: string; name: string; paid: string; owed: string }[];
+}
+
+export interface RaiseWelfareInput {
+    member: string;
+    event_type: WelfareEventType;
+    title?: string;
+    relation?: WelfareRelation;
+    deceased_name?: string;
+    date_of_death?: string;
+    /** What each member pays. */
+    amount_per_member: string;
+    due_on: string;
+    description?: string;
+}
+
 const PATH = '/saccos/community';
 const call = (action: string, data: Record<string, any> = {}): Promise<ApiResponse<any>> => client.post(PATH, { action, ...data });
 
@@ -224,7 +286,15 @@ export default {
     resendOtp: (contribution: string) => call('ResendSaccoPaymentOtp', { contribution }),
     cancel: (contribution: string) => call('CancelSaccoPayment', { contribution }),
     refresh: (contribution: string) => call('RefreshSaccoPayment', { contribution }),
+    welfareCases: (sacco: string) => call('WelfareCases', { sacco }),
+    /** amount: defaults to what the member still owes. */
+    payWelfare: (sacco: string, welfare_case: string, amount?: number) => call('PaySacco', { sacco, welfare_case, ...(amount ? { amount } : {}) }),
     // officials
+    raiseWelfareCase: (sacco: string, input: RaiseWelfareInput) => call('RaiseWelfareCase', { sacco, ...input }),
+    saccoWelfareCases: (sacco: string, status: 'OPEN' | 'CLOSED' | 'ALL' = 'ALL') => call('SaccoWelfareCases', { sacco, status }),
+    welfareCaseDetail: (sacco: string, welfare_case: string) => call('WelfareCaseDetail', { sacco, case: welfare_case }),
+    closeWelfareCase: (sacco: string, welfare_case: string, paid_out_amount?: number, reference?: string) =>
+        call('CloseWelfareCase', { sacco, case: welfare_case, ...(paid_out_amount ? { paid_out_amount } : {}), ...(reference ? { reference } : {}) }),
     myConsoles: () => call('MySaccoConsoles'),
     console: (sacco: string) => call('SaccoConsole', { sacco }),
     saveProfile: (sacco: string, changes: Partial<Pick<SaccoInfo, 'about' | 'registration_number' | 'is_listed' | 'accepts_join_requests'>>) => call('SaveSaccoProfile', { sacco, ...changes }),

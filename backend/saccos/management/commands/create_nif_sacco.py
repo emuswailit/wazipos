@@ -10,13 +10,17 @@
 #      REGISTRATION, WELFARE (BBF) and SAVINGS (SaccoPayoutRoutes). A kind with no account is
 #      refused until NIF has one. Running again with new account numbers / --branch updates
 #      each kind's account in place (no stray active accounts left behind);
+#   1c. sets up what members pay: registration KES 1,000 once, monthly welfare KES 500 and
+#      monthly savings of at least KES 1,000 (mandatory plans; members may save more);
 #   2. the owner becomes its SaccoSuperAdmin (the Entities post_save signal);
 #   3. opens its approval and approves it as a WaziPOS admin (onboarding.services.admin_approve):
 #      is_verified, payout account confirmed, welcome tokens, owner told;
 #   4. its sacco profile is listed and takes requests to join (Community -> Find a sacco);
 #   Owner defaults to emuswailit@gmail.com; member to omaria@jambopay.com.
 #   4b. sign-ups on nifsacco.co.ke and, for now, localhost (or --site) join NIF automatically;
-#   5. adds the --member users (default omaria@jambopay.com) as active members.
+#   5. adds the --member users (default omaria@jambopay.com) as active members;
+#   6. makes the --super-admin users (default omaria@jambopay.com, for now: user, 2026-12-21) its
+#      SaccoSuperAdmins: every permission in the console (saccos/roles.py), like the owner.
 # Safe to run again: an existing NIF SACCO is not duplicated, only made active and approved.
 
 from django.core.management.base import BaseCommand, CommandError
@@ -32,8 +36,13 @@ BRANCH = "057"                        # Co-op Bank branch holding the accounts (
 REGISTRATION_ACCOUNT = "1222910"      # registration fees only
 WELFARE_ACCOUNT = "1222998"           # welfare / BBF only
 SAVINGS_ACCOUNT = None                # monthly savings: its own account
+# What members pay (user, 2026-12-22): registration KES 1,000 once (with the membership form),
+# welfare KES 500 a month, savings at least KES 1,000 a month (they may save more).
+REGISTRATION_FEE, WELFARE_MONTHLY, SAVINGS_MONTHLY_MIN = 1000, 500, 1000
 DEFAULT_OWNER = "emuswailit@gmail.com"
 DEFAULT_MEMBERS = ["omaria@jambopay.com"]
+# Full access to the console for now (user, 2026-12-21). Remove once NIF's officials are appointed.
+DEFAULT_SUPER_ADMINS = ["omaria@jambopay.com"]
 # localhost (any port but the WaziPOS desktop app's) while NIF's website is being built: remove it
 # from NIF's signup_sites when the site is live.
 DEFAULT_SITES = ["nifsacco.co.ke", "localhost"]
@@ -54,6 +63,7 @@ class Command(BaseCommand):
         parser.add_argument("--email", default="nifsacco@gmail.com", help="Sacco's email (default nifsacco@gmail.com)")
         parser.add_argument("--sacco-type", default="BOSA", choices=["BOSA", "FOSA"])
         parser.add_argument("--member", action="append", help="Email or phone of a user to add as a member (repeatable; default omaria@jambopay.com)")
+        parser.add_argument("--super-admin", action="append", help="Email or phone of a user given every console permission (repeatable; default omaria@jambopay.com)")
         parser.add_argument("--site", action="append", help=f"Hostname of NIF's website (repeatable; default {', '.join(DEFAULT_SITES)}): sign-ups there join NIF")
         parser.add_argument("--branch", default=BRANCH, help=f"Co-op Bank branch holding the accounts: branch code or name (default {BRANCH})")
         parser.add_argument("--registration-account", default=REGISTRATION_ACCOUNT, help=f"Co-op Bank account for registration fees (default {REGISTRATION_ACCOUNT})")
@@ -70,6 +80,7 @@ class Command(BaseCommand):
             raise CommandError("No active superuser: WaziPOS approves the sacco as its super admin")
         owner = self._user(o["owner"])
         members = [self._user(m) for m in (o.get("member") or DEFAULT_MEMBERS)]
+        super_admins = [self._user(m) for m in (o.get("super_admin") or DEFAULT_SUPER_ADMINS)]
 
         entity = Entities.objects.filter(title__iexact=TITLE, entity_type=SACCO_TYPE).first()
         try:
@@ -81,7 +92,9 @@ class Command(BaseCommand):
                     self.stdout.write(f"{entity.title} already exists (id {entity.pk}): making it active")
                 self._activate(entity, owner, admin, o)
                 self._route_payouts(entity, admin, o)
+                self._setup_plans(entity, owner, o)
                 self._add_members(entity, members, admin)
+                self._grant_super_admins(entity, super_admins)
                 if o["dry_run"]:
                     transaction.set_rollback(True)
         except CommandError:
@@ -178,7 +191,7 @@ class Command(BaseCommand):
         profile.sacco_type = o["sacco_type"]
         # From the NIF membership form: motto, KSh 1,000 one-time registration fee, NIF numbers.
         profile.about = profile.about or "National Iteso Family Sacco: Unity and Prosperity."
-        profile.registration_fee = 1000
+        profile.registration_fee = REGISTRATION_FEE
         profile.membership_number_prefix = profile.membership_number_prefix or "NIF"
         if o.get("registration"):
             profile.registration_number = o["registration"].strip()
@@ -191,6 +204,17 @@ class Command(BaseCommand):
             entity.is_verified = "true"
             entity.save(update_fields=["is_verified"])
 
+    def _setup_plans(self, entity, owner, o):
+        """Monthly welfare (KES 500) and monthly savings (at least KES 1,000), set up as the owner
+        (an official) the way the Sacco console does (saccos/welfare.setup_collections)."""
+        from saccos.welfare import setup_collections
+
+        setup_collections(owner, {"sacco": str(entity.pk), "savings_amount": SAVINGS_MONTHLY_MIN, "welfare_amount": WELFARE_MONTHLY})
+        self.stdout.write(
+            f"Plans: registration KES {REGISTRATION_FEE:,} once; welfare KES {WELFARE_MONTHLY:,} a month; "
+            f"savings at least KES {SAVINGS_MONTHLY_MIN:,} a month"
+        )
+
     def _add_members(self, entity, users, admin):
         from saccos.community import _make_member, membership
 
@@ -199,6 +223,20 @@ class Command(BaseCommand):
             _make_member(entity, user, by=admin)
             who = user.email or user.phone
             self.stdout.write(f"{who} {'was already' if existed else 'is now'} a member of {entity.title}")
+
+    def _grant_super_admins(self, entity, users):
+        from authentication.models import Roles
+        from authentication.utils import utils
+        from saccos.community import SACCO_ADMIN_ROLE
+
+        utils.create_super_admin_role(entity)  # the SACCO's SaccoSuperAdmin role exists
+        role = Roles.objects.filter(value=SACCO_ADMIN_ROLE, entity=entity).first()
+        if role is None:
+            raise CommandError(f"{entity.title} has no {SACCO_ADMIN_ROLE} role (is the SuperAdmin cluster set up?)")
+        for user in users:
+            had = user.roles.filter(pk=role.pk).exists()
+            user.roles.add(role)
+            self.stdout.write(f"{user.email or user.phone} {'was already' if had else 'is now'} a super admin of {entity.title} (every console permission)")
 
     def _bank(self, o):
         """{account_entity, bank_branch} of the Co-op Bank branch holding NIF's accounts."""

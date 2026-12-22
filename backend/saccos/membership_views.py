@@ -23,6 +23,7 @@ from rest_framework.throttling import UserRateThrottle
 from core.responses import custom_errors_response, custom_success_message
 from saccos import membership as ms
 from saccos.community import SaccoError
+from saccos.roles import check_action
 
 log = logging.getLogger(__name__)
 
@@ -60,6 +61,7 @@ def membershipAPIView(request):
         return custom_errors_response(1, "Check the details", [f"Action {action or ''} is unknown".strip()])
     fn, message, key = ROUTES[action]
     try:
+        check_action(request.user, data, action)  # officials' permissions by role (saccos/roles.py)
         return custom_success_message(0, message, fn(request.user, data), key)
     except SaccoError as e:
         return custom_errors_response(1, e.message, e.errors)

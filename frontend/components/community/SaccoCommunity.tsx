@@ -34,6 +34,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
+import { MemberWelfare } from '@/components/saccoConsole/SaccoWelfare';
 
 type Tab = 'MINE' | 'FIND' | 'REQUESTS' | 'CHARITIES' | 'GIVING';
 
@@ -361,6 +362,9 @@ function SaccoDetail({ id, onBack }: { id: string; onBack: () => void }) {
                             />
                         ))}
                     </Section>
+
+                    {/* Welfare collections raised by the officials; paying one shows the OTP card above. */}
+                    <MemberWelfare sacco={id} onPaid={load} />
 
                     <Section title={tx('My payments')}>
                         {page.payments.length === 0 ? (

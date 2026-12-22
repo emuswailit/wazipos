@@ -22,11 +22,22 @@
 #     SavePlan {plan?, title, kind, frequency, amount?, cycle_start?, is_mandatory?, rotation_enabled?, is_active?, description?}
 #     PlanDetail {plan, cycle?} · EnrollMember {plan, member} · ReorderPlan {plan, order: [enrollment ids]}
 #     RecordPlanPayout {plan, cycle, amount, reference?} · SaccoCollections {plan?, status?, kind?}
-#     SaccoOfficers · SaveSaccoOfficer {phone, role} · RemoveSaccoOfficer {officer}
+#     Officials (saccos/officials.py): SaccoOfficers · OfficerTenures {officer?}
+#     · SaveSaccoOfficer {phone, role, term_from?, term_to?, note?} · UpdateOfficerTenure {tenure, term_from?, term_to?, note?, end_reason?}
+#     · RemoveSaccoOfficer {officer, term_to?, reason?}
+#   Loans (saccos/loans.py, BOSA and FOSA): members LoanProducts · LoanQuote {product, amount, months, gross_salary?, net_salary?}
+#     · ApplyLoan {product, amount, months, purpose, guarantors?: [{member, amount}], employer?, gross_salary?, net_salary?, repay_by?}
+#     · MyLoans · LoanDetail {loan} · CancelLoan {loan} · FindGuarantor {q} · AddLoanGuarantor {loan, member, amount}
+#     · RemoveLoanGuarantor {loan, guarantor} · RespondGuarantee {loan, accept, note?}; repaid with PaySacco {sacco, loan, amount?};
+#     officials SaccoLoans {status?} · DecideLoan {loan, decision, note?} · DisburseLoan {loan, reference, paid_on?}
+#     · RecordLoanRepayment {loan, amount, reference, paid_on?, note?} · SaveLoanProduct {product?, ...}
+#   Onboarding (saccos/onboarding.py), officials: RecordMemberSavings {member, amount, reference?, paid_on?, note?}
+#     · AddExistingLoan {member, product, amount, months, disbursed_on, interest_rate?, balance? | already_paid?, reference?, purpose?}
+#     · ReverseRecordedPayment {contribution}
 #   Welfare (saccos/welfare.py): members WelfareCases {sacco}, paid with PaySacco {sacco, welfare_case, method?, phone?};
-#     officials RaiseWelfareCase {member, relation, deceased_name?, date_of_death?, amount_per_member, due_on, description?}
+#     officials RaiseWelfareCase {member, event_type? (BEREAVEMENT|ILLNESS|ACCIDENT|DISASTER|OTHER), title?, relation?, deceased_name?, date_of_death?, amount_per_member, due_on, description?}
 #     · SaccoWelfareCases {status?} · WelfareCaseDetail {case} · CloseWelfareCase {case, paid_out_amount?, reference?}
-#     · SetupCollections {savings_amount?} (monthly, mandatory savings: the amount is the minimum)
+#     · SetupCollections {savings_amount?, welfare_amount?} (monthly, mandatory savings — the amount is the minimum — and monthly welfare, KES 500)
 #   PaySacco also takes method: WALLET (default, OTP) | MOBILE {phone?} (M-Pesa / Airtel prompt into the
 #     collection account, settled to the sacco's payout account; follow it with RefreshSaccoPayment).
 
@@ -40,7 +51,8 @@ from rest_framework.throttling import UserRateThrottle
 
 from core.responses import custom_errors_response, custom_success_message
 from saccos import community as sc
-from saccos import welfare
+from saccos import loans, officials, onboarding, welfare
+from saccos.roles import check_action
 
 log = logging.getLogger(__name__)
 
@@ -80,9 +92,31 @@ ROUTES = {
     "ReorderPlan": (sc.reorder, "Rotation order saved", "result"),
     "RecordPlanPayout": (sc.record_payout, "Payout recorded", "cycle"),
     "SaccoCollections": (sc.collections, "Payments", "result"),
-    "SaccoOfficers": (sc.officers, "Officers", "result"),
-    "SaveSaccoOfficer": (sc.save_officer, "Officer saved. They see the Sacco console after signing in again.", "officer"),
-    "RemoveSaccoOfficer": (sc.remove_officer, "Officer removed", "result"),
+    "SaccoOfficers": (officials.officers, "Officers", "result"),
+    "OfficerTenures": (officials.tenures, "Terms in office", "result"),
+    "UpdateOfficerTenure": (officials.update_tenure, "Term updated", "tenure"),
+    "SaveSaccoOfficer": (officials.save_officer, "Officer saved. They see the Sacco console after signing in again.", "officer"),
+    "RemoveSaccoOfficer": (officials.remove_officer, "Officer removed", "result"),
+    # Loans, BOSA and FOSA (saccos/loans.py)
+    "LoanProducts": (lambda u, d: loans.products(u, d), "Loans", "result"),
+    "LoanQuote": (lambda u, d: loans.quote(u, d), "Loan quote", "quote"),
+    "ApplyLoan": (lambda u, d: loans.apply(u, d), "Loan application sent", "loan"),
+    "MyLoans": (lambda u, d: loans.mine(u, d), "My loans", "result"),
+    "LoanDetail": (lambda u, d: loans.detail(u, d), "Loan", "loan"),
+    "CancelLoan": (lambda u, d: loans.cancel(u, d), "Loan application cancelled", "loan"),
+    "FindGuarantor": (lambda u, d: loans.find_guarantor(u, d), "Members", "result"),
+    "AddLoanGuarantor": (lambda u, d: loans.add_guarantor(u, d), "Guarantor asked", "loan"),
+    "RemoveLoanGuarantor": (lambda u, d: loans.remove_guarantor(u, d), "Guarantor removed", "loan"),
+    "RespondGuarantee": (lambda u, d: loans.respond(u, d), "Thank you, your answer was sent", "loan"),
+    "SaccoLoans": (lambda u, d: loans.sacco_loans(u, d), "Loans", "result"),
+    "DecideLoan": (lambda u, d: loans.decide(u, d), "Decision saved", "loan"),
+    "DisburseLoan": (lambda u, d: loans.disburse(u, d), "Payout recorded", "loan"),
+    "RecordLoanRepayment": (lambda u, d: loans.record_repayment(u, d), "Repayment recorded", "loan"),
+    "SaveLoanProduct": (lambda u, d: loans.save_product(u, d), "Loan product saved", "product"),
+    # Onboarding: existing savings and loans from before the app (saccos/onboarding.py)
+    "RecordMemberSavings": (lambda u, d: onboarding.record_savings(u, d), "Savings recorded", "result"),
+    "AddExistingLoan": (lambda u, d: onboarding.add_existing_loan(u, d), "Existing loan added", "loan"),
+    "ReverseRecordedPayment": (lambda u, d: onboarding.reverse_recorded(u, d), "Payment reversed", "result"),
     # Welfare collections and standard plans (saccos/welfare.py)
     "WelfareCases": (lambda u, d: welfare.my_cases(u, d), "Welfare", "result"),
     "RaiseWelfareCase": (lambda u, d: welfare.raise_case(u, d), "Welfare collection raised. Members have been told.", "case"),
@@ -104,6 +138,7 @@ def saccoCommunityAPIView(request):
         return custom_errors_response(1, "Check the details", [f"Action {action or ''} is unknown".strip()])
     fn, message, key = ROUTES[action]
     try:
+        check_action(request.user, data, action)  # officials' permissions by role (saccos/roles.py)
         return custom_success_message(0, message, fn(request.user, data), key)
     except sc.SaccoError as e:
         return custom_errors_response(1, e.message, e.errors)
