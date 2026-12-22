@@ -228,12 +228,17 @@ class Command(BaseCommand):
         )
 
     def _add_members(self, entity, users, admin):
-        from saccos.community import _make_member, membership
+        from saccos.community import SaccoError, _make_member, membership
 
         for user in users:
-            existed = membership(user, entity) is not None
-            _make_member(entity, user, by=admin)
             who = user.email or user.phone
+            existed = membership(user, entity) is not None
+            try:
+                # Members need a verified identity (IPRS national ID, both photos, confirmed phone).
+                _make_member(entity, user, by=admin)
+            except SaccoError as e:
+                self.stdout.write(self.style.WARNING(f"{who} not added as a member: {' '.join(e.errors or [e.message])}"))
+                continue
             self.stdout.write(f"{who} {'was already' if existed else 'is now'} a member of {entity.title}")
 
     def _grant_super_admins(self, entity, users):

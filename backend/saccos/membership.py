@@ -28,6 +28,7 @@ from saccos.community import (
     _bool,
     _make_member,
     _name,
+    require_identity,
     _sacco,
     ensure_profile,
     is_sacco_admin,
@@ -252,6 +253,7 @@ def _profile_bits(sacco):
 
 def save_section(user, data):
     sacco = _sacco(data.get("sacco"))
+    require_identity(user)  # national ID (IPRS + both photos) and confirmed phone, before the form
     app = _draft(user, sacco)
     if app.status != App.Status.DRAFT:
         raise SaccoError("Your application was already sent. Ask the SACCO to change it.")
@@ -321,6 +323,7 @@ def pay_fee(user, data):
     from payments.utils.system_till import push_to_account
 
     sacco = _sacco(data.get("sacco"))
+    require_identity(user)  # never take the fee from someone who can't be admitted
     app = _draft(user, sacco, create=False)
     if not app:
         raise SaccoError("Fill in the membership form first")

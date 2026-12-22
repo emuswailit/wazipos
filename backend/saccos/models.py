@@ -2858,3 +2858,24 @@ class SaccoLoanApprovals(models.Model):
     class Meta:
         verbose_name_plural = "Sacco Loan Approvals"
         constraints = [models.UniqueConstraint(fields=["loan", "official"], name="uniq_loan_official")]
+
+
+class SaccoSignups(models.Model):
+    """
+    Someone who created their WaziPOS account on a SACCO's website (saccos/signup.py). Their
+    national ID was checked against IPRS (both sides photographed) when they registered; they
+    become a member once they confirm their phone with the SMS code (joined_at is then set).
+    """
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_signups", on_delete=models.CASCADE)
+    user = models.ForeignKey(Users, related_name="sacco_signups", on_delete=models.CASCADE)
+    joined_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Signups"
+        constraints = [models.UniqueConstraint(fields=["sacco", "user"], name="sacco_signup_once")]
+
+    def __str__(self):
+        return f"{self.sacco.title}: {self.user_id}"

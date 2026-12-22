@@ -274,9 +274,44 @@ def payout_destination(account):
 
 # ---------------------------------------------------------------- membership plumbing
 
+# Every way into a SACCO (website sign-up, request to join, membership form, an official adding
+# or re-activating someone) needs the person's identity proven (user, 2026-12-22): a national ID
+# checked against IPRS, photos of both sides of it, and a phone confirmed with the SMS code.
+IDENTITY_STEPS = {
+    "phone": "add a phone number",
+    "phone_confirmed": "confirm the phone number with the SMS code",
+    "iprs": "verify the national ID with IPRS",
+    "id_photos": "add photos of both sides of the national ID",
+}
+
+
+def identity_missing(user):
+    """What the person still has to do before joining a SACCO ([] = ready)."""
+    from authentication.utils.iprs import identity_gate
+
+    return identity_gate(user, allow_passport=False)
+
+
+def require_identity(user, *, own=True):
+    """Raises SaccoError unless the person may join a SACCO. own: the person is the one acting."""
+    missing = identity_missing(user)
+    if not missing:
+        return
+    steps = ", ".join(IDENTITY_STEPS.get(m, m) for m in missing)
+    if own:
+        raise SaccoError(
+            "Verify your identity to join a SACCO",
+            [f"Still to do: {steps}. You can do it in the WaziPOS app under your profile's identity verification."],
+        )
+    raise SaccoError(f"{_name(user)} can't join yet", [f"They still have to {steps} in the WaziPOS app."])
+
+
 def _make_member(sacco, user, by=None):
-    """The user's Members row at this sacco (re-activated if they left); joins mandatory plans."""
+    """The user's Members row at this sacco (re-activated if they left); joins mandatory plans.
+    Joining (or re-joining) needs a verified identity (require_identity)."""
     member = Members.objects.filter(entity=sacco, user=user).first()
+    if not (member and member.isActive == "true"):
+        require_identity(user, own=by is None or by == user)
     if member:
         if member.isActive != "true":
             member.isActive = "true"
@@ -468,6 +503,7 @@ def request_to_join(user, data):
     profile = ensure_profile(sacco)
     if membership(user, sacco):
         raise SaccoError("You are already a member")
+    require_identity(user)
     if not profile.accepts_join_requests:
         raise SaccoError(f"{sacco.title} is not taking requests to join on WaziPOS. Contact the sacco.")
     if SaccoJoinRequests.objects.filter(sacco=sacco, user=user, status=SaccoJoinRequests.Status.PENDING).exists():
@@ -947,6 +983,7 @@ def add_member(user, data):
         raise SaccoError("No WaziPOS account uses that number. Ask them to sign up first, then add them.")
     if membership(person, sacco):
         raise SaccoError(f"{_name(person)} is already a member")
+    require_identity(person, own=False)
     m = _make_member(sacco, person, by=user)
     SaccoJoinRequests.objects.filter(sacco=sacco, user=person, status=SaccoJoinRequests.Status.PENDING).update(
         status=SaccoJoinRequests.Status.APPROVED, decided_by=user, decided_at=timezone.now(),
@@ -1028,6 +1065,8 @@ def decide_request(user, data):
     decision = str(data.get("decision") or "").upper()
     if decision not in ("APPROVE", "REJECT"):
         raise SaccoError("Approve or reject")
+    if decision == "APPROVE":
+        require_identity(r.user, own=False)  # the request stays pending until they are verified
     r.status = SaccoJoinRequests.Status.APPROVED if decision == "APPROVE" else SaccoJoinRequests.Status.REJECTED
     r.decided_by, r.decided_at = user, timezone.now()
     r.decision_note = str(data.get("note") or "").strip()[:300] or None

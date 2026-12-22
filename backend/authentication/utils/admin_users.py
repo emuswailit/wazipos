@@ -159,6 +159,10 @@ def confirm_contact_consent(user, code, confirmed_by=None, via="USER"):
         user.phone_otp_verified = "true"
         user.phone_verified_at = consent.confirmed_at
         user.save(update_fields=["phone_otp_verified", "phone_verified_at"])
+        # Signed up on a SACCO's website: now a member of it (saccos/signup.py). Never raises.
+        from saccos.signup import join_after_phone_confirmed
+
+        join_after_phone_confirmed(user)
     return [], consent
 
 

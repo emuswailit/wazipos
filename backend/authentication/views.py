@@ -2945,6 +2945,14 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
         if gender and gender not in ("Female", "Male", "Other"):
             errors.append("Pick a valid gender")
 
+        # Signing up on a SACCO's own website (e.g. NIF): a national ID with photos of both sides,
+        # checked against IPRS; they join once the phone is confirmed (saccos/signup.py).
+        from saccos.signup import SignupRefused, sacco_for_signup, signup_errors, verify_signup
+
+        signup_sacco = sacco_for_signup(request, data)
+        if signup_sacco is not None:
+            errors += [e for e in signup_errors(data, request.FILES) if e not in errors]
+
         if errors:
             return JsonResponse({"response_code": 1, "response_message": "Account not created", "errors": errors}, status=status.HTTP_200_OK)
 
@@ -2964,35 +2972,37 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
                 status=status.HTTP_200_OK,
             )
 
-        with transaction.atomic():
-            user = models.Users(
-                email=email,
-                first_name=first,
-                middle_name=get("middle_name") or None,
-                last_name=last,
-                phone=phone,
-                gender=gender or None,
-                date_of_birth=get("date_of_birth") or None,
-                identifier_type=id_type or "false",
-                identifier_number=id_number or None,
-                registration_method="Email",
-                accepted_terms="true",
-            )
-            user.set_password(password)
-            user.entity = default_entity
-            user.country = country or default_entity.country
-            user.is_active = True
-            user.save()
-            user.roles.add(client_role)
-            document = request.FILES.get("document")
-            if document and id_type:
-                doc = models.UserDocuments.objects.create(owner=user, document=document, document_type=id_type, document_number=id_number)
-                user.documents.add(doc)
-
-        # Signed up on a SACCO's own website (e.g. NIF): a member of that SACCO at once (saccos/signup.py).
-        from saccos.signup import join_on_signup
-
-        joined_sacco = join_on_signup(request, data, user)
+        joined_sacco = None
+        try:
+            with transaction.atomic():
+                user = models.Users(
+                    email=email,
+                    first_name=first,
+                    middle_name=get("middle_name") or None,
+                    last_name=last,
+                    phone=phone,
+                    gender=gender or None,
+                    date_of_birth=get("date_of_birth") or None,
+                    identifier_type=id_type or "false",
+                    identifier_number=id_number or None,
+                    registration_method="Email",
+                    accepted_terms="true",
+                )
+                user.set_password(password)
+                user.entity = default_entity
+                user.country = country or default_entity.country
+                user.is_active = True
+                user.save()
+                user.roles.add(client_role)
+                document = request.FILES.get("document")
+                if document and id_type and signup_sacco is None:
+                    doc = models.UserDocuments.objects.create(owner=user, document=document, document_type=id_type, document_number=id_number)
+                    user.documents.add(doc)
+                if signup_sacco is not None:
+                    # IPRS check, ID photos kept; raises SignupRefused -> no account at all.
+                    joined_sacco = verify_signup(signup_sacco, user, data, request.FILES)
+        except SignupRefused as e:
+            return JsonResponse({"response_code": 1, "response_message": "Account not created", "errors": e.errors}, status=status.HTTP_200_OK)
 
         sms_errors, _ = au.request_contact_consent(user)
         # WaziPOS hears about every new account at once (info@wazipos.co.ke), in the background.

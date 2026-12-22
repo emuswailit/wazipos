@@ -5,7 +5,15 @@
 #   1. the "sacco" field the website sends: the SACCO's entity code or id;
 #   2. the website's address: the Origin (else Referer) host, against SaccoProfiles.signup_sites.
 # Only SACCOs that opted in are matched, so nobody can join another SACCO this way.
-# Joining never blocks the sign-up: any failure is logged and the account stays.
+#
+# A SACCO sign-up must prove who the person is (user, 2026-12-22):
+#   * a national ID number and photos of BOTH sides of the ID (files id_front, id_back),
+#     checked before the account is made (signup_errors);
+#   * the ID is checked against IPRS when the account is made (verify_signup): if IPRS can't
+#     identify them, the account is not created at all;
+#   * they join the SACCO only once they confirm their phone with the SMS code
+#     (join_after_phone_confirmed, called by ConfirmMyPhone). Until then a SaccoSignups row
+#     remembers which SACCO they came from.
 
 from urllib.parse import urlparse
 
@@ -74,25 +82,91 @@ def sacco_for_signup(request, data):
     return None
 
 
-def join_on_signup(request, data, user):
-    """Make the new account a member of the SACCO whose website it came from. Returns the
-    SACCO's {id, title} for the reply, or None."""
-    try:
-        sacco = sacco_for_signup(request, data)
-        if sacco is None:
-            return None
-        from saccos.community import _make_member
+def signup_errors(data, files):
+    """What a SACCO sign-up is missing before any account is made: a national ID number and
+    photos of both sides of the ID. [] when complete."""
+    from authentication.utils.iprs import IdentityError, _check_photo
 
-        _make_member(sacco, user, by=sacco.owner or user)
-        return {"id": str(sacco.id), "title": sacco.title}
-    except Exception as e:  # noqa: BLE001 — never break the sign-up
+    errors = []
+    id_type = str(data.get("identifier_type") or "NationalId").strip()
+    id_number = str(data.get("identifier_number") or "").strip().replace(" ", "")
+    if id_type != "NationalId":
+        errors.append("Register with your national ID")
+    if not (id_number.isdigit() and 6 <= len(id_number) <= 10):
+        errors.append("Enter your national ID number (digits only)")
+    for key, label in (("id_front", "photo of the front of your ID"), ("id_back", "photo of the back of your ID")):
+        f = (files or {}).get(key)
+        if f is None:
+            errors.append(f"Add a {label}")
+            continue
+        try:
+            _check_photo(f, label)
+        except IdentityError as e:
+            errors.append(e.message)
+    return errors
+
+
+class SignupRefused(Exception):
+    """The ID could not be confirmed: the new account is rolled back."""
+
+    def __init__(self, errors):
+        super().__init__(errors[0] if errors else "Identity not confirmed")
+        self.errors = errors
+
+
+def verify_signup(sacco, user, data, files):
+    """
+    Inside the sign-up's transaction: check the national ID against IPRS (official names taken
+    from IPRS), keep both photos, and remember the SACCO until the phone is confirmed.
+    Raises SignupRefused, which must roll the account back.
+    """
+    from authentication.models import UserDocuments
+    from authentication.utils.iprs import IdentityError, verify_identity
+    from saccos.models import SaccoSignups
+
+    id_number = str(data.get("identifier_number") or "").strip().replace(" ", "")
+    try:
+        verify_identity(user, id_number)
+    except IdentityError as e:
+        raise SignupRefused(e.errors or [e.message])
+    user.refresh_from_db()
+    for side, key in (("FRONT", "id_front"), ("BACK", "id_back")):
+        doc = UserDocuments.objects.create(owner=user, document=files[key], document_type="NationalId", document_number=user.identifier_number, side=side)
+        try:
+            user.documents.add(doc)
+        except Exception:  # noqa: BLE001 - older schemas without the m2m
+            pass
+    SaccoSignups.objects.get_or_create(sacco=sacco, user=user)
+    return {"id": str(sacco.id), "title": sacco.title, "joined": False, "next": "Confirm your phone with the code we sent to join."}
+
+
+def join_after_phone_confirmed(user):
+    """ConfirmMyPhone: SACCOs this person signed up to, joined now that their phone is confirmed
+    (and their ID is IPRS-verified). Returns the SACCOs joined. Never raises."""
+    joined = []
+    try:
+        from django.utils import timezone
+
+        from authentication.utils.iprs import is_verified
+        from saccos.community import _make_member
+        from saccos.models import SaccoSignups
+
+        if not getattr(user, "phone_verified_at", None) or not is_verified(user):
+            return joined
+        for row in SaccoSignups.objects.filter(user=user, joined_at__isnull=True).select_related("sacco"):
+            sacco = row.sacco
+            _make_member(sacco, user, by=sacco.owner or user)
+            row.joined_at = timezone.now()
+            row.save(update_fields=["joined_at"])
+            joined.append({"id": str(sacco.id), "title": sacco.title})
+    except Exception as e:  # noqa: BLE001 — never break phone confirmation
         try:
             from utils.logging import create_log
 
-            create_log("error", f"Sign-up of {user.pk} not joined to its sacco: {e!r}")
+            create_log("error", f"Sacco sign-up of {user.pk} not joined after phone confirmation: {e!r}")
         except Exception:  # noqa: BLE001
             pass
-        return None
+    return joined
 
 
 # ---------------------------------------------------------------- CORS
