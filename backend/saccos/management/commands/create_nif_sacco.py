@@ -20,7 +20,8 @@
 #   4b. sign-ups on nifsacco.co.ke and, for now, localhost (or --site) join NIF automatically;
 #   5. adds the --member users (default omaria@jambopay.com) as active members;
 #   6. makes the --super-admin users (default omaria@jambopay.com, for now: user, 2026-12-21) its
-#      SaccoSuperAdmins: every permission in the console (saccos/roles.py), like the owner.
+#      SaccoSuperAdmins: every permission in the console (saccos/roles.py), like the owner;
+#   7. appoints the --official users (default omaria@jambopay.com as Administrator), as the owner.
 # Safe to run again: an existing NIF SACCO is not duplicated, only made active and approved.
 
 from django.core.management.base import BaseCommand, CommandError
@@ -43,6 +44,9 @@ DEFAULT_OWNER = "emuswailit@gmail.com"
 DEFAULT_MEMBERS = ["omaria@jambopay.com"]
 # Full access to the console for now (user, 2026-12-21). Remove once NIF's officials are appointed.
 DEFAULT_SUPER_ADMINS = ["omaria@jambopay.com"]
+# NIF's officials, appointed on the owner's behalf (only an official can appoint others, so the
+# first ones come from here): "email-or-phone:ROLE" (user, 2026-12-22).
+DEFAULT_OFFICIALS = ["omaria@jambopay.com:ADMIN"]
 # localhost (any port but the WaziPOS desktop app's) while NIF's website is being built: remove it
 # from NIF's signup_sites when the site is live.
 DEFAULT_SITES = ["nifsacco.co.ke", "localhost"]
@@ -63,6 +67,7 @@ class Command(BaseCommand):
         parser.add_argument("--email", default="nifsacco@gmail.com", help="Sacco's email (default nifsacco@gmail.com)")
         parser.add_argument("--sacco-type", default="BOSA", choices=["BOSA", "FOSA"])
         parser.add_argument("--member", action="append", help="Email or phone of a user to add as a member (repeatable; default omaria@jambopay.com)")
+        parser.add_argument("--official", action="append", help=f"email-or-phone:ROLE to appoint, e.g. a@b.com:TREASURER (repeatable; default {', '.join(DEFAULT_OFFICIALS)})")
         parser.add_argument("--super-admin", action="append", help="Email or phone of a user given every console permission (repeatable; default omaria@jambopay.com)")
         parser.add_argument("--site", action="append", help=f"Hostname of NIF's website (repeatable; default {', '.join(DEFAULT_SITES)}): sign-ups there join NIF")
         parser.add_argument("--branch", default=BRANCH, help=f"Co-op Bank branch holding the accounts: branch code or name (default {BRANCH})")
@@ -81,6 +86,12 @@ class Command(BaseCommand):
         owner = self._user(o["owner"])
         members = [self._user(m) for m in (o.get("member") or DEFAULT_MEMBERS)]
         super_admins = [self._user(m) for m in (o.get("super_admin") or DEFAULT_SUPER_ADMINS)]
+        officials = []
+        for item in o.get("official") or DEFAULT_OFFICIALS:
+            who, _, role = str(item).rpartition(":")
+            if not who:
+                raise CommandError(f"--official {item}: write it as email-or-phone:ROLE")
+            officials.append((self._user(who), role.strip().upper()))
 
         entity = Entities.objects.filter(title__iexact=TITLE, entity_type=SACCO_TYPE).first()
         try:
@@ -95,6 +106,7 @@ class Command(BaseCommand):
                 self._setup_plans(entity, owner, o)
                 self._add_members(entity, members, admin)
                 self._grant_super_admins(entity, super_admins)
+                self._appoint(entity, owner, officials)
                 if o["dry_run"]:
                     transaction.set_rollback(True)
         except CommandError:
@@ -293,3 +305,16 @@ class Command(BaseCommand):
                 account.save()
             SaccoPayoutRoutes.objects.update_or_create(sacco=entity, narrative=narrative, defaults={"payout_account": account})
             self.stdout.write(f"{narrative.label} payments -> Co-op Bank account {number}")
+
+    def _appoint(self, entity, owner, officials):
+        """Appoint officials the way the console does (saccos/officials.save_officer), as the owner."""
+        from saccos.models import SaccoOfficers
+        from saccos.officials import save_officer
+
+        for user, role in officials:
+            if role not in SaccoOfficers.Role.values:
+                raise CommandError(f"Unknown role {role}. Choose one of: {', '.join(SaccoOfficers.Role.values)}")
+            if not user.phone:
+                raise CommandError(f"{user.email} has no phone number on WaziPOS; officials are appointed by phone")
+            save_officer(owner, {"sacco": str(entity.pk), "phone": str(user.phone), "role": role})
+            self.stdout.write(f"{user.email or user.phone} is {SaccoOfficers.Role(role).label} of {entity.title}")
