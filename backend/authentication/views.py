@@ -2947,11 +2947,14 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
 
         # Signing up on a SACCO's own website (e.g. NIF): a national ID with photos of both sides,
         # checked against IPRS; they join once the phone is confirmed (saccos/signup.py).
-        from saccos.signup import SignupRefused, sacco_for_signup, signup_errors, verify_signup
+        from saccos.signup import SignupRefused, sacco_for_signup, signup_errors, signup_named_unknown, verify_signup
 
         signup_sacco = sacco_for_signup(request, data)
         if signup_sacco is not None:
             errors += [e for e in signup_errors(data, request.FILES) if e not in errors]
+        elif signup_named_unknown(data):
+            # A SACCO's app or site: never an account without the SACCO's IPRS check (user, 2026-12-22).
+            errors.append("This SACCO isn't taking sign-ups right now. Please try again later.")
 
         if errors:
             return JsonResponse({"response_code": 1, "response_message": "Account not created", "errors": errors}, status=status.HTTP_200_OK)

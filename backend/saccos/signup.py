@@ -2,18 +2,24 @@
 #
 # Any SACCO can opt in (SaccoProfiles.auto_join_on_signup). The sign-up (authentication
 # SelfRegisterView, POST register) is matched to a SACCO by, in order:
-#   1. the "sacco" field the website sends: the SACCO's entity code or id;
+#   1. the "sacco" field the website or app sends: the SACCO's entity code or id, or a word of
+#      its name that matches exactly one opted-in SACCO (e.g. "Iteso"). A "sacco" field that
+#      matches no opted-in SACCO refuses the sign-up (signup_named_unknown): an app that says it
+#      signs people up to a SACCO never makes an account without the IPRS check;
 #   2. the website's address: the Origin (else Referer) host, against SaccoProfiles.signup_sites.
 # Only SACCOs that opted in are matched, so nobody can join another SACCO this way.
 #
-# A SACCO sign-up must prove who the person is (user, 2026-12-22):
+# A SACCO sign-up must prove who the person is (user, 2026-12-22; IPRS off for now, 2026-12-23:
+# community.SACCO_IPRS_REQUIRED, officials check the ID photos instead):
 #   * a national ID number and photos of BOTH sides of the ID (files id_front, id_back),
 #     checked before the account is made (signup_errors);
 #   * the ID is checked against IPRS when the account is made (verify_signup): if IPRS can't
 #     identify them, the account is not created at all;
-#   * they join the SACCO only once they confirm their phone with the SMS code
-#     (join_after_phone_confirmed, called by ConfirmMyPhone). Until then a SaccoSignups row
-#     remembers which SACCO they came from.
+#   * once they confirm their phone with the SMS code (join_after_phone_confirmed, called by
+#     ConfirmMyPhone) their membership application is opened: next they pay the registration
+#     fee, fill in the form, and the officials approve it (saccos/membership.py). They are
+#     not made members straight away (user, 2026-12-22: the fee comes after IPRS and the phone
+#     code). A SaccoSignups row remembers which SACCO they came from.
 
 from urllib.parse import urlparse
 
@@ -74,12 +80,24 @@ def sacco_for_signup(request, data):
         profile = _opted_in().filter(q).first()
         if profile:
             return profile.sacco
+        if len(wanted) >= 3:
+            import re
+
+            word = re.compile(rf"\b{re.escape(wanted)}\b", re.I)
+            named = [p for p in _opted_in() if word.search(p.sacco.title or "")]
+            if len(named) == 1:
+                return named[0].sacco
     host = _site_host(request.headers.get("Origin")) or _site_host(request.headers.get("Referer"))
     if host:
         for profile in _opted_in().exclude(signup_sites=""):
             if host in _sites(profile):
                 return profile.sacco
     return None
+
+
+def signup_named_unknown(data):
+    """The sign-up names a SACCO ("sacco" field) that is not an opted-in SACCO."""
+    return bool(str((data or {}).get("sacco") or "").strip())
 
 
 def signup_errors(data, files):
@@ -124,12 +142,20 @@ def verify_signup(sacco, user, data, files):
     from authentication.utils.iprs import IdentityError, verify_identity
     from saccos.models import SaccoSignups
 
+    from saccos.community import SACCO_IPRS_REQUIRED
+
     id_number = str(data.get("identifier_number") or "").strip().replace(" ", "")
-    try:
-        verify_identity(user, id_number)
-    except IdentityError as e:
-        raise SignupRefused(e.errors or [e.message])
-    user.refresh_from_db()
+    if SACCO_IPRS_REQUIRED:
+        try:
+            verify_identity(user, id_number)
+        except IdentityError as e:
+            raise SignupRefused(e.errors or [e.message])
+        user.refresh_from_db()
+    else:
+        # No IPRS for now (user, 2026-12-23): the ID number as given; an official checks the
+        # photos before approving the application (membership.check_applicant_id).
+        user.identifier_type, user.identifier_number = "NationalId", id_number
+        user.save(update_fields=["identifier_type", "identifier_number"])
     for side, key in (("FRONT", "id_front"), ("BACK", "id_back")):
         doc = UserDocuments.objects.create(owner=user, document=files[key], document_type="NationalId", document_number=user.identifier_number, side=side)
         try:
@@ -141,21 +167,22 @@ def verify_signup(sacco, user, data, files):
 
 
 def join_after_phone_confirmed(user):
-    """ConfirmMyPhone: SACCOs this person signed up to, joined now that their phone is confirmed
-    (and their ID is IPRS-verified). Returns the SACCOs joined. Never raises."""
+    """ConfirmMyPhone: for each SACCO this person signed up to, open their membership application
+    now that their phone is confirmed (and their ID is IPRS-verified); they become members once
+    they pay the fee, finish the form and the officials approve. Returns the SACCOs. Never raises."""
     joined = []
     try:
         from django.utils import timezone
 
         from authentication.utils.iprs import is_verified
-        from saccos.community import _make_member
+        from saccos.membership import _draft
         from saccos.models import SaccoSignups
 
         if not getattr(user, "phone_verified_at", None) or not is_verified(user):
             return joined
         for row in SaccoSignups.objects.filter(user=user, joined_at__isnull=True).select_related("sacco"):
             sacco = row.sacco
-            _make_member(sacco, user, by=sacco.owner or user)
+            _draft(user, sacco)  # the application, ready for the fee
             row.joined_at = timezone.now()
             row.save(update_fields=["joined_at"])
             joined.append({"id": str(sacco.id), "title": sacco.title})

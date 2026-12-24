@@ -280,16 +280,35 @@ def payout_destination(account):
 IDENTITY_STEPS = {
     "phone": "add a phone number",
     "phone_confirmed": "confirm the phone number with the SMS code",
+    "id_number": "add the national ID number",
     "iprs": "verify the national ID with IPRS",
     "id_photos": "add photos of both sides of the national ID",
 }
 
+# No IPRS check for SACCO members for now (user, 2026-12-23): they attach photos of both sides
+# of their national ID and a SACCO official checks it before approving the application
+# (membership.check_applicant_id). Set True to require IPRS again (iprs.identity_gate).
+SACCO_IPRS_REQUIRED = False
+
 
 def identity_missing(user):
     """What the person still has to do before joining a SACCO ([] = ready)."""
-    from authentication.utils.iprs import identity_gate
+    from authentication.utils.iprs import id_photo, identity_gate
 
-    return identity_gate(user, allow_passport=False)
+    if SACCO_IPRS_REQUIRED or getattr(user, "is_superuser", False):
+        return identity_gate(user, allow_passport=False)
+    from core.utils import normalize_phone
+
+    missing = []
+    if not normalize_phone(user.phone or ""):
+        missing.append("phone")
+    elif not getattr(user, "phone_verified_at", None):
+        missing.append("phone_confirmed")
+    if not (user.identifier_type == "NationalId" and (user.identifier_number or "").strip()):
+        missing.append("id_number")
+    elif not (id_photo(user, "FRONT") and id_photo(user, "BACK")):
+        missing.append("id_photos")
+    return missing
 
 
 def require_identity(user, *, own=True):
@@ -301,7 +320,7 @@ def require_identity(user, *, own=True):
     if own:
         raise SaccoError(
             "Verify your identity to join a SACCO",
-            [f"Still to do: {steps}. You can do it in the WaziPOS app under your profile's identity verification."],
+            [f"Still to do: {steps}."],
         )
     raise SaccoError(f"{_name(user)} can't join yet", [f"They still have to {steps} in the WaziPOS app."])
 

@@ -19,6 +19,8 @@ urlpatterns = [
     path("membership", membership_views.membershipAPIView, name="sacco-membership-apiview"),
     path("membership/documents", membership_views.membershipDocumentsAPIView, name="sacco-membership-documents"),
     path("membership/documents/<uuid:pk>", membership_views.membershipDocumentFileView, name="sacco-membership-document-file"),
+    path("membership/identity", membership_views.membershipIdentityAPIView, name="sacco-membership-identity"),
+    path("membership/applications/<uuid:pk>/id-photo/<str:side>", membership_views.membershipIdPhotoView, name="sacco-membership-id-photo"),
 
  path("members/register", views.SaccoUserRegisterView.as_view(), name="corporate-register"),
 

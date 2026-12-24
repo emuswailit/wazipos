@@ -181,11 +181,15 @@ def missing(app):
         errors, _ = clean_section(section, form.get(section) or {})
         if errors:
             out.append({"personal": "Personal details", "next_of_kin": "Next of kin", "declaration": "Declaration and oath"}[section])
+    # The national ID: photos of both sides, attached at sign-up or in the identity step
+    # (require_identity), stand in for a copy uploaded with the form; an official checks them
+    # (check_applicant_id). The member's own passport photo is optional (user, 2026-12-22).
+    from authentication.utils.iprs import id_photo
+
     kinds = set(app.documents.values_list("kind", flat=True))
-    if SaccoApplicationDocuments.Kind.NATIONAL_ID not in kinds:
+    id_on_file = id_photo(app.user, "FRONT") and id_photo(app.user, "BACK")
+    if not id_on_file and SaccoApplicationDocuments.Kind.NATIONAL_ID not in kinds:
         out.append("A copy of your ID or passport")
-    if SaccoApplicationDocuments.Kind.PASSPORT_PHOTO not in kinds:
-        out.append("A passport photo")
     return out
 
 
@@ -200,6 +204,22 @@ def _approval_json(a):
     return {"id": str(a.id), "official": _name(a.official), "role": a.role, "decision": a.decision, "note": a.note, "created": a.created.isoformat()}
 
 
+def _id_json(app):
+    """The applicant's national ID and whether an official has checked it."""
+    from authentication.utils.iprs import id_photo, is_verified
+
+    user = app.user
+    return {
+        "number": user.identifier_number if user.identifier_type == "NationalId" else None,
+        "photos": {"front": bool(id_photo(user, "FRONT")), "back": bool(id_photo(user, "BACK"))},
+        "iprs_verified": is_verified(user),
+        "checked": bool(app.id_checked_at),
+        "checked_at": app.id_checked_at.isoformat() if app.id_checked_at else None,
+        "checked_by": _name(app.id_checked_by) if app.id_checked_by_id else None,
+        "note": app.id_check_note,
+    }
+
+
 def app_json(app, *, full=True):
     profile = ensure_profile(app.sacco)
     out = {
@@ -211,6 +231,8 @@ def app_json(app, *, full=True):
         "decided_at": app.decided_at.isoformat() if app.decided_at else None,
         "decision_note": app.decision_note, "membership_number": app.membership_number,
         "approvals_required": profile.approvals_required,
+        "id_verified": bool(app.id_checked_at),
+        "national_id": _id_json(app),
         "approvals": [_approval_json(a) for a in app.approvals.select_related("official")],
         "created": app.created.isoformat(),
     }
@@ -243,7 +265,98 @@ def my_application(user, data):
         "is_member": bool(member),
         "membership_number": getattr(member, "membershipNumber", None) if member else None,
         "application": app_json(app) if app else None,
+        "identity": identity_json(user),
     }
+
+
+def identity_json(user):
+    """The joining identity steps for the app: phone, its code, the national ID and its photos."""
+    from authentication.utils.iprs import id_photo
+
+    from saccos.community import identity_missing
+
+    return {
+        "missing": identity_missing(user),
+        "phone": user.phone,
+        "phone_verified": bool(getattr(user, "phone_verified_at", None)),
+        "id_number": user.identifier_number if user.identifier_type == "NationalId" else None,
+        "id_photos": {"front": bool(id_photo(user, "FRONT")), "back": bool(id_photo(user, "BACK"))},
+        "names": _name(user),
+    }
+
+
+def save_my_id(user, data, files):
+    """POST saccos/membership/identity (multipart) {id_number, id_front?, id_back?}: the national
+    ID number and photos of both sides, for an official to check (no IPRS for now). A new number
+    needs both photos again."""
+    from authentication.models import UserDocuments, Users
+    from authentication.utils.iprs import IdentityError, _check_photo, id_photo
+
+    number = _s(data.get("id_number"), 20).replace(" ", "")
+    if not (number.isdigit() and 6 <= len(number) <= 10):
+        raise SaccoError("Enter your national ID number (digits only)")
+    if Users.objects.filter(identifier_number__iexact=number).exclude(pk=user.pk).exists():
+        raise SaccoError("This ID number is already registered to another account")
+    try:
+        front = _check_photo((files or {}).get("id_front"), "photo of the front of your ID")
+        back = _check_photo((files or {}).get("id_back"), "photo of the back of your ID")
+    except IdentityError as e:
+        raise SaccoError(e.message)
+    same = user.identifier_type == "NationalId" and (user.identifier_number or "") == number
+    if not front and not (same and id_photo(user, "FRONT")):
+        raise SaccoError("Add a photo of the front of your ID")
+    if not back and not (same and id_photo(user, "BACK")):
+        raise SaccoError("Add a photo of the back of your ID")
+    with transaction.atomic():
+        if not same:
+            user.identifier_type, user.identifier_number = "NationalId", number
+            user.save(update_fields=["identifier_type", "identifier_number"])
+            # A changed ID needs an official's check again.
+            App.objects.filter(user=user, status__in=[App.Status.DRAFT, App.Status.SUBMITTED]).update(
+                id_checked_by=None, id_checked_at=None, id_check_note=None)
+        for side, f in (("FRONT", front), ("BACK", back)):
+            if f:
+                doc = UserDocuments.objects.create(owner=user, document=f, document_type="NationalId", document_number=number, side=side)
+                try:
+                    user.documents.add(doc)
+                except Exception:  # noqa: BLE001 - older schemas without the m2m
+                    pass
+                App.objects.filter(user=user, status__in=[App.Status.DRAFT, App.Status.SUBMITTED]).update(
+                    id_checked_by=None, id_checked_at=None, id_check_note=None)
+    return identity_json(user)
+
+
+def id_photo_for(user, application_id, side):
+    """A photo of the applicant's ID (side FRONT / BACK) for the SACCO's officials, else None."""
+    from authentication.utils.iprs import id_photo
+
+    app = App.objects.select_related("sacco", "user").filter(id=str(application_id)).first()
+    if not app or str(side).upper() not in ("FRONT", "BACK"):
+        return None
+    if not (app.user_id == user.pk or is_sacco_admin(user, app.sacco)):
+        return None
+    return id_photo(app.user, str(side).upper())
+
+
+@transaction.atomic
+def check_applicant_id(user, data):
+    """CheckApplicantId {sacco, application, note?}: an official has looked at the photos of both
+    sides of the applicant's national ID and the names and number match the form."""
+    from authentication.utils.iprs import id_photo
+
+    sacco = _admin_ctx(user, data)
+    app = App.objects.select_for_update().filter(sacco=sacco, id=str(data.get("application") or "")).first()
+    if not app:
+        raise SaccoError("Application not found")
+    if app.status not in (App.Status.DRAFT, App.Status.SUBMITTED):
+        raise SaccoError("This application is already decided")
+    if not (id_photo(app.user, "FRONT") and id_photo(app.user, "BACK")):
+        raise SaccoError("The applicant hasn't attached photos of both sides of their ID yet")
+    if app.user_id == user.pk:
+        raise SaccoError("Another official must check your own ID")
+    app.id_checked_by, app.id_checked_at, app.id_check_note = user, timezone.now(), _s(data.get("note"), 300) or None
+    app.save(update_fields=["id_checked_by", "id_checked_at", "id_check_note", "updated"])
+    return app_json(app)
 
 
 def _profile_bits(sacco):
@@ -324,17 +437,17 @@ def pay_fee(user, data):
 
     sacco = _sacco(data.get("sacco"))
     require_identity(user)  # never take the fee from someone who can't be admitted
-    app = _draft(user, sacco, create=False)
-    if not app:
-        raise SaccoError("Fill in the membership form first")
+    # The fee comes right after the identity checks (IPRS and the phone code), before the rest
+    # of the form (user, 2026-12-22): it opens the application. Once the form is complete too,
+    # the application goes to the officials (_submit on payment, or SubmitApplication).
+    app = _draft(user, sacco)
+    if app.status != App.Status.DRAFT:
+        raise SaccoError("Your application was already sent")
     app = App.objects.select_for_update().get(pk=app.pk)
     if app.fee_status == App.FeeStatus.PAID:
         raise SaccoError("The registration fee is already paid")
     if app.fee_status == App.FeeStatus.PENDING and app.fee_requested_at and timezone.now() - app.fee_requested_at < timedelta(minutes=2):
         raise SaccoError("A payment prompt was just sent. Check your phone, or try again in two minutes.")
-    gaps = missing(app)
-    if gaps:
-        raise SaccoError("Finish the form first", [f"Still needed: {', '.join(gaps)}"])
     amount = ensure_profile(sacco).registration_fee
     if amount <= 0:  # no fee: straight to the officials
         app.fee_amount, app.fee_status, app.fee_paid_at = 0, App.FeeStatus.PAID, timezone.now()
@@ -480,6 +593,8 @@ def decide(user, data):
     note = _s(data.get("note"), 300) or None
     if decision == "REJECT" and not note:
         raise SaccoError("Say why the application is rejected")
+    if decision == "APPROVE" and not app.id_checked_at:
+        raise SaccoError("Check the applicant's ID first", ["Look at the photos of both sides of their national ID, then mark it as checked."])
     SaccoApplicationApprovals.objects.update_or_create(
         application=app, official=user, defaults={"decision": decision, "note": note, "role": _role(user, sacco)},
     )
@@ -499,9 +614,11 @@ def decide(user, data):
         member.occupation = personal.get("occupation") or member.occupation
         # The register's details, from the form (see Members in saccos/models.py).
         member.full_name = member.full_name or _name(app.user)
+        # The national ID the official checked (the account's), before the form's.
         member.gender = member.gender or {"MALE": "M", "FEMALE": "F"}.get(personal.get("gender") or "")
         member.phone = member.phone or personal.get("mobile") or app.user.phone
-        member.id_number = member.id_number or personal.get("id_number") or None
+        checked_id = app.user.identifier_number if app.user.identifier_type == "NationalId" else None
+        member.id_number = member.id_number or checked_id or personal.get("id_number") or None
         member.location = member.location or where.get("county_of_residence") or personal.get("town") or None
         if app.fee_status == App.FeeStatus.PAID:
             member.registration_fee = member.registration_fee or app.fee_amount

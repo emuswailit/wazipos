@@ -68,6 +68,7 @@ class Command(BaseCommand):
         parser.add_argument("--sacco-type", default="BOSA", choices=["BOSA", "FOSA"])
         parser.add_argument("--member", action="append", help="Email or phone of a user to add as a member (repeatable; default omaria@jambopay.com)")
         parser.add_argument("--official", action="append", help=f"email-or-phone:ROLE to appoint, e.g. a@b.com:TREASURER (repeatable; default {', '.join(DEFAULT_OFFICIALS)})")
+        parser.add_argument("--no-officials", action="store_true", help="Appoint no officials (e.g. a local database whose users have no phone numbers yet)")
         parser.add_argument("--super-admin", action="append", help="Email or phone of a user given every console permission (repeatable; default omaria@jambopay.com)")
         parser.add_argument("--site", action="append", help=f"Hostname of NIF's website (repeatable; default {', '.join(DEFAULT_SITES)}): sign-ups there join NIF")
         parser.add_argument("--branch", default=BRANCH, help=f"Co-op Bank branch holding the accounts: branch code or name (default {BRANCH})")
@@ -87,7 +88,7 @@ class Command(BaseCommand):
         members = [self._user(m) for m in (o.get("member") or DEFAULT_MEMBERS)]
         super_admins = [self._user(m) for m in (o.get("super_admin") or DEFAULT_SUPER_ADMINS)]
         officials = []
-        for item in o.get("official") or DEFAULT_OFFICIALS:
+        for item in ([] if o.get("no_officials") else (o.get("official") or DEFAULT_OFFICIALS)):
             who, _, role = str(item).rpartition(":")
             if not who:
                 raise CommandError(f"--official {item}: write it as email-or-phone:ROLE")

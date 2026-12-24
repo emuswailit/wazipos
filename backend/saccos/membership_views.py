@@ -42,6 +42,7 @@ ROUTES = {
     "MembershipApplications": (ms.applications, "Applications", "result"),
     "ApplicationDetail": (ms.application_detail, "Application", "application"),
     "DecideApplication": (ms.decide, "Decision saved", "application"),
+    "CheckApplicantId": (ms.check_applicant_id, "ID marked as checked", "application"),
 }
 
 
@@ -82,6 +83,33 @@ def membershipDocumentsAPIView(request):
         return custom_errors_response(1, e.message, e.errors)
     except Exception as e:  # noqa: BLE001
         return _server_error("UploadDocument", request, e)
+
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
+@renderer_classes([JSONRenderer])
+@throttle_classes([MembershipThrottle])
+def membershipIdentityAPIView(request):
+    """POST membership/identity (multipart) {id_number, id_front?, id_back?}: my national ID."""
+    try:
+        return custom_success_message(0, "ID saved", ms.save_my_id(request.user, request.data, request.FILES), "identity")
+    except SaccoError as e:
+        return custom_errors_response(1, e.message, e.errors)
+    except Exception as e:  # noqa: BLE001
+        return _server_error("SaveMyId", request, e)
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def membershipIdPhotoView(request, pk, side):
+    """GET membership/applications/<id>/id-photo/<front|back>: for the applicant and the SACCO's officials."""
+    d = ms.id_photo_for(request.user, pk, side)
+    if not d or not d.document:
+        return JsonResponse({"response_code": 1, "response_message": "Not found"}, status=404)
+    import mimetypes
+
+    return FileResponse(d.document.open("rb"), content_type=mimetypes.guess_type(d.document.name)[0] or "application/octet-stream")
 
 
 @api_view(["GET"])

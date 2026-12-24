@@ -49,7 +49,7 @@ ACTION_PERMISSIONS = {
     "MembershipApplications": "console.view", "ApplicationDetail": "console.view",
     # members
     "AddSaccoMember": "members.manage", "SetSaccoMemberActive": "members.manage", "SetMembershipNumber": "members.manage",
-    "DecideJoinRequest": "members.decide", "DecideApplication": "members.decide",
+    "DecideJoinRequest": "members.decide", "DecideApplication": "members.decide", "CheckApplicantId": "members.decide",
     # loans
     "DecideLoan": "loans.decide",
     # money

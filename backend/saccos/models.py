@@ -2600,6 +2600,11 @@ class SaccoMembershipApplications(models.Model):
     decision_note = models.CharField(max_length=300, null=True, blank=True)
     membership_number = models.CharField(max_length=30, null=True, blank=True)
     member = models.ForeignKey(Members, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    # The applicant's national ID, checked by an official against the photos of both sides
+    # (no IPRS check for SACCO sign-ups for now: user, 2026-12-23). Needed before approval.
+    id_checked_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    id_checked_at = models.DateTimeField(null=True, blank=True)
+    id_check_note = models.CharField(max_length=300, null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
