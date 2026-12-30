@@ -16,7 +16,7 @@ binaryornot==0.4.4
 blinker==1.6.2
 boto3==1.20.54
 botocore==1.23.54
-Brotli==1.0.9
+Brotli>=1.2.0,<2
 celery==5.3.1
 certifi==2022.9.24
 cffi==1.15.1
