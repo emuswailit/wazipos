@@ -869,7 +869,7 @@ def _notify_paid(c):
         return
     SaccoContributions.objects.filter(pk=c.pk).update(notified=True)
     try:
-        from core.notify import deliver_to_users, later, money
+        from core.notify import deliver_to_users, later, money, parties, party
 
         sacco, user = c.sacco, c.member.user
         label = ContributionKind(c.narrative).label if c.narrative in ContributionKind.values else "Payment"
@@ -879,9 +879,11 @@ def _notify_paid(c):
         brand = brand_of(sacco)
         went = "It is in the sacco's collection wallet." if (brand and c.method == SaccoContributions.Method.MOBILE) else "It went straight to the sacco's payout account."
 
+        both = parties(party(_name(user)), sacco)
+
         def build():
-            deliver_to_users(officials, f"{sacco.title}: {money(c.amount)} received", [f"{_name(user)} paid {money(c.amount)} for {what}.", f"Reference: {ref}. {went}"], brand=brand)
-            deliver_to_users([user], f"Receipt - {sacco.title}", [f"You paid {money(c.amount)} to {sacco.title} for {what}.", *([f"Transaction fee: {money(c.fee)}. Total: {money(c.amount + c.fee)}."] if c.fee else []), f"Reference: {ref}"], brand=brand)
+            deliver_to_users(officials, f"{sacco.title}: {money(c.amount)} received", [f"{_name(user)} paid {sacco.title} {money(c.amount)} for {what}.", *both, f"Reference: {ref}. {went}"], brand=brand)
+            deliver_to_users([user], f"Receipt - {sacco.title}", [f"{_name(user)} paid {sacco.title} {money(c.amount)} for {what}.", *both, *([f"Transaction fee: {money(c.fee)}. Total: {money(c.amount + c.fee)}."] if c.fee else []), f"Reference: {ref}"], brand=brand)
 
         later(build)
     except Exception:  # noqa: BLE001 - a notice never breaks a payment
@@ -1240,9 +1242,9 @@ def record_payout(user, data):
     c.save(update_fields=["paid_out_amount", "paid_out_reference", "paid_out_at", "paid_out_by"])
     if c.recipient_id:
         try:
-            from core.notify import money, notify_users
+            from core.notify import money, notify_users, parties, party
 
-            notify_users([c.recipient.member.user], f"{sacco.title}: your payout", [f"{sacco.title} recorded paying you {money(c.paid_out_amount)} from {plan.title} (cycle {c.number}).", f"Reference: {c.paid_out_reference or '-'}"], brand=brand_of(sacco))
+            notify_users([c.recipient.member.user], f"{sacco.title}: your payout", [f"{sacco.title} recorded paying you {money(c.paid_out_amount)} from {plan.title} (cycle {c.number}).", *parties(sacco, party(_name(c.recipient.member.user))), f"Reference: {c.paid_out_reference or '-'}"], brand=brand_of(sacco))
         except Exception:  # noqa: BLE001
             pass
     return _cycle_json(c)

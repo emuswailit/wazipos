@@ -38,6 +38,40 @@ def money(value):
         return f"KES {value}"
 
 
+def party_name(who, fallback="A customer"):
+    """The plain name of whoever pays or is paid: a business (Entities), a person (Users) or a typed name."""
+    if who is None or isinstance(who, str):
+        return " ".join((who or "").split()) or fallback
+    if hasattr(who, "entity_type"):
+        if str(who.entity_type or "").lower() == "default":  # the platform business: its title can change
+            return "WaziPOS"
+        return str(who.title or "").strip() or fallback
+    name = " ".join(x for x in (getattr(who, "first_name", None), getattr(who, "last_name", None)) if x and x != "None")
+    return " ".join(name.split()) or fallback
+
+
+def party(who, fallback="A customer", business=None):
+    """
+    "Jane Doe (individual)" / "Mama Mboga Shop (business)". `business` says which one a typed
+    name is (default: an individual); an Entities / Users row knows by itself.
+    """
+    if hasattr(who, "entity_type"):
+        business = True
+    return f"{party_name(who, fallback)} ({'business' if business else 'individual'})"
+
+
+def parties(payer, payee, done=True):
+    """
+    The two lines EVERY payment message carries (the user, 2026-12-30): who paid and who
+    received, each a business or an individual. Pass an Entities / Users row, or a ready
+    party(...) text. done=False: the money has not moved (waiting, failed, rejected).
+    """
+    def text(who):
+        return who if isinstance(who, str) else party(who)
+
+    return [f"{'Paid by' if done else 'From'}: {text(payer)}", f"{'Paid to' if done else 'To'}: {text(payee)}"]
+
+
 def entity_admins(entity):
     """The people who run a business: super admins for it, its owner and administrator."""
     if entity is None:

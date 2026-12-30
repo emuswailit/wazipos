@@ -20,6 +20,8 @@
 #     rent                          landlord admins: email
 #     (bar tabs, counter sales, WiFi vouchers and fares are high-volume micro
 #      payments: no per-payment email; they appear in payouts)
+#     EVERY payment message names who paid and who received, business or individual
+#     (core.notify.parties), in the text and as "Paid by" / "Paid to" lines.
 #   PAYOUTS (payments.OrderPayouts)
 #     paid      business: email          person: SMS + email
 #     failed / waiting for a payout account    payee: SMS + email (they must act)
@@ -31,7 +33,7 @@ from django.db.models.signals import post_save, pre_save
 from django.db.models import Q as models_q
 from django.utils import timezone
 
-from core.notify import deliver_to_entity, deliver_to_users, later, money
+from core.notify import deliver_to_entity, deliver_to_users, later, money, parties, party, party_name
 
 
 # ---------------------------------------------------------------- helpers
@@ -179,6 +181,18 @@ PAYMENTS = {
 }
 
 
+def _customer(name, user, fallback="A customer"):
+    """The paying customer: the name on the order or bill, else their account's name."""
+    return party_name(name, "") or party_name(user, fallback)
+
+
+def _credit_lender(p):
+    """The lender's name when WaziPOS Credit paid this order (credit/adapters.py settle), else None."""
+    if getattr(p, "telco", None) != "WAZIPOS_CREDIT":
+        return None
+    return str(p.description or "").partition(" - ")[2].strip() or "The lender"
+
+
 def _b2b_payment_success(sender, instance, created, **kwargs):
     if not _became(instance, created, "SUCCESS"):
         return
@@ -196,9 +210,13 @@ def _b2b_payment_success(sender, instance, created, **kwargs):
         ref = _ref(order, ("reference_number", "document_number"))
         method = p.payment_method.title if getattr(p, "payment_method_id", None) else "Mobile money"
         held = bool(getattr(p, "pay_in_reference_number", None))
+        lender = _credit_lender(p)
+        payer = f"{party(lender, business=True)}, for {party(buyer)}" if lender else buyer
+        who = f"{lender} (WaziPOS Credit) paid {seller.title}" if lender else f"{buyer.title} paid {seller.title}"
         deliver_to_entity(
             seller, f"Payment received · {ref}",
-            [f"{buyer.title} paid {money(p.amount)} ({method}) for {what} {ref}.",
+            [f"{who} {money(p.amount)} ({method}) for {what} {ref}{f' of {buyer.title}' if lender else ''}.",
+             *parties(payer, seller),
              ("It is in your business wallet, goods and delivery together." if is_with_business(getattr(p, "pay_in_reference_number", None))
               else "WaziPOS holds it and pays it to you." if held else "Recorded as paid directly to you."),
              "Prepare the order now."],
@@ -206,7 +224,8 @@ def _b2b_payment_success(sender, instance, created, **kwargs):
         )
         deliver_to_entity(
             buyer, f"Payment receipt · {ref}",
-            [f"You paid {money(p.amount)} ({method}) to {seller.title} for {what} {ref}.",
+            [f"{who} {money(p.amount)} ({method}) for {what} {ref}.",
+             *parties(payer, seller),
              f"Reference: {getattr(p, 'pay_in_reference_number', None) or getattr(p, 'reference', '') or p.pk}"],
         )
 
@@ -224,12 +243,17 @@ def _customer_payment_success(sender, instance, created, **kwargs):
         if not o or str(o.order_origin).upper() != "CUSTOMER":
             return  # counter sales: no email per sale
         ref = str(o.order_number or o.reference_number or str(o.pk)[:8].upper())
+        who, lender = _customer(o.customer_name, o.customer), _credit_lender(p)
+        payer = f"{party(lender, business=True)}, for {party(who)}" if lender else party(who)
+        paid = f"{lender} (WaziPOS Credit)" if lender else who
         deliver_to_entity(o.entity, f"Payment received · order {ref}",
-                          [f"{o.customer_name or 'A customer'} paid {money(p.amount)} for online order {ref}.", "Prepare it now."],
+                          [f"{paid} paid {o.entity.title} {money(p.amount)} for online order {ref}.",
+                           *parties(payer, o.entity), "Prepare it now."],
                           push=True, data={"type": "customer_order", "order": str(o.pk)})
         if o.customer_id:
             deliver_to_users(_user_email_only(o.customer), f"Payment receipt · order {ref}",
-                             [f"You paid {money(p.amount)} to {o.entity.title} for order {ref}.", f"Reference: {p.reference_number or p.pk}"])
+                             [f"{paid} paid {o.entity.title} {money(p.amount)} for order {ref}.",
+                              *parties(payer, o.entity), f"Reference: {p.reference_number or p.pk}"])
 
     later(build)
 
@@ -245,12 +269,12 @@ def _food_payment_success(sender, instance, created, **kwargs):
         if not o or str(o.order_origin).upper() != "CUSTOMER":
             return
         ref = str(o.document_number or str(o.pk)[:8].upper())
-        deliver_to_entity(o.entity, f"Payment received · food order {ref}",
-                          [f"{o.customer_name or 'A customer'} paid {money(p.amount)} for order {ref}."], push=True,
+        who = _customer(o.customer_name, o.customer)
+        lines = [f"{who} paid {o.entity.title} {money(p.amount)} for order {ref}.", *parties(party(who), o.entity)]
+        deliver_to_entity(o.entity, f"Payment received · food order {ref}", lines, push=True,
                           data={"type": "food_order", "order": str(o.pk)})
         if o.customer_id:
-            deliver_to_users(_user_email_only(o.customer), f"Payment receipt · {o.entity.title}",
-                             [f"You paid {money(p.amount)} to {o.entity.title} for order {ref}."])
+            deliver_to_users(_user_email_only(o.customer), f"Payment receipt · {o.entity.title}", lines)
 
     later(build)
 
@@ -266,12 +290,12 @@ def _stay_payment_success(sender, instance, created, **kwargs):
         if not b:
             return
         ref = str(b.document_number or str(b.pk)[:8].upper())
-        deliver_to_entity(b.entity, f"Payment received · stay {ref}",
-                          [f"{b.guest_name or 'A guest'} paid {money(p.amount)} for stay {ref} ({b.nights} night(s))."], push=True,
+        who = _customer(b.guest_name, b.customer, "A guest")
+        lines = [f"{who} paid {b.entity.title} {money(p.amount)} for stay {ref} ({b.nights} night(s)).", *parties(party(who), b.entity)]
+        deliver_to_entity(b.entity, f"Payment received · stay {ref}", lines, push=True,
                           data={"type": "room_booking", "booking": str(b.pk)})
         if b.customer_id:
-            deliver_to_users(_user_email_only(b.customer), f"Payment receipt · {b.entity.title}",
-                             [f"You paid {money(p.amount)} to {b.entity.title} for stay {ref}."])
+            deliver_to_users(_user_email_only(b.customer), f"Payment receipt · {b.entity.title}", lines)
 
     later(build)
 
@@ -290,13 +314,16 @@ def _salon_payment_success(sender, instance, created, **kwargs):
         what = ", ".join(l.title for l in inv.lines.filter(is_void=False)[:6]) or "bill"
         vehicle = f" ({a.vehicle_reg})" if a is not None and getattr(a, "vehicle_reg", None) else ""
         method = p.payment_method.title if p.payment_method_id else "payment"
+        who = _customer(inv.customer_name, inv.customer)
         deliver_to_entity(inv.entity, f"Payment received · {inv.reference}",
-                          [f"{inv.customer_name or 'A customer'}{vehicle} paid {money(p.amount)} by {method} for {what}.",
+                          [f"{who}{vehicle} paid {inv.entity.title} {money(p.amount)} by {method} for {what}.",
+                           *parties(party(who), inv.entity),
                            f"Bill total {money(inv.total)}."], push=True,
                           data={"type": "SALON_INVOICE", "invoice": str(inv.pk)})
         if inv.customer_id:
             deliver_to_users(_user_email_only(inv.customer), f"Payment receipt · {inv.entity.title}",
-                             [f"You paid {money(p.amount)} to {inv.entity.title} for {what} (bill {inv.reference}).",
+                             [f"{who} paid {inv.entity.title} {money(p.amount)} for {what} (bill {inv.reference}).",
+                              *parties(party(who), inv.entity),
                               f"Reference: {p.psp_reference_number or p.reference_number or '-'}"])
 
     later(build)
@@ -329,8 +356,20 @@ def _subscription_payment_success(sender, instance, created, **kwargs):
                     pass
         else:
             what = f"{p.months or 1} month(s) of WaziPOS"
+        wazipos = party("WaziPOS", business=True)
+        if purpose == "USER_TOKENS":
+            # A person's own AI tokens, recorded against the platform business: this goes to WaziPOS's
+            # admins (money in). The buyer's receipt is sent by aiconsole.services.credit_user_topup.
+            buyer = party_name(p.owner, "A WaziPOS user")
+            deliver_to_entity(p.entity, "Payment received · WaziPOS AI tokens",
+                              [f"{buyer} paid WaziPOS {money(p.amount)} for {what}.",
+                               *parties(party(buyer), wazipos), f"Reference: {p.reference_number}"])
+            return
+        made_by = party_name(p.owner, "") if p.owner_id else ""
         deliver_to_entity(p.entity, "Payment receipt · WaziPOS",
-                          [f"We received {money(p.amount)} for {what}. Thank you.", f"Reference: {p.reference_number}"])
+                          [f"{p.entity.title} paid WaziPOS {money(p.amount)} for {what}. Thank you.",
+                           *parties(party(p.entity.title, business=True), wazipos),
+                           f"Payment made by: {made_by}" if made_by else "", f"Reference: {p.reference_number}"])
 
     later(build)
 
@@ -347,8 +386,11 @@ def _rent_payment_success(sender, instance, created, **kwargs):
         from payments.utils.entity_wallets import is_with_business
 
         unit = getattr(p.property_unit, "title", None) if getattr(p, "property_unit_id", None) else None
+        let = p.property_unit.unit_tenants.filter(is_active="true").select_related("tenant").order_by("-created").first() if p.property_unit_id else None
+        who = party_name(let.tenant if let else None, "A tenant")
         deliver_to_entity(p.entity, "Rent received",
-                          [f"{money(p.amount)} rent received{f' for {unit}' if unit else ''} ({p.months or 1} month(s)).",
+                          [f"{who} paid {p.entity.title} {money(p.amount)} rent{f' for {unit}' if unit else ''} ({p.months or 1} month(s)).",
+                           *parties(party(who), p.entity),
                            "It is in your business wallet." if is_with_business(getattr(p, "reference_number", None))
                            else "It is paid out to your payout account."])
 
@@ -388,9 +430,16 @@ def notify_payout(row):
     payee_user = row.payee_user if row.payee_user_id else None
     person = payee_user is not None
     what = f"{row.get_payee_kind_display().lower()} · {row.order_reference}"
+    # These leave WaziPOS's own accounts; `seller` is the business the money was earned from.
+    payee = payee_user or (row.payee_entity if row.payee_entity_id else None)
+    to = party_name(payee, "The payee")
+    earned = row.seller if row.seller_id and row.seller_id != row.payee_entity_id else None
+    both = parties(party("WaziPOS", business=True), party(payee, "The payee"), done=status == OrderPayouts.Status.PAID)
+    if earned is not None and str(earned.entity_type or "").lower() != "default":
+        both.append(f"On behalf of: {party(earned)}")
     if status == OrderPayouts.Status.PAID:
         subject = f"Paid out {money(row.amount)}"
-        lines = [f"We paid {money(row.amount)} to your payout account ({what}).",
+        lines = [f"WaziPOS paid {to} {money(row.amount)} ({what}).", *both,
                  f"Reference: {row.psp_reference or row.reference_number or '-'}"]
         sms = person
     elif status == OrderPayouts.Status.FAILED:
@@ -399,16 +448,16 @@ def notify_payout(row):
             # WaziPOS's side (the till, its PIN, JamboPay permissions): the payee can't fix it, and
             # must never see our settings or references. WaziPOS admins are alerted separately.
             subject = f"Payout of {money(row.amount)} delayed"
-            lines = [f"Your payout of {money(row.amount)} ({what}) is delayed by a problem on WaziPOS's side.",
+            lines = [f"The payout of {money(row.amount)} from WaziPOS to {to} ({what}) is delayed by a problem on WaziPOS's side.", *both,
                      "Nothing is needed from you; we will pay it as soon as it is fixed."]
         else:
             subject = f"Payout of {money(row.amount)} failed"
-            lines = [f"We could not pay {money(row.amount)} ({what}): {_payee_safe(note) or 'the payment was rejected'}.",
+            lines = [f"WaziPOS could not pay {to} {money(row.amount)} ({what}): {_payee_safe(note) or 'the payment was rejected'}.", *both,
                      "Check your payout account details on WaziPOS; we will retry once they are correct."]
         sms = True
     elif status == OrderPayouts.Status.NO_ACCOUNT:
         subject = f"Open your WaziPOS wallet to receive {money(row.amount)}"
-        lines = [f"{money(row.amount)} is waiting for you ({what}).",
+        lines = [f"{money(row.amount)} from WaziPOS is waiting for {to} ({what}).", *both,
                  ("Open your business collection wallet on WaziPOS (Profile → Business wallet) and it is paid into it automatically."
                   if row.payee_entity_id else
                   "Open your WaziPOS wallet (Shopping → My Wallet) and it is paid into it automatically.")]
@@ -451,6 +500,23 @@ def _payout_saved(sender, instance, created, **kwargs):
         later(lambda: (lambda r: notify_payout(r) if r else None)(_fresh(sender, pk)))
 
 
+def _wallet_payee(p):
+    """Who a business wallet payout goes to, as a party(...) text."""
+    name = p.destination_name or p.destination_number
+    kind = str(p.destination_type or "").upper()
+    if p.payout_account_id:  # the business's own registered payout account
+        return party(p.entity) if name == p.entity.title else f"{party(p.entity)}, account {name}"
+    if kind == "WALLET":
+        from payments.models import JambopayAccounts
+
+        a = JambopayAccounts.objects.filter(account_number=p.destination_number).select_related("entity", "holder").first()
+        if a is not None:
+            return party(a.entity) if a.entity_id else party(a.holder, name)
+    if kind == "BANK":  # a bank does not tell us whose kind of account it is
+        return f"{name} (bank account)"
+    return party(name, business=kind in ("TILL", "PAYBILL"))
+
+
 def notify_wallet_payout(p):
     """
     A payout from a business's collection wallet (payments.EntityWalletPayouts) moved on:
@@ -466,6 +532,7 @@ def notify_wallet_payout(p):
     title = p.entity.title
     brand = brand_of(p.entity)
     what = f"{money(p.amount)} to {p.destination_name or p.destination_number}"
+    both = parties(p.entity, _wallet_payee(p), done=p.status == W.Status.SUCCESS)
     data = {"type": "collection_wallet_payout", "payout": str(p.pk)}
     verbs = {W.Status.PENDING_MAKER: "consent to (as a maker)", W.Status.PENDING_CHECKER: "check",
              W.Status.PENDING_BIZ_ADMIN: "consent to (as the business administrator)", W.Status.PENDING_ADMIN: "release (generate the OTP for)"}
@@ -475,11 +542,11 @@ def notify_wallet_payout(p):
             return
         subject = f"{title}: payout waiting for you"
         lines = [f"Please {verbs[p.status]} the payout of {what} from {title}'s collection wallet.",
-                 "Open WaziPOS → Profile → Business wallet."]
+                 *both, "Open WaziPOS → Profile → Business wallet."]
         if brand:  # a SACCO with its own site: the treasurer asked, the chairperson approves there
             by = _person(p.requested_by)["name"] if p.requested_by_id else "The treasurer"
             lines = [f"{by} asked to pay {what}. Please {'release' if p.status == W.Status.PENDING_ADMIN else 'approve'} or reject it.",
-                     f"Open {brand.where}."]
+                     *both, f"Open {brand.where}."]
         deliver_to_users(people, subject, lines, email=True, sms=True, push=True, sms_text=f"{subject}. {lines[0]}", data=data, brand=brand)
         return
     if p.status not in (W.Status.SUCCESS, W.Status.FAILED, W.Status.REJECTED):
@@ -487,7 +554,7 @@ def notify_wallet_payout(p):
     subject = {W.Status.SUCCESS: f"{title}: paid out {money(p.amount)}",
                W.Status.FAILED: f"{title}: payout of {money(p.amount)} failed",
                W.Status.REJECTED: f"{title}: payout of {money(p.amount)} rejected"}[p.status]
-    lines = [f"Payout of {what} from the collection wallet: {p.get_status_display().lower()}."]
+    lines = [f"Payout of {what} from {title}'s collection wallet: {p.get_status_display().lower()}.", *both]
     if p.note:
         lines.append(_payee_safe(p.note))
     from core.notify import entity_admins

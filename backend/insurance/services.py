@@ -467,10 +467,14 @@ def _activate(p):
         end = start + timedelta(days=DURATION_DAYS.get(p.product, 30))
     p.status, p.starts_at, p.ends_at, p.paid_at = "ACTIVE", start, end, now
     p.save(update_fields=["status", "starts_at", "ends_at", "paid_at", "updated"])
+    from core.notify import parties, party
+
     q = p.quote or {}
+    payer = p.entity if p.entity_id else party(p.holder, "The policy holder")
     _tell(p.holder, f"{q.get('name', 'Cover')} is on", [
         f"Policy {p.policy_number}: covered up to KES {float(p.cover_amount):,.0f} until {timezone.localtime(end):%d %b %Y, %H:%M}.",
         f"Premium paid: KES {float(p.premium):,.0f}.",
+        *parties(payer, party("WaziPOS Cover", business=True)),
         "If something happens, open WaziPOS → Insurance → Claims.",
     ], push=True)
 
@@ -733,7 +737,12 @@ def desk_decide(user, data, request=None):
         "PAID": ("Claim paid", f"Claim {c.claim_number}: KES {float(c.approved_amount or 0):,.0f} has been paid."),
     }.get(status)
     if msg:
-        _tell(c.claimant, msg[0], [msg[1]], push=True, sms=status in ("APPROVED", "PAID"))
+        lines = [msg[1]]
+        if status == "PAID":
+            from core.notify import parties, party
+
+            lines += parties(party(underwriter() or "WaziPOS Cover", business=True), party(c.claimant, "The claimant"))
+        _tell(c.claimant, msg[0], lines, push=True, sms=status in ("APPROVED", "PAID"))
     return claim_out(c, request, desk=True)
 
 

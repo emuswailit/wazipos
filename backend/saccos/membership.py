@@ -526,7 +526,7 @@ def _submit(app):
     app.status, app.submitted_at = App.Status.SUBMITTED, timezone.now()
     app.save(update_fields=["status", "submitted_at", "updated"])
     try:
-        from core.notify import later, notify_users
+        from core.notify import later, money, notify_users, parties, party
 
         sacco = app.sacco
         officials = [sacco.owner] if sacco.owner_id else []
@@ -534,7 +534,9 @@ def _submit(app):
         from saccos.whitelabel import brand_of
 
         name, brand = _name(app.user), brand_of(sacco)
-        later(lambda: notify_users(officials, f"{sacco.title}: new membership application", [f"{name} applied to join {sacco.title} and paid the registration fee.", "Review it in the SACCO console."], brand=brand))
+        fee = app.fee_amount or 0
+        paid = [f"{name} applied to join {sacco.title} and paid the registration fee of {money(fee)}.", *parties(party(name), sacco)] if fee > 0 else [f"{name} applied to join {sacco.title}."]
+        later(lambda: notify_users(officials, f"{sacco.title}: new membership application", [*paid, "Review it in the SACCO console."], brand=brand))
     except Exception:  # noqa: BLE001 - never block on a notification
         pass
 

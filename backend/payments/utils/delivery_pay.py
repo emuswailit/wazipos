@@ -140,17 +140,19 @@ def sync(p):
 
 
 def _tell_paid(p, rows):
-    from core.notify import deliver_to_entity, deliver_to_users, later
+    from core.notify import deliver_to_entity, deliver_to_users, later, parties, party, party_name
 
     first = rows[0]
+    payee = first.payee_user if first.payee_user_id else first.payee_entity
+    both = parties(first.seller, party(payee, "Rider"))
     refs = ", ".join(r.order_reference for r in rows[:5]) + (f" and {len(rows) - 5} more" if len(rows) > 5 else "")
     subject = f"{first.seller.title} paid you KES {p.amount:,.0f}"
-    text = f"{first.seller.title} paid KES {p.amount:,.0f} into your WaziPOS wallet for order {refs}. Reference: {p.psp_reference or p.reference_number or '-'}"
+    text = f"{first.seller.title} paid {party_name(payee, 'Rider')} KES {p.amount:,.0f} into your WaziPOS wallet for order {refs}. Reference: {p.psp_reference or p.reference_number or '-'}"
     channels = dict(email=True, sms=True, push=True, sms_text=f"WaziPOS: {text}"[:300], data={"type": "payout", "payout": str(p.pk)})
     if first.payee_user_id:
-        later(lambda: deliver_to_users([first.payee_user], subject, [text], **channels))
+        later(lambda: deliver_to_users([first.payee_user], subject, [text, *both], **channels))
     else:
-        later(lambda: deliver_to_entity(first.payee_entity, subject, [text], **channels))
+        later(lambda: deliver_to_entity(first.payee_entity, subject, [text, *both], **channels))
 
 
 def connect_signals():

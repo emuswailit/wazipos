@@ -655,9 +655,11 @@ def credit_user_topup(payment):
     except Exception as ex:  # noqa: BLE001 — the tokens are already credited
         log.error("User token top-up %s payout not queued: %s", payment.pk, ex)
     try:
-        from core.notify import deliver_to_users
+        from core.notify import deliver_to_users, parties, party, party_name
 
-        deliver_to_users([user], "WaziPOS AI tokens added", [f"{tokens:,.2f} tokens are in your WaziPOS AI balance (KES {paid:,.0f} paid)."],
+        deliver_to_users([user], "Payment receipt · WaziPOS AI tokens added",
+                         [f"{party_name(user, 'You')} paid WaziPOS KES {paid:,.0f}: {tokens:,.2f} tokens are in your WaziPOS AI balance.",
+                          *parties(party(user, "You"), party("WaziPOS", business=True)), f"Reference: {payment.reference_number or '-'}"],
                          email=True, push=True)
     except Exception:  # noqa: BLE001 — a notice only
         pass

@@ -884,28 +884,39 @@ def _tell_desk(subject, lines):
         log.warning("desk notice failed: %s", e)
 
 
+def _borrower(f):
+    return f.borrower_entity if f.borrower_entity_id else f.borrower_user
+
+
 def _notify_disbursed(f):
-    from core.notify import later
+    from core.notify import later, parties, party, party_name
 
     fid = f.pk
 
     def build():
         x = Facilities.objects.select_related("lender", "lender__entity", "borrower_entity", "borrower_user", "seller").get(pk=fid)
+        who = party_name(_borrower(x))
+        both = [*parties(party(x.lender.display_name, business=True), x.seller), f"On behalf of: {party(_borrower(x))}"]
         terms = [
             f"{x.lender.display_name} paid {kes(x.principal)} to {x.seller.title} for order {x.order_reference}.",
+            *both,
             f"Repay {kes(x.total_due)} by {x.due_date:%a %d %b %Y} — interest {kes(x.interest)}, admin fee {kes(x.admin_fee)}, excise duty {kes(x.excise)} (APR {x.apr:.0f}%).",
             "Repay early or in parts any time in WaziPOS → Credit; every repayment goes straight to your lender.",
         ]
         _tell_borrower(x, f"Loan {x.reference}: order paid", terms, push=True, sms=True)
         from core.notify import deliver_to_entity
 
-        deliver_to_entity(x.lender.entity, f"New loan {x.reference}", [f"{kes(x.principal)} to {x.borrower_entity.title if x.borrower_entity_id else 'a customer'} for an order at {x.seller.title}.", f"{kes(x.total_due)} due {x.due_date:%d %b %Y}.", f"Float left: {kes(x.lender.float_balance)}."], email=True, push=True)
+        deliver_to_entity(x.lender.entity, f"New loan {x.reference}", [f"{x.lender.display_name} paid {x.seller.title} {kes(x.principal)} for {who}'s order {x.order_reference}.", *both, f"{kes(x.total_due)} due {x.due_date:%d %b %Y}.", f"Float left: {kes(x.lender.float_balance)}."], email=True, push=True)
 
     later(build)
 
 
 def _notify_repaid(f, r):
     f = Facilities.objects.select_related("lender", "lender__entity", "borrower_entity", "borrower_user").get(pk=f.pk)
+    from core.notify import parties, party, party_name
+
     full = f.status == "REPAID"
-    _tell_borrower(f, "Repayment received" if not full else "Loan repaid", [f"{kes(r.amount)} received by {f.lender.display_name} for loan {f.reference}.", "Thank you — your loan is fully repaid and your WaziScore went up." if full else f"Still to pay: {kes(f.outstanding)} by {f.due_date:%d %b}."], push=True)
-    _tell_lender(f, "Repayment received", [f"{kes(r.amount)} paid into your wallet for loan {f.reference}.", "Loan fully repaid." if full else f"Outstanding: {kes(f.outstanding)}."])
+    who, lender = party_name(_borrower(f), "The borrower"), f.lender.display_name
+    both = parties(party(_borrower(f), "The borrower"), party(lender, business=True))
+    _tell_borrower(f, "Repayment received" if not full else "Loan repaid", [f"{who} paid {lender} {kes(r.amount)} for loan {f.reference}.", *both, "Thank you — your loan is fully repaid and your WaziScore went up." if full else f"Still to pay: {kes(f.outstanding)} by {f.due_date:%d %b}."], push=True)
+    _tell_lender(f, "Repayment received", [f"{who} paid {kes(r.amount)} into {lender}'s wallet for loan {f.reference}.", *both, "Loan fully repaid." if full else f"Outstanding: {kes(f.outstanding)}."])

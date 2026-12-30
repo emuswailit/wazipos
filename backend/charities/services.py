@@ -484,15 +484,16 @@ def _notify_donation(d):
         return
     CharityDonations.objects.filter(pk=d.pk).update(notified=True)
     try:
-        from core.notify import deliver_to_users, later, money
+        from core.notify import deliver_to_users, later, money, parties, party
 
         c, what = d.charity, (d.appeal.title if d.appeal_id else "general donations")
         officials = _officials(c)
+        donor = "An anonymous donor" if d.is_anonymous else _name(d.donor)
 
         def build():
-            deliver_to_users(officials, f"{c.title}: {money(d.amount)} donated", [f"{'An anonymous donor' if d.is_anonymous else _name(d.donor)} gave {money(d.amount)} to {what}.", f"Reference: {d.reference_number}. It is in the charity wallet."] + ([f"Message: {d.message}"] if d.message else []))
+            deliver_to_users(officials, f"{c.title}: {money(d.amount)} donated", [f"{donor} gave {c.title} {money(d.amount)} for {what}.", *parties(party(donor), c), f"Reference: {d.reference_number}. It is in the charity wallet."] + ([f"Message: {d.message}"] if d.message else []))
             if d.donor_id:
-                deliver_to_users([d.donor], f"Thank you - {c.title}", [f"You gave {money(d.amount)} to {c.title} ({what}).", f"Reference: {d.reference_number}"])
+                deliver_to_users([d.donor], f"Thank you - {c.title}", [f"{_name(d.donor)} gave {c.title} {money(d.amount)} ({what}).", *parties(party(_name(d.donor)), c), f"Reference: {d.reference_number}"])
 
         later(build)
     except Exception:  # noqa: BLE001
@@ -785,9 +786,11 @@ def _sync_payouts(rows):
         p.save(update_fields=["status", "note", "updated"])
         if p.status == CharityPayouts.Status.SUCCESS:
             try:
-                from core.notify import money, notify_users
+                from core.notify import money, notify_users, parties, party
 
-                notify_users(_officials(p.charity), f"{p.charity.title}: payout sent", [f"{money(p.amount)} was paid out to {p.destination_name or p.destination_number} ({p.destination_type.lower()}).", f"Reference: {p.reference_number}"])
+                to, how = p.destination_name or p.destination_number, str(p.destination_type or "").upper()
+                payee = f"{to} (bank account)" if how == "BANK" else party(to, business=how in ("TILL", "PAYBILL"))
+                notify_users(_officials(p.charity), f"{p.charity.title}: payout sent", [f"{p.charity.title} paid {to} {money(p.amount)} ({how.lower()}).", *parties(p.charity, payee), f"Reference: {p.reference_number}"])
             except Exception:  # noqa: BLE001
                 pass
 

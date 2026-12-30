@@ -32,6 +32,7 @@ from django.db import transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from core.notify import parties, party
 from saccos.community import SaccoError, _admin_ctx, _date, _member_ctx, _money, _name, _sacco, ensure_profile, is_sacco_admin, membership
 from saccos.whitelabel import brand_of
 from saccos.models import (
@@ -602,7 +603,8 @@ def disburse(user, data):
     loan.disbursed_at, loan.disbursed_by, loan.first_due_on = timezone.now(), user, add_months(paid_on, 1)
     loan.save()
     _tell(sacco, [loan.member.user], f"{sacco.title}: your loan has been paid out",
-          [f"KES {loan.amount:,.0f} was sent to you (reference {reference}).",
+          [f"{sacco.title} sent you KES {loan.amount:,.0f} (reference {reference}).",
+           *parties(sacco, party(loan.member.display_name())),
            f"Repay KES {loan.instalment:,.0f} a month for {loan.months} months; the first instalment is due on {loan.first_due_on:%d %b %Y}."], sms=True)
     return loan_json(loan, detail=True)
 
@@ -631,7 +633,8 @@ def record_repayment(user, data):
     )
     settle(loan)
     _tell(sacco, [loan.member.user], f"{sacco.title}: loan repayment received",
-          [f"KES {amount:,.0f} was recorded against your loan (reference {reference}).", f"Left to repay: KES {max(left - amount, Decimal('0')):,.0f}."])
+          [f"KES {amount:,.0f} was recorded against your loan (reference {reference}).",
+           *parties(party(loan.member.display_name()), sacco), f"Left to repay: KES {max(left - amount, Decimal('0')):,.0f}."])
     return loan_json(loan, detail=True)
 
 
