@@ -72,7 +72,7 @@ const SW: Record<string, string> = {
     "NEW DUE DATE": "TAREHE MPYA YA KULIPA",
     "Select due date": "Chagua tarehe ya kulipa",
     "Reminder accepted by the SMS service for {to} at {at}. It should arrive shortly.": "Huduma ya SMS imepokea ukumbusho wa {to} saa {at}. Unapaswa kufika hivi karibuni.",
-    "Reminder accepted by the SMS service {lastReminder}. You can send another after {nextReminderAt}.": "Huduma ya SMS ilipokea ukumbusho {lastReminder}. Unaweza kutuma mwingine baada ya {nextReminderAt}.",
+    "Reminder accepted by the SMS service {lastReminder}. You can send it again after {nextReminderAt}.": "Huduma ya SMS ilipokea ukumbusho {lastReminder}. Unaweza kuutuma tena baada ya {nextReminderAt}.",
     "Send SMS payment reminder": "Tuma ukumbusho wa malipo kwa SMS",
     "Send SMS Reminder": "Tuma ukumbusho kwa SMS",
     "{count} tokens": "Tokeni {count}",

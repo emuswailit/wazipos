@@ -4,7 +4,7 @@
 // unpaid CREDIT orders: customer, phone, due date (red when overdue), and a
 // "Send SMS reminder" button for the business's owner or administrator, before or after
 // the due date. Each SMS costs the business 1 token. The server decides who may send,
-// writes the text (shown here first) and allows one reminder per order every 12 hours.
+// writes the text (shown here first) and allows sending it again after 10 minutes.
 
 import retailersApi, { type CreditReminderStatus } from '@/api/retailersApi';
 import { DateField } from '@/components/common/DateField';
@@ -33,7 +33,7 @@ function daysBetween(fromISO: string, toISO: string): number {
 }
 
 /** Must match COOLDOWN in backend retailers/utils/credit_reminders.py. */
-const REMINDER_COOLDOWN_MS = 12 * 60 * 60 * 1000;
+const REMINDER_COOLDOWN_MS = 10 * 60 * 1000;
 
 function formatDateTime(d: Date): string {
     return `${d.toLocaleDateString([], { day: '2-digit', month: 'short' })} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
@@ -128,6 +128,19 @@ export function CreditReminderPanel({
         };
     }, [askId, askDue]);
 
+    // Bring the button back by itself when the wait after the last reminder is over.
+    const waitFrom = reminder?.last_sent_at || (order as any)?.last_payment_reminder_at || '';
+    const [, tick] = useState(0);
+    useEffect(() => {
+        const left = waitFrom ? new Date(waitFrom).getTime() + REMINDER_COOLDOWN_MS - Date.now() : 0;
+        if (!(left > 0)) return;
+        const timer = setTimeout(() => {
+            setState((s) => (s.kind === 'sent' ? { kind: 'idle' } : s));
+            tick((n) => n + 1);
+        }, Math.min(left, REMINDER_COOLDOWN_MS) + 500);
+        return () => clearTimeout(timer);
+    }, [waitFrom]);
+
     if (!isUnpaidCredit(order)) return null;
 
     const o: any = order;
@@ -165,6 +178,7 @@ export function CreditReminderPanel({
                 const sentAt = String(body.reminder.sent_at || new Date().toISOString());
                 const at = new Date(sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 setState({ kind: 'sent', to: body.reminder.phone_number || phone, at });
+                setReminder((r) => (r ? { ...r, last_sent_at: sentAt } : r));
                 await storageService.patchOrder(order, { last_payment_reminder_at: sentAt } as any).catch(() => { });
                 onChanged?.();
                 return;
@@ -361,7 +375,7 @@ export function CreditReminderPanel({
                             <Text className="flex-1" style={{ color: '#047857', fontFamily: theme.font.bold, fontSize: 13 }}>
                                 {state.kind === 'sent'
                                     ? t('Reminder accepted by the SMS service for {to} at {at}. It should arrive shortly.', { to: state.to, at: state.at })
-                                    : t('Reminder accepted by the SMS service {lastReminder}. You can send another after {nextReminderAt}.', { lastReminder: formatDateTime(lastReminder!), nextReminderAt: formatDateTime(nextReminderAt!) })}
+                                    : t('Reminder accepted by the SMS service {lastReminder}. You can send it again after {nextReminderAt}.', { lastReminder: formatDateTime(lastReminder!), nextReminderAt: formatDateTime(nextReminderAt!) })}
                             </Text>
                         </View>
                     ) : (
@@ -385,7 +399,7 @@ export function CreditReminderPanel({
                                     <Ionicons name="chatbubble-ellipses" size={18} color="#fff" />
                                 )}
                                 <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 15 }}>
-                                    {state.kind === 'sending' ? t('Sending…') : t('Send SMS Reminder')}
+                                    {state.kind === 'sending' ? t('Sending…') : lastReminderValid ? t('Send again') : t('Send SMS Reminder')}
                                 </Text>
                                 {state.kind !== 'sending' && Number(reminder.tokens) > 0 ? (
                                     <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: 'rgba(255,255,255,0.24)' }}>

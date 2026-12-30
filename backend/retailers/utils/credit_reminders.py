@@ -8,7 +8,8 @@
 #                            (billing pricing "CREDIT_REMINDER_SMS") once the SMS has gone out
 #
 # The text is written here, never taken from the app, and always fits ONE SMS part, which is what
-# the token pays for. At most one reminder per order every 12 hours. Demo businesses send nothing.
+# the token pays for. It can be sent again after 10 minutes (an accepted SMS can still get lost on
+# the way; the user, 2026-12-30), for another token. Demo businesses send nothing.
 import datetime
 import re
 import unicodedata
@@ -25,7 +26,7 @@ from retailers.models import CustomerOrderPayment, CustomerOrders
 from utils.logging import create_log
 
 SERVICE = "CREDIT_REMINDER_SMS"
-COOLDOWN = datetime.timedelta(hours=12)
+COOLDOWN = datetime.timedelta(minutes=10)  # stops double taps and flooding the customer
 ONE_SMS = 160
 
 
@@ -81,7 +82,7 @@ def message_for(order, balance, today=None):
 
 
 def _problem(order, balance):
-    """Why no reminder can go out for this order now (tokens and the 12 hours aside), or None."""
+    """Why no reminder can go out for this order now (tokens and the wait aside), or None."""
     method = (order.selected_payment_method.title if order.selected_payment_method else "").strip().upper()
     if method != "CREDIT":
         return "Reminders can only be sent for credit orders"
@@ -133,7 +134,7 @@ def send(user, order_id):
     with transaction.atomic():
         last = CustomerOrders.objects.select_for_update().filter(pk=order.pk).values_list("last_payment_reminder_at", flat=True).first()
         if last and now - last < COOLDOWN:
-            raise ReminderError(f"A reminder was already sent for this order. You can send another after {timezone.localtime(last + COOLDOWN):%d %b %Y %H:%M}")
+            raise ReminderError(f"A reminder was just sent for this order. You can send it again after {timezone.localtime(last + COOLDOWN):%d %b %Y %H:%M}")
         CustomerOrders.objects.filter(pk=order.pk).update(last_payment_reminder_at=now)
 
     message = message_for(order, balance)

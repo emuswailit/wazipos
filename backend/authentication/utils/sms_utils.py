@@ -232,7 +232,7 @@ def send_corporate_user_sms_code(data):
 def send_customer_order_payment_reminder(customer_order_id, user):
     """
     Kept for app versions that still call the SendSMS action. The rules (owner or
-    administrator only, 1 token per SMS, one per order every 12 hours) and the text are
+    administrator only, 1 token per SMS, a short wait between two) and the text are
     in retailers/utils/credit_reminders.py. Returns (errors, result).
     """
     from retailers.utils import credit_reminders
