@@ -229,102 +229,16 @@ def send_corporate_user_sms_code(data):
 # Customer order payment reminders (utils SendSMS action)
 # ==========================================================
 
-REMINDER_COOLDOWN = datetime.timedelta(hours=12)  # at most one reminder per order every 12 hours
-
-
 def send_customer_order_payment_reminder(customer_order_id, user):
     """
-    Send an SMS reminding the customer to pay the balance of an overdue, unpaid
-    CREDIT order.
-
-    The message is built here, not taken from the client, so this endpoint can't be
-    used to send arbitrary SMS. The order row is locked while sending and the send
-    time is stored on the order, so double taps or several workers can't send twice
-    inside the cooldown. Returns (errors, result).
+    Kept for app versions that still call the SendSMS action. The rules (owner or
+    administrator only, 1 token per SMS, one per order every 12 hours) and the text are
+    in retailers/utils/credit_reminders.py. Returns (errors, result).
     """
-    from django.db import transaction
-    from django.db.models import Sum
-    from django.utils import timezone
-    from retailers.models import CustomerOrders, CustomerOrderPayment
-    from core.utils import normalize_phone
+    from retailers.utils import credit_reminders
 
-    if not customer_order_id:
-        return ["customer_order is required"], None
-
-    with transaction.atomic():
-        try:
-            # Lock first (plain row, no outer joins), then load the relations we need.
-            CustomerOrders.objects.select_for_update().only("id").get(id=customer_order_id)
-            order = CustomerOrders.objects.select_related(
-                "entity", "order_number", "selected_payment_method"
-            ).get(id=customer_order_id)
-        except Exception:  # DoesNotExist, or a malformed id
-            return ["Customer order not found"], None
-
-        if not user.is_staff and order.entity_id != getattr(user, "entity_id", None):
-            return ["You can only send reminders for your own orders"], None
-
-        method = (order.selected_payment_method.title if order.selected_payment_method else "").strip().upper()
-        if method != "CREDIT":
-            return ["Reminders can only be sent for CREDIT orders"], None
-        if str(order.is_paid).lower() == "true":
-            return ["This order is already paid"], None
-        if not order.due_date:
-            return ["This order has no due date"], None
-
-        today = timezone.localdate()
-        if order.due_date >= today:
-            return [f"This order is not overdue yet (due {order.due_date:%d %b %Y})"], None
-
-        if not order.customer_phone:
-            return ["This order has no customer phone number"], None
-        phone_number = normalize_phone(order.customer_phone)
-        if not phone_number:
-            return [f"Invalid customer phone number: {order.customer_phone}"], None
-
-        now = timezone.now()
-        last_sent = order.last_payment_reminder_at
-        if last_sent and now - last_sent < REMINDER_COOLDOWN:
-            next_at = timezone.localtime(last_sent + REMINDER_COOLDOWN)
-            return [f"A reminder was already sent for this order. You can send another after {next_at:%d %b %Y %H:%M}"], None
-
-        # Same balance the order serializer reports (payment_summary.balance_due).
-        owed = float(order.order_net_price_total if order.order_net_price_total is not None else order.order_price_total or 0)
-        paid = float(
-            CustomerOrderPayment.objects.filter(customer_order=order, status="SUCCESS")
-            .aggregate(total=Sum("amount"))["total"] or 0
-        )
-        balance = round(max(0.0, owed - paid), 2)
-        if balance <= 0:
-            return ["This order has no outstanding balance"], None
-
-        order_ref = order.order_number.document_number if order.order_number else str(order.id)[:8]
-        name = (order.customer_name or "Customer").strip().split(" ")[0].title()
-        days_overdue = (today - order.due_date).days
-        balance_text = "balance" if paid > 0 else "payment"
-
-        message = (
-            f"Dear {name}, your {balance_text} of KES {balance:,.2f} to {order.entity.title} "
-            f"for order {order_ref} was due on {order.due_date:%d %b %Y} "
-            f"({days_overdue} day{'s' if days_overdue != 1 else ''} ago). "
-            f"Please pay at your earliest convenience. Thank you."
-        )
-
-        errors, _result = send_sms(phone_number, message)
-        if errors:
-            create_log("error", f"Payment reminder for order {order.id} failed: {errors}")
-            return errors, None
-
-        # update() rather than save(): don't run save() side effects or bump `updated`.
-        CustomerOrders.objects.filter(pk=order.pk).update(last_payment_reminder_at=now)
-
-    create_log("info", f"Payment reminder sent for order {order.id} to {phone_number} by user {user.id}")
-    return [], {
-        "customer_order": str(order.id),
-        "phone_number": phone_number,
-        "message": message,
-        "sent_at": now.isoformat(),
-        "next_reminder_at": (now + REMINDER_COOLDOWN).isoformat(),
-        "balance_due": balance,
-        "days_overdue": days_overdue,
-    }
+    try:
+        result = credit_reminders.send(user, customer_order_id)
+    except credit_reminders.ReminderError as e:
+        return [str(e)], None
+    return [], {**result, "next_reminder_at": result["next_at"]}

@@ -747,6 +747,10 @@ interface RetailersApiContract {
         dueDate: string,
     ) => Promise<ApiResponse<any>>;
 
+    /** SMS reminder of a credit order's due date (owner / administrator, 1 token). */
+    creditReminderStatus: (customerOrderId: string) => Promise<ApiResponse<any>>;
+    sendCreditReminder: (customerOrderId: string) => Promise<ApiResponse<any>>;
+
     /* ---- Retail Orders ---- */
     retailOrdersAction: (
         data: { action: string;[key: string]: any },
@@ -967,6 +971,30 @@ const updateCustomerOrderDueDate = (
         customer_order_details: { customer_order: customerOrderId, due_date: dueDate },
     });
 
+const CUSTOMER_ORDERS_SUPERADMIN_ENDPOINT = "/retailers/orders/superadmin";
+
+/** backend retailers/utils/credit_reminders.py: `allowed` = the business's owner or administrator. */
+export interface CreditReminderStatus {
+    allowed: boolean;
+    tokens?: string;
+    message?: string;
+    /** Why it can't be sent now (no phone, no due date, not enough tokens), if so. */
+    problem?: string | null;
+    last_sent_at?: string | null;
+    next_at?: string | null;
+}
+
+const creditReminderStatus = (customerOrderId: string): Promise<ApiResponse<any>> =>
+    client.post(CUSTOMER_ORDERS_SUPERADMIN_ENDPOINT, { action: "CreditReminderStatus", customer_order: customerOrderId });
+
+const sendCreditReminder = (customerOrderId: string): Promise<ApiResponse<any>> =>
+    client.post(
+        CUSTOMER_ORDERS_SUPERADMIN_ENDPOINT,
+        { action: "SendCreditReminder", customer_order: customerOrderId },
+        // The server signs in to the SMS provider and then sends; allow for both.
+        { timeout: 45000 },
+    );
+
 /* =========================================================
  * Default export
  * ======================================================= */
@@ -977,6 +1005,8 @@ const apiExportInstance: RetailersApiContract = {
     searchCustomerOrdersAction,
     customerOrdersAdminAction,
     updateCustomerOrderDueDate,
+    creditReminderStatus,
+    sendCreditReminder,
 
     /* ---- Retail Orders ---- */
     retailOrdersAction,

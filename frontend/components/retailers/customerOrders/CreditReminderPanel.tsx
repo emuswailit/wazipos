@@ -2,15 +2,16 @@
 //
 // Shown in the order details (web invoice modal and the mobile bottom sheet) for
 // unpaid CREDIT orders: customer, phone, due date (red when overdue), and a
-// "Send SMS Reminder" button once the due date has passed.
+// "Send SMS reminder" button for the business's owner or administrator, before or after
+// the due date. Each SMS costs the business 1 token. The server decides who may send,
+// writes the text (shown here first) and allows one reminder per order every 12 hours.
 
-import retailersApi from '@/api/retailersApi';
-import utilsApi from '@/api/utilsApi';
+import retailersApi, { type CreditReminderStatus } from '@/api/retailersApi';
 import { DateField } from '@/components/common/DateField';
 import { useAuth } from '@/context/AuthContext';
 import type { CustomerOrder } from '@/databases/types';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import { formatDate, toBool } from './CustomerOrdersWebView';
@@ -31,7 +32,7 @@ function daysBetween(fromISO: string, toISO: string): number {
     return Math.round((b - a) / (1000 * 60 * 60 * 24));
 }
 
-/** Must match REMINDER_COOLDOWN in backend authentication/utils/sms_utils.py. */
+/** Must match COOLDOWN in backend retailers/utils/credit_reminders.py. */
 const REMINDER_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 
 function formatDateTime(d: Date): string {
@@ -79,6 +80,11 @@ export function isUnpaidCredit(order: CustomerOrder | null | undefined): boolean
     return method === 'CREDIT' && !toBool(order.is_paid);
 }
 
+/** The server's error list or message in words. */
+function reasonOf(body: any, fallback: string): string {
+    return (Array.isArray(body?.errors) && body.errors.length ? body.errors.join(' · ') : '') || body?.detail || body?.response_message || fallback;
+}
+
 type SendState =
     | { kind: 'idle' }
     | { kind: 'sending' }
@@ -95,6 +101,7 @@ export function CreditReminderPanel({
 }) {
     const { theme, isDarkMode, user } = useAuth();
     const [state, setState] = useState<SendState>({ kind: 'idle' });
+    const [reminder, setReminder] = useState<CreditReminderStatus | null>(null);
 
     // Due date editing: retailer super admins of the order's business. This only decides
     // whether to show the control; the backend checks the same roles itself.
@@ -104,6 +111,22 @@ export function CreditReminderPanel({
     const [draftDue, setDraftDue] = useState('');
     const [savingDue, setSavingDue] = useState(false);
     const [dueError, setDueError] = useState<string | null>(null);
+
+    // May this person remind the customer, and what will the SMS say? Asked again when the due
+    // date changes, as the text carries it. Offline there is no answer, so no button.
+    const askId = isUnpaidCredit(order) ? serverOrderId(order) : '';
+    const askDue = String(dueOverride ?? (order as any)?.due_date ?? '');
+    useEffect(() => {
+        if (!askId) return;
+        let alive = true;
+        void (async () => {
+            const res = await retailersApi.creditReminderStatus(askId).catch(() => null);
+            if (alive && res?.ok && Number(res.data?.response_code) === 0) setReminder(res.data.reminder);
+        })();
+        return () => {
+            alive = false;
+        };
+    }, [askId, askDue]);
 
     if (!isUnpaidCredit(order)) return null;
 
@@ -122,7 +145,8 @@ export function CreditReminderPanel({
     const phone = String(order.customer_phone || '').trim();
 
     // Set by the server when a reminder goes out; only present on rows synced after it.
-    const lastReminder = o.last_payment_reminder_at ? new Date(o.last_payment_reminder_at) : null;
+    const lastSentAt = reminder?.last_sent_at || o.last_payment_reminder_at;
+    const lastReminder = lastSentAt ? new Date(lastSentAt) : null;
     const lastReminderValid = !!lastReminder && !Number.isNaN(lastReminder.getTime());
     const nextReminderAt = lastReminderValid ? new Date(lastReminder!.getTime() + REMINDER_COOLDOWN_MS) : null;
     const inCooldown = !!nextReminderAt && nextReminderAt.getTime() > Date.now();
@@ -135,19 +159,23 @@ export function CreditReminderPanel({
         if (!remoteId || state.kind === 'sending') return;
         setState({ kind: 'sending' });
         try {
-            const res = await utilsApi.sendCustomerOrderReminder(remoteId);
-            const body = res.data;
-            if (res.ok && body && Number(body.response_code) === 0 && body.sms) {
-                const at = new Date(body.sms.sent_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                setState({ kind: 'sent', to: body.sms.phone_number || phone, at });
+            const res = await retailersApi.sendCreditReminder(remoteId);
+            const body: any = res.data;
+            if (res.ok && body && Number(body.response_code) === 0 && body.reminder) {
+                const sentAt = String(body.reminder.sent_at || new Date().toISOString());
+                const at = new Date(sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                setState({ kind: 'sent', to: body.reminder.phone_number || phone, at });
+                await storageService.patchOrder(order, { last_payment_reminder_at: sentAt } as any).catch(() => { });
+                onChanged?.();
                 return;
             }
-            const message =
-                (Array.isArray(body?.errors) && body!.errors!.length ? body!.errors!.join(' · ') : '') ||
-                body?.response_message ||
-                (res.problem === 'TIMEOUT_ERROR' ? t('The SMS service took too long to respond. Try again.') : '') ||
-                t('The reminder could not be sent.');
-            setState({ kind: 'error', message });
+            // No reply in time: it may have gone out, so don't invite a second one straight away.
+            setState({
+                kind: 'error',
+                message: res.problem === 'TIMEOUT_ERROR'
+                    ? t('No reply yet, so the SMS may have been sent. Open the order again to check.')
+                    : reasonOf(body, t('The reminder could not be sent.')),
+            });
         } catch (err: any) {
             setState({ kind: 'error', message: err?.message || t("Network error. Try again.") });
         }
@@ -324,66 +352,68 @@ export function CreditReminderPanel({
                 </View>
             )}
 
-            {/* Reminder */}
-            {overdue && (
-                <View className="px-4 pb-4 pt-3" style={{ borderTopWidth: 1, borderTopColor: divider }}>
-                    {state.kind === 'sent' ? (
+            {/* Reminder: the owner or administrator only */}
+            {reminder?.allowed && !editingDue ? (
+                <View className="px-4 pb-4 pt-3" style={{ borderTopWidth: 1, borderTopColor: divider, gap: 10 }}>
+                    {state.kind === 'sent' || inCooldown ? (
                         <View className="flex-row items-center gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(16,185,129,0.1)' }}>
                             <Ionicons name="checkmark-circle" size={18} color="#10b981" />
                             <Text className="flex-1" style={{ color: '#047857', fontFamily: theme.font.bold, fontSize: 13 }}>
-                                {t('Reminder sent to {to} at {at}', { to: state.to, at: state.at })}
-                            </Text>
-                        </View>
-                    ) : inCooldown ? (
-                        <View className="flex-row items-center gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(16,185,129,0.1)' }}>
-                            <Ionicons name="checkmark-circle" size={18} color="#10b981" />
-                            <Text className="flex-1" style={{ color: '#047857', fontFamily: theme.font.bold, fontSize: 13 }}>
-                                {t('Reminder sent {lastReminder}. Next one available after {nextReminderAt}.', { lastReminder: formatDateTime(lastReminder!), nextReminderAt: formatDateTime(nextReminderAt!) })}
+                                {state.kind === 'sent'
+                                    ? t('Reminder sent to {to} at {at}', { to: state.to, at: state.at })
+                                    : t('Reminder sent {lastReminder}. Next one available after {nextReminderAt}.', { lastReminder: formatDateTime(lastReminder!), nextReminderAt: formatDateTime(nextReminderAt!) })}
                             </Text>
                         </View>
                     ) : (
-                        <Pressable
-                            onPress={sendReminder}
-                            disabled={!remoteId || !phone || state.kind === 'sending'}
-                            accessibilityRole="button"
-                            accessibilityLabel={t('Send SMS payment reminder')}
-                            className="h-11 rounded-xl flex-row items-center justify-center gap-2"
-                            style={{
-                                backgroundColor: OVERDUE,
-                                opacity: !remoteId || !phone || state.kind === 'sending' ? 0.55 : 1,
-                                ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
-                            }}
-                        >
-                            {state.kind === 'sending' ? (
-                                <ActivityIndicator size="small" color="#fff" />
-                            ) : (
-                                <Ionicons name="chatbubble-ellipses-outline" size={17} color="#fff" />
-                            )}
-                            <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 14 }}>
-                                {state.kind === 'sending' ? t('Sending…') : t('Send SMS Reminder')}
-                            </Text>
-                        </Pressable>
+                        <>
+                            <Pressable
+                                onPress={sendReminder}
+                                disabled={!!reminder.problem || state.kind === 'sending'}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('Send SMS payment reminder')}
+                                className="rounded-xl flex-row items-center justify-center gap-2"
+                                style={{
+                                    height: 48,
+                                    backgroundColor: overdue ? OVERDUE : '#d97706',
+                                    opacity: reminder.problem || state.kind === 'sending' ? 0.55 : 1,
+                                    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+                                }}
+                            >
+                                {state.kind === 'sending' ? (
+                                    <ActivityIndicator size="small" color="#fff" />
+                                ) : (
+                                    <Ionicons name="chatbubble-ellipses" size={18} color="#fff" />
+                                )}
+                                <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 15 }}>
+                                    {state.kind === 'sending' ? t('Sending…') : t('Send SMS Reminder')}
+                                </Text>
+                                {state.kind !== 'sending' && Number(reminder.tokens) > 0 ? (
+                                    <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: 'rgba(255,255,255,0.24)' }}>
+                                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 11 }}>
+                                            {Number(reminder.tokens) === 1 ? t('1 token') : t('{count} tokens', { count: reminder.tokens })}
+                                        </Text>
+                                    </View>
+                                ) : null}
+                            </Pressable>
+                            {state.kind === 'error' || reminder.problem ? (
+                                <Text style={{ color: OVERDUE, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                    {state.kind === 'error' ? state.message : reminder.problem}
+                                </Text>
+                            ) : null}
+                            {reminder.message ? (
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                                    {t('The customer gets: “{message}”', { message: reminder.message })}
+                                </Text>
+                            ) : null}
+                            {lastReminderValid ? (
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                    {t('Last reminder sent {lastReminder}.', { lastReminder: formatDateTime(lastReminder!) })}
+                                </Text>
+                            ) : null}
+                        </>
                     )}
-
-                    {state.kind === 'error' ? (
-                        <Text className="mt-2" style={{ color: OVERDUE, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {state.message}
-                        </Text>
-                    ) : state.kind === 'idle' && lastReminderValid && !inCooldown ? (
-                        <Text className="mt-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {t('Last reminder sent {lastReminder}.', { lastReminder: formatDateTime(lastReminder!) })}
-                        </Text>
-                    ) : !phone ? (
-                        <Text className="mt-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {t('Add a customer phone number to send reminders.')}
-                        </Text>
-                    ) : !remoteId ? (
-                        <Text className="mt-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                            {t('This order hasn\'t uploaded yet. Reminders can be sent once it syncs.')}
-                        </Text>
-                    ) : null}
                 </View>
-            )}
+            ) : null}
         </View>
     );
 }

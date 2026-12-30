@@ -1337,6 +1337,9 @@ def customerOrdersSuperAdminAPIView(request):
         due_date: YYYY-MM-DD (past dates allowed, to correct old orders)
         Allowed per retailer_utils.can_edit_customer_order_due_date (the same rule as
         the staff UpdateCustomerOrder action).
+    CreditReminderStatus / SendCreditReminder {customer_order}
+        SMS reminder of a credit order's due date, by the owner or administrator
+        (1 token: utils/credit_reminders.py).
     """
     action = request.data.get("action")
     if not action:
@@ -1380,6 +1383,18 @@ def customerOrdersSuperAdminAPIView(request):
 
         serializer = serializers.CustomerOrdersSerializer(order, many=False, context={"request": request})
         return custom_success_message(0, "Due date updated", serializer.data, "customer_order")
+
+    if action in ("CreditReminderStatus", "SendCreditReminder"):
+        from .utils import credit_reminders
+
+        sending = action == "SendCreditReminder"
+        try:
+            result = (credit_reminders.send if sending else credit_reminders.status)(request.user, request.data.get("customer_order"))
+        except credit_reminders.ReminderError as e:
+            return custom_errors_response(1, "Reminder could not be sent", [str(e)])
+        if sending:
+            retailer_utils.broadcast_customer_orders_update(request.user.entity_id)
+        return custom_success_message(0, "Payment reminder sent" if sending else "Payment reminder", result, "reminder")
 
     raise exceptions.ValidationError(f"Action {action} is unknown")
 

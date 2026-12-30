@@ -102,6 +102,8 @@ SERVICES = {
     "IPRS_CHECK": ("ID check (IPRS)", Decimal("50")),
     # Broadcasts (broadcasts app): per SMS part per person. App notifications and email are free.
     "BROADCAST_SMS": ("broadcast SMS", Decimal("1")),
+    # Payment reminder on a credit customer order (retailers/utils/credit_reminders.py): one SMS, one token.
+    "CREDIT_REMINDER_SMS": ("payment reminder SMS", Decimal("1")),
     # Jobs board (user rule, 2026-12-12): businesses pay to post a vacancy (once, when it first goes
     # live) and to open a shortlisted applicant's CV and contacts. Job seekers' CVs are free.
     "JOB_ADVERT": ("job advert", Decimal("100")),
