@@ -125,4 +125,10 @@ def send_swift_sms(contact, message, callback=None):
     errors, result = _parse_response(res)
     if errors:
         create_log("error", f"Swift SMS to {contact} failed: {errors}")
+    else:
+        # Accepted is not delivered: keep Swift's reply (its message_id) so an SMS that never
+        # arrives can be traced with JamboPay. A reply without one is worth a warning.
+        known = isinstance(result, dict) and result.get("message_id")
+        reply = {k: result.get(k) for k in ("message_id", "telco", "status", "message")} if isinstance(result, dict) else type(result).__name__
+        create_log("info" if known else "warning", f"Swift accepted SMS to {contact} (HTTP {res.status_code}, {len(message)} characters): {reply}")
     return errors, result

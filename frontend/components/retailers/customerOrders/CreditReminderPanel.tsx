@@ -360,8 +360,8 @@ export function CreditReminderPanel({
                             <Ionicons name="checkmark-circle" size={18} color="#10b981" />
                             <Text className="flex-1" style={{ color: '#047857', fontFamily: theme.font.bold, fontSize: 13 }}>
                                 {state.kind === 'sent'
-                                    ? t('Reminder sent to {to} at {at}', { to: state.to, at: state.at })
-                                    : t('Reminder sent {lastReminder}. Next one available after {nextReminderAt}.', { lastReminder: formatDateTime(lastReminder!), nextReminderAt: formatDateTime(nextReminderAt!) })}
+                                    ? t('Reminder accepted by the SMS service for {to} at {at}. It should arrive shortly.', { to: state.to, at: state.at })
+                                    : t('Reminder accepted by the SMS service {lastReminder}. You can send another after {nextReminderAt}.', { lastReminder: formatDateTime(lastReminder!), nextReminderAt: formatDateTime(nextReminderAt!) })}
                             </Text>
                         </View>
                     ) : (
@@ -407,7 +407,7 @@ export function CreditReminderPanel({
                             ) : null}
                             {lastReminderValid ? (
                                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                                    {t('Last reminder sent {lastReminder}.', { lastReminder: formatDateTime(lastReminder!) })}
+                                    {t('Last reminder: {lastReminder}.', { lastReminder: formatDateTime(lastReminder!) })}
                                 </Text>
                             ) : null}
                         </>
